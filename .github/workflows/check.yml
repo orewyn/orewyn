@@ -1,5 +1,6 @@
 # The checks of a pull request, of the merge queue, and of main after each merge.
-# Lint and Tests of the change decide whether a pull request can merge. Every test runs once a
+# Lint decides whether a pull request can enter the queue, and Lint and Tests
+# of the change whether it merges. Every test runs once a
 # night, and when someone starts the workflow by hand.
 # Who can start a run, and why the workflow is built as it is:
 # docs/guides/github-actions.md.
@@ -192,7 +193,9 @@ jobs:
   data:
     name: Vanilla data
     needs: gate
-    if: needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true'
+    if: >-
+      needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true' &&
+      github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -213,14 +216,16 @@ jobs:
           key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
 
-  # The tests of the change, as `cargo xtask check --changed` picks them. On main it only builds, for the pull requests to start
-  # from.
+  # The tests of the change, as `cargo xtask check --changed` picks them, in the
+  # merge queue and not in pull requests. On main it only builds, for the queue
+  # to start from.
   changed:
     name: Tests of the change
     needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      needs.data.result != 'failure' && github.event_name != 'schedule'
+      needs.data.result != 'failure' && github.event_name != 'schedule' &&
+      github.event_name != 'pull_request'
     concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     # A helper that much of `orewyn` uses selects most of its suite, which takes
@@ -263,7 +268,7 @@ jobs:
           restore-keys: tests-
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
-      - if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+      - if: github.event_name == 'merge_group'
         env:
           # What this job restored, not what the gate saw: GitHub can drop the
           # recordings between the two, and the prefix then matches the data alone.
@@ -273,7 +278,7 @@ jobs:
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
           cargo xtask check --changed --tests
       - name: Build what the tests of a change need
-        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
+        if: github.event_name != 'merge_group'
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
@@ -471,9 +476,10 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e '
+          jq -e --arg event "$GITHUB_EVENT_NAME" '
             .gate.outputs.tests as $tests
             | with_entries(.value |= .result)
             | .gate == "success" and .lint == "success"
-              and (.changed == "success" or $tests == "false")
+              and (.changed == "success" or $tests == "false"
+                or $event == "pull_request")
           ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run (docs/guides/github-actions.md)"; exit 1; }
