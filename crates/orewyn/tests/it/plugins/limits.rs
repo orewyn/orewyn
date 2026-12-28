@@ -45,14 +45,14 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
     // The edge waits one tick, the hard deadline and 30 ms, then answers with the defaults.
     // The deadline counts sleeps of the epoch clock, so a busy machine stretches it past those
     // 30 ms. `raise-limits` makes the edge wait for the longest deadline a plugin may ask for.
-    // This one asks for none, so the hang is still stopped at `HARD_DEADLINE`.
+    // This one asks for none, so the hang is still stopped: it traps at 4/5 of `HARD_DEADLINE`.
     let dir = hang_and_max().set("test:fields/max", "raise-limits = true");
     let instance = plugins::start(&dir, KEEP_ALIVE).await;
     let started = Instant::now();
     let s = status(&instance).await;
     let took = started.elapsed();
     assert!(
-        took >= plugins::HARD_DEADLINE,
+        took >= plugins::HARD_DEADLINE * 4 / 5,
         "the hang did not run: {took:?}"
     );
     assert_eq!(s["description"]["text"], "An orewyn server");
