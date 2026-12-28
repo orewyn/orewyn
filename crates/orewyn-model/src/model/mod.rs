@@ -133,7 +133,7 @@ pub use display::DisplayFormat;
 pub use display::is_display_or_interaction;
 pub use earned::{
     AdvancementBook, AdvancementReads, AdvancementState, Advancements, Announcement, Earned,
-    PlayerAdvancements,
+    ListedAdvancement, PlayerAdvancements,
 };
 pub use effect::WorldEffect;
 pub use entity::{

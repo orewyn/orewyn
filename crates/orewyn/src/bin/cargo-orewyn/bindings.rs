@@ -42,6 +42,7 @@ const WORLD_AWARE: &[&str] = &[
     "host:loot/write",
     "host:recipes/write",
     "host:recipes/read",
+    "host:advancements/read",
     "host:advancements/write",
     "host:progress/read",
     "host:progress/write",

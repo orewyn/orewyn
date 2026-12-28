@@ -2,6 +2,7 @@
 //! formats and parses no text and allocates nothing for its numbers
 //!.
 
+mod advancements;
 mod attributes;
 mod clients;
 mod deeds;
@@ -123,6 +124,7 @@ pub(crate) fn link(
         },
         "host:loot/tables" => loot::link(import),
         "host:recipes/read" => recipes::link(import),
+        "host:advancements/read" => advancements::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" => match import.function {
             "mobs" | "items" | "carts" => deeds::reads(import),
