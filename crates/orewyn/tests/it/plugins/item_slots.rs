@@ -42,9 +42,13 @@ async fn run(ann: &mut TestClient, lines: &[&str]) {
 #[tokio::test]
 async fn a_plugin_reads_and_sets_every_item_slot() {
     let dir = plugins::package_of("orewyn_test_slots");
-    let extra = "gamemode = \"creative\"\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
-                 spawn = [0.5, 63.0, 0.5]\n";
-    let config = plugins::config(&dir, extra);
+    // The test makes an operator, and the default file would land in the checkout.
+    let ops = dir.path.join("ops.json").display().to_string();
+    let extra = format!(
+        "ops-file = {ops:?}\ngamemode = \"creative\"\n[worlds.\"orewyn:world\"]\n\
+         generator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n"
+    );
+    let config = plugins::config(&dir, &extra);
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
     let instance = instance.await.unwrap();
