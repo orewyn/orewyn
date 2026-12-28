@@ -8,7 +8,9 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_players::vitals::{self, Vital};
-use crate::plugin::host::host_players::{attribute, damage, set_attribute, set_velocity};
+use crate::plugin::host::host_players::{
+    attribute, damage, set_attribute, set_velocity, set_waypoint,
+};
 
 #[derive(ComponentType, Lift, Lower)]
 #[component(record)]
@@ -39,6 +41,14 @@ struct BobberRow {
     lure: u32,
     luck: u32,
     biting: bool,
+}
+
+#[derive(ComponentType, Lift, Lower)]
+#[component(record)]
+struct WaypointRow {
+    transmits: bool,
+    color: Option<u32>,
+    style: String,
 }
 
 fn bobber(l: FishingLine) -> BobberRow {
@@ -126,6 +136,19 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             worlds
                 .with_client(handle(p), |row| row.line.map(bobber))
                 .map_err(failed)
+        }),
+        "waypoint" => import.answer(|call, (p,): (Id,)| {
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| WaypointRow {
+                    transmits: row.waypoint.transmits,
+                    color: row.waypoint.icon.color,
+                    style: row.waypoint.icon.style.clone(),
+                })
+                .map_err(failed)
+        }),
+        "set-waypoint" => import.answer(|call, (p, color, style): (Id, Option<u32>, String)| {
+            ask(call, p, set_waypoint(color, &style)?)
         }),
         "set-health" => vital(import, Vital::Health),
         "set-food" => count(import, Vital::Food),

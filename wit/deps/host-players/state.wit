@@ -77,6 +77,19 @@ interface state {
 
   /// The bobber of the player's fishing rod, or `none` without one.
   fishing: func(player: player-handle) -> result<option<bobber>, string>;
+
+  /// A player's waypoint on the locator bar of other players. `transmits` is false while
+  /// the player crouches or wears a head or a carved pumpkin, and then no client shows
+  /// it. `color` is `0xRRGGBB`, or `none` for the colour that the client picks from the
+  /// player's UUID. `style` is a key in the client's waypoint style assets.
+  record waypoint-row {
+    transmits: bool,
+    color: option<u32>,
+    style: string,
+  }
+
+  /// The player's waypoint, as the last tick left it.
+  waypoint: func(player: player-handle) -> result<waypoint-row, string>;
 }
 
 /// Changes a player's body. Needs the permission `host:players/change`. Each
@@ -157,6 +170,11 @@ interface change {
 
   /// Makes the player respawn at the spawn point of the world again.
   clear-respawn-point: func(player: player-handle) -> result<_, string>;
+
+  /// Draws the player's waypoint in `color`, `0xRRGGBB` or `none` for the client's own
+  /// pick, and in `style`, such as `minecraft:default` or `bowtie`. Both are replaced,
+  /// kept with the player's data and shown from the next tick.
+  set-waypoint: func(player: player-handle, color: option<u32>, style: string) -> result<_, string>;
 
   /// Puts a bite on the player's fishing line: the bobber dips, and a reel brings up
   /// `catch`, packed as for `host:inventory` (the slots are not read), with `experience`

@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "wake",
         "set-respawn-point",
         "clear-respawn-point",
+        "set-waypoint",
         "bite",
         "end-bite",
     ],

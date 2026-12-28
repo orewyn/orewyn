@@ -2,7 +2,9 @@
 //! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
-use crate::model::{BodyChange, Effect, EffectInstance, MAX_VELOCITY, Settable, Text, Vitals};
+use crate::model::{
+    BodyChange, Effect, EffectInstance, MAX_VELOCITY, Settable, Text, Vitals, WaypointIcon,
+};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_worlds::done;
@@ -108,6 +110,19 @@ pub(super) fn set_attribute(name: &str, value: f64) -> Result<BodyChange, Contra
 pub(super) fn damage(kind: &str, amount: f32) -> Result<BodyChange, ContractError> {
     let (kind, amount) = hurt(kind, amount)?;
     Ok(BodyChange::Damage(kind, amount))
+}
+
+/// The longest style ID, so that one plugin cannot make a packet that no client reads.
+const MAX_STYLE: usize = 256;
+
+pub(super) fn set_waypoint(color: Option<u32>, style: &str) -> Result<ClientOp, ContractError> {
+    if color.is_some_and(|c| c > 0xff_ffff) {
+        return Err(failed("a colour is at most 0xffffff"));
+    }
+    let style = WaypointIcon::style_id(style)
+        .filter(|id| id.len() <= MAX_STYLE)
+        .ok_or_else(|| failed(format!("a style is an ID of at most {MAX_STYLE} bytes")))?;
+    Ok(ClientOp::Waypoint(Box::new(WaypointIcon { style, color })))
 }
 
 /// The name of a damage type without its namespace, and an amount in range.

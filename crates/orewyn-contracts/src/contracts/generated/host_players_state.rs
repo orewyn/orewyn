@@ -18,5 +18,6 @@ pub const INFO: ContractInfo = ContractInfo {
         "effects",
         "attribute",
         "fishing",
+        "waypoint",
     ],
 };
