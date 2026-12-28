@@ -6,11 +6,13 @@ use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
-use crate::common::building::{joined, passes, registry_id, start_plugins, world};
+use crate::common::building::{dig, joined, passes, registry_id, start_plugins, world};
 use crate::common::inventory::{Player, some};
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
+use crate::redstone::item_at;
 
 async fn start() -> (Dir, Instance, Player) {
     logs::capture();
@@ -30,8 +32,17 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     let (_dir, instance, mut ann) = start().await;
     instance.command("setblock 2 63 0 piston[facing=east]");
     instance.command("setblock 3 63 0 chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:3}]}");
-    instance.command("summon item 4.5 63 0.5 {Item:{id:\"minecraft:emerald\",count:1}}");
+    // Ann drops an item where the chest arrives and steps away.
+    ann.client.move_to(4.5, 63.0, 0.5).await.unwrap();
+    ann.client.look(0.0, 90.0).await.unwrap();
+    instance.command("give Ann emerald 1");
     ann.wait(500).await;
+    dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
+    ann.client.move_to(4.5, 63.0, 2.5).await.unwrap();
+    let mut item = None;
+    let in_front = |x| (4.0..5.0).contains(&x);
+    let before = item_at(&mut ann.client, &mut item, in_front).await;
+    assert!(in_front(before), "the item lies at {before}");
     instance.command("setblock 1 63 0 redstone_block");
 
     // The block event is what makes a client slide the blocks.
@@ -48,18 +59,17 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     )
     .await;
 
-    // The item that stood where the chest arrives was pushed out of its way.
+    // The item that lay where the chest arrives was pushed out of its way. The client keeps
+    // where each entity is, also for the packets that the reads above passed over.
+    let pushed = |ann: &Player| ann.client.entities().any(|e| e.position.0 >= 5.0);
     for _ in 0..100 {
-        if ann.client.entities().any(|e| e.position.0 >= 5.0) {
+        if pushed(&ann) {
             break;
         }
         ann.wait(100).await;
     }
-    assert!(
-        ann.client.entities().any(|e| e.position.0 >= 5.0),
-        "{:#?}",
-        logs::lines()
-    );
+    let shown: Vec<_> = ann.client.entities().map(|e| e.position).collect();
+    assert!(pushed(&ann), "the item was left: {shown:?}");
 
     ann.client.select_slot(8).await.unwrap();
     ann.use_on([4, 63, 0]).await;
