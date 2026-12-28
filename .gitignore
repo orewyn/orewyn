@@ -14,6 +14,8 @@
 /cache/
 /crates/*/cache/
 /logs
+# What `cargo xtask shards` writes on GitHub.
+/shards/
 /crash-reports
 # What an instance that a test starts in its crate folder writes there.
 /crates/*/logs/
