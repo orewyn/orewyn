@@ -2,7 +2,7 @@
 //! service that is reached over TLS
 //! ([ADR-0116](../../../docs/adr/ADR-0116-security-standards-and-their-guard-rails.md)).
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::IpAddr;
 
 use crate::config::file::ConfigFile;
 use crate::config::settings::{Compression, ConfigError, value};
@@ -101,14 +101,6 @@ pub(crate) fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
         ));
     }
     Ok(())
-}
-
-/// Where the instance listens for players.
-pub(crate) fn bind(address: &str, port: u16) -> Result<SocketAddr, ConfigError> {
-    let ip: IpAddr = address
-        .parse()
-        .map_err(|_| value("bind", format!("{address:?} is not an IP address")))?;
-    Ok(SocketAddr::new(ip, port))
 }
 
 /// The compression that `compression-threshold` asks for.

@@ -9,8 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::file::ConfigFile;
 use crate::config::forwarding::ForwardingMode;
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 mod keys;
 mod proxy;
@@ -143,14 +142,14 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
     let listen: SocketAddr = table
         .listen
         .parse()
-        .map_err(|_| bad("cluster.listen", "must be an IP address and a port"))?;
+        .map_err(|_| value("cluster.listen", "must be an IP address and a port"))?;
     let member = || {
-        for (key, value) in [
+        for (key, set) in [
             ("cluster.name", &table.name),
             ("cluster.certificates", &table.certificates),
         ] {
-            if value.is_empty() {
-                return Err(bad(key, "is needed in this mode"));
+            if set.is_empty() {
+                return Err(value(key, "is needed in this mode"));
             }
         }
         Ok(Member {
@@ -162,7 +161,7 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
     // A listener that the mode would not open is refused, never silently off.
     let refuse = |on: bool, key: &'static str| {
         if on {
-            Err(bad(key, "cannot be on in this mode"))
+            Err(value(key, "cannot be on in this mode"))
         } else {
             Ok(())
         }
@@ -172,10 +171,8 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         f.mode != InstanceMode::Game && !table.service.is_empty(),
         "cluster.service",
     )?;
-    refuse(
-        f.mode != InstanceMode::Proxy && !table.external.is_empty(),
-        "cluster.external",
-    )?;
+    let not_proxy = f.mode != InstanceMode::Proxy;
+    refuse(not_proxy && !table.external.is_empty(), "cluster.external")?;
     // An instance with no worlds has none of these listeners.
     let refuse_admin = || {
         refuse(f.rcon.enabled, "rcon.enabled")?;
@@ -183,12 +180,9 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         refuse(f.http.enabled, "http.enabled")?;
         refuse(f.query.enabled, "query.enabled")
     };
+    refuse(not_proxy && !table.fallback.is_empty(), "cluster.fallback")?;
     refuse(
-        f.mode != InstanceMode::Proxy && !table.fallback.is_empty(),
-        "cluster.fallback",
-    )?;
-    refuse(
-        f.mode != InstanceMode::Proxy && !table.transfer_to.is_empty(),
+        not_proxy && !table.transfer_to.is_empty(),
         "cluster.transfer-to",
     )?;
     Ok(match f.mode {
@@ -200,10 +194,13 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         InstanceMode::Game => {
             refuse(f.query.enabled, "query.enabled")?;
             if table.service.len() > 1 {
-                return Err(bad("cluster.service", "names one service instance at most"));
+                return Err(value(
+                    "cluster.service",
+                    "names one service instance at most",
+                ));
             }
             if table.outbox.is_empty() {
-                return Err(bad("cluster.outbox", "names a file"));
+                return Err(value("cluster.outbox", "names a file"));
             }
             Cluster::Game {
                 member: member()?,

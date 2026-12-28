@@ -143,7 +143,7 @@ impl Config {
     ///
     /// Fails on a bad value.
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
-        let bind = crate::config::network::bind(&f.bind, f.port)?;
+        let bind = admin::address("bind", &f.bind, f.port)?;
         refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
         let sessions = crate::config::sessions::settings(&f)?;

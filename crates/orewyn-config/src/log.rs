@@ -6,8 +6,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Key;
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// The `[log]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,7 +68,7 @@ impl LogLevel {
             "trace" => Self::Trace,
             other => {
                 let why = format!("`{other}` is not off, error, warn, info, debug or trace");
-                return Err(bad(key, &why));
+                return Err(value(key, why));
             }
         })
     }
@@ -95,7 +94,7 @@ impl LogColor {
             "never" => Self::Never,
             other => {
                 let why = format!("`{other}` is not auto, always or never");
-                return Err(bad("log.color", &why));
+                return Err(value("log.color", why));
             }
         })
     }
@@ -134,7 +133,7 @@ impl Default for LogSettings {
 
 pub(crate) fn settings(f: LogFile) -> Result<LogSettings, ConfigError> {
     if f.max_size_kib == 0 {
-        return Err(bad("log.max-size-kib", "must be at least 1"));
+        return Err(value("log.max-size-kib", "must be at least 1"));
     }
     Ok(LogSettings {
         level: LogLevel::parse("log.level", &f.level)?,

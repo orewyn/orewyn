@@ -9,8 +9,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Key;
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// Characters of a secret, as in vanilla.
 pub const SECRET_LENGTH: usize = 40;
@@ -132,8 +131,8 @@ fn tls(f: &ManagementFile) -> Result<Option<TlsFiles>, ConfigError> {
                   files, or set management.tls = false";
     Ok(Some(TlsFiles {
         certificate: path(f.tls_certificate.clone())
-            .ok_or_else(|| bad("management.tls-certificate", needed))?,
-        key: path(f.tls_key.clone()).ok_or_else(|| bad("management.tls-key", needed))?,
+            .ok_or_else(|| value("management.tls-certificate", needed))?,
+        key: path(f.tls_key.clone()).ok_or_else(|| value("management.tls-key", needed))?,
     }))
 }
 
@@ -144,11 +143,11 @@ pub(crate) fn settings(f: ManagementFile) -> Result<Option<ManagementSettings>, 
     }
     if !f.secret.is_empty() && !is_management_secret(&f.secret) {
         let why = format!("the secret is {SECRET_LENGTH} letters and digits");
-        return Err(bad("management.secret", &why));
+        return Err(value("management.secret", why));
     }
     let tls = tls(&f)?;
     let status_heartbeat_interval = i32::try_from(f.status_heartbeat_interval).map_err(|_| {
-        bad(
+        value(
             "management.status-heartbeat-interval",
             "at most 2147483647 seconds",
         )
