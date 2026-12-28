@@ -25,7 +25,7 @@ pub const OLDEST: i32 = crate::model::world_upgrade::UPGRADE_OLDEST;
 pub enum UpgradeError {
     /// The data was written before 1.18.
     #[error(
-        "DataVersion {found} is older than 1.18 (DataVersion {OLDEST}), the oldest that orewyn \
+        "DataVersion {found} is older than 1.18 (DataVersion {OLDEST}), the oldest that Orewyn \
          upgrades: run the vanilla server with --forceUpgrade first"
     )]
     TooOld {

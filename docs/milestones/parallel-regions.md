@@ -6,7 +6,7 @@ Status: implemented. The changes from this prompt are listed at the end, under "
 
 ---
 
-You are a senior Rust engineer. You build the parallel regions milestone of orewyn, on top of the benchmark tool milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts in `docs/milestones/` first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the parallel regions milestone of Orewyn, on top of the benchmark tool milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts in `docs/milestones/` first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a game instance splits each world into regions, ticks the regions in parallel on a work-stealing pool, and gives the same result on 1 worker as on 16. Region-scope plugins run one copy for each region. Regions merge when players come near each other and split again when they stay apart. A plugin never sees a lock, and a replay recorded with one worker count plays back identically with any other.
 

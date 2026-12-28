@@ -91,7 +91,7 @@ pub trait WorldStorage: OldChunks {
     }
 
     /// The overworld preset that the storage keeps with the world, which wins over the config.
-    /// `None`: it keeps none, or one that orewyn does not generate.
+    /// `None`: it keeps none, or one that Orewyn does not generate.
     ///
     /// # Errors
     ///
