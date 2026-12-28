@@ -3,8 +3,8 @@
 
 use crate::common;
 
-use super::place_and_open;
 use super::{FLOOR, PLACED, survivor};
+use super::{collect, place_and_open};
 use common::building::{item, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
@@ -44,9 +44,6 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
         .use_item_on(FLOOR, BlockFace::Up, 91)
         .await
         .unwrap();
-    // The old furnace's drops lie where it stood, at the edge of Ann's reach from the
-    // spawn. Ann steps up to them.
-    ann.client.move_to(1.5, 63.0, 0.5).await.unwrap();
     ann.wait(500).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(PLACED).await;
@@ -55,7 +52,7 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
     // The old furnace dropped the iron. Ann gets it after the pickup delay, which
     // is in ticks and so takes longer on a loaded instance.
     let iron = item("raw_iron");
-    ann.until(|p| p.screen().total(iron) == 4).await;
+    collect(&mut ann, |p| p.screen().total(iron) == 4).await;
     // Ann holds the iron on the cursor while the instance stops.
     let held = ann.screen().slots.iter().find(|s| s.1.item == iron);
     let held = i16::try_from(held.unwrap().0).unwrap();
