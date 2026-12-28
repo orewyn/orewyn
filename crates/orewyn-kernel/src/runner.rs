@@ -15,8 +15,6 @@ use orewyn_contracts::contracts::Registry;
 use crate::kernel::EventSettings;
 use crate::kernel::config::KernelConfig;
 use crate::kernel::events::inspector::Inspector;
-use crate::kernel::{actions, blocks, chunks, portals};
-
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::replay::Recorder;
 use crate::kernel::slot::PluginSlot;
@@ -24,6 +22,7 @@ use crate::kernel::stats::KernelStats;
 use crate::kernel::store::Store;
 use crate::kernel::tick::{State, pool};
 use crate::kernel::worlds::Worlds;
+use crate::kernel::{actions, blocks, chunks, portals};
 
 /// What the kernel needs to start.
 pub struct KernelParts {
