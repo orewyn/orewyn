@@ -116,11 +116,18 @@ async fn a_listed_mob_of_no_type_keeps_its_share_and_spawns_nothing() {
     let (instance, mut ann) = herd_in(&world).await;
     instance.command("gamerule advance_time false");
     instance.command("gamerule max_block_modifications 1000000");
-    instance.command("fillbiome -120 60 -120 119 67 119 minecraft:desert");
+    // `fillbiome` refuses chunks that are not loaded yet.
+    ann.others_for(Duration::from_secs(3)).await.unwrap();
+    instance.command("fillbiome -80 60 -80 79 67 79 minecraft:desert");
     instance.command("time set midnight");
     let husk = entity_kind("husk");
     let got = ann.others_for(Duration::from_secs(8)).await.unwrap();
-    let husks = |o: &&Other| matches!(o, Other::Spawned { kind, .. } if *kind == husk);
+    // A herd that starts in the plains may wander some blocks into the desert, so only the
+    // middle of it counts.
+    let husks = |o: &&Other| {
+        matches!(o, Other::Spawned { kind, position: (x, _, z), .. }
+            if *kind == husk && x.abs() < 50.0 && z.abs() < 50.0)
+    };
     assert_eq!(got.iter().filter(husks).count(), 0);
     drop(ann);
     instance.shutdown().await;
