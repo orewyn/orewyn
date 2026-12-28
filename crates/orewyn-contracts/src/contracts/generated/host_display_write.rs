@@ -13,6 +13,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "message",
         "answer-console",
         "command-result",
+        "command-wait",
+        "command-done",
         "command-success",
         "suggest",
         "action-bar",
