@@ -3,6 +3,7 @@
 use crate::wire::{Nbt, NbtCompound};
 
 use super::structure_names::{self, Conversion};
+use crate::storage::upgrade::block_entities::util::list_at;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
 
@@ -11,20 +12,14 @@ pub(crate) const FIXER: Fixer = Fixer {
     ..Fixer::new(2970, "rename the structures to configured structures")
 };
 
-fn items(c: Option<&Nbt>) -> &[Nbt] {
-    match c {
-        Some(Nbt::List(l)) => l.items(),
-        _ => &[],
-    }
-}
-
 /// The names in the biome palettes of every chunk section.
 fn biomes(chunk: &NbtCompound) -> Vec<String> {
-    items(chunk.get("sections"))
+    list_at(chunk, "sections")
+        .unwrap_or_default()
         .iter()
         .filter_map(Nbt::as_compound)
         .filter_map(|s| s.get("biomes").and_then(Nbt::as_compound))
-        .flat_map(|b| items(b.get("palette")))
+        .flat_map(|b| list_at(b, "palette").unwrap_or_default())
         .filter_map(|n| n.as_str().map(str::to_owned))
         .collect()
 }

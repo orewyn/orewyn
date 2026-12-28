@@ -79,6 +79,17 @@ pub(crate) fn rename_entity_blocks(
     })
 }
 
+/// [`rename_blocks`] for the block state that a block entity holds.
+pub(crate) fn rename_block_entity_blocks(
+    entity: &mut NbtCompound,
+    table: &[(&str, &str)],
+) -> Result<(), FixError> {
+    entity_block_state(entity, |state| {
+        rename_value(state, "Name", table);
+        Ok(())
+    })
+}
+
 /// Renames blocks in a chunk, for the steps before 5006 (`Name` in block states).
 pub(crate) fn rename_blocks(
     chunk: &mut NbtCompound,

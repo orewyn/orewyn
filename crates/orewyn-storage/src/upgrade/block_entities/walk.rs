@@ -5,6 +5,7 @@ use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::{child, each};
+use crate::storage::upgrade::nbt_values::values;
 
 use super::util::{ensure_namespaced, str_at};
 
@@ -187,11 +188,7 @@ pub(crate) fn entity(c: &mut NbtCompound, visit: &mut Visit<'_>) -> Result<(), F
     for key in ENTITY_STACKS {
         child(c, key, |s| item(s, visit))?;
     }
-    child(c, "equipment", |slots| {
-        let keys: Vec<String> = slots.iter().map(|(k, _)| k.to_owned()).collect();
-        keys.iter()
-            .try_for_each(|k| child(slots, k, |s| item(s, visit)))
-    })?;
+    values(c, "equipment", |s| item(s, visit))?;
     child(c, "Offers", |offers| {
         each(offers, "Recipes", |trade| {
             for key in ["buy", "buyB", "sell"] {
