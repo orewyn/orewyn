@@ -120,7 +120,7 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 
 The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. Neither call changes the world.
 
-Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0780](../../adr/ADR-0780-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
+Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
