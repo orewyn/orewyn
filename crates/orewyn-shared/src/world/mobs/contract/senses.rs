@@ -93,6 +93,8 @@ pub struct MobSense {
     pub attributes: Option<MobAttributes>,
     /// What its parents have.
     pub parents: Option<[MobAttributes; 2]>,
+    /// The variant that it has, by name.
+    pub variant: Option<String>,
 }
 
 impl MobBatch {
@@ -136,6 +138,7 @@ impl MobBatch {
             tamed: mob.tamed,
             attributes: mob.attributes,
             parents: mob.parents,
+            variant: mob.variant.as_deref(),
         }
     }
 }
@@ -185,6 +188,7 @@ impl Wire for MobSense {
         }
         self.attributes.put(out);
         self.parents.put(out);
+        self.variant.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -237,6 +241,7 @@ impl Wire for MobSense {
         }
         mob.attributes = Wire::take(input)?;
         mob.parents = Wire::take(input)?;
+        mob.variant = Wire::take(input)?;
         Some(mob)
     }
 }

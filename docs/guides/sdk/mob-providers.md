@@ -179,6 +179,19 @@ Your mind decides when the mob gives in:
 
 `senses.tamed` says whether the mob has an owner. A horse and its kin (also donkeys, mules, llamas and camels) are not told to sit. A baby gets the owner of a tamed parent. Set `wild_young` in the `MobRules` of the baby's type to have it born wild, as vanilla's foals are.
 
+`senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
+
+## Axolotls
+
+An axolotl swims as a fish does (follow a `PathMode::Swim` path with `walk.swim`) and walks on land. The instance never drowns it or lets it flop, so drying out is yours: count the ticks out of water and use `ctx.damage_any` with `minecraft:dry_out`. To play dead, set the look `playing_dead` and stand still, and heal it with `ctx.add_effect_any`. Both need `host:entities/any`. A bucket of tropical fish that you list in `eats` leaves its water bucket.
+
+```rust,ignore
+let mut looks = MobLooks::default().flag("playing_dead", self.playing_dead);
+if senses.variant.is_none() {
+    looks = looks.name("variant", "gold");
+}
+```
+
 ## Attributes of one mob
 
 A `MobType` and its `Mount` give values to a whole type. To give one mob its own, set `attributes` in its `MobAction`:
@@ -329,6 +342,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |
 | `pumpkin` | `flag` | `snow_golem` |
 | `standing` | `flag` | `polar_bear`, reared up on its hind legs |
+| `playing_dead` | `flag` | `axolotl` |
 | `resting` | `flag` | `bat`, hanging from a ceiling |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
 
