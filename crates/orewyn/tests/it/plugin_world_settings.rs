@@ -13,6 +13,7 @@ use common::plugins;
 use common::worlds::{join, next_seen};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::play::clientbound::InitializeBorder;
+use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// Whether the border has the centre that the plugin gives the match world.
@@ -191,9 +192,12 @@ async fn a_plugin_reads_and_sets_how_long_the_weather_lasts_over_a_restart() {
     ann.command("timers read").await.unwrap();
     expect_messages(&mut ann, &["timers 0 2000 2000 true false"]).await;
     instance.shutdown().await;
+    let saved = WorldFolder::new(save.path()).read_weather().unwrap();
+    assert_eq!(saved.map(|w| w.rain_time), Some(2000), "what was saved");
 
     let instance = start().await.unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
+    instance.command("say restarted");
     ann.command("timers read").await.unwrap();
     expect_messages(&mut ann, &["timers 0 2000 2000 true false"]).await;
 
