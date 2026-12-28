@@ -184,6 +184,18 @@ impl State {
         loaded && !self.is_fence(world, pos)
     }
 
+    /// Moves the leash of `old` to `new`, if that one can be led.
+    pub(crate) fn hand_over_leash(&mut self, old: EntityId, new: EntityId) {
+        if self.leashable(new).is_none() {
+            return;
+        }
+        let held = self.entities.all.get_mut(&old).and_then(|e| e.leash.take());
+        if let Some(e) = self.entities.all.get_mut(&new).filter(|_| held.is_some()) {
+            e.leash = held;
+            self.entities.leashes_changed.insert(new);
+        }
+    }
+
     /// The width and height of what can be led: a boat, or one of the vanilla mobs that
     /// act.
     fn leashable(&self, mob: EntityId) -> Option<(f64, f64)> {

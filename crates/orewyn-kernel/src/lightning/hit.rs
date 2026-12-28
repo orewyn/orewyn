@@ -20,8 +20,7 @@ const DAMAGE: f32 = 5.0;
 /// How far from a bolt that goes out an entity counts as standing by, and a player hears of it.
 const SIGHT: f64 = 15.0;
 const HEARD: f64 = 256.0;
-/// The metadata indices of a baby, of a charged creeper and of the kind of a mooshroom.
-const BABY: u8 = 16;
+/// The metadata indices of a charged creeper and of the kind of a mooshroom.
 const POWERED: u8 = 17;
 const MOOSHROOM_KIND: u8 = 18;
 
@@ -122,8 +121,8 @@ impl State {
         let (kind, at) = (entity.kind.info()?.name, entity.position);
         let peaceful = self.difficulty_of(world) == Difficulty::Peaceful;
         match kind {
-            "pig" if !peaceful => return self.turn_into(id, "zombified_piglin"),
-            "villager" if !peaceful => return self.turn_into(id, "witch"),
+            "pig" if !peaceful => return self.turned_for_good(id, "zombified_piglin"),
+            "villager" if !peaceful => return self.turned_for_good(id, "witch"),
             "creeper" => {
                 let entity = self.entities.all.get_mut(&id)?;
                 entity.describe(vec![(POWERED, MetadataValue::Bool(true))]);
@@ -153,26 +152,10 @@ impl State {
         None
     }
 
-    /// Puts a mob of `kind` where the mob of `id` stands, in its seat and under its riders.
-    /// It stays for good.
-    pub(crate) fn turn_into(&mut self, id: EntityId, kind: &str) -> Option<EntityId> {
-        let old = self.entities.all.get(&id)?;
-        let (world, at, rotation) = (old.world().clone(), old.position, old.rotation);
-        let baby: Vec<_> = old
-            .metadata
-            .iter()
-            .filter(|(i, _)| *i == BABY && kind == "zombified_piglin")
-            .cloned()
-            .collect();
-        let name = old.name_taken();
-        let new = self.add_lasting(&world, kind, at, rotation[0])?;
-        let turned = self.entities.all.get_mut(&new)?;
-        turned.describe(baby);
-        turned.take_name(name);
-        let tags = self.entities.tags.saved(id);
-        self.entities.tags.load(new, &tags);
-        self.hand_over_rides(id, new);
-        self.remove_entity(id);
+    /// Turns a struck mob into one of `kind`, which stays for good.
+    fn turned_for_good(&mut self, id: EntityId, kind: &str) -> Option<EntityId> {
+        let new = self.turn_into(id, kind)?;
+        self.entities.all.get_mut(&new)?.natural = None;
         Some(new)
     }
 

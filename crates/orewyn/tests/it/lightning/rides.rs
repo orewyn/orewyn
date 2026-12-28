@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::struck::{bolt, stage};
 use crate::common::building::{HOTBAR, item, joined, registry_id};
+use crate::common::mobs::riders;
 use crate::common::worlds::others as seen;
 
 /// Summons a mob at the strike and returns how clients name it.
@@ -26,14 +27,6 @@ fn spawned(got: &[Other], wanted: &str) -> (i32, Uuid) {
             _ => None,
         })
         .unwrap_or_else(|| panic!("no such spawn: {got:?}"))
-}
-
-/// The riders of `vehicle` that the client heard of last.
-fn riders(got: &[Other], vehicle: i32) -> Option<&[i32]> {
-    got.iter().rev().find_map(|o| match o {
-        Other::Passengers { vehicle: v, riders } if *v == vehicle => Some(riders.as_slice()),
-        _ => None,
-    })
 }
 
 #[tokio::test]

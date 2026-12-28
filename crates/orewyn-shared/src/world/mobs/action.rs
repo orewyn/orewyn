@@ -54,6 +54,11 @@ pub struct MobAction {
     pub fuse: Option<Fuse>,
     /// What changes of how it looks. Only a plugin's mind sets it.
     pub looks: MobLooks,
+    /// The type that it turns into now, in place, such as `drowned`, with or without
+    /// `minecraft:`. Its name, gear, age, vehicle and riders stay, and so does whether it can
+    /// despawn. Its own type and a name that is not a mob change nothing. Only a plugin's mind
+    /// sets it, as the one below.
+    pub becomes: Option<String>,
     /// It throws off the players who ride it. Only a plugin's mind sets it.
     pub throws: bool,
     /// The rider who steers has tamed it: it belongs to them from now on. Nothing for a mob
@@ -96,6 +101,7 @@ impl MobAction {
             take: None,
             throw_item: None,
             answer: None,
+            becomes: None,
             throws: false,
             tames: false,
             attributes: None,

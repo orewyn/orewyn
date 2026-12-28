@@ -10,7 +10,8 @@
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
-//! breeds on buckets of tropical fish: see [`Axolotl`].
+//! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
+//! [`Changeling`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -19,6 +20,7 @@ extern crate alloc;
 
 mod axolotl;
 mod bronco;
+mod changeling;
 mod cross;
 mod dresser;
 mod hunter;
@@ -41,6 +43,7 @@ use orewyn::world::host::types::handles::WorldHandle;
 
 use axolotl::Axolotl;
 use bronco::Bronco;
+use changeling::Changeling;
 use cross::{Mare, eats};
 use dresser::Dresser;
 use hunter::Hunter;
@@ -230,6 +233,7 @@ impl Herd {
             "donkey",
             "mule",
             "llama",
+            "zombie",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -269,6 +273,7 @@ impl Herd {
                 "goat" => Box::new(Porter::default()),
                 "donkey" => Box::new(Bronco),
                 "llama" => Box::new(Pack),
+                "zombie" => Box::new(Changeling),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",
