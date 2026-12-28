@@ -115,6 +115,7 @@ pub(crate) fn services(
     names: Arc<crate::instance::directory::Names>,
     cluster: ClusterCalls,
     packs: Arc<orewyn_datapack::Packs>,
+    saved_structures: Option<Arc<dyn crate::model::GameTests>>,
 ) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
         offline_mode: config.offline_mode(),
@@ -124,6 +125,7 @@ pub(crate) fn services(
         structures: Locator::new(link.clone())?,
         vanilla: VanillaFiles::new(&config.data_dir),
         data_packs: PackFiles::new(packs),
+        saved_structures,
         images: Renderer::new(link.clone())?,
         jobs: JobPool::new(link)?,
         cluster,

@@ -62,6 +62,7 @@ pub mod host_settings_read;
 pub mod host_settings_write;
 pub mod host_storage_write;
 pub mod host_structures_query;
+pub mod host_structures_saved;
 pub mod host_telemetry_write;
 pub mod host_templates_write;
 pub mod host_vanilla_data_files;
@@ -137,6 +138,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_settings_write::INFO,
     host_storage_write::INFO,
     host_structures_query::INFO,
+    host_structures_saved::INFO,
     host_telemetry_write::INFO,
     host_templates_write::INFO,
     host_vanilla_data_files::INFO,
@@ -214,6 +216,7 @@ pub fn provide_dynamic(
         "host:settings/write" => host_settings_write::provide_dynamic(reg, plugin, provider),
         "host:storage/write" => host_storage_write::provide_dynamic(reg, plugin, provider),
         "host:structures/query" => host_structures_query::provide_dynamic(reg, plugin, provider),
+        "host:structures/saved" => host_structures_saved::provide_dynamic(reg, plugin, provider),
         "host:telemetry/write" => host_telemetry_write::provide_dynamic(reg, plugin, provider),
         "host:templates/write" => host_templates_write::provide_dynamic(reg, plugin, provider),
         "host:vanilla-data/files" => {

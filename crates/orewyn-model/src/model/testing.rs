@@ -217,6 +217,10 @@ pub trait GameTests: orewyn_shared::world::behaviour::DataPacks {
     /// The structure `id`, saved or of a data pack.
     fn structure(&self, id: &str) -> Option<Structure>;
 
+    /// The bytes of the structure file that a structure block saved as `id`, or why they
+    /// cannot be read. `None` where no block saved it.
+    fn saved_file(&self, id: &str) -> Option<Result<Vec<u8>, String>>;
+
     /// Saves the structure `id`. False where it cannot be saved.
     fn save(&self, id: &str, structure: &Structure) -> bool;
 
