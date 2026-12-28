@@ -124,6 +124,12 @@ A dialog of a pack is sent with each dialog of a pack that it names in it. So di
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
+## Saved structures
+
+With the permission `host:structures/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the structures that structure blocks saved ([ADR-0766](../adr/ADR-0766-plugins-read-the-saved-structures.md)). `structures::saved("acme:house")` is the bytes of the structure file, or `None` if no block saved that ID. A save by redstone counts too, though it writes no file. Read the bytes with `structure_file::Structure::read` and [place them](#large-builds-and-structure-files) with `ctx.place`.
+
+The function needs no `ctx`, so a world generator and a job call it too, and decide may. It does not read the structures of data packs or of vanilla: those are files of [data packs](#data-packs) and of [the vanilla data](#vanilla-data).
+
 ## Settings
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.

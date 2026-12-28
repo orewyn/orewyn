@@ -12,6 +12,9 @@ pub const DATABASE: &str = "host:database/query";
 /// The contract that the linker answers with the search thread.
 pub const STRUCTURES: &str = "host:structures/query";
 
+/// The contract that the linker answers with the structures that structure blocks saved.
+pub const SAVED_STRUCTURES: &str = "host:structures/saved";
+
 /// The contract that the linker answers with the render thread.
 pub const IMAGES: &str = "host:images/render";
 /// The contract that the linker answers with the telemetry of the plugin.
@@ -90,6 +93,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
+    (SAVED_STRUCTURES, "host:structures/read"),
     (IMAGES, "host:images/render"),
     (JOBS, "host:jobs/run"),
     (PROFILES, "host:profiles/read"),
@@ -154,6 +158,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | CACHE
             | VANILLA_DATA
             | DATA_PACKS
+            | SAVED_STRUCTURES
             | OLD_CHUNKS
             | TELEMETRY
             | INSTANCE

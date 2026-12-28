@@ -15,6 +15,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::mob_size;
 use crate::kernel::combat::{CombatData, MAX_AIR, Source, Surroundings, fall_damage};
 use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entities::walkers::AMPHIBIANS;
 use crate::kernel::entities::{Entity, goats};
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
@@ -115,7 +116,8 @@ impl State {
         let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swims, b.drifts)) else {
             return;
         };
-        if !(swims || drifts) {
+        let amphibian = e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
+        if amphibian || !(swims || drifts) {
             return;
         }
         at.eyes_in_water = !at.water;
@@ -166,6 +168,7 @@ impl State {
         }
         let has = |effect| e.wounds.effects.get(effect).is_some();
         at.water_breathing |= has(Effect::WaterBreathing) || has(Effect::ConduitPower);
+        at.water_breathing |= e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
         let harms = e.wounds.exposure.tick_as(&at, age, FIRE_IMMUNE);
         show_exposure(e);
         for (kind, amount) in harms {
