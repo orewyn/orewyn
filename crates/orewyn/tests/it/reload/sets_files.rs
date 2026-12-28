@@ -26,7 +26,7 @@ async fn a_new_package_loads_without_a_restart_and_a_removed_one_unloads() {
     run.save_config();
     run.wait_for("v1 frame 1").await;
     run.dir.delete("9-added.wasm");
-    run.wait_for("An orewyn server").await;
+    run.wait_for("An Orewyn server").await;
     run.shutdown().await;
 }
 
@@ -75,7 +75,7 @@ async fn a_toggle_in_the_config_removes_a_plugin_and_turning_it_on_brings_back_i
     run.save_config();
     // Wait in the log: a ping that reaches the plugin before it is off would count.
     run.wait_for_log(&["plugin removed", id]).await;
-    assert!(run.motd().await.contains("An orewyn server"));
+    assert!(run.motd().await.contains("An Orewyn server"));
     run.dir = run.dir.toggle(id, true);
     run.save_config();
     run.wait_for("v1 frame 4").await;

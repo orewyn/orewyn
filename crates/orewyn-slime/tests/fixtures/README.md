@@ -13,4 +13,4 @@ Each `vN.slime` holds format version N, written by code of its time, so the read
 | `v10.slime` | The importer of the AdvancedSlimePaper build for 1.20.2 of 1 November 2023 | 1.20.2, void |
 | `v11.slime` | The importer of the AdvancedSlimePaper build for 1.20.2 of 10 December 2023 | 1.20.2, void |
 
-The files are committed test data. orewyn has no program that writes them again.
+The files are committed test data. Orewyn has no program that writes them again.

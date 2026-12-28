@@ -63,7 +63,7 @@ fn preset(draft: &mut Draft) {
         .as_deref()
         .map_or("normal", |t| t.strip_prefix("minecraft:").unwrap_or(t));
     if !PRESETS.contains(&name) {
-        let why = "orewyn does not make this world type; the overworld is `normal`";
+        let why = "Orewyn does not make this world type; the overworld is `normal`";
         draft.note("level-type", why);
     } else if name != "normal" {
         draft.set(&["worlds", DIMENSIONS[0], "preset"], name);

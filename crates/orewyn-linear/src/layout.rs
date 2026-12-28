@@ -3,7 +3,7 @@
 //!
 //! Versions 1 and 2 compress the whole region as one stream. The grid version, which that
 //! code numbers 3 and its document calls version 2, compresses squares of chunks on their
-//! own. orewyn reads all of them and writes the grid version
+//! own. Orewyn reads all of them and writes the grid version
 //! ([ADR-0251](../../../../../docs/adr/ADR-0251-linear-region-files.md)).
 
 use xxhash_rust::xxh64::xxh64;
@@ -12,7 +12,7 @@ use super::bucket::{self, Record, take, take_slice};
 
 const SIGNATURE: [u8; 8] = 0xc3ff_1318_3cca_9d9a_u64.to_be_bytes();
 const GRID_VERSION: u8 = 3;
-/// The grid that orewyn writes: 64 buckets of 16 chunks, the default of the author's code.
+/// The grid that Orewyn writes: 64 buckets of 16 chunks, the default of the author's code.
 const GRID: usize = 8;
 const SIDE: usize = 32;
 pub(super) const CHUNKS: usize = SIDE * SIDE;

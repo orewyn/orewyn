@@ -39,7 +39,7 @@ async fn the_server_list_package_changes_version_motd_favicon_and_sample() {
         .map(|e| e["name"].as_str().unwrap())
         .collect();
     assert!(names.contains(&"- Ann"), "{names:?}");
-    assert!(s["version"]["name"].as_str().unwrap().contains("orewyn"));
+    assert!(s["version"]["name"].as_str().unwrap().contains("Orewyn"));
     assert!(
         s["favicon"]
             .as_str()

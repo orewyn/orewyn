@@ -1,6 +1,6 @@
-# Agent instructions for orewyn
+# Agent instructions for Orewyn
 
-orewyn is a modular Minecraft server platform in Rust. The name is written "orewyn", in lower case everywhere, also at the start of a sentence ([coding standards](docs/design/coding-standards.md#the-name)). orewyn never depends on cooper ([boundary](https://github.com/orewyn/cooper/blob/main/docs/design/boundary.md)). Design: [docs/design/](docs/design/). Terms: [docs/glossary.md](docs/glossary.md); write "cluster" or "instance", not "server". This file is the single source of agent rules; other files link here.
+Orewyn is a modular Minecraft server platform in Rust. A product name is capitalised in prose ("Orewyn") and stays `orewyn` in identifiers ([coding standards](docs/design/coding-standards.md#the-name)). Orewyn never depends on Cooper ([boundary](https://github.com/orewyn/cooper/blob/main/docs/design/boundary.md)). Design: [docs/design/](docs/design/). Terms: [docs/glossary.md](docs/glossary.md); write "cluster" or "instance", not "server". This file is the single source of agent rules; other files link here.
 
 ## Start of each session
 
@@ -26,9 +26,8 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-config` | The config file: its keys, its defaults and the import of a vanilla server |
 | `crates/orewyn` | The instance and the tools, and what has not moved to a crate of its own yet; integration tests in `tests/` |
 | `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |
-| `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
+| `crates/orewyn/src/bin` | The binaries `orewyn`, `cargo-orewyn` and `xtask` |
 | `crates/orewyn-testclient` | Client on the generated codecs; `orewyn::tools::testclient` (cargo feature `testclient`) |
-| `crates/orewyn/src/tools/bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/orewyn-model` | What every other crate stands on: neutral types shared by the edge and the kernel (`model`), binary primitives and NBT (`wire`), the game version and the extraction stamp |
 | `crates/orewyn-telemetry` | The names of the attributes of the log, checked by `cargo xtask check` ([telemetry](docs/design/telemetry.md)) |
 | `crates/orewyn-behaviour` | The vanilla behaviours that stay in the core: `worldgen` (noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `physics`, `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
@@ -47,7 +46,6 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-witgen` | The contract generator (WIT to contract code, and the bindings of a plugin with its own WIT); `orewyn::tools::witgen` |
 | `crates/orewyn-codegen` | The packet codec generator (`schema/java/` to Rust), run by the build |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
-| `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `test/plugins` | Test plugins, outside the workspace |
 | `crates/orewyn/src/bin/xtask` | `codegen`, `extract-data`, `docs`, `check` |
 | `schema/java` | Packet schema, the source of truth for packets |
@@ -84,8 +82,6 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Licences, advisories (by hand) | `.github/scripts/deny.sh`: `cargo deny` over each lock file |
 | Benchmarks (by hand) | `cargo bench -p orewyn -p orewyn` |
 | Mutants, coverage (by hand) | `cargo mutants -p orewyn`, `cargo llvm-cov nextest --workspace` |
-| Benchmarks: gate, full suite (by hand) | `cargo xtask bench --gate` checks the growth curves and codecs, `cargo xtask bench [--accept]` runs every scenario; no check or merge depends on either ([guide](docs/guides/benchmarks.md)) |
-| Compare with the vanilla server | `cargo xtask compare --accept-eula` (after `extract-data`; [guide](docs/guides/benchmarks.md#compare-with-the-vanilla-server)) |
 | Replay a recording | `cargo xtask replay <file> [--config orewyn.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
 | Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`; with `--changed`, after a change to the plugin author's surface) |
 | Skills drift check | `cargo xtask skills`; `--accept <name>` after you read a skill against a change |
@@ -115,7 +111,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - Fix a bug only after a regression test that fails because of it ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)).
 - Conventional commits on a branch, then a pull request, squash merged by the merge queue with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. No hook runs tests. GitHub Actions runs the lints and every test that the change can break on each pull request, and the lints and every test in the merge queue; both `Result` checks must pass ([ADR-2654](docs/adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [guide](docs/guides/github-actions.md#the-merge-queue)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no local checks. Never use `--no-verify`.
 - A merge conflict in generated files (`docs/reference/`): do not merge it by hand. Keep either side, then run the generator again (`cargo xtask docs`).
-- orewyn and fallow do not overlap. Survival and vanilla gameplay behaviour belongs in [fallow](https://github.com/orewyn/fallow). orewyn gives plugins the capabilities (SDK, hooks, protocol) to provide it and does not implement it itself ([ADR-0745](docs/adr/ADR-0745-plugins-run-looms-and-cartography-tables.md)). Never add to orewyn a behaviour that fallow provides or could provide, also when the client fixes what it does. Check this before you build anything in orewyn that looks like gameplay behaviour; if it is unclear, open a Decision issue first.
+- Orewyn and Fallow do not overlap. Survival and vanilla gameplay behaviour belongs in [Fallow](https://github.com/orewyn/fallow). Orewyn gives plugins the capabilities (SDK, hooks, protocol) to provide it and does not implement it itself ([ADR-0745](docs/adr/ADR-0745-plugins-run-looms-and-cartography-tables.md)). Never add to Orewyn a behaviour that Fallow provides or could provide, also when the client fixes what it does. Check this before you build anything in Orewyn that looks like gameplay behaviour; if it is unclear, open a Decision issue first.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - A pull request whose work is not finished is a draft. CI runs only on a ready one, so mark it ready when the work is done.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
@@ -130,7 +126,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 
 ## Merging and main
 
-One thread watches main; every other thread checks only what it changed ([ADR-0197](docs/adr/ADR-0197-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks make main red. Benchmarks never do: the performance goal is measured by hand ([ADR-0208](docs/adr/ADR-0208-performance-does-not-block-merges.md)).
+One thread watches main; every other thread checks only what it changed ([ADR-0197](docs/adr/ADR-0197-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks make main red. Benchmarks never do: the performance goal is measured by hand, with [gauge](https://github.com/orewyn/gauge) ([ADR-0208](docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 
 - The watching thread runs `OREWYN_FULL_CHECK=1 cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails, open a Bug issue that says what fails and at which commit, and have another thread fix it.
@@ -138,7 +134,7 @@ One thread watches main; every other thread checks only what it changed ([ADR-01
 
 ## Template
 
-This repository follows a template with [copier](https://copier.readthedocs.io/) ([ADR-0226](docs/adr/ADR-0226-follow-the-orewyn-template.md)). A change that every orewyn Rust repository should have goes into the template, then comes here with `copier update`, run with a clean working tree; `.copier-answers.yml` records the template and its version, and is never edited by hand. Where this repository is stricter or more specific than the template, its own text and code stay.
+This repository follows a template with [copier](https://copier.readthedocs.io/) ([ADR-0226](docs/adr/ADR-0226-follow-the-orewyn-template.md)). A change that every Orewyn Rust repository should have goes into the template, then comes here with `copier update`, run with a clean working tree; `.copier-answers.yml` records the template and its version, and is never edited by hand. Where this repository is stricter or more specific than the template, its own text and code stay.
 
 ## Where documents go
 

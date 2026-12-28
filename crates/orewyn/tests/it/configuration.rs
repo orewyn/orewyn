@@ -23,7 +23,7 @@ async fn configuration_sends_brand_packs_registries_and_tags() {
     let mut client = logged_in(&instance).await;
     let seen = client.configure(None).await.unwrap();
     assert_eq!(seen.disconnected, None);
-    assert_eq!(seen.brand.as_deref(), Some("orewyn"));
+    assert_eq!(seen.brand.as_deref(), Some("Orewyn"));
     assert_eq!(seen.offered_packs.len(), 1);
     assert_eq!(seen.offered_packs[0].id.as_str(), "core");
     // Every synchronized registry of the release, in vanilla order.
