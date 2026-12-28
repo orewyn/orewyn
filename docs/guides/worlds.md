@@ -289,10 +289,32 @@ ctx.set_border_size(arena, 20.0, 20 * 300)?;         // shrinks over 5 minutes
 ```
 
 - The settings are the time, weather, difficulty, game rules, spawn point, and the border's centre, width and harm (damage, safe zone and warnings).
+- `ctx.weather_timers(world)` reads how long the weather lasts, such as the 2000 ticks of `/weather rain 100s`, and `ctx.set_world_weather_timers` writes it ([weather timers](#weather-timers)).
 - A change applies at the end of the tick. A read gives what the world had at the start of the tick, and fails for a world that this tick creates.
 - Set a new world's settings in the event that creates it: they apply before any player sees it.
 - Each change raises `orewyn:world/settings-changed` in that world, also a change by a command. `WorldEvent::setting` names what changed. Passing time and weather that turns by itself raise nothing.
 - A temporary world that unloads loses its settings. A void world has no sky, so its weather is kept but not shown.
+
+### Weather timers
+
+A world keeps the five values that vanilla saves in `weather.dat`. `WeatherTimers` of `orewyn::world_settings` is the `Weather` of `orewyn::chunks::weather`:
+
+| Field | Meaning |
+|---|---|
+| `clear_weather_time` | Ticks for which the sky is held clear |
+| `rain_time` | Ticks until rain starts or stops; 0 means that no time is drawn yet |
+| `thunder_time` | Ticks until thunder starts or stops; 0 means that no time is drawn yet |
+| `raining`, `thundering` | Whether it is meant to rain and to thunder |
+
+A plugin that runs the weather turns `vanilla:daylight` off, counts the timers down and writes them back. They are saved with the world, so the plugin keeps the remaining time over a restart without storage of its own:
+
+```rust,ignore
+let mut timers = ctx.weather_timers(world)?;   // also what `/weather rain 100s` set
+timers.advance(&mut random);                   // one tick, as vanilla counts
+ctx.set_world_weather_timers(world, timers)?;
+```
+
+Writing the timers raises `orewyn:world/settings-changed` only when the rain or the thunder starts or stops.
 
 ## Templates and copies
 

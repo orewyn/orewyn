@@ -7,6 +7,7 @@ use crate::model::Difficulty;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use orewyn_shared::world::border::{MAX_CENTER, MAX_SIZE};
 use orewyn_shared::world::game_rules::{GameRule, GameRules, RuleValue};
+use orewyn_shared::world::weather::Weather;
 
 use super::host_api::{bad, failed};
 use super::host_worlds::done;
@@ -54,6 +55,20 @@ pub(super) fn clock_rate(rate: f32) -> Result<Setting, ContractError> {
         return Err(failed(format!("a clock rate is {least} to {most}")));
     }
     Ok(Setting::ClockRate(rate))
+}
+
+/// The timers that `set-weather-timers` asks for. A save holds them as `i32`, so a longer time
+/// is cut to the longest.
+pub(super) fn weather_timers(ticks: [u32; 3], raining: bool, thundering: bool) -> Weather {
+    let [clear_weather_time, rain_time, thunder_time] =
+        ticks.map(|t| i32::try_from(t).unwrap_or(i32::MAX));
+    Weather {
+        clear_weather_time,
+        rain_time,
+        thunder_time,
+        raining,
+        thundering,
+    }
 }
 
 pub(super) fn border_center(x: f64, z: f64) -> Result<Setting, ContractError> {

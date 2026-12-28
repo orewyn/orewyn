@@ -1,5 +1,6 @@
 //! A plugin sets the time, weather, difficulty, rules, border and spawn of a match world, and
-//! another hears of it; the other worlds keep theirs.
+//! another hears of it; the other worlds keep theirs. A plugin reads and sets how long the
+//! weather lasts.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -7,6 +8,7 @@ use std::time::Duration;
 
 use crate::common;
 
+use common::building::{providers, world};
 use common::plugins;
 use common::worlds::{join, next_seen};
 use orewyn::instance::Instance;
@@ -152,5 +154,58 @@ async fn a_plugin_pauses_a_clock_and_sets_its_rate() {
     bob.command("clock 5000").await.unwrap();
     expect_messages(&mut bob, &["a clock rate is"]).await;
 
+    instance.shutdown().await;
+}
+
+/// The messages of the next half second.
+async fn messages(client: &mut TestClient) -> Vec<String> {
+    let mut got = Vec::new();
+    let until = tokio::time::Instant::now() + Duration::from_millis(500);
+    while tokio::time::Instant::now() < until {
+        if let Some(Seen::Message(m)) = client.next_seen(Duration::from_millis(100)).await.unwrap()
+        {
+            got.push(m);
+        }
+    }
+    got
+}
+
+#[tokio::test]
+async fn a_plugin_reads_and_sets_how_long_the_weather_lasts_over_a_restart() {
+    common::logs::capture();
+    let save = tempfile::tempdir().unwrap();
+    // Without `vanilla:daylight` nothing counts the timers down.
+    let dir = plugins::package_of("orewyn_test_world_settings")
+        .toggle("test:settings", false)
+        .toggle("vanilla:daylight", false);
+    let config = plugins::config(&dir, &world("survival", 0.5, Some(save.path())));
+    let stone = providers("stone");
+    let start = || Instance::start_full(&config, Vec::new(), None, &stone);
+
+    let instance = start().await.unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    instance.command("weather rain 100s");
+    expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;
+    ann.command("timers read").await.unwrap();
+    expect_messages(&mut ann, &["timers 0 2000 2000 true false"]).await;
+    instance.shutdown().await;
+
+    let instance = start().await.unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    ann.command("timers read").await.unwrap();
+    expect_messages(&mut ann, &["timers 0 2000 2000 true false"]).await;
+
+    // It rains as before, so a new length alone is not told.
+    ann.command("timers write").await.unwrap();
+    let got = messages(&mut ann).await;
+    assert!(!got.iter().any(|m| m.contains("changed")), "{got:?}");
+    ann.command("timers read").await.unwrap();
+    expect_messages(&mut ann, &["timers 0 500 700 true false"]).await;
+
+    // The plugin's timers start the rain again after `/weather clear`, which is told.
+    instance.command("weather clear 100s");
+    expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;
+    ann.command("timers write").await.unwrap();
+    expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;
     instance.shutdown().await;
 }

@@ -17,6 +17,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "set-clock-rate",
         "set-clock-paused",
         "set-weather",
+        "set-weather-timers",
         "set-difficulty",
         "set-default-game-mode",
         "set-rule",
