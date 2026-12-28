@@ -3,8 +3,8 @@
 //! husks spawn by themselves, at night in the plains; in a desert, an empty type takes their
 //! place in all but one draw in ten million. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
-//! player's hand says: see [`Hunter`]. Bats, cats, creepers, pigs and pufferfish change their looks:
-//! see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
+//! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
+//! their looks: see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
 //! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
@@ -242,6 +242,7 @@ impl Herd {
             "strider",
             "happy_ghast",
             "bat",
+            "panda",
             "donkey",
             "mule",
             "llama",

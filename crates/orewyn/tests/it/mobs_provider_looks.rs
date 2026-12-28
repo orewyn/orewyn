@@ -4,6 +4,7 @@
 
 mod axolotl;
 mod fox;
+mod panda;
 mod parrot;
 
 use std::path::Path;
