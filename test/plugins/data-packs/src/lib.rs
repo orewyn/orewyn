@@ -1,6 +1,7 @@
 //! `/pack-run <line>` runs a command line and tells what it returned, as `ran <result>`.
 //! `/pack-list <folder>` and `/pack-read <path>` tell what the data packs hold.
 //! `/pack-test <predicate>`, `/pack-modify <modifier>` and `/pack-dialog <dialog>` use one.
+//! `/pack-saved <structure>` tells the size of a structure that a structure block saved.
 #![no_std]
 
 extern crate alloc;
@@ -14,6 +15,8 @@ use orewyn::data_packs;
 use orewyn::events::CommandSource;
 use orewyn::loot::LootContext;
 use orewyn::prelude::*;
+use orewyn::structure_file::Structure;
+use orewyn::structures;
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -97,6 +100,21 @@ impl Packs {
     #[orewyn::command("pack-dialog <dialog:text>")]
     fn dialog(&mut self, ctx: &mut Ctx, cmd: &Command, dialog: &str) -> Result<(), Error> {
         let player = cmd.player()?;
-        ctx.show_named_dialog(player, dialog).or_else(|e| ctx.tell(player, e.message()))
+        ctx.show_named_dialog(player, dialog)
+            .or_else(|e| ctx.tell(player, e.message()))
+    }
+
+    #[orewyn::command("pack-saved <structure:text>")]
+    fn saved(&mut self, ctx: &mut Ctx, cmd: &Command, structure: &str) -> Result<(), Error> {
+        let told = match structures::saved(structure)? {
+            Some(bytes) => {
+                let [x, y, z] = Structure::read(&bytes)
+                    .map_err(|e| Error::new(format!("{e}")))?
+                    .size;
+                format!("saved {x}x{y}x{z}")
+            }
+            None => "saved none".into(),
+        };
+        ctx.tell(cmd.player()?, &told)
     }
 }

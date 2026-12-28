@@ -471,7 +471,7 @@ Version 0.3.0; implemented by the host.
 - `set-velocity(player: Handle, x: f64, y: f64, z: f64) -> ()`
 - `sleep(player: Handle, x: i32, y: i32, z: i32) -> ()`
 - `wake(player: Handle) -> ()`
-- `set-respawn-point(player: Handle, target: Handle, x: i32, y: i32, z: i32, yaw: f32, forced: bool) -> ()`
+- `set-respawn-point(player: Handle, target: Handle, x: i32, y: i32, z: i32, yaw: f32, pitch: f32, forced: bool) -> ()`
 - `clear-respawn-point(player: Handle) -> ()`
 - `bite(player: Handle, catch: Vec<u8>, experience: u32, wear: u32) -> ()`
 - `end-bite(player: Handle) -> ()`
@@ -651,6 +651,12 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `nearest(target: Handle, structure: String, position: Vec<u8>, radius: u32) -> u64`
+
+## `host:structures/saved`
+
+Version 0.1.0; implemented by the host.
+
+- `read(structure: String, offset: u64) -> Vec<u8>`
 
 ## `host:telemetry/write`
 

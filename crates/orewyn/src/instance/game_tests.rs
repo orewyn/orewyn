@@ -4,10 +4,10 @@
 //! The files are read when an operator asks for a test, so a change needs no restart.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use orewyn_datapack::{Found, Packs, read_file};
+use orewyn_datapack::{Found, Packs};
 use orewyn_shared::world::behaviour::StructureRotation;
 use serde_json::Value;
 
@@ -18,6 +18,7 @@ use crate::storage::anvil::{parse_structure, parse_structure_json, write_structu
 mod environment;
 mod names;
 mod packs;
+mod saved;
 
 use names::{entry, file};
 
@@ -88,11 +89,9 @@ impl Folder {
     /// The file of the structure `id`, and the path that names it in errors. A saved one wins
     /// over a pack's, as in vanilla.
     fn structure_file(&self, id: &str) -> Option<(PathBuf, Found)> {
-        let saved = file(Path::new("generated"), id, "structure", "nbt")?;
+        let saved = saved::path(id)?;
         let found = self
-            .world
-            .as_ref()
-            .and_then(|w| read_file(&w.join(&saved), MAX_STRUCTURE_FILE))
+            .world_file(&saved)
             .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE))?;
         Some((saved, found))
     }
@@ -172,6 +171,10 @@ impl GameTests for Folder {
     fn structure(&self, id: &str) -> Option<Structure> {
         let kept = self.kept().get(id).cloned();
         kept.or_else(|| self.resolve(id))
+    }
+
+    fn saved_file(&self, id: &str) -> Option<Result<Vec<u8>, String>> {
+        self.saved_bytes(id)
     }
 
     fn keep(&self, id: &str, structure: Structure) {

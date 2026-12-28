@@ -2,13 +2,29 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::mobs::{ITEMS_RANGE, MOB_ITEMS, MobClick, MobItem};
+use orewyn_shared::world::mobs::{ITEMS_RANGE, MOB_ITEMS, MobClick, MobItem, MobStack};
 
 use super::around::Around;
-use crate::kernel::entities::Role;
 use crate::kernel::entities::clicked::Clicked;
+use crate::kernel::entities::{Entity, Role};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::EquipmentSlot;
+use crate::model::appearance::variant_of;
+
+/// What `e` holds in its main hand.
+pub(super) fn main_hand(e: &Entity) -> Option<MobStack> {
+    let stack = e.gear.as_ref()?.get(EquipmentSlot::MainHand)?;
+    Some(MobStack {
+        item: stack.kind.name.clone(),
+        count: stack.count,
+    })
+}
+
+/// The name of the variant that `e` was given.
+pub(super) fn variant(e: &Entity) -> Option<String> {
+    variant_of(e.kind.info()?.name, &e.metadata).map(str::to_owned)
+}
 
 /// The first `most` of `all` within `range` of `feet`, the nearest first. `all` gives where
 /// each is and what orders those that are as near.

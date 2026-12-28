@@ -146,7 +146,11 @@ fn start(
         &worlds,
         natives,
         PipelineSettings {
-            services: crate::plugin::host::HostServices::unanswered(config, Arc::clone(&packs)),
+            services: crate::plugin::host::HostServices::unanswered(
+                config,
+                Arc::clone(&packs),
+                players.tests.clone(),
+            ),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 replaying: true,

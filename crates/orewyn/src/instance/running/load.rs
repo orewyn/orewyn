@@ -12,10 +12,12 @@ use crate::instance::world_providers::{self, WorldProviders};
 use crate::instance::{
     advancements, commands, facts, hardcore, player_store, replay, settings, vanilla,
 };
+use crate::kernel::CommandEnv;
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
-use crate::model::{EdgeEvents, EdgeLink};
+use crate::model::{EdgeEvents, EdgeLink, RegistrySync};
 use crate::plugin::host::{ClusterCalls, Host, NativePlugin, PipelineSettings};
+use orewyn_shared::world::BiomeRegistry;
 
 use super::TICK;
 
@@ -40,7 +42,7 @@ pub(super) struct Loaded {
     pub(super) worlds: crate::model::WorldSet,
     pub(super) blocks: Arc<orewyn_shared::world::BlockRegistry>,
     pub(super) spawns: crate::model::Spawns,
-    pub(super) registries: crate::model::RegistrySync,
+    pub(super) registries: RegistrySync,
     pub(super) players: Option<PlayerHolds>,
 }
 
@@ -82,21 +84,9 @@ pub(super) fn load(
     let names = crate::instance::directory::of(config)?;
     commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;
-    commands.dialogs = commands::dialogs(&registries);
-    #[cfg(feature = "java")]
-    {
-        let codec = crate::edge::ComponentCodec::new(&registries);
-        commands.components = Some(Arc::new(codec));
-    }
-    let biomes = world_providers::biome_registry(&registries);
-    commands.biomes = (0..u32::try_from(biomes.len()).unwrap_or(0))
-        .filter_map(|id| biomes.name(id).map(str::to_owned))
-        .collect();
+    let biomes = of_registries(&mut commands, &registries);
     commands.cluster = chat;
     let spawns = commands.spawns.clone();
-    let services = settings::services(config, link, names, calls, Arc::clone(&packs))?;
-    let database = services.database.database();
-    commands.backups = Some(crate::instance::backup::store(config, database));
     let holds = outbox.map(PlayerHolds::new);
     let shared = holds.as_ref();
     let mut players =
@@ -104,6 +94,16 @@ pub(super) fn load(
     players.hardcore.clone_from(&worlds.hardcore);
     players.advancements = advancements::of(config, &players.items, biomes, shared, &content);
     players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
+    let services = settings::services(
+        config,
+        link,
+        names,
+        calls,
+        Arc::clone(&packs),
+        players.tests.clone(),
+    )?;
+    let database = services.database.database();
+    commands.backups = Some(crate::instance::backup::store(config, database));
     let facts = facts::facts(&config.data_dir, &players.items, &registries, &content);
     let host = Host::start(
         &config.plugins,
@@ -138,6 +138,21 @@ pub(super) fn load(
         registries,
         players: holds,
     })
+}
+
+/// Gives `commands` what the registries name, and returns the biomes among them.
+fn of_registries(commands: &mut CommandEnv, registries: &RegistrySync) -> BiomeRegistry {
+    commands.dialogs = commands::dialogs(registries);
+    #[cfg(feature = "java")]
+    {
+        let codec = crate::edge::ComponentCodec::new(registries);
+        commands.components = Some(Arc::new(codec));
+    }
+    let biomes = world_providers::biome_registry(registries);
+    commands.biomes = (0..u32::try_from(biomes.len()).unwrap_or(0))
+        .filter_map(|id| biomes.name(id).map(str::to_owned))
+        .collect();
+    biomes
 }
 
 /// Says why each plugin that is off is off.

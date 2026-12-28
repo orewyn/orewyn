@@ -23,8 +23,8 @@ fn bed(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
 fn point(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
     Ok(match ctx.respawn_point(player)? {
         Some(p) => format!(
-            "point {} {} {} {} yaw {} forced {}",
-            p.world, p.block.x, p.block.y, p.block.z, p.yaw, p.forced
+            "point {} {} {} {} yaw {} pitch {} forced {}",
+            p.world, p.block.x, p.block.y, p.block.z, p.rotation.yaw, p.rotation.pitch, p.forced
         ),
         None => "point none".to_string(),
     })
@@ -51,12 +51,16 @@ impl Napper {
             "bed" => return bed(ctx, player),
             "set" => {
                 let world = ctx.world("orewyn:world")?;
-                ctx.set_respawn_point(player, world, HOME, 90.0, true)?;
+                let rotation = Rotation {
+                    yaw: 90.0,
+                    pitch: 0.0,
+                };
+                ctx.set_respawn_point(player, world, HOME, rotation, true)?;
             }
             "here" => {
                 let world = ctx.world("orewyn:world")?;
-                let yaw = ctx.rotation(player)?.yaw;
-                ctx.set_respawn_point(player, world, HOME, yaw, true)?;
+                let rotation = ctx.rotation(player)?;
+                ctx.set_respawn_point(player, world, HOME, rotation, true)?;
             }
             "die" => ctx.set_health(player, 0.0)?,
             "clear" => ctx.clear_respawn_point(player)?,
