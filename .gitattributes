@@ -1,6 +1,5 @@
 * text=auto eol=lf
 *.bin binary
 *.png binary
-crates/orewyn-protocol/src/generated/** linguist-generated=true
 docs/reference/** linguist-generated=true
 *.polar binary

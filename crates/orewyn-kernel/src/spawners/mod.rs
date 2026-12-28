@@ -141,13 +141,13 @@ impl State {
         })
     }
 
-    fn spawner_random(&self, world: &str, pos: Pos, salt: u64) -> TickRandom {
+    fn spawner_random(&self, world: &str, pos: Pos, stream: u64) -> TickRandom {
         let [x, y, z] = pos.map(|v| u64::from(v.cast_unsigned()));
         let seed = self
             .chunks
             .get(world)
             .map_or(0, |c| c.seed().cast_unsigned());
-        TickRandom::new(&[seed, self.tick, salt, x, y, z])
+        TickRandom::new(&[seed, self.tick, stream, x, y, z])
     }
 
     /// Draws the next delay and mob, saves both and tells the viewers.

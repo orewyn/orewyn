@@ -15,4 +15,4 @@ Public API:
 - `generated`: one module per state, each with packet structs and one enum per direction (`decode(id, bytes)`, `encode`, `id`), plus `PACKETS`, the table of every packet.
 - `PROTOCOL_VERSION` and `VERSION_NAME`.
 
-Must not depend on: any I/O, tokio, or any crate of the workspace but `orewyn-model`, of which it uses `wire` and `version`. Never edit `src/generated/` by hand: run `cargo xtask codegen`.
+Must not depend on: any I/O, tokio, or any crate of the workspace but `orewyn-model`, of which it uses `wire` and `version`. The build generates `generated` ([ADR-2643](../../docs/adr/ADR-2643-generated-packet-codecs-are-built.md)).

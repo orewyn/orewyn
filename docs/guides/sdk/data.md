@@ -77,6 +77,7 @@ With the permission `host:registry/read` (a `world-plugin` or `stateful-world-pl
 | `ctx.item_properties(name)` | `max_stack`, `max_damage` (durability, 0 for none), `food` (`nutrition`, `saturation`, `always_eat`) |
 | `ctx.block_tag(tag)`, `ctx.item_tag(tag)` | the members of a tag such as `logs` or `beds` |
 | `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
+| `ctx.registry_tag(registry, tag)`, `ctx.registry_tagged(registry, member, tag)` | the same for a `TagRegistry`: `Block`, `Item`, `Fluid`, `Biome`, `Enchantment` or `EntityType`, such as the biome tag `is_forest` or the enchantment tag `exclusive_set/damage`. Tags hold what the world's data packs add |
 | `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
 | `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
 | `ctx.biome_id(name)`, `ctx.biome_name(biome)` | the biome of a name such as `plains`, and the name of a biome that `ctx.biomes` answered ([ADR-0591](../../adr/ADR-0591-plugins-read-biomes-by-name.md)) |
@@ -1022,7 +1023,7 @@ fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
-- Players who see an entity see a change of its looks, name and flags at once. A number, variant or villager look that you take away stays as they saw it until they track the entity again.
+- Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
 - A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 
