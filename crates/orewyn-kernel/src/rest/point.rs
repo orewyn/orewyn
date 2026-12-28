@@ -14,8 +14,8 @@ const WAIT: u64 = 200;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Spot {
     pub world: String,
-    /// `None` for the world's spawn point.
-    pub position: Option<([f64; 3], f32)>,
+    /// Where to stand and the `[yaw, pitch]` to look; `None` for the world's spawn point.
+    pub position: Option<([f64; 3], [f32; 2])>,
     /// The anchor that gave up a charge for this.
     pub depleted: Option<Pos>,
 }
@@ -78,7 +78,7 @@ impl State {
             None
         };
         Some(Spot {
-            position: Some((self.beside(world, pos, facing), point.yaw)),
+            position: Some((self.beside(world, pos, facing), [point.yaw, point.pitch])),
             world: point.dimension,
             depleted: anchor.then_some(pos),
         })

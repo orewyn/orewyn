@@ -7,7 +7,8 @@ package host:players@0.3.0;
 interface state {
   use host:types/handles@0.2.0.{player-handle};
 
-  /// Where a player respawns: a block of a world, and the way the player then looks.
+  /// Where a player respawns: a block of a world, and the way the player then looks,
+  /// as `yaw` (0 is south and 90 is west) and `pitch` (-90 is up and 90 is down).
   /// Unless `forced`, a point with no bed and no charged respawn anchor at respawn time
   /// is dropped.
   record respawn-point-row {
@@ -16,6 +17,7 @@ interface state {
     y: s32,
     z: s32,
     yaw: f32,
+    pitch: f32,
     forced: bool,
   }
 
@@ -150,8 +152,8 @@ interface change {
 
   /// Sets where the player respawns, silently and with no `orewyn:player/respawn-point`.
   /// Works for a dead player, before the client asks to respawn. See `respawn-point-row`
-  /// for `yaw` and `forced`.
-  set-respawn-point: func(player: player-handle, target: world-handle, x: s32, y: s32, z: s32, yaw: f32, forced: bool) -> result<_, string>;
+  /// for `yaw`, `pitch` and `forced`.
+  set-respawn-point: func(player: player-handle, target: world-handle, x: s32, y: s32, z: s32, yaw: f32, pitch: f32, forced: bool) -> result<_, string>;
 
   /// Makes the player respawn at the spawn point of the world again.
   clear-respawn-point: func(player: player-handle) -> result<_, string>;

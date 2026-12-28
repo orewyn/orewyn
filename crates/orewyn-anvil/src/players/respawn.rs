@@ -18,6 +18,7 @@ pub(super) fn read(root: &NbtCompound) -> Option<RespawnPoint> {
         dimension: respawn.get("dimension")?.as_str()?.to_owned(),
         pos: pos.as_slice().try_into().ok()?,
         yaw: float("yaw"),
+        pitch: float("pitch"),
         forced: respawn.get("forced") == Some(&Nbt::Byte(1)),
     })
 }
@@ -31,7 +32,7 @@ pub(super) fn write(root: &mut NbtCompound, point: Option<&RespawnPoint>) {
     out.insert("dimension", Nbt::String(point.dimension.clone()));
     out.insert("pos", Nbt::IntArray(point.pos.to_vec()));
     out.insert("yaw", Nbt::Float(point.yaw));
-    out.insert("pitch", Nbt::Float(0.0));
+    out.insert("pitch", Nbt::Float(point.pitch));
     out.insert("forced", Nbt::Byte(i8::from(point.forced)));
     root.insert(KEY, Nbt::Compound(out));
 }

@@ -40,7 +40,7 @@ impl State {
             match self.spread_spot(player, &to) {
                 Found::Waiting => return,
                 Found::AtSpawn => {}
-                Found::At(at) => position = Some((at, 0.0)),
+                Found::At(at) => position = Some((at, [0.0, 0.0])),
             }
         }
         self.deaths.dead.remove(&player);
@@ -78,8 +78,7 @@ impl State {
         // The client builds the level anew, with a clear sky.
         self.weather.shown.remove(&player);
         self.actions.teleported(player);
-        if let Some((position, yaw)) = position {
-            let rotation = [yaw, 0.0];
+        if let Some((position, rotation)) = position {
             self.apply_client(player, ClientOp::Teleport { position, rotation });
         }
         if let Some(anchor) = spot.depleted {

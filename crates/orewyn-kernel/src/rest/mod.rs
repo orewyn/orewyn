@@ -112,12 +112,13 @@ impl State {
         self.rest.asked.retain(|a| a.player != player);
     }
 
-    /// A respawn point at `pos` that faces as the player does, and is not forced.
+    /// A respawn point at `pos` that faces as the player does, level, and is not forced.
     fn point_here(&self, player: EntityId, dimension: &str, pos: Pos) -> RespawnPoint {
         RespawnPoint {
             dimension: dimension.to_owned(),
             pos,
             yaw: self.activity.positions.get(&player).map_or(0.0, |p| p.yaw),
+            pitch: 0.0,
             forced: false,
         }
     }
