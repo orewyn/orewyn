@@ -29,20 +29,20 @@ pub(super) struct NewShot {
 
 impl State {
     /// Numbers the next projectile, and gives it a random source of its own.
-    pub(super) fn next_shot(&mut self, salt: u64) -> (u64, TickRandom) {
+    pub(super) fn next_shot(&mut self, stream: u64) -> (u64, TickRandom) {
         self.projectiles.made += 1;
         let made = self.projectiles.made;
-        (made, TickRandom::new(&[self.tick, salt, made]))
+        (made, TickRandom::new(&[self.tick, stream, made]))
     }
 
     /// Puts the projectile of the number `made` into the air of `world`.
     pub(super) fn add_shot(
         &mut self,
         world: &str,
-        (salt, made): (u64, u64),
+        (stream, made): (u64, u64),
         new: NewShot,
     ) -> EntityId {
-        let hash = crate::model::hash_bytes(world.as_bytes()) ^ salt;
+        let hash = crate::model::hash_bytes(world.as_bytes()) ^ stream;
         let id = self.staged.spawn(&mut self.store, world);
         let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
         let mut entity = Entity::new(world.to_owned(), uuid, new.entity, new.start);
