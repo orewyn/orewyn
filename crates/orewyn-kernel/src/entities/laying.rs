@@ -31,7 +31,9 @@ impl State {
             self.made_flow(&stack, Cause::Loot);
             self.drop_from_entity(&world, at, stack);
         }
-        let neutral = SoundCategory::Neutral;
-        self.sound_near(&world, at, &rules.sound, neutral, (1.0, 1.0));
+        if !rules.sound.is_empty() {
+            let neutral = SoundCategory::Neutral;
+            self.sound_near(&world, at, &rules.sound, neutral, (1.0, 1.0));
+        }
     }
 }
