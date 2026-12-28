@@ -41,6 +41,8 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         C::Combat(combat) => return if_full_combat(combat),
         // An open lid or a song would stay as it is on the client.
         C::Effect(effect) if effect.lasts => return IfFull::Keep,
+        // A lost one would leave the client with the tags of before the reload.
+        C::Tags(_) => return IfFull::Keep,
         // The chunk stream and the fake blocks send these again themselves.
         C::ViewCenter { .. }
         | C::Forget(_)

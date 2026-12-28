@@ -85,6 +85,7 @@ pub mod selector;
 mod setting;
 mod sign;
 mod sound;
+mod live_tags;
 mod spawns;
 pub mod statistics;
 mod status;
@@ -189,6 +190,7 @@ pub use sign::{
     SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit,
 };
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
+pub use live_tags::{LiveTags, Tags};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{

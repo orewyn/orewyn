@@ -7,15 +7,17 @@ use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::weather::effective_difficulty;
 
+use std::sync::{PoisonError, RwLock};
+
 use super::{WorldRow, Worlds};
 use crate::kernel::CommandEnv;
 use crate::kernel::handles::Target;
 
-/// What the instance starts with and never changes.
+/// What the instance starts with. Only a reload of the data packs changes the tags.
 #[derive(Debug)]
 pub(super) struct Names {
     biomes: Arc<[String]>,
-    poi_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    poi_tags: RwLock<Arc<BTreeMap<String, BTreeSet<String>>>>,
 }
 
 impl Worlds {
@@ -25,14 +27,25 @@ impl Worlds {
         // Given once.
         let _ = self.names.set(Names {
             biomes: Arc::clone(&commands.biomes),
-            poi_tags: Arc::clone(&commands.poi_tags),
+            poi_tags: RwLock::new(Arc::clone(&commands.poi_tags)),
         });
     }
 
+    /// Takes the point of interest tags of a reload.
+    pub(crate) fn set_poi_tags(&self, tags: Arc<BTreeMap<String, BTreeSet<String>>>) {
+        if let Some(names) = self.names.get() {
+            *names
+                .poi_tags
+                .write()
+                .unwrap_or_else(PoisonError::into_inner) = tags;
+        }
+    }
+
     /// The tags of the point of interest types; none before the kernel gives them.
-    pub(super) fn poi_tags(&self) -> &BTreeMap<String, BTreeSet<String>> {
-        static NONE: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        self.names.get().map_or(&NONE, |names| &*names.poi_tags)
+    pub(super) fn poi_tags(&self) -> Arc<BTreeMap<String, BTreeSet<String>>> {
+        self.names.get().map_or_else(Arc::default, |names| {
+            Arc::clone(&names.poi_tags.read().unwrap_or_else(PoisonError::into_inner))
+        })
     }
 
     /// The name of the biome with this ID in the registry.

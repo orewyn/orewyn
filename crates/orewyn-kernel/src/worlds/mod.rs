@@ -60,6 +60,8 @@ pub struct Worlds {
     old_chunks: Arc<old_chunks::Storages>,
     /// The advancements and statistics that plugins reach.
     progress: Arc<advancements::Progress>,
+    /// What a reload of the data packs read, until the tick takes it.
+    swap: Arc<Mutex<Option<crate::kernel::Swap>>>,
     /// The facts of blocks and items that `host:registry` answers with.
     facts: Table<Option<Arc<dyn orewyn_shared::world::facts::Facts>>>,
     /// The templates and generators that temporary worlds can name.

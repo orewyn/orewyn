@@ -54,7 +54,7 @@ impl Java {
             parts.worlds,
             Some(parts.blocks),
             parts.access,
-            parts.spawns,
+            (parts.spawns, parts.tags),
             crate::instance::vanilla::edge_ids(&config.data_dir)?,
         );
         adjust(&mut edge);

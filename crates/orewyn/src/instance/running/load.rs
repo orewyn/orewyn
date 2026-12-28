@@ -40,6 +40,7 @@ pub(super) struct Loaded {
     pub(super) worlds: crate::model::WorldSet,
     pub(super) blocks: Arc<orewyn_shared::world::BlockRegistry>,
     pub(super) spawns: crate::model::Spawns,
+    pub(super) tags: crate::model::LiveTags,
     pub(super) registries: RegistrySync,
     pub(super) players: Option<PlayerHolds>,
 }
@@ -85,6 +86,7 @@ pub(super) fn load(
     let biomes = of_registries(&mut commands, &registries);
     commands.cluster = chat;
     let spawns = commands.spawns.clone();
+    let tags = commands.tags.clone();
     let holds = outbox.map(PlayerHolds::new);
     let shared = holds.as_ref();
     let mut players =
@@ -133,6 +135,7 @@ pub(super) fn load(
         worlds,
         blocks: chunked.blocks,
         spawns,
+        tags,
         registries,
         players: holds,
     })

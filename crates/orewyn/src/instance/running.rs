@@ -140,6 +140,7 @@ impl Instance {
             worlds,
             blocks,
             spawns,
+            tags,
             registries,
             players,
         } = off_the_runtime(|| load::load(start, &link, events))?;
@@ -159,6 +160,7 @@ impl Instance {
             blocks,
             access,
             spawns,
+            tags,
             registries: &registries,
             players: players.clone(),
         };
