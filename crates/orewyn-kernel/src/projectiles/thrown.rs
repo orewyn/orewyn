@@ -17,6 +17,8 @@ pub(crate) enum Thrown {
     ExperienceBottle,
     /// Only a dispenser shoots one.
     SmallFireball,
+    /// Only a mob shoots one.
+    LlamaSpit,
 }
 
 impl Thrown {
@@ -48,6 +50,7 @@ impl Thrown {
             Self::LingeringPotion => "lingering_potion",
             Self::ExperienceBottle => "experience_bottle",
             Self::SmallFireball => "small_fireball",
+            Self::LlamaSpit => "llama_spit",
         }
     }
 
@@ -70,6 +73,7 @@ impl Thrown {
             Self::SplashPotion | Self::LingeringPotion => Flight::potion(position, velocity),
             Self::ExperienceBottle => Flight::bottle(position, velocity),
             Self::SmallFireball => Flight::fireball(position, velocity),
+            Self::LlamaSpit => Flight::spit(position, velocity),
             Self::Snowball | Self::Egg | Self::EnderPearl => Flight::thrown(position, velocity),
         }
     }
@@ -87,7 +91,8 @@ impl Thrown {
             | Self::SplashPotion
             | Self::LingeringPotion
             | Self::ExperienceBottle
-            | Self::SmallFireball => 0,
+            | Self::SmallFireball
+            | Self::LlamaSpit => 0,
         }
     }
 
@@ -104,6 +109,7 @@ impl Thrown {
             Self::LingeringPotion => "entity.lingering_potion.throw",
             Self::ExperienceBottle => "entity.experience_bottle.throw",
             Self::SmallFireball => "entity.blaze.shoot",
+            Self::LlamaSpit => "entity.llama.spit",
         }
     }
 }
