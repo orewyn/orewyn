@@ -58,7 +58,9 @@ pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
 #[cfg(orewyn_worlds)]
-pub use station::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted};
+pub use station::{
+    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,
+};
 
 /// A right click on a claimed block, for `#[orewyn::use_block]`.
 #[cfg(orewyn_blocks)]
