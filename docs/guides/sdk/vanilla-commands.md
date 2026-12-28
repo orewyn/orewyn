@@ -46,7 +46,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `locate` | `ctx.locate_structure` | Biomes and points of interest: [#1742](https://github.com/orewyn/orewyn/issues/1742) |
 | `loot` | `ctx.roll_loot_with`, `roll_fishing`, `give_items`, `set_slot`, `spawn_item` | |
 | `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
-| `particle` | `ctx.particle`, `show`; options typed as text with `ctx.parse_particle` | |
+| `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file | [#1743](https://github.com/orewyn/orewyn/issues/1743) |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
