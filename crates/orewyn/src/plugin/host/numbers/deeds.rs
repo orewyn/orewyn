@@ -6,10 +6,10 @@ use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, NearMobRow, db};
 use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
 use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds};
-use crate::model::item::{ItemStack, SummonData};
+use crate::model::item::ItemStack;
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::{living_kind, placed};
+use crate::plugin::host::host_entities::{living_kind, placed, summon_data};
 use crate::plugin::host::host_items;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players::velocity;
@@ -34,22 +34,6 @@ fn stack(worlds: &Worlds, item: &[u8]) -> Result<Box<ItemStack>, ContractError> 
     stack
         .map(Box::new)
         .ok_or_else(|| failed("one item is needed"))
-}
-
-/// The most bytes of NBT that one `summon` takes.
-const MOST_DATA: usize = 64 * 1024;
-
-/// What the network NBT of a plugin says of a mob; `None` for no bytes.
-fn summon_data(bytes: &[u8]) -> Result<Option<Box<SummonData>>, ContractError> {
-    if bytes.is_empty() {
-        return Ok(None);
-    }
-    if bytes.len() > MOST_DATA {
-        return Err(failed(format!("the data is over {MOST_DATA} bytes")));
-    }
-    let data = SummonData::decode(bytes);
-    let data = data.ok_or_else(|| failed("the data is no network NBT compound"))?;
-    Ok(Some(Box::new(data)))
 }
 
 /// The entity of the player who is to blame.

@@ -8,6 +8,7 @@ use wasmtime::StoreContextMut;
 use wasmtime::component::{ComponentType, Lift, LinkerInstance, Lower};
 
 mod moves;
+mod spawns;
 
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_items;
@@ -34,6 +35,8 @@ pub(crate) const FUNCTIONS: &[&str] = &[
     "push-entities",
     "container",
     "set-container",
+    "spawn-natural",
+    "count-entities",
 ];
 
 /// The version of the contract.
@@ -167,6 +170,7 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 }),))
             },
         ),
+        "spawn-natural" | "count-entities" => spawns::link(def, function),
         other => moves::link(def, other),
     }
 }

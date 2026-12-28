@@ -121,4 +121,25 @@ interface level {
   /// `host:inventory/write` too. It counts as a block that is set, and a question of a
   /// station may not call it.
   set-container: func(target: world-handle, at: u64, items: list<u8>) -> result<_, string>;
+
+  /// Spawns a mob of the instance as a monster spawner does, if it may appear there
+  /// ([ADR-2573](../../../docs/adr/ADR-2573-plugins-spawn-natural-mobs-from-block-hooks.md)).
+  /// It gets the spawn gear of its type, despawns and is saved as other vanilla mobs are,
+  /// and the provider of the world's mobs moves it. It is not this plugin's.
+  ///
+  /// `kind` is a vanilla type that lives. Its feet are at `x`, `y`, `z` and it looks to
+  /// `yaw`. `data` is its NBT as a network NBT compound of at most 64 KiB, or empty for
+  /// none. `light` is the lowest and highest block light and then the lowest and highest
+  /// sky light that it needs, in place of the light rules of its type.
+  ///
+  /// The answer says whether it may appear: not where its rules or the light refuse it,
+  /// where something is in its way, or for a monster on peaceful. It appears when the call
+  /// is over. At most 256 in one call, which a question of a station may not make. Needs
+  /// the permission `host:entities/write` too.
+  spawn-natural: func(target: world-handle, kind: string, x: f64, y: f64, z: f64, yaw: f32, data: list<u8>, light: option<tuple<u8, u8, u8, u8>>) -> result<bool, string>;
+
+  /// How many entities of the type `kind` reach into the box from `min` to `max`, whoever
+  /// spawned them, those that this call spawned included. Needs the permission
+  /// `host:entities/read` too.
+  count-entities: func(target: world-handle, kind: string, min: tuple<f64, f64, f64>, max: tuple<f64, f64, f64>) -> result<u32, string>;
 }
