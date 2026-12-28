@@ -212,7 +212,7 @@ fn sky_above_the_highest_light_a_file_holds_is_open_sky() {
     let codec = codec();
     let mut c = chunk(&codec);
     let top = c.light.sky.len();
-    // Vanilla leaves out the layers above the terrain; so does orewyn for a layer of zeros.
+    // Vanilla leaves out the layers above the terrain; so does Orewyn for a layer of zeros.
     for i in 9..top {
         c.light.sky[i] = SectionLight::Uniform(0);
         c.light.block[i] = SectionLight::Uniform(0);

@@ -11,7 +11,7 @@ use crate::poi::PoiChunk;
 use crate::sidecar::POI_KEY;
 use crate::wire::{Nbt, NbtCompound};
 
-/// The stored points of a chunk; `None` if it has none or orewyn cannot read them.
+/// The stored points of a chunk; `None` if it has none or Orewyn cannot read them.
 fn stored(chunk: &NbtCompound) -> Option<PoiChunk> {
     let sections = chunk.get(POI_KEY)?.clone();
     PoiChunk::decode(&NbtCompound::new().with("Sections", sections), "poi").ok()
@@ -22,7 +22,7 @@ pub(super) fn claims(chunk: &NbtCompound) -> BTreeMap<BlockPos, i32> {
 }
 
 /// Brings the records of `out` up to the blocks and claims of `chunk`. A chunk with neither
-/// records nor claims gets none, and what orewyn cannot read is left as it is.
+/// records nor claims gets none, and what Orewyn cannot read is left as it is.
 pub(super) fn write(codec: &ChunkCodec, chunk: &Chunk, out: &mut NbtCompound) {
     let mut held = match stored(out) {
         Some(held) => held,

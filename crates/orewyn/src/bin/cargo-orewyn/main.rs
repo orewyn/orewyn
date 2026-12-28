@@ -1,6 +1,6 @@
 //! Preview: this API can still change.
 //!
-//! `cargo orewyn new | build | test`: the cargo subcommand for orewyn plugins.
+//! `cargo orewyn new | build | test`: the cargo subcommand for Orewyn plugins.
 //! It adds nothing that cargo does not do, and prints each cargo command
 //! that it runs ([ADR-0070](../../../docs/adr/ADR-0070-cargo-orewyn-and-its-three-commands.md)).
 #![forbid(unsafe_code)]
