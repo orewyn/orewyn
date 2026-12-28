@@ -965,6 +965,8 @@ interface events {
     player: player-handle,
     /// The player who did it, if one did.
     attacker: option<player-handle>,
+    /// The mob that did it, or what it shot, if a player is hurt and no player did it.
+    attacker-mob: option<target-entity>,
     /// The damage type, such as `minecraft:player_attack`.
     kind: string,
     /// Damage that enters the armour stage.

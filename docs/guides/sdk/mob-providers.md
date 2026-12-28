@@ -294,6 +294,8 @@ let shot = MobAttack::Shoot(MobShot {
 | `target` | The feet of whom the mob goes for |
 | `sees_target` | Whether the mob sees them |
 
+`hurt_by` is about the mob itself. For a pet that fights what attacks its owner, listen to [`orewyn:player/damage`](events.md), whose `attacker_mob` names the mob that hurt a player, and give the ID to the mind of the pet as its target.
+
 ## Items and clicks
 
 `wants` of a `MobType` lists the loose items that its mobs look for. `clicks` lists the items that a player can click them with. Names are `namespace:name`, and each list has at most 64.

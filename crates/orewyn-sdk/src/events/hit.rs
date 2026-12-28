@@ -95,14 +95,18 @@ pub(super) fn interact(player: PlayerHandle, seq: u64, used: pe::EntityUse) -> R
 pub(crate) fn hit_target(target: pe::HitTarget) -> HitTarget {
     match target {
         pe::HitTarget::Player(p) => HitTarget::Player(PlayerHandle::from_wit(p)),
-        pe::HitTarget::Entity(e) => HitTarget::Entity(TargetEntity {
-            kind: e.kind,
-            plugin: e.plugin,
-            number: e.number,
-            uuid: (u128::from(e.uuid_high) << 64) | u128::from(e.uuid_low),
-            position: [e.position.x, e.position.y, e.position.z].into(),
-            width: e.width,
-            height: e.height,
-        }),
+        pe::HitTarget::Entity(e) => HitTarget::Entity(target_entity(e)),
+    }
+}
+
+pub(super) fn target_entity(e: pe::TargetEntity) -> TargetEntity {
+    TargetEntity {
+        kind: e.kind,
+        plugin: e.plugin,
+        number: e.number,
+        uuid: (u128::from(e.uuid_high) << 64) | u128::from(e.uuid_low),
+        position: [e.position.x, e.position.y, e.position.z].into(),
+        width: e.width,
+        height: e.height,
     }
 }
