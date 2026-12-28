@@ -98,7 +98,7 @@ fn management(draft: &mut Draft) {
         return;
     }
     if tls.as_deref() != Some("false") {
-        let why = "the management protocol stays off: orewyn reads PEM files, not a \
+        let why = "the management protocol stays off: Orewyn reads PEM files, not a \
                    keystore; set `management.tls-certificate` and `management.tls-key`";
         draft.note("management-server-enabled", why);
         for (name, value) in [
@@ -133,7 +133,7 @@ fn management(draft: &mut Draft) {
         Some(port) => draft.set(&["management", "port"], i64::from(port)),
         None => draft.note(
             "management-server-port",
-            "vanilla picks a random port for 0; orewyn listens on 25585",
+            "vanilla picks a random port for 0; Orewyn listens on 25585",
         ),
     }
 }
@@ -146,7 +146,7 @@ fn resource_pack(draft: &mut Draft) {
     let required = draft.flag("require-resource-pack") == Some(true);
     let Some(url) = url else { return };
     let Some(sha1) = sha1.filter(|_| url.starts_with("https://")) else {
-        let why = "no pack is offered: orewyn needs an `https` URL and `resource-pack-sha1`";
+        let why = "no pack is offered: Orewyn needs an `https` URL and `resource-pack-sha1`";
         draft.note("resource-pack", why);
         return;
     };
@@ -160,7 +160,7 @@ fn resource_pack(draft: &mut Draft) {
     }
     if let Some(prompt) = prompt {
         if prompt.starts_with(['{', '[', '"']) {
-            let why = "orewyn takes plain text; write it to `join.resource-pack.prompt`";
+            let why = "Orewyn takes plain text; write it to `join.resource-pack.prompt`";
             draft.note("resource-pack-prompt", why);
         } else {
             draft.set(&["join", "resource-pack", "prompt"], prompt);

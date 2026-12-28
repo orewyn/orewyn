@@ -2,7 +2,7 @@
 
 ## Context
 
-A plugin that protects blocks watches `orewyn:block/piston`, which names the farthest block that a move reaches. A claimed piston moves by the rules of its plugin ([ADR-0785](ADR-0785-plugins-move-blocks-over-ticks.md)), so orewyn cannot work out that reach, and it cannot call listeners while a claim call runs.
+A plugin that protects blocks watches `orewyn:block/piston`, which names the farthest block that a move reaches. A claimed piston moves by the rules of its plugin ([ADR-0785](ADR-0785-plugins-move-blocks-over-ticks.md)), so Orewyn cannot work out that reach, and it cannot call listeners while a claim call runs.
 
 ## Decision
 
@@ -13,5 +13,5 @@ A plugin that protects blocks watches `orewyn:block/piston`, which names the far
 
 ## Consequences
 
-- orewyn does not enforce the ask: a claim that moves blocks without it raises no event, as its other writes raise none.
+- Orewyn does not enforce the ask: a claim that moves blocks without it raises no event, as its other writes raise none.
 - As for a piston of the core, a watched move starts one tick later.

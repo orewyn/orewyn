@@ -6,7 +6,7 @@ Status: done on 2026-12-22 (planned on 2026-12-21). `vanilla:end` matches the va
 
 ---
 
-You are a senior Rust engineer. You build the End milestone of orewyn, on top of the Nether milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the End milestone of Orewyn, on top of the Nether milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: an admin adds an End world with one config table, and a vanilla client sees the same End that the vanilla server makes for the same seed: the central island, the obsidian spikes, the outer islands and their chorus plants, block for block, except structures and what the dragon fight builds.
 
@@ -65,7 +65,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes, with the End parity sample.
 - [ ] A vanilla client in an End world sees blocks, biomes and light that match vanilla for the same seed, without structures and the dragon fight's blocks.
 - [ ] The full End sets pass, apart from listed chunks.
-- [ ] orewyn opens the End of a vanilla save, and vanilla opens an End that orewyn saved.
+- [ ] Orewyn opens the End of a vanilla save, and vanilla opens an End that Orewyn saved.
 - [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report

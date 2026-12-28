@@ -58,7 +58,7 @@ fn templates_root() -> Result<PathBuf> {
     let dir = project::own_checkout().join("templates");
     ensure!(
         dir.is_dir(),
-        "cannot find the templates at {}; set OREWYN_TEMPLATES to the templates/ folder of an orewyn checkout",
+        "cannot find the templates at {}; set OREWYN_TEMPLATES to the templates/ folder of an Orewyn checkout",
         dir.display()
     );
     Ok(dir)

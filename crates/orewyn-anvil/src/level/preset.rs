@@ -5,7 +5,7 @@ use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::Preset;
 use orewyn_shared::world::preset::{DEFAULT_BIOME, Flat, FlatLayer, MAX_FLAT_HEIGHT};
 
-/// The preset of an overworld `generator` compound; `None` for one that orewyn does not
+/// The preset of an overworld `generator` compound; `None` for one that Orewyn does not
 /// generate, such as a debug world or a generator of a data pack.
 pub(super) fn read(generator: &NbtCompound) -> Option<Preset> {
     match text(generator, "type")? {

@@ -1,4 +1,4 @@
-//! `session.lock`: vanilla and orewyn never open the same world at once.
+//! `session.lock`: vanilla and Orewyn never open the same world at once.
 //!
 //! Vanilla holds a lock on the file with Java's `FileChannel.tryLock`, which is a POSIX
 //! record lock (`fcntl`) on Linux and macOS. `std`'s `File::try_lock` is a `flock`, which
@@ -39,7 +39,7 @@ impl SessionLock {
         try_lock(&file).map_err(|e| {
             if e.kind() == std::io::ErrorKind::WouldBlock {
                 AnvilError::Invalid(format!(
-                    "{} is locked: another process (vanilla or another orewyn instance) has this world open",
+                    "{} is locked: another process (vanilla or another Orewyn instance) has this world open",
                     path.display()
                 ))
             } else {
