@@ -6,7 +6,7 @@ Status: planned on 2026-12-21, partly built on 2026-12-22. Built: the block beha
 
 ---
 
-You are a senior Rust engineer. You build the breaking and placing milestone of orewyn, on top of the movement milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the breaking and placing milestone of Orewyn, on top of the movement milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a player breaks and places every vanilla block with vanilla's timing, shape and neighbour rules; light follows the change; plugins can stop, change and react to it.
 
@@ -31,7 +31,7 @@ In scope:
 - Light updates in `vanilla:lighting`.
 - Block changes to clients, batched for each chunk section; block entity updates.
 - A minimum item registry and the creative hotbar (`set_creative_mode_slot`), with held item sync.
-- The SDK places the shapes, block text, schematics and structure files of `cooper`. cooper itself stays pure ([cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md)).
+- The SDK places the shapes, block text, schematics and structure files of `cooper`. Cooper itself stays pure ([Cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md)).
 
 Out of scope:
 

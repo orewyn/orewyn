@@ -67,7 +67,7 @@ fn list(items: Vec<Nbt>) -> Nbt {
     Nbt::List(NbtList::new(items).unwrap())
 }
 
-/// An entity chunk in another key order than orewyn's, with keys that orewyn does not know.
+/// An entity chunk in another key order than Orewyn's, with keys that Orewyn does not know.
 pub(super) fn entry(version: i32, entity: NbtCompound) -> NbtCompound {
     NbtCompound::new()
         .with("Position", Nbt::IntArray(vec![HERE.x, HERE.z]))
@@ -178,7 +178,7 @@ fn a_chunk_whose_last_entity_is_gone_leaves_no_entity_chunk() {
     assert_eq!(stored(dir.path()), None);
 }
 
-/// 1.17, which wrote the first entity files and is older than what orewyn upgrades.
+/// 1.17, which wrote the first entity files and is older than what Orewyn upgrades.
 const TOO_OLD: i32 = 2730;
 
 #[test]

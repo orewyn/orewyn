@@ -2,7 +2,7 @@
 
 ## Design (TDD)
 
-Game instances run no Minecraft protocol code. The edge translates between the neutral internal model and each variant. The stable release supports one variant: the latest Java version. Other Java versions and Bedrock come after it as more adapters. Thus orewyn keeps the neutral model separate from the Java protocol, and generates its codecs from the versioned schema.
+Game instances run no Minecraft protocol code. The edge translates between the neutral internal model and each variant. The stable release supports one variant: the latest Java version. Other Java versions and Bedrock come after it as more adapters. Thus Orewyn keeps the neutral model separate from the Java protocol, and generates its codecs from the versioned schema.
 
 Adapters:
 

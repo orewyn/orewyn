@@ -1,4 +1,4 @@
-//! The orewyn binary: reads the config, runs one instance, and shuts down
+//! The Orewyn binary: reads the config, runs one instance, and shuts down
 //! gracefully on SIGINT or SIGTERM.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

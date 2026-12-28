@@ -65,7 +65,7 @@ fn highest_sky_layer(frame: &Captured) -> Option<usize> {
 }
 
 /// The vanilla server sends no sky light for the open sky above the terrain, which is why
-/// orewyn leaves it out too: a client takes what is above the highest layer it got as lit.
+/// Orewyn leaves it out too: a client takes what is above the highest layer it got as lit.
 /// The overworld has 24 chunk sections and so 26 layers of light, the last one layer 25.
 #[test]
 fn the_vanilla_server_leaves_out_the_sky_light_above_the_terrain() {

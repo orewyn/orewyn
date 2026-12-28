@@ -1,18 +1,18 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="docs/brand/orewyn-wordmark-on-light.svg" width="360">
+  <img alt="Orewyn" src="docs/brand/orewyn-wordmark-on-light.svg" width="360">
 </picture>
 
-# orewyn
+# Orewyn
 
-orewyn is an open-source platform for Minecraft: Java Edition servers, written in Rust. You extend it with WebAssembly plugins.
+Orewyn is an open-source platform for Minecraft: Java Edition servers, written in Rust. You extend it with WebAssembly plugins.
 
-orewyn is modular. The core has what every game needs. By default, it does not have many vanilla features. Plugins add them.
+Orewyn is modular. The core has what every game needs. By default, it does not have many vanilla features. Plugins add them.
 
 > [!NOTE]
-> orewyn is an early preview. It supports only game version **26.4.1**, and much of vanilla is still missing.
+> Orewyn is an early preview. It supports only game version **26.4.1**, and much of vanilla is still missing.
 
-## Run orewyn
+## Run Orewyn
 
 You need [rustup](https://rustup.rs), [Java 25](https://adoptium.net) or newer, and a 26.4.1 client.
 
@@ -38,7 +38,7 @@ You need [rustup](https://rustup.rs), [Java 25](https://adoptium.net) or newer, 
 
 4. In the Minecraft multiplayer screen, add the server `localhost`.
 
-The server list shows **An orewyn server**, and you can join a flat world.
+The server list shows **An Orewyn server**, and you can join a flat world.
 
 The first start creates `orewyn.toml`. The [config reference](docs/reference/config.md) explains every setting.
 
@@ -51,11 +51,11 @@ The first start creates `orewyn.toml`. The [config reference](docs/reference/con
 
 ## What does not work yet
 
-- Many vanilla features are not in orewyn. Plugins can add them.
+- Many vanilla features are not in Orewyn. Plugins can add them.
 - Many mobs spawn but do not move or attack.
 - Players cannot ride mounts or minecarts.
 - There is no dragon fight.
-- The orewyn proxy is not finished.
+- The Orewyn proxy is not finished.
 - Vanilla terrain needs the `fallow:world-gen` plugin, which is not in this repository.
 
 The [run guide](docs/guides/run.md) has the full list.
@@ -79,8 +79,8 @@ See the [plugin guide](docs/guides/plugins.md). To write a plugin, see [getting 
 
 ## Licence and contact
 
-The orewyn code has the [MIT licence](LICENSE).
+The Orewyn code has the [MIT licence](LICENSE).
 
-The orewyn contributors publish orewyn. Write to [hello@orewyn.com](mailto:hello@orewyn.com).
+The Orewyn contributors publish Orewyn. Write to [hello@orewyn.com](mailto:hello@orewyn.com).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
