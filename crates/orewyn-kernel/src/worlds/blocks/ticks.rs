@@ -1,5 +1,5 @@
 //! `host:blocks/read.ticks` and `host:blocks/write.schedule-ticks`: the scheduled ticks that
-//! wait ([ADR-0782](../../../../../docs/adr/ADR-0782-plugins-read-and-schedule-ticks.md)).
+//! wait ([ADR-0823](../../../../../docs/adr/ADR-0823-plugins-read-and-schedule-ticks.md)).
 
 use std::sync::Arc;
 

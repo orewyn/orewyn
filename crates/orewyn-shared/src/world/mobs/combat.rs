@@ -73,6 +73,8 @@ pub enum MobProjectile {
     Snowball,
     /// The fireball of a blaze.
     SmallFireball,
+    /// The spit of a llama.
+    LlamaSpit,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that

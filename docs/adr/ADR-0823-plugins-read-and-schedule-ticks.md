@@ -1,4 +1,4 @@
-# ADR-0782. Plugins read and schedule the ticks that wait
+# ADR-0823. Plugins read and schedule the ticks that wait
 
 ## Context
 

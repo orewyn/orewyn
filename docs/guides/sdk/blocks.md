@@ -240,7 +240,7 @@ impl Beacons {
 
 ## Scheduled ticks
 
-A repeater on its way, sand about to fall and water about to flow each wait for a scheduled tick. A plugin that copies or moves blocks reads those ticks and schedules them at the new place, as vanilla's `/clone` does ([ADR-0782](../../adr/ADR-0782-plugins-read-and-schedule-ticks.md)):
+A repeater on its way, sand about to fall and water about to flow each wait for a scheduled tick. A plugin that copies or moves blocks reads those ticks and schedules them at the new place, as vanilla's `/clone` does ([ADR-0823](../../adr/ADR-0823-plugins-read-and-schedule-ticks.md)):
 
 ```rust,ignore
 let mut ticks = ctx.scheduled_ticks(world, &[[0, 0]])?; // chunk positions
