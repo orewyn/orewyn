@@ -4,16 +4,16 @@ Pull requests, the merge queue and main are checked by [`check.yml`](../../.gith
 
 ## The merge queue
 
-The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. To queue it before that, turn on auto-merge on the pull request, and GitHub adds it once the checks pass.
+The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. Run `cargo xtask merge <number>` right after you open one: before the checks passed, it turns on auto-merge, and GitHub queues the pull request once they do.
 
-The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs again on that commit, for the event `merge_group`. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
+The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs on that commit, for the event `merge_group`. Only this run has the tests of the change, so a failing test shows here and not on the pull request. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
 
 The settings of the queue are in the ruleset:
 
 | Setting | Value | Why |
 |---|---|---|
 | Merge method | Squash | One commit for each pull request |
-| Build concurrency | 5 | Runners are shared with the pull requests |
+| Build concurrency | 5 | Each build takes runners that pull requests need too |
 | Only merge non-failing pull requests | On | Each commit on main passed |
 | Minimum group size | 1 | Nothing waits for company |
 | Status check timeout | 180 minutes | Tests of the change alone may take 100, after it waits for a runner |
@@ -25,13 +25,15 @@ The settings of the queue are in the ruleset:
 | Gate | Refuses a pull request from a fork, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
-| Tests of the change | `cargo xtask check --changed --tests`: the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. A changed helper under `tests/` selects the module whose folder it is in and the test files that name it with its parent, such as `common::building`; a file that only declares modules selects nothing. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for pull requests to start from |
-| Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
+| Tests of the change | In the merge queue, not in pull requests: `cargo xtask check --changed --tests`, the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. A changed helper under `tests/` selects the module whose folder it is in and the test files that name it with its parent, such as `common::building`; a file that only declares modules selects nothing. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for the queue to start from |
+| Result | Passes when Lint passed and, outside pull requests, Tests of the change. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
 | Build the tests | Builds the test plugins and every test once, in the nightly run |
 | Full suite | Runs what was built, in shards, in the nightly run. When the recordings are there, a missing one fails |
 | Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check, in the nightly run |
 
 A merge of documents that no test reads starts no job on main but Gate.
+
+Every job runs 12 tests at once, three for each processor of its runner, because most tests wait for game ticks ([ADR-0797](../adr/ADR-0797-a-runner-runs-twelve-tests-at-once.md)).
 
 Every test runs once a night on main, and when someone starts the workflow by hand, and not after a change ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md)). So a change that breaks a test of a crate that it did not touch shows in the next nightly run.
 
@@ -60,7 +62,7 @@ GitHub offers some of these only once the repository is public. Set the rest fir
 
 ## A merge that GitHub refuses
 
-`cargo xtask merge` fails until `Result` passed on the last commit of the pull request. Wait for the run to end, fix what failed, and merge again. A pull request with a merge conflict gets no run: merge main into its branch first. When a failure of main fails the check, the pull request waits for the fix. The pull request that fixes main passes, because it is checked as merged into main.
+GitHub queues a pull request only after `Result` passed on its last commit. When the run fails, fix what failed and push. When the queue removed it, fix the cause and run `cargo xtask merge` again. A pull request with a merge conflict gets no run: merge main into its branch first. When a failure of main fails the check, the pull request waits for the fix. The pull request that fixes main passes, because it is checked as merged into main.
 
 ## A pull request from a fork
 

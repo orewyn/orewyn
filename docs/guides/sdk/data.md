@@ -73,7 +73,7 @@ With the permission `host:registry/read` (a `world-plugin` or `stateful-world-pl
 
 | Call | Answer |
 |---|---|
-| `ctx.block_properties(state)` | `solid`, `full_cube`, `replaceable`, `air`, `liquid`, `requires_tool`, `hardness` (-1 is unbreakable), `light_emission`, `light_opacity` |
+| `ctx.block_properties(state)` | `solid`, `full_cube`, `replaceable`, `air`, `liquid`, `requires_tool`, `hardness` (-1 is unbreakable), `light_emission`, `light_opacity`, `map_color` (the base colour on a map, 0 for none), `fluid_map_color` (the base colour where it tops water or lava) |
 | `ctx.item_properties(name)` | `max_stack`, `max_damage` (durability, 0 for none), `food` (`nutrition`, `saturation`, `always_eat`) |
 | `ctx.block_tag(tag)`, `ctx.item_tag(tag)` | the members of a tag such as `logs` or `beds` |
 | `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |

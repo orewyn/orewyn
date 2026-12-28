@@ -6,16 +6,17 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+pub use changes::{Changes, Loot};
 pub use content::{Content, Document};
 pub use dialog::Showing;
-pub use loot::{Changes, Loot};
 pub use source::{Found, read_file};
 pub use tags::Tags;
 
+mod changes;
+mod classify;
 mod content;
 mod dialog;
 mod index;
-mod loot;
 mod meta;
 mod pack;
 mod source;
