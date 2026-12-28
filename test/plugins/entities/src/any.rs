@@ -23,6 +23,7 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "push" => ctx.push_any(uuid, [0.0, 1.0, 0.0]),
         "kill" => ctx.kill_any(uuid),
         "remove" => ctx.remove_any(uuid),
+        "dismount" => ctx.dismount_any(uuid),
         "tag" => ctx.add_tag_any(uuid, "marked"),
         "untag" => ctx.remove_tag_any(uuid, "marked"),
         "tags" => {

@@ -13489,6 +13489,118 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// Puts the player or entity on the player or entity `vehicle`, whose riders
+            /// clients then draw on it. What rides something else gets off that first.
+            /// Nothing happens when nobody has one of the UUIDs, when the two are in
+            /// different worlds, when `vehicle` is the rider or rides it, or when one of
+            /// them is dead or a spectator.
+            #[allow(async_fn_in_trait)]
+            pub fn mount(uuid: &str, vehicle: &str) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let vec0 = uuid;
+                    let ptr0 = vec0.as_ptr().cast::<u8>();
+                    let len0 = vec0.len();
+                    let vec1 = vehicle;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/any@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "mount"]
+                        fn wit_import3(arg0: *mut u8, arg1: usize, arg2: *mut u8, arg3: usize, arg4: *mut u8, );
+                      }
+                    }
+                    wit_import3(ptr0.cast_mut(), len0, ptr1.cast_mut(), len1, ptr2);
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Takes the player or entity off what it rides. Nothing happens when it rides
+            /// nothing.
+            #[allow(async_fn_in_trait)]
+            pub fn dismount(uuid: &str) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let vec0 = uuid;
+                    let ptr0 = vec0.as_ptr().cast::<u8>();
+                    let len0 = vec0.len();
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/any@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "dismount"]
+                        fn wit_import2(arg0: *mut u8, arg1: usize, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(ptr0.cast_mut(), len0, ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// Gives a player or an entity a tag, which the `tag=` selector reads. A tag is
             /// one word of letters, digits, `_`, `-`, `.` and `+`, at most 1024 bytes; an
             /// entity keeps 1024 tags at most.
@@ -52485,8 +52597,8 @@ macro_rules! __export_world_api_caller_impl {
                       #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-caller:imports and exports"))]
                       #[doc(hidden)]
                       #[allow(clippy::octal_escapes)]
-                      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30408] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xc0\xec\x01\x01A\x02\
+                      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30451] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xeb\xec\x01\x01A\x02\
 \x01A\xb8\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -52760,7 +52872,7 @@ l\x01\x1c\x04\0\x0bshow-to-all\x01\x1c\x01@\x04\x06target\x03\x06numbery\x06view
 er\x01\x05colors\0\x04\x04\0\x07outline\x01\x20\x04\0\x0dclear-outline\x01\x1f\x01\
 @\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01!\x04\
 \0\x15clear-outline-for-all\x01\x1c\x03\0\x19host:entities/write@0.1.0\x05\x18\x01\
-B$\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x07\x04uui\
+B'\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x07\x04uui\
 ds\x06target\x01\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x02\x04\0\x08teleport\x01\
 \x03\x01@\x03\x04uuids\x03yawv\x05pitchv\0\x02\x04\0\x04turn\x01\x04\x01@\x01\x04\
 uuids\0\x02\x04\0\x06remove\x01\x05\x04\0\x04kill\x01\x05\x01@\x03\x04uuids\x04k\
@@ -52772,14 +52884,15 @@ mplifiery\x08durationz\x09particles\x7f\0\x02\x04\0\x0aadd-effect\x01\x0a\x01@\x
 \x04uuids\x06effects\0\x02\x04\0\x0dremove-effect\x01\x0b\x04\0\x0dclear-effects\
 \x01\x05\x01@\x03\x04uuids\x04names\x05valueu\0\x02\x04\0\x0dset-attribute\x01\x0c\
 \x01@\x02\x04uuids\x04names\0\x02\x04\0\x0freset-attribute\x01\x0d\x01p}\x01@\x02\
-\x04uuids\x05items\x0e\0\x02\x04\0\x05equip\x01\x0f\x01@\x02\x04uuids\x03tags\0\x02\
-\x04\0\x07add-tag\x01\x10\x04\0\x0aremove-tag\x01\x10\x01j\x01\x0e\x01s\x01@\x01\
-\x04uuids\0\x11\x04\0\x04tags\x01\x12\x03\0\x17host:entities/any@0.1.0\x05\x19\x01\
-B\x03\x01j\x01w\x01s\x01@\x03\x07storage\x7f\x06targets\x04paths\0\0\x04\0\x03ge\
-t\x01\x01\x03\0\x13host:nbt/read@0.1.0\x05\x1a\x01B\x07\x01p}\x01j\0\x01s\x01@\x04\
-\x07storage\x7f\x06targets\x04paths\x05value\0\0\x01\x04\0\x05merge\x01\x02\x04\0\
-\x03set\x01\x02\x01@\x03\x07storage\x7f\x06targets\x04paths\0\x01\x04\0\x06remov\
-e\x01\x03\x03\0\x14host:nbt/write@0.1.0\x05\x1b\x01B\x1f\x02\x03\x02\x01\x02\x04\
+\x04uuids\x05items\x0e\0\x02\x04\0\x05equip\x01\x0f\x01@\x02\x04uuids\x07vehicle\
+s\0\x02\x04\0\x05mount\x01\x10\x04\0\x08dismount\x01\x05\x01@\x02\x04uuids\x03ta\
+gs\0\x02\x04\0\x07add-tag\x01\x11\x04\0\x0aremove-tag\x01\x11\x01j\x01\x0e\x01s\x01\
+@\x01\x04uuids\0\x12\x04\0\x04tags\x01\x13\x03\0\x17host:entities/any@0.1.0\x05\x19\
+\x01B\x03\x01j\x01w\x01s\x01@\x03\x07storage\x7f\x06targets\x04paths\0\0\x04\0\x03\
+get\x01\x01\x03\0\x13host:nbt/read@0.1.0\x05\x1a\x01B\x07\x01p}\x01j\0\x01s\x01@\
+\x04\x07storage\x7f\x06targets\x04paths\x05value\0\0\x01\x04\0\x05merge\x01\x02\x04\
+\0\x03set\x01\x02\x01@\x03\x07storage\x7f\x06targets\x04paths\0\x01\x04\0\x06rem\
+ove\x01\x03\x03\0\x14host:nbt/write@0.1.0\x05\x1b\x01B\x1f\x02\x03\x02\x01\x02\x04\
 \0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08stat\
 e-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\
 \x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06\
@@ -53208,8 +53321,8 @@ pub use __export_world_api_caller_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30254] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x86\xeb\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30297] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb1\xeb\x01\x01A\x02\
 \x01A\xb3\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -53483,7 +53596,7 @@ l\x01\x1c\x04\0\x0bshow-to-all\x01\x1c\x01@\x04\x06target\x03\x06numbery\x06view
 er\x01\x05colors\0\x04\x04\0\x07outline\x01\x20\x04\0\x0dclear-outline\x01\x1f\x01\
 @\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01!\x04\
 \0\x15clear-outline-for-all\x01\x1c\x03\0\x19host:entities/write@0.1.0\x05\x18\x01\
-B$\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x07\x04uui\
+B'\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x07\x04uui\
 ds\x06target\x01\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x02\x04\0\x08teleport\x01\
 \x03\x01@\x03\x04uuids\x03yawv\x05pitchv\0\x02\x04\0\x04turn\x01\x04\x01@\x01\x04\
 uuids\0\x02\x04\0\x06remove\x01\x05\x04\0\x04kill\x01\x05\x01@\x03\x04uuids\x04k\
@@ -53495,14 +53608,15 @@ mplifiery\x08durationz\x09particles\x7f\0\x02\x04\0\x0aadd-effect\x01\x0a\x01@\x
 \x04uuids\x06effects\0\x02\x04\0\x0dremove-effect\x01\x0b\x04\0\x0dclear-effects\
 \x01\x05\x01@\x03\x04uuids\x04names\x05valueu\0\x02\x04\0\x0dset-attribute\x01\x0c\
 \x01@\x02\x04uuids\x04names\0\x02\x04\0\x0freset-attribute\x01\x0d\x01p}\x01@\x02\
-\x04uuids\x05items\x0e\0\x02\x04\0\x05equip\x01\x0f\x01@\x02\x04uuids\x03tags\0\x02\
-\x04\0\x07add-tag\x01\x10\x04\0\x0aremove-tag\x01\x10\x01j\x01\x0e\x01s\x01@\x01\
-\x04uuids\0\x11\x04\0\x04tags\x01\x12\x03\0\x17host:entities/any@0.1.0\x05\x19\x01\
-B\x03\x01j\x01w\x01s\x01@\x03\x07storage\x7f\x06targets\x04paths\0\0\x04\0\x03ge\
-t\x01\x01\x03\0\x13host:nbt/read@0.1.0\x05\x1a\x01B\x07\x01p}\x01j\0\x01s\x01@\x04\
-\x07storage\x7f\x06targets\x04paths\x05value\0\0\x01\x04\0\x05merge\x01\x02\x04\0\
-\x03set\x01\x02\x01@\x03\x07storage\x7f\x06targets\x04paths\0\x01\x04\0\x06remov\
-e\x01\x03\x03\0\x14host:nbt/write@0.1.0\x05\x1b\x01B\x1f\x02\x03\x02\x01\x02\x04\
+\x04uuids\x05items\x0e\0\x02\x04\0\x05equip\x01\x0f\x01@\x02\x04uuids\x07vehicle\
+s\0\x02\x04\0\x05mount\x01\x10\x04\0\x08dismount\x01\x05\x01@\x02\x04uuids\x03ta\
+gs\0\x02\x04\0\x07add-tag\x01\x11\x04\0\x0aremove-tag\x01\x11\x01j\x01\x0e\x01s\x01\
+@\x01\x04uuids\0\x12\x04\0\x04tags\x01\x13\x03\0\x17host:entities/any@0.1.0\x05\x19\
+\x01B\x03\x01j\x01w\x01s\x01@\x03\x07storage\x7f\x06targets\x04paths\0\0\x04\0\x03\
+get\x01\x01\x03\0\x13host:nbt/read@0.1.0\x05\x1a\x01B\x07\x01p}\x01j\0\x01s\x01@\
+\x04\x07storage\x7f\x06targets\x04paths\x05value\0\0\x01\x04\0\x05merge\x01\x02\x04\
+\0\x03set\x01\x02\x01@\x03\x07storage\x7f\x06targets\x04paths\0\x01\x04\0\x06rem\
+ove\x01\x03\x03\0\x14host:nbt/write@0.1.0\x05\x1b\x01B\x1f\x02\x03\x02\x01\x02\x04\
 \0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08stat\
 e-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\
 \x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06\

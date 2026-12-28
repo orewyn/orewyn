@@ -1,4 +1,4 @@
-# ADR-0768. Plugins draw on maps
+# ADR-0769. Plugins draw on maps
 
 ## Context
 

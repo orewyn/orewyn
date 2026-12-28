@@ -1,12 +1,13 @@
 //! What `host:entities/any` does to a player or an entity, whoever spawned it
 //! ([ADR-0642](../../../../docs/adr/ADR-0642-plugins-act-on-any-entity.md)).
 
+mod equip;
+
 use uuid::Uuid;
 
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::events::wire::{Teleport, TeleportCause};
-use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -46,6 +47,10 @@ pub enum Act {
     },
     /// What it holds and wears, by slot; `None` empties one.
     Equip(Vec<(EquipmentSlot, Option<ItemStack>)>),
+    /// Put it on the player or entity with this UUID.
+    Mount(Uuid),
+    /// Take it off what it rides.
+    Dismount,
     /// Give it a tag, or take one away.
     Tag {
         /// The tag, one word.
@@ -108,6 +113,8 @@ impl State {
             } => self.strike_from(id, &kind, amount, origin),
             Act::Equip(slots) if player.is_some() => self.equip_player(id, slots),
             Act::Equip(slots) => self.equip_mob(id, slots),
+            Act::Mount(vehicle) => self.mount_any(id, vehicle),
+            Act::Dismount => self.unmount(id),
             Act::Tag { tag, add: true } => {
                 self.entities.tags.add(id, &tag);
             }
@@ -208,31 +215,6 @@ impl State {
             BodyChange::Attribute(name, value) => self.set_mob_attribute(id, name, value),
             // What only a player has.
             BodyChange::Vitals { .. } | BodyChange::Experience { .. } => {}
-        }
-    }
-
-    fn equip_player(&mut self, id: EntityId, slots: Vec<(EquipmentSlot, Option<ItemStack>)>) {
-        if self.deaths.is_dead(id) {
-            return;
-        }
-        self.player_flow(id, None, Cause::Plugin);
-        let inventory = self.inventory(id);
-        for (slot, stack) in slots {
-            let at = inventory.index_of(slot);
-            if let Some(held) = inventory.own.get_mut(at) {
-                *held = stack;
-            }
-        }
-        self.show_window(id);
-    }
-
-    fn equip_mob(&mut self, id: EntityId, slots: Vec<(EquipmentSlot, Option<ItemStack>)>) {
-        // What a fallen mob drops is decided already.
-        if !self.can_be_hurt(id) || self.fallen(id) {
-            return;
-        }
-        for (slot, stack) in slots {
-            self.set_gear(id, slot, stack);
         }
     }
 }
