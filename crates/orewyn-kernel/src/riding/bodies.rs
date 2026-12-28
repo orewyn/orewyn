@@ -1,8 +1,10 @@
-//! Players on the backs of the mobs of plugins that have a body
-//! ([ADR-0560](../../../../docs/adr/ADR-0560-mob-bodies.md)). The mob stays where its plugin
-//! and the physics put it; its rider goes along.
+//! The riders of entities and of players: players on the backs of the mobs of plugins that
+//! have a body ([ADR-0560](../../../../docs/adr/ADR-0560-mob-bodies.md)), and whoever a plugin
+//! seated ([ADR-0764](../../../../docs/adr/ADR-0764-plugins-mount-and-dismount-entities.md)).
+//! The vehicle stays where it is put; its rider goes along.
 
 use super::Hull;
+use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
@@ -14,14 +16,14 @@ use orewyn_shared::world::physics::Aabb;
 const SEAT_DROP: f64 = 0.6;
 
 impl State {
-    /// The box of a mob that players ride: one with a body that a plugin spawned, or a mount of
-    /// the provider of mobs.
-    pub(crate) fn hull_of(&self, mob: EntityId) -> Option<Hull> {
-        let e = self.entities.all.get(&mob)?;
-        if e.wounds.is_dying() || (e.body.is_none() && self.mount_of(mob).is_none()) {
+    /// The box of an entity as its riders need it. An entity that does not live counts as a
+    /// point.
+    pub(crate) fn hull_of(&self, id: EntityId) -> Option<Hull> {
+        let e = self.entities.all.get(&id)?;
+        if e.wounds.is_dying() {
             return None;
         }
-        let (width, height, _) = living_size(e.kind.info()?.name)?;
+        let (width, height, _) = living_size(e.kind.info()?.name).unwrap_or_default();
         let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
         Some(Hull {
             position: e.position,
@@ -39,15 +41,12 @@ impl State {
         queued: Option<u8>,
     ) -> bool {
         // A mount of the provider is got on by its own rules, with its saddle.
-        let Some(hull) = self.hull_of(mob).filter(|_| self.mount_of(mob).is_none()) else {
+        let body = self.entities.all.get(&mob).is_some_and(Entity::has_body);
+        let hull = self.hull_of(mob);
+        let Some(hull) = hull.filter(|_| body && self.mount_of(mob).is_none()) else {
             return false;
         };
-        let same = self
-            .entities
-            .all
-            .get(&mob)
-            .map(crate::kernel::entities::Entity::world)
-            == self.members.get(&player);
+        let same = self.entities.all.get(&mob).map(Entity::world) == self.members.get(&player);
         let may = same
             && self.mode_of(player) != GameMode::Spectator
             && !self.body(player).stance.sneaking
@@ -78,26 +77,33 @@ impl State {
         sat
     }
 
-    /// Takes the players who ride mobs along, and off those that can not carry them.
+    /// Takes along whoever rides an entity or a player, and takes off those that it can not
+    /// carry.
     pub(crate) fn carry_on_bodies(&mut self) {
-        let mounts: Vec<EntityId> = self
+        let vehicles: Vec<EntityId> = self
             .entities
             .riding
             .vehicles()
-            .filter(|v| self.entities.all.contains_key(v))
+            .filter(|v| self.entities.all.contains_key(v) || self.members.contains_key(v))
             .collect();
-        for mob in mounts {
-            let hull = self.hull_of(mob);
-            let world = self.entities.all.get(&mob).map(|e| e.world().clone());
-            for rider in self.entities.riding.riders(mob).to_vec() {
-                let sits = world.as_ref().is_some_and(|w| {
-                    self.members.get(&rider) == Some(w) && self.still_sits(rider, mob, w)
-                });
+        for vehicle in vehicles {
+            let hull = self.carrier_hull(vehicle);
+            let entity = self.entities.all.get(&vehicle);
+            let world = entity
+                .map(Entity::world)
+                .or_else(|| self.members.get(&vehicle))
+                .cloned();
+            for rider in self.entities.riding.riders(vehicle).to_vec() {
+                let sits = world
+                    .as_ref()
+                    .is_some_and(|w| self.still_sits(rider, vehicle, w));
                 match hull.filter(|_| sits) {
                     Some(hull) => {
-                        self.entities.riding.moored(mob, hull);
+                        self.entities.riding.moored(vehicle, hull);
                         let [x, y, z] = hull.position;
-                        self.carry(rider, [x, y + hull.height - SEAT_DROP, z]);
+                        let mob = self.entities.all.contains_key(&rider);
+                        let drop = if mob { 0.0 } else { SEAT_DROP };
+                        self.carry(rider, [x, y + hull.height - drop, z]);
                     }
                     None => self.strand(rider),
                 }

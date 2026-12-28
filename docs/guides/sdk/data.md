@@ -926,8 +926,28 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
+| `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 
 Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
+
+### Riders
+
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0764](../../adr/ADR-0764-plugins-mount-and-dismount-entities.md)):
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
+    ctx.mount_any(&rider.uuid, &vehicle.uuid)
+}
+```
+
+- A vehicle takes any number of riders. A rider that already rides something gets off it first.
+- Nothing happens when the two are in different worlds, when the vehicle is the rider or rides it, or when one of them is dead or a spectator.
+- A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
+- An entity on an entity is saved with it. A rider on a player, and a player on an entity, are not saved.
+- A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
 
 ## Player NPCs
 
