@@ -14,7 +14,7 @@ use crate::protocol::{BoundedString, Identifier, PrefixedVec, RestBytes, write_s
 use uuid::Uuid;
 
 use crate::tools::testclient::client::TestClient;
-use crate::tools::testclient::error::ClientError;
+use crate::tools::testclient::error::{ClientError, unexpected};
 
 pub use tags::TagsOfRegistry;
 
@@ -239,8 +239,4 @@ fn options(locale: &str) -> ClientOptions {
         allows_listing: true,
         particle_status: ParticleStatus::All,
     }
-}
-
-fn unexpected(e: impl std::fmt::Display) -> ClientError {
-    ClientError::Unexpected(e.to_string())
 }

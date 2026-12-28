@@ -119,14 +119,9 @@ fn ticks(at: u32, every: Option<u32>, until: Option<u32>, room: u32) -> Vec<u32>
         return vec![at];
     };
     let last = until.unwrap_or(room);
-    let mut t = at;
-    let mut out = Vec::new();
-    while t <= last {
-        out.push(t);
-        t = t.saturating_add(every.max(1));
-        if t == u32::MAX {
-            break;
-        }
-    }
-    out
+    std::iter::successors(Some(at), |t| {
+        t.checked_add(every.max(1)).filter(|t| *t != u32::MAX)
+    })
+    .take_while(|t| *t <= last)
+    .collect()
 }
