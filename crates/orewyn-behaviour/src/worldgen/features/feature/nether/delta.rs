@@ -2,12 +2,13 @@
 
 use serde_json::Value;
 
-use super::{Ctx, int, state};
+use super::{Ctx, state};
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::library::Library;
-use crate::vanilla::worldgen::features::positions::{manhattan, within_box_by_manhattan};
+use crate::vanilla::worldgen::features::pos::dist_manhattan;
+use crate::vanilla::worldgen::features::positions::within_box_by_manhattan;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::provider::IntProvider;
+use crate::vanilla::worldgen::features::provider::{IntProvider, int_provider};
 use crate::vanilla::worldgen::features::registry::{State, flag};
 use crate::vanilla::worldgen::random::RandomSource;
 
@@ -35,8 +36,8 @@ impl Delta {
         Ok(Self {
             contents: state(lib, v, "contents")?,
             rim: state(lib, v, "rim")?,
-            size: int(v, "size")?,
-            rim_size: int(v, "rim_size")?,
+            size: int_provider(v, "size")?,
+            rim_size: int_provider(v, "rim_size")?,
         })
     }
 
@@ -51,7 +52,7 @@ impl Delta {
         let (x, z) = (self.size.sample(ctx.random), self.size.sample(ctx.random));
         let mut placed = false;
         for pos in within_box_by_manhattan(origin, [x, 0, z]) {
-            if manhattan(pos, origin) > x.max(z) {
+            if dist_manhattan(pos, origin) > x.max(z) {
                 break;
             }
             if !self.is_clear(ctx, pos) {

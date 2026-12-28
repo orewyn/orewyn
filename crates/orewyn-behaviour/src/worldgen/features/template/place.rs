@@ -16,7 +16,7 @@ use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::features::registry::{State, flag};
 use crate::vanilla::worldgen::features::survive::water_source;
-use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
+use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource, get_seed};
 
 /// The neighbour order in which waterlogging looks for a source.
 const SOURCE_ORDER: [Dir; 5] = [Dir::Up, Dir::North, Dir::East, Dir::South, Dir::West];
@@ -44,7 +44,9 @@ pub(in crate::worldgen::features) fn place(
     let count = java::count(template.palettes.len().max(1));
     let palette = match placement.random {
         PlaceRandom::Decoration => ctx.random.next_int_bounded(count),
-        PlaceRandom::Position => LegacyRandom::new(position_seed(at)).next_int_bounded(count),
+        PlaceRandom::Position => {
+            LegacyRandom::new(get_seed(at[0], at[1], at[2])).next_int_bounded(count)
+        }
     };
     let Some(blocks) = template.palettes.get(java::index(palette)) else {
         return false;
@@ -60,18 +62,6 @@ pub(in crate::worldgen::features) fn place(
     }
     placed_entities::place(ctx, &template.entities, at, placement);
     true
-}
-
-/// `Mth.getSeed(x, y, z)`.
-pub(super) fn position_seed([x, y, z]: [i32; 3]) -> i64 {
-    let seed = i64::from(x.wrapping_mul(3_129_871))
-        ^ i64::from(z).wrapping_mul(116_129_781)
-        ^ i64::from(y);
-    let seed = seed
-        .wrapping_mul(seed)
-        .wrapping_mul(42_317_861)
-        .wrapping_add(seed.wrapping_mul(11));
-    seed >> 16
 }
 
 /// Every processor over every block before the first one is set, then what each does with the whole
@@ -218,18 +208,5 @@ fn update_shapes(ctx: &mut Ctx, placed: &[[i32; 3]]) {
             continue;
         };
         ctx.region.set(x, y, z, next);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::position_seed;
-
-    #[test]
-    fn position_seeds_follow_javas_int_and_long_arithmetic() {
-        // Fixed values of the position seed.
-        assert_eq!(position_seed([0, 0, 0]), 0);
-        assert_eq!(position_seed([1, 2, 3]), -33_674_130_277_896);
-        assert_eq!(position_seed([-5199, 40, -797]), -130_231_110_148_419);
     }
 }

@@ -15,7 +15,6 @@ use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::blockset::parse_state;
 use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::predicate::BlockPredicate;
-use crate::vanilla::worldgen::features::provider::{IntProvider, bad};
 use crate::vanilla::worldgen::features::registry::State;
 
 /// A feature type of the Nether biomes.
@@ -64,11 +63,6 @@ impl Nether {
             Self::Fungus(f) => f.place(ctx, origin),
         }
     }
-}
-
-/// The int provider of a key of a config.
-fn int(v: &Value, key: &str) -> Result<IntProvider, DataError> {
-    IntProvider::parse(v.get(key).ok_or_else(|| bad(key))?)
 }
 
 /// The block state of a key of a config.

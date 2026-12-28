@@ -5,7 +5,6 @@ use super::vein::Spreader;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::feature::multiface::spread::has_face;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::provider::shuffle;
 use crate::vanilla::worldgen::features::registry::flag;
 use crate::vanilla::worldgen::math::java;
 use crate::vanilla::worldgen::random::RandomSource;
@@ -85,7 +84,7 @@ impl Blocks {
     fn place_sculk(&self, ctx: &mut Ctx, pos: [i32; 3]) -> bool {
         let state = ctx.region.get(pos[0], pos[1], pos[2]);
         let mut supports = Dir::ALL;
-        shuffle(&mut supports, ctx.random);
+        ctx.random.shuffle(&mut supports);
         for support in supports {
             if !has_face(ctx.region, state, support) {
                 continue;

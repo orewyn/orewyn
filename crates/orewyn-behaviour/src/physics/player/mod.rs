@@ -21,7 +21,7 @@ use self::effects::Cold;
 use self::fluids::Wet;
 use crate::vanilla::physics::VanillaPhysics;
 use crate::vanilla::physics::block::Kind;
-use crate::vanilla::physics::collide::Who;
+use crate::vanilla::physics::collide::{Who, floor};
 
 /// What the abilities of a player say about flying.
 const FLY_SPEED: f32 = 0.05;
@@ -69,7 +69,7 @@ impl Step<'_> {
 
     /// The block that the feet are in.
     pub(super) fn feet(&self) -> [i32; 3] {
-        self.body.pos.map(math::floor)
+        self.body.pos.map(floor)
     }
 
     fn fits(&self, pose: Pose) -> bool {

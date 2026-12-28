@@ -22,53 +22,44 @@ impl Compiler<'_> {
     }
 
     pub(crate) fn state(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (property, value) in self.object(v)? {
-            parts.push(match value.as_str() {
+        self.members(v, |c, property, value| {
+            Ok(match value.as_str() {
                 Some(text) => field(&[property], Pred::Text(text.into())),
-                None => self.unsupported(format!("state.range.{property}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+                None => c.unsupported(format!("state.range.{property}"), value),
+            })
+        })
     }
 
     pub(crate) fn location(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (key, value) in self.object(v)? {
-            parts.push(match key.as_str() {
-                "position" => field(&["position"], self.ranges(value)?),
-                "biomes" => field(&["biome"], Pred::Is(self.ids(value, TagKind::Biome)?)),
-                "structures" => field(
-                    &["structures"],
-                    Pred::Holds(self.ids(value, TagKind::None)?),
-                ),
-                "dimension" => field(&["dimension"], Pred::Is(self.ids(value, TagKind::None)?)),
-                "block" => field(&["block"], self.block(value)?),
+        self.members(v, |c, key, value| {
+            Ok(match key {
+                "position" => field(&["position"], c.ranges(value)?),
+                "biomes" => field(&["biome"], Pred::Is(c.ids(value, TagKind::Biome)?)),
+                "structures" => field(&["structures"], Pred::Holds(c.ids(value, TagKind::None)?)),
+                "dimension" => field(&["dimension"], Pred::Is(c.ids(value, TagKind::None)?)),
+                "block" => field(&["block"], c.block(value)?),
                 "smokey" => match value.as_bool() {
                     Some(b) => field(&["smokey"], Pred::Bool(b)),
-                    None => return Err(self.error("`smokey` is not a boolean")),
+                    None => return Err(c.error("`smokey` is not a boolean")),
                 },
-                _ => self.unsupported(format!("location.{key}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+                _ => c.unsupported(format!("location.{key}"), value),
+            })
+        })
     }
 
     pub(crate) fn damage(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (key, value) in self.object(v)? {
-            parts.push(match key.as_str() {
-                "dealt" | "taken" => field(&[key], self.range(value)?),
+        self.members(v, |c, key, value| {
+            Ok(match key {
+                "dealt" | "taken" => field(&[key], c.range(value)?),
                 "blocked" => match value.as_bool() {
                     Some(b) => field(&[key], Pred::Bool(b)),
-                    None => return Err(self.error("`blocked` is not a boolean")),
+                    None => return Err(c.error("`blocked` is not a boolean")),
                 },
-                "source_entity" => field(&[key], self.entity(value)?),
-                "type" => field(&[key], self.damage_source(value)?),
-                _ => self.unsupported(format!("damage.{key}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+                "source_entity" => field(&[key], c.entity(value)?),
+                "type" => field(&[key], c.damage_source(value)?),
+                _ => c.unsupported(format!("damage.{key}"), value),
+            })
+        })
     }
 
     /// Tags of the damage type (`id`) and the entities behind it.

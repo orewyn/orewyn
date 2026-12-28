@@ -10,7 +10,7 @@ use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::blockset::{BlockSet, parse_state};
 use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::provider::{bad, shuffle};
+use crate::vanilla::worldgen::features::provider::bad;
 use crate::vanilla::worldgen::features::registry::{State, flag};
 use crate::vanilla::worldgen::random::RandomSource;
 
@@ -55,7 +55,7 @@ impl Multiface {
             return false;
         }
         let mut search = self.directions.clone();
-        shuffle(&mut search, ctx.random);
+        ctx.random.shuffle(&mut search);
         if self.grow(ctx, origin, &search) {
             return true;
         }
@@ -66,7 +66,7 @@ impl Multiface {
                 .copied()
                 .filter(|&d| d != towards.opposite())
                 .collect();
-            shuffle(&mut faces, ctx.random);
+            ctx.random.shuffle(&mut faces);
             // Vanilla looks at the same neighbour `search_range` times.
             let pos = towards.from(origin);
             for _ in 0..self.search_range {

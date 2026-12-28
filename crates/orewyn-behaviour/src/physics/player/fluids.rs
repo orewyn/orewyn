@@ -1,7 +1,8 @@
 //! The fluids around a body, and the push of their currents.
 
 use super::Step;
-use super::math::{add, floor, length_squared, normalize};
+use super::math::{add, length_squared, normalize};
+use crate::vanilla::physics::collide::floor;
 
 /// What a body finds of one fluid.
 #[derive(Debug, Clone, Copy, Default)]
@@ -60,14 +61,6 @@ impl Step<'_> {
             None => Some(0),
             Some(f) if f.lava == lava => Some(f.amount),
             Some(_) => None,
-        }
-    }
-
-    /// The height of a fluid in its block: full under more of the same.
-    fn surface(&self, [x, y, z]: [i32; 3], lava: bool, amount: u8) -> f64 {
-        match self.amount([x, y + 1, z], lava) {
-            Some(above) if above > 0 => 1.0,
-            _ => f64::from(f32::from(amount) / 9.0),
         }
     }
 
@@ -155,7 +148,8 @@ impl Step<'_> {
                         continue;
                     };
                     let bottom = f64::from(y);
-                    let top = bottom + self.surface([x, y, z], fluid.lava, fluid.amount);
+                    let above = self.amount([x, y + 1, z], fluid.lava);
+                    let top = bottom + fluid.height(above.is_some_and(|a| a > 0));
                     if top < area.min[1] {
                         continue;
                     }

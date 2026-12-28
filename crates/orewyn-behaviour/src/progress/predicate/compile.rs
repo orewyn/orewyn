@@ -40,6 +40,16 @@ impl Compiler<'_> {
             .ok_or_else(|| self.error(format!("expected an object, got {v}")))
     }
 
+    /// Every member of an object, each compiled by `part`; all must hold.
+    pub(crate) fn members(
+        &mut self,
+        v: &Value,
+        mut part: impl FnMut(&mut Self, &str, &Value) -> Result<Pred, Error>,
+    ) -> Result<Pred, Error> {
+        let parts = self.object(v)?.iter().map(|(k, v)| part(self, k, v));
+        Ok(Pred::All(parts.collect::<Result<_, _>>()?))
+    }
+
     fn list<'v>(&self, v: &'v Value) -> Result<&'v [Value], Error> {
         v.as_array()
             .map(Vec::as_slice)
@@ -82,22 +92,20 @@ impl Compiler<'_> {
 
     /// An item predicate: `items`, `count`; components are not modelled yet.
     pub(crate) fn item(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (key, value) in self.object(v)? {
-            parts.push(match key.as_str() {
-                "items" => field(&["id"], Pred::Is(self.ids(value, TagKind::Item)?)),
-                "count" => field(&["count"], self.range(value)?),
+        self.members(v, |c, key, value| {
+            Ok(match key {
+                "items" => field(&["id"], Pred::Is(c.ids(value, TagKind::Item)?)),
+                "count" => field(&["count"], c.range(value)?),
                 "predicates" | "components" => {
-                    let names: Vec<String> = self.object(value)?.keys().cloned().collect();
+                    let names: Vec<String> = c.object(value)?.keys().cloned().collect();
                     let parts = names
                         .iter()
-                        .map(|n| self.unsupported(format!("item.{key}.{n}"), &value[n]));
+                        .map(|n| c.unsupported(format!("item.{key}.{n}"), &value[n]));
                     Pred::All(parts.collect())
                 }
-                _ => self.unsupported(format!("item.{key}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+                _ => c.unsupported(format!("item.{key}"), value),
+            })
+        })
     }
 
     /// One identifier, a `#tag`, or a list of them.
@@ -141,20 +149,14 @@ impl Compiler<'_> {
 
     /// An object whose values are all ranges over fields of the same names.
     pub(crate) fn ranges(&mut self, v: &Value) -> Result<Pred, Error> {
-        let parts = self
-            .object(v)?
-            .iter()
-            .map(|(k, r)| Ok(field(&[k], self.range(r)?)));
-        Ok(Pred::All(parts.collect::<Result<_, Error>>()?))
+        self.members(v, |c, k, r| Ok(field(&[k], c.range(r)?)))
     }
 
     fn effects(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (effect, wanted) in self.object(v)? {
-            let inner = self.ranges(wanted)?;
+        self.members(v, |c, effect, wanted| {
+            let inner = c.ranges(wanted)?;
             let key = Id::parse(effect)?;
-            parts.push(Pred::Key(key.as_str().into(), Box::new(inner)));
-        }
-        Ok(Pred::All(parts))
+            Ok(Pred::Key(key.as_str().into(), Box::new(inner)))
+        })
     }
 }

@@ -11,9 +11,12 @@
     reason = "test code"
 )]
 
-use orewyn_behaviour::light::{LightProps, StateLight};
+use std::sync::Arc;
+
+use orewyn_behaviour::light::{LightProps, StateLight, VanillaLighting};
 use orewyn_shared::world::provider::NeighbourRef;
 use orewyn_shared::world::{Chunk, ChunkLight, LIGHT_BYTES, SectionLight};
+use proptest::prelude::*;
 
 const W: usize = 50;
 
@@ -159,4 +162,58 @@ pub fn light(props: &LightProps, middle: &Chunk, around: &[NeighbourRef<'_>]) ->
         sky: layer(&cells, &sky),
         block: layer(&cells, &block),
     }
+}
+
+/// Lights the middle one of a 3 by 3 of chunks with both engines and holds the fast one to this
+/// one. `chunk` makes the chunk `i` of the nine at its position, and `keep` says which of the
+/// eight neighbours are there.
+pub fn compare(
+    props: &Arc<LightProps>,
+    chunk: impl Fn(usize, i32, i32) -> Chunk,
+    keep: impl Fn(usize) -> bool,
+) -> Result<(), TestCaseError> {
+    let chunks: Vec<(i8, i8, Chunk)> = (0..9usize)
+        .map(|i| {
+            let (dx, dz) = ((i % 3) as i8 - 1, (i / 3) as i8 - 1);
+            (dx, dz, chunk(i, dx.into(), dz.into()))
+        })
+        .collect();
+    let around: Vec<NeighbourRef<'_>> = chunks
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| *i != 4 && keep(*i))
+        .map(|(_, (dx, dz, chunk))| NeighbourRef {
+            dx: *dx,
+            dz: *dz,
+            chunk,
+        })
+        .collect();
+    let middle = &chunks[4].2;
+    let want = light(props, middle, &around);
+    let got = VanillaLighting::new(Arc::clone(props))
+        .light_chunk(middle, &around)
+        .unwrap();
+    for (name, got, want) in [
+        ("sky", &got.sky, &want.sky),
+        ("block", &got.block, &want.block),
+    ] {
+        prop_assert_eq!(got.len(), want.len());
+        for (s, (got, want)) in got.iter().zip(want).enumerate() {
+            for i in 0..4096 {
+                let (x, y, z) = (i & 15, i >> 8, (i >> 4) & 15);
+                prop_assert_eq!(
+                    got.get(x, y, z),
+                    want.get(x, y, z),
+                    "{} section {} at {} {} {}",
+                    name,
+                    s,
+                    x,
+                    y,
+                    z
+                );
+            }
+            prop_assert!(got == want, "{} section {} has another form", name, s);
+        }
+    }
+    Ok(())
 }

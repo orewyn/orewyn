@@ -22,7 +22,13 @@ impl SeededNoise {
         })
     }
 
-    pub(super) fn get(&self, x: f64, y: f64, z: f64) -> f32 {
-        self.noise.get3(x, y, z)
+    /// The noise at a block position times `scale`.
+    pub(super) fn at(&self, pos: [i32; 3], scale: f32) -> f32 {
+        let s = f64::from(scale);
+        self.noise.get3(
+            f64::from(pos[0]) * s,
+            f64::from(pos[1]) * s,
+            f64::from(pos[2]) * s,
+        )
     }
 }

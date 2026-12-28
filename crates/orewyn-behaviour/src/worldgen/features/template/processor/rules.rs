@@ -9,7 +9,7 @@ use super::{Info, Placement};
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::predicate::RuleTest;
 use crate::vanilla::worldgen::features::registry::State;
-use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
+use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource, get_seed};
 
 /// `PosRuleTest`.
 pub(in crate::worldgen::features) enum PosTest {
@@ -69,7 +69,7 @@ impl PosTest {
 /// The first rule whose tests pass decides the block.
 pub(super) fn apply(rules: &[Rule], ctx: &mut Ctx, mut info: Info, placement: &Placement) -> Info {
     let [x, y, z] = info.pos;
-    let mut random = LegacyRandom::new(super::position_seed(info.pos));
+    let mut random = LegacyRandom::new(get_seed(x, y, z));
     let found = ctx.region.get(x, y, z);
     let rule = rules.iter().find(|rule| {
         rule.input.test(ctx.region, info.state, y, &mut random)

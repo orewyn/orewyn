@@ -63,6 +63,16 @@ pub fn update_shape(region: &Region, state: State, pos: [i32; 3], towards: Dir) 
     state
 }
 
+/// Gives the block at `pos` the shape that its neighbour `towards` gives it.
+pub fn update_at(region: &mut Region, pos: [i32; 3], towards: Dir) {
+    let [x, y, z] = pos;
+    let state = region.get(x, y, z);
+    let next = update_shape(region, state, pos, towards);
+    if next != state {
+        region.set(x, y, z, next);
+    }
+}
+
 /// What is left where a block breaks: its water, or air.
 fn removed(region: &Region, state: State) -> State {
     let reg = &region.shared.registry;

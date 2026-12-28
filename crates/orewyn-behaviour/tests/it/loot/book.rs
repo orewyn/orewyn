@@ -2,21 +2,11 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::path::Path;
-
+use crate::loot::common::book;
 use orewyn_behaviour::loot::Book;
 use orewyn_shared::world::loot::{BlockLoot, EntityLoot, FishingLoot, LootBook, LootStack, Slayer};
 
 const DIRT: &str = "minecraft:blocks/dirt";
-
-fn book() -> Option<Book> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
-    if !dir.join("data/minecraft/loot_table").is_dir() {
-        eprintln!("data/vanilla/26.4.1 has no loot tables: run `cargo xtask extract-data`");
-        return None;
-    }
-    Some(Book::new(dir))
-}
 
 fn pool(item: &str) -> String {
     format!(r#"{{"rolls":1,"entries":[{{"type":"item","name":"{item}"}}]}}"#)

@@ -1,7 +1,6 @@
 //! Placement modifiers.
 
 use crate::vanilla::worldgen::math::java;
-use std::sync::OnceLock;
 
 use self::scan::{count_on_every_layer, scan};
 use super::heightmap::Heightmap;
@@ -9,18 +8,13 @@ use super::predicate::{BlockPredicate, Dir};
 use super::provider::{HeightProvider, IntProvider};
 use super::region::Region;
 use super::registry::flag;
-use crate::vanilla::worldgen::noise::{Noise, SimplexNoise};
-use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource, WorldgenRandom};
+use crate::vanilla::worldgen::biome::biome_info_noise;
+use crate::vanilla::worldgen::noise::Noise;
+use crate::vanilla::worldgen::random::{RandomSource, WorldgenRandom};
 
 mod cuboid;
 mod parse;
 mod scan;
-
-/// The noise of biome colours and placement.
-fn biome_info_noise() -> &'static SimplexNoise {
-    static NOISE: OnceLock<SimplexNoise> = OnceLock::new();
-    NOISE.get_or_init(|| SimplexNoise::new(&mut LegacyRandom::new(2345), true))
-}
 
 /// A `PlacementModifier`.
 #[derive(Clone, Debug)]

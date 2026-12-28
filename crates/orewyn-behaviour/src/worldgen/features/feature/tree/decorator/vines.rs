@@ -6,7 +6,6 @@ use super::Context;
 use crate::vanilla::worldgen::features::pos::{Pos, rel};
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::random::RandomSource;
-use crate::vanilla::worldgen::random::shuffle;
 
 /// `placeVine(pos, property)`.
 fn vine(c: &mut Context, pos: Pos, face: &str) {
@@ -108,7 +107,7 @@ pub(super) fn beehive(c: &mut Context, prob: f32) {
     if places.is_empty() {
         return;
     }
-    shuffle(&mut places, c.p.random);
+    c.p.random.shuffle(&mut places);
     let found = places
         .iter()
         .find(|p| c.is_air(**p) && c.is_air(Dir::South.from(**p)))

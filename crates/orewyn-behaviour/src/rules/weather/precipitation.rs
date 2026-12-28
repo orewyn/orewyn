@@ -1,9 +1,7 @@
 //! Snow and ice: where water freezes, where snow falls and how high it piles.
 
 use crate::vanilla::worldgen::biome::BiomeTemperature;
-use crate::vanilla::worldgen::random::RandomSource;
 
-use super::WeatherLevels;
 use crate::vanilla::rules::BlockPos;
 
 /// What falls from the sky at a block.
@@ -106,24 +104,4 @@ pub fn snow_layers(
         SnowSpot::Snow(layers) => (i32::from(layers) < max_height.min(8)).then(|| layers + 1),
         SnowSpot::Other => None,
     }
-}
-
-/// Whether a chunk gets one of its snow and ice ticks: one chance in 48, tried
-/// `random_tick_speed` times a tick.
-pub fn is_precipitation_tick(random: &mut impl RandomSource) -> bool {
-    random.next_int_bounded(48) == 0
-}
-
-/// Whether rain falls on a block: it rains, the block sees the sky, nothing
-/// above it blocks motion (`surface_y` is the first free block of that
-/// heightmap) and the biome has rain there.
-#[must_use]
-pub fn is_raining_at(
-    levels: &WeatherLevels,
-    pos: BlockPos,
-    sees_sky: bool,
-    surface_y: i32,
-    falls: Precipitation,
-) -> bool {
-    levels.is_raining() && sees_sky && surface_y <= pos.y && falls == Precipitation::Rain
 }

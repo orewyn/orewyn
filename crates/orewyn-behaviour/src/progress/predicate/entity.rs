@@ -8,76 +8,62 @@ use crate::vanilla::progress::{Error, TagKind};
 
 impl Compiler<'_> {
     pub(crate) fn entity(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (key, value) in self.object(v)? {
+        self.members(v, |c, key, value| {
             let name = key.strip_prefix("minecraft:").unwrap_or(key);
-            parts.push(match name {
-                "entity_type" => field(&["type"], Pred::Is(self.ids(value, TagKind::EntityType)?)),
-                "location" => field(&["location"], self.location(value)?),
-                "stepping_on" => field(&["stepping_on"], self.location(value)?),
-                "distance" => field(&["distance"], self.ranges(value)?),
-                "vehicle" | "passenger" => field(&[name], self.entity(value)?),
-                "flags" => field(&[name], self.flags(value)?),
-                "equipment" => field(&[name], self.equipment(value)?),
-                "components" => field(&[name], self.components(value)?),
-                "type_specific/lightning" => self.lightning(value)?,
-                "type_specific/player" => self.player(value)?,
-                _ => self.unsupported(format!("entity.{name}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+            Ok(match name {
+                "entity_type" => field(&["type"], Pred::Is(c.ids(value, TagKind::EntityType)?)),
+                "location" => field(&["location"], c.location(value)?),
+                "stepping_on" => field(&["stepping_on"], c.location(value)?),
+                "distance" => field(&["distance"], c.ranges(value)?),
+                "vehicle" | "passenger" => field(&[name], c.entity(value)?),
+                "flags" => field(&[name], c.flags(value)?),
+                "equipment" => field(&[name], c.equipment(value)?),
+                "components" => field(&[name], c.components(value)?),
+                "type_specific/lightning" => c.lightning(value)?,
+                "type_specific/player" => c.player(value)?,
+                _ => c.unsupported(format!("entity.{name}"), value),
+            })
+        })
     }
 
     fn flags(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (flag, value) in self.object(v)? {
+        self.members(v, |c, flag, value| {
             let want = value
                 .as_bool()
-                .ok_or_else(|| self.error(format!("flag {flag} is not a boolean")))?;
-            parts.push(field(&[flag], Pred::Bool(want)));
-        }
-        Ok(Pred::All(parts))
+                .ok_or_else(|| c.error(format!("flag {flag} is not a boolean")))?;
+            Ok(field(&[flag], Pred::Bool(want)))
+        })
     }
 
     fn equipment(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (slot, item) in self.object(v)? {
-            parts.push(field(&[slot], self.item(item)?));
-        }
-        Ok(Pred::All(parts))
+        self.members(v, |c, slot, item| Ok(field(&[slot], c.item(item)?)))
     }
 
     /// Entity components with a plain value, such as a mob's variant.
     fn components(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (name, value) in self.object(v)? {
-            parts.push(match value.as_str() {
+        self.members(v, |c, name, value| {
+            Ok(match value.as_str() {
                 Some(text) => field(&[name], Pred::Text(text.into())),
-                None => self.unsupported(format!("entity.components.{name}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+                None => c.unsupported(format!("entity.components.{name}"), value),
+            })
+        })
     }
 
     fn lightning(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (key, value) in self.object(v)? {
-            parts.push(match key.as_str() {
-                "blocks_set_on_fire" => field(&[key], self.range(value)?),
-                _ => self.unsupported(format!("entity.lightning.{key}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+        self.members(v, |c, key, value| {
+            Ok(match key {
+                "blocks_set_on_fire" => field(&[key], c.range(value)?),
+                _ => c.unsupported(format!("entity.lightning.{key}"), value),
+            })
+        })
     }
 
     fn player(&mut self, v: &Value) -> Result<Pred, Error> {
-        let mut parts = Vec::new();
-        for (key, value) in self.object(v)? {
-            parts.push(match key.as_str() {
-                "looking_at" => field(&[key], self.entity(value)?),
-                _ => self.unsupported(format!("entity.player.{key}"), value),
-            });
-        }
-        Ok(Pred::All(parts))
+        self.members(v, |c, key, value| {
+            Ok(match key {
+                "looking_at" => field(&[key], c.entity(value)?),
+                _ => c.unsupported(format!("entity.player.{key}"), value),
+            })
+        })
     }
 }

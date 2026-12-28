@@ -3,8 +3,9 @@
 use orewyn_shared::world::physics::{Aabb, Pose};
 
 use super::Step;
-use super::math::{add, cos, floor, length_squared, sin, times};
+use super::math::{add, cos, length_squared, sin, times};
 use crate::vanilla::physics::block::{Inside, Kind, Traits};
+use crate::vanilla::physics::collide::floor;
 
 impl Step<'_> {
     fn traits(&self, [x, y, z]: [i32; 3]) -> Traits {

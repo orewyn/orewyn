@@ -3,7 +3,7 @@
 use orewyn_shared::world::loot::{AskedBlock, AskedLoot, AskedMob, LootStack, Refused};
 
 use super::State;
-use super::rolls::{asked, neutral, player, tool};
+use super::rolls::{asked, found, neutral, player, tool};
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::random::LootRandom;
@@ -34,10 +34,7 @@ impl State {
     /// [`LootBook::roll_with`](orewyn_shared::world::loot::LootBook::roll_with).
     pub(super) fn roll_with(&mut self, loot: AskedLoot<'_>) -> Result<Vec<LootStack>, Refused> {
         let name = id(loot.table);
-        let sequence = self
-            .tables
-            .get(&name)
-            .ok_or_else(|| format!("there is no loot table `{name}`"))?
+        let sequence = found(&self.tables, &name)?
             .random_sequence()
             .map_or_else(|| Id::clone(&name), Id::clone);
         let mut out = Vec::new();

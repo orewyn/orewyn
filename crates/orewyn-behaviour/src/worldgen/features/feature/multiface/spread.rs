@@ -3,10 +3,10 @@
 use super::Multiface;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::provider::shuffle;
 use crate::vanilla::worldgen::features::region::Region;
 use crate::vanilla::worldgen::features::registry::{State, flag};
 use crate::vanilla::worldgen::features::survive::water_source;
+use crate::vanilla::worldgen::random::RandomSource;
 
 /// Whether the two directions lie on one axis.
 fn same_axis(a: Dir, b: Dir) -> bool {
@@ -63,7 +63,7 @@ impl Multiface {
     /// The first direction that takes a new face.
     pub(super) fn spread(&self, ctx: &mut Ctx, state: State, pos: [i32; 3], face: Dir) {
         let mut directions = Dir::ALL;
-        shuffle(&mut directions, ctx.random);
+        ctx.random.shuffle(&mut directions);
         for towards in directions {
             if same_axis(towards, face)
                 || !has_face(ctx.region, state, face)

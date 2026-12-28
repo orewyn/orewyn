@@ -5,7 +5,6 @@ use crate::vanilla::worldgen::features::feature::tree::place_named;
 use crate::vanilla::worldgen::features::pos::{Pos, above, below};
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::random::RandomSource;
-use crate::vanilla::worldgen::random::shuffle;
 
 fn hanger(c: &mut Context, mut pos: Pos) {
     while c.is_air(below(pos)) && c.p.random.next_float() >= 0.5 {
@@ -19,7 +18,7 @@ fn hanger(c: &mut Context, mut pos: Pos) {
 
 pub(super) fn pale_moss(c: &mut Context, leaves: f32, trunk: f32, ground: f32) {
     let mut shuffled = c.logs.clone();
-    shuffle(&mut shuffled, c.p.random);
+    c.p.random.shuffle(&mut shuffled);
     if shuffled.is_empty() {
         return;
     }
@@ -49,7 +48,7 @@ pub(super) fn creaking_heart(c: &mut Context, prob: f32) {
         return;
     }
     let mut places = c.logs.clone();
-    shuffle(&mut places, c.p.random);
+    c.p.random.shuffle(&mut places);
     let target = places
         .into_iter()
         .find(|pos| Dir::ALL.iter().all(|d| c.p.in_tag(d.from(*pos), "logs")));

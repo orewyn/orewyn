@@ -15,6 +15,17 @@ pub(crate) struct Fluid {
     pub falling: bool,
 }
 
+impl Fluid {
+    /// How high the fluid stands in its block: full under more of the same.
+    pub(crate) fn height(self, covered: bool) -> f64 {
+        if covered {
+            1.0
+        } else {
+            f64::from(f32::from(self.amount) / 9.0)
+        }
+    }
+}
+
 /// What a block does to who is in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Inside {

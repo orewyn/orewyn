@@ -4,7 +4,6 @@
 mod any;
 mod draws;
 mod gaussian;
-mod java_random;
 mod legacy;
 mod support;
 mod worldgen;
@@ -15,9 +14,8 @@ mod tests;
 
 use crate::vanilla::worldgen::math::java;
 pub use any::{Algorithm, WorldFactory, WorldRandom};
-pub use java_random::JavaRandom;
 pub use legacy::{LegacyPositionalFactory, LegacyRandom};
-pub use support::{get_seed, java_string_hash, seed_from_text, shuffle};
+pub use support::{get_seed, java_string_hash, seed_from_text};
 pub use worldgen::{WorldgenFactory, WorldgenRandom};
 pub use xoroshiro::{XoroshiroFactory, XoroshiroRandom};
 
@@ -62,11 +60,6 @@ pub trait RandomSource: Sized {
         }
     }
 
-    /// `nextInt(origin, bound)`: a value in `origin..bound`.
-    fn next_int_between(&mut self, origin: i32, bound: i32) -> i32 {
-        origin.wrapping_add(self.next_int_bounded(bound.wrapping_sub(origin)))
-    }
-
     /// `nextInt(origin, maxInclusive)`: a value in `origin..=max`.
     fn next_int_between_inclusive(&mut self, origin: i32, max_inclusive: i32) -> i32 {
         origin
@@ -78,16 +71,6 @@ pub trait RandomSource: Sized {
         for _ in 0..count {
             self.next_int();
         }
-    }
-
-    /// `triangle(center, maxDeviation)`.
-    fn triangle(&mut self, center: f64, max_deviation: f64) -> f64 {
-        center + max_deviation * (self.next_double() - self.next_double())
-    }
-
-    /// `nextFloat() * (max - min) + min`, as vanilla does.
-    fn next_float_between(&mut self, min: f32, max: f32) -> f32 {
-        self.next_float() * (max - min) + min
     }
 }
 
