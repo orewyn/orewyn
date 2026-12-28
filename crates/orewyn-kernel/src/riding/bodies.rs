@@ -68,9 +68,10 @@ impl State {
     ) -> bool {
         let sat = self.entities.riding.mount(player, mob, seats);
         if sat {
-            // As vanilla, a player steers ahead of a mob that was there first.
+            // As vanilla, a player steers a boat ahead of a mob that was there first.
             let first = self.entities.riding.riders(mob).first();
-            if first.is_some_and(|r| !self.members.contains_key(r)) {
+            let boat = self.tracking.boat_world(mob).is_some();
+            if boat && first.is_some_and(|r| !self.members.contains_key(r)) {
                 self.entities.riding.lead(player);
             }
             self.entities.riding.moored(mob, hull);

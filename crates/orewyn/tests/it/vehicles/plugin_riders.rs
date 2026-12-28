@@ -14,6 +14,8 @@ async fn clients_see_what_a_plugin_seats_on_a_minecart_and_a_boat() {
     let dir = plugins::package_of("orewyn_test_entities");
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, ann_own) = enter(&instance, "Ann").await;
+    // Ann places the boat from her creative inventory later.
+    instance.command("gamemode creative Ann");
     instance.command("cart");
     let seen = next(&mut ann, |s| !spawned(s, "minecart").is_empty()).await;
     let cart = spawned(&seen, "minecart")[0];
@@ -39,19 +41,24 @@ async fn clients_see_what_a_plugin_seats_on_a_minecart_and_a_boat() {
     carries(&instance, &mut ann, "any dismount Ann", cart, &[pig]).await;
     carries(&instance, &mut ann, "any dismount @e[type=pig]", cart, &[]).await;
 
-    // A boat: the player that gets on after a mob steers, so it is first.
+    // A boat. The pig would get into it by itself, so it goes, and an armour stand, which
+    // does not, is what sits there before Bob.
+    instance.command("any remove @e[type=pig]");
+    let stand = summon(&instance, &mut ann, "armor_stand", -3.5).await;
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
         .await
         .unwrap();
-    ann.use_item(InteractionHand::MainHand, (-90.0, 45.0), 1)
+    // West of her, away from the cart.
+    ann.use_item(InteractionHand::MainHand, (90.0, 45.0), 1)
         .await
         .unwrap();
     let seen = next(&mut ann, |s| !spawned(s, "oak_boat").is_empty()).await;
     let boat = spawned(&seen, "oak_boat")[0];
-    let first = "board @e[type=pig] oak_boat";
-    carries(&instance, &mut ann, first, boat, &[pig]).await;
+    let first = "board @e[type=armor_stand] oak_boat";
+    carries(&instance, &mut ann, first, boat, &[stand]).await;
+    // The player that gets on steers, so it is first.
     let second = "board Bob oak_boat";
-    carries(&instance, &mut ann, second, boat, &[bob_id, pig]).await;
-    carries(&instance, &mut ann, "any dismount Bob", boat, &[pig]).await;
+    carries(&instance, &mut ann, second, boat, &[bob_id, stand]).await;
+    carries(&instance, &mut ann, "any dismount Bob", boat, &[stand]).await;
     instance.shutdown().await;
 }
