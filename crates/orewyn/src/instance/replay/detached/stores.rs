@@ -1,4 +1,4 @@
-//! The stores of players and command storage that read as the save does and write nothing.
+//! The stores of players, command storage and saved structures that read as the save does and write nothing.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -77,4 +77,7 @@ pub(crate) fn stores(settings: &mut PlayerSettings) {
     settings.command_storage = settings.command_storage.take().map(command_storage);
     // A replay starts with the scoreboard of the save and keeps none.
     settings.scoreboard = None;
+    if let Some(tests) = &settings.tests {
+        tests.detach();
+    }
 }
