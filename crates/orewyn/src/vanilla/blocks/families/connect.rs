@@ -31,7 +31,7 @@ pub(crate) fn gate_across(w: &World<'_>, state: State, side: Side) -> bool {
 fn connect(cx: &Place<'_>, state: State, joins: impl Fn(&World<'_>, State, Side) -> bool) -> State {
     HORIZONTAL.iter().fold(state, |s, side| {
         let joined = joins(&cx.w, cx.w.get(side.from(cx.pos)), *side);
-        cx.w.with(s, look::name(*side), if joined { "true" } else { "false" })
+        cx.w.with_bool(s, look::name(*side), joined)
     })
 }
 
@@ -60,11 +60,10 @@ impl Family for Fence {
         if look::vertical(side) {
             return state;
         }
-        let joined = fence_joins(w, state, neighbour, side);
-        w.with(
+        w.with_bool(
             state,
             look::name(side),
-            if joined { "true" } else { "false" },
+            fence_joins(w, state, neighbour, side),
         )
     }
 }
@@ -80,11 +79,6 @@ impl Family for Pane {
         if look::vertical(side) {
             return state;
         }
-        let joined = pane_joins(w, neighbour, side);
-        w.with(
-            state,
-            look::name(side),
-            if joined { "true" } else { "false" },
-        )
+        w.with_bool(state, look::name(side), pane_joins(w, neighbour, side))
     }
 }

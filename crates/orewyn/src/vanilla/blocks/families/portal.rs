@@ -52,8 +52,7 @@ pub(crate) struct EndPortalFrame;
 
 impl Family for EndPortalFrame {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let facing = look::name(cx.look().opposite());
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "facing", facing))])
+        cx.facing(cx.look().opposite())
     }
 }
 

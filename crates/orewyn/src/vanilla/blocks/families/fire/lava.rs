@@ -5,8 +5,9 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickRandom};
 
 use super::spread::fire_is_off;
-use super::{SIDES, state_at};
+use super::state_at;
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::ORDINAL;
 
 /// One random tick of lava.
 pub(crate) fn tick(w: &World<'_>, pos: Pos, random: &mut TickRandom) -> Reaction {
@@ -35,7 +36,7 @@ pub(crate) fn tick(w: &World<'_>, pos: Pos, random: &mut TickRandom) -> Reaction
                 let beside = orewyn_shared::world::behaviour::Side::from(*s, [x, y, z]);
                 w.data.lava_lights(w.get(beside))
             };
-            if SIDES.iter().any(fuel)
+            if ORDINAL.iter().any(fuel)
                 && let Some(fire) = state_at(w, [x, y, z])
             {
                 reaction.changes.push(lit([x, y, z], fire));

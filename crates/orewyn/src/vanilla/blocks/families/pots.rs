@@ -6,7 +6,6 @@ use orewyn_shared::world::ticks::Reaction;
 
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::blocks::look;
 use crate::vanilla::worldgen::features::State;
 
 const EMPTY: &str = "minecraft:flower_pot";
@@ -20,8 +19,7 @@ pub(crate) struct DecoratedPot;
 
 impl Family for DecoratedPot {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let facing = look::name(cx.look());
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "facing", facing))])
+        cx.facing(cx.look())
     }
 }
 

@@ -48,16 +48,20 @@ impl VanillaBlocks {
         if state as usize >= self.data.states.len() {
             return None;
         }
-        let w = self.world(view);
-        let rules = growth::rules(&w, state)?;
-        let cx = Cx {
-            w,
+        let cx = self.cx(view, pos, state);
+        Some((growth::rules(&cx.w, state)?, cx))
+    }
+
+    /// What the growth rules read of the block at `pos`.
+    pub(super) fn cx<'a>(&'a self, view: &'a dyn BlockView, pos: Pos, state: u32) -> Cx<'a> {
+        Cx {
+            w: self.world(view),
             trees: &self.trees,
             pos,
             state,
-        };
-        Some((rules, cx))
+        }
     }
+
     /// The fluid of a state, which does not depend on the world.
     pub(super) fn fluid_id(&self, state: u32) -> Option<&'static str> {
         if !self.known(state) {

@@ -3,7 +3,8 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 
 use super::flow::{Flow, HORIZONTAL_ORDINAL};
-use super::{Fluid, HORIZONTAL, shape};
+use super::{Fluid, shape};
+use crate::vanilla::blocks::look::HORIZONTAL;
 use crate::vanilla::worldgen::features::State;
 
 /// Longer than any way to a hole.

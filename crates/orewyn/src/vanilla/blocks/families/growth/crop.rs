@@ -65,13 +65,32 @@ fn crop_tick(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     if cx.brightness(cx.pos) < 9 || age >= max_age(cx) || !grows(cx, dice) {
         return Reaction::default();
     }
-    let flower = cx.w.name(cx.state) == "minecraft:torchflower_crop" && age + 1 == 2;
-    let next = if flower {
+    cx.grow(vec![(cx.pos, aged(cx, age + 1))])
+}
+
+/// The crop at `age`; a torchflower turns into its flower.
+pub(super) fn aged(cx: Cx<'_>, age: u32) -> State {
+    if cx.w.name(cx.state) == "minecraft:torchflower_crop" && age == 2 {
         cx.default_of("minecraft:torchflower")
     } else {
-        cx.set_number(cx.state, "age", age + 1)
-    };
-    cx.grow(vec![(cx.pos, next)])
+        cx.set_number(cx.state, "age", age)
+    }
+}
+
+/// The blocks of the pitcher crop whose lower half ticks, one age on, where it can get older.
+pub(super) fn taller(cx: Cx<'_>) -> Option<Vec<(Pos, State)>> {
+    let age = cx.number(cx.state, "age") + 1;
+    let above = Side::Up.from(cx.pos);
+    let room = age < 3 || cx.empty(above) || cx.w.same_block(cx.at(above), cx.state);
+    if age > 4 || cx.brightness(cx.pos) < 8 || !room {
+        return None;
+    }
+    let lower = cx.set_number(cx.state, "age", age);
+    let mut blocks = vec![(cx.pos, lower)];
+    if age >= 3 {
+        blocks.push((above, cx.w.with(lower, "half", "upper")));
+    }
+    Some(blocks)
 }
 
 /// Wheat, carrots and potatoes.
@@ -112,18 +131,10 @@ impl Growth for Pitcher {
     }
 
     fn random(&self, cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
-        let age = cx.number(cx.state, "age") + 1;
-        let above: Pos = Side::Up.from(cx.pos);
-        let room = age < 3 || cx.empty(above) || cx.w.same_block(cx.at(above), cx.state);
-        if !grows(cx, dice) || age > 4 || cx.brightness(cx.pos) < 8 || !room {
+        if !grows(cx, dice) {
             return Reaction::default();
         }
-        let lower = cx.set_number(cx.state, "age", age);
-        let mut blocks = vec![(cx.pos, lower)];
-        if age >= 3 {
-            blocks.push((above, cx.w.with(lower, "half", "upper")));
-        }
-        cx.grow(blocks)
+        taller(cx).map_or_else(Reaction::default, |blocks| cx.grow(blocks))
     }
 }
 

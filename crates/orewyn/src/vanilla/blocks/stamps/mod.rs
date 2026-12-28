@@ -32,7 +32,7 @@ impl Stamps for VanillaBlocks {
 
     fn jigsaw(&self, view: &dyn BlockView, start: &JigsawStart<'_>) -> Option<Built> {
         let world = self.world(view);
-        jigsaw::generate(world, &self.trees.0, &self.data_dir, start)
+        jigsaw::generate(world, &self.trees, &self.data_dir, start)
     }
 
     fn feature(
@@ -42,6 +42,6 @@ impl Stamps for VanillaBlocks {
         at: [i32; 3],
         seed: i64,
     ) -> Result<Option<Built>, String> {
-        feature::place(self.world(view), &self.trees.0, name, at, seed)
+        feature::place(self.world(view), &self.trees, name, at, seed)
     }
 }

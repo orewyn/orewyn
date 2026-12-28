@@ -7,6 +7,7 @@ use orewyn_shared::world::spawning::{Cycle, SpawnView};
 
 use super::Category;
 use super::VanillaSpawning;
+use super::place::distance_sq;
 use crate::vanilla::worldgen::math::java::d2i;
 
 /// A player counts for the chunks whose centre is this near, over the ground.
@@ -98,16 +99,7 @@ impl Tally {
         let potential: f64 = self
             .charges
             .iter()
-            .map(|&(at, c)| {
-                let d: f64 = (0..3)
-                    .map(|i| {
-                        f64::from(at.get(i).copied().unwrap_or_default())
-                            - f64::from(pos.get(i).copied().unwrap_or_default())
-                    })
-                    .map(|d| d * d)
-                    .sum();
-                c / d.sqrt()
-            })
+            .map(|&(at, c)| c / distance_sq(at.map(f64::from), pos.map(f64::from)).sqrt())
             .sum();
         potential * charge <= budget
     }

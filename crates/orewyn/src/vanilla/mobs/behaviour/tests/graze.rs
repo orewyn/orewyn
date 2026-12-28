@@ -8,8 +8,7 @@ fn steps(grazes: bool, grassy: bool) -> [Vec<usize>; 2] {
         grassy,
         ..Floor::default()
     };
-    let mut mind = Mind::new(Animal { grazes, ..ANIMAL }, 7);
-    let actions: Vec<MobAction> = (0..8_000).map(|_| mind.tick(alone(), &mut floor)).collect();
+    let actions = run(Animal { grazes, ..ANIMAL }, &mut floor, &[], 8_000);
     [Graze::Starts, Graze::Bites].map(|step| {
         let at = actions.iter().enumerate();
         at.filter(|(_, a)| a.graze == Some(step))

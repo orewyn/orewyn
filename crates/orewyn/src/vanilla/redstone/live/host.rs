@@ -7,7 +7,6 @@ use orewyn_shared::world::behaviour::{
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::RedstoneLive;
-use super::sides::side;
 use crate::vanilla::redstone::{BlockId, Direction, Entities, Flags, Host, Noise, Support};
 
 /// A level seen as the engine's host, for the length of one hook.
@@ -69,7 +68,7 @@ impl Host for LevelHost<'_> {
 
     fn update_neighbors_except(&mut self, pos: BlockPos, source: BlockId, except: Direction) {
         self.level
-            .update_neighbours(side_of(pos), source.0, Some(side(except)));
+            .update_neighbours(side_of(pos), source.0, Some(except.side()));
     }
 
     fn neighbor_changed(&mut self, pos: BlockPos, source: BlockId) {
@@ -77,7 +76,7 @@ impl Host for LevelHost<'_> {
     }
 
     fn shape_update(&mut self, pos: BlockPos, dir: Direction, _neighbor: BlockPos) {
-        self.level.shape_update(side_of(pos), side(dir));
+        self.level.shape_update(side_of(pos), dir.side());
     }
 
     fn schedule_tick(&mut self, pos: BlockPos, block: BlockId, delay: u32, priority: TickPriority) {

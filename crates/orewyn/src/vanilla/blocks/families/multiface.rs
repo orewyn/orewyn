@@ -12,8 +12,7 @@ const SIDES: [Side; 6] = Side::SHAPE_ORDER;
 /// The state with a face toward the first side that the player looks at and that holds.
 fn add_face(cx: &Place<'_>, sides: &[Side]) -> Option<Vec<(Pos, State)>> {
     let there = cx.there();
-    let own = cx.blocks.first().is_some_and(|b| b == cx.w.name(there));
-    let base = if own {
+    let base = if cx.is_own(there) {
         there
     } else {
         let block = cx.block()?;
@@ -30,7 +29,7 @@ fn add_face(cx: &Place<'_>, sides: &[Side]) -> Option<Vec<(Pos, State)>> {
 
 /// Whether a face can be added to the block there.
 fn has_room(cx: &Place<'_>, there: State, sides: &[Side]) -> bool {
-    cx.blocks.first().is_some_and(|b| b == cx.w.name(there))
+    cx.is_own(there)
         && sides
             .iter()
             .any(|s| cx.w.prop(there, look::name(*s)) == "false")
@@ -52,7 +51,7 @@ pub(crate) struct Multiface;
 impl Family for Multiface {
     fn gives_way(&self, cx: &Place<'_>, _: State) -> bool {
         // Another item takes its place; its own only adds a face.
-        cx.blocks.first().is_none_or(|b| b != cx.w.name(cx.there()))
+        !cx.is_own(cx.there())
     }
 
     fn merges(&self, cx: &Place<'_>, there: State, _: bool) -> bool {

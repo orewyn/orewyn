@@ -57,17 +57,39 @@ impl Place<'_> {
     /// The default state of a block, waterlogged if it can be and goes into a water source.
     pub fn state_of(&self, block: &str, pos: Pos) -> Option<State> {
         let state = self.w.data.states.default_state(block)?;
-        let wet = if self.w.water_source(pos) {
-            "true"
-        } else {
-            "false"
-        };
-        Some(self.w.with(state, "waterlogged", wet))
+        let wet = self.w.water_source(pos);
+        Some(self.w.with_bool(state, "waterlogged", wet))
     }
 
     /// The standing block of the item, in this place.
     pub fn block(&self) -> Option<State> {
         self.state_of(self.blocks.first()?, self.pos)
+    }
+
+    /// The standing block of the item with one property set, in this place.
+    pub fn block_with(&self, key: &str, value: &str) -> Option<Vec<(Pos, State)>> {
+        Some(vec![(self.pos, self.w.with(self.block()?, key, value))])
+    }
+
+    /// The standing block of the item, turned to `side`.
+    pub fn facing(&self, side: Side) -> Option<Vec<(Pos, State)>> {
+        self.block_with("facing", look::name(side))
+    }
+
+    /// The first of `states` that `rules` let stay in this place.
+    pub fn first_standing(
+        &self,
+        rules: &dyn Family,
+        states: impl IntoIterator<Item = State>,
+    ) -> Option<Vec<(Pos, State)>> {
+        let mut states = states.into_iter();
+        let state = states.find(|&s| rules.survives(&self.w, self.pos, s))?;
+        Some(vec![(self.pos, state)])
+    }
+
+    /// Whether `there` is the block of the item.
+    pub fn is_own(&self, there: State) -> bool {
+        self.blocks.first().is_some_and(|b| b == self.w.name(there))
     }
 
     /// Whether a block can take the place of the one at `pos`.

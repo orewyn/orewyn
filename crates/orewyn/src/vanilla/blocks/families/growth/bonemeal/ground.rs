@@ -64,7 +64,7 @@ fn nylium(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
 
 /// 128 short walks over grass, each ending in a tuft of grass.
 fn meadow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
-    let library = &cx.trees.0;
+    let library = cx.trees;
     let Ok(tuft) = library.placed("minecraft:grass_bonemeal") else {
         return Reaction::default();
     };

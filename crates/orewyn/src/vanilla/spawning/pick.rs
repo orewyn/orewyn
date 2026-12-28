@@ -26,17 +26,8 @@ impl<'a> Run<'a> {
         if total == 0 {
             return None;
         }
-        let mut drawn = self
-            .random
-            .next_int_bounded(i32::try_from(total).unwrap_or(i32::MAX))
-            .unsigned_abs();
-        list.iter()
-            .find(|e| {
-                let found = drawn < e.weight;
-                drawn = drawn.saturating_sub(e.weight);
-                found
-            })
-            .copied()
+        let bound = i32::try_from(total).unwrap_or(i32::MAX);
+        by_weight(&list, self.random.next_int_bounded(bound).unsigned_abs())
     }
 
     /// The list at `pos`: that of the structure there, or that of the biome, each with the
@@ -103,6 +94,16 @@ impl<'a> Run<'a> {
             })
         })
     }
+}
+
+/// The entry of `list` that a draw below the sum of its weights falls on.
+pub(super) fn by_weight(list: &[Entry], mut drawn: u32) -> Option<Entry> {
+    let found = list.iter().find(|e| {
+        let found = drawn < e.weight;
+        drawn = drawn.saturating_sub(e.weight);
+        found
+    });
+    found.copied()
 }
 
 /// `list` with `more` behind it.

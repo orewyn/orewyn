@@ -8,8 +8,9 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::physics::Aabb;
 
-use super::{Fluid, HORIZONTAL};
+use super::Fluid;
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::HORIZONTAL;
 
 /// The height of the surface of a source.
 const SOURCE_HEIGHT: f64 = 8.0 / 9.0;

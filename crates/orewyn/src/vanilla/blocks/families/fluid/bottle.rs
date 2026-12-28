@@ -1,7 +1,7 @@
 //! A glass bottle fills from the water source that the player looks at, which stays, as in
 //! vanilla.
 
-use orewyn_shared::world::behaviour::{Effect, Held, ItemEdit, ItemUse, Pos, Used, Vary};
+use orewyn_shared::world::behaviour::{Effect, Held, ItemEdit, ItemUse, Pos, Used};
 use orewyn_shared::world::ticks::Reaction;
 
 use super::{Fluid, Kind, ray};
@@ -21,10 +21,7 @@ pub(super) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     let Some((pos, _)) = water else {
         return Used::NotMine;
     };
-    let sound = w
-        .data
-        .sounds
-        .named("item.bottle.fill", 1.0, (1.0, Vary::No));
+    let sound = w.sound("item.bottle.fill");
     Used::Done {
         reaction: Reaction {
             effects: sound
@@ -43,16 +40,9 @@ pub(crate) fn dispense(w: &World<'_>, front: Pos) -> Used {
     if !fluid.is_some_and(|f| matches!(f.kind, Kind::Water)) {
         return Used::Refused;
     }
-    let sound = w
-        .data
-        .sounds
-        .named("item.bottle.fill", 1.0, (1.0, Vary::No));
     Used::Done {
         reaction: Reaction {
-            effects: sound
-                .map(|s| (front, Effect::Sound(s)))
-                .into_iter()
-                .collect(),
+            effects: w.heard(front, "item.bottle.fill"),
             ..Reaction::default()
         },
         held: Held::Edited(ItemEdit::WaterBottle),

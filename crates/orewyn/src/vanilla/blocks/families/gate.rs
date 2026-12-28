@@ -15,10 +15,6 @@ fn wall_beside(w: &World<'_>, pos: Pos, facing: Side) -> bool {
         .any(|s| w.tagged(w.get(s.from(pos)), "walls"))
 }
 
-fn yes(b: bool) -> &'static str {
-    if b { "true" } else { "false" }
-}
-
 impl Family for FenceGate {
     fn clicked(&self, w: &World<'_>, state: State, yaw: f32) -> Option<State> {
         let next = w.toggled(state);
@@ -36,8 +32,8 @@ impl Family for FenceGate {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let facing = cx.look();
         let state = cx.w.with(cx.block()?, "facing", look::name(facing));
-        let state =
-            cx.w.with(state, "in_wall", yes(wall_beside(&cx.w, cx.pos, facing)));
+        let in_wall = wall_beside(&cx.w, cx.pos, facing);
+        let state = cx.w.with_bool(state, "in_wall", in_wall);
         Some(vec![(cx.pos, state)])
     }
 
@@ -46,7 +42,7 @@ impl Family for FenceGate {
         if look::vertical(side) || look::same_axis(side, facing) {
             return state;
         }
-        w.with(state, "in_wall", yes(wall_beside(w, pos, facing)))
+        w.with_bool(state, "in_wall", wall_beside(w, pos, facing))
     }
 }
 

@@ -66,11 +66,7 @@ fn column(w: &World<'_>, state: State, below: State) -> State {
     }
     let block = |name: &str| w.data.states.default_state(name).unwrap_or(state);
     match lifts(w, below) {
-        Some(drag) => w.with(
-            block("minecraft:bubble_column"),
-            "drag",
-            if drag { "true" } else { "false" },
-        ),
+        Some(drag) => w.with_bool(block("minecraft:bubble_column"), "drag", drag),
         None if w.name(state) == "minecraft:bubble_column" => block("minecraft:water"),
         None => state,
     }

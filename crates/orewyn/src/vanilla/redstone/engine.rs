@@ -123,11 +123,15 @@ impl Redstone {
             Kind::Wire => self.wire_removed(h, pos, old),
             Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
             Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
-            Kind::Lever | Kind::Button { .. } if i.powered => Self::notify_attached(h, pos, &i),
-            Kind::LightningRod if i.powered => Self::notify_rod(h, pos, &i),
+            Kind::Lever | Kind::Button { .. } if i.powered => {
+                Self::notify_with(h, pos, i.attached().opposite(), i.block);
+            }
+            Kind::LightningRod if i.powered => {
+                Self::notify_with(h, pos, i.facing.opposite(), i.block);
+            }
             Kind::Lectern if i.powered => Self::notify_below(h, pos, i.block),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } if i.powered || i.power > 0 => {
-                Self::notify_plate(h, pos, i.block);
+                Self::notify_with(h, pos, Direction::Down, i.block);
             }
             Kind::Tripwire => {
                 let cut = self.table.with_bool(old, Prop::Powered, true);
@@ -135,7 +139,7 @@ impl Redstone {
             }
             Kind::TripwireHook => self.hook_removed(h, pos, old),
             // A powered observer always waits for the tick that turns it off.
-            Kind::Observer if i.powered => Self::notify_behind(h, pos, &i),
+            Kind::Observer if i.powered => Self::update_front(h, pos, &i),
             Kind::Rail | Kind::PoweredRail | Kind::DetectorRail => Self::rail_removed(h, pos, &i),
             Kind::Shelf => self.shelf_unchain(h, pos, &i),
             _ => {}

@@ -1,6 +1,6 @@
 //! Composters, as in vanilla. Items add layers, and a full one makes bone meal.
 
-use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used, Vary};
+use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use crate::vanilla::blocks::family::Family;
@@ -18,11 +18,6 @@ pub(crate) struct Composter;
 
 fn level(w: &World<'_>, state: State) -> u8 {
     w.prop(state, "level").parse().unwrap_or(0)
-}
-
-fn sound(w: &World<'_>, pos: Pos, name: &str) -> Vec<(Pos, Effect)> {
-    let sound = w.data.sounds.named(name, 1.0, (1.0, Vary::No));
-    sound.into_iter().map(|s| (pos, Effect::Sound(s))).collect()
 }
 
 impl Family for Composter {
@@ -47,7 +42,7 @@ impl Family for Composter {
         }
         Reaction {
             blocks: vec![(pos, w.with(state, "level", "8"))],
-            effects: sound(w, pos, "block.composter.ready"),
+            effects: w.heard(pos, "block.composter.ready"),
             ..Reaction::default()
         }
     }
@@ -79,7 +74,7 @@ fn fill(w: &World<'_>, used: &BlockUse<'_>, state: State, random: &mut TickRando
 fn empty(w: &World<'_>, pos: Pos, state: State) -> Used {
     let reaction = Reaction {
         blocks: vec![(pos, w.with(state, "level", "0"))],
-        effects: sound(w, pos, "block.composter.empty"),
+        effects: w.heard(pos, "block.composter.empty"),
         spills: vec![(pos, "minecraft:bone_meal".to_owned())],
         ..Reaction::default()
     };

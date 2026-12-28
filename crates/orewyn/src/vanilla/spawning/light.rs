@@ -11,26 +11,6 @@ use super::data::{read, wrong};
 use super::error::SpawnDataError;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
-/// A whole number, drawn evenly between two.
-#[derive(Debug, Clone, Copy, Default)]
-pub(super) struct Provider {
-    low: u32,
-    high: u32,
-}
-
-impl Provider {
-    pub(super) fn new(low: u32, high: u32) -> Self {
-        Self {
-            low,
-            high: high.max(low),
-        }
-    }
-
-    pub(super) fn bounds(self) -> (u32, u32) {
-        (self.low, self.high)
-    }
-}
-
 /// The light level `raw` as the eye of a mob weighs it, from 0 to 1.
 pub(super) fn magic_light(raw: u8, ambient: f32) -> f32 {
     let v = f32::from(raw) / 15.0;
@@ -90,7 +70,7 @@ impl Light {
             let light_test = provider(&path, &json["monster_spawn_light_level"])?;
             let dimension = Dimension {
                 block_limit: u8::try_from(limit).unwrap_or(15),
-                light_test: light_test.bounds(),
+                light_test,
                 ambient: crate::vanilla::worldgen::math::java::d2f(ambient),
                 sea_level,
                 ceiling: json["has_ceiling"].as_bool().unwrap_or(false),

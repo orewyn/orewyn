@@ -2,26 +2,17 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use orewyn_shared::world::behaviour::{Pos, Side};
+use orewyn_shared::world::behaviour::Pos;
 
 use super::{Fluid, Kind, shape};
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::ORDINAL;
 use crate::vanilla::worldgen::features::State;
 
 /// How many blocks away a sponge still takes water.
 const DEPTH: u32 = 6;
 /// The most blocks that a sponge takes up, itself included.
 const COUNT: u32 = 65;
-/// The sides in the order of vanilla's `Direction` enum.
-const ALL: [Side; 6] = [
-    Side::Down,
-    Side::Up,
-    Side::North,
-    Side::South,
-    Side::West,
-    Side::East,
-];
-
 /// What the block at `pos` becomes after it was placed there, or after a change next to it,
 /// and what it takes with it, if it is a sponge of either kind.
 pub(crate) fn changed(w: &World<'_>, pos: Pos, state: State, placed: bool) -> Vec<(Pos, State)> {
@@ -78,7 +69,7 @@ impl Absorbing<'_> {
                     continue;
                 };
                 self.taken.push((pos, left));
-                if nests && ALL.iter().any(|side| side.from(self.at) == pos) {
+                if nests && ORDINAL.iter().any(|side| side.from(self.at) == pos) {
                     inner = self.search(false);
                     nests = !inner;
                 }
@@ -88,7 +79,7 @@ impl Absorbing<'_> {
                 break;
             }
             if depth < DEPTH {
-                queue.extend(ALL.iter().map(|side| (side.from(pos), depth + 1)));
+                queue.extend(ORDINAL.iter().map(|side| (side.from(pos), depth + 1)));
             }
         }
         inner || count > 1

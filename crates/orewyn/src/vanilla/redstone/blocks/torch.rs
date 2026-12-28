@@ -19,6 +19,12 @@ impl Redstone {
         }
     }
 
+    /// Notifies around `pos`, then around its neighbour in `dir`, such as its support.
+    pub(crate) fn notify_with<H: Host>(h: &mut H, pos: BlockPos, dir: Direction, block: BlockId) {
+        h.update_neighbors(pos, block);
+        h.update_neighbors(offset(pos, dir), block);
+    }
+
     /// Whether the block that holds the torch is powered.
     fn torch_powered<H: Host>(&self, h: &H, pos: BlockPos, i: &Info) -> bool {
         let dir = if i.kind == Kind::WallTorch {

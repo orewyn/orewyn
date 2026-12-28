@@ -174,8 +174,7 @@ impl Redstone {
     pub fn openers_changed<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let i = self.table.info(h.state(pos));
         if i.kind == Kind::TrappedChest {
-            h.update_neighbors(pos, i.block);
-            h.update_neighbors(offset(pos, Direction::Down), i.block);
+            Self::notify_with(h, pos, Direction::Down, i.block);
         }
     }
 }

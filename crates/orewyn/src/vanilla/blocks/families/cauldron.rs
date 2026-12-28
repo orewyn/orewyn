@@ -1,6 +1,6 @@
 //! Cauldrons: vanilla's `CauldronInteractions`, what a click with an item does to each.
 
-use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, ItemEdit, Pos, Side, Used, Vary};
+use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, ItemEdit, Pos, Side, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::fluid::{Fluid, Kind};
@@ -202,13 +202,10 @@ pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>) -> Used {
     let Some(state) = next.state(w) else {
         return Used::NotMine;
     };
-    let effect = sound
-        .and_then(|name| w.data.sounds.named(name, 1.0, (1.0, Vary::No)))
-        .map(|sound| (used.pos, Effect::Sound(sound)));
     Used::Done {
         reaction: Reaction {
             blocks: vec![(used.pos, state)],
-            effects: effect.into_iter().collect(),
+            effects: sound.map_or_else(Vec::new, |name| w.heard(used.pos, name)),
             ..Reaction::default()
         },
         held,

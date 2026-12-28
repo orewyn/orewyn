@@ -36,7 +36,7 @@ fn shaped(w: &World<'_>, pos: Pos, state: State, connected: [bool; 4]) -> State 
         *has = joined;
     }
     let up = post(w, above, out, sides);
-    w.with(out, "up", if up { "true" } else { "false" })
+    w.with_bool(out, "up", up)
 }
 
 /// Whether the wall raises its post.

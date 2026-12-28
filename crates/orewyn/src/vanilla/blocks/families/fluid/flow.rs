@@ -4,8 +4,9 @@ use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::ticks::{Cause, Change, Reaction};
 
-use super::{Fluid, HORIZONTAL, Kind, Rules, shape};
+use super::{Fluid, Kind, Rules, shape};
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::HORIZONTAL;
 use crate::vanilla::worldgen::features::{State, flag};
 
 /// The horizontal sides in the order of vanilla's `Direction` enum.

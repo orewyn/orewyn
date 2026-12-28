@@ -8,20 +8,13 @@ use super::behaviour::Animal;
 
 pub(super) const ARMADILLO: Animal = Animal {
     health: Some(12.0),
-    fights: None,
-    flight: None,
     panic: 2.0,
     speed: 0.14,
-    stroll: 1.0,
     tempt: 1.25,
-    tamed_by: None,
     follow_parent: 1.25,
     feeds: &["minecraft:spider_eye"],
     food: &["minecraft:spider_eye"],
-    grazes: false,
     lays: true,
-    hive: false,
     curls: true,
-    hare: None,
-    hostile: None,
+    ..Animal::PLAIN
 };

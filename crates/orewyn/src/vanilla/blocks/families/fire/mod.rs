@@ -11,15 +11,7 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use crate::vanilla::blocks::family::Family;
 use crate::vanilla::blocks::level::World;
-
-const SIDES: [Side; 6] = [
-    Side::Down,
-    Side::Up,
-    Side::North,
-    Side::South,
-    Side::West,
-    Side::East,
-];
+use crate::vanilla::blocks::look::{self, ORDINAL};
 
 /// A tick of fire is due after 30 to 39 ticks.
 fn delay(random: u32) -> u32 {
@@ -40,7 +32,7 @@ fn can_burn(w: &World<'_>, state: State) -> bool {
 }
 
 fn beside_fuel(w: &World<'_>, pos: Pos) -> bool {
-    SIDES.iter().any(|s| can_burn(w, w.get(s.from(pos))))
+    ORDINAL.iter().any(|s| can_burn(w, w.get(s.from(pos))))
 }
 
 /// The fire that a new flame at `pos` is, as in vanilla.
@@ -55,19 +47,9 @@ pub(crate) fn state_at(w: &World<'_>, pos: Pos) -> Option<State> {
         return Some(state);
     }
     // Fire with nothing to stand on clings to the faces that can burn.
-    for (side, face) in [
-        (Side::Up, "up"),
-        (Side::North, "north"),
-        (Side::South, "south"),
-        (Side::West, "west"),
-        (Side::East, "east"),
-    ] {
-        let value = if can_burn(w, w.get(side.from(pos))) {
-            "true"
-        } else {
-            "false"
-        };
-        state = w.with(state, face, value);
+    for side in ORDINAL.into_iter().skip(1) {
+        let burns = can_burn(w, w.get(side.from(pos)));
+        state = w.with_bool(state, look::name(side), burns);
     }
     Some(state)
 }
@@ -106,9 +88,6 @@ pub(crate) struct Fire;
 
 impl Family for Fire {
     fn update(&self, w: &World<'_>, pos: Pos, state: State, _: Side, _: State) -> State {
-        if !self.survives(w, pos, state) {
-            return w.data.air;
-        }
         aged(w, pos, age(w, state)).unwrap_or(state)
     }
 
@@ -143,14 +122,6 @@ impl Family for Fire {
 pub(crate) struct SoulFire;
 
 impl Family for SoulFire {
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, _: Side, _: State) -> State {
-        if self.survives(w, pos, state) {
-            state
-        } else {
-            w.data.air
-        }
-    }
-
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
         w.tagged(w.get(Side::Down.from(pos)), "soul_fire_base_blocks")
     }

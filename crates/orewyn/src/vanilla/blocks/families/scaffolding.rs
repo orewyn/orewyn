@@ -65,7 +65,7 @@ fn measured(w: &World<'_>, pos: Pos, state: State) -> State {
     let distance = distance(w, pos);
     let bottom = distance > 0 && !scaffolding(w, w.get(Side::Down.from(pos)));
     let state = w.with(state, "distance", &distance.to_string());
-    w.with(state, "bottom", if bottom { "true" } else { "false" })
+    w.with_bool(state, "bottom", bottom)
 }
 
 impl Family for Scaffolding {

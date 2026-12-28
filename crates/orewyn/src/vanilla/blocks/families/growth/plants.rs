@@ -24,7 +24,7 @@ fn unheld(cx: Cx<'_>) -> Option<u32> {
 }
 
 /// The head and the body block of each growing plant, and the side that it grows to.
-pub(super) const PLANTS: [(&str, &str, Side); 4] = [
+pub(crate) const PLANTS: [(&str, &str, Side); 4] = [
     ("minecraft:kelp", "minecraft:kelp_plant", Side::Up),
     (
         "minecraft:cave_vines",

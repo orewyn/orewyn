@@ -8,8 +8,9 @@ use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 use orewyn_shared::world::game_rules::FIRE_SPREAD_RADIUS_AROUND_PLAYER;
 use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickPriority, TickRandom};
 
-use super::{SIDES, age, aged, beside_fuel, delay, odds};
+use super::{age, aged, beside_fuel, delay, odds};
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::ORDINAL;
 
 // ponytail: every world burns as on normal difficulty. Upgrade path: read the world's
 // difficulty through `BlockView` with issue 221.
@@ -119,7 +120,7 @@ fn burn_neighbours(
     humid: bool,
     random: &mut TickRandom,
 ) {
-    for side in SIDES {
+    for side in ORDINAL {
         let to = side.from(pos);
         let level = matches!(side, Side::Down | Side::Up);
         let chance = if level { 250 } else { 300 } - if humid { 50 } else { 0 };
@@ -194,6 +195,6 @@ fn catch_odds(w: &World<'_>, pos: Pos) -> u32 {
     if !there.is_some_and(|s| w.flag(s, flag::AIR)) {
         return 0;
     }
-    let beside = SIDES.iter().map(|s| odds(w, w.get(s.from(pos))).0);
+    let beside = ORDINAL.iter().map(|s| odds(w, w.get(s.from(pos))).0);
     beside.max().unwrap_or(0)
 }

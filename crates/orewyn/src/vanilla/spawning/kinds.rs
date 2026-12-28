@@ -15,7 +15,6 @@ pub(super) enum Rule {
     /// On a block of its tag, in any light.
     On(&'static str),
     PolarBear,
-    SkeletonHorse,
     Monster,
     SurfaceMonster,
     ColdMonster,
@@ -127,10 +126,11 @@ fn rule(name: &str, category: Category) -> Rule {
         "rabbit" => Rule::Bright("rabbits_spawnable_on"),
         "wolf" => Rule::Bright("wolves_spawnable_on"),
         "cat" | "chicken" | "cow" | "donkey" | "happy_ghast" | "horse" | "llama" | "mule"
-        | "panda" | "pig" | "sheep" | "trader_llama" => Rule::Bright("animals_spawnable_on"),
+        | "panda" | "pig" | "sheep" | "skeleton_horse" | "trader_llama" => {
+            Rule::Bright("animals_spawnable_on")
+        }
         "axolotl" => Rule::On("axolotls_spawnable_on"),
         "polar_bear" => Rule::PolarBear,
-        "skeleton_horse" => Rule::SkeletonHorse,
         "cod" | "dolphin" | "pufferfish" | "salmon" | "squid" => Rule::Water(13, 0),
         "nautilus" => Rule::Water(25, 5),
         "tropical_fish" => Rule::TropicalFish,

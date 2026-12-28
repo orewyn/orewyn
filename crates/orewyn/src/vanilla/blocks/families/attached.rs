@@ -8,31 +8,14 @@ use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::look;
 
-/// Air when the block on `side` changed and the block cannot stay.
-fn held(family: &dyn Family, w: &World<'_>, pos: Pos, state: State, changed: bool) -> State {
-    if changed && !family.survives(w, pos, state) {
-        w.data.air
-    } else {
-        state
-    }
-}
-
 pub(crate) struct Ladder;
 
 impl Family for Ladder {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let block = cx.block()?;
-        cx.nearest()
-            .into_iter()
-            .filter(|s| !look::vertical(*s))
-            .map(|s| cx.w.with(block, "facing", look::name(s.opposite())))
-            .find(|s| self.survives(&cx.w, cx.pos, *s))
-            .map(|s| vec![(cx.pos, s)])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        let behind = look::parse(w.prop(state, "facing")).opposite();
-        held(self, w, pos, state, side == behind)
+        let sides = cx.nearest().into_iter().filter(|s| !look::vertical(*s));
+        let faced = sides.map(|s| cx.w.with(block, "facing", look::name(s.opposite())));
+        cx.first_standing(self, faced)
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
@@ -54,23 +37,16 @@ fn holder(w: &World<'_>, state: State) -> Side {
 impl Family for OnFace {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let block = cx.block()?;
-        cx.nearest()
-            .into_iter()
-            .map(|side| {
-                let (face, facing) = match side {
-                    Side::Down => ("floor", cx.look()),
-                    Side::Up => ("ceiling", cx.look()),
-                    other => ("wall", other.opposite()),
-                };
-                let state = cx.w.with(block, "face", face);
-                cx.w.with(state, "facing", look::name(facing))
-            })
-            .find(|s| self.survives(&cx.w, cx.pos, *s))
-            .map(|s| vec![(cx.pos, s)])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        held(self, w, pos, state, side == holder(w, state))
+        let states = cx.nearest().into_iter().map(|side| {
+            let (face, facing) = match side {
+                Side::Down => ("floor", cx.look()),
+                Side::Up => ("ceiling", cx.look()),
+                other => ("wall", other.opposite()),
+            };
+            let state = cx.w.with(block, "face", face);
+            cx.w.with(state, "facing", look::name(facing))
+        });
+        cx.first_standing(self, states)
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
@@ -91,19 +67,9 @@ fn lantern_side(w: &World<'_>, state: State) -> Side {
 impl Family for Lantern {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let block = cx.block()?;
-        cx.nearest()
-            .into_iter()
-            .filter(|s| look::vertical(*s))
-            .map(|s| {
-                let hanging = if s == Side::Up { "true" } else { "false" };
-                cx.w.with(block, "hanging", hanging)
-            })
-            .find(|s| self.survives(&cx.w, cx.pos, *s))
-            .map(|s| vec![(cx.pos, s)])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        held(self, w, pos, state, side == lantern_side(w, state))
+        let sides = cx.nearest().into_iter().filter(|s| look::vertical(*s));
+        let hung = sides.map(|s| cx.w.with_bool(block, "hanging", s == Side::Up));
+        cx.first_standing(self, hung)
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
@@ -116,10 +82,6 @@ impl Family for Lantern {
 pub(crate) struct OnTop;
 
 impl Family for OnTop {
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        held(self, w, pos, state, side == Side::Down)
-    }
-
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
         let below = w.get(Side::Down.from(pos));
         w.sturdy(below, Side::Up) || w.is(below, "FenceBlock") || w.is(below, "HopperBlock")
@@ -131,12 +93,7 @@ pub(crate) struct Diode;
 
 impl Family for Diode {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let facing = look::name(cx.look().opposite());
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "facing", facing))])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        held(self, w, pos, state, side == Side::Down)
+        cx.facing(cx.look().opposite())
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
@@ -156,11 +113,7 @@ impl Family for Rail {
             Side::East | Side::West => "east_west",
             _ => "north_south",
         };
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "shape", shape))])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        held(self, w, pos, state, side == Side::Down)
+        cx.block_with("shape", shape)
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
@@ -174,17 +127,9 @@ pub(crate) struct Cocoa;
 impl Family for Cocoa {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let block = cx.block()?;
-        cx.nearest()
-            .into_iter()
-            .filter(|s| !look::vertical(*s))
-            .map(|s| cx.w.with(block, "facing", look::name(s)))
-            .find(|s| self.survives(&cx.w, cx.pos, *s))
-            .map(|s| vec![(cx.pos, s)])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        let toward = look::parse(w.prop(state, "facing"));
-        held(self, w, pos, state, side == toward)
+        let sides = cx.nearest().into_iter().filter(|s| !look::vertical(*s));
+        let faced = sides.map(|s| cx.w.with(block, "facing", look::name(s)));
+        cx.first_standing(self, faced)
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {

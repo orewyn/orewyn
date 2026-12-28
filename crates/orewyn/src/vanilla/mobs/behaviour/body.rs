@@ -7,7 +7,23 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::Wanted;
 
 /// How far any goal sees players and peers.
-pub(super) const SEEN: f64 = 16.0;
+const SEEN: f64 = 16.0;
+
+/// Whether a mob whose feet are at `feet` sees who has their feet at `at`.
+pub(super) fn seen(feet: [f64; 3], at: [f64; 3]) -> bool {
+    let far: f64 = (0..3).map(|i| (at[i] - feet[i]).powi(2)).sum();
+    far <= SEEN * SEEN
+}
+
+/// A random block at most `side` blocks to each side of the given one and `height` up or down.
+pub(super) fn block_near(
+    random: &mut TickRandom,
+    [x, y, z]: [i32; 3],
+    [side, height]: [i32; 2],
+) -> [i32; 3] {
+    let mut near = |r: i32| random.next_between(-r, r);
+    [x + near(side), y + near(height), z + near(side)]
+}
 
 /// What the goals of one mob see and ask for.
 #[derive(Debug)]
@@ -111,23 +127,17 @@ impl Body {
     pub(super) fn see(&mut self, feet: [f64; 3], players: &[MobPlayer]) {
         self.feet = feet;
         self.players.clear();
-        let near = players.iter().filter(|p| {
-            let far: f64 = (0..3).map(|i| (p.feet[i] - feet[i]).powi(2)).sum();
-            far <= SEEN * SEEN
-        });
+        let near = players.iter().filter(|p| seen(feet, p.feet));
         self.players.extend(near.cloned());
     }
 
     /// Asks to walk at `speed` to one of a few random blocks at most `side` blocks away and
     /// `height` up or down.
-    pub(super) fn walk_near(&mut self, [side, height]: [i32; 2], speed: f32) {
+    pub(super) fn walk_near(&mut self, radius: [i32; 2], speed: f32) {
         const TRIES: usize = 10;
-        let [x, y, z] = block_of(self.feet);
+        let at = block_of(self.feet);
         let targets = (0..TRIES)
-            .map(|_| {
-                let mut near = |r: i32| self.random.next_between(-r, r);
-                [x + near(side), y + near(height), z + near(side)]
-            })
+            .map(|_| block_near(&mut self.random, at, radius))
             .collect();
         self.wanted = Some(Wanted::Stroll(targets, speed));
         self.walking = true;

@@ -10,17 +10,12 @@ use orewyn_shared::world::behaviour::{Pos, Side};
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::look;
 
-fn turned(cx: &Place<'_>, toward: Side) -> Option<Vec<(Pos, State)>> {
-    let state = cx.w.with(cx.block()?, "facing", look::name(toward));
-    Some(vec![(cx.pos, state)])
-}
-
 /// End rods, lightning rods, crystals and shulker boxes face out of the clicked side.
 pub(crate) struct Clicked;
 
 impl Family for Clicked {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        turned(cx, cx.face)
+        cx.facing(cx.face)
     }
 }
 
@@ -30,7 +25,7 @@ pub(crate) struct Hopper;
 impl Family for Hopper {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let into = cx.face.opposite();
-        turned(cx, if into == Side::Up { Side::Down } else { into })
+        cx.facing(if into == Side::Up { Side::Down } else { into })
     }
 }
 
@@ -40,7 +35,7 @@ pub(crate) struct Observer;
 impl Family for Observer {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let [first, ..] = look::nearest(cx.yaw, cx.pitch);
-        turned(cx, first)
+        cx.facing(first)
     }
 }
 
@@ -58,8 +53,7 @@ impl Family for Crafter {
             _ => Side::Up,
         };
         let value = format!("{}_{}", look::name(front), look::name(top));
-        let state = cx.w.with(cx.block()?, "orientation", &value);
-        Some(vec![(cx.pos, state)])
+        cx.block_with("orientation", &value)
     }
 }
 
@@ -74,8 +68,7 @@ impl Family for Jigsaw {
             _ => Side::Up,
         };
         let value = format!("{}_{}", look::name(cx.face), look::name(top));
-        let state = cx.w.with(cx.block()?, "orientation", &value);
-        Some(vec![(cx.pos, state)])
+        cx.block_with("orientation", &value)
     }
 }
 
@@ -85,7 +78,7 @@ pub(crate) struct Piston;
 impl Family for Piston {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let [first, ..] = look::nearest(cx.yaw, cx.pitch);
-        turned(cx, first.opposite())
+        cx.facing(first.opposite())
     }
 }
 
@@ -101,6 +94,6 @@ impl Family for Anvil {
     }
 
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        turned(cx, look::clockwise(cx.look()))
+        cx.facing(look::clockwise(cx.look()))
     }
 }

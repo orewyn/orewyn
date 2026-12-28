@@ -39,8 +39,7 @@ fn ceiling(cx: &Place<'_>) -> Option<State> {
         (cx.yaw / 90.0).round() * 90.0
     };
     let state = cx.w.with(cx.block()?, "rotation", &rotation(yaw + 180.0));
-    let attached = if one_chain { "true" } else { "false" };
-    Some(cx.w.with(state, "attached", attached))
+    Some(cx.w.with_bool(state, "attached", one_chain))
 }
 
 /// Whether a wall sign can hang from the block beside it on `side`.
@@ -75,20 +74,9 @@ pub(crate) struct HangingSign;
 impl Family for HangingSign {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let wall = wall(cx);
-        cx.nearest()
-            .into_iter()
-            .filter(|s| *s != Side::Down)
-            .filter_map(|side| if side == Side::Up { ceiling(cx) } else { wall })
-            .find(|&s| self.survives(&cx.w, cx.pos, s))
-            .map(|s| vec![(cx.pos, s)])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        if side == Side::Up && !self.survives(w, pos, state) {
-            w.data.air
-        } else {
-            state
-        }
+        let sides = cx.nearest().into_iter().filter(|s| *s != Side::Down);
+        let signs = sides.filter_map(|side| if side == Side::Up { ceiling(cx) } else { wall });
+        cx.first_standing(self, signs)
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {

@@ -1,7 +1,5 @@
 //! The spawn rules of `SpawnPlacements` and of the mobs.
 
-use orewyn_shared::world::spawning::SpawnView;
-
 use super::data::{AIR, Kind, LAVA, WATER};
 use super::kinds::{Likes, Rule};
 use super::light::magic_light;
@@ -10,7 +8,7 @@ use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 impl Place<'_> {
     /// The spawn rules of the mob for the natural cycle, or for a spawner.
-    // complexity: 22, from before the limit (#1446)
+    // complexity: 21, from before the limit (#1446)
     pub(super) fn allows(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
         let below = self.below();
         // The rule that all mobs share asks nothing of the block below for a spawner.
@@ -28,7 +26,6 @@ impl Place<'_> {
                 };
                 below.tagged(tag) && self.bright_enough()
             }
-            Rule::SkeletonHorse => below.tagged("animals_spawnable_on") && self.bright_enough(),
             Rule::Monster => self.dark_enough(random) && ground(),
             Rule::SurfaceMonster => {
                 self.dark_enough(random) && ground() && (self.spawner || self.sees_sky())
@@ -165,7 +162,7 @@ impl Place<'_> {
 
     fn bat(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
         let [x, y, z] = self.pos;
-        self.view().top(x, z).is_none_or(|top| y < top)
+        self.view.top(x, z).is_none_or(|top| y < top)
             && !random.next_boolean()
             && i32::from(self.raw_light()) <= random.next_int_bounded(4)
             && self.below().tagged("bats_spawnable_on")
@@ -187,7 +184,7 @@ impl Place<'_> {
         {
             return ground;
         }
-        let chunk = is_slime_chunk(x >> 4, z >> 4, self.seed());
+        let chunk = is_slime_chunk(x >> 4, z >> 4, self.cycle.seed);
         random.next_int_bounded(10) == 0 && chunk && y < 40 && ground
     }
 
@@ -214,10 +211,6 @@ impl Place<'_> {
             up = up.above();
         }
         up.sees_sky()
-    }
-
-    pub(super) fn view(&self) -> &dyn SpawnView {
-        self.view
     }
 }
 

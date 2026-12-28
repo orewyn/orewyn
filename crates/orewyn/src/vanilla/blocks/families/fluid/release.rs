@@ -1,6 +1,6 @@
 //! A bucket with a mob pours water and lets the mob out.
 
-use orewyn_shared::world::behaviour::{Effect, Vary};
+use orewyn_shared::world::behaviour::Effect;
 
 use super::bucket::Done;
 use crate::vanilla::blocks::level::World;
@@ -27,7 +27,7 @@ pub(super) fn release(w: &World<'_>, item: &str, mut done: Done) -> Done {
     if let Some((kind, sound)) = mob_of(item) {
         done.mob = Some(kind);
         if !w.view.ultrawarm() {
-            let sound = w.data.sounds.named(sound, 1.0, (1.0, Vary::No));
+            let sound = w.sound(sound);
             done.effects = sound.map(Effect::Sound).into_iter().collect();
         }
     }

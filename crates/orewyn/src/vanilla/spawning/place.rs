@@ -112,10 +112,6 @@ impl Place<'_> {
         self.spawning.data.light.slime_chance(self.cycle.day_time)
     }
 
-    pub(super) fn seed(&self) -> i64 {
-        self.cycle.seed
-    }
-
     pub(super) fn player_within(&self, blocks: f64) -> bool {
         let centre = self.pos.map(|c| f64::from(c) + 0.5);
         let players = self.cycle.players;

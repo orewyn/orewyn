@@ -71,8 +71,7 @@ impl Redstone {
             h.update_neighbors(offset(pos, Direction::Up), i.block);
         }
         if i.kind != Kind::Rail {
-            h.update_neighbors(pos, i.block);
-            h.update_neighbors(offset(pos, Direction::Down), i.block);
+            Self::notify_with(h, pos, Direction::Down, i.block);
         }
     }
 
@@ -90,8 +89,7 @@ impl Redstone {
                 let block = self.block_of(h.state(at));
                 h.neighbor_changed(at, block);
             }
-            h.update_neighbors(pos, i.block);
-            h.update_neighbors(offset(pos, Direction::Down), i.block);
+            Self::notify_with(h, pos, Direction::Down, i.block);
         }
         if pressed {
             h.schedule_tick(pos, i.block, DETECTOR_TICKS, TickPriority::Normal);

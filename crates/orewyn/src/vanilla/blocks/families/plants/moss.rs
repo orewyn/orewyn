@@ -3,17 +3,10 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
-use super::{breaks_soon, broken};
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::{self, HORIZONTAL};
 use crate::vanilla::worldgen::features::State;
-
-const SIDES: [(Side, &str); 4] = [
-    (Side::North, "north"),
-    (Side::East, "east"),
-    (Side::South, "south"),
-    (Side::West, "west"),
-];
 
 pub(crate) struct HangingMoss;
 
@@ -30,24 +23,10 @@ impl Family for HangingMoss {
             return state;
         }
         let tip = !w.same_block(neighbour, state);
-        w.with(state, "tip", if tip { "true" } else { "false" })
+        w.with_bool(state, "tip", tip)
     }
 
-    fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-        Self::holds(w, pos)
-    }
-
-    fn breaks_unsupported(&self) -> bool {
-        false
-    }
-
-    fn tick_after_update(&self, w: &World<'_>, pos: Pos, _: State) -> Option<(u32, TickPriority)> {
-        breaks_soon(Self::holds(w, pos))
-    }
-
-    fn scheduled_tick(&self, w: &World<'_>, pos: Pos, _: State, _: &mut TickRandom) -> Reaction {
-        broken(Self::holds(w, pos), pos)
-    }
+    breaks_by_tick!();
 }
 
 /// A carpet on the floor climbs the walls beside it, up to a block higher.
@@ -67,7 +46,8 @@ fn climbed(w: &World<'_>, pos: Pos, state: State, force: bool) -> State {
     let above = w.get(Side::Up.from(pos));
     let below = w.get(Side::Down.from(pos));
     let mut next = state;
-    for (side, key) in SIDES {
+    for side in HORIZONTAL {
+        let key = look::name(side);
         let wall = w.sturdy(w.get(side.from(pos)), side.opposite());
         let mut shape = match w.prop(state, key) {
             _ if !wall => "none",
@@ -89,7 +69,9 @@ fn climbed(w: &World<'_>, pos: Pos, state: State, force: bool) -> State {
 }
 
 fn climbs(w: &World<'_>, state: State) -> bool {
-    SIDES.iter().any(|(_, key)| w.prop(state, key) != "none")
+    HORIZONTAL
+        .iter()
+        .any(|side| w.prop(state, look::name(*side)) != "none")
 }
 
 fn holds(w: &World<'_>, pos: Pos, state: State) -> bool {
@@ -117,9 +99,6 @@ impl Family for MossCarpet {
     }
 
     fn update(&self, w: &World<'_>, pos: Pos, state: State, _: Side, _: State) -> State {
-        if !holds(w, pos, state) {
-            return w.data.air;
-        }
         let next = climbed(w, pos, state, false);
         if bottom(w, next) || climbs(w, next) {
             next

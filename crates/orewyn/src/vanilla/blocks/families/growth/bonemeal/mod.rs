@@ -8,12 +8,10 @@ mod growing;
 mod hanging;
 mod lichen;
 
-use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::Reaction;
 
-use super::tree::plot;
-use super::{Cx, Dice, tree};
-use crate::vanilla::worldgen::features::pos::Pos as FeaturePos;
+use super::tree::{self, featured};
+use super::{Cx, Dice};
 use crops::{crops, pitcher, stems};
 use decor::decor;
 use ground::ground;
@@ -100,20 +98,4 @@ fn older(cx: Cx<'_>, key: &str, max: u32) -> Option<Reaction> {
 /// Two to five stages.
 fn stages(dice: &mut Dice<'_>) -> u32 {
     2 + dice.below(4)
-}
-
-fn featured(
-    cx: Cx<'_>,
-    dice: &mut Dice<'_>,
-    name: &str,
-    origin: FeaturePos,
-    cleared: &[Pos],
-) -> Reaction {
-    let seed = dice.0.next_u64().cast_signed();
-    let blocks = plot::feature(cx, &cx.trees.0, name, origin, cleared, seed);
-    if blocks.is_empty() {
-        Reaction::default()
-    } else {
-        cx.grow(blocks)
-    }
 }

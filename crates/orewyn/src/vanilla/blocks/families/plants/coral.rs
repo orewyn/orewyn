@@ -6,20 +6,12 @@ use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickPriority, TickRan
 use crate::vanilla::blocks::families::torch;
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::ORDINAL;
 use crate::vanilla::worldgen::features::{State, flag};
 
 /// The delay before dry coral dies, and how much may be added.
 const DIES: u32 = 60;
 const LATER: u32 = 40;
-const AROUND: [Side; 6] = [
-    Side::Down,
-    Side::Up,
-    Side::North,
-    Side::South,
-    Side::West,
-    Side::East,
-];
-
 pub(crate) struct Coral;
 
 fn fan(w: &World<'_>, state: State) -> bool {
@@ -31,7 +23,9 @@ fn wet(w: &World<'_>, pos: Pos, state: State) -> bool {
     let water = |s| w.flag(s, flag::FLUID_SOURCE | flag::FLUID) && !w.flag(s, flag::LAVA);
     let soaked = |s| water(s) || w.prop(s, "waterlogged") == "true";
     w.prop(state, "waterlogged") == "true"
-        || AROUND.into_iter().any(|side| soaked(w.get(side.from(pos))))
+        || ORDINAL
+            .into_iter()
+            .any(|side| soaked(w.get(side.from(pos))))
 }
 
 /// The dead block of a living coral.

@@ -4,9 +4,7 @@ use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
 
 use crate::vanilla::redstone::state::{Face, Info, Kind, Prop};
-use crate::vanilla::redstone::{
-    BlockId, Direction, Entities, Flags, Host, Redstone, TickPriority, offset,
-};
+use crate::vanilla::redstone::{Direction, Entities, Flags, Host, Redstone, TickPriority};
 
 /// Where an entity presses a plate (`TOUCH_AABB`).
 const PLATE: TouchBox = TouchBox {
@@ -75,23 +73,11 @@ impl Redstone {
         }
     }
 
-    /// The notifications of a lever or button: around itself and around its support.
-    pub(crate) fn notify_attached<H: Host>(h: &mut H, pos: BlockPos, i: &Info) {
-        h.update_neighbors(pos, i.block);
-        h.update_neighbors(offset(pos, i.attached().opposite()), i.block);
-    }
-
-    /// The notifications of a pressure plate: around itself and around the block below.
-    pub(crate) fn notify_plate<H: Host>(h: &mut H, pos: BlockPos, block: BlockId) {
-        h.update_neighbors(pos, block);
-        h.update_neighbors(offset(pos, Direction::Down), block);
-    }
-
     pub(crate) fn pull_lever<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) -> bool {
         let i = self.table.info(state);
         let new = self.table.with_bool(state, Prop::Powered, !i.powered);
         h.set_state(pos, new, Flags::ALL);
-        Self::notify_attached(h, pos, &i);
+        Self::notify_with(h, pos, i.attached().opposite(), i.block);
         true
     }
 
@@ -105,7 +91,7 @@ impl Redstone {
         }
         let new = self.table.with_bool(state, Prop::Powered, true);
         h.set_state(pos, new, Flags::ALL);
-        Self::notify_attached(h, pos, &i);
+        Self::notify_with(h, pos, i.attached().opposite(), i.block);
         h.schedule_tick(pos, i.block, ticks, TickPriority::Normal);
         true
     }
@@ -120,7 +106,7 @@ impl Redstone {
         if down != i.powered {
             let new = self.table.with_bool(state, Prop::Powered, down);
             h.set_state(pos, new, Flags::ALL);
-            Self::notify_attached(h, pos, &i);
+            Self::notify_with(h, pos, i.attached().opposite(), i.block);
         }
         if down {
             h.schedule_tick(pos, i.block, ticks, TickPriority::Normal);
@@ -176,7 +162,7 @@ impl Redstone {
                 self.table.with_power(state, strength)
             };
             h.set_state(pos, new, Flags::SHAPES);
-            Self::notify_plate(h, pos, i.block);
+            Self::notify_with(h, pos, Direction::Down, i.block);
         }
         if strength > 0 {
             h.schedule_tick(pos, i.block, stays, TickPriority::Normal);

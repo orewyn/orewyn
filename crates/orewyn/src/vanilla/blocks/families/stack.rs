@@ -8,14 +8,13 @@ use crate::vanilla::blocks::level::World;
 
 /// Whether `there` is the block of the item and holds fewer than `most`.
 fn room(cx: &Place<'_>, there: State, key: &str, most: u8) -> bool {
-    cx.blocks.first().is_some_and(|b| b == cx.w.name(there))
-        && cx.w.prop(there, key).parse::<u8>().is_ok_and(|n| n < most)
+    cx.is_own(there) && cx.w.prop(there, key).parse::<u8>().is_ok_and(|n| n < most)
 }
 
 /// The state with one more, or the first one.
 fn add(cx: &Place<'_>, key: &str) -> Option<Vec<(Pos, State)>> {
     let there = cx.there();
-    let state = if cx.blocks.first().is_some_and(|b| b == cx.w.name(there)) {
+    let state = if cx.is_own(there) {
         let n = cx.w.prop(there, key).parse::<u8>().unwrap_or(0);
         cx.w.with(there, key, &n.saturating_add(1).to_string())
     } else {
@@ -24,72 +23,52 @@ fn add(cx: &Place<'_>, key: &str) -> Option<Vec<(Pos, State)>> {
     Some(vec![(cx.pos, state)])
 }
 
-macro_rules! counted {
-    ($name:ident, $key:literal, $most:literal) => {
-        pub(crate) struct $name;
-
-        impl Family for $name {
-            fn merges(&self, cx: &Place<'_>, there: State, _: bool) -> bool {
-                room(cx, there, $key, $most)
-            }
-
-            fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-                add(cx, $key)
-            }
-
-            fn breaks_unsupported(&self) -> bool {
-                false
-            }
-
-            fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-                w.center_sturdy(w.get(Side::Down.from(pos)), Side::Up)
-            }
-        }
-    };
+/// Candles, sea pickles and turtle eggs: up to four in a block.
+pub(crate) struct Counted {
+    /// The property that counts them.
+    key: &'static str,
+    /// Whether they need a floor to carry them.
+    floor: bool,
+    /// Whether they break when it no longer does.
+    breaks: bool,
 }
 
 // Vanilla's candle stays when its support goes: only its placement asks for one.
-counted!(Candle, "candles", 4);
-
-/// Turtle eggs lie anywhere: vanilla asks for no support.
-pub(crate) struct Egg;
-
-impl Family for Egg {
-    fn merges(&self, cx: &Place<'_>, there: State, _: bool) -> bool {
-        room(cx, there, "eggs", 4)
-    }
-
-    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        add(cx, "eggs")
-    }
-
-    fn survives(&self, _: &World<'_>, _: Pos, _: State) -> bool {
-        true
-    }
-}
+pub(crate) const CANDLE: Counted = Counted {
+    key: "candles",
+    floor: true,
+    breaks: false,
+};
 
 /// Sea pickles break with their support.
-pub(crate) struct Pickle;
+pub(crate) const PICKLE: Counted = Counted {
+    key: "pickles",
+    floor: true,
+    breaks: true,
+};
 
-impl Family for Pickle {
+/// Turtle eggs lie anywhere: vanilla asks for no support.
+pub(crate) const EGG: Counted = Counted {
+    key: "eggs",
+    floor: false,
+    breaks: true,
+};
+
+impl Family for Counted {
     fn merges(&self, cx: &Place<'_>, there: State, _: bool) -> bool {
-        room(cx, there, "pickles", 4)
+        room(cx, there, self.key, 4)
     }
 
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        add(cx, "pickles")
+        add(cx, self.key)
     }
 
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        if side == Side::Down && !self.survives(w, pos, state) {
-            w.data.air
-        } else {
-            state
-        }
+    fn breaks_unsupported(&self) -> bool {
+        self.breaks
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-        w.center_sturdy(w.get(Side::Down.from(pos)), Side::Up)
+        !self.floor || w.center_sturdy(w.get(Side::Down.from(pos)), Side::Up)
     }
 }
 
@@ -103,13 +82,5 @@ impl Family for Snow {
 
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         add(cx, "layers")
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        if side == Side::Down && !self.survives(w, pos, state) {
-            w.data.air
-        } else {
-            state
-        }
     }
 }
