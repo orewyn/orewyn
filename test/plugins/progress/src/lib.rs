@@ -27,7 +27,8 @@ const EYE_JSON: &str = r#"{"criteria":{"far":{"trigger":"minecraft:used_ender_ey
 /// Earned by a trade with a villager that gives at least 2 emeralds.
 const TRADE: &str = "test:trade";
 const TRADE_JSON: &str = r#"{"criteria":{"paid":{"trigger":"minecraft:villager_trade",
-    "conditions":{"villager":{"type":"minecraft:villager"},
+    "conditions":{"villager":{"type":"minecraft:entity_properties","entity":"this",
+        "predicate":{"minecraft:entity_type":"minecraft:villager"}},
     "item":{"items":"minecraft:emerald","count":{"min":2}}}}}}"#;
 
 fn trade(ctx: &mut Ctx, used: PlayerInteractEntity) -> Result<(), Error> {
