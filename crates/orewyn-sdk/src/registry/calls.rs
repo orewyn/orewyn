@@ -30,6 +30,8 @@ fn block_of(lines: &str) -> Option<BlockProperties> {
         hardness: value(lines, "hardness")?,
         light_emission: value(lines, "light-emission")?,
         light_opacity: value(lines, "light-opacity")?,
+        map_color: value(lines, "map-color")?,
+        fluid_map_color: value(lines, "fluid-map-color")?,
     })
 }
 

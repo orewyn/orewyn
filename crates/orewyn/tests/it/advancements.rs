@@ -28,8 +28,23 @@ pub(crate) struct Told {
 
 impl Told {
     pub(crate) fn has(&self, advancement: &str, criterion: &str) -> bool {
-        let want = (format!("minecraft:{advancement}"), criterion.to_owned());
-        self.obtained.contains(&want)
+        self.has_of(&format!("minecraft:{advancement}"), criterion)
+    }
+
+    /// As [`Told::has`], with the namespace.
+    pub(crate) fn has_of(&self, id: &str, criterion: &str) -> bool {
+        self.obtained
+            .contains(&(id.to_owned(), criterion.to_owned()))
+    }
+
+    /// Whether a message with `text` came with what was taken.
+    pub(crate) fn said(&self, text: &str) -> bool {
+        self.messages.iter().any(|m| m.contains(text))
+    }
+
+    /// Whether the client was told of an advancement that shows a toast.
+    pub(crate) fn toast(&self, id: &str) -> bool {
+        self.toasts.iter().any(|t| t == id)
     }
 
     pub(crate) fn take(&mut self, got: Vec<Seen>) {
@@ -52,11 +67,17 @@ impl Told {
         advancement: &str,
         criterion: &str,
     ) {
+        let id = format!("minecraft:{advancement}");
+        self.hear_of(client, &id, criterion).await;
+    }
+
+    /// As [`Told::hear`], with the namespace.
+    pub(crate) async fn hear_of(&mut self, client: &mut TestClient, id: &str, criterion: &str) {
         let until = Instant::now() + Duration::from_secs(20);
-        while !self.has(advancement, criterion) {
+        while !self.has_of(id, criterion) {
             assert!(
                 Instant::now() < until,
-                "no {advancement} {criterion}: {:?}",
+                "no {id} {criterion}: {:?}",
                 self.obtained
             );
             let got = client.seen_for(Duration::from_millis(100)).await;

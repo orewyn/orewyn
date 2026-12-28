@@ -38,6 +38,7 @@ mod describe;
 #[cfg(test)]
 mod determinism;
 mod join;
+mod live;
 mod observe;
 mod package;
 mod reports;
