@@ -149,4 +149,46 @@ pub trait BlockHandlers: StationHandlers {
     ) -> bool {
         false
     }
+
+    /// A player right-clicks a claimed block (`#[orewyn::hold_use]`, claim `held-use`). Return
+    /// a number above 0 to take the use and hold the item on the block for that many ticks at
+    /// most. It is asked before `use_block`, also of a sneaking player.
+    #[cfg(orewyn_blocks)]
+    fn hold_use(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _used: crate::blocks::BlockUse,
+        _item: &str,
+    ) -> u32 {
+        0
+    }
+
+    /// Each tick that a player still holds (`#[orewyn::held_use]`). `at` is the block looked at
+    /// now. Return the durability that the item loses.
+    #[cfg(orewyn_blocks)]
+    fn held_use(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _held: crate::blocks::HeldUse,
+        _item: &str,
+    ) -> u32 {
+        0
+    }
+
+    /// A hold ended (`#[orewyn::held_use_ended]`): let go, looked away, another item, or the
+    /// ticks ran out. `at` and `held` are those of the last tick.
+    #[cfg(orewyn_blocks)]
+    fn held_use_ended(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _held: crate::blocks::HeldUse,
+        _item: &str,
+    ) {
+    }
 }

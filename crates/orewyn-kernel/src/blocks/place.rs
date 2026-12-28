@@ -39,6 +39,10 @@ impl State {
         let held = self.inventory(player).hotbar(hotbar).cloned();
         let sneaking = self.body(player).stance.sneaking;
         within_block(used.cursor).and_then(|()| self.may_change_all(player, [used.block]))?;
+        // As the use of an item, a hold starts also for a player who sneaks, and swings not.
+        if self.holds_on(player, used, hotbar, held.as_ref()) {
+            return Ok(());
+        }
         let opens = self.game_mode(player) != crate::model::GameMode::Spectator
             && !(sneaking && held.is_some());
         if opens

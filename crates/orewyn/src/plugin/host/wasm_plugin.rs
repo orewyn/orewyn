@@ -206,6 +206,33 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
             .block_use(level, seed, at, player, hand, item)
     }
 
+    fn hold_use(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        used: &crate::kernel::HeldCall,
+    ) -> Result<u32, PluginFault> {
+        self.locked()?.hold_use(level, seed, used)
+    }
+
+    fn held_steps(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<Vec<u32>, PluginFault> {
+        self.locked()?.held_steps(level, seed, uses)
+    }
+
+    fn held_ends(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.held_ends(level, seed, uses)
+    }
+
     fn station(
         &mut self,
         level: &crate::kernel::Lent,

@@ -11,6 +11,7 @@ use orewyn_contracts::{BlockHook, PluginId};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
 
+use super::HeldNote;
 use super::steps::Step;
 
 /// The plugin that holds each hook of a state, as its number, or 0.
@@ -95,6 +96,7 @@ impl Claims {
             active,
             starts: Vec::new(),
             steps: Vec::new(),
+            holds: Vec::new(),
         };
     }
 }
@@ -164,9 +166,16 @@ pub(crate) struct Claimed {
     pub(super) starts: Vec<Start>,
     /// The players and mobs on claimed blocks that wait for the plugins, in that order.
     pub(super) steps: Vec<Step>,
+    /// The steps and ends of held uses that wait for the plugins.
+    pub(super) holds: Vec<HeldNote>,
 }
 
 impl Claimed {
+    /// The claims that the numbers of the owners were read from.
+    pub(super) fn stamp(&self) -> u64 {
+        self.stamp
+    }
+
     /// The number of the plugin that holds a hook of a state.
     pub(crate) fn owner(&self, state: u32, hook: BlockHook) -> Option<u16> {
         let owners = self.owner.get(state as usize)?;

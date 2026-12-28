@@ -2,8 +2,8 @@
 //! ([ADR-0590](../../../../docs/adr/ADR-0590-plugin-threads-come-before-held-acts.md),
 //! [ADR-0661](../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
-use crate::kernel::claims::Footstep;
 use crate::kernel::claims::{Answer as StationAnswer, Lent, Question};
+use crate::kernel::claims::{Footstep, HeldCall};
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
 use orewyn_contracts::BlockHook;
@@ -120,6 +120,12 @@ pub enum Ask {
         /// The item in the hand.
         item: String,
     },
+    /// A click on a block of a `held-use` claim.
+    Hold(HeldCall),
+    /// The holds that go on.
+    Held(Vec<HeldCall>),
+    /// The holds that ended.
+    HeldEnds(Vec<HeldCall>),
     /// A question of a station.
     Station {
         /// Where the block is.
@@ -137,6 +143,10 @@ pub enum Done {
     Use(bool),
     /// The answer of the station.
     Station(StationAnswer),
+    /// The ticks that the plugin holds the item for.
+    Hold(u32),
+    /// The durability that each hold costs.
+    Wear(Vec<u32>),
 }
 
 /// The answer to a [`PluginCall`].
@@ -183,7 +193,10 @@ impl PluginCall {
     pub(crate) fn in_step(&self) -> bool {
         match self {
             Self::Tick(input) => !input.decide.is_empty() || input.apply.is_some(),
-            Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. } | Ask::Steps { .. }),
+            Self::Claimed { ask, .. } => !matches!(
+                ask,
+                Ask::Hook { .. } | Ask::Steps { .. } | Ask::Held(_) | Ask::HeldEnds(_)
+            ),
             Self::NestedCommand(_)
             | Self::Types { .. }
             | Self::Spawns { .. }

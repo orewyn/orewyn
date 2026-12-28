@@ -205,8 +205,8 @@ pub use chunks::{
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, Footstep, Gift, Lent, Level, Nearby, Offered, Question,
-    Reforged, Reground, Smelted, Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, Footstep, Gift, HeldCall, Lent, Level, Nearby, Offered,
+    Question, Reforged, Reground, Smelted, Travelling, side_of,
 };
 pub use commands::{Asked, CommandEnv, Success, game_commands};
 pub use config::KernelConfig;

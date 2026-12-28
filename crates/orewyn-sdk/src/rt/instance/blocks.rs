@@ -82,4 +82,31 @@ forwarded! {
         used: crate::blocks::BlockUse,
         item: &str,
     ) -> bool;
+    /// See [`BlockHandlers::hold_use`].
+    #[cfg(orewyn_blocks)]
+    fn hold_use(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        used: crate::blocks::BlockUse,
+        item: &str,
+    ) -> u32;
+    /// See [`BlockHandlers::held_use`].
+    #[cfg(orewyn_blocks)]
+    fn held_use(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        held: crate::blocks::HeldUse,
+        item: &str,
+    ) -> u32;
+    /// See [`BlockHandlers::held_use_ended`].
+    #[cfg(orewyn_blocks)]
+    fn held_use_ended(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        held: crate::blocks::HeldUse,
+        item: &str,
+    );
 }

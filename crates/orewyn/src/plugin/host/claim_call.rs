@@ -3,12 +3,12 @@
 
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
-use crate::kernel::{Footstep, Lent, PluginFault};
+use crate::kernel::{Footstep, HeldCall, Lent, PluginFault};
 
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::cell::Cell;
-use crate::plugin::host::convert::client::footstep::WitStep;
+use crate::plugin::host::convert::client::footstep::{WitHeld, WitStep};
 use crate::plugin::host::copy::Copy;
 use crate::plugin::host::deadline::arm;
 use crate::plugin::host::host_level::WitWorld;
@@ -33,6 +33,9 @@ type Steps<'a> = (WitWorld, u64, &'a [WitStep]);
 type Done = (Result<(), String>,);
 type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, bool, &'a str);
 type Taken = (Result<bool, String>,);
+type Holds<'a> = (WitWorld, u64, &'a [WitHeld]);
+type Held = (Result<u32, String>,);
+type Wear = (Result<Vec<u32>, String>,);
 
 impl Copy {
     /// Calls the function `name`; the level is in the store while the call runs.
@@ -142,6 +145,53 @@ impl Cell {
             let params =
                 |world| -> Use<'_> { (world, seed, at, player.into(), face, off_hand, item) };
             copy.with_level::<_, Taken>(level, BEHAVIOURS, BlockHook::Use.export(), params)
+                .map(|(r,)| r)
+        })
+    }
+
+    /// Calls `hold-use`: the ticks that the plugin holds the item for.
+    pub(crate) fn hold_use(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        used: &HeldCall,
+    ) -> Result<u32, PluginFault> {
+        self.claim_call(|copy| {
+            let (at, face, off_hand) = (used.at, used.face, used.off_hand);
+            let player = used.player.into();
+            let item = used.item.as_str();
+            let params = |world| -> Use<'_> { (world, seed, at, player, face, off_hand, item) };
+            copy.with_level::<_, Held>(level, BEHAVIOURS, BlockHook::HeldUse.export(), params)
+                .map(|(r,)| r)
+        })
+    }
+
+    /// Calls `held-steps`: the durability that each item loses.
+    pub(crate) fn held_steps(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        uses: &[HeldCall],
+    ) -> Result<Vec<u32>, PluginFault> {
+        let uses: Vec<WitHeld> = uses.iter().map(WitHeld::from).collect();
+        self.claim_call(|copy| {
+            let params = |world| -> Holds<'_> { (world, seed, &uses) };
+            copy.with_level::<_, Wear>(level, BEHAVIOURS, "held-steps", params)
+                .map(|(r,)| r)
+        })
+    }
+
+    /// Calls `held-ends`.
+    pub(crate) fn held_ends(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        uses: &[HeldCall],
+    ) -> Result<(), PluginFault> {
+        let uses: Vec<WitHeld> = uses.iter().map(WitHeld::from).collect();
+        self.claim_call(|copy| {
+            let params = |world| -> Holds<'_> { (world, seed, &uses) };
+            copy.with_level::<_, Done>(level, BEHAVIOURS, "held-ends", params)
                 .map(|(r,)| r)
         })
     }
