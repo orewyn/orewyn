@@ -10,10 +10,19 @@ use common::lists::Lists;
 use common::plugins;
 use common::worlds::join;
 use orewyn::tools::testclient::auth::offline_uuid;
+use std::time::{Duration, Instant};
 
+/// The answer to a command. Waits for it: matching many entities takes a busy machine long.
 async fn run(ann: &mut Player, line: &str) -> Vec<String> {
     ann.client.command(line).await.unwrap();
-    ann.wait(500).await
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut told = Vec::new();
+    while told.is_empty() {
+        assert!(Instant::now() < deadline, "no answer to {line}");
+        told = ann.wait(100).await;
+    }
+    told.extend(ann.wait(400).await);
+    told
 }
 
 #[tokio::test]
@@ -101,9 +110,14 @@ async fn the_answer_to_resolved_words_is_bounded() {
     for _ in 0..512 {
         instance.command("summon armor_stand 0 70 0");
     }
-    ann.wait(2000).await;
-
-    assert_eq!(run(&mut ann, "many 1").await, ["matched 513"]);
+    // The console's commands run in their own time: ask until all of them have run.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while run(&mut ann, "many 1").await != ["matched 513"] {
+        assert!(
+            Instant::now() < deadline,
+            "not all armor stands were summoned"
+        );
+    }
     assert_eq!(
         run(&mut ann, "many 128").await,
         ["The words match more than 65536 entities and players"]
