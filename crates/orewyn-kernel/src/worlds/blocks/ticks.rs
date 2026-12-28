@@ -49,8 +49,7 @@ impl Worlds {
         self.ticks.is_wanted()
     }
 
-    /// Lets `change` bring what plugins read of the ticks up to date. A view is only made
-    /// again when something changed.
+    /// Lets `change` bring what plugins read of the ticks up to date.
     pub(crate) fn publish_waiting(
         &self,
         change: impl FnOnce(&mut std::collections::BTreeMap<String, Waiting>),

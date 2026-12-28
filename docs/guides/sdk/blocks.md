@@ -256,7 +256,7 @@ ctx.schedule_ticks(to, ticks)?;
 - A `ScheduledTick` has the position, the `delay` in ticks, vanilla's `priority` from -3 to 3 and `fluid`, which says whether it is the fluid's tick or the block's.
 - A delay counts from the tick that the handler reads, so a copy made in one handler acts in the same tick as its source.
 - A tick is for the block or fluid that is at the position when it is scheduled. One that already waits there stays. Where no chunk is loaded nothing happens.
-- `ctx.schedule_ticks` waits for the builds before it. Each tick counts towards the 32,768 blocks of a tick.
+- `ctx.schedule_ticks` waits for the builds before it. Their delays then count from the tick that writes them, so the copy of a large build acts that much later than its source. Each tick counts towards the 32,768 blocks of a tick.
 
 ## Beds, job blocks and bells
 

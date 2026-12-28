@@ -10,18 +10,20 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::blocks::{PublishedTick, Waiting};
 
 impl State {
-    /// Publishes the chunks whose ticks changed, once a plugin reads ticks.
-    pub(crate) fn publish_ticks(&mut self) {
+    /// Publishes the chunks whose ticks changed, once a plugin reads ticks. In a tick this
+    /// keeps them in step with the chunks that are published. Only the end of a tick moves
+    /// the tick that delays count from, and adds worlds.
+    pub(crate) fn publish_ticks(&mut self, end_of_tick: bool) {
         let wanted = self.worlds.wants_ticks();
         let mut changed: BTreeMap<String, Vec<ChunkPos>> = BTreeMap::new();
         for (world, chunks) in &mut self.chunks {
             let mut of = chunks.ticks.blocks.take_changed();
             of.extend(chunks.ticks.fluids.take_changed());
-            if wanted {
+            if wanted && !of.is_empty() {
                 changed.insert(world.clone(), of.into_iter().collect());
             }
         }
-        if !wanted {
+        if !wanted || (!end_of_tick && changed.is_empty()) {
             return;
         }
         let all = &self.chunks;
@@ -29,12 +31,15 @@ impl State {
             held.retain(|world, _| all.contains_key(world));
             for (world, chunks) in all {
                 let mut of = changed.remove(world).unwrap_or_default();
-                if !held.contains_key(world) {
+                if end_of_tick && !held.contains_key(world) {
                     // The first time: every open chunk.
                     of = chunks.ticks.blocks.open_chunks().collect();
                     held.insert(world.clone(), Waiting::default());
                 }
                 if let Some(waiting) = held.get_mut(world) {
+                    if end_of_tick {
+                        waiting.now = chunks.now();
+                    }
                     chunks.update_waiting(waiting, &of);
                 }
             }
@@ -44,7 +49,6 @@ impl State {
 
 impl WorldChunks {
     fn update_waiting(&self, waiting: &mut Waiting, changed: &[ChunkPos]) {
-        waiting.now = self.now();
         for &pos in changed {
             let mut ticks = Vec::new();
             add(&mut ticks, &self.ticks.blocks, pos, false);

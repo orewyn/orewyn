@@ -1908,7 +1908,8 @@ pub mod host {
             ///
             /// A delay counts from the tick that the reads of this call answer for, not from the end of
             /// this one. So a tick that is read and scheduled elsewhere in one call is due together
-            /// with the one that it is a copy of.
+            /// with the one that it is a copy of. A tick that is scheduled in a later call counts
+            /// from the reads of that call.
             #[allow(async_fn_in_trait)]
             pub fn schedule_ticks(
                 target: WorldHandle,

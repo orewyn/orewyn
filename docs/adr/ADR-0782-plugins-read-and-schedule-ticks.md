@@ -19,5 +19,6 @@ A plugin that copies blocks left their scheduled ticks behind, so a copied repea
 
 ## Consequences
 
-- `ctx.schedule_ticks` queues behind `ctx.build`, so the ticks find their blocks in a large build.
+- `ctx.schedule_ticks` queues behind `ctx.build`, so the ticks find their blocks in a large build. Their delays then count from when they are written, so that copy acts later than its source by the ticks that the build took.
+- A handler that runs after the block ticks of its tick can read a tick that has just fired, with a delay of 1. Its copy acts one tick after the source.
 - In a temporary world a tick for a chunk that the generator has still to finish is left out.

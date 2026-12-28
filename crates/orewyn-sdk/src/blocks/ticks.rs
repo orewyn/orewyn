@@ -85,7 +85,9 @@ mod calls {
         /// [`Ctx::build`] does. Needs `host:blocks/write`.
         ///
         /// A delay counts from the tick that this handler reads. So a tick that is read and
-        /// scheduled elsewhere in one handler is due together with its source.
+        /// scheduled elsewhere in one handler is due together with its source. Ticks that wait behind
+        /// builds, or take more than one tick to write, count from the tick that writes them.
+        /// The copy then acts as much later.
         ///
         /// # Errors
         ///
