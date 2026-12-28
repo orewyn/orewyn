@@ -4,7 +4,7 @@
 //!
 //! Only a plugin seats a rider
 //! ([ADR-0818](../../../../docs/adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md));
-//! the passenger controls are fallow's ([fallow#299](https://github.com/orewyn/fallow/issues/299)).
+//! the passenger controls are Fallow's ([fallow#299](https://github.com/orewyn/fallow/issues/299)).
 //! Plugins only list carts (`host:entities/read.placed`).
 
 mod damage;

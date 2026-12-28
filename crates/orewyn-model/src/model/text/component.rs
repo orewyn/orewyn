@@ -48,7 +48,7 @@ impl Text {
     ///
     /// # Errors
     ///
-    /// What the sender is told: a part that is wrong, or that orewyn does not read.
+    /// What the sender is told: a part that is wrong, or that Orewyn does not read.
     pub fn from_component(nbt: &Nbt, known: KnownItem<'_>) -> Result<Self, String> {
         let mut spans = Vec::new();
         read(nbt, &Inherited::default(), known, 0, &mut spans)?;

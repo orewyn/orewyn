@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use common::plugins::{self, pings, stage};
 use common::worlds::join;
-use orewyn::tools::bench::{Behaviour, Scenario, Swarm};
+use orewyn::tools::swarm::{Arrival, Behaviour, Load, Swarm};
 use orewyn::tools::testclient::protocol::generated::types::Intent;
 use orewyn::tools::testclient::{KeptAlive, TestClient};
 use serde_json::Value;
@@ -55,7 +55,7 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
         took >= plugins::HARD_DEADLINE,
         "the hang did not run: {took:?}"
     );
-    assert_eq!(s["description"]["text"], "An orewyn server");
+    assert_eq!(s["description"]["text"], "An Orewyn server");
     assert_eq!(s["players"]["max"], 42, "other plugins still decide");
     instance.shutdown().await;
 }
@@ -133,7 +133,7 @@ async fn a_plugin_gets_the_deadline_it_asks_for_only_with_raise_limits() {
     let dir = stage(&[("orewyn_test_behaviors", &[slow])]);
     let short = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 2\n";
     let allowed = dir.clone().set("test:slow", "raise-limits = true");
-    for (dir, motd) in [(dir, "An orewyn server"), (allowed, "slow but done")] {
+    for (dir, motd) in [(dir, "An Orewyn server"), (allowed, "slow but done")] {
         let instance = plugins::start(&dir, short).await;
         assert_eq!(status(&instance).await["description"]["text"], motd);
         instance.shutdown().await;
@@ -153,7 +153,7 @@ async fn a_plugin_over_its_memory_limit_traps_and_the_instance_goes_on() {
     let instance = plugins::start(&dir, &format!("{KEEP_ALIVE}{limits}")).await;
     let mut player = join(&instance, "Ann").await.0;
     let s = status(&instance).await;
-    assert_eq!(s["description"]["text"], "An orewyn server");
+    assert_eq!(s["description"]["text"], "An Orewyn server");
     assert_eq!(s["players"]["max"], 42);
     still_connected(&mut player).await;
     instance.shutdown().await;
@@ -203,13 +203,13 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     let ping_once =
         Behaviour::parse("format = 1\nid = \"ping-once\"\nsteps = [{ at = 0, do = \"ping\" }]")
             .unwrap();
-    let flood = Scenario::parse(
-        "format = 1\nid = \"t:flood\"\nstressor = \"status\"\nunit = \"ping\"\nseed = 1\n\
-         sizes = [300]\ngate-sizes = [300]\nwarmup-ticks = 0\nticks = 1\nrepeats = 1\n\
-         [instance]\nconfig = \"x\"\n[[group]]\ncount = \"size\"\n\
-         arrive = { pattern = \"at-once\" }\nbehaviour = \"ping-once\"\n",
-    )
-    .unwrap();
+    let flood = Load {
+        behaviour: ping_once.id.clone(),
+        arrive: Arrival::AtOnce,
+        burst: None,
+        seed: 1,
+        ticks: 1,
+    };
     let behaviours = [(ping_once.id.clone(), ping_once)].into();
     // The player keeps answering during the flood, as a real client does. A
     // silent one is timed out when a loaded machine makes the flood slow.

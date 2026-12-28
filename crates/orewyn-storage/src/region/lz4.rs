@@ -9,7 +9,7 @@ const RAW: u8 = 0x10;
 const LZ4: u8 = 0x20;
 const CHECKSUM_SEED: u32 = 0x9747_B28C;
 const CHECKSUM_MASK: u32 = 0x0FFF_FFFF;
-/// The block size of vanilla's writer, and the largest block orewyn accepts.
+/// The block size of vanilla's writer, and the largest block Orewyn accepts.
 const BLOCK: usize = 1 << 16;
 const MAX_BLOCK: usize = 1 << 25;
 /// `ponytail:` a fixed level field, as lz4-java writes for 64 KiB blocks.

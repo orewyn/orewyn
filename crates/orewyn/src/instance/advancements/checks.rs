@@ -55,10 +55,10 @@ fn shown(value: &Value, items: &ItemData) -> Result<(), &'static str> {
         return Err("the icon's count does not fit in a stack");
     }
     if !display.get("title").is_some_and(text) {
-        return Err("`title` is not a text component that orewyn sends");
+        return Err("`title` is not a text component that Orewyn sends");
     }
     if !display.get("description").is_some_and(text) {
-        return Err("`description` is not a text component that orewyn sends");
+        return Err("`description` is not a text component that Orewyn sends");
     }
     Ok(())
 }
