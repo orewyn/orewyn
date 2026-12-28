@@ -1,0 +1,167 @@
+//! Mobs that walk: each tick `vanilla:physics` moves them on, as it moves players
+//! ([ADR-0274](../../../../docs/adr/ADR-0274-living-entities-on-physics.md)).
+//!
+//! Each body moves on the workers, as it reads only blocks and itself; falls are applied
+//! after all moved ([ADR-0552](../../../../docs/adr/ADR-0552-mobs-compute-on-the-workers.md)).
+//!
+//! `ponytail:` in no replay, as loose entities are.
+
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::{Entity, Role};
+use std::sync::Arc;
+
+use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
+
+use super::sizes::living_size;
+use super::walkers::{FLYERS, WALKERS};
+use crate::kernel::movement::Loaded;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::{Effect, Effects};
+
+/// The walkers that swim, as `AbstractFish` of 26.4.1: they flop and suffocate out of
+/// water.
+const FISH: [&str; 4] = ["cod", "pufferfish", "salmon", "tropical_fish"];
+
+/// The walkers that move by jets and suffocate out of water, as `Squid` of 26.4.1.
+pub(super) const SQUIDS: [&str; 2] = ["glow_squid", "squid"];
+
+/// The body of a new mob at `position`, if `name`, without `minecraft:`, is a type that walks.
+#[must_use]
+pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
+    let &(_, step) = WALKERS.iter().find(|w| w.0 == name)?;
+    let (width, height, eyes) = living_size(name)?;
+    let jump = match name {
+        "horse" | "skeleton_horse" | "zombie_horse" => 0.7,
+        "donkey" | "mule" | "llama" | "trader_llama" => 0.5,
+        _ => Build::PLAYER.jump,
+    };
+    let build = Build {
+        width,
+        heights: [height; 3],
+        eyes: [eyes; 3],
+        step,
+        jump,
+    };
+    let mut body = Mover::at(build, position);
+    body.swims = FISH.contains(&name);
+    body.drifts = SQUIDS.contains(&name);
+    Some(body)
+}
+
+/// What the effects of a mob change in how it moves.
+fn move_effects(effects: &Effects) -> MoveEffects {
+    let level = |effect| u16::try_from(effects.level(effect)).unwrap_or(u16::MAX);
+    MoveEffects {
+        speed: level(Effect::Speed),
+        slowness: level(Effect::Slowness),
+        jump_boost: level(Effect::JumpBoost),
+        levitation: level(Effect::Levitation),
+        slow_falling: level(Effect::SlowFalling) > 0,
+        dolphins_grace: level(Effect::DolphinsGrace) > 0,
+        weaving: level(Effect::Weaving) > 0,
+    }
+}
+
+/// One mob to move: what its physics reads of the world, and its own body.
+struct Walk<'a> {
+    id: EntityId,
+    chunks: &'a WorldChunks,
+    physics: Arc<dyn Physics>,
+    body: Mover,
+    drive: Drive,
+    flaps: bool,
+}
+
+impl Walk<'_> {
+    /// Moves the body; writes nothing else, so that all mobs move at once.
+    fn live(&mut self) {
+        let body = &mut self.body;
+        self.physics
+            .live(&Loaded(Some(self.chunks)), body, self.drive);
+        // A chicken flaps as it falls, as vanilla does.
+        if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
+            body.velocity[1] *= 0.6;
+        }
+    }
+}
+
+impl State {
+    /// Moves the mobs that a player keeps active: their bodies on the workers, then what
+    /// follows from each move here, in the order of their IDs.
+    pub(crate) fn tick_living(&mut self) {
+        let mut active = self.entities.all.with(Role::Living);
+        // What pushes a mob with `NoAI` is never run, so it must not pile up until it has its
+        // AI again.
+        for id in &active {
+            if let Some(e) = self.entities.all.get_mut(id).filter(|e| e.no_ai) {
+                e.velocity = [0.0; 3];
+            }
+        }
+        active.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| e.vehicle.is_none() && !e.no_ai && self.simulates(e))
+                && !self.is_reined(*id)
+        });
+        let mut pace = std::mem::take(&mut self.entities.paces.living);
+        let mut walks: Vec<Walk<'_>> = active.iter().filter_map(|&id| self.walk(id)).collect();
+        self.pool.map_paced(&mut pace, &mut walks, Walk::live);
+        let moved: Vec<(EntityId, Mover)> = walks.into_iter().map(|w| (w.id, w.body)).collect();
+        self.entities.paces.living = pace;
+        for (id, body) in moved {
+            self.moved(id, body);
+        }
+    }
+
+    /// What the physics of one mob needs, if its world has blocks and physics: a world
+    /// with neither holds things where they are.
+    fn walk(&self, id: EntityId) -> Option<Walk<'_>> {
+        let e = self.entities.all.get(&id)?;
+        let chunks = self.chunks.get(e.world())?;
+        let physics = chunks.providers.physics.clone()?;
+        let mut body = Mover::clone(e.living.as_deref()?);
+        // What others changed since the last tick: a move, a push.
+        (body.pos, body.velocity) = (e.position, e.velocity);
+        [body.yaw, body.pitch] = e.rotation;
+        body.effects = move_effects(&e.wounds.effects);
+        body.no_gravity = e.no_gravity();
+        let mut drive = body.drive.unwrap_or_default();
+        let kind = e.kind.info().map(|k| k.name);
+        // A bat with no mind stays where it is: gravity would take it off its ceiling.
+        if body.drive.is_none() && kind == Some("bat") {
+            return None;
+        }
+        if !body.swims && !kind.is_some_and(|k| FLYERS.contains(&k)) {
+            drive.flight = None;
+        }
+        let flaps = kind == Some("chicken");
+        Some(Walk {
+            id,
+            chunks,
+            physics,
+            body,
+            drive,
+            flaps,
+        })
+    }
+
+    fn moved(&mut self, id: EntityId, body: Mover) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let [from_x, from, from_z] = e.position;
+        let walked = e.on_ground && body.on_ground;
+        (e.position, e.velocity) = (body.pos, body.velocity);
+        e.on_ground = body.on_ground;
+        let drop = from - e.position[1];
+        if let Some(own) = &mut e.living {
+            **own = body;
+        }
+        let heard = |e: &&Entity| walked && !self.vibrations.quiet(e.world());
+        if let Some(e) = self.entities.all.get(&id).filter(heard) {
+            let (world, to) = (e.world().clone(), e.position);
+            self.strode(&world, id, [from_x, from, from_z], to);
+        }
+        self.mob_fell(id, drop);
+    }
+}

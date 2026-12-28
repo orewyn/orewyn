@@ -1,0 +1,164 @@
+//! What plugins read and change of inventories and containers (`host:inventory`,
+//! [ADR-0339](../../../../docs/adr/ADR-0339-plugins-change-inventories.md)).
+
+use crate::kernel::item_flow::Cause;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use crate::model::PlayerCommand;
+use crate::model::item::{InventoryOp, ItemStack, SlotWrite};
+use orewyn_shared::world::behaviour::Pos;
+
+use super::{Inventory, OFF_HAND, WORN, plugin_menu};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// Whether plugins see and set a slot of the player's window: not the crafting grid and its
+/// result.
+fn carried(slot: usize) -> bool {
+    (WORN.start..=OFF_HAND).contains(&slot)
+}
+
+/// What inventories and containers held before the first change of plugins in this tick. A
+/// slot write is compared with it, so that a plugin's earlier calls do not stop its later
+/// ones, and what a player did since the plugin read does.
+#[derive(Debug, Default)]
+pub(crate) struct Before {
+    players: BTreeMap<EntityId, Vec<Option<ItemStack>>>,
+    blocks: BTreeMap<(String, Pos), Vec<Option<ItemStack>>>,
+}
+
+/// What plugins read of one player.
+fn row(
+    player: EntityId,
+    inventory: &Inventory,
+) -> (EntityId, u8, impl Iterator<Item = (u8, &ItemStack)> + Clone) {
+    let held = inventory
+        .own
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| carried(*i))
+        .filter_map(|(i, s)| Some((u8::try_from(i).ok()?, s.as_ref()?)));
+    (player, inventory.selected, held)
+}
+
+impl State {
+    /// Carries out what a plugin asked for, and shows the player.
+    pub(crate) fn apply_inventory(
+        &mut self,
+        before: &mut Before,
+        player: EntityId,
+        op: InventoryOp,
+    ) {
+        if !self.clients.contains_key(&player) {
+            return;
+        }
+        if !matches!(op, InventoryOp::Select(_)) {
+            self.player_flow(player, None, Cause::Plugin);
+        }
+        let own = &mut self.inventories.players.entry(player).or_default().own;
+        let old = before.players.entry(player).or_insert_with(|| own.clone());
+        match op {
+            InventoryOp::Set(writes) => {
+                for write in writes {
+                    let slot = usize::from(write.slot);
+                    let unchanged = old.get(slot) == Some(&write.seen);
+                    if let Some(s) = own.get_mut(slot).filter(|_| carried(slot) && unchanged) {
+                        *s = write.stack;
+                    }
+                }
+            }
+            InventoryOp::Give(stacks) => {
+                for stack in stacks {
+                    self.store_or_drop(player, stack);
+                }
+            }
+            InventoryOp::Take { item, count } => {
+                self.take_items(player, Some(item), count);
+            }
+            InventoryOp::Clear => {
+                self.take_items(player, None, u32::MAX);
+                self.inventory(player).table.fill(None);
+            }
+            InventoryOp::Select(slot) => {
+                let slot = slot.min(8);
+                self.inventory(player).selected = slot;
+                self.send_command(player, PlayerCommand::HeldSlot(slot));
+            }
+        }
+        self.show_window(player);
+    }
+
+    /// Sets slots of the container at `pos`; `None` empties all of them.
+    pub(crate) fn apply_container(
+        &mut self,
+        before: &mut Before,
+        world: &str,
+        pos: Pos,
+        writes: Option<&[SlotWrite]>,
+    ) {
+        let Some((kind, at)) = self.container_at(world, pos) else {
+            return;
+        };
+        let Some((_, size)) = kind.entity().filter(|_| kind.has_screen()) else {
+            return;
+        };
+        for (half, &block) in at.iter().enumerate() {
+            let first = half * usize::from(size);
+            // A structure container gets its loot before a plugin changes it, as before a
+            // player does.
+            self.unpack_loot(world, block, kind);
+            let old = before
+                .blocks
+                .entry((world.to_owned(), block))
+                .or_insert_with(|| self.container_slots(world, block, size));
+            let changes: Vec<(usize, Option<ItemStack>)> = match writes {
+                None => (0..old.len()).map(|i| (i, None)).collect(),
+                Some(writes) => writes
+                    .iter()
+                    .filter_map(|write| {
+                        let i = usize::from(write.slot).checked_sub(first)?;
+                        (old.get(i) == Some(&write.seen)).then(|| (i, write.stack.clone()))
+                    })
+                    .collect(),
+            };
+            if changes.is_empty() {
+                continue;
+            }
+            self.block_flow(world, block, None, Cause::Plugin);
+            let data = self.read_container(world, block);
+            self.set_container_slots(world, block, kind, data, &changes);
+            self.show_viewers(world, block, None);
+        }
+    }
+
+    /// Lets plugins read what each player carries, as it is now.
+    pub(crate) fn publish_inventories(&self) {
+        let players = &self.inventories.players;
+        let rows = players.iter().map(|(entity, i)| row(*entity, i));
+        self.worlds.publish_carried(rows);
+    }
+
+    /// The same for one player, after a change in the middle of a tick.
+    pub(crate) fn publish_inventory(&self, player: EntityId) {
+        if let Some(inventory) = self.inventories.players.get(&player) {
+            let (entity, selected, held) = row(player, inventory);
+            self.worlds.publish_carried_of(entity, selected, held);
+            let menu = inventory.menu.as_ref().map(plugin_menu::PluginMenu::held);
+            self.worlds.publish_menu(entity, menu);
+        }
+    }
+
+    /// Lets plugins read the container at `pos` as it is now, not only from the next tick.
+    pub(crate) fn publish_container(&self, world: &str, pos: Pos) {
+        let chunk = orewyn_shared::world::ChunkPos::of_block(pos[0], pos[2]);
+        let chunk = self.chunks.get(world).and_then(|c| c.full(chunk));
+        self.worlds.publish_chunks(world, chunk, &[]);
+    }
+
+    /// Lets plugins name items and read containers.
+    pub(crate) fn share_item_data(&self) {
+        self.worlds
+            .set_item_data(Arc::clone(&self.inventories.data));
+    }
+}

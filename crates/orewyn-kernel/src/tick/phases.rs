@@ -1,0 +1,132 @@
+//! The steps before the pipeline runs: Prepare, on the tick thread.
+//!
+//! 1. Drain the edge queues: joins and leaves, then client actions.
+//! 2. Bring the active sections of each world up to date.
+//!
+//! Which sections are active does not change inside a tick.
+
+use crate::kernel::slot::port::PluginCall;
+use std::collections::BTreeSet;
+
+use crate::kernel::events::chain::New;
+use crate::kernel::events::wire::Body;
+use crate::kernel::pipeline::jobs::Job;
+
+use orewyn_contracts::contracts::Handle;
+
+use crate::kernel::players::POSITION;
+use crate::kernel::plugin_input::HostMessage;
+use crate::kernel::region::Position;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::kernel::tick::intake::Step;
+
+/// The sender of the message of a due timer.
+const TIMERS: &str = "host:schedule/timers";
+
+impl State {
+    /// Prepare: presence, movements, then the active sections.
+    pub(crate) fn prepare(&mut self) {
+        self.settle_presence();
+        // Player events that no action came before, then the rest in their order.
+        let mut steps = self.tick_steps();
+        let first = steps.iter().position(|s| matches!(s, Step::Acts(_)));
+        let rest = steps.split_off(first.unwrap_or(steps.len()));
+        for step in steps {
+            self.apply_step(step);
+        }
+        self.recheck_access();
+        self.moves.clear();
+        self.tick_melee();
+        self.sync_attributes();
+        for step in rest {
+            self.apply_step(step);
+        }
+        self.publish_stances();
+        self.publish_inventories();
+        self.update_active();
+    }
+
+    /// Sets where a player is, in the kernel and in the component.
+    pub(crate) fn set_position(&mut self, entity: EntityId, position: Position) {
+        let name = self.members.get(&entity).map_or("", String::as_str);
+        let world = self.members.get(&entity).map_or(
+            Handle {
+                slot: u32::MAX,
+                generation: 0,
+            },
+            |w| self.handles.ensure_world(w),
+        );
+        let row = position.row(world);
+        let _ = self
+            .staged
+            .set(&mut self.store, name, (entity, POSITION), &row);
+        self.activity.place(entity, position);
+    }
+
+    /// Brings the active sections of each world up to date.
+    fn update_active(&mut self) {
+        for (world, chunks) in &mut self.chunks {
+            if let Some(sections) = chunks.changed_circuit_sections() {
+                self.activity.set_circuits(world, sections);
+            }
+        }
+        self.activity.update(&self.members);
+    }
+
+    /// Puts a message in the inbox of each plugin that a due timer is for. A one-shot of
+    /// a plugin that is not loaded waits for it.
+    fn deliver_timers(&mut self) {
+        for (seq, (plugin, name, last)) in (0..).zip(self.worlds.fire_timers()) {
+            if self.plugin_runs(&plugin) {
+                self.inboxes.entry(plugin).or_default().push(HostMessage {
+                    from: TIMERS.to_owned(),
+                    seq,
+                    payload: name.into_bytes(),
+                });
+            } else if last {
+                self.worlds.retry_timer(plugin, name);
+            }
+        }
+    }
+
+    /// Events raised outside the chain run in the next tick.
+    pub(crate) fn defer_raised(&mut self, raised: Vec<crate::kernel::events::chain::Raise>) {
+        self.deferred.extend(raised.into_iter().map(|r| New {
+            event: r.event,
+            world: r.world,
+            body: Body::Custom(r.payload),
+            reply: None,
+        }));
+    }
+
+    /// Calls each plugin that has queries, a tick system, a message or a due timer, once.
+    pub(crate) fn run_systems(&mut self) {
+        self.deliver_timers();
+        let mut due: BTreeSet<usize> = self.routes.systems().iter().copied().collect();
+        due.extend(self.inboxes.keys().filter_map(|id| self.routes.slot(id)));
+        let mut jobs = Vec::new();
+        for i in due {
+            let Some(slot) = self.slots.get(i).filter(|s| !s.pause.is_paused()) else {
+                continue;
+            };
+            let messages = self
+                .inboxes
+                .remove(slot.manifest.id.as_str())
+                .unwrap_or_default();
+            jobs.push(Job {
+                slot: i,
+                kind: PluginCall::Tick,
+                fill: Box::new(move |input| input.messages = messages),
+            });
+        }
+        for (i, result) in self.run_jobs(jobs) {
+            if let Ok(out) = result {
+                let raised = self.accept(i, out);
+                if !raised.is_empty() {
+                    self.defer_raised(raised);
+                }
+            }
+        }
+    }
+}

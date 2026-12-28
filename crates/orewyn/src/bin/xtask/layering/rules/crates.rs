@@ -41,6 +41,18 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
     ("orewyn-datapack", &[]),
     // Its tests name the crate itself, to use its public API.
     (
+        "orewyn-kernel",
+        &[
+            "orewyn-contracts",
+            "orewyn-datapack",
+            "orewyn-kernel",
+            "orewyn-model",
+            "orewyn-shared",
+            "orewyn-telemetry",
+        ],
+    ),
+    // Its tests name the crate itself, to use its public API.
+    (
         "orewyn-linear",
         &["orewyn-linear", "orewyn-model", "orewyn-storage"],
     ),
@@ -81,4 +93,7 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
 
 /// A crate whose modules have rules of their own in [`MODULES`]: its source
 /// folder, and the module that `orewyn` re-exports it as.
-pub(in crate::layering) const SPLIT: [(&str, &str); 1] = [("crates/orewyn-net/src", "net")];
+pub(in crate::layering) const SPLIT: [(&str, &str); 2] = [
+    ("crates/orewyn-kernel/src", "kernel"),
+    ("crates/orewyn-net/src", "net"),
+];

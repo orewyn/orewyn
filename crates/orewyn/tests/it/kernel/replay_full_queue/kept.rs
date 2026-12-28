@@ -1,7 +1,7 @@
 //! What the kernel cannot read back is kept for a client that is behind, and sent in order.
 
-use orewyn::kernel::PlayerSettings;
-use orewyn::model::{
+use orewyn_kernel::PlayerSettings;
+use orewyn_model::model::{
     Acted, ClientAction, CombatCommand, EffectCommand, Face, Hand, PlayerCommand, UseOnBlock,
     WorldEffect,
 };
