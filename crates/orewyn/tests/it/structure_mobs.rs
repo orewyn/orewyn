@@ -1,13 +1,6 @@
 //! The mobs that a generator puts into a chunk, as those of structure templates, appear with their new chunk, and one that a plugin's spawn
 //! rule looks like appears as the plugin's (ADR-0277).
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

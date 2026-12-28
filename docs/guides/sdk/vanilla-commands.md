@@ -47,7 +47,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `loot` | `ctx.roll_loot_with`, `roll_fishing`, `give_items`, `set_slot`, `spawn_item` | |
 | `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
-| `place` | `ctx.place` for a structure file | [#1743](https://github.com/orewyn/orewyn/issues/1743) |
+| `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities` | Structures that a structure block saved: [#2461](https://github.com/orewyn/orewyn/issues/2461) |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | none; `ctx.add_recipe` changes the recipes, not a player's book | [#1736](https://github.com/orewyn/orewyn/issues/1736) |

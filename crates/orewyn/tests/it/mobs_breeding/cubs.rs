@@ -1,7 +1,5 @@
 //! The cub of two tamed wolves: a client tells it to sit, so it has its parents' owner.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::fmt::Write as _;
 
 use orewyn::net::auth::offline_uuid;

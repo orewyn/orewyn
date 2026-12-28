@@ -1,8 +1,6 @@
 //! What the mounts of `test:herd` wear and carry: a client dresses them by hand and in their
 //! screen, fills the chest of a llama, finds it after a restart and drops it all.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Dropped, Other, Seen, TestClient};

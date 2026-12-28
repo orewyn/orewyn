@@ -1,8 +1,6 @@
 //! The vanilla settings of how the worlds treat their players (`config/play.rs`), as a
 //! client of the game sees them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::net::SocketAddr;
 use std::time::Duration;
 

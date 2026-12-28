@@ -1,7 +1,5 @@
 //! A player uses a spawn egg on a block or on water (issue #1436), or on a mob (issue #2024).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

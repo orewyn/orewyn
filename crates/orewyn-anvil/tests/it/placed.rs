@@ -1,6 +1,6 @@
 //! The armour stands, item frames and paintings of an entity file: taken out of the list as
 //! their chunk loads, and written back as they were.
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+#![allow(missing_docs, reason = "a test file")]
 
 use orewyn_model::model::world_storage::WorldStorage;
 use orewyn_model::wire::Encode;

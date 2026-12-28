@@ -1,7 +1,5 @@
 //! Plugin-defined events: children, apply checks, react and generations.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

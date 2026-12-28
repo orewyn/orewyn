@@ -1,7 +1,5 @@
 //! What the enchantments on armour do for moving and breathing (issue #665).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

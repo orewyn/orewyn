@@ -2,8 +2,6 @@
 //! hovers, and a cod along a swimming one and stays, at the positions that the native code
 //! gives for the same path. A cow ignores the flight.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::kernel::walker;

@@ -1,8 +1,6 @@
 //! Bundles: filling one by clicks, scrolling in it, emptying it by use and what a destroyed
 //! one leaves (#1335).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

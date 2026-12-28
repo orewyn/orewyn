@@ -1,8 +1,6 @@
 //! A plugin's command that `execute` and functions run: it gets the executor, the
 //! place and the world, runs in order and gives its result to `return run`.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::instance::Instance;

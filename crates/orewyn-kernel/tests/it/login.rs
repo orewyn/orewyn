@@ -1,7 +1,5 @@
 //! Login and join events, seen by the edge.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

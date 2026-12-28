@@ -1,7 +1,5 @@
 //! Generate brings the mobs of the pieces.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::VarInt;

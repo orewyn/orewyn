@@ -1,8 +1,6 @@
 //! A plugin gives an end gateway without an exit its exit: it hears of what entered, and that
 //! comes out there (issue #2115).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -10,6 +8,7 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
+use crate::end_world::gateways::teleports;
 use common::building::{joined, start_plugins, world};
 use common::lists::run;
 use common::plugins;
@@ -33,14 +32,6 @@ async fn told(ann: &mut TestClient, say: &str) -> Vec<Seen> {
     let want = message(say);
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     until(ann, read, |got| got.contains(&want)).await
-}
-
-fn teleports(got: &[Seen]) -> Vec<(f64, f64, f64)> {
-    let position = |s: &Seen| match s {
-        Seen::Teleport { position, .. } => Some(*position),
-        _ => None,
-    };
-    got.iter().filter_map(position).collect()
 }
 
 #[tokio::test]

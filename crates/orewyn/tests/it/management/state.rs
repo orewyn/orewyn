@@ -1,8 +1,6 @@
 //! Saving, stopping, system messages and the life of an instance over the
 //! management protocol.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::Duration;

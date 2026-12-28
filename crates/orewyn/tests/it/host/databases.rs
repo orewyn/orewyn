@@ -2,8 +2,6 @@
 //! `MariaDB`) and `PostgreSQL` run when `OREWYN_TEST_MYSQL` and
 //! `OREWYN_TEST_POSTGRES` hold the URL of an empty database.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests")]
-
 use std::sync::Arc;
 
 use orewyn::plugin::host::db::{

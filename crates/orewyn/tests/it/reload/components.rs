@@ -3,8 +3,6 @@
 //! ([ADR-0063](../../../../docs/adr/ADR-0063-component-versions-and-the-reader-rule.md),
 //! [ADR-0064](../../../../docs/adr/ADR-0064-migrations-on-column-copies.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

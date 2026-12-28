@@ -1,7 +1,5 @@
 //! Bands, kinds, Modify, set operations and pipelines, seen by a client.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::{op, over, ping, pinger, set, start, start_full, text};

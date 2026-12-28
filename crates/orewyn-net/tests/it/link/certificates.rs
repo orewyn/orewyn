@@ -1,7 +1,5 @@
 //! A link without a valid certificate of this cluster is refused.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests")]
-
 use crate::link::common;
 
 use std::sync::Arc;

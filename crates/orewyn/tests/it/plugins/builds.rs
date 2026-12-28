@@ -1,8 +1,6 @@
 //! Large builds by plugins: more blocks than one tick takes, a schematic with a filled chest
 //! and a structure file that vanilla saved, which a client opens (milestone 0.2.1).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, providers, state, state_of, world};

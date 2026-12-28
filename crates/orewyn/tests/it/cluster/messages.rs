@@ -1,7 +1,5 @@
 //! Players of a proxy, on the kernel of a game instance, over the link.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::fmt::Write as _;
 use std::net::IpAddr;
 use std::time::Duration;

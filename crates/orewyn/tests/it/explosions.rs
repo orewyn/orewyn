@@ -1,8 +1,6 @@
 //! TNT and explosions as a client sees them (issue #202): what lights TNT, what it takes,
 //! whom it hurts, and a plugin that protects blocks from it.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

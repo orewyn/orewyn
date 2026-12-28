@@ -1,8 +1,6 @@
 //! The stations, the special recipes and the campfire: what a client sees at each
 //! (milestone 0.2.2).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 mod grindstone;
 mod unclaimed;
 

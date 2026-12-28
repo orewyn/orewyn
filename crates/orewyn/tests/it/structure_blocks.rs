@@ -1,8 +1,6 @@
 //! Structure blocks: an operator loads a structure turned and flipped, saves a box, and
 //! detects its size from corner blocks.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::{Path, PathBuf};
 
 use crate::common;
@@ -14,11 +12,12 @@ mod signals;
 use buttons::said;
 pub(crate) use buttons::{press, screen};
 
+use crate::block_based_tests::block;
 use common::building::{joined, place, start, state_of, world};
 use common::lists::Lists;
 use common::worlds::seen;
 use orewyn::instance::Instance;
-use orewyn::model::{Structure, StructureBlock};
+use orewyn::model::Structure;
 use orewyn::storage::anvil::{read_structure, write_structure};
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetStructureBlock;
@@ -29,16 +28,6 @@ use orewyn::tools::testclient::protocol::{Nbt, Position};
 
 /// The structure block that loads and saves, above the block of `[1, 62, 2]`.
 pub(crate) const AT: [i32; 3] = [1, 63, 2];
-
-fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> StructureBlock {
-    let owned = |p: &(&str, &str)| (p.0.to_owned(), p.1.to_owned());
-    StructureBlock {
-        pos,
-        name: format!("minecraft:{name}").into(),
-        properties: properties.iter().map(owned).collect(),
-        nbt: None,
-    }
-}
 
 /// A stair that faces east, with stone to its east.
 fn pair() -> Structure {

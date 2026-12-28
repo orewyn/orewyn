@@ -1,7 +1,5 @@
 //! The real rules on a flat world of stone below y 64.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

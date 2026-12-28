@@ -1,7 +1,5 @@
 //! The test package of `host:clients`, `host:settings`, `host:display`, `host:menus` and `host:dialogs`.
 
-#![allow(dead_code, reason = "each test file uses some helpers")]
-
 use super::plugins::{self, Dir};
 
 const ALL: [&str; 64] = [

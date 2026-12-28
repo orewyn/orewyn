@@ -1,8 +1,6 @@
 //! Movement is checked as vanilla does it, and players come back where they
 //! left (milestone 0.2.0).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

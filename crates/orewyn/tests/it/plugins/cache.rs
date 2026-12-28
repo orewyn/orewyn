@@ -1,8 +1,6 @@
 //! The precompiled plugin cache
 //! ([ADR-0065](../../../../docs/adr/ADR-0065-the-precompiled-plugin-cache.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::path::{Path, PathBuf};

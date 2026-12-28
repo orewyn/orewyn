@@ -1,7 +1,5 @@
 //! Beacons and conduits: what a client sees on a beacon and which effects each gives.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use crate::common;

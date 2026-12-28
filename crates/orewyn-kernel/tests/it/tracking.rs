@@ -1,7 +1,5 @@
 //! Who sees which entity, and the table of vanilla's numbers.
 
-#![allow(clippy::unwrap_used, reason = "a test fails by panicking")]
-
 use crate::tracking_common;
 
 use orewyn_kernel::EntityId;

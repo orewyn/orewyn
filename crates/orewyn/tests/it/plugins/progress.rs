@@ -1,8 +1,6 @@
 //! `host:progress`: a plugin grants, revokes and reads advancements and statistics, hears of
 //! their changes, stops an announcement and shows a toast.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use super::advancements::{Told, WORLD, heard};
 use crate::common;
 

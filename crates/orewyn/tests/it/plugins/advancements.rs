@@ -1,8 +1,6 @@
 //! `host:advancements`: a plugin adds an advancement, and a client earns it, sees its toast
 //! and gets its rewards.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins;

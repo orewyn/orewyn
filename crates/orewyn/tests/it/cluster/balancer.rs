@@ -1,7 +1,5 @@
 //! A load balancer in front of the proxies of a test cluster.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 

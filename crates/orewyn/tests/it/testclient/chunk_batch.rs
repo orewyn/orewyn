@@ -1,7 +1,5 @@
 //! The client answers a finished chunk batch once, at the rate it was told to ask for.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::net::{Connection, ConnectionConfig};

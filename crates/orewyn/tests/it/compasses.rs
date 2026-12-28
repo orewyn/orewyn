@@ -1,8 +1,6 @@
 //! Compasses that point at a lodestone or at the place of death, as a client sees it (issue
 //! #1338).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 use common::beds::{die_and_respawn, killer, stand, target, walk_to_ann};
 use common::building::{start, world};

@@ -1,7 +1,5 @@
 //! `orewyn convert`: a world copied to another storage is what a client saw before.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::common::flat::{config, visit};
 

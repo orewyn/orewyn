@@ -1,11 +1,5 @@
 //! Every vanilla criterion can be earned through `Progress::handle`, apart from
 //! those with a part on the committed list and the `impossible` trigger.
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "a test"
-)]
 
 use crate::progress::common;
 use crate::progress::witness;

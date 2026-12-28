@@ -1,8 +1,6 @@
 //! A client earns advancements by what it does, sees the toast and the message, and
 //! finds them again after a restart.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod creatures;
 mod deeds;
 mod falls;

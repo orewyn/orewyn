@@ -1,13 +1,6 @@
 //! Test plugins: the built components, staged in a directory with manifests.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::format_push_string,
-    reason = "test setup fails loudly"
-)]
+#![allow(clippy::format_push_string, reason = "test setup fails loudly")]
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

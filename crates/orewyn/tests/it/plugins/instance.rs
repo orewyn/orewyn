@@ -1,7 +1,5 @@
 //! `host:instance`: what a plugin reads about its instance.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

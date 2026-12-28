@@ -1,7 +1,5 @@
 //! One player who floods the instance costs no other player an action, a join or a leave.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::model::{Acted, ClientAction, ClientChange, EdgeEvent, EdgeEvents, edge_channel};

@@ -1,8 +1,6 @@
 //! The recorded states of events form a path in the allowed graph, and
 //! each child completes before its parent continues.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 
 use orewyn_contracts::{Band, EventDef, Manifest};

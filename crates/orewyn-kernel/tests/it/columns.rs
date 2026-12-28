@@ -1,7 +1,5 @@
 //! Column packing: what the host packs is what the guest bindings read.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 
 use orewyn_contracts::Query;

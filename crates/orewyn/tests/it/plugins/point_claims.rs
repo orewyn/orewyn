@@ -1,8 +1,6 @@
 //! A plugin claims a bed for a mob: no other mob gets it until the first one gives it back,
 //! dies or loses the block, also after a restart, which the save tells in vanilla's form.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::storage::anvil::WorldFolder;

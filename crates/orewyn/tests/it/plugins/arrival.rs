@@ -1,8 +1,6 @@
 //! A plugin reads when inside its tick each client message arrived, and a
 //! replay gives it the same values (ADR-0486).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::replay::run;

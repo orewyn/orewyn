@@ -1,7 +1,5 @@
 //! The instance log, captured, for tests that check a log line.
 
-#![allow(dead_code, reason = "each test file uses some helpers")]
-
 use std::io::Write;
 use std::sync::{Arc, Mutex, OnceLock};
 

@@ -1,8 +1,6 @@
 //! Tipped and spectral arrows give their effects, out of a dispenser, a bow and a crossbow
 //! (issue #1158).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

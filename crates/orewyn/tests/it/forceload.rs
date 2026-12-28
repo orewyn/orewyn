@@ -1,8 +1,6 @@
 //! Chunk tickets: a forced chunk ticks with nobody near it, also after a restart, and a portal
 //! keeps the chunks that a traveller came out in ([ADR-0321]).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

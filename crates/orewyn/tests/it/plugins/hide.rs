@@ -1,7 +1,5 @@
 //! Hiding players, NPCs and entities from chosen viewers (ADR-0363).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 mod outline;
 
 use crate::common;

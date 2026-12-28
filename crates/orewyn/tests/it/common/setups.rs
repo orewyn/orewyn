@@ -1,13 +1,6 @@
 //! More of what the tests of placing, digging and plugins share: worlds with mobs, instances
 //! with plugins, and Ann with items in her hands.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test setup fails loudly; each test file uses some helpers"
-)]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

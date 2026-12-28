@@ -1,8 +1,6 @@
 //! Players break and place blocks in creative and survival mode: the other players see it, a
 //! plugin can cancel it, and it survives a restart (milestone 0.2.1).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{

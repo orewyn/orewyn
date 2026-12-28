@@ -2,8 +2,6 @@
 //! keeps only the newest ones ([ADR-0452]), and the saved worlds and the database of plugins
 //! are in it too ([ADR-0454]).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

@@ -1,6 +1,5 @@
 //! What the update of an entity holds, tick by tick, as vanilla decides it.
 
-#![allow(clippy::unwrap_used, reason = "a test fails by panicking")]
 #![allow(
     clippy::float_cmp,
     clippy::unnecessary_wraps,

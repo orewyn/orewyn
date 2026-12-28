@@ -1,8 +1,6 @@
 //! `host:entities/any`: a plugin acts on a mob that it did not spawn and on a player,
 //! named by a selector, and another client sees each act (ADR-0642).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

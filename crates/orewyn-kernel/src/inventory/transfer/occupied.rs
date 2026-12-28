@@ -12,19 +12,10 @@ use crate::model::{EquipmentSlot, GameMode, SoundCategory};
 const PLAYER: (f64, f64) = (0.6, 1.8);
 pub(super) const STAND: (f64, f64) = (0.5, 1.975);
 
-/// The space of the block at `pos`.
-pub(super) fn block_box(pos: Pos) -> Aabb {
-    let min = pos.map(f64::from);
-    Aabb {
-        min,
-        max: min.map(|v| v + 1.0),
-    }
-}
-
 impl State {
     /// Whether a player who is no spectator, a mob or an armour stand is in the block at `pos`.
     pub(super) fn body_in(&self, world: &str, pos: Pos) -> bool {
-        let block = block_box(pos);
+        let block = Aabb::of_block(pos);
         let hits = |at: [f64; 3], (width, height): (f64, f64)| {
             Aabb::of_entity(at, width, height).intersects(&block)
         };
@@ -52,7 +43,7 @@ impl State {
         let Some(slot) = stack.kind.equip.map(EquipmentSlot::from) else {
             return false;
         };
-        let block = block_box(pos);
+        let block = Aabb::of_block(pos);
         let mut players: Vec<_> = self.players.values().copied().collect();
         players.sort_unstable();
         let found = players.into_iter().find_map(|p| {

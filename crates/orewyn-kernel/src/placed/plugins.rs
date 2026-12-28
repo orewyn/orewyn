@@ -23,16 +23,6 @@ pub enum PlacedEdit {
     Frame(Option<Box<ItemStack>>, u8),
 }
 
-fn kind(body: &PlacedBody) -> &'static str {
-    match body {
-        PlacedBody::Stand(_) => "armor_stand",
-        PlacedBody::Frame(f) if f.glowing => "glow_item_frame",
-        PlacedBody::Frame(_) => "item_frame",
-        PlacedBody::Painting { .. } => "painting",
-        PlacedBody::Crystal { .. } => "end_crystal",
-    }
-}
-
 fn seen(placed: &SavedPlaced) -> Seen {
     let (turn, stacks) = match &placed.body {
         PlacedBody::Stand(s) => (0, (0..).zip(s.equipment.iter().cloned()).collect()),
@@ -41,7 +31,7 @@ fn seen(placed: &SavedPlaced) -> Seen {
     };
     Seen {
         uuid: u128::from_be_bytes(placed.uuid),
-        kind: kind(&placed.body),
+        kind: super::kind(&placed.body),
         position: placed.position,
         rotation: placed.rotation,
         turn,

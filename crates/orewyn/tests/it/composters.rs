@@ -1,8 +1,6 @@
 //! Composters and cakes for a survival player and for hoppers: the items that go in, the bone
 //! meal that comes out, and the slices that feed.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
@@ -107,8 +105,15 @@ async fn a_hungry_player_eats_a_cake_and_takes_the_candle_off_a_candle_cake() {
     ann.wait(500).await;
     click(&mut ann, AT).await;
     assert_eq!(block(&ann, AT), state_of("cake[bites=1]"));
-    // The candle drops out of the cake to any side: stand over it.
-    instance.command("tp Ann 1.5 63.5 0.5");
-    ann.until(|ann| carries(ann, "candle") == 1).await;
+    // The candle hops out of the cake to any side and lands up to 1.7 blocks from its middle,
+    // which is further than a player reaches: from the four corners Ann reaches all of it.
+    let corners = ["2.4 63 1.4", "0.6 63 1.4", "0.6 63 -0.4", "2.4 63 -0.4"];
+    for corner in corners.iter().cycle().take(40) {
+        if carries(&ann, "candle") == 0 {
+            instance.command(&format!("tp Ann {corner}"));
+            ann.wait(750).await;
+        }
+    }
+    assert_eq!(carries(&ann, "candle"), 1);
     instance.shutdown().await;
 }

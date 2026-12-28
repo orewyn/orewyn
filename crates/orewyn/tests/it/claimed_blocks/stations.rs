@@ -2,8 +2,6 @@
 //! `test:stations` in front of a client
 //! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 mod cartography;
 mod cooking;
 mod grind;

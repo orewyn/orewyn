@@ -1,7 +1,5 @@
 //! The committed files under `bench/` are valid and agree with each other.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::PathBuf;
 
 use orewyn::tools::bench::behaviour::Behaviour;

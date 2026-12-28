@@ -1,7 +1,5 @@
 //! Eyeblossoms open at night and close by day, in the ground and in a flower pot.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::{Duration, Instant};

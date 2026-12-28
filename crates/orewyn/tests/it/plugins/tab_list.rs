@@ -1,8 +1,6 @@
 //! The tab list of `host:display`: header and footer, names, order and who is
 //! listed, for everyone or for one viewer (ADR-0362).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

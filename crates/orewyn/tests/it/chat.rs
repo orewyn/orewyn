@@ -1,7 +1,5 @@
 //! Chat between clients, and the chat event of plugins (milestone 0.2.4).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

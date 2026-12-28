@@ -5,7 +5,6 @@
 //! one. Change it only when vanilla's rules change.
 
 #![allow(
-    clippy::unwrap_used,
     clippy::many_single_char_names,
     clippy::cast_possible_truncation,
     reason = "test code"

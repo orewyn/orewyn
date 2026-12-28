@@ -2,8 +2,6 @@
 //! player's health, food, experience, effects, attributes and velocity
 //! (ADR-0340).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

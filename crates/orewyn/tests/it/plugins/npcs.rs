@@ -1,8 +1,6 @@
 //! `host:npcs`: a plugin spawns a player NPC, moves it, renames it and removes
 //! it (ADR-0206).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

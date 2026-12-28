@@ -1,7 +1,5 @@
 //! `tag` and the selector `tag=`, as players and RCON see them, also after a restart.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

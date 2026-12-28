@@ -1,8 +1,6 @@
 //! `host:clients`: a plugin stores a cookie, sends a player to another
 //! instance, and reads the cookie there at login. And the `transfer` command.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

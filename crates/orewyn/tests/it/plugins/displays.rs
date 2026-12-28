@@ -1,8 +1,6 @@
 //! `describe` of `host:entities`: a client sees a block, an item and a text display
 //! and an interaction entity that a plugin spawns (ADR-0261).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

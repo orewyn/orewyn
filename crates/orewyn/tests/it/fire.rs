@@ -1,8 +1,6 @@
 //! Fire reaches a client (milestone 0.2.3): flint and steel lights it, it burns wool away, and
 //! a plugin keeps it from spreading.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{

@@ -1,8 +1,6 @@
 //! `host:inventory`: a plugin reads and sets every slot that `/item` names, of a player, a
 //! mob, an item entity, a minecart, a stand and a frame (ADR-0758).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

@@ -2,8 +2,6 @@
 //! which route and check each new player
 //! ([ADR-0295](../../../../docs/adr/ADR-0295-plugins-on-a-proxy.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use orewyn::model::{LoginDecision, LoginRequest};
 
 use super::external::refused;

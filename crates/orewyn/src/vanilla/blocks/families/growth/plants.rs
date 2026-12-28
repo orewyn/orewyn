@@ -18,6 +18,15 @@ pub(super) fn takes(cx: Cx<'_>, place: Pos) -> bool {
     }
 }
 
+/// What the tick of [`unheld`] does: the part breaks, unless it holds on again.
+fn breaks_unheld(cx: Cx<'_>) -> Reaction {
+    if unheld(cx).is_some() {
+        destroyed(cx)
+    } else {
+        Reaction::default()
+    }
+}
+
 /// A tick later when the part no longer holds on: the placement rules of the family know how.
 fn unheld(cx: Cx<'_>) -> Option<u32> {
     (!family(&cx.w, cx.state).survives(&cx.w, cx.pos, cx.state)).then_some(1)
@@ -58,11 +67,7 @@ impl Growth for Body {
     }
 
     fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
-        if unheld(cx).is_some() {
-            destroyed(cx)
-        } else {
-            Reaction::default()
-        }
+        breaks_unheld(cx)
     }
 }
 
@@ -98,10 +103,6 @@ impl Growth for Head {
     }
 
     fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
-        if unheld(cx).is_some() {
-            destroyed(cx)
-        } else {
-            Reaction::default()
-        }
+        breaks_unheld(cx)
     }
 }

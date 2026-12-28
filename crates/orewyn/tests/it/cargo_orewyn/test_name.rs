@@ -1,5 +1,4 @@
 //! `cargo orewyn test <name>` runs only the tests whose names match.
-#![allow(clippy::unwrap_used, reason = "a test fails by panicking")]
 
 use std::fs;
 use std::path::Path;

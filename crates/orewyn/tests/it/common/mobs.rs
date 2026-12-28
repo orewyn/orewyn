@@ -1,7 +1,5 @@
 //! What clients see of mobs and of what they drop.
 
-#![allow(clippy::unwrap_used, reason = "test helpers fail loudly")]
-
 use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, ItemStack};
 

@@ -1,7 +1,5 @@
 //! A replayed, old or changed identity token is refused.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use crate::link::common;
 
 use std::time::{Duration, SystemTime};

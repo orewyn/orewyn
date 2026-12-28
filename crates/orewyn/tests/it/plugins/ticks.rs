@@ -1,7 +1,5 @@
 //! A plugin freezes, steps, speeds up and sprints the ticks, and the client hears of it.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};

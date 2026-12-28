@@ -1,7 +1,5 @@
 //! `profiler start` and `stop`: what each plugin cost in between, the dearest first.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::TestClient;

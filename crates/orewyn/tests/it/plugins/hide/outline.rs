@@ -1,7 +1,5 @@
 //! Outlining players, NPCs and entities for chosen viewers (ADR-0383).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

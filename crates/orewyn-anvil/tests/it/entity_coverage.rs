@@ -1,6 +1,5 @@
 //! Every entity type of the vanilla registry has exactly one milestone
 //! (`coverage/entity-types.txt`, milestone 0.3.3).
-#![allow(clippy::unwrap_used, reason = "a test file")]
 
 use std::path::PathBuf;
 

@@ -1,8 +1,6 @@
 //! The key exchange matches vanilla. The vectors come from running
 //! vanilla 26.4.1's `SessionKeyExchange` with fixed key pairs.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn_net::auth::exchange::{Common, ExchangeError, KeyPair, PeerInfo, SERVER_NAME, Side};
 
 fn hex(s: &str) -> Vec<u8> {

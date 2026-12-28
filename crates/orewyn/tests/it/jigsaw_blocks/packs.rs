@@ -1,7 +1,5 @@
 //! Pools of a data pack, which grow what a structure block saved.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::instance::Instance;

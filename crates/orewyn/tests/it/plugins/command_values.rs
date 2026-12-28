@@ -1,7 +1,5 @@
 //! A plugin turns the text of its command arguments into values.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::item;

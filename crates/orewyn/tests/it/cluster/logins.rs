@@ -1,8 +1,6 @@
 //! One login of a player across two proxies
 //! ([ADR-0302](../../../../docs/adr/ADR-0302-the-newest-login-wins-across-proxies.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::path::Path;
 use std::time::{Duration, Instant};
 

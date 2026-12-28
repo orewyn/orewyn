@@ -1,7 +1,5 @@
 //! `/give` with item components: `name[component=value,!component]`.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::Seen;
 
 use crate::common::building::{joined, start, world};

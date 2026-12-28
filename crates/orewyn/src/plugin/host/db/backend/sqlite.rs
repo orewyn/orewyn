@@ -73,6 +73,7 @@ pub(crate) async fn deadline(conn: &mut SqliteConnection, time: Duration) -> Res
 
 type Bound<'q> = Query<'q, Sqlite, SqliteArguments>;
 
+// twin: the queries of the two databases share no trait that binds a value
 fn bind(query: Bound<'_>, value: Value) -> Bound<'_> {
     match value {
         Value::Null => query.bind(None::<i64>),

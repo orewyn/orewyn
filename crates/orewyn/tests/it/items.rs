@@ -1,8 +1,6 @@
 //! The survival inventory: `give` and `clear`, clicks, creative slots, and items that survive a
 //! restart (milestone 0.2.2).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{HOTBAR, assert_blocks, dig, item, joined, start, state, world};

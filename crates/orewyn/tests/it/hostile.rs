@@ -2,8 +2,6 @@
 //! other players do not pay for it
 //! ([security standards](../../../../docs/design/security.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 mod log_flood;

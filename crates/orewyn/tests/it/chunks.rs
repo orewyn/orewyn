@@ -1,7 +1,5 @@
 //! Chunks to the client: a world with a generator sends the chunks around the player.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

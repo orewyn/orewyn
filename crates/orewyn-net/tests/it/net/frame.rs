@@ -1,8 +1,6 @@
 //! The bytes of a frame: the format of the Java protocol, readable by another
 //! zlib, and strict about what a peer claims.
 
-#![allow(clippy::unwrap_used, reason = "test helpers fail loudly")]
-
 use std::io::{Read as _, Write as _};
 
 use bytes::BytesMut;

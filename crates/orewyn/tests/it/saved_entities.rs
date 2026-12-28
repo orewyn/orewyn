@@ -1,8 +1,6 @@
 //! The entities of a world are saved with their chunks (ADR-0448): they are there after the
 //! chunk unloads and loads again, and after a restart.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

@@ -1,7 +1,5 @@
 //! `tellraw`, `title`, `playsound` and `stopsound`, as players and RCON see them.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 

@@ -1,8 +1,6 @@
 //! Items used over time: what a second player hears and sees of goat horns and spyglasses
 //! (issue #1336), and sees of every other use (issue #2154).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::IdOr;
 use orewyn::protocol::generated::types::{DataComponent, EntityDataValue, InteractionHand};

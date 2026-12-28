@@ -1,8 +1,6 @@
 //! `orewyn:world/lightning-strike`: a plugin sees a strike and its cancel leaves no bolt
 //! (issue #926).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

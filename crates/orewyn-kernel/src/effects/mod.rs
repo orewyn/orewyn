@@ -58,8 +58,7 @@ pub(crate) fn look(living: &Living) -> EffectLook {
             look.faint |= e.effect.bit();
         }
     }
-    look.ambient =
-        living.effects.iter().next().is_some() && living.effects.iter().all(|e| e.ambient);
+    look.ambient = !living.effects.is_empty() && living.effects.iter().all(|e| e.ambient);
     look.invisible = living.has(Effect::Invisibility);
     look.glowing = living.has(Effect::Glowing);
     look

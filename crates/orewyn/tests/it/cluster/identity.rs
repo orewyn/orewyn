@@ -1,8 +1,6 @@
 //! A game instance believes only an identity that a proxy signed for it,
 //! lately, and it believes each once. The test speaks as the proxy.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 

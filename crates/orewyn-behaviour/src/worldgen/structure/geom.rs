@@ -4,6 +4,8 @@
 pub type Pos = [i32; 3];
 
 pub use super::turn::{Mirror, Rotation};
+/// A block direction: the one type of the features and the structures.
+pub use crate::vanilla::worldgen::features::Dir as Direction;
 
 /// An inclusive box of blocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,92 +79,4 @@ pub fn add(a: Pos, b: Pos) -> Pos {
 #[must_use]
 pub fn sub(a: Pos, b: Pos) -> Pos {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-/// A block direction.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Direction {
-    /// -Y.
-    Down,
-    /// +Y.
-    Up,
-    /// -Z.
-    North,
-    /// +Z.
-    South,
-    /// -X.
-    West,
-    /// +X.
-    East,
-}
-
-impl Direction {
-    /// The direction named as in a block state.
-    #[must_use]
-    pub fn parse(name: &str) -> Option<Self> {
-        Some(match name {
-            "down" => Self::Down,
-            "up" => Self::Up,
-            "north" => Self::North,
-            "south" => Self::South,
-            "west" => Self::West,
-            "east" => Self::East,
-            _ => return None,
-        })
-    }
-
-    /// The name in a block state.
-    #[must_use]
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Down => "down",
-            Self::Up => "up",
-            Self::North => "north",
-            Self::South => "south",
-            Self::West => "west",
-            Self::East => "east",
-        }
-    }
-
-    /// The unit step.
-    #[must_use]
-    pub fn step(self) -> Pos {
-        match self {
-            Self::Down => [0, -1, 0],
-            Self::Up => [0, 1, 0],
-            Self::North => [0, 0, -1],
-            Self::South => [0, 0, 1],
-            Self::West => [-1, 0, 0],
-            Self::East => [1, 0, 0],
-        }
-    }
-
-    /// The opposite direction.
-    #[must_use]
-    pub fn opposite(self) -> Self {
-        match self {
-            Self::Down => Self::Up,
-            Self::Up => Self::Down,
-            Self::North => Self::South,
-            Self::South => Self::North,
-            Self::West => Self::East,
-            Self::East => Self::West,
-        }
-    }
-
-    /// Whether the direction is along X or Z.
-    #[must_use]
-    pub fn is_horizontal(self) -> bool {
-        !matches!(self, Self::Down | Self::Up)
-    }
-
-    pub(super) fn clockwise(self) -> Self {
-        match self {
-            Self::North => Self::East,
-            Self::East => Self::South,
-            Self::South => Self::West,
-            Self::West => Self::North,
-            v => v,
-        }
-    }
 }

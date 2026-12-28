@@ -133,3 +133,14 @@ impl State {
         true
     }
 }
+
+/// The entity kind that clients know a placed entity by, without the namespace.
+pub(crate) const fn kind(body: &PlacedBody) -> &'static str {
+    match body {
+        PlacedBody::Stand(_) => "armor_stand",
+        PlacedBody::Frame(f) if f.glowing => "glow_item_frame",
+        PlacedBody::Frame(_) => "item_frame",
+        PlacedBody::Painting { .. } => "painting",
+        PlacedBody::Crystal { .. } => "end_crystal",
+    }
+}

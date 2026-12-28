@@ -1,8 +1,6 @@
 //! Fish, and squids in [`squid`]: a client sees one swim in its pool, keep away from a player, flop and suffocate on
 //! land, and stay as it is when `[plugins]` turns it off.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

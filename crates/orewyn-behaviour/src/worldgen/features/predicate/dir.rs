@@ -87,6 +87,12 @@ impl Dir {
         }
     }
 
+    /// Whether the direction is along X or Z.
+    #[must_use]
+    pub fn is_horizontal(self) -> bool {
+        !matches!(self, Self::Down | Self::Up)
+    }
+
     /// The opposite direction.
     #[must_use]
     pub fn opposite(self) -> Self {

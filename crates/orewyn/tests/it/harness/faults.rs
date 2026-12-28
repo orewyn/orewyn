@@ -1,8 +1,6 @@
 //! The harness catches the faults that a plugin can have. One plugin has them all
 //! (`test/plugins/harness-faults`); the name of the player picks the fault.
 
-#![allow(clippy::panic, reason = "a failed test panics, also in a helper")]
-
 use crate::harness::common;
 
 use orewyn::tools::harness::prelude::*;

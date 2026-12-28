@@ -1,7 +1,5 @@
 //! A forced panic writes a crash report with no secret and no player address.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::Duration;

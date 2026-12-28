@@ -1,7 +1,5 @@
 //! Which plugins start: toggles, approvals, shared components, conflicts.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

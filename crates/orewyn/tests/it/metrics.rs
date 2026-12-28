@@ -1,12 +1,5 @@
 //! The metrics endpoint, through its network interface.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 mod cluster_traces;
 mod collector;
 mod of_plugins;
@@ -15,15 +8,16 @@ mod traces;
 
 use crate::common;
 
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::SocketAddr;
 use std::time::Duration;
 
+use crate::management::access::from;
 use common::plugins;
 use common::replays::{motd_plugin, traffic};
 use common::worlds::join;
 use orewyn::telemetry::metrics;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-use tokio::net::{TcpSocket, TcpStream};
+use tokio::net::TcpStream;
 
 pub(crate) async fn get(addr: SocketAddr, path: &str) -> String {
     get_as(addr, path, "localhost").await
@@ -94,15 +88,6 @@ async fn the_endpoint_serves_the_instance_in_prometheus_text() {
     assert!(get(addr, "/").await.starts_with("HTTP/1.1 404"));
     drop(player);
     instance.shutdown().await;
-}
-
-/// A connection from `127.0.0.<host>`.
-async fn from(host: u8, addr: SocketAddr) -> TcpStream {
-    let socket = TcpSocket::new_v4().unwrap();
-    socket
-        .bind((Ipv4Addr::new(127, 0, 0, host), 0).into())
-        .unwrap();
-    socket.connect(addr).await.unwrap()
 }
 
 #[tokio::test]

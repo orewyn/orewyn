@@ -2,8 +2,6 @@
 //! product of players and entities. The measure is the pairs examined, so it
 //! is the same on every machine; `benches/tracking.rs` measures the time.
 
-#![allow(clippy::unwrap_used, reason = "a test fails by panicking")]
-
 use crate::tracking_common;
 
 use orewyn_kernel::entity_tracking::{Tracked, Tracker};

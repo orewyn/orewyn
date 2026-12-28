@@ -2,8 +2,6 @@
 //! refused, and what is accepted merges. The fuzz target `decision_lists`
 //! runs the same path on bytes.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 
 use orewyn_contracts::{Band, host_events};

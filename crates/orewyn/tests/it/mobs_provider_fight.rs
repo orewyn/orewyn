@@ -2,8 +2,6 @@
 //! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
 //! shoot an arrow whose kill is its own. A sitting pet that is hurt stands up.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

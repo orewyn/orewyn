@@ -3,8 +3,6 @@
 //! [ADR-0062](../../../../docs/adr/ADR-0062-periodic-saves-for-trap-recovery.md),
 //! [ADR-0066](../../../../docs/adr/ADR-0066-rollback-and-the-reload-budget.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

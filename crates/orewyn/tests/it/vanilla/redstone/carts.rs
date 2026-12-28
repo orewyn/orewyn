@@ -1,7 +1,5 @@
 //! Every ride of `tests/vanilla/minecart`, compared tick by tick with what vanilla showed.
 
-#![allow(clippy::unwrap_used, reason = "a test")]
-
 use std::fs;
 use std::path::Path;
 

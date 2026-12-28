@@ -1,10 +1,4 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    dead_code,
-    reason = "test helpers, not all used by each test"
-)]
+#![allow(dead_code, reason = "test helpers, not all used by each test")]
 
 use std::path::{Path, PathBuf};
 

@@ -1,8 +1,6 @@
 //! A player dies and respawns: what it drops and keeps, what everyone is told, and where it
 //! comes back (issue #200).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;
@@ -69,7 +67,7 @@ impl Fight {
     }
 }
 
-fn respawned(got: &[Seen]) -> Option<(f64, f64, f64)> {
+pub(crate) fn respawned(got: &[Seen]) -> Option<(f64, f64, f64)> {
     got.iter().find_map(|s| match s {
         Seen::Respawn { position, .. } => Some(*position),
         _ => None,

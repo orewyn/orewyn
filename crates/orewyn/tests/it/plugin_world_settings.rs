@@ -2,8 +2,6 @@
 //! another hears of it; the other worlds keep theirs. A plugin reads and sets how long the
 //! weather lasts.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

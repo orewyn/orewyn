@@ -1,7 +1,5 @@
 //! A plugin's commands from standard input and RCON (milestone 0.2.4).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

@@ -1,8 +1,6 @@
 //! `host:database`: a plugin migrates its tables, and instances that share the
 //! database see each other's rows.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins;

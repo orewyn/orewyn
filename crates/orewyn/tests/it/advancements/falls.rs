@@ -1,7 +1,5 @@
 //! Falling and sliding down honey earn advancements (issue #1047).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::Fought;
 

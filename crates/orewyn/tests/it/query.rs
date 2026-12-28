@@ -1,12 +1,5 @@
 //! The Query protocol, over UDP, against the recorded answers of the vanilla server.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use std::net::SocketAddr;
 use std::time::Duration;
 

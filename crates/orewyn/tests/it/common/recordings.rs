@@ -2,7 +2,6 @@
 //! `cargo xtask check`, which sets `OREWYN_PARITY_REQUIRE`, it fails
 //! ([ADR-0198](../../../../../docs/adr/ADR-0198-the-full-check-requires-every-recording.md)).
 //! `orewyn` includes this file too.
-#![allow(dead_code, reason = "each test binary uses a part of this module")]
 
 use std::path::{Path, PathBuf};
 

@@ -1,8 +1,6 @@
 //! The fake blocks of `host:display`: one player sees them, the instance and the other
 //! players do not (ADR-0365).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

@@ -2,13 +2,6 @@
 //! hold before the password, and that a client that stops reading does not keep
 //! its own.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 

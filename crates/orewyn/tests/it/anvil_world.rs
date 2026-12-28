@@ -1,8 +1,6 @@
 //! `vanilla:anvil`: a world that orewyn saves comes back after a restart, and a world that vanilla
 //! made opens with no generator.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 mod linked_folders;

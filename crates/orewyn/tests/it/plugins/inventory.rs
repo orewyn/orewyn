@@ -1,8 +1,6 @@
 //! `host:inventory`: a plugin gives a kit, reads it back, takes from it and clears it, fills a
 //! chest, and edits during clicks without duplicating an item.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{item, start_plugins};

@@ -1,7 +1,5 @@
 //! What breaks, pushes and lights minecarts, as a client sees it (issues #786 and #819).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};

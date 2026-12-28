@@ -1,5 +1,4 @@
 //! A plugin cannot define an engine contract.
-#![allow(clippy::unwrap_used, reason = "tests")]
 
 use std::fs;
 use std::path::PathBuf;

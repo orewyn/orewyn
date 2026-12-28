@@ -1,8 +1,6 @@
 //! Hits on farm animals: a client hurts a cow, which runs, kills it for what it drops, and
 //! finds its health again after a restart. A bee can be killed too.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 mod credit;
 mod crowding;
 mod name_tags;

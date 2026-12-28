@@ -1,7 +1,5 @@
 //! The swarm against an instance in this process: what its players observe.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

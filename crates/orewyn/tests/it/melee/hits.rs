@@ -1,8 +1,6 @@
 //! `orewyn:player/attack` and `interact-entity` on entities: plugins hear what is hit or
 //! used and refuse it (issue #959).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Seen, TestClient};

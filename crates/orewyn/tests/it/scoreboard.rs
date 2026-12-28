@@ -1,8 +1,6 @@
 //! `host:scoreboard`: what a plugin puts on the scoreboard of the instance, players see and
 //! selectors read (`cargo xtask plugins` builds the plugin).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::instance::Instance;

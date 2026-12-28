@@ -1,7 +1,5 @@
 //! What a dispenser puts on a player or an armour stand, as a second player sees it.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{item, joined, start, world};

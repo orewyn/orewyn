@@ -1,7 +1,5 @@
 //! `orewyn:player/use-bucket` and `ignite`: plugins hear them and refuse them (issue #849).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 

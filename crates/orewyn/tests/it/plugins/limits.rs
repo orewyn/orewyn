@@ -1,8 +1,6 @@
 //! Time and memory limits: a plugin that hangs, runs out of memory or
 //! crashes costs a status answer, never a connected player.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::{Duration, Instant};
