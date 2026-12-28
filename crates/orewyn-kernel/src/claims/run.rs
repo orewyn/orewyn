@@ -23,8 +23,9 @@ const SALT: u64 = 0xC1A1;
 const ROUNDS: u32 = 64;
 
 impl State {
-    /// Calls the plugins until nothing waits for them.
-    pub(crate) fn run_claimed(&mut self) {
+    /// Calls the plugins until nothing waits for them. Whether any was called.
+    pub(crate) fn run_claimed(&mut self) -> bool {
+        let mut called = false;
         for _ in 0..ROUNDS {
             let due: Vec<(String, Vec<Start>)> = self
                 .chunks
@@ -33,8 +34,9 @@ impl State {
                 .map(|(w, c)| (w.clone(), std::mem::take(&mut c.ticks.claimed.starts)))
                 .collect();
             if due.is_empty() {
-                return;
+                break;
             }
+            called = true;
             for (world, mut starts) in due {
                 // Each plugin's starts, in the order they happened.
                 starts.sort_by_key(|s| s.owner);
@@ -43,6 +45,7 @@ impl State {
                 }
             }
         }
+        called
     }
 
     fn call_batch(&mut self, world: &str, starts: &[Start]) {
@@ -93,13 +96,14 @@ impl State {
             chunks,
             changed,
             held,
+            written,
             ..
         } = *level;
         self.chunks.insert(world.to_owned(), chunks);
         self.blocks.changed.insert(world.to_owned(), changed);
         // A new copy after a trap holds nothing; its requests say so with version 0.
         self.claims.held.insert(key, held);
-        match result {
+        let done = match result {
             Ok(done) => Some(done),
             Err(PluginFault::Failed(why)) => {
                 if let Some(why) = logs::quote(slot.id(), Quote::Fault, why) {
@@ -118,7 +122,11 @@ impl State {
                 None
             }
             Err(PluginFault::Trap(_)) => None,
+        };
+        for pos in written {
+            self.block_entity_written(world, pos);
         }
+        done
     }
 
     /// A player right-clicks a block with `held` in the hand that used it. Returns whether

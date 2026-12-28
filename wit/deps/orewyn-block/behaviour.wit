@@ -16,7 +16,7 @@ interface behaviour {
 
   /// The other hooks take the same arguments. Each list holds the starts of one world in the
   /// order they happened: one word, the packed position, for `scheduled-ticks`,
-  /// `neighbour-changes`, `shapes` and `entity-contacts`; two words for the others, the
+  /// `neighbour-changes`, `shapes`, `entity-contacts` and `moving-ticks`; two words for the others, the
   /// position and then the state before (`placings`, `removings`) or the ID of the block
   /// event with its parameter shifted up by eight (`block-events`).
   scheduled-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
@@ -26,6 +26,7 @@ interface behaviour {
   removings: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   block-events: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   entity-contacts: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  moving-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
 
   /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side
   /// `face` (down, up, north, south, west, east), with the off hand if `off-hand`. True if

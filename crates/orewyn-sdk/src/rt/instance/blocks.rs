@@ -49,6 +49,9 @@ forwarded! {
         id: u8,
         param: u8,
     );
+    /// See [`Handlers::moving_tick`].
+    #[cfg(orewyn_blocks)]
+    fn moving_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
     /// See [`Handlers::use_block`].
     #[cfg(orewyn_blocks)]
     fn use_block(

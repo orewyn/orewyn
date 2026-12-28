@@ -56,12 +56,12 @@ impl Sections {
 /// }
 /// ```
 pub struct Level<'a> {
-    world: WorldHandle,
+    pub(super) world: WorldHandle,
     seed: u64,
     sections: &'a mut Sections,
 }
 
-fn words_of(at: BlockPos) -> [i32; 3] {
+pub(super) fn words_of(at: BlockPos) -> [i32; 3] {
     [at.x, at.y, at.z]
 }
 
@@ -133,8 +133,23 @@ impl<'a> Level<'a> {
     pub fn set(&mut self, at: BlockPos, state: BlockState) -> Result<(), Error> {
         /// Vanilla's update flags: neighbours and clients.
         const UPDATE_ALL: u32 = 3;
+        self.set_flagged(at, state, UPDATE_ALL)
+    }
+
+    /// Sets the block at `at` with vanilla's update flags. 3 updates neighbours and clients.
+    /// 18 tells clients only, without shape updates. 64 says that a piston moved the block.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::set`].
+    pub fn set_flagged(
+        &mut self,
+        at: BlockPos,
+        state: BlockState,
+        flags: u32,
+    ) -> Result<(), Error> {
         let pos = words_of(at);
-        let outdated = host::set(self.world.to_wit(), packed::block(pos), state.0, UPDATE_ALL)?;
+        let outdated = host::set(self.world.to_wit(), packed::block(pos), state.0, flags)?;
         if let Some(s) = self.sections.held.get_mut(&packed::section_of(pos)) {
             packed::set_state(&mut s.words, packed::index(pos), state.0);
         }
@@ -142,7 +157,7 @@ impl<'a> Level<'a> {
         Ok(())
     }
 
-    fn stale(&mut self, sections: Vec<u64>) {
+    pub(super) fn stale(&mut self, sections: Vec<u64>) {
         for section in sections {
             if let Some(s) = self.sections.held.get_mut(&section) {
                 s.version = 0;
