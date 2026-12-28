@@ -60,7 +60,7 @@ impl State {
             return false;
         };
         let kept = e.kept.get_or_insert_default();
-        kept.nbt = format.with_chest(&kept.nbt);
+        kept.nbt = format.with_chest(&kept.nbt, true);
         let looks = format.appearance(kind, &kept.nbt);
         e.describe(looks);
         e.natural = None;
@@ -68,6 +68,24 @@ impl State {
         let sound = rules::chest_sound(kind);
         self.sound_near(&world, at, sound, SoundCategory::Block, (1.0, 1.0));
         true
+    }
+
+    /// Takes the chest of `mob` away with what it holds.
+    pub(crate) fn remove_chest(&mut self, mob: EntityId) {
+        let Some(format) = self.player_settings.items.format.clone() else {
+            return;
+        };
+        self.set_chest_items(mob, &[]);
+        let Some(e) = self.entities.all.get_mut(&mob) else {
+            return;
+        };
+        let Some(kind) = e.kind.info().map(|k| k.name) else {
+            return;
+        };
+        let kept = e.kept.get_or_insert_default();
+        kept.nbt = format.with_chest(&kept.nbt, false);
+        let looks = format.appearance(kind, &kept.nbt);
+        e.describe(looks);
     }
 
     /// Puts `one` into `slot` of `mob`, which keeps it and stays.

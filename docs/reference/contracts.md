@@ -321,6 +321,7 @@ Version 0.1.0; implemented by the host.
 - `player(player: Handle) -> Vec<u8>`
 - `selected(player: Handle) -> u8`
 - `container(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `slots(uuid: String) -> u64`
 
 ## `host:inventory/write`
 
@@ -333,6 +334,7 @@ Version 0.1.0; implemented by the host.
 - `select(player: Handle, slot: u8) -> ()`
 - `set-container(target: Handle, x: i32, y: i32, z: i32, items: Vec<u8>) -> ()`
 - `clear-container(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `set-slot(uuid: String, item: Vec<u8>) -> ()`
 
 ## `host:jobs/run`
 

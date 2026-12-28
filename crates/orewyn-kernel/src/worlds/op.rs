@@ -90,12 +90,9 @@ pub enum Op {
     /// Entities to remove, from `host:entities/write.remove-restored`: the world and the mark.
     RemoveRestored(String, String),
     /// A change of what a player carries, from `host:inventory/write`.
-    Inventory {
-        /// The player.
-        entity: EntityId,
-        /// The change.
-        op: InventoryOp,
-    },
+    Inventory(EntityId, InventoryOp),
+    /// A read or a change of one slot of an entity, from `host:inventory`.
+    ItemSlots(Box<crate::kernel::item_slots::SlotsCall>),
     /// A change of a container, from `host:inventory/write`.
     Container {
         /// The world ID.

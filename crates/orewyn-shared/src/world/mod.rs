@@ -33,6 +33,7 @@ pub mod game_rules;
 mod heightmap;
 pub mod http;
 pub mod images;
+pub mod item_slots;
 pub mod item_stacks;
 mod light;
 pub mod loot;

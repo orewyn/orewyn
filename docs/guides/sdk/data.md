@@ -552,6 +552,47 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `set_slot` and `set_container` leave a slot alone that no longer holds what the [view](events.md#views) of the handler shows, such as one that a player changed, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
 
+### Every item slot
+
+`ctx.fetch_item_slots(uuid)` and `ctx.set_item_slot(uuid, slot, item)` reach each slot that vanilla's `/item` names, with the same permissions ([ADR-0756](../../adr/ADR-0756-plugins-reach-every-item-slot.md)). A read is answered later, at `#[orewyn::item_slots_read]`, with every slot that the entity has, the empty ones too.
+
+```rust
+use orewyn::inventory::ItemSlots;
+use orewyn::prelude::*;
+use orewyn::{Answer, Uuid};
+
+fn ask(ctx: &mut Ctx, player: Uuid) -> Result<(), Error> {
+    ctx.set_item_slot(player, "enderchest.0", Some(&Item::new("ender_pearl")))?;
+    ctx.fetch_item_slots(player)?;
+    Ok(())
+}
+
+fn told(_ctx: &mut Ctx, reply: &Answer<ItemSlots>) {
+    if let Ok(slots) = &reply.result {
+        // `None`: no such slot. `Some(None)`: empty.
+        let _cursor = slots.get("player.cursor");
+    }
+}
+# let _ = (ask, told);
+```
+
+| Entity | Slots |
+|---|---|
+| Online player | `container.0` to `container.35` (`hotbar.0` to `hotbar.8` and `inventory.0` to `inventory.26` are other names), `weapon.mainhand` (or `weapon`), `weapon.offhand`, `armor.head`, `armor.chest`, `armor.legs`, `armor.feet`, `enderchest.0` to `enderchest.26`, `player.cursor`, `player.crafting.0` to `player.crafting.3` |
+| Mob | `weapon.*`, `armor.*` with `armor.body`, `saddle` |
+| Villager, wandering trader, piglin | also `villager.0` to `villager.7`; a pillager has 5, an allay 1 |
+| Donkey, mule, llama | also `horse.chest` when it can carry a chest, and `horse.0` on while it does |
+| Item entity | `contents` (or `container.0`) |
+| Chest or hopper minecart, chest boat | `container.0` on |
+| Armor stand | `weapon.*` and `armor.head` to `armor.feet` |
+| Item frame | `contents` |
+
+- A write applies at the end of the tick and overwrites what is there. It does not compare with what you read, so do not write back contents that you kept.
+- A write to a slot that the entity does not have, or to an entity that is gone, is logged and dropped.
+- `None` in `horse.chest` takes the chest away with what it holds. `None` in an item entity removes the entity.
+- A mob `villager.` slot is saved with the mob. Vanilla packs that inventory from the first slot when it loads it.
+- `Item::components()` lists the changed components of an item, such as to write it as NBT.
+
 ## Values on items, worlds, chunks, blocks, players and entities
 
 A plugin stores values where they are saved: on an item, a world, a chunk, a block, a player or an entity. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.

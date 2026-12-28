@@ -102,16 +102,7 @@ fn a_slot_is_compared_with_what_the_view_of_the_call_shows() {
     let slots = vec![(0, None)];
     worlds.set_slots(&view, &by, handle, slots).unwrap();
     let ops = worlds.take();
-    let [
-        (
-            _,
-            Op::Inventory {
-                op: InventoryOp::Set(writes),
-                ..
-            },
-        ),
-    ] = &*ops
-    else {
+    let [(_, Op::Inventory(_, InventoryOp::Set(writes)))] = &*ops else {
         panic!("one change of the inventory, not {ops:?}");
     };
     assert_eq!(writes[0].seen.as_ref(), Some(&shown));
