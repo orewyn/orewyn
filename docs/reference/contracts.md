@@ -246,6 +246,7 @@ Version 0.1.0; implemented by the host.
 - `entities(target: Handle) -> Vec<u8>`
 - `component(target: Handle, number: u32, component: String) -> Vec<u8>`
 - `placed(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
+- `mobs(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 - `items(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 - `carts(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 

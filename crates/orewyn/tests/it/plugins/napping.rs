@@ -79,6 +79,21 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
 }
 
 #[tokio::test]
+async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
+    let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:sleep"]).await;
+    instance.command("summon zombie 3.5 63 0.5 {NoAI:1b}");
+    seen(&mut ann, 300).await;
+    assert_eq!(nap(&mut ann, "careful").await, "not safe");
+    assert_eq!(nap(&mut ann, "bed").await, "bed none");
+
+    instance.command("tp @e[type=zombie] 30 63 0");
+    seen(&mut ann, 300).await;
+    assert_eq!(nap(&mut ann, "careful").await, "lay down");
+    assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn beds_work_while_the_day_stands_still() {
     let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:daylight"]).await;
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();

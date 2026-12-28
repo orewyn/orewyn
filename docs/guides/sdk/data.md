@@ -917,6 +917,35 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
+## Mobs near a point
+
+`ctx.mobs_near(world, center, radius)` (permission `host:entities/read`) lists the living mobs within `radius` blocks of a point, nearest first, as the last tick left them. It does not matter who spawned them: the instance, `/summon` or any plugin. Players, armour stands and dying mobs are left out, and it reaches loaded chunks only. Each has its `uuid`, `kind` and `position`. The first read after the plugin loads is empty until the next tick.
+
+Which mobs count is your rule. A plugin that runs beds keeps a player awake while a monster is within 8 blocks of the bed across and 5 up or down:
+
+```rust
+use orewyn::prelude::*;
+
+fn lie_down(ctx: &mut Ctx, world: WorldHandle, player: PlayerHandle, bed: BlockPos) -> Result<bool, Error> {
+    let [x, y, z] = [bed.x, bed.y, bed.z].map(f64::from);
+    let monsters = ["creeper", "skeleton", "spider", "zombie"];
+    let unsafe_here = ctx
+        .mobs_near(world, [x + 0.5, y, z + 0.5], 13.0)?
+        .iter()
+        .any(|mob| {
+            let at = mob.position;
+            monsters.contains(&mob.kind.as_str())
+                && (at.x - x - 0.5).abs() <= 8.0
+                && (at.y - y).abs() <= 5.0
+                && (at.z - z - 0.5).abs() <= 8.0
+        });
+    if !unsafe_here {
+        ctx.sleep(player, bed)?;
+    }
+    Ok(!unsafe_here)
+}
+```
+
 ## Beehives
 
 A plugin that runs hives turns `vanilla:hives` off, so that bees go in and come out only when it says ([ADR-0743](../../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.

@@ -36,6 +36,7 @@ impl State {
         self.publish_named_entities(&changed);
         self.publish_targets(&changed);
         self.publish_placed();
+        self.publish_mobs();
         self.publish_loose();
         self.publish_carts();
         self.publish_tags();

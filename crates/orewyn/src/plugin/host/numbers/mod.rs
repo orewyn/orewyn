@@ -125,7 +125,7 @@ pub(crate) fn link(
         "host:recipes/read" => recipes::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" => match import.function {
-            "items" | "carts" => deeds::reads(import),
+            "mobs" | "items" | "carts" => deeds::reads(import),
             _ => entities::entities(import),
         },
         "host:entities/write" => match import.function {

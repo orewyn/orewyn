@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use orewyn_contracts::contracts::Handle;
 
 pub use row::WorldRow;
-use table::Table;
+use table::{Table, lock_err};
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
@@ -102,6 +102,7 @@ pub struct Worlds {
     /// What rays can hit.
     targets: published::Wanted<BTreeMap<String, Crowd>>,
     placed: published::Wanted<published::Lists<Seen>>,
+    mobs: published::Wanted<published::Lists<SeenMob>>,
     loose: published::Wanted<published::Lists<SeenItem>>,
     carts: published::Wanted<published::Lists<SeenCart>>,
     /// What plugins run later.
@@ -127,10 +128,6 @@ pub struct Worlds {
     number: u64,
     /// The newest view, the views that plugins keep and who waits for one.
     books: view::Books,
-}
-
-pub(super) fn lock_err() -> String {
-    "the world service is unavailable".to_owned()
 }
 
 impl Worlds {
@@ -190,6 +187,8 @@ pub use copies::{Catalog, check_template_path};
 pub use dialogs::DialogIds;
 pub use op::*;
 pub use published::{Seen, SeenCart, SeenItem, Spot};
+pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op, PointHold, PointsOp};
+pub use published::{Seen, SeenCart, SeenItem, SeenMob, Spot};
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
