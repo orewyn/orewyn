@@ -1,0 +1,170 @@
+# The checks of a pull request: Lint, and the tests that its change can break.
+# Result decides whether it can enter the merge queue, which runs every test
+# (full-sweep.yml). The steps are in .github/actions.
+# Who can start a run, and why the workflow is built as it is:
+# docs/guides/github-actions.md.
+name: CI
+
+on:
+  # To any branch, so that every pull request of a stack is checked.
+  pull_request:
+    # A draft runs no check. `closed` and `converted_to_draft` run none either,
+    # but they end the run that goes on: see concurrency.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
+
+# Each job asks for what it needs. None but `stop`, which runs no code of the
+# repository, gets more than reading.
+permissions: {}
+
+# A push to a pull request ends its older run, and so do its merge and turning
+# it into a draft.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Gate
+    # Every other job needs this one, so what it refuses never runs. A pull request
+    # from a fork is refused: only someone who can push to this repository opens one
+    # from a branch of it. A draft is refused too, so it runs nothing. While the
+    # repository is private nothing runs, because its minutes are paid.
+    if: >-
+      !github.event.repository.private && github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # Asks whether the pull request conflicts with main.
+    outputs:
+      lint: ${{ steps.gate.outputs.lint }}
+      tests: ${{ steps.gate.outputs.tests }}
+      examples: ${{ steps.gate.outputs.examples }}
+      key: ${{ steps.gate.outputs.key }}
+      data: ${{ steps.gate.outputs.data }}
+      extracted: ${{ steps.gate.outputs.extracted }}
+    steps:
+      - id: gate
+        uses: $/.github/actions/gate
+
+  lint:
+    name: Lint
+    needs: gate
+    if: needs.gate.outputs.lint == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/lint
+
+  # Mojang's data, extracted once for each version of Minecraft.
+  data:
+    name: Vanilla data
+    needs: gate
+    if: needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/extract-data
+        with:
+          data: ${{ needs.gate.outputs.data }}
+
+  # Builds the tests once, for the shards: those that the change can break.
+  # Tests that take less than two minutes together run here.
+  build:
+    name: Build the tests
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      needs.data.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      shards: ${{ steps.tests.outputs.shards }}
+    steps:
+      - id: tests
+        uses: $/.github/actions/build-tests
+        with:
+          data: ${{ needs.gate.outputs.data }}
+          recordings: ${{ needs.gate.outputs.key }}
+
+  test:
+    name: Tests (${{ matrix.shard }} of ${{ strategy.job-total }})
+    needs: [gate, build]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      needs.build.outputs.shards != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
+    steps:
+      - uses: $/.github/actions/run-shard
+        with:
+          shard: ${{ matrix.shard }}
+          data: ${{ needs.gate.outputs.data }}
+          recordings: ${{ needs.gate.outputs.key }}
+
+  # What a change can break beside the tests. It builds for itself, so it starts
+  # together with the build of the tests.
+  examples:
+    name: ${{ matrix.example }}
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.examples == 'true' &&
+      needs.data.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        example: [Doc tests, Compile errors of the SDK, Templates, Skill examples]
+    steps:
+      - uses: $/.github/actions/run-example
+        with:
+          example: ${{ matrix.example }}
+          data: ${{ needs.gate.outputs.data }}
+
+  # A change whose Lint failed cannot merge, so its tests end at once. Result
+  # still runs in a cancelled run, and fails: nothing then waits for the tests.
+  stop:
+    name: Stop a run that cannot merge
+    needs: lint
+    if: failure()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write # Cancels this run.
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/cancel"
+
+  # The one result that a ruleset requires, here and in full-sweep.yml.
+  # It runs even when the gate refused the run, because GitHub counts a skipped
+  # job as passed. It also runs when someone cancels the run, and fails then, for
+  # the same reason.
+  result:
+    name: Result
+    if: ${{ always() && !github.event.repository.private && github.event.action != 'closed' }}
+    needs: [gate, lint, build, test, examples]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/result
+        with:
+          needs: ${{ toJSON(needs) }}

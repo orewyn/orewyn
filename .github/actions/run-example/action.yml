@@ -1,0 +1,30 @@
+name: Run an example
+description: Runs one check of what a change can break beside the tests
+
+inputs:
+  example:
+    description: The name of the check, as the matrix of the job has it
+    required: true
+  data:
+    description: The key of the cache with the vanilla data
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/prepare
+      with:
+        data: ${{ inputs.data }}
+        build: tests
+    - name: Run
+      shell: bash
+      env:
+        EXAMPLE: ${{ inputs.example }}
+      run: |
+        case "$EXAMPLE" in
+        "Doc tests") cargo test --locked --all-features --doc --workspace ;;
+        "Compile errors of the SDK") cargo test --locked --workspace --all-features --test compile_fail ;;
+        "Templates") cargo xtask templates ;;
+        "Skill examples") cargo xtask skills-examples ;;
+        *) echo "::error::No command for $EXAMPLE"; exit 1 ;;
+        esac
