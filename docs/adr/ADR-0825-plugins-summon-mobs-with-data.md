@@ -1,4 +1,4 @@
-# ADR-0782. Plugins summon mobs with their data
+# ADR-0825. Plugins summon mobs with their data
 
 ## Context
 
