@@ -277,6 +277,7 @@ The same two permissions cover the teams ([ADR-0742](../adr/ADR-0742-the-instanc
 - **test** (`model/scoreboard/tests.rs`): a change that names no team changes nothing.
 - **review**: at most 256 teams, 65536 members, 128 bytes of a team name and 256 of a member. A team name holds no whitespace, and an unknown colour or rule is refused.
 - **review**: any plugin with `host:scoreboard/write` can change every team, so it can turn friendly fire off between any players.
+- **test** (`saved/scoreboard/tests.rs`): the teams of `scoreboard.dat` are read within the same limits; one that is over them refuses the start ([ADR-0746](../adr/ADR-0746-the-teams-are-saved-with-the-scoreboard.md)).
 
 A plugin with `host:placeholders/write` sets named texts that other plugins show ([ADR-0378](../adr/ADR-0378-placeholders.md)). The [six questions](#before-you-merge-a-change):
 
