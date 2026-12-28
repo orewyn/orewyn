@@ -7,7 +7,7 @@ use crate::protocol::generated::types::{
 };
 use crate::protocol::{Nbt, NbtCompound, PrefixedVec, VarInt};
 
-use crate::edge::components::form::{Opt, Or, Record, Req, Std, Stored, record, stored_record};
+use crate::edge::components::form::{Opt, Or, Req, Std, Stored, record};
 use crate::edge::components::refs::{Entry, Holder, Set};
 use crate::edge::components::registries::Registries;
 
@@ -92,28 +92,11 @@ impl Stored for AttributeDisplay {
     }
 }
 
-impl Record for AttributeModifierEntry {
-    fn put(&self, into: &mut NbtCompound, regs: &Registries) -> Option<()> {
-        use crate::edge::components::form::{Field, Form};
-        into.insert("type", Entry("attribute").save(&self.attribute, regs)?);
-        Req(Std).put(into, "id", &self.id, regs)?;
-        Req(Std).put(into, "amount", &self.amount, regs)?;
-        Req(Std).put(into, "operation", &self.operation, regs)?;
-        Or(EquipmentSlotGroup::Any, Std).put(into, "slot", &self.slot, regs)?;
-        Or(AttributeDisplay::Default, Std).put(into, "display", &self.display, regs)
-    }
-
-    fn take(from: &NbtCompound, regs: &Registries) -> Option<Self> {
-        use crate::edge::components::form::Field;
-        Some(Self {
-            attribute: Req(Entry("attribute")).take(from, "type", regs)?,
-            id: Req(Std).take(from, "id", regs)?,
-            amount: Req(Std).take(from, "amount", regs)?,
-            operation: Req(Std).take(from, "operation", regs)?,
-            slot: Or(EquipmentSlotGroup::Any, Std).take(from, "slot", regs)?,
-            display: Or(AttributeDisplay::Default, Std).take(from, "display", regs)?,
-        })
-    }
-}
-
-stored_record!(AttributeModifierEntry);
+record!(AttributeModifierEntry {
+    attribute as "type": Req(Entry("attribute")),
+    id: Req(Std),
+    amount: Req(Std),
+    operation: Req(Std),
+    slot: Or(EquipmentSlotGroup::Any, Std),
+    display: Or(AttributeDisplay::Default, Std),
+});

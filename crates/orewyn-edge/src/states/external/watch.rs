@@ -132,14 +132,8 @@ impl Watch {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::edge::io::payload_into;
+    use crate::edge::io::payload as frame;
     use crate::protocol::{BoundedString, Identifier, RestBytes};
-
-    fn frame<P: Packet>(packet: &P) -> Vec<u8> {
-        let mut out = Vec::new();
-        payload_into(&mut out, packet);
-        out
-    }
 
     fn command(line: &str) -> Vec<u8> {
         frame(&play::serverbound::ChatCommand {

@@ -78,13 +78,8 @@ pub(super) async fn within_budget(
 
 /// Sends a translated disconnect reason and ends the stream.
 pub(super) async fn disconnect(io: &mut Io<marker::Play>, key: &str) {
-    let reason = TextComponent::from_nbt(crate::protocol::Nbt::Compound(
-        crate::protocol::NbtCompound::default()
-            .with("translate", crate::protocol::Nbt::String(key.into())),
-    ));
-    if let Ok(reason) = reason {
-        let _ = io.send(&Disconnect { reason }).await;
-    }
+    let reason = TextComponent::translated(key);
+    let _ = io.send(&Disconnect { reason }).await;
     io.shutdown().await;
 }
 

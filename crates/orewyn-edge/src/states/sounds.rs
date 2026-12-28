@@ -4,13 +4,14 @@
 use crate::model::{NamedSound, SoundCategory, SoundFrom};
 use crate::protocol::generated::play::clientbound::{Cooldown, Sound, SoundEntity, StopSound};
 use crate::protocol::generated::types::{SoundEvent, SoundSource};
-use crate::protocol::{IdOr, Identifier, VarInt, marker};
+use crate::protocol::{IdOr, VarInt, marker};
 
 use super::effects::eighths;
 use super::others::Others;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::world::identifier;
 
 const fn source(category: SoundCategory) -> SoundSource {
     match category {
@@ -26,10 +27,6 @@ const fn source(category: SoundCategory) -> SoundSource {
         SoundCategory::Voice => SoundSource::Voice,
         SoundCategory::Ui => SoundSource::Ui,
     }
-}
-
-fn identifier(name: &str) -> Result<Identifier, EdgeError> {
-    Identifier::new(name).map_err(|e| EdgeError::Setup(e.to_string()))
 }
 
 impl Others {

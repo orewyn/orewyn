@@ -3,26 +3,23 @@
 use super::world::setup;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::position::coords;
+use crate::edge::states::structure_block::rotation;
 use crate::model::{
     ClientAction, TestAction, TestBlockMode, TestDescription, TestInstance, TestProgress,
 };
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::TestInstanceBlockStatus;
 use crate::protocol::generated::types::{
-    Rotation, TestBlockMode as WireMode, TestInstanceAction, TestInstanceStatus, Vec3i,
+    TestBlockMode as WireMode, TestInstanceAction, TestInstanceStatus, Vec3i,
 };
-use crate::protocol::{Nbt, NbtCompound, NbtList, Position, TextComponent, VarInt, marker};
-use orewyn_shared::world::behaviour::StructureRotation;
-
-fn block(p: Position) -> [i32; 3] {
-    [p.x(), p.y(), p.z()]
-}
+use crate::protocol::{Nbt, NbtCompound, NbtList, TextComponent, VarInt, marker};
 
 /// The action that a packet reports, if it is from one of these screens.
 pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
     match packet {
         Serverbound::SetTestBlock(s) => Some(ClientAction::SetTestBlock {
-            pos: block(s.pos),
+            pos: coords(s.pos),
             mode: match s.mode {
                 WireMode::Start => TestBlockMode::Start,
                 WireMode::Log => TestBlockMode::Log,
@@ -32,7 +29,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
             message: s.message.as_str().to_owned(),
         }),
         Serverbound::TestInstanceBlockAction(a) => Some(ClientAction::TestInstance {
-            pos: block(a.pos),
+            pos: coords(a.pos),
             action: match a.action {
                 TestInstanceAction::Init => TestAction::Init,
                 TestInstanceAction::Query => TestAction::Query,
@@ -45,12 +42,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
             data: Box::new(TestInstance {
                 test: a.data.test.as_ref().map(|t| t.as_str().to_owned()),
                 size: [a.data.size.x.0, a.data.size.y.0, a.data.size.z.0],
-                rotation: match a.data.rotation {
-                    Rotation::None => StructureRotation::None,
-                    Rotation::Clockwise90 => StructureRotation::Clockwise90,
-                    Rotation::Clockwise180 => StructureRotation::Half,
-                    Rotation::Counterclockwise90 => StructureRotation::Counterclockwise90,
-                },
+                rotation: rotation(a.data.rotation),
                 ignore_entities: a.data.ignore_entities,
                 status: match a.data.status {
                     TestInstanceStatus::Cleared => TestProgress::Cleared,

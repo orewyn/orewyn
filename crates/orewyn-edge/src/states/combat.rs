@@ -3,13 +3,13 @@
 //! [ADR-0270](../../../../docs/adr/ADR-0270-death-and-respawn.md)).
 
 use super::gestures;
-use crate::model::{ClientAction, CombatCommand, DeathMessage, Hand, Hurt, MetadataValue, Text};
+use super::interact;
+use crate::model::{ClientAction, CombatCommand, DeathMessage, Hurt, MetadataValue, Text};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
     AddEntityMotion, Animate, DamageEvent, GameEvent, HurtAnimation, PlayerCombatKill,
     SetEntityMotion, SetHealth, SystemChat,
 };
-use crate::protocol::generated::types::InteractionHand;
 use crate::protocol::{LpVec3, Nbt, NbtCompound, NbtList, TextComponent, VarInt, marker};
 
 use super::control::Control;
@@ -19,7 +19,7 @@ use super::others::Others;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::world::component;
+use crate::edge::states::world::{component, setup};
 
 /// Entity event: the use of an item is over.
 const USE_FINISHED: i8 = 9;
@@ -73,10 +73,7 @@ impl Control {
         };
         let mut shown = self.others.shown.iter();
         let (&target, _) = shown.find(|(_, (id, _))| *id == used.entity.0)?;
-        let hand = match used.hand {
-            InteractionHand::MainHand => Hand::Main,
-            InteractionHand::OffHand => Hand::Off,
-        };
+        let hand = interact::hand(used.hand);
         Some(ClientAction::UseEntity { target, hand })
     }
 
@@ -205,7 +202,6 @@ async fn damaged(
 
 /// A component that the client translates, with each name as a plain argument.
 fn translated(message: &DeathMessage) -> Result<TextComponent, EdgeError> {
-    let setup = |e: &dyn std::fmt::Display| EdgeError::Setup(e.to_string());
     let name =
         |n: &String| Nbt::Compound(NbtCompound::default().with("text", Nbt::String(n.clone())));
     let link = message.link.as_ref().map(|key| {

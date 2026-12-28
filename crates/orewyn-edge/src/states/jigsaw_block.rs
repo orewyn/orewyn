@@ -1,5 +1,6 @@
 //! The screen of a jigsaw block.
 
+use crate::edge::states::position::coords;
 use crate::model::{ClientAction, JigsawScreen, JigsawSettings};
 use crate::protocol::generated::play::Serverbound;
 
@@ -10,7 +11,7 @@ const MAX_LEVELS: i32 = 20;
 pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
     let screen = match packet {
         Serverbound::SetJigsawBlock(s) => JigsawScreen::Set {
-            pos: [s.pos.x(), s.pos.y(), s.pos.z()],
+            pos: coords(s.pos),
             settings: JigsawSettings {
                 name: s.name.as_str().to_owned(),
                 target: s.target.as_str().to_owned(),
@@ -25,7 +26,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
             },
         },
         Serverbound::JigsawGenerate(g) => JigsawScreen::Generate {
-            pos: [g.pos.x(), g.pos.y(), g.pos.z()],
+            pos: coords(g.pos),
             levels: g.levels.0.clamp(0, MAX_LEVELS),
             keep_jigsaws: g.keep_jigsaws,
         },

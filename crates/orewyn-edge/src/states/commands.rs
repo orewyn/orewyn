@@ -10,10 +10,7 @@ use crate::protocol::{BoundedString, Identifier, PrefixedVec, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-
-fn setup(e: &impl ToString) -> EdgeError {
-    EdgeError::Setup(e.to_string())
-}
+use crate::edge::states::world::setup;
 
 /// An entry of a registry, or a tag of it.
 fn tagged(registry: &str) -> ArgumentParser {
