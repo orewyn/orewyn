@@ -5,8 +5,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn::entities::Placed;
 use orewyn::cmd::Entity as Seated;
+use orewyn::entities::Placed;
 use orewyn::entities::{Placed, StandSlot};
 use orewyn::prelude::*;
 use orewyn::schematic::Entity;

@@ -32,11 +32,11 @@ pub(super) const VERBS: [&str; 82] = [
     "clear", "close", "copy", "create", "damage", "delete", "describe", "detach", "dismount",
     "dress", "drive", "end", "equip", "every", "execute", "explode", "export", "fetch", "fill",
     "find", "give", "grant", "grow", "hide", "keep", "kick", "kill", "load", "locate", "log",
-    "look", "merge", "migrate", "mount", "move", "open", "outline", "ping", "place", "play", "push",
-    "raise", "release", "remove", "render", "respond", "restore", "revoke", "roll", "run", "save",
-    "schedule", "select", "send", "set", "share", "show", "sleep", "spawn", "spectate", "start",
-    "step", "stop", "strike", "suggest", "summon", "take", "teleport", "transfer", "turn", "wake",
-    "write",
+    "look", "merge", "migrate", "mount", "move", "open", "outline", "ping", "place", "play",
+    "push", "raise", "release", "remove", "render", "respond", "restore", "revoke", "roll", "run",
+    "save", "schedule", "select", "send", "set", "share", "show", "sleep", "spawn", "spectate",
+    "start", "step", "stop", "strike", "suggest", "summon", "take", "teleport", "transfer", "turn",
+    "wake", "write",
 ];
 
 /// Calls that keep these names, although the first word is not in `VERBS`. `block` reads, but it

@@ -133,7 +133,9 @@ impl Packs {
 
     #[orewyn::test_ended]
     fn ended(&mut self, ctx: &mut Ctx, ended: &Ended) -> Result<(), Error> {
-        let at = usize::try_from(ended.tag).ok().and_then(|t| t.checked_sub(1));
+        let at = usize::try_from(ended.tag)
+            .ok()
+            .and_then(|t| t.checked_sub(1));
         let Some(&player) = at.and_then(|at| self.games.get(at)) else {
             return Ok(());
         };
@@ -144,7 +146,10 @@ impl Packs {
             required,
             ..
         } = ended;
-        ctx.tell(player, &format!("ended {tag} {test} {required} {outcome:?}"))
+        ctx.tell(
+            player,
+            &format!("ended {tag} {test} {required} {outcome:?}"),
+        )
     }
 
     #[orewyn::command("pack-saved <structure:text>")]

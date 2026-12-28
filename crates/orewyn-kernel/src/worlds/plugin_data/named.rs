@@ -9,8 +9,8 @@ use uuid::Uuid;
 use super::super::published::Wanted;
 use super::super::table::{Table, Writer};
 use super::super::{Worlds, lock_err};
-use crate::model::AttributesRead;
 use super::rides::Seatings;
+use crate::model::AttributesRead;
 use orewyn_contracts::contracts::Handle;
 
 /// What each entity of a world holds, by its world and UUID.

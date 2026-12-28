@@ -79,9 +79,7 @@ where
 {
     def.func_wrap(
         function,
-        move |store: StoreContextMut<'_, Ctx>, params: P| {
-            Ok((level(&store, |l| run(l, params)),))
-        },
+        move |store: StoreContextMut<'_, Ctx>, params: P| Ok((level(&store, |l| run(l, params)),)),
     )
 }
 

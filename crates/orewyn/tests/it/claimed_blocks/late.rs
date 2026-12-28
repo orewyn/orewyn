@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::kernel::{
-    Answer, ClaimedBlocks, Footstep, Lent, PluginFault, PluginInstance, Question, TickInput, TickOutput,
-    TrapSignal,
+    Answer, ClaimedBlocks, Footstep, Lent, PluginFault, PluginInstance, Question, TickInput,
+    TickOutput, TrapSignal,
 };
 use orewyn::plugin::BlockHook;
 use orewyn::plugin::contracts::Handle;

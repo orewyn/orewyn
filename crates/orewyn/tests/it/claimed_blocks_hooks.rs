@@ -29,10 +29,7 @@ async fn start_in(mode: &str, block: &str, hooks: &str) -> (Dir, Instance, TestC
          [blocks]\n\"minecraft:{block}\" = [{hooks}]\n"
     );
     let dir = stage(&[("orewyn_test_crops", &[manifest])]);
-    let extra = format!(
-        "{}[tick]\nrandom-tick-speed = 0\n",
-        world(mode, 0.5, None)
-    );
+    let extra = format!("{}[tick]\nrandom-tick-speed = 0\n", world(mode, 0.5, None));
     let instance = start_plugins(&dir, &extra).await;
     let client = joined(&instance, "Ann").await;
     // Random ticks start only now: their load can keep the chunks from the joining player.

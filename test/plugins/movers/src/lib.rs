@@ -77,7 +77,10 @@ impl Movers {
         let Some(state) = level.get(at) else {
             return Ok(());
         };
-        if ctx.block_state_name(state)?.starts_with("minecraft:crafter") {
+        if ctx
+            .block_state_name(state)?
+            .starts_with("minecraft:crafter")
+        {
             craft(ctx, level, at)
         } else {
             hop(level, at)

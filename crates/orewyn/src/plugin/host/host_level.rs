@@ -162,7 +162,9 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
             |store: StoreContextMut<'_, Ctx>,
              (target, at, items): (WitWorld, u64, Vec<u8>)|
              -> wasmtime::Result<Unit> {
-                Ok((level(&store, |l| set_container(l, target.into(), at, &items)),))
+                Ok((level(&store, |l| {
+                    set_container(l, target.into(), at, &items)
+                }),))
             },
         ),
         other => moves::link(def, other),
