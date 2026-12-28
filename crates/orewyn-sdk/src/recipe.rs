@@ -40,13 +40,27 @@ pub enum Cooker {
     Campfire,
 }
 
+use alloc::vec::Vec;
+
+use crate::items::Item;
+
+/// What a crafting grid makes ([`Ctx::crafting_recipe`](crate::Ctx)).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Crafted {
+    /// The stack that one craft makes.
+    pub becomes: Item,
+    /// What stays in the grid after the craft, such as the buckets of milk, by cell.
+    pub remainders: Vec<(u8, Item)>,
+}
+
 #[cfg(orewyn_worlds)]
 mod calls {
     use super::Cooker;
+    use super::{Crafted, Item};
     use crate::blocks::Smelted;
     use crate::ctx::Ctx;
     use crate::error::Error;
-    use crate::items::unpack;
+    use crate::items::{packed, unpack};
     use crate::world::host::recipes::{edit, read};
 
     impl Ctx {
@@ -100,6 +114,47 @@ mod calls {
                 becomes,
                 time: answer.time,
                 experience: answer.experience,
+            }))
+        }
+
+        /// What the crafting recipes of the instance make of `grid`. The grid is square, 4
+        /// cells or 9, row by row from the top left. It is `None` if no recipe takes them.
+        /// A craft takes one item of every filled cell.
+        ///
+        /// Vanilla's recipes are there only while `vanilla:crafting` is on or a plugin turned
+        /// them on ([`Ctx::turn_on_vanilla_recipes`]).
+        ///
+        /// ```
+        /// use orewyn::prelude::*;
+        ///
+        /// fn planks(ctx: &Ctx) -> Result<bool, Error> {
+        ///     let log = Item::new("oak_log");
+        ///     let grid = [Some(&log), None, None, None];
+        ///     Ok(ctx.crafting_recipe(&grid)?.is_some())
+        /// }
+        /// # let _ = planks;
+        /// ```
+        ///
+        /// # Errors
+        ///
+        /// When there are not 4 or 9 cells, an item does not exist or the permission is
+        /// missing.
+        pub fn crafting_recipe(&self, grid: &[Option<&Item>]) -> Result<Option<Crafted>, Error> {
+            let width = match grid.len() {
+                4 => 2,
+                9 => 3,
+                _ => return Err(Error::new("a crafting grid has 4 cells or 9")),
+            };
+            let cells = (0..).zip(grid).filter(|(_, item)| item.is_some());
+            let cells = packed(cells.map(|(i, item)| (i, *item)))?;
+            let Some(answer) = read::crafting(&cells, width)? else {
+                return Ok(None);
+            };
+            let becomes = unpack(&answer.becomes)?.into_iter().next();
+            let remainders = unpack(&answer.remainders)?;
+            Ok(becomes.map(|(_, becomes)| Crafted {
+                becomes,
+                remainders,
             }))
         }
 

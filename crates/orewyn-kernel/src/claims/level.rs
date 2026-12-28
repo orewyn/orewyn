@@ -2,13 +2,16 @@
 //! move into the call, so that what the plugin sets applies at once, and come back after it.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::Flags;
+use orewyn_shared::world::behaviour::{Flags, Pos};
+use orewyn_shared::world::loot::LootBook;
 use orewyn_shared::world::palette::PalettedContainer;
 use orewyn_shared::world::{ChunkPos, packed};
 
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::inventory::{Furnaces, Stands};
 use orewyn_contracts::contracts::Handle;
 
 /// The most blocks that a plugin sets in one call, as for `host:blocks/write` in a tick.
@@ -27,9 +30,24 @@ pub(crate) struct Held {
     sections: BTreeMap<u64, Copy>,
 }
 
+/// What the containers of a world need beside its chunks, lent for the call.
+pub(crate) struct Stock {
+    pub(crate) world: String,
+    pub(crate) furnaces: Furnaces,
+    pub(crate) stands: Stands,
+    /// The loot tables, where containers still get loot.
+    pub(crate) loot: Option<Arc<dyn LootBook>>,
+    /// Whether the call may write containers. A question of a station may not: it is asked
+    /// while the core works on the same containers.
+    pub(crate) writes: bool,
+    /// The containers that the call wrote.
+    pub(crate) written: BTreeSet<Pos>,
+}
+
 /// The blocks of one world while a plugin is called.
 pub struct Level {
     world: Handle,
+    pub(super) stock: Stock,
     pub(super) chunks: WorldChunks,
     pub(super) changed: Changed,
     pub(super) held: Held,
@@ -50,12 +68,14 @@ impl Level {
         chunks: WorldChunks,
         changed: Changed,
         mut held: Held,
+        stock: Stock,
     ) -> Self {
         if held.sections.len() > PRUNE_AT {
             held.sections.retain(|&s, _| blocks(&chunks, s).is_some());
         }
         Self {
             world,
+            stock,
             chunks,
             changed,
             held,
@@ -102,7 +122,7 @@ impl Level {
         Ok(Some((version, words)))
     }
 
-    fn count(&mut self) -> Result<(), String> {
+    pub(super) fn count(&mut self) -> Result<(), String> {
         self.sets = self.sets.saturating_add(1);
         if self.sets > MAX_SETS {
             return Err(format!("at most {MAX_SETS} blocks in one call"));

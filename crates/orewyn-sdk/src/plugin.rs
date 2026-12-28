@@ -92,6 +92,16 @@ pub trait Handlers: StationHandlers {
     ) {
     }
 
+    /// The tick of a claimed block entity, in every game tick (`#[orewyn::block_entity_tick]`).
+    #[cfg(orewyn_blocks)]
+    fn block_entity_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
     /// An entity is in a claimed block (`#[orewyn::entity_inside]`).
     #[cfg(orewyn_blocks)]
     fn entity_inside(

@@ -10,6 +10,8 @@ use super::BlockState;
 use crate::BlockPos;
 use crate::error::Error;
 use crate::handles::WorldHandle;
+use crate::inventory::Container;
+use crate::items::{Item, packed as packed_items};
 use crate::random::Random;
 use crate::world::host::blocks::level as host;
 
@@ -180,6 +182,35 @@ impl<'a> Level<'a> {
     /// Where no chunk is loaded.
     pub fn event(&mut self, at: BlockPos, id: u8, param: u8) -> Result<(), Error> {
         host::event(self.world.to_wit(), packed::block(words_of(at)), id, param)?;
+        Ok(())
+    }
+
+    /// What the container at `at` holds now, the writes of this call included.
+    ///
+    /// # Errors
+    ///
+    /// Where no chunk is loaded or the block holds no items, and without the permission
+    /// `host:inventory/read`.
+    pub fn container(&mut self, at: BlockPos) -> Result<Container, Error> {
+        let bytes = host::container(self.world.to_wit(), packed::block(words_of(at)))?;
+        Container::unpack(&bytes)
+    }
+
+    /// Sets slots of the container at `at`, 0 first. `None` empties a slot. It applies at
+    /// once, in the order of the other writes, and comparators hear of it.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Level::container`], with the permission `host:inventory/write`, and an item
+    /// that does not exist or passes its limit, and in a question of a station.
+    pub fn set_container(
+        &mut self,
+        at: BlockPos,
+        slots: &[(u8, Option<&Item>)],
+    ) -> Result<(), Error> {
+        let items = packed_items(slots.iter().copied())?;
+        let at = packed::block(words_of(at));
+        host::set_container(self.world.to_wit(), at, &items)?;
         Ok(())
     }
 

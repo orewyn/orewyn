@@ -9,9 +9,19 @@ use wasmtime::component::{ComponentType, Lift, LinkerInstance, Lower};
 
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::bad;
+use crate::plugin::host::host_items;
 
 /// The functions of the contract.
-pub(crate) const FUNCTIONS: &[&str] = &["section", "set", "destroy", "schedule", "event", "effect"];
+pub(crate) const FUNCTIONS: &[&str] = &[
+    "section",
+    "set",
+    "destroy",
+    "schedule",
+    "event",
+    "effect",
+    "container",
+    "set-container",
+];
 
 /// The version of the contract.
 pub(crate) const VERSION: &str = "0.2.0";
@@ -121,6 +131,38 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 Ok((level(&mut store).and_then(|l| l.effect(target.into(), at, event, data)),))
             },
         ),
+        "container" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at): (WitWorld, u64)|
+             -> wasmtime::Result<(Result<Vec<u8>, String>,)> {
+                Ok((level(&mut store).and_then(|l| container(l, target.into(), at)),))
+            },
+        ),
+        "set-container" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at, items): (WitWorld, u64, Vec<u8>)|
+             -> wasmtime::Result<Unit> {
+                Ok((level(&mut store).and_then(|l| set_container(l, target.into(), at, &items)),))
+            },
+        ),
         other => Err(bad(other).into()),
     }
+}
+
+/// `level.container`, with the slots packed.
+fn container(level: &mut Level, target: Handle, at: u64) -> Result<Vec<u8>, String> {
+    let (size, slots) = level.container(target, at)?;
+    let mut out = vec![size];
+    let held = slots.iter().filter_map(|(i, s)| Some((*i, s.as_ref()?)));
+    host_items::pack(&mut out, held);
+    Ok(out)
+}
+
+/// `level.set-container`, from packed slots.
+fn set_container(level: &mut Level, target: Handle, at: u64, items: &[u8]) -> Result<(), String> {
+    let data = level.items()?;
+    let writes = host_items::read(&data, items, None).map_err(|e| e.to_string())?;
+    level.set_container(target, at, &writes)
 }

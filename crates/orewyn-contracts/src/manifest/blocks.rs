@@ -64,6 +64,8 @@ hooks! {
     BlockEvent = "block-event" => "block-events",
     /// An entity is in the block.
     EntityContact = "entity-contact" => "entity-contacts",
+    /// The tick of the block entity of the block, in every game tick.
+    BlockEntityTick = "block-entity-tick" => "block-entity-ticks",
     /// A furnace, blast furnace or smoker needs to know what its input becomes.
     Smelt = "smelt" => "smelt",
     /// A brewing stand needs to know what its bottles become.

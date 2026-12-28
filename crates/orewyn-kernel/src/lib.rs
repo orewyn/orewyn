@@ -214,6 +214,7 @@ pub use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
 pub use entities::{Act, EntityOp, Origin, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
+pub use inventory::craft_grid;
 pub use lifecycle::{ENTERED, LEFT};
 pub use liveness::{Life, Liveness};
 pub use orewyn_contracts::contracts::Registry;

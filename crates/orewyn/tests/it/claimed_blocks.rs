@@ -2,6 +2,7 @@
 //! client, carrots keep the rule of the core, and two claims of one pair stop the start
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
+mod entities;
 mod sources;
 mod stations;
 
