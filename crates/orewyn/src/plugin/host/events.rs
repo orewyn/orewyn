@@ -10,6 +10,32 @@ use crate::plugin::{Band, Manifest, PluginId, Report, Resolved, conflict_report}
 
 use crate::plugin::host::error::BootError;
 
+/// What the path data is made from.
+pub struct PathData {
+    /// The path report of the vanilla data.
+    pub report: std::path::PathBuf,
+    /// The block states that the report numbers.
+    pub blocks: std::sync::Arc<orewyn_shared::world::BlockRegistry>,
+    /// The tags of vanilla with those of the world's packs.
+    pub content: std::sync::Arc<orewyn_datapack::Content>,
+}
+
+impl PathData {
+    /// The report that `cargo xtask extract-data` wrote in `data_dir`.
+    pub(crate) fn new(
+        data_dir: &std::path::Path,
+        blocks: &std::sync::Arc<orewyn_shared::world::BlockRegistry>,
+        content: &std::sync::Arc<orewyn_datapack::Content>,
+    ) -> Self {
+        let version = data_dir.join(crate::version::VERSION_NAME);
+        Self {
+            report: version.join("reports/path.json"),
+            blocks: std::sync::Arc::clone(blocks),
+            content: std::sync::Arc::clone(content),
+        }
+    }
+}
+
 /// What the pipeline needs from the config.
 pub struct PipelineSettings<'a> {
     /// The `[events]` table.
@@ -38,8 +64,8 @@ pub struct PipelineSettings<'a> {
     pub services: std::sync::Arc<crate::plugin::host::HostServices>,
     /// The loot tables, for `host:loot`.
     pub loot: Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>,
-    /// The path report of the vanilla data, for `host:paths`.
-    pub path_report: std::path::PathBuf,
+    /// What `host:paths` and walking mobs read; `None` without chunk worlds.
+    pub paths: Option<PathData>,
     /// The facts of blocks and items, for `host:registry`.
     pub facts: Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>,
 }

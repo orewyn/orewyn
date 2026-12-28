@@ -47,7 +47,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Repeated allows | `cargo xtask check`, step "coding standards" | No file allows a lint for all of itself that the modules above it allow already ([Lint exceptions](#lint-exceptions), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
 | Unreached files | `cargo xtask check`, step "coding standards" | Every Rust file is the root of a crate or named by a `mod`, a `#[path]` or an `include_str!` ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
 | Long forms | `cargo xtask check`, step "coding standards" | `is_empty()` and `len()`, never `.iter().next().is_none()`, `.iter().next().is_some()` or `.iter().count()` ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
-| Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
+| Generated code and docs | `cargo xtask codegen`, `docs --check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR-0198](../adr/ADR-0198-the-full-check-requires-every-recording.md)) |

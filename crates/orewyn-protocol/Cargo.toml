@@ -24,5 +24,9 @@ uuid = { workspace = true }
 orewyn-protocol = { path = ".", features = ["proptest"] }
 proptest = { workspace = true }
 
+[build-dependencies]
+anyhow = { workspace = true, features = ["std"] }
+orewyn-codegen = { path = "../orewyn-codegen" }
+
 [lints]
 workspace = true
