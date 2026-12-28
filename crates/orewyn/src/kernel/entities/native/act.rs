@@ -9,6 +9,21 @@ use crate::kernel::tick::State;
 const STROKE: i8 = 19;
 
 impl State {
+    /// Does what vanilla does with `NoAI` too: shows the looks and runs the fuse.
+    pub(super) fn act_without_ai(&mut self, id: EntityId, action: &MobAction) {
+        // One that an earlier mob of this tick killed does nothing any more.
+        let alive = self.entities.all.get(&id);
+        if alive.is_none_or(|e| e.wounds.is_dying()) {
+            return;
+        }
+        if !action.looks.is_empty() {
+            self.dress(id, &action.looks);
+        }
+        if let Some(fuse) = action.fuse {
+            self.fuse(id, fuse);
+        }
+    }
+
     /// Does what the mind of `id` chose in this tick.
     pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
         if action.throws {

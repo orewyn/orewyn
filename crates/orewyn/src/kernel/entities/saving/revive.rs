@@ -6,7 +6,7 @@ use uuid::Uuid;
 use super::record::is_mob;
 use crate::kernel::chunks::chunk_of;
 use crate::kernel::drops::{CONTENT, Content, Loose};
-use crate::kernel::entities::{Entity, Kept, Natural, SPAWNED, living_size};
+use crate::kernel::entities::{Entity, Natural, SPAWNED, living_size};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -196,10 +196,7 @@ pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Lo
     entity.velocity = saved.motion;
     entity.rotation = saved.rotation;
     entity.on_ground = saved.on_ground;
-    entity.kept = Some(Box::new(Kept {
-        nbt: saved.nbt.clone(),
-        passengers: Vec::new(),
-    }));
+    entity.keep(saved.nbt.clone());
     if let Some(state) = &saved.state {
         entity.data = state.data;
         entity.values.clone_from(&state.values);

@@ -9,7 +9,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::protocol::{Identifier, VarInt};
 
-use super::{Duel, duel, fought, health, penned_cow};
+use super::{Duel, duel, fought, health, still_cow};
 use crate::common::building::{joined, registry_id, start};
 use crate::melee_enchanted::give;
 use crate::mobs_hurt::config;
@@ -85,7 +85,7 @@ async fn the_attack_range_of_the_held_item_counts() {
 async fn a_hit_on_a_mob_has_the_same_margin() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    let cow = penned_cow(&instance, &mut ann).await;
+    let cow = still_cow(&instance, &mut ann).await;
     ann.attack(cow).await.unwrap();
     let seen = ann.others_for(Duration::from_millis(600)).await.unwrap();
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:?}");

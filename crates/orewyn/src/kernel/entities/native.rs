@@ -8,7 +8,10 @@
 //!
 //! `ponytail:` the mind of a mob is kept in memory only.
 
+use crate::kernel::entities::Entity;
 use crate::kernel::entities::Role;
+use crate::kernel::entities::clicked::Clicked;
+use crate::model::MetadataValue;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -35,6 +38,14 @@ mod threats;
 
 /// The metadata index of a creeper that was lit.
 pub(crate) const IGNITED: u8 = 18;
+
+impl Entity {
+    /// Whether it is a creeper that was lit.
+    fn ignited(&self) -> bool {
+        self.metadata
+            .contains(&(IGNITED, MetadataValue::Bool(true)))
+    }
+}
 
 /// The nodes that one mob visits in one tick before it gets no more paths, as the paths of
 /// a plugin do. For each mob, so that the answer does not depend on who searched before.
@@ -98,7 +109,7 @@ impl State {
         // A click waits for one tick of the mind, and no longer.
         let clicks = std::mem::take(&mut self.entities.clicks);
         let (remote, herds): (Vec<Herd>, Vec<Herd>) = self
-            .minded()
+            .minded(&clicks)
             .into_iter()
             .map(|(world, ids)| Herd {
                 around: self.around_mobs(&world, &ids, &clicks),
@@ -120,18 +131,25 @@ impl State {
             if let (Some(click), Some(answer)) = (clicks.get(&id), &action.answer) {
                 self.answer_click(click, answer);
             }
-            self.act(id, action);
+            if self.entities.all.get(&id).is_some_and(|e| e.no_ai) {
+                self.act_without_ai(id, &action);
+            } else {
+                self.act(id, action);
+            }
         }
     }
 
     /// The mobs that act in this tick, by world; makes the mind of one that has none.
-    fn minded(&mut self) -> BTreeMap<String, Vec<EntityId>> {
+    /// One with `NoAI` asks its mind only about what vanilla runs outside its AI: a click and
+    /// a lit fuse.
+    fn minded(&mut self, clicks: &BTreeMap<EntityId, Clicked>) -> BTreeMap<String, Vec<EntityId>> {
         let walkers = self.entities.all.with(Role::Living);
         let active: Vec<(EntityId, &str, &str, u64)> = walkers
             .into_iter()
             .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| e.owner.is_none() && !e.steered && !e.wounds.is_dying())
             .filter(|(_, e)| e.vehicle.is_none() && self.simulates(e))
+            .filter(|(id, e)| !e.no_ai || clicks.contains_key(id) || e.ignited())
             .filter_map(|(id, e)| {
                 let seed = e.uuid.as_u64_pair().1;
                 Some((id, e.world().as_str(), e.kind.info()?.name, seed))

@@ -67,7 +67,7 @@ recorded cases have no entities, so tests on a running instance cover what a dis
 Blocks are changed by the block providers
 (`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
 the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
-item ([#2105](https://github.com/orewyn/orewyn/issues/2105)). Of the `entity_data` of a spawn egg, a mob runs the type, name and looks only; the rest is
+item ([#2105](https://github.com/orewyn/orewyn/issues/2105)). Of the `entity_data` of a spawn egg, a mob runs the type, name, looks and `NoAI` only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
 A saddle goes on a pig or strider that is grown, a camel, a tamed horse, donkey or mule, and a
 tamed nautilus. Horse armour goes on a tamed horse or zombie horse, a carpet on a tamed llama, a
