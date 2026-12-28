@@ -23,15 +23,17 @@ fn centred(border: &InitializeBorder) -> bool {
 /// Reads until a message holds each part.
 async fn expect_messages(client: &mut TestClient, parts: &[&str]) {
     let mut missing = parts.to_vec();
+    let mut got = Vec::new();
     let until = tokio::time::Instant::now() + Duration::from_secs(10);
     while !missing.is_empty() {
         if let Some(Seen::Message(m)) = client.next_seen(Duration::from_millis(500)).await.unwrap()
         {
             missing.retain(|part| !m.contains(part));
+            got.push(m);
         }
         assert!(
             tokio::time::Instant::now() < until,
-            "no message {missing:?}"
+            "no message {missing:?} in {got:?}"
         );
     }
 }
