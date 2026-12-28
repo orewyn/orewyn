@@ -9,8 +9,8 @@ Purpose: the binary primitives and NBT of Java Edition, which its network protoc
 
 Public API:
 
-- `Encode`, `Decode` and `DecodeError`: the codec traits and their error.
+- `Encode`, `Decode` and `DecodeError`: the codec traits and their error (`DecodeError` is in [`orewyn-nbt`](../../../orewyn-nbt/README.md)).
 - `VarInt`, `VarLong`, the length and string helpers.
-- `Nbt`, `NbtCompound`, `NbtList` and `snbt`. A string over the 65535 bytes NBT can hold is written cut after its last whole character.
+- `Nbt`, `NbtCompound`, `NbtList` and `snbt`, the types of [`orewyn-nbt`](../../../orewyn-nbt/README.md), with their codec traits. A string over the 65535 bytes NBT can hold is written cut after its last whole character.
 
 Must not depend on: any I/O, tokio, or other modules.

@@ -2147,6 +2147,7 @@ dependencies = [
  "anyhow",
  "imbl",
  "orewyn-codegen",
+ "orewyn-nbt",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -2159,6 +2160,15 @@ dependencies = [
  "toml",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-nbt"
+version = "0.0.1"
+dependencies = [
+ "libm",
+ "miniz_oxide 0.9.1",
+ "thiserror",
 ]
 
 [[package]]
@@ -2247,7 +2257,7 @@ name = "orewyn-shared"
 version = "0.0.1"
 dependencies = [
  "libm",
- "miniz_oxide 0.9.1",
+ "orewyn-nbt",
  "serde",
  "serde_json",
  "thiserror",

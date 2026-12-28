@@ -15,6 +15,7 @@ instance = ["dep:time"]
 harness = ["instance"]
 
 [dependencies]
+orewyn-nbt = { path = "../orewyn-nbt" }
 orewyn-shared = { path = "../orewyn-shared", features = ["serde"] }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 imbl = { workspace = true }

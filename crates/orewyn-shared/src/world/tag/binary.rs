@@ -5,6 +5,7 @@ mod read;
 
 use super::{Compound, Tag};
 use crate::world::prelude::Vec;
+pub use orewyn_nbt::write_string;
 pub use read::read;
 
 /// The bytes are not one network NBT compound.
@@ -20,100 +21,13 @@ pub fn write(compound: &Compound) -> Vec<u8> {
     out
 }
 
-const fn kind(tag: &Tag) -> u8 {
-    match tag {
-        Tag::Byte(_) => 1,
-        Tag::Short(_) => 2,
-        Tag::Int(_) => 3,
-        Tag::Long(_) => 4,
-        Tag::Float(_) => 5,
-        Tag::Double(_) => 6,
-        Tag::ByteArray(_) => 7,
-        Tag::String(_) => 8,
-        Tag::List(_) => 9,
-        Tag::Compound(_) => 10,
-        Tag::IntArray(_) => 11,
-        Tag::LongArray(_) => 12,
-    }
-}
-
-fn length(n: usize, out: &mut Vec<u8>) {
-    out.extend(i32::try_from(n).unwrap_or(i32::MAX).to_be_bytes());
-}
-
-/// Appends a string as NBT holds it: a u16 length and Java's modified UTF-8. A string of more than
-/// 65535 encoded bytes is cut after the last character that fits whole. This is because a client
-/// cannot decode a part of one.
-// ponytail: vanilla throws instead of cutting. Upgrade to a bounded NBT string type if
-// a caller ever needs to know.
-pub fn write_string(s: &str, out: &mut Vec<u8>) {
-    let start = out.len();
-    out.extend([0, 0]);
-    let mut len = 0u16;
-    for c in s.chars() {
-        let whole = out.len();
-        for &unit in c.encode_utf16(&mut [0; 2]).iter() {
-            write_unit(unit, out);
-        }
-        let Ok(fits) = u16::try_from(out.len() - start - 2) else {
-            out.truncate(whole);
-            break;
-        };
-        len = fits;
-    }
-    out[start..start + 2].copy_from_slice(&len.to_be_bytes());
-}
-
-/// One UTF-16 code unit in modified UTF-8.
-fn write_unit(unit: u16, out: &mut Vec<u8>) {
-    let [high, low] = unit.to_be_bytes();
-    let six = |v: u16| 0x80 | (v.to_be_bytes()[1] & 0x3f);
-    match unit {
-        0x0001..=0x007f => out.push(low),
-        0x0000 | 0x0080..=0x07ff => out.extend([0xc0 | (high << 2) | (low >> 6), six(unit)]),
-        _ => out.extend([0xe0 | (high >> 4), six(unit >> 6), six(unit)]),
-    }
-}
-
-fn write_compound(compound: &Compound, out: &mut Vec<u8>) {
-    for (name, value) in compound {
-        out.push(kind(value));
-        write_string(name, out);
-        write_payload(value, out);
-    }
-    out.push(0);
-}
-
-fn write_payload(tag: &Tag, out: &mut Vec<u8>) {
-    match tag {
-        Tag::Byte(v) => out.extend(v.to_be_bytes()),
-        Tag::Short(v) => out.extend(v.to_be_bytes()),
-        Tag::Int(v) => out.extend(v.to_be_bytes()),
-        Tag::Long(v) => out.extend(v.to_be_bytes()),
-        Tag::Float(v) => out.extend(v.to_be_bytes()),
-        Tag::Double(v) => out.extend(v.to_be_bytes()),
-        Tag::ByteArray(v) => {
-            length(v.len(), out);
-            out.extend(v.iter().flat_map(|b| b.to_be_bytes()));
-        }
-        Tag::String(v) => write_string(v, out),
-        Tag::List(items) => {
-            out.push(items.first().map_or(0, kind));
-            length(items.len(), out);
-            for item in items {
-                write_payload(item, out);
-            }
-        }
-        Tag::Compound(v) => write_compound(v, out),
-        Tag::IntArray(v) => {
-            length(v.len(), out);
-            out.extend(v.iter().flat_map(|i| i.to_be_bytes()));
-        }
-        Tag::LongArray(v) => {
-            length(v.len(), out);
-            out.extend(v.iter().flat_map(|i| i.to_be_bytes()));
-        }
-    }
+orewyn_nbt::writer! {
+    Tag { ByteArray, IntArray, LongArray }
+    fn kind;
+    fn write_payload;
+    fn write_compound(compound: &Compound) = compound;
+    string = write_string;
+    list(items) = (items.first().map_or(0, kind), items);
 }
 
 #[cfg(test)]

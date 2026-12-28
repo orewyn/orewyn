@@ -36,7 +36,7 @@ runtime = ["dep:dlmalloc"]
 [dependencies]
 serde = { workspace = true, features = ["alloc", "derive"], optional = true }
 libm = { workspace = true }
-miniz_oxide = { workspace = true }
+orewyn-nbt = { path = "../orewyn-nbt" }
 serde_json = { workspace = true, features = ["alloc"], optional = true }
 thiserror = { workspace = true }
 wit-bindgen = { workspace = true, features = ["macros", "bitflags"], optional = true }
