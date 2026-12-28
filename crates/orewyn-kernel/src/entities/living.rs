@@ -91,9 +91,17 @@ impl State {
     /// follows from each move here, in the order of their IDs.
     pub(crate) fn tick_living(&mut self) {
         let mut active = self.entities.all.with(Role::Living);
+        // What pushes a mob with `NoAI` is never run, so it must not pile up until it has its
+        // AI again.
+        for id in &active {
+            if let Some(e) = self.entities.all.get_mut(id).filter(|e| e.no_ai) {
+                e.velocity = [0.0; 3];
+            }
+        }
         active.retain(|id| {
             let e = self.entities.all.get(id);
-            e.is_some_and(|e| e.vehicle.is_none() && self.simulates(e)) && !self.is_reined(*id)
+            e.is_some_and(|e| e.vehicle.is_none() && !e.no_ai && self.simulates(e))
+                && !self.is_reined(*id)
         });
         let mut pace = std::mem::take(&mut self.entities.paces.living);
         let mut walks: Vec<Walk<'_>> = active.iter().filter_map(|&id| self.walk(id)).collect();

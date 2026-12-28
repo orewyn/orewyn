@@ -3,7 +3,7 @@
 use orewyn_shared::world::spawning::NewMob;
 
 use crate::kernel::combat::Difficulty;
-use crate::kernel::entities::{Kept, living_size};
+use crate::kernel::entities::living_size;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -58,8 +58,8 @@ impl State {
     /// Gives a new mob the looks, name and gear of `nbt`, entity NBT that is also kept for when it
     /// is saved.
     ///
-    /// `ponytail:` what the NBT says of anything else, such as `NoAI` or health, is kept and
-    /// not run. Upgrade path: with what the kernel runs of saved mobs.
+    /// `ponytail:` of the rest, only `NoAI` is run; what the NBT says of anything else, such as
+    /// health, is kept and not run. Upgrade path: with what the kernel runs of saved mobs.
     pub(crate) fn wear(&mut self, id: EntityId, kind: &str, nbt: Vec<u8>) {
         let format = self.player_settings.items.format.as_ref();
         let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
@@ -76,10 +76,7 @@ impl State {
         if gear.is_some() {
             entity.gear = gear;
         }
-        entity.kept = Some(Box::new(Kept {
-            nbt,
-            passengers: Vec::new(),
-        }));
+        entity.keep(nbt);
     }
 
     pub(crate) fn egg_mob(

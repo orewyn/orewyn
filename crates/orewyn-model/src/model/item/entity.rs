@@ -120,3 +120,9 @@ impl CustomName {
         Some(encode_to_vec(&entity))
     }
 }
+
+/// The stored NBT of an entity that sets nothing but the flag `key`.
+#[must_use]
+pub fn flag_nbt(key: &str) -> Vec<u8> {
+    encode_to_vec(&NbtCompound::new().with(key, Nbt::Byte(1)))
+}

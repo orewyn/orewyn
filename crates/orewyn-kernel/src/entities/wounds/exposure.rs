@@ -123,7 +123,7 @@ impl State {
             e.wounds.exposure.air = MAX_AIR;
             return;
         }
-        if !swims || !e.on_ground || e.wounds.is_dying() {
+        if !swims || !e.on_ground || e.no_ai || e.wounds.is_dying() {
             return;
         }
         let (high, low) = e.uuid.as_u64_pair();
