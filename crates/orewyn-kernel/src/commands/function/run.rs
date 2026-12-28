@@ -6,6 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::game_rules::MAX_COMMAND_SEQUENCE_LENGTH;
 
 use super::library::Library;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::CommandSpec;
 
@@ -86,6 +87,8 @@ pub(crate) struct FunctionState {
     pub(crate) in_environment: bool,
     /// Whether `minecraft:load` ran.
     pub(super) loaded: bool,
+    /// The functions that advancements rewarded, each with its player, for the next tick.
+    pub(crate) rewards: Vec<(EntityId, String)>,
     /// What the last command of `return run` answered: its value, or 0 for a failure.
     pub(crate) outcome: Option<i32>,
     /// Whether the calls made now are those of a line whose result a plugin asked for.

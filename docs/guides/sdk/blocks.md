@@ -83,7 +83,7 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 
 ## Steps and falls
 
-A claimed block hears of the players and mobs on it ([ADR-0779](../../adr/ADR-0779-plugin-blocks-feel-steps-and-falls.md)). `who` is an `orewyn::events::HitTarget`: a player, or an entity with its type, UUID and size. A spectator is not heard of.
+A claimed block hears of the players and mobs on it ([ADR-0811](../../adr/ADR-0811-plugin-blocks-feel-steps-and-falls.md)). `who` is an `orewyn::events::HitTarget`: a player, or an entity with its type, UUID and size. A spectator is not heard of.
 
 - `stepped_on` comes in each tick that one is on the block, also while it stands still. `sneaking` is true for a player who sneaks.
 - `fallen_on` comes once when one lands, with `fallen` the blocks that it fell. A jump is a fall of about 1.25 blocks. A player who may fly, and a fall that ends in water, raise none.
