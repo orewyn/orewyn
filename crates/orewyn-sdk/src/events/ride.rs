@@ -16,7 +16,7 @@ pub enum DismountReason {
     Sneak,
     /// The vehicle was under water for too long.
     Submerged,
-    /// The vehicle threw it off, as a bubble column does.
+    /// The vehicle threw it off, as a bubble column does, or a plugin took it off.
     Thrown,
     /// The player was teleported.
     Teleport,

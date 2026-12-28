@@ -222,6 +222,8 @@ Version 0.1.0; implemented by the host.
 - `set-attribute(uuid: String, name: String, value: f64) -> ()`
 - `reset-attribute(uuid: String, name: String) -> ()`
 - `equip(uuid: String, items: Vec<u8>) -> ()`
+- `mount(uuid: String, vehicle: String) -> ()`
+- `dismount(uuid: String) -> ()`
 - `add-tag(uuid: String, tag: String) -> ()`
 - `remove-tag(uuid: String, tag: String) -> ()`
 - `tags(uuid: String) -> Vec<u8>`
