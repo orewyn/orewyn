@@ -39,6 +39,9 @@ pub(super) fn link_host(
     ) {
         worlds.want_named_entities();
     }
+    if contract == "host:entities/any" && matches!(function, "attribute" | "attribute-modifiers") {
+        worlds.want_named_attributes();
+    }
     if contract == "host:progress/read" {
         worlds.want_progress();
     }

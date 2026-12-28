@@ -9,6 +9,7 @@ use uuid::Uuid;
 use super::super::published::Wanted;
 use super::super::table::{Table, Writer};
 use super::super::{Worlds, lock_err};
+use crate::model::AttributesRead;
 use orewyn_contracts::contracts::Handle;
 
 /// What each entity of a world holds, by its world and UUID.
@@ -17,6 +18,9 @@ pub(crate) type NamedValues = imbl::OrdMap<(String, Uuid), Arc<[u8]>>;
 /// The tags of each player and entity that has one, sorted.
 pub(crate) type NamedTags = imbl::OrdMap<Uuid, Arc<[String]>>;
 
+/// The attributes of each player and living entity.
+pub(crate) type NamedAttributes = imbl::OrdMap<Uuid, Arc<AttributesRead>>;
+
 /// What plugins read of entities that they name by UUID, published by the kernel while a
 /// plugin may ask.
 #[derive(Debug, Default)]
@@ -24,6 +28,7 @@ pub(crate) struct NamedEntities {
     values: Wanted<NamedValues>,
     /// Published whether wanted or not: only what changes costs anything.
     tags: Table<NamedTags>,
+    attributes: Wanted<NamedAttributes>,
 }
 
 impl NamedEntities {
@@ -31,11 +36,14 @@ impl NamedEntities {
         Self {
             values: self.values.freeze(),
             tags: self.tags.freeze(),
+            attributes: self.attributes.freeze(),
         }
     }
 
     pub(in super::super) fn same(&self, view: &Self) -> bool {
-        self.values.same(&view.values) && self.tags.same(&view.tags)
+        self.values.same(&view.values)
+            && self.tags.same(&view.tags)
+            && self.attributes.same(&view.attributes)
     }
 }
 
@@ -71,6 +79,36 @@ impl Worlds {
     pub fn named_tags(&self, uuid: Uuid) -> Result<Vec<String>, String> {
         let tags = self.named.tags.read().map_err(|_| lock_err())?;
         Ok(tags.get(&uuid).map(|t| t.to_vec()).unwrap_or_default())
+    }
+
+    /// Says that a plugin imports the reads, so the kernel publishes the attributes from now on.
+    pub fn want_named_attributes(&self) {
+        self.named.attributes.want();
+    }
+
+    pub(crate) fn wants_named_attributes(&self) -> bool {
+        self.named.attributes.is_wanted()
+    }
+
+    /// Changes what plugins read of the attributes.
+    pub(crate) fn update_named_attributes(
+        &self,
+        change: impl FnOnce(&mut Writer<'_, NamedAttributes>),
+    ) {
+        if let Ok(mut held) = self.named.attributes.of.write() {
+            change(&mut held);
+        }
+    }
+
+    /// The attributes of the player or living entity with a UUID, as the last tick left them.
+    ///
+    /// # Errors
+    ///
+    /// A poisoned lock, or no player or mob has the UUID.
+    pub fn named_attributes(&self, uuid: Uuid) -> Result<Arc<AttributesRead>, String> {
+        let attributes = self.named.attributes.of.read().map_err(|_| lock_err())?;
+        let held = attributes.get(&uuid).map(Arc::clone);
+        held.ok_or_else(|| format!("no player or mob has the UUID {uuid}"))
     }
 
     /// The world and UUID that name an entity, and what it held after the last tick.

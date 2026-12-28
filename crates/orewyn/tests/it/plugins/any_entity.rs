@@ -129,17 +129,18 @@ async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
     instance.shutdown().await;
 }
 
-/// Runs `any tags <who>` until `ann` hears each of `wanted`, and returns what the last run
+/// Runs `any <what> <who>` until `ann` hears each of `wanted`, and returns what the last run
 /// told. A tag shows from the tick after it was given.
 async fn told(
     instance: &Instance,
     ann: &mut TestClient,
+    what: &str,
     who: &str,
     wanted: &[&str],
 ) -> Vec<String> {
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
-        instance.command(&format!("any tags {who}"));
+        instance.command(&format!("any {what} {who}"));
         let seen = ann.seen_for(Duration::from_millis(500)).await.unwrap();
         let told: Vec<String> = seen
             .into_iter()
@@ -166,14 +167,39 @@ async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
     instance.command("any tag @e[type=cow]");
     instance.command("any tag Ann");
     let both = ["minecraft:cow [marked]", "minecraft:player [marked]"];
-    let found = told(&instance, &mut ann, "@e[tag=marked]", &both).await;
+    let found = told(&instance, &mut ann, "tags", "@e[tag=marked]", &both).await;
     // Bob has no tag.
     assert_eq!(found.len(), 2, "{found:#?}");
 
     instance.command("any untag @e[type=cow]");
     let untagged = ["minecraft:cow []"];
-    told(&instance, &mut ann, "@e[type=cow]", &untagged).await;
-    let found = told(&instance, &mut ann, "@e[tag=marked]", &["minecraft:player"]).await;
+    told(&instance, &mut ann, "tags", "@e[type=cow]", &untagged).await;
+    let found = told(
+        &instance,
+        &mut ann,
+        "tags",
+        "@e[tag=marked]",
+        &["minecraft:player"],
+    )
+    .await;
     assert_eq!(found.len(), 1, "{found:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_reads_the_attributes_of_a_mob_and_a_player() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let instance = start_plugins(&dir, &config(None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    summon(&instance, &mut ann).await;
+    // What nobody set is the value of the mob's own type (#2492).
+    let own = ["minecraft:cow 10 []"];
+    told(&instance, &mut ann, "read", "@e[type=cow]", &own).await;
+    instance.command("any shrink @e[type=cow]");
+    instance.command("any wither @e[type=cow]");
+    let both = ["minecraft:cow 5 [test:wither -6]"];
+    told(&instance, &mut ann, "read", "@e[type=cow]", &both).await;
+    let player = ["minecraft:player 20 []"];
+    told(&instance, &mut ann, "read", "Ann", &player).await;
     instance.shutdown().await;
 }

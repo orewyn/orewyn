@@ -1008,6 +1008,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
+| `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) a base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
@@ -1033,6 +1034,26 @@ fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
 - A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
 - An entity on an entity is saved with it. A rider on a player, and a player on an entity, are not saved.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
+
+### Read an attribute
+
+`attribute_any` gives the base value of an attribute, and `attribute_modifiers_any` the modifiers that plugins added. Both answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
+    let mut most: f64 = 0.0;
+    for target in targets {
+        most = most.max(ctx.attribute_any(target.uuid.parse()?, "max_health")?);
+    }
+    Ok(most)
+}
+```
+
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. The instance does not know the `movement_speed` of a mob whose provider gave it none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+
 
 ## Player NPCs
 

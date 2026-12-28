@@ -5,11 +5,11 @@
 
 use orewyn_shared::world::mobs::MobAttributes;
 
-use super::Entity;
+use super::{Cube, Entity};
 use crate::kernel::entities::walker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{AttributeModifier, Settable};
+use crate::model::{AttributeModifier, AttributesRead, Settable};
 use orewyn_contracts::logs::{self, Quote};
 
 impl Entity {
@@ -57,6 +57,39 @@ fn set_build(e: &mut Entity, name: &str) {
 }
 
 impl State {
+    /// The `max_health` of a mob without its modifiers: its own, else that of its type.
+    pub(crate) fn base_max_health(&self, e: &Entity) -> Option<f32> {
+        e.own_max_health().or_else(|| {
+            let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
+            let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
+            Some(Cube::of(e).map_or(of_type, Cube::health))
+        })
+    }
+
+    /// The base values that a mob has and its modifiers, for plugins to read. A base is
+    /// what a plugin set, else what the mob has of its own, else the default of the
+    /// attribute. No default is right for `movement_speed`.
+    pub(crate) fn mob_attributes(&self, e: &Entity) -> AttributesRead {
+        let walks = e.kind.info().and_then(|k| walker(k.name, e.position));
+        let walks = walks.map(|w| w.build);
+        AttributesRead::new(e.modifiers.clone(), |a| {
+            if let Some(&set) = e.bases.get(a.name) {
+                return Some(set);
+            }
+            match a.name {
+                "max_health" => self.base_max_health(e).map(f64::from),
+                "movement_speed" => e.attributes.map(|own| own.speed),
+                "jump_strength" => e
+                    .attributes
+                    .map(|own| own.jump)
+                    .or_else(|| walks.map(|b| f64::from(b.jump)))
+                    .or(Some(a.base)),
+                "step_height" => walks.map(|b| f64::from(b.step)).or(Some(a.base)),
+                _ => Some(a.base),
+            }
+        })
+    }
+
     /// Sets the base value of an attribute of a mob, or gives it its own again with `None`.
     pub(crate) fn set_mob_base(&mut self, id: EntityId, name: &'static str, value: Option<f64>) {
         self.change_mob_attribute(id, name, |e| {
