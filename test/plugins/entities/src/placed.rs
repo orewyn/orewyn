@@ -5,6 +5,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use orewyn::cmd::Entity as Seated;
 use orewyn::entities::{Placed, StandSlot};
 use orewyn::prelude::*;
 use orewyn::schematic::Entity;
@@ -14,6 +15,17 @@ const AT: [f64; 3] = [0.5, 63.0, 0.5];
 fn near(ctx: &mut Ctx) -> Result<(WorldHandle, Vec<Placed>), Error> {
     let world = ctx.world("orewyn:world")?;
     Ok((world, ctx.placed_entities(world, AT, 32.0)?))
+}
+
+/// Seats each of `who` on the first cart or boat of `kind`.
+pub(crate) fn board(ctx: &mut Ctx, who: &[Seated], kind: &str) -> Result<(), Error> {
+    let (_, all) = near(ctx)?;
+    let Some(vehicle) = all.iter().find(|p| p.kind == kind) else {
+        return Ok(());
+    };
+    let vehicle = format!("{:032x}", vehicle.uuid);
+    who.iter()
+        .try_for_each(|one| ctx.mount_any(&one.uuid, &vehicle))
 }
 
 fn line(p: &Placed) -> String {

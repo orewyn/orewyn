@@ -5,10 +5,12 @@ use crate::error::Error;
 use crate::world::host::entities::any;
 
 impl Ctx {
-    /// Puts the player or entity `rider` on the player or entity `vehicle` at the end of the
-    /// tick, and clients draw it there. What rides something else gets off that first.
+    /// Puts the player or entity `rider` on the player, entity, minecart or boat `vehicle` at
+    /// the end of the tick, and clients draw it there. What rides something else gets off that
+    /// first. A minecart or boat is named by its [`Placed::uuid`](super::Placed::uuid), written
+    /// as 32 hex digits.
     ///
-    /// Nothing happens when nobody has one of the UUIDs, or the two are in different worlds. Nor
+    /// Nothing happens when nothing has one of the UUIDs, or the two are in different worlds. Nor
     /// when the vehicle is the rider or rides it, or one of them is dead or a spectator.
     ///
     /// ```

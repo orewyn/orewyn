@@ -58,7 +58,7 @@ impl State {
         may && self.sit_on(player, mob, hull, 1)
     }
 
-    /// Seats a player on a mob of `seats` places. Returns whether it had room.
+    /// Seats a player on a vehicle of `seats` places. Returns whether it had room.
     pub(crate) fn sit_on(
         &mut self,
         player: EntityId,
@@ -68,6 +68,11 @@ impl State {
     ) -> bool {
         let sat = self.entities.riding.mount(player, mob, seats);
         if sat {
+            // As vanilla, a player steers ahead of a mob that was there first.
+            let first = self.entities.riding.riders(mob).first();
+            if first.is_some_and(|r| !self.members.contains_key(r)) {
+                self.entities.riding.lead(player);
+            }
             self.entities.riding.moored(mob, hull);
             self.forget_fall(player);
             if let Some(ride) = self.ride_of(player) {
@@ -77,14 +82,18 @@ impl State {
         sat
     }
 
-    /// Takes along whoever rides an entity or a player, and takes off those that it can not
-    /// carry.
+    /// Takes along whoever rides an entity, a player or a minecart, and takes off those that
+    /// it can not carry. Boats take their riders along in their own tick.
     pub(crate) fn carry_on_bodies(&mut self) {
         let vehicles: Vec<EntityId> = self
             .entities
             .riding
             .vehicles()
-            .filter(|v| self.entities.all.contains_key(v) || self.members.contains_key(v))
+            .filter(|&v| {
+                self.entities.all.contains_key(&v)
+                    || self.members.contains_key(&v)
+                    || self.tracking.cart_world(v).is_some()
+            })
             .collect();
         for vehicle in vehicles {
             let hull = self.carrier_hull(vehicle);
@@ -92,7 +101,8 @@ impl State {
             let world = entity
                 .map(Entity::world)
                 .or_else(|| self.members.get(&vehicle))
-                .cloned();
+                .cloned()
+                .or_else(|| self.loose(vehicle).map(|l| l.world));
             for rider in self.entities.riding.riders(vehicle).to_vec() {
                 let sits = world
                     .as_ref()
@@ -103,7 +113,8 @@ impl State {
                         let [x, y, z] = hull.position;
                         let mob = self.entities.all.contains_key(&rider);
                         let drop = if mob { 0.0 } else { SEAT_DROP };
-                        self.carry(rider, [x, y + hull.height - drop, z]);
+                        let seat = self.seat_height(vehicle, hull);
+                        self.carry(rider, [x, y + seat - drop, z]);
                     }
                     None => self.strand(rider),
                 }
