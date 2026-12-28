@@ -1,4 +1,4 @@
-# ADR-0769. Plugins set the camera of a spectator
+# ADR-0770. Plugins set the camera of a spectator
 
 ## Context
 
