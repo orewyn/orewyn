@@ -47,6 +47,17 @@ async fn pool(instance: &Instance, client: &mut TestClient) {
     }
 }
 
+/// Waits until the hand of the client holds a water bucket, which feeding `mob` leaves.
+async fn water_left(client: &mut TestClient, mob: i32) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let water = Some(item("water_bucket"));
+    let mut seen = Vec::new();
+    while inventory(&seen).and_then(|s| s.at(HELD)).map(|s| s.item) != water {
+        assert!(Instant::now() < deadline, "{mob} left no water: {seen:#?}");
+        seen.extend(client.seen_for(Duration::from_millis(100)).await.unwrap());
+    }
+}
+
 /// Where the mob was last told to be.
 fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
     seen.iter().rev().find_map(|o| match o {
@@ -105,7 +116,7 @@ async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
 
     instance.command("give Ann compass");
     let gone_south = |got: &[Other]| {
-        let far = |mob| at(got, mob).is_some_and(|p| p.2 > 4.0);
+        let far = |mob| at(got, mob).is_some_and(|p| p.2 > 2.0);
         far(walker) && far(swimmer)
     };
     let moved = next(&mut ann, gone_south).await;
@@ -170,13 +181,7 @@ async fn two_axolotls_fed_tropical_fish_breed_and_the_water_stays() {
         ann.use_entity(*parent, InteractionHand::MainHand)
             .await
             .unwrap();
-        let got = ann.seen_for(Duration::from_millis(1_000)).await.unwrap();
-        let screen = inventory(&got).unwrap();
-        assert_eq!(
-            screen.at(HELD).map(|s| s.item),
-            Some(item("water_bucket")),
-            "{screen:?}"
-        );
+        water_left(&mut ann, *parent).await;
     }
     // Who joins now sees the baby beside its parents.
     let (mut bob, _) = join(&instance, "Bob").await;

@@ -19,7 +19,12 @@ impl MobMind for Axolotl {
         let [x, y, z] = senses.feet;
         let wet = world.water([floor(x), floor(y), floor(z)]);
         let goes = held("minecraft:compass") && (wet || senses.on_ground);
-        let pace = if goes { 0.2 } else { 0.0 };
+        // In water it swims as fast as a fish, on land it walks.
+        let pace = match (goes, wet) {
+            (false, _) => 0.0,
+            (true, true) => 0.7,
+            (true, false) => 0.2,
+        };
         let mut looks = MobLooks::default();
         if senses.variant.is_none() {
             looks = looks.name("variant", "blue");
