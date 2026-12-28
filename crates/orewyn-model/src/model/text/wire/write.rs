@@ -1,4 +1,4 @@
-//! The bytes of the parts of a span, for a text that goes to a plugin.
+//! The bytes of a text that goes to a plugin.
 
 use super::super::extra::{Click, Content, Extra, Hover};
 use super::super::{Span, Text};
@@ -28,10 +28,14 @@ fn span(out: &mut Vec<u8>, span: &Span) {
     }
 }
 
-fn text(t: &Text) -> Vec<u8> {
-    let mut out = Vec::new();
-    t.spans.iter().for_each(|s| span(&mut out, s));
-    out
+impl Text {
+    /// The bytes that [`Text::from_wire`] reads. Plugin clicks are left out.
+    #[must_use]
+    pub fn to_wire(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        self.spans.iter().for_each(|s| span(&mut out, s));
+        out
+    }
 }
 
 impl Extra {
@@ -48,7 +52,7 @@ impl Extra {
             Some(Click::Plugin(_)) | None => {}
         }
         match &self.hover {
-            Some(Hover::Text(shown)) => part(&mut out, 5, &text(shown)),
+            Some(Hover::Text(shown)) => part(&mut out, 5, &shown.to_wire()),
             Some(Hover::Item { id, count }) => {
                 let mut item = vec![*count];
                 item.extend_from_slice(id.as_bytes());
@@ -61,7 +65,7 @@ impl Extra {
             Content::Translate(with) => {
                 part(&mut out, 7, &[]);
                 for argument in with {
-                    part(&mut out, 8, &text(argument));
+                    part(&mut out, 8, &argument.to_wire());
                 }
             }
             Content::Keybind => part(&mut out, 9, &[]),
@@ -94,5 +98,13 @@ mod tests {
             shadow: Some(0xff11_2233),
         };
         assert_eq!(Extra::from_parts(&extra.to_parts(), &|_| true), Ok(extra));
+    }
+
+    #[test]
+    fn a_written_text_reads_back() {
+        let mut text = Text::plain("[Red] ");
+        text.spans[0].color = Some("red".into());
+        text.spans.extend(Text::translated("a.key").spans);
+        assert_eq!(Text::from_wire(&text.to_wire(), &|_| true), Ok(text));
     }
 }
