@@ -3,7 +3,7 @@
 
 mod connection;
 mod control;
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub(in crate::instance) mod fuzz;
 mod handshake;
 mod lists;

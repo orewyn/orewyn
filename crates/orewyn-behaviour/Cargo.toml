@@ -11,8 +11,8 @@ publish.workspace = true
 [features]
 # What only a running instance asks of the behaviours.
 instance = ["orewyn-model/instance"]
-# What only the benchmarks reach.
-bench = []
+# What only the fuzz targets reach.
+fuzz = []
 
 [dependencies]
 orewyn-datapack = { path = "../orewyn-datapack" }
