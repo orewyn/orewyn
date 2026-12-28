@@ -23,7 +23,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute`, `attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier`; other entities `attribute_any`, `set_attribute_any`, `attribute_modifiers_any`, `add_attribute_modifier_any` | |
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
-| `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; biomes with `ctx.biomes` and `set_biomes` | |
+| `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; scheduled ticks with `ctx.scheduled_ticks` and `schedule_ticks`; biomes with `ctx.biomes` and `set_biomes` | |
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs` lists and reads the files | Switching and reloading packs: [#2267](https://github.com/orewyn/orewyn/issues/2267) |

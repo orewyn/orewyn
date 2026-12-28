@@ -35,6 +35,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "has-collision",
         "rain",
         "block-entities",
+        "ticks",
         "fetch",
         "find-points",
         "locate-biome",
@@ -123,6 +124,12 @@ pub trait BlocksRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn block_entities(&self, target: Handle, columns: Vec<u8>) -> Result<Vec<u8>, ContractError>;
+    /// `ticks`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn ticks(&self, target: Handle, columns: Vec<u8>) -> Result<Vec<u8>, ContractError>;
     /// `fetch`.
     ///
     /// # Errors
@@ -247,6 +254,12 @@ impl BlocksRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.block_entities(target, columns)
+    }
+    fn ticks(&self, target: Handle, columns: Vec<u8>) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.ticks(target, columns)
     }
     fn fetch(&self, target: Handle, columns: Vec<u8>) -> Result<u64, ContractError> {
         if !self.handles.is_valid(target) {
@@ -387,6 +400,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.block_entities(target, columns).map(Value::from)
             }
+            "ticks" => {
+                let mut a = Args::new("ticks", args);
+                let target = a.handle()?;
+                let columns = a.bytes()?;
+                a.done()?;
+                self.0.ticks(target, columns).map(Value::from)
+            }
             "fetch" => {
                 let mut a = Args::new("fetch", args);
                 let target = a.handle()?;
@@ -511,6 +531,12 @@ impl BlocksRead for Proxy {
             "block-entities",
             vec![Value::from(target), Value::from(columns)],
         )?)
+    }
+    fn ticks(&self, target: Handle, columns: Vec<u8>) -> Result<Vec<u8>, ContractError> {
+        from_value(
+            self.0
+                .call("ticks", vec![Value::from(target), Value::from(columns)])?,
+        )
     }
     fn fetch(&self, target: Handle, columns: Vec<u8>) -> Result<u64, ContractError> {
         from_value(

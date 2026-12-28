@@ -32,6 +32,7 @@ Version 0.2.0; implemented by the host.
 - `has-collision(target: Handle, state: u32) -> bool`
 - `rain(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
+- `ticks(target: Handle, columns: Vec<u8>) -> Vec<u8>`
 - `fetch(target: Handle, columns: Vec<u8>) -> u64`
 - `find-points(target: Handle, x: i32, y: i32, z: i32, radius: u32, kind: String) -> u64`
 - `locate-biome(target: Handle, x: i32, y: i32, z: i32, biome: String) -> u64`
@@ -44,6 +45,7 @@ Version 0.2.0; implemented by the host.
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
 - `set-biomes(target: Handle, biomes: Vec<u8>) -> ()`
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
+- `schedule-ticks(target: Handle, ticks: Vec<u8>) -> ()`
 - `wake() -> ()`
 - `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
 - `claim-point(target: Handle, mob: String, x: i32, y: i32, z: i32) -> u64`

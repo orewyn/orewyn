@@ -30,6 +30,13 @@ pub(super) fn link_host(
     if (contract, function) == ("host:rays/query", "trace") {
         worlds.want_targets();
     }
+    // A schedule counts from the tick that the plugin read, so it needs the ticks too.
+    if matches!(
+        (contract, function),
+        ("host:blocks/read", "ticks") | ("host:blocks/write", "schedule-ticks")
+    ) {
+        worlds.want_ticks();
+    }
     if contract == "host:entities/read" {
         worlds.want(function);
     }

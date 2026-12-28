@@ -2,6 +2,7 @@
 //! ([ADR-0188](../../../../docs/adr/ADR-0188-scheduled-and-random-ticks.md)).
 
 mod phases;
+mod publish;
 mod queue;
 mod random;
 mod reach;

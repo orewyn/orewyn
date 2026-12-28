@@ -117,7 +117,8 @@ impl Worlds {
         dialogs,
         named,
         targets,
-        flight
+        flight,
+        ticks
     );
 
     /// The number of this view; a later view has a higher one.

@@ -120,6 +120,7 @@ pub struct Worlds {
     progressed: Table<imbl::OrdMap<EntityId, advancements::Progressed>>,
     /// The stored values that are taken and that the tables do not show yet.
     flight: flight::Layer,
+    ticks: published::Wanted<BTreeMap<String, blocks::Waiting>>,
     /// The number of this view; 0 for the worlds that the kernel changes.
     number: u64,
     /// The newest view, the views that plugins keep and who waits for one.
@@ -158,7 +159,7 @@ impl Worlds {
 }
 
 mod advancements;
-mod blocks;
+pub(crate) mod blocks;
 mod chunk_tickets;
 pub use chunk_tickets::ChunkAsk;
 mod clients;

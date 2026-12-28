@@ -274,6 +274,26 @@ impl Beacons {
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
 - A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
 
+## Scheduled ticks
+
+A repeater on its way, sand about to fall and water about to flow each wait for a scheduled tick. A plugin that copies or moves blocks reads those ticks and schedules them at the new place, as vanilla's `/clone` does ([ADR-0823](../../adr/ADR-0823-plugins-read-and-schedule-ticks.md)):
+
+```rust,ignore
+let mut ticks = ctx.scheduled_ticks(world, &[[0, 0]])?; // chunk positions
+ticks.retain(|t| in_the_box(t.at));
+for tick in &mut ticks {
+    tick.at = moved(tick.at);
+}
+ctx.build(to, blocks, block_entities, true)?; // the blocks first
+ctx.schedule_ticks(to, ticks)?;
+```
+
+- `ctx.scheduled_ticks` needs `host:blocks/read`, and `ctx.schedule_ticks` needs `host:blocks/write`. No claim is needed.
+- A `ScheduledTick` has the position, the `delay` in ticks, vanilla's `priority` from -3 to 3 and `fluid`, which says whether it is the fluid's tick or the block's.
+- A delay counts from the tick that the handler reads, so a copy made in one handler acts in the same tick as its source.
+- A tick is for the block or fluid that is at the position when it is scheduled. One that already waits there stays. Where no chunk is loaded nothing happens.
+- `ctx.schedule_ticks` waits for the builds before it. Their delays then count from the tick that writes them, so the copy of a large build acts that much later than its source. Each tick counts towards the 32,768 blocks of a tick.
+
 ## Beds, job blocks and bells
 
 A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0734](../../adr/ADR-0734-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.
