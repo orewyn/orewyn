@@ -17,7 +17,7 @@ The settings of the queue are in the ruleset:
 | Setting | Value | Why |
 |---|---|---|
 | Merge method | Squash | One commit for each pull request |
-| Build concurrency | 5 | Each build takes runners that pull requests need too |
+| Build concurrency | 2 | Each build takes up to 25 of the 60 runners, and pull requests need some too |
 | Only merge non-failing pull requests | On | Each commit on main passed |
 | Minimum group size | 1 | Nothing waits for company |
 | Status check timeout | 180 minutes | The build and the shards may take an hour each, after they wait for runners |
@@ -55,7 +55,7 @@ Every test runs in the merge queue, once a night on main, and when someone start
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
-The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most 20 shards, eight in a pull request, and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
+The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
 cargo xtask test-times <run id>
