@@ -6,6 +6,7 @@ use crate::plugin::host::host_entities::any;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players;
 
+use super::attributes::ModifierRow;
 use super::{Call, Id, Import, handle};
 
 /// `host:entities/any`.
@@ -49,6 +50,11 @@ pub(super) fn any(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let set = Act::Body(host_players::set_attribute(&name, value)?);
             act(call, &uuid, None, set)
         }),
+        "add-attribute-modifier" => {
+            import.answer(|call, (uuid, name, m): (String, String, ModifierRow)| {
+                act(call, &uuid, None, Act::Body(m.added_to(&name)?))
+            })
+        }
         _ => return None,
     })
 }

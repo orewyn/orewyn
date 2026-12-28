@@ -32,7 +32,7 @@ pub enum Ty {
     F32,
     /// `f64`, only in a host contract.
     F64,
-    /// A record, tuple or option of numbers, only in a host contract: how it reads in the
+    /// A record, tuple, option or list, only in a host contract: how it reads in the
     /// reference.
     Host(&'static str),
 }
@@ -60,8 +60,8 @@ impl Ty {
 }
 
 /// A plugin contract carries the types that a dynamic call holds. A host contract is linked
-/// function by function, so it may also carry floats, and records, tuples and options of
-/// numbers and booleans.
+/// function by function, so it may also carry floats, and records, tuples, options and
+/// lists of them.
 pub(super) fn ty_of(resolve: &Resolve, t: Type, host: bool) -> Result<Ty> {
     let of_host = |shown: String| Ty::Host(shown.leak());
     Ok(match t {
@@ -88,6 +88,9 @@ pub(super) fn ty_of(resolve: &Resolve, t: Type, host: bool) -> Result<Ty> {
                         .map(|t| Ok(ty_of(resolve, *t, host)?.rust()))
                         .collect::<Result<Vec<_>>>()?;
                     of_host(format!("({})", fields.join(", ")))
+                }
+                TypeDefKind::List(inner) if host => {
+                    of_host(format!("Vec<{}>", ty_of(resolve, *inner, host)?.rust()))
                 }
                 TypeDefKind::Option(inner) if host => {
                     of_host(format!("Option<{}>", ty_of(resolve, *inner, host)?.rust()))

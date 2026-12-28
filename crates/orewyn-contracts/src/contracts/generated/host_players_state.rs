@@ -17,6 +17,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "vitals",
         "effects",
         "attribute",
+        "attribute-modifiers",
         "fishing",
     ],
 };
