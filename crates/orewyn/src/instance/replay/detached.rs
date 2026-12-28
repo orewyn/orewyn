@@ -177,11 +177,11 @@ pub(crate) fn progress(
     config: &Config,
     players: &mut crate::kernel::PlayerSettings,
     registries: &crate::model::RegistrySync,
-    tags: &orewyn_datapack::Tags,
+    content: &orewyn_datapack::Content,
 ) {
     let biomes = crate::instance::world_providers::biome_registry(registries);
     players.advancements =
-        crate::instance::advancements::replayed(config, &players.items, biomes, tags);
+        crate::instance::advancements::replayed(config, &players.items, biomes, content);
     players.statistic_keys = crate::instance::vanilla::statistic_keys(&config.data_dir);
 }
 
