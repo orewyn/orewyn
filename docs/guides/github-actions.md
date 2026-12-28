@@ -26,7 +26,7 @@ The settings of the queue are in the ruleset:
 
 | Job | What it does |
 |---|---|
-| Gate | Refuses a pull request from a fork, a draft, or one that conflicts with main, and decides whether the change needs tests: a change to documents that no test reads does not |
+| Gate | Refuses a pull request from a fork, a draft, or one with a conflict, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | End replaced queue runs | In the merge queue and on main: cancels every `merge_group` run whose queue branch is gone. GitHub leaves such a run going when the queue replaces its group, and it holds runners that pull requests wait for ([ADR-2632](../adr/ADR-2632-the-check-ends-replaced-queue-runs.md)) |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft and of the extraction |
@@ -66,6 +66,8 @@ The number is in the address of the run. The run must have run every test: one o
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version, a number and a hash of the data extraction. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 
 CI runs only on a pull request that is ready. On a draft every job is skipped but `Result`, which fails: a skipped job counts as passed, and it would stay the answer for that commit while the run of the ready pull request starts. Marking a draft ready starts the run, and turning a pull request into a draft ends the one that goes on. The merge queue is not affected, as a draft cannot enter it.
+
+A pull request of a stack, whose base is another branch, runs the same checks, and they judge only its own change ([ADR-2683](../adr/ADR-2683-stacked-pull-requests-are-checked.md)). When the one below it has merged, GitHub points it at main, and its `Result` stays. The merge queue then runs every test.
 
 A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs. `Result` runs in pull requests and in the merge queue, not after a merge.
 
