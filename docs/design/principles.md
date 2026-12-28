@@ -19,7 +19,7 @@ These rules apply to every change. The milestone prompt [protocol and status](..
 
 ## All cores
 
-Work that grows with players, mobs, worlds or plugins runs on all cores. A step of the tick that cannot has a note at its code that says why. `core:cores` measures how far each step is ([guide](../guides/benchmarks.md#speedup-per-core)).
+Work that grows with players, mobs, worlds or plugins runs on all cores. A step of the tick that cannot has a note at its code that says why. The metrics give the time of each step ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)).
 
 ## Standalone
 

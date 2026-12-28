@@ -1,6 +1,6 @@
 # Recording and replaying ticks
 
-A replay runs the kernel and the same plugin packages again with no network and no tick pacing. It feeds the inputs that the kernel took from the edge in each tick and compares a digest of what the kernel sent back. It reproduces a problem in the kernel or in a plugin, such as a wrong decision on one tick. A problem in the edge or on the wire does not reproduce this way; the seeded schedule of the swarm reproduces that ([benchmarks guide](benchmarks.md)). The design is in [ADR-0052](../adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md) and the file format in [ADR-0053](../adr/ADR-0053-the-replay-file-format.md).
+A replay runs the kernel and the same plugin packages again with no network and no tick pacing. It feeds the inputs that the kernel took from the edge in each tick and compares a digest of what the kernel sent back. It reproduces a problem in the kernel or in a plugin, such as a wrong decision on one tick. A problem in the edge or on the wire does not reproduce this way; the seeded schedule of the swarm of the tests (`orewyn::tools::swarm`) reproduces that. The design is in [ADR-0052](../adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md) and the file format in [ADR-0053](../adr/ADR-0053-the-replay-file-format.md).
 
 ## Record
 

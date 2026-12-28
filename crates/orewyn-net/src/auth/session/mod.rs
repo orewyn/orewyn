@@ -4,7 +4,7 @@
 //! so the client first reads `discovery.session.endpoints.verify.uri` from
 //! the discovery URL, then asks that endpoint.
 
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 mod arbitrary;
 mod body;
 mod lookup;
@@ -18,7 +18,7 @@ use tokio::sync::Mutex;
 use crate::secret::Secret;
 use crate::telemetry::spans;
 use crate::telemetry::{HttpResult, Instruments};
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub use arbitrary::read_answers;
 pub use profile::{Profile, ProfileProperty};
 use tracing::Instrument as _;

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use common::plugins::{self, pings, stage};
 use common::worlds::join;
-use orewyn::tools::bench::{Behaviour, Scenario, Swarm};
+use orewyn::tools::swarm::{Arrival, Behaviour, Load, Swarm};
 use orewyn::tools::testclient::protocol::generated::types::Intent;
 use orewyn::tools::testclient::{KeptAlive, TestClient};
 use serde_json::Value;
@@ -203,13 +203,13 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     let ping_once =
         Behaviour::parse("format = 1\nid = \"ping-once\"\nsteps = [{ at = 0, do = \"ping\" }]")
             .unwrap();
-    let flood = Scenario::parse(
-        "format = 1\nid = \"t:flood\"\nstressor = \"status\"\nunit = \"ping\"\nseed = 1\n\
-         sizes = [300]\ngate-sizes = [300]\nwarmup-ticks = 0\nticks = 1\nrepeats = 1\n\
-         [instance]\nconfig = \"x\"\n[[group]]\ncount = \"size\"\n\
-         arrive = { pattern = \"at-once\" }\nbehaviour = \"ping-once\"\n",
-    )
-    .unwrap();
+    let flood = Load {
+        behaviour: ping_once.id.clone(),
+        arrive: Arrival::AtOnce,
+        burst: None,
+        seed: 1,
+        ticks: 1,
+    };
     let behaviours = [(ping_once.id.clone(), ping_once)].into();
     // The player keeps answering during the flood, as a real client does. A
     // silent one is timed out when a loaded machine makes the flood slow.

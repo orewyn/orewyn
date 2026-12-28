@@ -18,7 +18,7 @@ mod facts;
 mod first_party;
 mod folder_watch;
 mod functions;
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub mod fuzz;
 mod game_tests;
 mod guard;

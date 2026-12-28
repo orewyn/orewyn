@@ -10,7 +10,7 @@ A change to Orewyn is good when all of this holds:
 
 1. **Wrong code does not compile.** States, IDs and units are types. A value that passed a boundary is valid for the rest of its life.
 2. **The compiler and clippy carry the rules.** The lint set lives in one place, every crate inherits it, and every exception states its reason next to the code.
-3. **No hidden cost.** A reader sees each allocation, each deep copy and each lock. Hot paths reuse buffers and are covered by a benchmark with a recorded growth curve.
+3. **No hidden cost.** A reader sees each allocation, each deep copy and each lock. Hot paths reuse buffers and are covered by a benchmark.
 4. **Memory is bounded.** Every queue, cache, buffer and length has a limit. Nothing is leaked on purpose. Shared ownership is the exception and is visible as `Arc::clone`.
 5. **Failure is a value.** Libraries return typed errors that say what failed and with which input. Nothing panics outside tests.
 6. **Behaviour is pinned by tests that observe what a client observes**, bugs by a regression test that failed first, and vanilla parity by reference data.
@@ -160,7 +160,7 @@ The items that broke a rule before it existed are in `crates/orewyn-sdk/conventi
 
 ## Efficiency
 
-- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)).
+- **review**: measure before optimising, and keep the measurement: a hot path has a criterion bench. After a change to it, run the benchmark and compare; no check does it for you ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)).
 - **review**: in a hot path, size a collection with `with_capacity` when the size is known, reuse a buffer with `clear()` instead of allocating a new one, and pass `&mut Vec<T>` to fill instead of returning a new vector from a loop.
 - **lint** (`or_fun_call`, `format_push_string`, `iter_with_drain`, `set_contains_or_insert`, `trivially_copy_pass_by_ref`, `verbose_file_reads`): no work or allocation for a value that may not be used.
 - **lint** (`iter_on_single_items`, `iter_on_empty_collections`, `needless_type_cast`, `read_zero_byte_vec`, `unnecessary_struct_initialization`): no array, cast or copy of a struct made only to be taken apart again, and no read into a buffer of no length.
