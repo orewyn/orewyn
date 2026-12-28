@@ -32,6 +32,7 @@ pub mod host_inventory_write;
 pub mod host_jobs_run;
 pub mod host_log_log;
 pub mod host_loot_tables;
+pub mod host_maps_write;
 pub mod host_menus_write;
 pub mod host_mobs_ground;
 pub mod host_nbt_path;
@@ -108,6 +109,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_jobs_run::INFO,
     host_log_log::INFO,
     host_loot_tables::INFO,
+    host_maps_write::INFO,
     host_menus_write::INFO,
     host_mobs_ground::INFO,
     host_nbt_path::INFO,
@@ -185,6 +187,7 @@ pub fn provide_dynamic(
         "host:inventory/write" => host_inventory_write::provide_dynamic(reg, plugin, provider),
         "host:jobs/run" => host_jobs_run::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
+        "host:maps/write" => host_maps_write::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:mobs/ground" => host_mobs_ground::provide_dynamic(reg, plugin, provider),
         "host:nbt/path" => host_nbt_path::provide_dynamic(reg, plugin, provider),
