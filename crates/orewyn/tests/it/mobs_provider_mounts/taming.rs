@@ -118,6 +118,21 @@ async fn saddle(ann: &mut TestClient, donkey: i32) {
     empty_hand(ann).await;
 }
 
+/// Each file under `dir` with its size.
+fn files(dir: &Path) -> Vec<(String, u64)> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            found.extend(files(&path));
+        } else {
+            let size = entry.metadata().map_or(0, |m| m.len());
+            found.push((path.to_string_lossy().into_owned(), size));
+        }
+    }
+    found
+}
+
 #[tokio::test]
 async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_restart() {
     let dir = packages();
@@ -152,13 +167,22 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     let east = (5.0, SLOW.1, SLOW.2);
     ann.move_vehicle(east, -90.0).await.unwrap();
     seen_at(&mut bob, donkey, east).await;
+    instance.command("tp @e[type=donkey] 5.0 63 0.5");
+    bob.others_for(Duration::from_secs(1)).await.unwrap();
     instance.shutdown().await;
+    let stored = files(&world);
 
     let (instance, mut ann) = start(&dir, Some(&world)).await;
     let back = |got: &[Other]| donkeys(got).any(|d| tamed(got, d) && has(got, d, [0.1, 0.5, 15.0]));
     let got = others_until(&mut ann, back).await;
-    instance.command("data get entity @e[type=donkey,limit=1] Pos");
-    assert!(back(&got), "{got:?}\n{:#?}", logs::lines());
+    instance.command("tp @e[type=donkey] 5.0 63 0.5");
+    let after = ann.others_for(Duration::from_secs(1)).await.unwrap();
+    assert!(
+        back(&got),
+        "{got:?}\n{after:?}\n{stored:?}\n{:?}\n{:#?}",
+        files(&world),
+        logs::lines()
+    );
     // Only the owner of a tamed animal is told how it died.
     instance.command("kill @e[type=donkey]");
     let told = ann.fought_for(Duration::from_secs(2)).await.unwrap();
