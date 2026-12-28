@@ -128,6 +128,7 @@ impl TestClient {
             on_ground: true,
             horizontal_collision: false,
         };
+        self.entities.own = (x, y, z);
         self.send_packet(&MovePlayerPos { x, y, z, flags }).await
     }
 
@@ -141,6 +142,7 @@ impl TestClient {
             on_ground: false,
             horizontal_collision: false,
         };
+        self.entities.own = (x, y, z);
         self.send_packet(&MovePlayerPos { x, y, z, flags }).await
     }
 
