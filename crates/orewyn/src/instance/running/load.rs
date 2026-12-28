@@ -102,7 +102,7 @@ pub(super) fn load(
     let mut players =
         player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    players.advancements = advancements::of(config, &players.items, biomes, shared, &content.tags);
+    players.advancements = advancements::of(config, &players.items, biomes, shared, &content);
     players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
     let facts = facts::facts(&config.data_dir, &players.items, &registries, &content);
     let host = Host::start(
