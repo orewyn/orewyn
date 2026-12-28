@@ -9,6 +9,7 @@ use anyhow::{Result, anyhow, ensure};
 
 use super::affected::{Selection, Step};
 use super::narrow::Tests;
+use super::shard::Shard;
 use super::{cargo, cargo_with};
 
 /// Fails before any building, with the fix, when the data or a tool is missing.
@@ -21,14 +22,18 @@ pub(super) fn tools_installed(root: &Path) -> Result<()> {
 /// No benchmark runs here: performance never fails a check
 /// ([ADR-0208](../../../docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
+    let shard = Shard::from_env()?;
     let with_plugins = scope.steps.contains(&Step::Plugins);
     if let Some(tests) = &scope.tests {
-        changed_tests(root, tests, with_plugins)?;
+        changed_tests(root, tests, with_plugins, &shard)?;
     } else {
         if with_plugins {
             cargo(root, "plugins build", &["xtask", "plugins"])?;
         }
-        every_test(root, full)?;
+        every_test(root, full, &shard)?;
+    }
+    if !shard.is_first() {
+        return Ok(());
     }
     if scope.steps.contains(&Step::Templates) {
         cargo(root, "templates", &["xtask", "templates"])?;
@@ -48,9 +53,9 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
 /// ([ADR i555](../../../../../../docs/adr/ADR-0387-dev-builds-are-not-optimised.md)).
 const OPTIMISED: &str = "profile.dev.package.orewyn.opt-level=2";
 
-fn every_test(root: &Path, full: bool) -> Result<()> {
+fn every_test(root: &Path, full: bool, shard: &Shard) -> Result<()> {
     // nextest runs every test binary at once; it does not run doc tests.
-    let args = [
+    let mut args = vec![
         "nextest",
         "run",
         "--all-features",
@@ -58,9 +63,13 @@ fn every_test(root: &Path, full: bool) -> Result<()> {
         "--config",
         OPTIMISED,
     ];
+    args.extend(shard.args());
     // Tests that need a vanilla recording skip without it, except in the full check.
     let require = [("OREWYN_PARITY_REQUIRE", "1")];
     cargo_with(root, "tests", &args, if full { &require } else { &[] })?;
+    if !shard.is_first() {
+        return Ok(());
+    }
     let docs = ["test", "--all-features", "--doc", "--workspace"];
     cargo(
         root,
@@ -71,7 +80,7 @@ fn every_test(root: &Path, full: bool) -> Result<()> {
 
 /// The tests of the change. Only their crates and targets are built. The plugins
 /// that the tests load build at the same time.
-fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
+fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool, shard: &Shard) -> Result<()> {
     let filter = tests.filters.iter().cloned().collect::<Vec<_>>();
     let filter = filter.join(" | ");
     // Only the crates with a selected test, so that a small crate does not build
@@ -97,9 +106,10 @@ fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
     }
     if !tests.filters.is_empty() {
         args.extend(["--no-tests=pass", "-E", filter.as_str()]);
+        args.extend(shard.args());
         cargo(root, "tests of the changed files", &args)?;
     }
-    if !tests.docs.is_empty() {
+    if shard.is_first() && !tests.docs.is_empty() {
         // One call for all, with the features of the tests: another set of features
         // would compile the library again.
         let mut args = vec!["test", "--workspace", "--all-features", "--doc", "--"];

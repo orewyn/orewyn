@@ -18,6 +18,7 @@ mod affected;
 mod game;
 mod graph;
 mod narrow;
+mod shard;
 mod suite;
 
 /// Set by the thread that watches main, the only one to run every test.

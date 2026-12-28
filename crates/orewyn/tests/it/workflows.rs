@@ -15,6 +15,9 @@ fn the_merge_queue_runs_the_checks_of_a_pull_request() {
     assert!(workflow.contains("\n  merge_group:\n    types: [checks_requested]\n"));
     assert!(workflow.contains("- if: github.event_name == 'merge_group'\n"));
     assert!(workflow.contains("pull_request | merge_group) scope=(--changed)"));
+    // The tests of a group are split, and each part runs.
+    assert!(workflow.contains("github.event_name == 'merge_group' && '[1, 2, 3, 4]'"));
+    assert!(workflow.contains("OREWYN_SHARD=\"$SHARD/4\" cargo xtask check --changed --tests"));
     // Only a pull request passes without the tests.
     assert!(workflow.contains(
         "(.changed == \"success\" or $tests == \"false\"\n                or $event == \"pull_request\")"

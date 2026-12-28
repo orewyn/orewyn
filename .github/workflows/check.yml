@@ -220,16 +220,19 @@ jobs:
   # merge queue and not in pull requests. On main it only builds, for the queue
   # to start from.
   changed:
-    name: Tests of the change
+    name: Tests of the change (${{ matrix.shard }})
     needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
       needs.data.result != 'failure' && github.event_name != 'schedule' &&
       github.event_name != 'pull_request'
-    concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}
+    concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}-${{ matrix.shard }}
     runs-on: ubuntu-24.04
     # A helper that much of `orewyn` uses selects most of its suite, which takes
-    # about 70 minutes on one runner, after the build.
+    # about 80 minutes on one runner, after the build. So the queue splits it.
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'merge_group' && '[1, 2, 3, 4]' || '[1]') }}
     timeout-minutes: 100
     permissions:
       contents: read
@@ -273,10 +276,11 @@ jobs:
           # What this job restored, not what the gate saw: GitHub can drop the
           # recordings between the two, and the prefix then matches the data alone.
           RECORDED: ${{ needs.gate.outputs.recorded == 'true' && steps.data.outputs.cache-matched-key == needs.gate.outputs.data }}
+          SHARD: ${{ matrix.shard }}
         run: |
           # A test whose recording is missing then fails instead of passing.
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
-          cargo xtask check --changed --tests
+          OREWYN_SHARD="$SHARD/4" cargo xtask check --changed --tests
       - name: Build what the tests of a change need
         if: github.event_name != 'merge_group'
         run: |
