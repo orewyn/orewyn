@@ -96,8 +96,8 @@ impl Ctx {
         item_of(&read::item(name)?).ok_or_else(unreadable)
     }
 
-    /// The blocks in a block tag, such as `minecraft:logs`, in vanilla's order: that of
-    /// the tag files, pack after pack, a nested tag in its place.
+    /// The blocks in a block tag, such as `minecraft:logs`, in vanilla's order. That is
+    /// the order of the tag files, pack after pack, a nested tag in its place.
     ///
     /// # Errors
     ///
