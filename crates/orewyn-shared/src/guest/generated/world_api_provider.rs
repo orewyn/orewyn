@@ -13827,9 +13827,10 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
-            /// Puts the player or entity on the player or entity `vehicle`, whose riders
-            /// clients then draw on it. What rides something else gets off that first.
-            /// Nothing happens when nobody has one of the UUIDs, when the two are in
+            /// Puts the player or entity on the player, entity, minecart or boat
+            /// `vehicle`, whose riders clients then draw on it. What rides something else
+            /// gets off that first.
+            /// Nothing happens when nothing has one of the UUIDs, when the two are in
             /// different worlds, when `vehicle` is the rider or rides it, or when one of
             /// them is dead or a spectator.
             #[allow(async_fn_in_trait)]

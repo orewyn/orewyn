@@ -1040,7 +1040,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a cart or a boat can be the vehicle of `mount_any`.
 
 ### Eyes
 
@@ -1069,7 +1069,7 @@ The answer is `None` when nobody has the UUID, for a placed entity that no tick 
 
 ### Riders
 
-`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)):
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
 
 ```rust
 use orewyn::cmd::Entity;
@@ -1083,7 +1083,8 @@ fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
 - A vehicle takes any number of riders. A rider that already rides something gets off it first.
 - Nothing happens when the two are in different worlds, when the vehicle is the rider or rides it, or when one of them is dead or a spectator.
 - A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
-- An entity on an entity is saved with it. A rider on a player, and a player on an entity, are not saved.
+- An entity on an entity is saved with it. A rider on a player, a cart or a boat, and a player on an entity, are not saved.
+- A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
 
 ## Player NPCs

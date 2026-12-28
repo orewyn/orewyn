@@ -176,6 +176,23 @@ impl Stand {
             .try_for_each(|one| ctx.mount_any(&one.uuid, &vehicle.uuid))
     }
 
+    #[orewyn::command("cart")]
+    fn cart(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        ctx.spawn_minecart(world, "minecart", [2.5, 63.0, 0.5])
+    }
+
+    #[orewyn::command("board <who:entities> <kind:string>")]
+    fn board(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+        kind: &str,
+    ) -> Result<(), Error> {
+        placed::board(ctx, who, kind)
+    }
+
     #[orewyn::command("hit-at <who:entities> <amount:decimal> <x:decimal>")]
     fn hit_at(
         &mut self,

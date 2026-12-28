@@ -109,6 +109,12 @@ impl<V: Vehicle> Fleet<V> {
         Uuid::from_bytes(bytes)
     }
 
+    /// The number of the vehicle of `world` whose identity is `uuid`.
+    pub(crate) fn find(&self, world: &str, uuid: Uuid) -> Option<u64> {
+        let mut numbers = self.all.keys().copied();
+        numbers.find(|&id| Self::uuid(world, id) == uuid)
+    }
+
     /// Takes up the vehicles of a chunk that reached `full`. Once a chunk is tracked, the
     /// vehicles here are the truth and what its data holds is old.
     pub(crate) fn open(&mut self, pos: ChunkPos, saved: &[V::Saved]) {

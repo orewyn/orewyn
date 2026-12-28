@@ -1,10 +1,12 @@
-//! Who sits on what ([ADR-0500](../../../../docs/adr/ADR-0500-boats-and-riding.md)). Nothing here
-//! names a kind of vehicle: a vehicle says where it is each tick, and takes its riders along.
-//! Players and mobs ride, and a plugin may seat either on a player or an entity.
+//! Who sits on what ([ADR-0500](../../../../docs/adr/ADR-0500-boats-and-riding.md)). The seats
+//! name no kind of vehicle: a vehicle says where it is each tick, and takes its riders along.
+//! Players and mobs ride, and a plugin may seat either on a player, an entity, a boat or a
+//! minecart.
 
 mod asked;
 mod bodies;
 mod leave;
+mod loose;
 mod mobs;
 mod mounts;
 mod reins;

@@ -316,9 +316,10 @@ interface any {
   /// entry keep what they have.
   equip: func(uuid: string, items: list<u8>) -> result<_, string>;
 
-  /// Puts the player or entity on the player or entity `vehicle`, whose riders
-  /// clients then draw on it. What rides something else gets off that first.
-  /// Nothing happens when nobody has one of the UUIDs, when the two are in
+  /// Puts the player or entity on the player, entity, minecart or boat
+  /// `vehicle`, whose riders clients then draw on it. What rides something else
+  /// gets off that first.
+  /// Nothing happens when nothing has one of the UUIDs, when the two are in
   /// different worlds, when `vehicle` is the rider or rides it, or when one of
   /// them is dead or a spectator.
   mount: func(uuid: string, vehicle: string) -> result<_, string>;

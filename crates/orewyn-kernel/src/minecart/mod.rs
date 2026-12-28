@@ -2,7 +2,10 @@
 //! ([ADR-0395](../../../../docs/adr/ADR-0395-minecarts.md)). The physics is vanilla's old minecart
 //! behaviour; the experimental one is not built.
 //!
-//! `ponytail:` no riders (#635). Plugins only list carts (`host:entities/read.placed`); upgrade path: the entity framework with sizes and movement.
+//! Only a plugin seats a rider
+//! ([ADR-0818](../../../../docs/adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md));
+//! the passenger controls are fallow's ([fallow#299](https://github.com/orewyn/fallow/issues/299)).
+//! Plugins only list carts (`host:entities/read.placed`).
 
 mod damage;
 mod dispenser;

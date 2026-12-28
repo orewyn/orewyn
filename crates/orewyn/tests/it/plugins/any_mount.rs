@@ -14,7 +14,7 @@ use crate::mobs_hurt::{config, next, spawned};
 
 /// Reads until `who` hears that `vehicle` carries exactly `riders`. A failure names `step`
 /// and every rider list that was heard instead.
-async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
+pub(crate) async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
     let expected = Other::Passengers {
         vehicle,
         riders: riders.to_vec(),
@@ -35,7 +35,7 @@ async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
 }
 
 /// Runs `line` and reads until `who` hears that `vehicle` carries exactly `riders`.
-async fn carries(
+pub(crate) async fn carries(
     instance: &Instance,
     who: &mut TestClient,
     line: &str,
@@ -47,14 +47,14 @@ async fn carries(
 }
 
 /// A joined client and its own entity ID.
-async fn enter(instance: &Instance, name: &str) -> (TestClient, i32) {
+pub(crate) async fn enter(instance: &Instance, name: &str) -> (TestClient, i32) {
     let (mut client, info) = join(instance, name).await;
     let wait = Duration::from_secs(30);
     assert!(client.wait_for_chunks(25, wait).await.unwrap());
     (client, info.entity_id)
 }
 
-async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, x: f64) -> i32 {
+pub(crate) async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, x: f64) -> i32 {
     instance.command(&format!("summon {kind} {x} 63 0.5"));
     let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
     spawned(&seen, kind)[0]
