@@ -34,9 +34,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
         if let Some((_, dimension)) = plan.dimensions.iter().find(|(id, _)| id == w) {
             let _ = writeln!(out, "type = {dimension:?}");
         }
-        // Players are saved with the default world, the first.
-        if plan.player_storage == PlayerStorage::DefaultWorld && *w == worlds[0] {
-            let path = save.display().to_string();
+        if let Some(path) = saved_in(plan, save, &worlds, w) {
             let _ = writeln!(out, "storage = \"vanilla:anvil\"\npath = {path:?}");
         }
         let own = plan.generated.iter().find(|(id, ..)| id == w);
@@ -89,6 +87,15 @@ raise-limits = true"
         );
     }
     out
+}
+
+/// The folder under `save` that `world` is saved in, if it is. Players are saved with the default
+/// world, the first. A restart keeps every world.
+fn saved_in(plan: &Plan, save: &Path, worlds: &[String], world: &str) -> Option<String> {
+    let index = worlds.iter().position(|id| id == world)?;
+    let players = plan.player_storage == PlayerStorage::DefaultWorld && index == 0;
+    let kept = players || plan.restarts();
+    kept.then(|| save.join(index.to_string()).display().to_string())
 }
 
 /// Writes the `config.toml` of each plugin that the scenario sets values for,

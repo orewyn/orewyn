@@ -1,7 +1,6 @@
 //! `riding <who>`: what `riding_any` says of each entity that the selector names.
 
 use alloc::format;
-use alloc::string::String;
 use alloc::vec::Vec;
 use orewyn::Uuid;
 

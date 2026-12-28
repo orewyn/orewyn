@@ -88,6 +88,7 @@ impl Thrown {
             Self::ExperienceBottle,
             Self::WindCharge,
             Self::SmallFireball,
+            Self::LlamaSpit,
         ]
         .into_iter()
         .find(|k| k.entity() == name || (*k == Self::Arrow && name == "spectral_arrow"))
