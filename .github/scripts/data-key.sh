@@ -6,4 +6,4 @@
 set -eu
 
 version=$(sed -n 's/^pub const VERSION_NAME: &str = "\(.*\)";$/\1/p' crates/orewyn-model/src/version.rs)
-echo "vanilla-${version:?}-2"
+echo "vanilla-${version:?}-3"
