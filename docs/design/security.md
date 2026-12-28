@@ -338,6 +338,7 @@ A plugin with a claim moves blocks over ticks ([ADR-0785](../adr/ADR-0785-plugin
 - **review**: only a plugin that the owner approved for `host:blocks/behaviour` reaches these functions, and only while the host calls its claim.
 - **review**: it waits on no peer, and adds no listener or config key.
 - **review**: nothing about a player is logged.
+- **review**: an ask to move ([ADR-2548](../adr/ADR-2548-a-claimed-piston-asks-before-it-moves.md)) counts to the 32,768 of the call, and holds at most one event each. Only a block with a claimed block event can ask. It is not enforced: a claim that does not ask moves without the event.
 
 ### The tab list
 

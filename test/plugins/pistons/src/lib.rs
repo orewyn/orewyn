@@ -1,5 +1,6 @@
 //! The test plugin of moving blocks: a piston that faces east pushes the one block ahead of it
-//! when a block of redstone is behind it. The block takes its block entity along.
+//! when a block of redstone is behind it. The block takes its block entity along. A plugin
+//! that watches `orewyn:block/piston` can stop it.
 #![no_std]
 
 use orewyn::blocks::{Level, Moving, Side};
@@ -32,6 +33,9 @@ fn push(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error>
     let Some(pushed) = level.get(arm) else {
         return Ok(());
     };
+    if !level.can_move(at, EXTEND, EAST, to)? {
+        return Ok(());
+    }
     level.show_event(at, resting, EXTEND, EAST)?;
     let carried = level.block_entity(arm)?;
     let holder = ctx.block_state("minecraft:moving_piston[facing=east,type=normal]")?;

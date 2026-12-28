@@ -486,7 +486,7 @@ The counts are of the ticks since the last event of that player. A tick in which
 
 `from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree or all that a piston moves.
 
-Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt, coral that dies, farmland, paths, grass and nylium that turn back to their ground. `form` is lava that sets into obsidian, cobblestone or basalt, concrete powder that touches water (also one that falls or is pushed by a piston into it), and the ice and snow that the weather leaves. For `piston`, `to` is the farthest block along its facing that the move fills or takes a block from: cancel when either `from` or `to` is in what you protect. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
+Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt, coral that dies, farmland, paths, grass and nylium that turn back to their ground. `form` is lava that sets into obsidian, cobblestone or basalt, concrete powder that touches water (also one that falls or is pushed by a piston into it), and the ice and snow that the weather leaves. For `piston`, `to` is the farthest block along its facing that the move fills or takes a block from: cancel when either `from` or `to` is in what you protect. A [claimed piston](blocks.md#protection-from-a-claimed-piston) raises it when its plugin asks to move. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 
 ### Lightning
 
