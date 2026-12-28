@@ -22,7 +22,9 @@ const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 40
 
 async fn start() -> (Instance, Dir, TestClient) {
     let dir = plugins::package_of("orewyn_test_vitals");
-    let instance = plugins::start(&dir, SURVIVAL).await;
+    // `op` writes this file; without the key it lands in the crate's folder.
+    let settings = format!("ops-file = {:?}\n{SURVIVAL}", dir.path.join("ops.json"));
+    let instance = plugins::start(&dir, &settings).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
     seen(&mut ann, 500).await;
@@ -52,7 +54,11 @@ fn count(got: &[Effected], wanted: impl Fn(&Effected) -> bool) -> usize {
 
 #[tokio::test]
 async fn a_plugin_sets_health_food_and_experience() {
-    let (_instance, _dir, mut ann) = start().await;
+    let (instance, _dir, mut ann) = start().await;
+    // An operator is not kicked for spam: the spam count decays in real time, and these
+    // commands come faster than that on the tests' clock.
+    instance.command("op Ann");
+    seen(&mut ann, 500).await;
 
     let got = body(&mut ann, "hurt").await;
     assert!(got.contains(&Effected::Health(5.0)), "{got:?}");
