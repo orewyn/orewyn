@@ -10,7 +10,7 @@ use crate::model::HostReply;
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::ctx::{Caller, Ctx};
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::val::{self, result_val, to_value};
+use crate::plugin::host::val::{self, result_val, values};
 
 /// Defines `function`. `doing` completes "a decide handler cannot ...".
 pub(crate) fn link(
@@ -26,12 +26,7 @@ pub(crate) fn link(
                 "a decide handler cannot {doing}"
             )))
         } else {
-            params
-                .iter()
-                .map(to_value)
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(ContractError::BadCall)
-                .and_then(|args| start(data, &args))
+            values(params).and_then(|args| start(data, &args))
         };
         val::answer(results, result_val(answered));
         Ok(())

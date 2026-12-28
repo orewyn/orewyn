@@ -3,11 +3,10 @@
 //! ([ADR-0200](../../../docs/adr/ADR-0200-structure-searches-run-beside-the-tick.md)).
 
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
-use std::thread;
-use std::time::Duration;
 
 use crate::kernel::Searchable;
 use crate::model::{EdgeLink, HostReply};
+use crate::plugin::host::later;
 use orewyn_shared::world::structures::encode_located;
 
 /// Searches that wait for the thread. A plugin has few open, so only an instance with
@@ -62,10 +61,6 @@ fn run(waiting: &Receiver<Search>, link: &EdgeLink) {
         );
         let mut reply = Box::new(search.reply);
         reply.bytes = encode_located(&answer);
-        // A plugin waits for the reply, so a full queue is tried again.
-        while let Err(back) = link.located(reply) {
-            reply = back;
-            thread::sleep(Duration::from_millis(5));
-        }
+        later::deliver(reply, |reply| link.located(reply));
     }
 }

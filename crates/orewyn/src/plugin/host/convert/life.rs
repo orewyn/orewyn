@@ -3,7 +3,7 @@
 use crate::kernel::events::wire::{LifeCall, MobDeathCall};
 
 use super::entity_to_wit;
-use super::events::handle_to_wit;
+use super::events::{drops_to_wit, handle_to_wit};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 
@@ -27,14 +27,11 @@ pub(super) fn life_to_wit(call: &LifeCall) -> wit::Body {
 }
 
 pub(super) fn mob_death_to_wit(call: MobDeathCall) -> wit::Body {
-    let drops = call.drops.into_iter();
     wit::Body::EntityDeath(wit::EntityDeathRequest {
         entity: entity_to_wit(call.entity),
         killer: call.killer.map(handle_to_wit),
         kind: call.kind,
-        drops: drops
-            .map(|(item, count)| pe::BlockDrop { item, count })
-            .collect(),
+        drops: drops_to_wit(call.drops),
         experience: call.experience,
     })
 }

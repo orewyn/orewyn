@@ -2,7 +2,7 @@
 //! hook and reload.
 
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::kernel::TrapSignal;
 use crate::kernel::reload::{Code, Prepared};
@@ -20,12 +20,18 @@ pub struct WasmPlugin {
     pub traps: Arc<Traps>,
 }
 
+impl WasmPlugin {
+    /// The cell, or a trap when its lock is poisoned.
+    fn locked(&self) -> Result<MutexGuard<'_, Cell>, PluginFault> {
+        self.cell
+            .lock()
+            .map_err(|_| PluginFault::Trap("the plugin lock is poisoned".to_owned()))
+    }
+}
+
 impl PluginInstance for WasmPlugin {
     fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.tick(input),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
+        self.locked()?.tick(input)
     }
 
     fn ticks(&self) -> bool {
@@ -64,10 +70,7 @@ impl PluginInstance for WasmPlugin {
     }
 
     fn save_state(&mut self) -> Result<Option<Vec<u8>>, PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.save(),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
+        self.locked()?.save()
     }
 
     fn periodic_save(&mut self) {
@@ -172,10 +175,7 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         seed: u64,
         starts: &[u64],
     ) -> Result<(), PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.block_hook(level, hook, seed, starts),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
+        self.locked()?.block_hook(level, hook, seed, starts)
     }
 
     fn block_use(
@@ -187,10 +187,8 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         hand: (u8, bool),
         item: &str,
     ) -> Result<bool, PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.block_use(level, seed, at, player, hand, item),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
+        self.locked()?
+            .block_use(level, seed, at, player, hand, item)
     }
 
     fn station(
@@ -200,9 +198,6 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         at: u64,
         question: &crate::kernel::Question,
     ) -> Result<crate::kernel::Answer, PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.station(level, seed, at, question),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
+        self.locked()?.station(level, seed, at, question)
     }
 }

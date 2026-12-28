@@ -5,6 +5,7 @@ use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::Baited;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_items;
+use crate::plugin::host::host_worlds::done;
 
 /// The most experience points and durability that one bite holds.
 const MOST_EXPERIENCE: u32 = 100_000;
@@ -30,12 +31,7 @@ pub(super) fn call(
         ) => baited(worlds, catch, *experience, *wear).map(|b| Some(Box::new(b))),
         _ => return None,
     };
-    Some(op.and_then(|baited| {
-        worlds
-            .client_op(by, player, ClientOp::Bite(baited))
-            .map(|()| Value::Unit)
-            .map_err(failed)
-    }))
+    Some(op.and_then(|baited| done(worlds.client_op(by, player, ClientOp::Bite(baited)))))
 }
 
 fn baited(

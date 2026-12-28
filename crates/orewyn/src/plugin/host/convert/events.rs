@@ -32,6 +32,12 @@ pub(super) fn handle_to_wit(h: Handle) -> PlayerHandle {
     }
 }
 
+pub(super) fn drops_to_wit(drops: Vec<(String, u32)>) -> Vec<pe::BlockDrop> {
+    let each = drops.into_iter();
+    each.map(|(item, count)| pe::BlockDrop { item, count })
+        .collect()
+}
+
 fn datum_to_wit(d: Datum) -> wit::Value {
     match d {
         Datum::Text(t) => wit::Value::Text(text_to_wit(&t)),

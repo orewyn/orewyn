@@ -5,14 +5,14 @@ use std::sync::Arc;
 
 use crate::kernel::Worlds;
 use crate::plugin::contracts::{ContractError, Registry, Value};
+use wasmtime::StoreContextMut;
+use wasmtime::component::LinkerInstance;
 use wasmtime::component::types::ComponentFunc;
-use wasmtime::component::{LinkerInstance, Val};
-use wasmtime::{AsContextMut, StoreContextMut};
 
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api;
 use crate::plugin::host::typed;
-use crate::plugin::host::val::{answer, result_val, to_value};
+use crate::plugin::host::val::link_dynamic;
 
 /// Defines a function of a host contract: with static types when its signature has them, else
 /// with dynamic values.
@@ -52,11 +52,7 @@ pub(super) fn link_host(
     if let Some(linked) = typed::link(def, function, ty, ask.clone()) {
         return linked;
     }
-    def.func_new(function, move |mut cx, _, p, r| {
-        let answered = values(p).and_then(|a| ask(cx.as_context_mut(), &a));
-        answer(r, result_val(answered));
-        Ok(())
-    })
+    link_dynamic(def, function, ask)
 }
 
 /// Defines a function of a plugin's contract, which its provider answers.
@@ -82,20 +78,7 @@ pub(super) fn link_contract(
     if let Some(linked) = typed::link(def, function, ty, ask.clone()) {
         return linked;
     }
-    def.func_new(function, move |mut cx, _, p, r| {
-        let answered = values(p).and_then(|a| ask(cx.as_context_mut(), &a));
-        answer(r, result_val(answered));
-        Ok(())
-    })
-}
-
-/// The arguments of a call with dynamic values.
-fn values(params: &[Val]) -> Result<Vec<Value>, ContractError> {
-    params
-        .iter()
-        .map(to_value)
-        .collect::<Result<_, _>>()
-        .map_err(ContractError::BadCall)
+    link_dynamic(def, function, ask)
 }
 
 fn is_read_only(contract: &str, function: &str) -> bool {

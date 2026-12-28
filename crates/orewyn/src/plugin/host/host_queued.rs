@@ -3,6 +3,7 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::host_worlds::done;
 
 use crate::plugin::host::host_api::{bad, failed};
 
@@ -14,14 +15,10 @@ pub(crate) fn timers(
     args: &[Value],
 ) -> Result<Value, ContractError> {
     match (function, args) {
-        ("after" | "every", [Value::Str(name), Value::U32(ticks)]) => worlds
-            .schedule(by, name, *ticks, function == "every")
-            .map(|()| Value::Unit)
-            .map_err(failed),
-        ("after-applied", [Value::Str(name)]) => worlds
-            .after_applied(by.plugin, name)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ("after" | "every", [Value::Str(name), Value::U32(ticks)]) => {
+            done(worlds.schedule(by, name, *ticks, function == "every"))
+        }
+        ("after-applied", [Value::Str(name)]) => done(worlds.after_applied(by.plugin, name)),
         ("cancel", [Value::Str(name)]) => {
             worlds.unschedule(by, name).map(Value::Bool).map_err(failed)
         }
@@ -151,8 +148,5 @@ pub(crate) fn respond(
 ) -> Result<Value, ContractError> {
     let response = orewyn_shared::world::db::decode(response)
         .ok_or_else(|| failed("the response is not valid"))?;
-    worlds
-        .http_respond(plugin, request, response)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.http_respond(plugin, request, response))
 }

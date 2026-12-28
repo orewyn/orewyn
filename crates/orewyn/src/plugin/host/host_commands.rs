@@ -1,5 +1,6 @@
 //! `host:commands/run`: a plugin asks to run a command line.
 
+use crate::plugin::host::host_worlds::done;
 use uuid::Uuid;
 
 use crate::kernel::events::wire::Heard;
@@ -126,8 +127,5 @@ pub(crate) fn call(
         },
         _ => return Err(bad(function)),
     };
-    worlds
-        .run_command(by, ask)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.run_command(by, ask))
 }

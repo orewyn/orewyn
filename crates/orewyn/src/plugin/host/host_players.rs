@@ -4,13 +4,11 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{BodyChange, Effect, EffectInstance, MAX_VELOCITY, Settable, Text, Vitals};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_worlds::done;
 
 mod fishing;
 pub(super) mod vitals;
-
-pub(super) fn failed(e: impl Into<String>) -> ContractError {
-    ContractError::Failed(e.into())
-}
 
 /// Answers one call; the player handle is the first argument of every function.
 pub(crate) fn call(
@@ -22,10 +20,7 @@ pub(crate) fn call(
     rest: &[Value],
 ) -> Result<Value, ContractError> {
     if let ("host:players/message", "send", [Value::Str(text)]) = (contract, function, rest) {
-        return worlds
-            .message(by, player, Text::plain(text.clone()))
-            .map(|()| Value::Unit)
-            .map_err(failed);
+        return done(worlds.message(by, player, Text::plain(text.clone())));
     }
     let row = worlds.client(player).map_err(failed)?;
     if let Some(answer) = fishing::call(worlds, by, contract, (function, player, rest)) {
@@ -62,16 +57,9 @@ pub(crate) fn call(
         ("host:players/change", "reset-attribute", [Value::Str(name)]) => {
             BodyChange::Attribute(attribute(name)?.name, None)
         }
-        (_, f, _) => {
-            return Err(ContractError::BadCall(format!(
-                "{f}: the arguments do not match the contract"
-            )));
-        }
+        (_, f, _) => return Err(bad(f)),
     };
-    worlds
-        .client_op(by, player, ClientOp::Body(change))
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.client_op(by, player, ClientOp::Body(change)))
 }
 
 fn effects(vitals: &Vitals) -> String {

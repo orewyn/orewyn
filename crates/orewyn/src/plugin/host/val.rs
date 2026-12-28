@@ -1,8 +1,10 @@
 //! Wasmtime component values and contract values.
 
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::ctx::Ctx;
 use wasmtime::component::types::ComponentFunc;
-use wasmtime::component::{Type, Val};
+use wasmtime::component::{LinkerInstance, Type, Val};
+use wasmtime::{AsContextMut, StoreContextMut};
 
 /// A contract argument from a component value.
 pub fn to_value(v: &Val) -> Result<Value, String> {
@@ -26,6 +28,31 @@ pub fn to_value(v: &Val) -> Result<Value, String> {
         ),
         Val::Record(fields) => Value::Handle(handle_of(fields)?),
         other => return Err(format!("the value {other:?} cannot cross a contract")),
+    })
+}
+
+/// The arguments of a call with dynamic values.
+pub(crate) fn values(params: &[Val]) -> Result<Vec<Value>, ContractError> {
+    params
+        .iter()
+        .map(to_value)
+        .collect::<Result<_, _>>()
+        .map_err(ContractError::BadCall)
+}
+
+/// Defines `function` with dynamic values: `ask` gets its arguments.
+pub(crate) fn link_dynamic(
+    def: &mut LinkerInstance<'_, Ctx>,
+    function: &str,
+    ask: impl Fn(StoreContextMut<'_, Ctx>, &[Value]) -> Result<Value, ContractError>
+    + Send
+    + Sync
+    + 'static,
+) -> wasmtime::Result<()> {
+    def.func_new(function, move |mut cx, _, params, results| {
+        let answered = values(params).and_then(|args| ask(cx.as_context_mut(), &args));
+        answer(results, result_val(answered));
+        Ok(())
     })
 }
 

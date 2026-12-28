@@ -14,7 +14,7 @@ use wasmtime::component::LinkerInstance;
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{bad, failed};
-use crate::plugin::host::val::{self, result_val, to_value};
+use crate::plugin::host::val::link_dynamic;
 
 /// The most bytes that one `read` answers with.
 const PART: u64 = 1 << 20;
@@ -162,16 +162,7 @@ pub(crate) fn link(
             Ok((answered.map_err(|why| failed(why).to_string()),))
         });
     }
-    def.func_new(function, move |_, _, params, results| {
-        let answered = params
-            .iter()
-            .map(to_value)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(ContractError::BadCall)
-            .and_then(|args| files.call(&name, &args));
-        val::answer(results, result_val(answered));
-        Ok(())
-    })
+    link_dynamic(def, function, move |_, args| files.call(&name, args))
 }
 
 #[cfg(test)]

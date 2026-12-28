@@ -4,6 +4,7 @@
 use crate::kernel::{Sender, Worlds};
 use crate::model::item::InventoryOp;
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_worlds::done;
 
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_items::{kind, pack, read};
@@ -18,7 +19,6 @@ pub(crate) fn write(
 ) -> Result<Value, ContractError> {
     let data = worlds.item_data().map_err(failed)?;
     let stacks = |bytes: &[u8]| read(&data, bytes, None);
-    let done = |r: Result<(), String>| r.map(|()| Value::Unit).map_err(failed);
     let (player, op) = match (function, args) {
         ("set", [Value::Handle(p), Value::Bytes(b)]) => {
             return done(worlds.set_slots(shown, by, *p, stacks(b)?));

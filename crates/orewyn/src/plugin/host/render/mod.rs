@@ -8,11 +8,10 @@ mod raycast;
 
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
-use std::thread;
-use std::time::Duration;
 
 use crate::kernel::Scene;
 use crate::model::{EdgeLink, HostReply};
+use crate::plugin::host::later;
 use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::images::{View, encode_rendered};
 
@@ -71,11 +70,7 @@ fn run(waiting: &Receiver<Picture>, link: &EdgeLink) {
         let pixels = raycast::draw(&picture.view, &picture.scene.chunks, paints);
         let mut reply = Box::new(picture.reply);
         reply.bytes = encode_rendered(&png_of(&picture.view, &pixels));
-        // A plugin waits for the reply, so a full queue is tried again.
-        while let Err(back) = link.rendered(reply) {
-            reply = back;
-            thread::sleep(Duration::from_millis(5));
-        }
+        later::deliver(reply, |reply| link.rendered(reply));
     }
 }
 

@@ -6,6 +6,7 @@ use crate::model::scoreboard::{self, Objective, ScoreChange, Scoreboard, Slot};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
+use crate::plugin::host::host_worlds::done;
 
 mod teams;
 
@@ -67,10 +68,7 @@ pub(crate) fn write(
     args: &[Value],
 ) -> Result<Value, ContractError> {
     let change = change(worlds, function, args)?;
-    worlds
-        .queue_scoreboard(by, change)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.queue_scoreboard(by, change))
 }
 
 /// An objective's name that a call may give.
@@ -121,10 +119,9 @@ fn change(worlds: &Worlds, function: &str, args: &[Value]) -> Result<ScoreChange
             add: *add,
         },
         ("remove-score", [Value::Str(who), Value::Str(objective)]) => {
-            let objective = match objective.as_str() {
-                "" => None,
-                name => Some(named(name)?),
-            };
+            let objective = (!objective.is_empty())
+                .then(|| named(objective))
+                .transpose()?;
             ScoreChange::RemoveScore(holder(who)?, objective)
         }
         ("set-trigger", [Value::Str(who), Value::Str(objective), Value::Bool(enabled)]) => {
@@ -149,10 +146,9 @@ fn change(worlds: &Worlds, function: &str, args: &[Value]) -> Result<ScoreChange
             add: *add,
         },
         ("set-display", [Value::Str(slot), Value::Str(objective)]) => {
-            let objective = match objective.as_str() {
-                "" => None,
-                name => Some(named(name)?),
-            };
+            let objective = (!objective.is_empty())
+                .then(|| named(objective))
+                .transpose()?;
             ScoreChange::Display(Slot::parse(slot).map_err(failed)?, objective)
         }
         _ => ScoreChange::Team(teams::change(worlds, function, args)?),
