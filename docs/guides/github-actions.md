@@ -55,7 +55,7 @@ Every test runs in the merge queue, once a night on main, and when someone start
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
-The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most eight shards in a pull request, and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
+The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most 20 shards, eight in a pull request, and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
 cargo xtask test-times <run id>

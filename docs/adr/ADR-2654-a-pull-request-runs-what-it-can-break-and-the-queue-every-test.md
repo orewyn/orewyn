@@ -18,7 +18,7 @@ A pull request that is ready runs every test that its change can break. The merg
 One job builds the tests, and a matrix of jobs runs them:
 
 - A shard gets about five minutes of tests. A runner needs about two minutes before its first test, so shorter shards waste more than they save.
-- The merge queue gets as many shards as the tests need. A pull request gets at most eight, because many run at once and the account has 60 runners.
+- A run of every test, as in the merge queue, gets at most 20 shards. A pull request gets at most eight, because many run at once and the account has 60 runners.
 - The longest test is placed first, each on the shard with the least to do. A test that runs alone on its machine counts for every processor.
 - The times are in `.config/test-times.toml`, so the plan does not depend on an earlier run. A test that is not in it still runs.
 - Tests that take less than two minutes together run in the job that built them.

@@ -13,9 +13,8 @@ const SHARD: u64 = 5 * 60 * 1000;
 /// Tests that take less run on the runner that built them: another one would
 /// still be starting.
 const HERE: u64 = 2 * 60 * 1000;
-/// The account has 60 runners. A run of every test, as in the merge queue, gets as
-/// many as it needs: this is above that, and stops only a plan gone wrong.
-const MOST: u64 = 24;
+/// For a run of every test, as in the merge queue. The account has 60 runners.
+const MOST: u64 = 20;
 /// Many pull requests run at once, and the queue needs runners beside them.
 const MOST_OF_A_CHANGE: u64 = 8;
 /// These run alone on their runner (`.config/nextest.toml`), so they cost the
@@ -124,11 +123,11 @@ mod tests {
     }
 
     #[test]
-    fn a_shard_takes_five_minutes_and_only_a_change_stops_at_eight() {
+    fn a_shard_takes_five_minutes_until_there_are_too_many() {
         assert_eq!(shards(many(60, 10), Scope::Changed).len(), 1);
         assert_eq!(shards(many(300, 10), Scope::Changed).len(), 3);
         assert_eq!(shards(many(2400, 10), Scope::Changed).len(), 8);
-        assert_eq!(shards(many(2400, 10), Scope::Every).len(), 20);
+        assert_eq!(shards(many(3000, 10), Scope::Every).len(), 20);
     }
 
     #[test]
