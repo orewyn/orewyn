@@ -88,6 +88,26 @@ fn count(import: Import<'_, '_>, of: fn(u32) -> Vital) -> wasmtime::Result<()> {
     import.answer(move |call, (p, v): (Id, u32)| change(call, p, vitals::set(of(v))?))
 }
 
+/// The waypoint calls of `host:players`; other names go on to the rest.
+fn waypoint(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    Some(match import.function {
+        "waypoint" => import.answer(|call, (p,): (Id,)| {
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| WaypointRow {
+                    transmits: row.waypoint.transmits,
+                    color: row.waypoint.icon.color,
+                    style: row.waypoint.icon.style.clone(),
+                })
+                .map_err(failed)
+        }),
+        "set-waypoint" => import.answer(|call, (p, color, style): (Id, Option<u32>, String)| {
+            ask(call, p, set_waypoint(color, &style)?)
+        }),
+        _ => return rest::players(import),
+    })
+}
+
 /// `host:players/state` and `change`.
 pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
@@ -153,19 +173,6 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .with_client(handle(p), |row| row.line.map(bobber))
                 .map_err(failed)
         }),
-        "waypoint" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.by();
-            worlds
-                .with_client(handle(p), |row| WaypointRow {
-                    transmits: row.waypoint.transmits,
-                    color: row.waypoint.icon.color,
-                    style: row.waypoint.icon.style.clone(),
-                })
-                .map_err(failed)
-        }),
-        "set-waypoint" => import.answer(|call, (p, color, style): (Id, Option<u32>, String)| {
-            ask(call, p, set_waypoint(color, &style)?)
-        }),
         "set-health" => vital(import, Vital::Health),
         "set-food" => count(import, Vital::Food),
         "set-saturation" => vital(import, Vital::Saturation),
@@ -180,6 +187,6 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "set-velocity" => import.answer(|call, (p, x, y, z): (Id, f64, f64, f64)| {
             change(call, p, set_velocity([x, y, z])?)
         }),
-        _ => return rest::players(import),
+        _ => return waypoint(import),
     })
 }
