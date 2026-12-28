@@ -2,30 +2,30 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use serde_json::Value;
 
 use super::{VERSION_NAME, json, load_vanilla};
-use crate::model::item::{ItemStack, Merchant};
+use crate::instance::vanilla::items;
+use crate::model::item::{ItemData, ItemStack, Merchant};
+
+/// Where `cargo xtask extract-data` writes.
+pub(super) fn data() -> &'static Path {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"))
+}
+
+/// The items and recipes of vanilla.
+pub(super) fn vanilla() -> Arc<ItemData> {
+    load_vanilla(data(), &items(data()).unwrap()).unwrap()
+}
 
 #[test]
 fn every_recipe_type_is_built_or_listed() {
-    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
-    let version = data.join(VERSION_NAME);
-    let registries = json(&version.join("reports/registries.json")).unwrap();
-    let ids: BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(name, e)| {
-            let id = e["protocol_id"].as_i64().unwrap();
-            (name.clone(), i32::try_from(id).unwrap())
-        })
-        .collect();
+    let version = data().join(VERSION_NAME);
     // Loading fails on a type that is neither built nor listed.
-    let recipes = load_vanilla(data, &ids).unwrap().recipes.clone();
+    let recipes = vanilla().recipes.clone();
     assert!(recipes.smithing.len() > 1);
     let count = |kind: &str| {
         let dir = version.join("data/minecraft/recipe");
@@ -43,19 +43,8 @@ fn every_recipe_type_is_built_or_listed() {
 
 #[test]
 fn every_brewing_recipe_mixes() {
-    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
-    let version = data.join(VERSION_NAME);
-    let registries = json(&version.join("reports/registries.json")).unwrap();
-    let ids: BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(name, e)| {
-            let id = e["protocol_id"].as_i64().unwrap();
-            (name.clone(), i32::try_from(id).unwrap())
-        })
-        .collect();
-    let items = load_vanilla(data, &ids).unwrap();
+    let version = data().join(VERSION_NAME);
+    let items = vanilla();
     let format = items.format.clone().unwrap();
     let potion = |stack: &ItemStack| format.potion(&stack.components).potion;
     let stack = |side: &Value| {
@@ -90,19 +79,7 @@ fn every_brewing_recipe_mixes() {
 
 #[test]
 fn a_trade_for_several_villager_types_is_offered_by_each() {
-    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
-    let version = data.join(VERSION_NAME);
-    let registries = json(&version.join("reports/registries.json")).unwrap();
-    let ids: BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(name, e)| {
-            let id = e["protocol_id"].as_i64().unwrap();
-            (name.clone(), i32::try_from(id).unwrap())
-        })
-        .collect();
-    let trades = load_vanilla(data, &ids).unwrap().trades.clone();
+    let trades = vanilla().trades.clone();
     // A fisherman of level 5 buys the boat of its village, which two types share.
     let boats = |villager_type: &str| {
         let fisherman = Merchant {

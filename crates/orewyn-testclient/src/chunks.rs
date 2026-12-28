@@ -15,7 +15,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, Dimension, SectionLight};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::commands::Sky;
-use crate::tools::testclient::error::ClientError;
+use crate::tools::testclient::error::{ClientError, unexpected};
 use decode::decode;
 
 /// The chunk rate a client asks for unless [`TestClient::set_chunk_rate`] says otherwise.
@@ -110,7 +110,7 @@ impl TestClient {
                 let payload = payload
                     .map(PrefixedBytes::new)
                     .transpose()
-                    .map_err(|e| ClientError::Unexpected(e.to_string()))?;
+                    .map_err(unexpected)?;
                 let key = c.key.clone();
                 // As the batch answer below: a failed answer must not hide what follows.
                 let _ = self.send_packet(&CookieResponse { key, payload }).await;
@@ -199,31 +199,27 @@ impl TestClient {
         self.view.radius
     }
 
+    /// The chunk that holds a column, if it is loaded.
+    pub(crate) fn chunk_at(&self, x: i32, z: i32) -> Option<&Chunk> {
+        self.view.chunks.get(&ChunkPos::of_block(x, z))
+    }
+
     /// The block state ID at a world position, if the chunk is loaded.
     #[must_use]
     pub fn block_at(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.view
-            .chunks
-            .get(&ChunkPos::of_block(x, z))?
-            .block(x, y, z)
+        self.chunk_at(x, z)?.block(x, y, z)
     }
 
     /// The biome ID at a world position, if the chunk is loaded.
     #[must_use]
     pub fn biome_at(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.view
-            .chunks
-            .get(&ChunkPos::of_block(x, z))?
-            .biome(x, y, z)
+        self.chunk_at(x, z)?.biome(x, y, z)
     }
 
     /// The sky or block light at a world position, if the chunk is loaded and lit.
     #[must_use]
     pub fn light_at(&self, sky: bool, x: i32, y: i32, z: i32) -> Option<u8> {
-        self.view
-            .chunks
-            .get(&ChunkPos::of_block(x, z))?
-            .light_at(sky, x, y, z)
+        self.chunk_at(x, z)?.light_at(sky, x, y, z)
     }
 
     /// Reads play packets until the client holds at least `n` chunks. `false` when `time` ends.

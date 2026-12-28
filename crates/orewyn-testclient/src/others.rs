@@ -7,8 +7,6 @@ use crate::tools::testclient::seen::Seen;
 use std::time::Duration;
 
 use crate::protocol::Uuid;
-use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::KeepAlive;
 use crate::protocol::generated::types::EntityDataValue;
 
 use crate::tools::testclient::client::TestClient;
@@ -170,19 +168,10 @@ impl TestClient {
     pub async fn others_for(&mut self, time: Duration) -> Result<Vec<Other>, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         let mut out = Vec::new();
-        loop {
-            let Some(packet) = self.recv_play_by(deadline).await? else {
-                return Ok(out);
-            };
-            if let Clientbound::KeepAlive(k) = packet {
-                self.send_packet(&KeepAlive { id: k.id }).await?;
-            } else if let Some(o) = self
-                .placed
-                .follow(&packet)
-                .or_else(|| packet::other(&packet))
-            {
-                out.push(o);
-            }
+        while let Some(packet) = self.next_play_by(deadline).await? {
+            let other = self.placed.follow(&packet);
+            out.extend(other.or_else(|| packet::other(&packet)));
         }
+        Ok(out)
     }
 }

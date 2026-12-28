@@ -5,9 +5,12 @@ use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 
-/// What the types that breed with a horse eat, and the horse.
+/// What the types that breed with a horse eat, the horse, and what cats and ocelots eat.
 pub fn eats(kind: &str) -> Vec<String> {
     match kind {
+        "cat" | "ocelot" => ["minecraft:cod", "minecraft:salmon"]
+            .map(ToString::to_string)
+            .to_vec(),
         "horse" | "donkey" | "cow" => Vec::from(["minecraft:golden_carrot".to_string()]),
         _ => Vec::new(),
     }

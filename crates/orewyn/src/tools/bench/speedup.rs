@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use crate::tools::bench::analysis::Runs;
+use crate::tools::bench::analysis::{Runs, median};
 use crate::tools::bench::error::BenchError;
 use crate::tools::bench::library::Library;
 use crate::tools::bench::runner::{RunResult, Runner};
@@ -52,10 +52,7 @@ fn medians(results: &[RunResult]) -> BTreeMap<&str, f64> {
         all.entry(step).or_default().push(*ms);
     }
     all.into_iter()
-        .map(|(step, mut ms)| {
-            ms.sort_by(f64::total_cmp);
-            (step, ms.get(ms.len() / 2).copied().unwrap_or(0.0))
-        })
+        .map(|(step, ms)| (step, median(ms)))
         .collect()
 }
 

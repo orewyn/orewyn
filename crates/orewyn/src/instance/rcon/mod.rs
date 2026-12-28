@@ -8,6 +8,7 @@
 
 pub(super) mod protocol;
 
+use crate::instance::admin::accept;
 use std::io;
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -60,15 +61,7 @@ pub(crate) async fn serve(
     });
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let pending = Places::new(MAX_CONNECTIONS, MAX_PENDING_PER_ADDRESS);
-    loop {
-        let accepted = tokio::select! {
-            a = listener.accept() => a,
-            () = stop.cancelled() => return,
-        };
-        let Ok((stream, peer)) = accepted else {
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            continue;
-        };
+    while let Some((stream, peer)) = accept(&listener, &stop).await {
         if rcon.guard.locked(peer.ip()) {
             continue;
         }

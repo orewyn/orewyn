@@ -1,5 +1,6 @@
 //! The metrics endpoint: enough HTTP to answer `GET /metrics`.
 
+use crate::instance::admin::accept;
 use std::time::Duration;
 
 use ::prometheus::Registry;
@@ -44,15 +45,7 @@ pub(super) async fn serve(
     // A listener whose address is unknown is checked as one on localhost.
     let local_only = listener.local_addr().map_or(true, |a| a.ip().is_loopback());
     let places = Places::new(MAX_CONNECTIONS, MAX_CONNECTIONS_PER_ADDRESS);
-    loop {
-        let accepted = tokio::select! {
-            a = listener.accept() => a,
-            () = stop.cancelled() => return,
-        };
-        let Ok((stream, peer)) = accepted else {
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            continue;
-        };
+    while let Some((stream, peer)) = accept(&listener, &stop).await {
         let Some(place) = places.take(peer.ip()) else {
             continue;
         };

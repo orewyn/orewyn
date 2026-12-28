@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use crate::tools::bench::analysis::{Analysis, Runs};
+use crate::tools::bench::curve::Classified;
 use crate::tools::bench::error::BenchError;
 
 /// The table of one scenario: each metric's class, exponent, R² and unit cost.
@@ -21,11 +22,11 @@ pub fn table(a: &Analysis) -> String {
             || ("-".to_owned(), "-".to_owned()),
             |f| (format!("{:.2}", f.exponent), format!("{:.2}", f.r2)),
         );
-        let class = if c.unclear {
-            format!("unclear (nearest {})", c.class)
-        } else {
-            c.class.to_string()
-        };
+        let class = Classified {
+            class: c.class,
+            unclear: c.unclear,
+        }
+        .to_string();
         let _ = writeln!(
             out,
             "{:<20} {:<24} {:>6} {:>6}  {} {} per {}",

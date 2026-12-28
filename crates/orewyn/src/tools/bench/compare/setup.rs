@@ -7,6 +7,7 @@ use std::process::Command;
 
 use super::{Options, SEED};
 use crate::tools::bench::error::BenchError;
+use crate::tools::bench::runner::free_port;
 
 /// The files and command of one side.
 pub struct Setup {
@@ -14,11 +15,6 @@ pub struct Setup {
     pub command: Command,
     /// The port it listens on.
     pub port: u16,
-}
-
-fn free_port() -> Result<u16, BenchError> {
-    let l = std::net::TcpListener::bind("127.0.0.1:0")?;
-    Ok(l.local_addr()?.port())
 }
 
 fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {

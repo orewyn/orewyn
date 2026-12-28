@@ -15,6 +15,16 @@ fn params_sig(f: &Func) -> String {
         .join(", ")
 }
 
+/// The signature of a method, without what follows it.
+fn signature(f: &Func) -> String {
+    format!(
+        "fn {}(&self, {}) -> Result<{}, ContractError>",
+        f.rust_name,
+        params_sig(f),
+        f.ok.rust()
+    )
+}
+
 fn names(f: &Func) -> String {
     f.params
         .iter()
@@ -79,11 +89,9 @@ pub fn contract(c: &Contract) -> String {
     for f in &c.funcs {
         let _ = writeln!(
             o,
-            "    /// `{}`.\n    ///\n    /// # Errors\n    ///\n    /// The provider's error, or why the call failed.\n    fn {}(&self, {}) -> Result<{}, ContractError>;",
+            "    /// `{}`.\n    ///\n    /// # Errors\n    ///\n    /// The provider's error, or why the call failed.\n    {};",
             f.wit_name,
-            f.rust_name,
-            params_sig(f),
-            f.ok.rust()
+            signature(f)
         );
     }
     o.push_str("}\n\n");
@@ -103,13 +111,7 @@ fn guard(o: &mut String, c: &Contract) {
          impl {t} for Guard {{\n"
     );
     for f in &c.funcs {
-        let _ = writeln!(
-            o,
-            "    fn {}(&self, {}) -> Result<{}, ContractError> {{",
-            f.rust_name,
-            params_sig(f),
-            f.ok.rust()
-        );
+        let _ = writeln!(o, "    {} {{", signature(f));
         for (n, ty) in &f.params {
             if *ty == Ty::Handle {
                 let _ = writeln!(
@@ -174,10 +176,8 @@ fn proxy(o: &mut String, c: &Contract) {
             .collect();
         let _ = writeln!(
             o,
-            "    fn {}(&self, {}) -> Result<{}, ContractError> {{\n        from_value(self.0.call(\"{}\", vec![{}])?)\n    }}",
-            f.rust_name,
-            params_sig(f),
-            f.ok.rust(),
+            "    {} {{\n        from_value(self.0.call(\"{}\", vec![{}])?)\n    }}",
+            signature(f),
             f.wit_name,
             args.join(", ")
         );

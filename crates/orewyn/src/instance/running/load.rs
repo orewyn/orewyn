@@ -101,7 +101,6 @@ pub(super) fn load(
     let shared = holds.as_ref();
     let mut players =
         player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
-    let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);
     players.advancements = advancements::of(config, &players.items, biomes, shared, &content.tags);
     players.statistic_keys = vanilla::statistic_keys(&config.data_dir);

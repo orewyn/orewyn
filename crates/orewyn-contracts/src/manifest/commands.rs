@@ -185,7 +185,9 @@ pub fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<(), Man
         .collect::<Vec<_>>()
         .join(" ");
     let (name, rest) = pattern.split_once(' ').unwrap_or((&pattern, ""));
-    let bad_name = !matches!(parse_syntax(name).as_deref(), Ok([Part::Literal(_)]));
+    // The words after the name may have capitals; vanilla's names have none.
+    let bad_name = !matches!(parse_syntax(name).as_deref(), Ok([Part::Literal(_)]))
+        || name.bytes().any(|b| b.is_ascii_uppercase());
     if bad_name || RESERVED.contains(&name) {
         return Err(invalid(
             &manifest.id,

@@ -12,10 +12,17 @@ pub struct SyntaxError {
     pub reason: &'static str,
 }
 
+/// A word to type, or a choice. It may have capitals, as `friendlyFire` of vanilla's
+/// `team modify`; it is matched as written.
 fn is_word(s: &str) -> bool {
     !s.is_empty()
         && s.bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_-".contains(&b))
+            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+}
+
+/// The name of an argument, which stays lower case.
+fn is_name(s: &str) -> bool {
+    is_word(s) && !s.bytes().any(|b| b.is_ascii_uppercase())
 }
 
 fn kind(text: &str) -> Result<ArgKind, &'static str> {
@@ -108,7 +115,7 @@ fn decimal_range(t: &str) -> Option<ArgKind> {
 fn part(text: &str) -> Result<Part, &'static str> {
     if let Some(arg) = text.strip_prefix('<').and_then(|t| t.strip_suffix('>')) {
         let (name, k) = arg.split_once(':').ok_or("an argument has a kind")?;
-        if !is_word(name) {
+        if !is_name(name) {
             return Err("the name is lower case letters, digits, `_` and `-`");
         }
         return Ok(Part::Arg {
@@ -120,7 +127,7 @@ fn part(text: &str) -> Result<Part, &'static str> {
     if is_word(text) {
         return Ok(Part::Literal(text.to_owned()));
     }
-    Err("a word is lower case letters, digits, `_` and `-`")
+    Err("a word is letters, digits, `_` and `-`")
 }
 
 /// Reads one syntax, such as `join <team:red|blue>`. An empty string is the

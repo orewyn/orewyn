@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 pub use build::{Build, server_binary};
 pub use lines::{Line, read_lines};
 pub use result::{Parts, RunResult, Window, summarize, unix_ms};
+pub(crate) use stage::free_port;
 
 use crate::tools::bench::error::BenchError;
 use crate::tools::bench::library::Library;

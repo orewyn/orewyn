@@ -11,7 +11,7 @@ Purpose: a Java Edition client on the generated codecs, in the client direction.
 
 Public API:
 
-- `TestClient::connect(addr)`, then `status()`, `login_offline(name)`, `login_online(...)`, `play_loop(...)`.
+- `TestClient::connect(addr)`, then `status()`, or `login(name, join)`, `configure(None)` and `join()`; `join_offline(name)` does the last three.
 - Raw access (`send_raw`, `send_packet`, `recv_packet`) for bad-input tests.
 
 Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-net`, `orewyn-protocol` and `orewyn-shared`. It is the one place outside `orewyn::protocol` and `orewyn::edge` that knows Java packet types ([ADR-0005](../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).

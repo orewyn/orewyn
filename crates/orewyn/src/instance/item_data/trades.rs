@@ -4,6 +4,7 @@
 //! map, is left out, so a set may draw fewer offers than vanilla's. Upgrade path: with the
 //! loot engine ([#251](https://github.com/orewyn/orewyn/issues/251)).
 
+use crate::instance::item_data::one_or_many;
 use std::path::Path;
 
 use anyhow::Context as _;
@@ -93,10 +94,9 @@ impl Reader<'_> {
                 let kind = p.get("predicate")?.get("minecraft:predicates")?;
                 // One type, or a list of them.
                 let types = kind.get("minecraft:villager/variant")?;
-                let types = types
-                    .as_array()
-                    .map_or_else(|| vec![types], |a| a.iter().collect());
-                let names = types.into_iter().map(|t| t.as_str().map(str::to_owned));
+                let names = one_or_many(types)
+                    .into_iter()
+                    .map(|t| t.as_str().map(str::to_owned));
                 names.collect::<Option<Vec<_>>>()?
             }
             None => Vec::new(),
