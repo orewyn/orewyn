@@ -10,7 +10,7 @@ use crate::protocol::generated::types::{
     ChatVisibility, ClientOptions, HumanoidArm, KnownPack, ParticleStatus, ResourcePackAction,
     ServerLink,
 };
-use crate::protocol::{BoundedString, Identifier, PrefixedVec, RestBytes, write_str};
+use crate::protocol::{BoundedString, Identifier, Nbt, PrefixedVec, RestBytes, write_str};
 use uuid::Uuid;
 
 use crate::tools::testclient::client::TestClient;
@@ -29,6 +29,8 @@ pub struct Configured {
     pub offered_packs: Vec<KnownPack>,
     /// Each registry sent, with its entry count.
     pub registries: Vec<(String, usize)>,
+    /// Each registry sent, with its entries in order and the data of those that have some.
+    pub entries: Vec<(String, Vec<(String, Option<Nbt>)>)>,
     /// Each registry with tags, with the entry IDs of each of its tags.
     pub tags: Vec<(String, TagsOfRegistry)>,
     /// The disconnect reason, if the server ended the connection.
@@ -153,6 +155,10 @@ impl TestClient {
                     }
                     seen.registries
                         .push((r.registry.to_string(), r.entries.len()));
+                    let entries = r.entries.iter();
+                    let entries = entries.map(|e| (e.id.to_string(), e.data.clone()));
+                    seen.entries
+                        .push((r.registry.to_string(), entries.collect()));
                 }
                 Clientbound::UpdateTags(t) => seen.tags = tags::read(&t),
                 Clientbound::ServerLinks(l) => seen.links = l.links.to_vec(),

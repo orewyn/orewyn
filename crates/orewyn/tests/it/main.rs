@@ -158,6 +158,7 @@ mod operations;
 mod pack_content;
 mod pack_loot;
 mod pack_plugin;
+mod pack_registry;
 mod parts;
 mod pick_block;
 mod placed_entities;
