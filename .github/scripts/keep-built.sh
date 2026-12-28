@@ -12,7 +12,7 @@ set -eu
 size=$(du -cm target test/plugins/target 2>/dev/null | tail -n 1 | cut -f 1)
 echo "the build from the cache is $size MB"
 df -h . | tail -n 1
-if [ "$size" -gt 40000 ]; then
+if [ "$size" -gt 10000 ]; then
     echo "which is too large, so this build starts from nothing"
     rm -rf target test/plugins/target
 fi
