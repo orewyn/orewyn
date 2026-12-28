@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{Effect, EffectInstance};
+use super::{AttributeModifier, Effect, EffectInstance};
 
 /// An attribute whose base value a plugin may set.
 #[derive(Debug, Clone, Copy)]
@@ -40,6 +40,46 @@ impl Settable {
         let name = name.strip_prefix("minecraft:").unwrap_or(name);
         SETTABLE.iter().find(|a| a.name == name)
     }
+
+    /// `base` with `modifiers`, held within the range.
+    #[must_use]
+    pub fn total(&self, base: f64, modifiers: &[AttributeModifier]) -> f64 {
+        let (least, most) = self.range;
+        super::status_effect::total(base, modifiers).clamp(least, most)
+    }
+}
+
+/// The most modifiers that plugins keep on one attribute.
+const MOST_MODIFIERS: usize = 64;
+
+/// The modifiers that plugins put on the attributes of one player or mob.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Modifiers(BTreeMap<&'static str, Vec<AttributeModifier>>);
+
+impl Modifiers {
+    /// Adds `modifier`, replacing the one with its ID. One that is new on a full
+    /// attribute is dropped.
+    pub fn add(&mut self, attribute: &'static str, modifier: AttributeModifier) {
+        let all = self.0.entry(attribute).or_default();
+        if let Some(old) = all.iter_mut().find(|m| m.id == modifier.id) {
+            *old = modifier;
+        } else if all.len() < MOST_MODIFIERS {
+            all.push(modifier);
+        }
+    }
+
+    /// Takes the modifier with `id` off, if there is one.
+    pub fn remove(&mut self, attribute: &str, id: &str) {
+        if let Some(all) = self.0.get_mut(attribute) {
+            all.retain(|m| m.id != id);
+        }
+    }
+
+    /// The modifiers of `attribute`, in the order they were added.
+    #[must_use]
+    pub fn of(&self, attribute: &str) -> &[AttributeModifier] {
+        self.0.get(attribute).map_or(&[], Vec::as_slice)
+    }
 }
 
 /// The fastest launch along one axis, in blocks per tick. Three of them stay
@@ -69,6 +109,8 @@ pub struct Vitals {
     pub effects: Vec<(Effect, u8, i32)>,
     /// The attribute base values that plugins set.
     pub bases: BTreeMap<&'static str, f64>,
+    /// The attribute modifiers that plugins added.
+    pub modifiers: Modifiers,
 }
 
 impl Default for Vitals {
@@ -84,6 +126,7 @@ impl Default for Vitals {
             total: 0,
             effects: Vec::new(),
             bases: BTreeMap::new(),
+            modifiers: Modifiers::default(),
         }
     }
 }
@@ -121,6 +164,10 @@ pub enum BodyChange {
     ClearEffects,
     /// Sets an attribute's base value; `None` is the vanilla one.
     Attribute(&'static str, Option<f64>),
+    /// Adds a modifier to an attribute, replacing the one with its ID.
+    AddModifier(&'static str, AttributeModifier),
+    /// Takes the modifier with this ID off an attribute.
+    RemoveModifier(&'static str, String),
     /// Replaces the velocity.
     Velocity([f64; 3]),
 }

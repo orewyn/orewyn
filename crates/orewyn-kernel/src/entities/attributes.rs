@@ -1,24 +1,108 @@
 //! What one mob has of its own, as the provider of its mobs gives it
-//! ([ADR-0750](../../../../docs/adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md)).
+//! ([ADR-0750](../../../../docs/adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md)),
+//! and what plugins change of it
+//! ([ADR-0771](../../../../docs/adr/ADR-0771-plugins-change-attribute-modifiers.md)).
 
 use orewyn_shared::world::mobs::MobAttributes;
 
 use super::Entity;
+use crate::kernel::entities::walker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::{AttributeModifier, Settable};
 use orewyn_contracts::logs::{self, Quote};
 
 impl Entity {
     /// The `max_health` that it has of its own: what a plugin set, else that of its body,
-    /// else that of its attributes.
+    /// else that of its attributes. Modifiers are not in it.
     pub(super) fn own_max_health(&self) -> Option<f32> {
         let body = self.body.as_ref().map(|body| body.health);
         let given = self.attributes.map(|a| a.health);
-        self.max_health.or(body).or(given)
+        #[expect(clippy::cast_possible_truncation, reason = "1 to 1024")]
+        let set = self.bases.get("max_health").map(|&v| v as f32);
+        set.or(body).or(given)
+    }
+
+    /// `base` with the modifiers that plugins added to the attribute `name`.
+    pub(super) fn modified(&self, name: &str, base: f32) -> f32 {
+        let added = self.modifiers.of(name);
+        let Some(attribute) = Settable::named(name).filter(|_| !added.is_empty()) else {
+            return base;
+        };
+        #[expect(clippy::cast_possible_truncation, reason = "the ranges fit")]
+        let total = attribute.total(f64::from(base), added) as f32;
+        total
+    }
+}
+
+/// Gives a mob that walks its `jump_strength` or `step_height` again.
+fn set_build(e: &mut Entity, name: &str) {
+    let own = e.kind.info().and_then(|k| walker(k.name, e.position));
+    let Some(own) = own else {
+        return;
+    };
+    let step = name == "step_height";
+    let own = if step { own.build.step } else { own.build.jump };
+    #[expect(clippy::cast_possible_truncation, reason = "the ranges fit")]
+    let base = e.bases.get(name).map_or(own, |&v| v as f32);
+    let value = e.modified(name, base);
+    let Some(body) = &mut e.living else {
+        return;
+    };
+    if step {
+        body.build.step = value;
+    } else {
+        body.build.jump = value;
     }
 }
 
 impl State {
+    /// Sets the base value of an attribute of a mob, or gives it its own again with `None`.
+    pub(crate) fn set_mob_base(&mut self, id: EntityId, name: &'static str, value: Option<f64>) {
+        self.change_mob_attribute(id, name, |e| {
+            match value {
+                Some(value) => e.bases.insert(name, value),
+                None => e.bases.remove(name),
+            };
+        });
+    }
+
+    /// Adds a modifier to an attribute of a mob.
+    pub(crate) fn add_mob_modifier(
+        &mut self,
+        id: EntityId,
+        name: &'static str,
+        modifier: AttributeModifier,
+    ) {
+        self.change_mob_attribute(id, name, |e| e.modifiers.add(name, modifier));
+    }
+
+    /// Takes the modifier with `modifier` as its ID off an attribute of a mob.
+    pub(crate) fn remove_mob_modifier(&mut self, id: EntityId, name: &str, modifier: &str) {
+        self.change_mob_attribute(id, name, |e| e.modifiers.remove(name, modifier));
+    }
+
+    /// Changes what plugins hold of the attribute `name` and applies what the mob heeds.
+    ///
+    /// `ponytail:` `max_health`, `jump_strength` and `step_height` only, gone when the mob
+    /// unloads. Upgrade path: the attribute table of each type, saved with the mob.
+    fn change_mob_attribute(&mut self, id: EntityId, name: &str, change: impl FnOnce(&mut Entity)) {
+        // Read first: a mob that was never hurt has the full health of its old maximum.
+        let health = (name == "max_health")
+            .then(|| self.mob_at(id).map(|mob| mob.living.health))
+            .flatten();
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        change(e);
+        if matches!(name, "jump_strength" | "step_height") {
+            set_build(e, name);
+        }
+        if let (Some(health), Some(mut mob)) = (health, self.mob_at(id)) {
+            mob.living.health = health.min(mob.living.max_health());
+            self.keep_mob(id, &mob.living);
+        }
+    }
     /// Gives `id` the values, which its viewers are told. Values that no mob has are refused.
     pub(super) fn give_attributes(&mut self, id: EntityId, attributes: MobAttributes) {
         let Some(e) = self.entities.all.get_mut(&id) else {
