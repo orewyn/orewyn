@@ -25,9 +25,7 @@ pub(super) fn call(
     rest: &[Value],
 ) -> Option<Result<Value, ContractError>> {
     Some(match (function, rest) {
-        ("remove-placed", [Value::Str(uuid)]) => {
-            edit(worlds, by, world, uuid, PlacedEdit::Remove)
-        }
+        ("remove-placed", [Value::Str(uuid)]) => edit(worlds, by, world, uuid, PlacedEdit::Remove),
         ("dress-stand", [Value::Str(uuid), Value::Bytes(items)]) => {
             dress(worlds, items).and_then(|change| edit(worlds, by, world, uuid, change))
         }

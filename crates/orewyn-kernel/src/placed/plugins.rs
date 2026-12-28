@@ -29,9 +29,9 @@ fn seen(placed: &SavedPlaced) -> Seen {
     let (turn, stacks) = match &placed.body {
         PlacedBody::Stand(s) => (0, (0..).zip(s.equipment.iter().cloned()).collect()),
         PlacedBody::Frame(f) => (f.turn, vec![(0, f.item.clone())]),
-        PlacedBody::Painting { .. }
-        | PlacedBody::Crystal { .. }
-        | PlacedBody::Cushion { .. } => (0, Vec::new()),
+        PlacedBody::Painting { .. } | PlacedBody::Crystal { .. } | PlacedBody::Cushion { .. } => {
+            (0, Vec::new())
+        }
     };
     let color = match placed.body {
         PlacedBody::Cushion { color } => Some(color),

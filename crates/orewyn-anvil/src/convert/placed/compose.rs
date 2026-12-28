@@ -1,7 +1,7 @@
 //! The compound of one placed entity, as it goes to disk.
 
-use crate::wire::{Nbt, NbtCompound, NbtList};
 use crate::model::appearance::DYES;
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use super::super::bad;

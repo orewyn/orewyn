@@ -4,9 +4,9 @@ mod compose;
 
 use compose::compound;
 
+use crate::model::appearance::DYES;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
-use crate::model::appearance::DYES;
 
 use super::entity_list;
 use super::equipment::SLOTS;
