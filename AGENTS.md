@@ -37,14 +37,14 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-kernel` | Store, tick loop, queries, plugin scheduler; `orewyn::kernel` (feature `instance`). Its tests that need a vanilla provider are in `crates/orewyn/tests/it/kernel` |
 | `crates/orewyn-contracts` | What is known about plugins without running them: manifest, IDs, toggles, dependency graph, log lines (`orewyn::plugin`) |
 | `crates/orewyn/src/plugin/host` | Wasmtime host: load, link, isolate, time-limit; the shared database of the plugins (`db`) |
-| `crates/orewyn-contracts/src/contracts` | Generated contract traits, adapters, proxies; the registry |
+| `crates/orewyn-contracts/src/contracts` | The registry; contract traits, adapters and proxies are generated from `wit/` when the crate is built |
 | `crates/orewyn-shared/src/ai` | Goal selector and brain of mobs, run by native mobs and plugins alike ([ADR-0273](docs/adr/ADR-0273-goals-and-brains-run-in-the-mob-s-own-code.md)) |
-| `crates/orewyn-shared/src/guest` | Generated guest bindings for test plugins |
+| `crates/orewyn-shared/src/guest` | Guest bindings for test plugins, one module for each world of `wit/` |
 | `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
 | `crates/orewyn/src/tools/harness` | The plugin test harness (preview): scenarios |
 | `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo orewyn new` |
-| `crates/orewyn/src/tools/witgen` | The contract generator (WIT to contract code and guest bindings) |
+| `crates/orewyn-witgen` | The contract generator (WIT to contract code, and the bindings of a plugin with its own WIT); `orewyn::tools::witgen` |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `test/plugins` | Test plugins, outside the workspace |
@@ -102,6 +102,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - An ADR on main is immutable: never edit, rename or delete one, write a new ADR that links it ([rules](docs/adr/README.md), [ADR-0605](docs/adr/ADR-0605-adrs-are-immutable.md)). `cargo xtask check` refuses it.
 - An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR-0097](docs/adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
+- Never commit anything generated from `wit/`: the build does it ([ADR-2599](docs/adr/ADR-2599-generated-contract-code-is-built.md)).
 - Never edit `crates/orewyn-protocol/src/generated/`, `crates/orewyn-model/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
 - Only `orewyn::protocol` and `orewyn::edge` know Java packet types ([ADR-0005](docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 - A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
@@ -111,7 +112,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - Each concern is a crate `orewyn-<concern>` with nested modules, which `orewyn` re-exports ([ADR-0693](docs/adr/ADR-0693-a-crate-for-each-concern.md)). A new crate needs a row in `crates/orewyn/src/bin/xtask/layering/rules/crates.rs`. Put a new module in the crate of its concern. How to move one: [Crates](docs/design/coding-standards.md#crates).
 - Fix a bug only after a regression test that fails because of it ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)).
 - Conventional commits on a branch, then a pull request, squash merged by the merge queue with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. No hook runs tests. GitHub Actions runs the lints on each pull request, and the lints and the tests of the change in the merge queue; both `Result` checks must pass ([ADR-0795](docs/adr/ADR-0795-the-merge-queue-runs-the-tests.md), [guide](docs/guides/github-actions.md#the-merge-queue)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no local checks. Never use `--no-verify`.
-- A merge conflict in generated files (`crates/orewyn-shared/src/guest/generated/`, `docs/reference/`): do not merge it by hand. Keep either side, then run the generator again (`cargo xtask contracts`, `cargo xtask docs`).
+- A merge conflict in generated files (`docs/reference/`): do not merge it by hand. Keep either side, then run the generator again (`cargo xtask docs`).
 - orewyn and fallow do not overlap. Survival and vanilla gameplay behaviour belongs in [fallow](https://github.com/orewyn/fallow). orewyn gives plugins the capabilities (SDK, hooks, protocol) to provide it and does not implement it itself ([ADR-0745](docs/adr/ADR-0745-plugins-run-looms-and-cartography-tables.md)). Never add to orewyn a behaviour that fallow provides or could provide, also when the client fixes what it does. Check this before you build anything in orewyn that looks like gameplay behaviour; if it is unclear, open a Decision issue first.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.

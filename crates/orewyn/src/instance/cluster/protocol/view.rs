@@ -3,10 +3,12 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Spawns, WorldInfo, WorldSet};
+use crate::model::{Spawns, Tag, WorldInfo, WorldSet};
 
 /// A game instance as its proxy's edge shows it. The registries, blocks and items
-/// are not here: the proxy reads them from its own copy of the vanilla data.
+/// are not here: the proxy reads them from its own copy of the vanilla data. The
+/// tags are, because the data packs of the game instance's world change them
+/// ([ADR-0826](../../../../../../docs/adr/ADR-0826-a-game-instance-sends-its-tags-to-the-proxy.md)).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GameView {
     /// The protocol version of the client that the game instance serves.
@@ -19,6 +21,10 @@ pub struct GameView {
     pub view_distance: u32,
     /// The chunks around a player that the client simulates.
     pub simulation_distance: u32,
+    /// Each registry with the tags that clients are sent. A game instance of an
+    /// older release sends none, and the proxy then sends vanilla's.
+    #[serde(default)]
+    pub tags: Vec<(String, Vec<Tag>)>,
 }
 
 /// One persistent world.
@@ -40,6 +46,7 @@ pub(crate) struct ViewSource {
     pub(crate) spawns: Spawns,
     pub(crate) view_distance: u32,
     pub(crate) simulation_distance: u32,
+    pub(crate) tags: Vec<(String, Vec<Tag>)>,
 }
 
 impl ViewSource {
@@ -62,6 +69,7 @@ impl ViewSource {
             worlds: worlds.collect(),
             view_distance: self.view_distance,
             simulation_distance: self.simulation_distance,
+            tags: self.tags.clone(),
         }
     }
 }
