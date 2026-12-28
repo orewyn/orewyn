@@ -15,7 +15,7 @@ use crate::workspace::git;
 
 /// Folders whose files are compiled into the crates that read them, so the
 /// dependents of those crates change too.
-const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
+const COMPILED: [&str; 2] = ["schema", "wit"];
 
 /// What every plugin builds against, the skill examples too.
 const SDK: [&str; 4] = [
