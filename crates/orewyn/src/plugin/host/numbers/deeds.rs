@@ -104,6 +104,9 @@ pub(super) fn reads(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     })
 }
 
+/// The most points that one call drops as orbs, which bounds the orbs that it makes.
+const MOST_EXPERIENCE: u32 = 32_767;
+
 /// The calls that make something.
 pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Item = (Id, Vec<u8>, f64, f64, f64, f64, f64, f64, u32);
@@ -119,6 +122,15 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             };
             ask(call, w, deed)
         }),
+        "spawn-experience" => {
+            import.answer(|call, (w, points, x, y, z): (Id, u32, f64, f64, f64)| {
+                if points > MOST_EXPERIENCE {
+                    return Err(failed(format!("at most {MOST_EXPERIENCE} points a call")));
+                }
+                let at = point([x, y, z])?;
+                ask(call, w, EntityDeed::Experience { at, points })
+            })
+        }
         "spawn-tnt" => import.answer(|call, (w, x, y, z, fuse, by): Tnt| {
             let by = blamed(call, by)?;
             let pos = [x, y, z];

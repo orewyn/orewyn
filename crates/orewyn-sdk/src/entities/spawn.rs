@@ -1,5 +1,5 @@
-//! What a plugin makes that the core runs: loose items, primed TNT, projectiles, falling
-//! blocks and minecarts. Each is vanilla's from then on and is saved with the world, except a
+//! What a plugin makes that the core runs: loose items, experience orbs, primed TNT,
+//! projectiles, falling blocks and minecarts. Each is vanilla's from then on and is saved with the world, except a
 //! firework rocket. They appear at the end of the tick, where a chunk is loaded.
 
 use alloc::vec::Vec;
@@ -50,6 +50,32 @@ impl Ctx {
         Ok(write::spawn_item(
             world, &item, at.x, at.y, at.z, way.x, way.y, way.z, delay,
         )?)
+    }
+
+    /// Drops `points` of experience at `position` as orbs, which scatter and go to the
+    /// players near them. At most 32767 in one call. Needs `host:entities/write`.
+    ///
+    /// ```
+    /// use orewyn::prelude::*;
+    ///
+    /// fn reward(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ///     ctx.spawn_experience(world, [0.5, 65.0, 0.5], 12)
+    /// }
+    /// # let _ = reward;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale or a value is out of range. Also when the permission is
+    /// missing or the plugin asked for too much in this tick.
+    pub fn spawn_experience(
+        &mut self,
+        world: WorldHandle,
+        position: impl Into<Vec3>,
+        points: u32,
+    ) -> Result<(), Error> {
+        let Vec3 { x, y, z } = position.into();
+        Ok(write::spawn_experience(world.to_wit(), points, x, y, z)?)
     }
 
     /// Primes TNT in the block at `block`, which explodes after `fuse` ticks. Vanilla's

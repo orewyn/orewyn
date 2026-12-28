@@ -249,6 +249,7 @@ Version 0.1.0; implemented by the host.
 - `spawn-item(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, delay: u32) -> ()`
 - `spawn-projectile(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: Option<Handle>) -> ()`
 - `spawn-minecart(target: Handle, kind: String, x: f64, y: f64, z: f64) -> ()`
+- `spawn-experience(target: Handle, points: u32, x: f64, y: f64, z: f64) -> ()`
 - `take-item(target: Handle, uuid: String, count: u8) -> ()`
 - `move-item-into(target: Handle, uuid: String, x: i32, y: i32, z: i32) -> ()`
 - `push-cart(target: Handle, uuid: String, vx: f64, vy: f64, vz: f64) -> ()`

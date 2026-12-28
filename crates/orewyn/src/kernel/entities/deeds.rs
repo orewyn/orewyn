@@ -1,5 +1,5 @@
 //! What plugins make and move of the things that the core runs: loose items, primed TNT,
-//! projectiles, falling blocks, minecarts and the bees of hives.
+//! experience orbs, projectiles, falling blocks, minecarts and the bees of hives.
 
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
@@ -26,6 +26,13 @@ pub enum EntityDeed {
         stack: Box<ItemStack>,
         /// Ticks until a player can pick it up.
         delay: u32,
+    },
+    /// Experience orbs.
+    Experience {
+        /// Where they start.
+        at: [f64; 3],
+        /// What they are worth together.
+        points: u32,
     },
     /// Primed TNT.
     Tnt {
@@ -138,7 +145,11 @@ impl State {
                 let index = usize::try_from(index).unwrap_or(usize::MAX);
                 self.plugin_leave_hive(world, hive, index, at, delivered);
             }
+            EntityDeed::Experience { at, points } if self.loaded_at(world, at) => {
+                self.award_experience(world, at, points);
+            }
             EntityDeed::Item { .. }
+            | EntityDeed::Experience { .. }
             | EntityDeed::Projectile { .. }
             | EntityDeed::Cart { .. }
             | EntityDeed::LeaveHive { .. } => {}

@@ -127,7 +127,9 @@ pub(crate) fn link(
             _ => entities::entities(import),
         },
         "host:entities/write" => match import.function {
-            "spawn-item" | "spawn-projectile" | "spawn-minecart" => deeds::spawns(import),
+            "spawn-item" | "spawn-experience" | "spawn-projectile" | "spawn-minecart" => {
+                deeds::spawns(import)
+            }
             "take-item" | "move-item-into" | "push-cart" | "take-into-hive"
             | "release-from-hive" => deeds::moves(import),
             _ => entities::entities(import),
