@@ -43,6 +43,13 @@ pub(crate) struct Others {
     glows: outline::Glows,
 }
 
+impl Others {
+    /// The entity ID on the client of a shown entity, by kernel ID.
+    pub(super) fn client_id(&self, entity: u64) -> Option<i32> {
+        self.shown.get(&entity).map(|&(id, _)| id)
+    }
+}
+
 pub(crate) const fn game_type(mode: GameMode) -> GameType {
     match mode {
         GameMode::Survival => GameType::Survival,

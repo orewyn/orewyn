@@ -75,8 +75,8 @@ pub use table::ItemTable;
 pub use tool::{Tool, ToolRule};
 pub use trade::{Merchant, Offer, Trade, TradeBook, TradeFormat, TradeSet, is_cost};
 pub use window::{
-    ClickMode, CrafterScreen, EnchantingScreen, MerchantScreen, SlotClick, Stonecutter, Timers,
-    Window,
+    ClickMode, CrafterScreen, EnchantingScreen, MerchantScreen, MountWindow, SlotClick,
+    Stonecutter, Timers, Window,
 };
 pub use wire::read_items;
 

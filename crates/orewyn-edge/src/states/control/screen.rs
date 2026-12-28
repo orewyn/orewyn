@@ -27,7 +27,8 @@ impl Control {
                 {
                     closed(ctx, player, menu);
                 }
-                self.screens.show(io, &ctx.components, *w).await
+                let mount = w.mount.and_then(|m| self.others.client_id(m.entity));
+                self.screens.show(io, &ctx.components, *w, mount).await
             }
             PlayerCommand::CloseWindow(id) => self.screens.close(io, id).await,
             PlayerCommand::HeldSlot(slot) => window::held_slot(io, slot).await,

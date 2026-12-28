@@ -38,6 +38,7 @@ mod layout;
 mod lectern;
 mod loot;
 mod merchant;
+mod mount;
 mod outside;
 mod payment;
 mod pick;
@@ -53,6 +54,7 @@ mod station;
 pub(crate) mod transfer;
 mod valid;
 mod vehicle;
+mod vehicle_loot;
 mod view;
 
 pub(crate) use brewing::Stands;

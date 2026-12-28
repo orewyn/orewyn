@@ -71,6 +71,7 @@ fn a_batch_round_trips() {
                 speed: 0.25,
                 jump: 0.5,
                 health: 20.0,
+                strength: 3,
             }),
             parents: Some([MobAttributes::default(); 2]),
             target: Some([5.0; 3]),
@@ -143,6 +144,7 @@ fn an_answer_round_trips() {
                 speed: 0.25,
                 jump: 0.5,
                 health: 20.0,
+                strength: 3,
             }),
         },
     };
@@ -181,6 +183,8 @@ fn a_type_round_trips() {
             speed: 0.2,
             jump: 0.7,
             flight: Some(0.05),
+            wears: Vec::from([String::from("minecraft:iron_horse_armor")]),
+            chest: 5,
         }),
         ..MobType::default()
     };

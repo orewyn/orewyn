@@ -1,12 +1,14 @@
 //! One slot of a screen and what it takes.
 
+use std::sync::Arc;
+
 use crate::kernel::inventory::payment::PAYMENT_ITEMS;
 use crate::model::item::{Equip, ItemStack, Recipes};
 
 use super::is_one_of;
 
 /// What a slot takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Rule {
     Any,
     /// Only takes: the output of a furnace.
@@ -37,6 +39,8 @@ pub(crate) enum Rule {
     Loom(u8),
     /// Only the items with these names, without `minecraft:`.
     Only(&'static [&'static str]),
+    /// One of the items with these names, as `namespace:name`: what a plugin says.
+    Named(Arc<[String]>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -50,7 +54,8 @@ impl Slot {
     // complexity: 25, from before the limit (#1446)
     pub(crate) fn limit(&self, stack: &ItemStack, recipes: &Recipes) -> u8 {
         let max = stack.kind.max_stack;
-        match self.rule {
+        match &self.rule {
+            Rule::Named(names) => u8::from(names.iter().any(|n| **n == *stack.kind.name)),
             Rule::Any => max,
             Rule::Single => 1,
             Rule::Bottle => u8::from(recipes.brewing.takes_input(stack.kind.id)),
@@ -70,7 +75,7 @@ impl Slot {
             }
             Rule::Payment => u8::from(is_one_of(stack, &PAYMENT_ITEMS)),
             Rule::Output | Rule::Result => 0,
-            Rule::Wear(at) => u8::from(stack.kind.equip == Some(at)),
+            Rule::Wear(at) => u8::from(stack.kind.equip == Some(*at)),
             Rule::Fuel => {
                 if stack.kind.fuel > 0 {
                     max
@@ -95,7 +100,7 @@ impl Slot {
             }
             Rule::Loom(place) => {
                 let weaving = recipes.weaving.as_ref();
-                if weaving.is_some_and(|w| w.takes(place.into(), stack)) {
+                if weaving.is_some_and(|w| w.takes((*place).into(), stack)) {
                     max
                 } else {
                     0

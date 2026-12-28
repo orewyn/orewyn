@@ -5,7 +5,9 @@
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`]. A donkey is tamed by riding and has values of its own: see [`Bronco`].
+//! [`Porter`]. A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse
+//! wears iron horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet
+//! and takes a chest of the strength that its mind gives it: see [`Pack`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -16,6 +18,7 @@ mod bronco;
 mod cross;
 mod dresser;
 mod hunter;
+mod pack;
 mod porter;
 
 use alloc::boxed::Box;
@@ -36,6 +39,7 @@ use bronco::Bronco;
 use cross::{Mare, eats};
 use dresser::Dresser;
 use hunter::Hunter;
+use pack::Pack;
 use porter::Porter;
 
 #[derive(Debug)]
@@ -123,8 +127,18 @@ fn mount(kind: &str) -> Option<Mount> {
         ..Mount::default()
     };
     match kind {
-        "horse" => Some(ridden(2, "minecraft:saddle")),
+        "horse" => Some(Mount {
+            wears: Vec::from(["minecraft:iron_horse_armor".to_string()]),
+            ..ridden(2, "minecraft:saddle")
+        }),
+        "llama" => Some(Mount {
+            seats: 1,
+            wears: Vec::from(["minecraft:red_carpet".to_string()]),
+            chest: 5,
+            ..Mount::default()
+        }),
         "donkey" => Some(Mount {
+            chest: 5,
             breaks_in: true,
             ..ridden(1, "minecraft:saddle")
         }),
@@ -197,6 +211,7 @@ impl Herd {
             "bat",
             "donkey",
             "mule",
+            "llama",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -226,6 +241,7 @@ impl Herd {
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 "goat" => Box::new(Porter::default()),
                 "donkey" => Box::new(Bronco),
+                "llama" => Box::new(Pack),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some(),

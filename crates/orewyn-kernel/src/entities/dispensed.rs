@@ -4,9 +4,10 @@
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::entities::Entity;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::{ItemStack, KEPT_CHANCE, Mount, index_of, slot_for};
-use crate::model::{EquipmentSlot, SoundCategory};
+use crate::model::EquipmentSlot;
+use crate::model::item::{ItemStack, Mount, slot_for};
 
 pub(super) mod rules;
 
@@ -28,70 +29,57 @@ impl State {
     /// Puts one of `stack` on the first mob in the block at `pos` that takes it. A mob keeps
     /// what it got: it drops whole when the mob dies, and the mob stays.
     pub(crate) fn dress_mob(&mut self, world: &str, pos: Pos, stack: &ItemStack) -> bool {
-        let item = stack.kind.name.as_str();
-        let slot = rules::slot(item).unwrap_or_else(|| slot_for(stack.kind.equip));
-        // What is only held is never put on, but for a shield in the other hand.
-        if slot == EquipmentSlot::MainHand {
-            return false;
-        }
-        let found = self.mobs_in(world, pos).into_iter().find(|id| {
-            let mob = self.entities.all.get(id);
-            mob.is_some_and(|e| {
-                let free = e.gear.as_ref().is_none_or(|g| g.get(slot).is_none());
-                let wild = slot == EquipmentSlot::Saddle && self.breaks_in_wild(*id);
-                free && !wild && self.wearer(e).is_some_and(|w| rules::takes(w, slot, item))
-            })
+        let found = self.mobs_in(world, pos).into_iter().find_map(|id| {
+            let slot = self.slot_on(id, stack)?;
+            let gear = self.entities.all.get(&id)?.gear.as_ref();
+            gear.is_none_or(|g| g.get(slot).is_none())
+                .then_some((id, slot))
         });
-        let Some(id) = found else {
+        let Some((id, slot)) = found else {
             return false;
         };
         let one = ItemStack {
             count: 1,
             ..stack.clone()
         };
-        self.set_gear(id, slot, Some(one));
-        let Some(e) = self.entities.all.get_mut(&id) else {
-            return true;
-        };
-        e.gear.get_or_insert_default().chances[index_of(slot)] = KEPT_CHANCE;
-        e.natural = None;
-        let (at, kind) = (e.position, e.kind.info().map_or("", |k| k.name));
-        let own = (slot == EquipmentSlot::Saddle).then(|| rules::saddle_sound(kind));
-        if let Some(sound) = own.or(stack.kind.equip_sound.as_deref()) {
-            self.sound_near(world, at, sound, SoundCategory::Neutral, (1.0, 1.0));
-        }
+        self.put_on(id, slot, one);
+        self.show_mount_viewers(id);
         true
     }
 
-    /// Puts a chest on the first tamed donkey, mule or llama in the block at `pos` that has
-    /// none.
-    ///
-    /// `ponytail:` the chest holds nothing and none of these mobs can be hurt yet. Upgrade
-    /// path: its slots, and dropping it on death, with riding horses (issue 1298).
+    /// The slot that `mob` takes `stack` into from a dispenser: what its provider says of a
+    /// mount, else what vanilla says.
+    fn slot_on(&self, mob: EntityId, stack: &ItemStack) -> Option<EquipmentSlot> {
+        let item = stack.kind.name.as_str();
+        if let Some(slot) = self.mount_slot(mob, item) {
+            return Some(slot);
+        }
+        let slot = rules::slot(item).unwrap_or_else(|| slot_for(stack.kind.equip));
+        let animal = matches!(slot, EquipmentSlot::Body | EquipmentSlot::Saddle);
+        // What is only held is never put on, but for a shield in the other hand.
+        if slot == EquipmentSlot::MainHand || (animal && self.mount_of(mob).is_some()) {
+            return None;
+        }
+        let e = self.entities.all.get(&mob)?;
+        let takes = self.wearer(e).is_some_and(|w| rules::takes(w, slot, item));
+        takes.then_some(slot)
+    }
+
+    /// Puts a chest on the first mob in the block at `pos` that takes one and has none: a
+    /// mount whose provider says so, else a tamed donkey, mule or llama.
     pub(crate) fn chest_mob(&mut self, world: &str, pos: Pos) -> bool {
-        let found = self.mobs_in(world, pos).into_iter().find_map(|id| {
-            let e = self.entities.all.get(&id)?;
-            let kind = e.kind.info()?.name;
+        let found = self.mobs_in(world, pos).into_iter().find(|&id| {
+            let Some(e) = self.entities.all.get(&id) else {
+                return false;
+            };
+            if self.mount_of(id).is_some() {
+                return self.chest_columns(id) > 0 && !self.has_chest(id);
+            }
+            let kind = e.kind.info().map_or("", |k| k.name);
             let mount = self.mount(e);
-            (rules::carries(kind) && rules::is_tame(kind, mount, e.tame.is_some()) && !mount.chest)
-                .then_some((id, kind))
+            rules::carries(kind) && rules::is_tame(kind, mount, e.tame.is_some()) && !mount.chest
         });
-        let format = self.player_settings.items.format.as_ref();
-        let (Some((id, kind)), Some(format)) = (found, format) else {
-            return false;
-        };
-        let Some(e) = self.entities.all.get_mut(&id) else {
-            return false;
-        };
-        let kept = e.kept.get_or_insert_default();
-        kept.nbt = format.with_chest(&kept.nbt);
-        let looks = format.appearance(kind, &kept.nbt);
-        e.describe(looks);
-        e.natural = None;
-        let at = e.position;
-        let sound = rules::chest_sound(kind);
-        self.sound_near(world, at, sound, SoundCategory::Block, (1.0, 1.0));
-        true
+        found.is_some_and(|id| self.add_chest(id))
     }
 
     fn mount(&self, e: &Entity) -> Mount {

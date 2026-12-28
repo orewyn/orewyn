@@ -45,7 +45,7 @@ impl State {
     }
 
     /// Changes one slot of a mob, and shows it.
-    pub(super) fn set_gear(&mut self, id: EntityId, slot: EquipmentSlot, stack: Option<ItemStack>) {
+    pub(crate) fn set_gear(&mut self, id: EntityId, slot: EquipmentSlot, stack: Option<ItemStack>) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };

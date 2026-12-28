@@ -89,6 +89,16 @@ impl TestClient {
         .await
     }
 
+    /// Presses the inventory key on a vehicle, which opens the screen of a mount or the
+    /// chest of a boat.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn open_vehicle_inventory(&mut self) -> Result<(), ClientError> {
+        self.player_command(PlayerCommandKind::OpenInventory).await
+    }
+
     async fn player_command(&mut self, action: PlayerCommandKind) -> Result<(), ClientError> {
         self.send_packet(&PlayerCommand {
             entity: VarInt(0),
