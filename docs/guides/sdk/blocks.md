@@ -116,7 +116,7 @@ level.set_flagged(from, air, 82)?;
 
 A hook also has `level.update_neighbours`, `level.notify`, `level.shape_update`, `level.shaped` and `level.drop_resources`, for the updates that a move sends itself.
 
-Loose items and experience orbs are pushed by orewyn, and clients move their own players. Other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
+orewyn pushes mobs, loose items and experience orbs, and clients move their own players. A slime block throws what it pushes and a honey block carries what stands on it. Carts, boats, falling blocks and other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
 
 ## Steps and falls
 

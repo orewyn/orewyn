@@ -163,7 +163,7 @@ impl Level<'_> {
     }
 
     /// Pushes what the moving block meets on its way from its progress to `progress`, at the
-    /// end of the tick. Loose items and experience orbs move here. Clients move their players.
+    /// end of the tick. Mobs, loose items and experience orbs move here. Clients move their players.
     ///
     /// # Errors
     ///
