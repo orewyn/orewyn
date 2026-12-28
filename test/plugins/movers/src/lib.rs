@@ -1,0 +1,83 @@
+//! Claims the hopper and the crafter. The hopper moves cobblestone, one item in each tick, from
+//! the container above to the one below, whatever runs them. The crafter crafts what its grid
+//! holds into the container below.
+#![no_std]
+
+extern crate alloc;
+
+use alloc::vec::Vec;
+
+use orewyn::blocks::Level;
+use orewyn::inventory::Container;
+use orewyn::prelude::*;
+
+/// What the hopper moves; the rest stays, which the hopper of the core would move too.
+const MOVED: &str = "cobblestone";
+
+#[orewyn::plugin]
+#[derive(Default)]
+struct Movers;
+
+/// The slot of `into` that takes one more of `item`, and what it holds then.
+fn room(into: &Container, item: &Item) -> Option<(u8, Item)> {
+    let same = into.slots.iter().find(|(_, held)| held.id() == item.id());
+    if let Some((slot, held)) = same {
+        return Some((*slot, held.clone().count(held.amount() + 1)));
+    }
+    let free = (0..into.size).find(|slot| into.slots.iter().all(|(at, _)| at != slot))?;
+    Some((free, item.clone().count(1)))
+}
+
+/// The stack with one item less, if any is left.
+fn less(item: &Item) -> Option<Item> {
+    (item.amount() > 1).then(|| item.clone().count(item.amount() - 1))
+}
+
+fn hop(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
+    let above = BlockPos::new(at.x, at.y + 1, at.z);
+    let below = BlockPos::new(at.x, at.y - 1, at.z);
+    let from = level.container(above)?;
+    let Some((slot, item)) = from.slots.iter().find(|(_, item)| item.is(MOVED)) else {
+        return Ok(());
+    };
+    let Some((to, stack)) = room(&level.container(below)?, item) else {
+        return Ok(());
+    };
+    level.set_container(above, &[(*slot, less(item).as_ref())])?;
+    level.set_container(below, &[(to, Some(&stack))])
+}
+
+fn craft(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
+    let below = BlockPos::new(at.x, at.y - 1, at.z);
+    let grid = level.container(at)?;
+    let cells: Vec<Option<&Item>> = (0..grid.size)
+        .map(|cell| grid.slots.iter().find(|s| s.0 == cell).map(|s| &s.1))
+        .collect();
+    let Some(made) = ctx.crafting_recipe(&cells)? else {
+        return Ok(());
+    };
+    let into = level.container(below)?;
+    let Some((to, _)) = room(&into, &made.becomes) else {
+        return Ok(());
+    };
+    // One craft of each recipe: the output slot takes the whole stack.
+    level.set_container(below, &[(to, Some(&made.becomes))])?;
+    let used: Vec<(u8, Option<Item>)> = grid.slots.iter().map(|(c, i)| (*c, less(i))).collect();
+    let used: Vec<(u8, Option<&Item>)> = used.iter().map(|(c, i)| (*c, i.as_ref())).collect();
+    level.set_container(at, &used)
+}
+
+#[orewyn::handlers]
+impl Movers {
+    #[orewyn::block_entity_tick]
+    fn tick(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
+        let Some(state) = level.get(at) else {
+            return Ok(());
+        };
+        if ctx.block_state_name(state)?.starts_with("minecraft:crafter") {
+            craft(ctx, level, at)
+        } else {
+            hop(level, at)
+        }
+    }
+}

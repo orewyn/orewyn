@@ -24068,6 +24068,23 @@ pub mod host {
                         .finish()
                 }
             }
+            /// What a crafting grid makes.
+            #[derive(Clone)]
+            pub struct Crafted {
+                /// One entry, packed as in `host:inventory/read`: the stack that one craft makes.
+                pub becomes: _rt::Vec<u8>,
+                /// What stays in the grid after the craft, such as the buckets of milk, by cell. A craft
+                /// takes one item of every filled cell first.
+                pub remainders: _rt::Vec<u8>,
+            }
+            impl ::core::fmt::Debug for Crafted {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("Crafted")
+                        .field("becomes", &self.becomes)
+                        .field("remainders", &self.remainders)
+                        .finish()
+                }
+            }
             #[allow(unused_unsafe, clippy::all)]
             /// What the recipes of the kind `kind` (`smelting`, `blasting`, `smoking` or
             /// `campfire_cooking`) make of the item `item`, such as `minecraft:potato`; `none` if no
@@ -24151,6 +24168,106 @@ pub mod host {
                                     .add(::core::mem::size_of::<*const u8>())
                                     .cast::<*mut u8>();
                                 let l12 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len13 = l12;
+                                let bytes13 = _rt::Vec::from_raw_parts(l11.cast(), len13, len13);
+
+                                _rt::string_lift(bytes13)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result14
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// What the crafting recipes of the instance make of the items in a grid of `width` by
+            /// `width` cells, 2 or 3; `none` if no recipe takes them. `grid` holds entries packed as in
+            /// `host:inventory/read`, whose slot is the cell, row by row from the top left. Recipes are
+            /// there while a plugin turned them on or added them; edits of the last tick and before are
+            /// in.
+            #[allow(async_fn_in_trait)]
+            pub fn crafting(
+                grid: &[u8],
+                width: u8,
+            ) -> ::core::result::Result<::core::option::Option<Crafted>, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 6 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            6 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let vec0 = grid;
+                    let ptr0 = vec0.as_ptr().cast::<u8>();
+                    let len0 = vec0.len();
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:recipes/read@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "crafting"]
+                        fn wit_import2(arg0: *mut u8, arg1: usize, arg2: i32, arg3: *mut u8, );
+                      }
+                    }
+                    wit_import2(ptr0.cast_mut(), len0, _rt::as_i32(&width), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result14 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = i32::from(
+                                    *ptr1.add(::core::mem::size_of::<*const u8>()).cast::<u8>(),
+                                );
+
+                                match l4 {
+                                    0 => None,
+                                    1 => {
+                                        let e = {
+                                            let l5 = *ptr1
+                                                .add(2 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<*mut u8>();
+                                            let l6 = *ptr1
+                                                .add(3 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<usize>();
+                                            let len7 = l6;
+                                            let l8 = *ptr1
+                                                .add(4 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<*mut u8>();
+                                            let l9 = *ptr1
+                                                .add(5 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<usize>();
+                                            let len10 = l9;
+
+                                            Crafted {
+                                                becomes: <_ as From<_rt::Vec<_>>>::from(
+                                                    _rt::Vec::from_raw_parts(l5.cast(), len7, len7),
+                                                ),
+                                                remainders: <_ as From<_rt::Vec<_>>>::from(
+                                                    _rt::Vec::from_raw_parts(
+                                                        l8.cast(),
+                                                        len10,
+                                                        len10,
+                                                    ),
+                                                ),
+                                            }
+                                        };
+                                        Some(e)
+                                    }
+                                    _ => _rt::invalid_enum_discriminant(),
+                                }
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l11 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l12 = *ptr1
                                     .add(2 * ::core::mem::size_of::<*const u8>())
                                     .cast::<usize>();
                                 let len13 = l12;
@@ -53188,8 +53305,8 @@ macro_rules! __export_world_api_provider_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-provider:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30662] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xbc\xee\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30739] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x89\xef\x01\x01A\x02\
 \x01A\xba\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -53527,35 +53644,37 @@ kz\x0aopen-water\x7f\x01xu\x01yu\x01zu\0\x14\x04\0\x0croll-fishing\x01\x19\x03\0
 \x16host:loot/tables@0.1.0\x05\x1e\x01B\x07\x01j\0\x01s\x01@\x02\x06recipes\x04j\
 sons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x01\
 @\x01\x04kinds\0\0\x04\0\x0fturn-on-vanilla\x01\x03\x03\0\x17host:recipes/edit@0\
-.1.0\x05\x1f\x01B\x07\x01p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06\
-cooked\x03\0\x01\x01k\x02\x01j\x01\x03\x01s\x01@\x02\x04kinds\x04items\0\x04\x04\
-\0\x07cooking\x01\x05\x03\0\x17host:recipes/read@0.1.0\x05\x20\x01B\x03\x01j\0\x01\
-s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements\
-/tree@0.1.0\x05!\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
-j\x01s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01\
-j\x01z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\
-\x05\x03\0\x18host:progress/read@0.1.0\x05\"\x01B\x0e\x02\x03\x02\x01\x01\x04\0\x0d\
-player-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\
-\x02\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04ki\
-nds\x03keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\
-\x04kinds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06pl\
-ayer\x01\x01xz\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\
-\x04icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progres\
-s/write@0.1.0\x05#\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04\
-snbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\
-\x01\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\
-\0\x03tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\
-\x04\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\
-\x01\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0d\
-with-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\
-\x05biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\
-\x18host:registry/read@0.1.0\x05$\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\
-\x03key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\
-\0\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\
-\0\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05%\x01B\x0a\x01\
-j\x01s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\
-\x04paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06\
-offsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05&\x01\
+.1.0\x05\x1f\x01B\x0d\x01p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06\
+cooked\x03\0\x01\x01r\x02\x07becomes\0\x0aremainders\0\x04\0\x07crafted\x03\0\x03\
+\x01k\x02\x01j\x01\x05\x01s\x01@\x02\x04kinds\x04items\0\x06\x04\0\x07cooking\x01\
+\x07\x01k\x04\x01j\x01\x08\x01s\x01@\x02\x04grid\0\x05width}\0\x09\x04\0\x08craf\
+ting\x01\x0a\x03\0\x17host:recipes/read@0.1.0\x05\x20\x01B\x03\x01j\0\x01s\x01@\x02\
+\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.\
+0\x05!\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01\
+s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01\
+s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\
+\x18host:progress/read@0.1.0\x05\"\x01B\x0e\x02\x03\x02\x01\x01\x04\0\x0dplayer-\
+handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\
+\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03k\
+eys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kin\
+ds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\
+\x01xz\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04ico\
+ns\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write\
+@0.1.0\x05#\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04snbt\
+\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\
+\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03\
+tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\
+\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\
+\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwit\
+h-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05\
+biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18\
+host:registry/read@0.1.0\x05$\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03\
+key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\
+\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\
+\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05%\x01B\x0a\x01j\x01\
+s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04\
+paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06o\
+ffsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05&\x01\
 B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01\
 @\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06\
 target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
@@ -53917,8 +54036,8 @@ pub use __export_world_api_provider_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30296] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xae\xeb\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30373] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xfb\xeb\x01\x01A\x02\
 \x01A\xb3\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -54256,35 +54375,37 @@ kz\x0aopen-water\x7f\x01xu\x01yu\x01zu\0\x14\x04\0\x0croll-fishing\x01\x19\x03\0
 \x16host:loot/tables@0.1.0\x05\x1e\x01B\x07\x01j\0\x01s\x01@\x02\x06recipes\x04j\
 sons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x01\
 @\x01\x04kinds\0\0\x04\0\x0fturn-on-vanilla\x01\x03\x03\0\x17host:recipes/edit@0\
-.1.0\x05\x1f\x01B\x07\x01p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06\
-cooked\x03\0\x01\x01k\x02\x01j\x01\x03\x01s\x01@\x02\x04kinds\x04items\0\x04\x04\
-\0\x07cooking\x01\x05\x03\0\x17host:recipes/read@0.1.0\x05\x20\x01B\x03\x01j\0\x01\
-s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements\
-/tree@0.1.0\x05!\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
-j\x01s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01\
-j\x01z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\
-\x05\x03\0\x18host:progress/read@0.1.0\x05\"\x01B\x0e\x02\x03\x02\x01\x01\x04\0\x0d\
-player-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\
-\x02\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04ki\
-nds\x03keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\
-\x04kinds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06pl\
-ayer\x01\x01xz\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\
-\x04icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progres\
-s/write@0.1.0\x05#\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04\
-snbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\
-\x01\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\
-\0\x03tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\
-\x04\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\
-\x01\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0d\
-with-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\
-\x05biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\
-\x18host:registry/read@0.1.0\x05$\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\
-\x03key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\
-\0\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\
-\0\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05%\x01B\x0a\x01\
-j\x01s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\
-\x04paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06\
-offsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05&\x01\
+.1.0\x05\x1f\x01B\x0d\x01p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06\
+cooked\x03\0\x01\x01r\x02\x07becomes\0\x0aremainders\0\x04\0\x07crafted\x03\0\x03\
+\x01k\x02\x01j\x01\x05\x01s\x01@\x02\x04kinds\x04items\0\x06\x04\0\x07cooking\x01\
+\x07\x01k\x04\x01j\x01\x08\x01s\x01@\x02\x04grid\0\x05width}\0\x09\x04\0\x08craf\
+ting\x01\x0a\x03\0\x17host:recipes/read@0.1.0\x05\x20\x01B\x03\x01j\0\x01s\x01@\x02\
+\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.\
+0\x05!\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01\
+s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01\
+s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\
+\x18host:progress/read@0.1.0\x05\"\x01B\x0e\x02\x03\x02\x01\x01\x04\0\x0dplayer-\
+handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\
+\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03k\
+eys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kin\
+ds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\
+\x01xz\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04ico\
+ns\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write\
+@0.1.0\x05#\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04snbt\
+\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\
+\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03\
+tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\
+\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\
+\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwit\
+h-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05\
+biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18\
+host:registry/read@0.1.0\x05$\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03\
+key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\
+\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\
+\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05%\x01B\x0a\x01j\x01\
+s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04\
+paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06o\
+ffsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05&\x01\
 B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01\
 @\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06\
 target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\

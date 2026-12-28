@@ -12,6 +12,8 @@ primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics 
 
 ## Hoppers
 
+A plugin that claims `block-entity-tick` of hoppers runs them in place of this ([ADR-0781](../adr/ADR-0781-plugins-run-block-entities.md)).
+
 Hoppers move items as vanilla's do: one item each 8 ticks, out first and then in, from the
 container above or the item entities that lie on them, and not while a signal holds them. A
 full block above keeps item entities from them, except a beehive or bee nest. They use every

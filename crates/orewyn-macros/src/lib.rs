@@ -89,6 +89,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::scheduled_tick]` | when a scheduled tick is due | none |
 /// | `#[orewyn::neighbour_changed]` | when a neighbour changed | none |
 /// | `#[orewyn::shape_changed]` | when the block takes its shape from a neighbour | none |
+/// | `#[orewyn::block_entity_tick]` | in every game tick, for each claimed block entity near a player | none |
 /// | `#[orewyn::entity_inside]` | when an entity is in the block | none |
 /// | `#[orewyn::placed]` | when the block was set | `old: BlockState` |
 /// | `#[orewyn::removed]` | when the block is gone | `old: BlockState` |

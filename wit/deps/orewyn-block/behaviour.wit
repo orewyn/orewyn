@@ -25,6 +25,9 @@ interface behaviour {
   placings: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   removings: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   block-events: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  /// One word for each claimed block entity of the world that ticks in this tick: its packed
+  /// position.
+  block-entity-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   entity-contacts: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
 
   /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side

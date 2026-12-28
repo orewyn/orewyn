@@ -77,6 +77,9 @@ impl State {
             .collect();
         for (world, hoppers) in worlds {
             for pos in hoppers {
+                if self.claims_tick(&world, pos) {
+                    continue;
+                }
                 if let Some(mut store) = self.active(&world, pos) {
                     hopper::tick(&mut store, pos);
                 }
