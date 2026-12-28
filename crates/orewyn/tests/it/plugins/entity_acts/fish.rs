@@ -10,6 +10,7 @@ use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use common::building::item;
 use common::inventory::Player;
+use common::mobs::removed;
 use common::plugins;
 use common::worlds::{entity_kind, others_until, until};
 
@@ -30,11 +31,6 @@ fn bobber(seen: &[Other]) -> Option<i32> {
         Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
         _ => None,
     })
-}
-
-fn removed(seen: &[Other], id: i32) -> bool {
-    seen.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
 }
 
 fn splashed(seen: &[Seen]) -> bool {

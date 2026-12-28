@@ -4,12 +4,11 @@
 
 use std::time::Duration;
 
-use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::VarInt;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::JigsawGenerate;
 
 use super::{placed, position, set};
-use crate::common::building::registry_id;
+use crate::common::mobs::spawned;
 
 #[tokio::test]
 async fn generate_brings_the_mobs_of_the_piece() {
@@ -27,10 +26,6 @@ async fn generate_brings_the_mobs_of_the_piece() {
     };
     ann.send_packet(&press).await.unwrap();
     let others = ann.others_for(Duration::from_secs(2)).await.unwrap();
-    let villager = registry_id("entity_type", "villager");
-    let villagers = others
-        .iter()
-        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == villager));
-    assert_eq!(villagers.count(), 1);
+    assert_eq!(spawned(&others, "villager"), 1);
     instance.shutdown().await;
 }

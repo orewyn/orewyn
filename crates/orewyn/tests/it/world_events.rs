@@ -27,14 +27,6 @@ fn extra(dir: &Path) -> String {
     )
 }
 
-/// Writes the settings of the plugin, in its folder of the plugin directory.
-fn settings(dir: &common::plugins::Dir, text: &str) {
-    let id: orewyn::plugin::PluginId = "test:chunks".parse().unwrap();
-    let folder = dir.path.join(id.folder());
-    std::fs::create_dir_all(&folder).unwrap();
-    std::fs::write(folder.join("config.toml"), text).unwrap();
-}
-
 async fn heard(what: &str) {
     let line = format!("heard {what}");
     for _ in 0..600 {
@@ -56,12 +48,9 @@ async fn a_plugin_hears_worlds_and_chunks_load_and_go_once() {
     logs::capture();
     let saved = tempfile::tempdir().unwrap();
     let from = logs::lines().len();
-    let dir = package_of("orewyn_test_chunks");
     // Chunk 6 is in the player's region and outside its view, so that the instance hears it go.
-    settings(
-        &dir,
-        "arena = \"yes\"\nrelease-after = \"40\"\nchunk = \"6\"",
-    );
+    let settings = "arena = \"yes\"\nrelease-after = \"40\"\nchunk = \"6\"";
+    let dir = package_of("orewyn_test_chunks").file("test:chunks", "config.toml", settings);
     let folder = saved.path().join("run");
     let mut config = config(&dir, &extra(&folder));
     config.plugin_limits.hard_deadline = common::plugins::HARD_DEADLINE;

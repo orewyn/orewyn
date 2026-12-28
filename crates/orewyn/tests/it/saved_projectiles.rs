@@ -9,26 +9,21 @@ use std::time::Duration;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::storage::anvil::entity::{Entity, EntityChunk};
+use orewyn::storage::anvil::entity::EntityChunk;
 use orewyn::tools::testclient::{Other, TestClient};
-use orewyn::vanilla::progress::DATA_VERSION;
-use orewyn::wire::{Nbt, NbtCompound, NbtList};
+use orewyn::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
 
 use crate::bows::shoot;
 use crate::common::building::{joined, start, world};
 use crate::common::inventory::Player;
+use crate::saved_entities::{DIMENSION, doubles, uuid_tag, version, write};
 
-const DIMENSION: &str = "minecraft:overworld";
 /// Straight down at the feet of the shooter.
 const DOWN: (f32, f32) = (180.0, 80.0);
 
 fn config(dir: &Path) -> String {
     world("survival", 0.5, Some(dir))
-}
-
-fn version() -> i32 {
-    i32::try_from(DATA_VERSION).unwrap()
 }
 
 /// A client that has seen what there is around the spawn, told of anew by a return.
@@ -180,23 +175,19 @@ async fn a_tipped_arrow_in_the_ground_is_picked_up_as_one_after_a_restart() {
     instance.shutdown().await;
 }
 
-/// An arrow in the floor as vanilla writes it.
-fn vanilla_arrow(uuid: Uuid) -> Entity {
-    let ints = uuid.as_bytes().as_chunks::<4>().0;
-    let ints: Vec<i32> = ints.iter().map(|p| i32::from_be_bytes(*p)).collect();
-    let doubles = |v: [f64; 3]| Nbt::List(NbtList::new(v.map(Nbt::Double).to_vec()).unwrap());
+/// An arrow in the floor `z` blocks south as vanilla writes it.
+fn vanilla_arrow(uuid: Uuid, z: f64) -> NbtCompound {
     let item = NbtCompound::new()
         .with("id", Nbt::String("minecraft:arrow".into()))
         .with("count", Nbt::Int(1));
-    let nbt = NbtCompound::new()
+    NbtCompound::new()
         .with("id", Nbt::String("minecraft:arrow".into()))
-        .with("UUID", Nbt::IntArray(ints))
-        .with("Pos", doubles([0.5, 63.0, 8.5]))
+        .with("UUID", uuid_tag(uuid))
+        .with("Pos", doubles([0.5, 63.0, z]))
         .with("inGround", Nbt::Byte(1))
         .with("pickup", Nbt::Byte(1))
         .with("life", Nbt::Short(38))
-        .with("item", Nbt::Compound(item));
-    Entity::decode(&nbt)
+        .with("item", Nbt::Compound(item))
 }
 
 #[tokio::test]
@@ -211,16 +202,8 @@ async fn an_arrow_of_an_anvil_world_is_picked_up_and_one_that_stays_is_written_a
 
     let folder = WorldFolder::new(&path);
     let (taken, kept) = (Uuid::from_u128(0x1124), Uuid::from_u128(0x2248));
-    let mut other = vanilla_arrow(kept);
-    other.base.pos = Some([0.5, 63.0, 12.5]);
-    let chunk = EntityChunk {
-        data_version: Some(version()),
-        entities: vec![vanilla_arrow(taken), other],
-        extra: NbtCompound::new(),
-    };
-    let mut regions = folder.entities(DIMENSION, true).unwrap();
-    chunk.save(&mut regions, 0, 0, 0).unwrap();
-    drop(regions);
+    let arrows = [vanilla_arrow(taken, 8.5), vanilla_arrow(kept, 12.5)];
+    write(&path, &arrows);
 
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);

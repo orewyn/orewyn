@@ -14,7 +14,7 @@ use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, Play
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 
 /// The diamonds in the player's own window, as last shown.
-fn carried(got: &[Seen]) -> Option<i32> {
+pub(crate) fn carried(got: &[Seen]) -> Option<i32> {
     got.iter().rev().find_map(|s| match s {
         Seen::Screen(s) if s.window == 0 => Some(s.total(item("diamond"))),
         _ => None,

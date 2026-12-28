@@ -32,7 +32,7 @@ pub fn steering(parts: &Value) -> Vec<Steering> {
             sprint: on("sprint"),
             use_item: on("use"),
         };
-        let pair = |name: &str| part.get(name).map(pair_of);
+        let pair = |name: &str| part.get(name).map(numbers::<2>);
         if let Some(active) = part.get("effects") {
             effects = effects_of(active);
         }
@@ -67,6 +67,7 @@ fn effects_of(v: &Value) -> MoveEffects {
     }
 }
 
-fn pair_of(v: &Value) -> [f64; 2] {
+/// The first `N` numbers of a JSON array.
+pub fn numbers<const N: usize>(v: &Value) -> [f64; N] {
     std::array::from_fn(|i| v[i].as_f64().unwrap())
 }

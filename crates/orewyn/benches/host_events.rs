@@ -13,38 +13,17 @@
     reason = "a benchmark prints"
 )]
 
+mod common;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::hint::black_box;
 use std::time::Duration;
 
+use common::ping_request;
 use orewyn::config::{PluginLimits, PluginSettings};
-use orewyn::model::{ConnectionInfo, StatusRequest, StatusView, Text};
 use orewyn::plugin::host::{Host, PipelineSettings};
 
 const PINGS: usize = 1_000;
-
-fn request() -> StatusRequest {
-    StatusRequest {
-        connection: ConnectionInfo {
-            protocol: 1,
-            host: "localhost".to_owned(),
-            port: 25565,
-            remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
-            client: orewyn::model::ClientInfo::default(),
-            operator: 0,
-        },
-        online: 0,
-        defaults: StatusView {
-            motd: Text::plain("bench"),
-            version_name: "v".to_owned(),
-            protocol: 1,
-            online: 0,
-            max: 20,
-            sample: Vec::new(),
-            favicon: None,
-        },
-    }
-}
 
 /// The plugin settings: the example status plugins, approved.
 fn settings(dir: &std::path::Path) -> PluginSettings {
@@ -61,26 +40,17 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
     let mut approved = approve(&["test:status", "test:status/frames"], &[]);
     approved.extend(approve(&["test:status/sample"], &["host:players/read"]));
     PluginSettings {
-        mode: orewyn::config::InstanceMode::Standalone,
-        log_levels: BTreeMap::new(),
-        namespaces: BTreeMap::new(),
         approve_all: false,
-        dir: dir.to_path_buf(),
-        cache_dir: std::path::PathBuf::new(),
-        toggles: BTreeMap::new(),
         approved,
-        bands: BTreeMap::new(),
-        hosts: BTreeMap::new(),
-        raised: BTreeSet::default(),
+        ..common::settings(dir, std::path::Path::new(""))
     }
 }
 
 fn main() {
     let dir = std::env::temp_dir().join(format!("orewyn-bench-ev-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_status.wasm");
-    std::fs::copy(from, dir.join("status.wasm")).expect("run `cargo xtask plugins` first");
+    let package = common::package_bytes("orewyn_test_status");
+    std::fs::write(dir.join("status.wasm"), package).unwrap();
     let settings = settings(&dir);
     let limits = PluginLimits {
         soft_deadline: Duration::from_millis(5),
@@ -101,24 +71,15 @@ fn main() {
         events,
         Duration::from_millis(50),
         PipelineSettings {
-            services: std::sync::Arc::default(),
-            events: &orewyn::config::EventSettings::default(),
             regions: orewyn::config::RegionSettings {
                 workers: 1,
                 ..Default::default()
             },
-            reload: orewyn::config::ReloadSettings::default(),
-            config_path: None,
-            recording: None,
-            chunk_worlds: BTreeMap::new(),
-            templates: orewyn::kernel::TemplateWorlds::default(),
-            generators: Vec::new(),
-            mobs: Vec::new(),
             commands: orewyn::kernel::CommandEnv::default(),
-            players: orewyn::kernel::PlayerSettings::default(),
-            loot: None,
-            path_report: std::path::PathBuf::new(),
-            facts: None,
+            ..common::pipeline(
+                orewyn::config::ReloadSettings::default(),
+                &orewyn::config::EventSettings::default(),
+            )
         },
     )
     .expect("host starts");
@@ -129,11 +90,11 @@ fn main() {
     let stats = host.stats();
     rt.block_on(async {
         for _ in 0..5 {
-            black_box(link.status(request()).await);
+            black_box(link.status(ping_request("localhost", "v")).await);
         }
         let before = stats.busy();
         for _ in 0..PINGS {
-            black_box(link.status(request()).await);
+            black_box(link.status(ping_request("localhost", "v")).await);
         }
         let one = (stats.busy() - before).as_nanos() as f64 / PINGS as f64;
         let before = stats.busy();
@@ -142,7 +103,7 @@ fn main() {
         let calls: Vec<_> = (0..PINGS)
             .map(|_| {
                 let link = link.clone();
-                tokio::spawn(async move { link.status(request()).await })
+                tokio::spawn(async move { link.status(ping_request("localhost", "v")).await })
             })
             .collect();
         for c in calls {

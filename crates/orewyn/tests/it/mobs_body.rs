@@ -15,31 +15,26 @@ use crate::bows::shoot;
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use crate::potions::{hold, throw};
-use common::building::{HOTBAR, joined, providers, world};
+use common::building::{HOTBAR, joined, start_plugins, with_mobs, world};
+use common::mobs::removed;
 use common::{logs, plugins};
 
 /// The metadata index of health.
 const HEALTH: u8 = 9;
 const EAST: f32 = -90.0;
 const HEAD: u8 = 5;
-const VANILLA: &str = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
 
 async fn start(dir: &plugins::Dir, config: &str) -> (Instance, TestClient) {
-    let config = plugins::config(dir, config);
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(dir, config).await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
 
 fn config(world_dir: Option<&std::path::Path>) -> String {
-    world("survival", 0.5, world_dir)
-        .replace("generator", VANILLA)
-        .replace(
-            "view-distance = 2\n",
-            "view-distance = 2\nunload-delay = 10\n",
-        )
+    with_mobs(&world("survival", 0.5, world_dir)).replace(
+        "view-distance = 2\n",
+        "view-distance = 2\nunload-delay = 10\n",
+    )
 }
 
 async fn herd(instance: &Instance, ann: &mut TestClient, which: &str) -> i32 {
@@ -142,8 +137,7 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
         death.is_some_and(|l| l.contains("minecraft:beef")),
         "{lines:?}"
     );
-    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&weak));
-    assert!(seen.iter().any(gone), "{seen:?}");
+    assert!(removed(&seen, weak), "{seen:?}");
     // She walks over each of the drops.
     for _ in 0..3 {
         instance.command("tp Ann @e[type=item,limit=1]");

@@ -7,6 +7,8 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -74,6 +76,11 @@ pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bo
     until(client, read, done).await
 }
 
+/// What the client sees of others in the next `ms` milliseconds.
+pub async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
+    client.others_for(Duration::from_millis(ms)).await.unwrap()
+}
+
 /// What the client sees in the next `ms` milliseconds.
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     let mut got = client.seen_for(Duration::from_millis(ms)).await.unwrap();
@@ -103,13 +110,39 @@ pub fn respawn(dimension: &str, position: (f64, f64, f64)) -> Seen {
 
 /// The ID of an entity type in the registry of the data generator.
 pub fn entity_kind(name: &str) -> i32 {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/reports/registries.json"
-    );
-    let report: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let entries = &report["minecraft:entity_type"]["entries"];
-    let id = &entries[format!("minecraft:{name}")]["protocol_id"];
-    i32::try_from(id.as_i64().unwrap()).unwrap()
+    super::building::registry_id("entity_type", name)
+}
+
+/// The messages up to and with `last`, or until none comes for `wait`.
+pub async fn messages_until(client: &mut TestClient, last: &str, wait: Duration) -> Vec<String> {
+    let mut said = Vec::new();
+    while said.last().is_none_or(|m| m != last) {
+        match client.next_seen(wait).await.unwrap() {
+            Some(Seen::Message(m)) => said.push(m),
+            Some(_) => {}
+            None => break,
+        }
+    }
+    said
+}
+
+/// Every file of a stored world, with its bytes: the file itself, or the files of its folder.
+pub fn files(path: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut out = BTreeMap::new();
+    if path.is_file() {
+        out.insert(path.to_path_buf(), std::fs::read(path).unwrap());
+        return out;
+    }
+    let mut folders = vec![path.to_path_buf()];
+    while let Some(d) = folders.pop() {
+        for e in std::fs::read_dir(d).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                folders.push(p);
+            } else {
+                out.insert(p.clone(), std::fs::read(p).unwrap());
+            }
+        }
+    }
+    out
 }

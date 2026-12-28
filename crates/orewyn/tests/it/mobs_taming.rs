@@ -6,14 +6,16 @@
 mod summoned;
 
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
+use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
-use common::building::{joined, registry_id, start, world};
+use crate::mobs_hurt::until;
+use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
+use common::mobs::byte;
 
 /// The entity event of a try that tamed.
 const HEARTS: i8 = 7;
@@ -25,19 +27,7 @@ const SITS: i8 = 0x01;
 pub(crate) const TAMED: i8 = 0x04;
 
 fn config(dir: Option<&Path>) -> String {
-    world("survival", 0.5, dir).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    )
-}
-
-/// Everything seen until `done` holds, or for 30 seconds.
-async fn until(client: &mut TestClient, seen: &mut Vec<Other>, done: impl Fn(&[Other]) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while !done(seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
-    }
+    with_mobs(&world("survival", 0.5, dir))
 }
 
 fn wolf_in(seen: &[Other]) -> Option<i32> {
@@ -50,15 +40,7 @@ fn wolf_in(seen: &[Other]) -> Option<i32> {
 
 /// The flags of the wolf, as they were last told.
 pub(crate) fn flags(seen: &[Other], wolf: i32) -> Option<i8> {
-    seen.iter().rev().find_map(|o| match o {
-        Other::Described { id, values } if *id == wolf => {
-            values.iter().find_map(|value| match value {
-                (FLAGS, EntityDataValue::Byte { value }) => Some(*value),
-                _ => None,
-            })
-        }
-        _ => None,
-    })
+    byte(seen, wolf, FLAGS)
 }
 
 /// Where the wolf was last seen along x.
@@ -176,12 +158,7 @@ async fn a_tamed_wolf_is_still_its_owners_and_sits_after_a_restart() {
     let (instance, _ann, _) = tamed(&config).await;
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // What came with the join is gone, so she leaves and comes back to see the wolf.
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    let (instance, mut ann) = rejoined(&config).await;
     let mut seen = Vec::new();
     until(&mut ann, &mut seen, |s| {
         wolf_in(s).is_some_and(|w| flags(s, w) == Some(TAMED | SITS))

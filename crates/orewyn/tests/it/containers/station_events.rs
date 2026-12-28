@@ -4,7 +4,7 @@
 
 use crate::common;
 
-use common::building::{joined, providers, world};
+use common::building::{give_ann, joined, start_plugins, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
@@ -16,15 +16,9 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
     let dir = only("test:hands");
-    let config = plugins::config(&dir, &world(mode, x, None));
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts");
+    let instance = start_plugins(&dir, &world(mode, x, None)).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    for given in items {
-        instance.command(&format!("give Ann {given}"));
-        ann.wait(300).await;
-    }
+    give_ann(&instance, &mut ann, items).await;
     (instance, ann, dir)
 }
 
@@ -95,10 +89,7 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
 async fn stations(item: &str) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
     let dir = only("test:station");
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts");
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command(&format!("give Ann {item}"));
     ann.wait(300).await;

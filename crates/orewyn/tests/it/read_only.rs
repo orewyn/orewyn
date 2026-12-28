@@ -4,27 +4,9 @@
 
 use crate::common;
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-
 use common::building::{acked, assert_blocks, dig, joined, place, start, state, world};
+use common::worlds::files;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
-
-fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
-    let mut out = BTreeMap::new();
-    let mut folders = vec![dir.to_path_buf()];
-    while let Some(d) = folders.pop() {
-        for e in std::fs::read_dir(d).unwrap() {
-            let p = e.unwrap().path();
-            if p.is_dir() {
-                folders.push(p);
-            } else {
-                out.insert(p.clone(), std::fs::read(p).unwrap());
-            }
-        }
-    }
-    out
-}
 
 #[tokio::test]
 async fn a_read_only_world_takes_changes_and_writes_none() {

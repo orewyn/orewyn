@@ -1,18 +1,16 @@
 //! A scenario that keeps its players, against the test plugin `test:keeper`.
 
-use std::path::PathBuf;
-
 use orewyn::net::auth::offline_uuid;
 use orewyn::tools::harness::prelude::*;
 
+use super::common::package;
+
 /// Alice asks what is stored on her, stores it, asks again, removes it and asks again.
 fn visits() -> Scenario {
-    let package = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_keeper.wasm");
     let uuid = offline_uuid("alice");
     let asks = ["read", "set", "read", "read", "remove", "read"];
     let mut scenario = Scenario::new()
-        .package_under_test(package)
+        .package_under_test(package("orewyn_test_keeper"))
         .player("alice")
         .steps(14);
     for (step, what) in (2..).step_by(2).zip(asks) {

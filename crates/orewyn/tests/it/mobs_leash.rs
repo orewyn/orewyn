@@ -4,7 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -13,34 +13,11 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, registry_id, start, world};
+use crate::mobs_hurt::{next, spawned};
+use common::building::{joined, rejoined, start, with_mobs, world};
+use common::mobs::removed;
 
 const FENCE: [i32; 3] = [2, 63, 2];
-
-/// Everything seen until `done` holds, or for 30 seconds.
-async fn until(client: &mut TestClient, seen: &mut Vec<Other>, done: impl Fn(&[Other]) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while !done(seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
-    }
-}
-
-/// What is seen from now until `done` holds for it.
-async fn next(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
-    let mut seen = Vec::new();
-    until(client, &mut seen, done).await;
-    seen
-}
-
-fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
-    let wanted = registry_id("entity_type", wanted);
-    let of = |o: &Other| match o {
-        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
-        _ => None,
-    };
-    seen.iter().filter_map(of).collect()
-}
 
 fn linked(seen: &[Other], source: i32) -> Option<i32> {
     let of = |o: &Other| match o {
@@ -48,11 +25,6 @@ fn linked(seen: &[Other], source: i32) -> Option<i32> {
         _ => None,
     };
     seen.iter().rev().find_map(of)
-}
-
-fn removed(seen: &[Other], id: i32) -> bool {
-    seen.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
 }
 
 /// Where the entity was last seen along x.
@@ -66,15 +38,10 @@ fn x_of(seen: &[Other], wanted: i32) -> Option<f64> {
 
 /// A world with physics, whose chunks leave soon.
 fn config(dir: Option<&Path>) -> String {
-    world("survival", 0.5, dir)
-        .replace(
-            "generator",
-            "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-        )
-        .replace(
-            "view-distance = 2\n",
-            "view-distance = 2\nunload-delay = 10\n",
-        )
+    with_mobs(&world("survival", 0.5, dir)).replace(
+        "view-distance = 2\n",
+        "view-distance = 2\nunload-delay = 10\n",
+    )
 }
 
 /// Ann in survival with leads, and a cow beside her.
@@ -215,11 +182,7 @@ async fn a_tied_cow_is_still_tied_after_its_chunk_was_unloaded_and_after_a_resta
     assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    let (instance, mut ann) = rejoined(&config).await;
     next(&mut ann, tied_again).await;
     instance.shutdown().await;
 }

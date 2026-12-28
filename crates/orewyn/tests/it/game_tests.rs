@@ -15,12 +15,12 @@ use orewyn::tools::testclient::protocol::{Identifier, Nbt, VarInt};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// Where the block of a placement on `[x, 62, 2]` goes.
-fn above(x: i32) -> [i32; 3] {
+pub(crate) fn above(x: i32) -> [i32; 3] {
     [x, 63, 2]
 }
 
 /// A creative world with Ann, an operator, who has placed `block` at `above(1)`.
-async fn placed(name: &str, block: &str) -> (Instance, TestClient) {
+pub(crate) async fn placed(name: &str, block: &str) -> (Instance, TestClient) {
     let lists = Lists::new(name);
     let extra = lists.toml() + &world("creative", 0.5, None);
     let instance = start(&extra, "stone").await;

@@ -27,7 +27,7 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use herd::Herd;
-use orewyn::model::{ClientInfo, ConnectionInfo, StatusRequest, StatusView, Text, WorldSet};
+use orewyn::model::WorldSet;
 use orewyn::plugin::host::Host;
 
 const MOBS: u32 = 10_000;
@@ -44,36 +44,12 @@ fn native(mut herd: Herd) -> f64 {
     start.elapsed().as_nanos() as f64 / f64::from(TICKS * MOBS)
 }
 
-fn ping(host: &str) -> StatusRequest {
-    StatusRequest {
-        connection: ConnectionInfo {
-            protocol: 1,
-            host: host.to_owned(),
-            port: 25565,
-            remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
-            client: ClientInfo::default(),
-            operator: 0,
-        },
-        online: 0,
-        defaults: StatusView {
-            motd: Text::plain("bench"),
-            version_name: String::new(),
-            protocol: 1,
-            online: 0,
-            max: 20,
-            sample: Vec::new(),
-            favicon: None,
-        },
-    }
-}
-
 /// The same herds inside the plugin: the kernel thread's busy time for each ping, and the
 /// linear memory of the plugin in MiB after the herd is made.
 fn wasm() {
     let dir = common::temp("ai");
-    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_ai.wasm");
-    std::fs::copy(from, dir.join("ai.wasm")).expect("run `cargo xtask plugins` first");
+    let package = common::package_bytes("orewyn_test_ai");
+    std::fs::write(dir.join("ai.wasm"), package).unwrap();
     let (link, events) = orewyn::model::edge_channel(8, 8, Duration::from_secs(30));
     let host = Host::start(
         &common::settings(&dir, &dir.join("cache")),
@@ -99,14 +75,14 @@ fn wasm() {
             let mut last = String::new();
             for _ in 0..20 {
                 last = link
-                    .status(ping(&herd))
+                    .status(common::ping_request(&herd, ""))
                     .await
                     .version_name
                     .unwrap_or_default();
             }
             let before = stats.busy();
             for _ in 0..TICKS {
-                black_box(link.status(ping(&herd)).await);
+                black_box(link.status(common::ping_request(&herd, "")).await);
             }
             let each = (stats.busy() - before).as_nanos() as f64 / f64::from(TICKS * MOBS);
             let pages: f64 = last

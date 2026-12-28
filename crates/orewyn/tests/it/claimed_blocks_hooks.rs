@@ -7,9 +7,9 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
-use crate::common::building::{joined, passes, place, providers, world};
+use crate::common::building::{joined, passes, place, start_plugins, world};
 use crate::common::logs;
-use crate::common::plugins::{Dir, config, stage};
+use crate::common::plugins::{Dir, stage};
 
 /// Where the claimed block goes, and the blocks above and beside it.
 const AT: [i32; 3] = [2, 63, 3];
@@ -28,10 +28,7 @@ async fn start(block: &str, hooks: &str) -> (Dir, Instance, TestClient) {
         "{}[tick]\nrandom-tick-speed = 4096\n",
         world("creative", 0.5, None)
     );
-    let config = config(&dir, &extra);
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts");
+    let instance = start_plugins(&dir, &extra).await;
     let client = joined(&instance, "Ann").await;
     (dir, instance, client)
 }

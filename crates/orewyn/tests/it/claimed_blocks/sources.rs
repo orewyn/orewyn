@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, TestClient};
 
-use crate::common::building::{joined, providers, registry_id, world};
-use crate::common::plugins::{config, stage};
+use crate::common::building::{joined, registry_id, start_plugins, world};
+use crate::common::plugins::stage;
 
 /// An instance in which the plugin claims both blocks and `vanilla:crafting` is off.
 async fn start() -> (Instance, TestClient) {
@@ -21,10 +21,7 @@ async fn start() -> (Instance, TestClient) {
     let extra = world("survival", 0.5, None)
         + "lighting = \"vanilla:lighting\"\n\
            [plugins.\"vanilla:crafting\"]\nenabled = false\n";
-    let config = config(&dir, &extra);
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts");
+    let instance = start_plugins(&dir, &extra).await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }

@@ -7,10 +7,10 @@ use std::time::{Duration, Instant};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{DataComponent, DyeColor, InteractionHand};
 use orewyn::protocol::{Nbt, TextComponent, VarInt};
-use orewyn::tools::testclient::{Other, Screen, Seen, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, item, joined, start, world};
+use common::building::{HOTBAR, inventory, item, joined, start, world};
 use common::worlds::entity_kind;
 
 /// The inventory slot of the first hotbar slot.
@@ -45,13 +45,6 @@ async fn appeared(client: &mut TestClient, kind: &str) -> i32 {
         })
     })
     .await
-}
-
-fn inventory(events: &[Seen]) -> Option<&Screen> {
-    events.iter().rev().find_map(|e| match e {
-        Seen::Screen(s) if s.window == 0 => Some(s),
-        _ => None,
-    })
 }
 
 /// Uses the water bucket in the hand on `entity`; what is seen until the inventory says so.

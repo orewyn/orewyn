@@ -7,13 +7,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use orewyn::instance::{Delivery, Service};
+use orewyn::instance::Delivery;
 use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{Connection as _, SqliteConnection};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
 
-use super::service::{cluster, service_config, start_game};
+use super::service::{cluster, service_at, start_game};
 
 const WAIT: Duration = Duration::from_secs(120);
 
@@ -104,9 +104,7 @@ async fn all_written(deliveries: Vec<Delivery>) {
 async fn writes_over_a_cut_link_arrive_once_and_in_order() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let mut database = open_database(dir.path()).await;
     log_writes(&mut database).await;
     let (link, links) = cutting_link(service.local_addr()).await;
@@ -161,9 +159,7 @@ async fn waiting_writes_survive_a_restart_of_the_game_instance() {
 
     let game = start_game(dir.path(), &address).await;
     let second = game.outbox().unwrap().put("a", 0, b"two").await.unwrap();
-    let service = Service::start(&service_config(dir.path(), &address))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), &address).await;
     all_written(vec![second]).await;
     let values: Vec<Vec<u8>> = sqlx::query_scalar("SELECT value FROM storage WHERE key = 'a'")
         .fetch_all(&mut open_database(dir.path()).await)

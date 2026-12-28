@@ -6,10 +6,8 @@ use crate::common;
 
 use std::time::{Duration, Instant};
 
-use common::building::{joined, providers, registry_id, state, world};
-use common::logs;
+use common::building::{joined, plain, providers, registry_id, state, world};
 use common::worlds::seen;
-use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -46,15 +44,9 @@ fn told(all: &[Seen], sound: &str) -> bool {
 
 #[tokio::test]
 async fn eyeblossoms_follow_the_time_of_day() {
-    logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let worlds = world("creative", 0.5, None);
     // 4096 picks in a chunk section reach a given block in most ticks.
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}\
-         [tick]\nrandom-tick-speed = 4096\n",
-        world("creative", 0.5, None)
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plain(&format!("{worlds}[tick]\nrandom-tick-speed = 4096\n"));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .expect("instance starts");

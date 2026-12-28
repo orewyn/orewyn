@@ -8,10 +8,9 @@ use orewyn::tools::testclient::Stack;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 
 use crate::common;
-use common::building::{dig, item, providers, world};
+use common::building::{dig, item, standing, start_plugins, world};
 use common::inventory::Player;
 use common::plugins;
-use common::worlds::join;
 
 /// Where the torch and then the chest stand, beside Ann.
 const BESIDE: [i32; 3] = [1, 63, 0];
@@ -64,15 +63,9 @@ async fn open_loot_chest(instance: &Instance, ann: &mut Player) -> Vec<Stack> {
 #[tokio::test]
 async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
     let dir = plugins::package_of("orewyn_test_flow");
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
-    let (mut client, _) = join(&instance, "Ann").await;
-    client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    let mut ann = Player::new(client);
-    ann.wait(500).await;
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let mut ann = standing(&instance, "Ann", 500).await;
 
     instance.command("give Ann stone 10");
     ann.until(|p| p.own.total(item("stone")) == 10).await;
@@ -159,15 +152,9 @@ async fn mine_box(ann: &mut Player) {
 #[tokio::test]
 async fn what_a_machine_makes_has_a_source_and_what_is_inside_an_item_is_counted() {
     let dir = plugins::package_of("orewyn_test_flow");
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
-    let (mut client, _) = join(&instance, "Ann").await;
-    client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    let mut ann = Player::new(client);
-    ann.wait(500).await;
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let mut ann = standing(&instance, "Ann", 500).await;
 
     instance
         .command("setblock 1 63 0 shulker_box{Items:[{Slot:0b,id:\"minecraft:stone\",count:5}]}");

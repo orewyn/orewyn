@@ -5,26 +5,19 @@
 use std::path::Path;
 use std::process::Command;
 
+use super::{checkout, succeeds};
+
 #[test]
 fn a_plugin_with_generated_bindings_builds_without_warnings() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(2)
-        .unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
-        .current_dir(root.join("test/plugins/flat"))
-        .env(
-            "CARGO_TARGET_DIR",
-            Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-wit"),
-        )
-        .env_remove("CARGO_ENCODED_RUSTFLAGS")
-        .env("RUSTFLAGS", "-D warnings")
-        .args(["orewyn", "build"])
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+    succeeds(
+        Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
+            .current_dir(checkout().join("test/plugins/flat"))
+            .env(
+                "CARGO_TARGET_DIR",
+                Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-wit"),
+            )
+            .env_remove("CARGO_ENCODED_RUSTFLAGS")
+            .env("RUSTFLAGS", "-D warnings")
+            .args(["orewyn", "build"]),
     );
 }

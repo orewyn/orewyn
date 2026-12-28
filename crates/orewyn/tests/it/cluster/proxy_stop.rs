@@ -11,16 +11,14 @@ use orewyn::net::link::{Role, certs};
 use orewyn::tools::testclient::protocol::generated::types::Intent;
 use orewyn::tools::testclient::{KeptAlive, LoginOutcome, Seen, TestClient};
 
-use super::messages::{WAIT, proxy_in_cluster, start_game};
+use super::messages::{WAIT, linked_games, proxy_in_cluster};
 use super::play::join;
-use super::players::{carries, certificates, served, service_linked};
-use super::service::service_config;
+use super::players::{carries, certificates, start_linked};
+use super::service::service_at;
 use crate::common::lists::{Lists, offline, run};
 
 async fn linked(proxy: Proxy) -> Proxy {
-    let mut linked = proxy.linked();
-    let up = tokio::time::timeout(WAIT, linked.wait_for(|l| l.len() == 1)).await;
-    up.unwrap().unwrap();
+    linked_games(&proxy, 1).await;
     proxy
 }
 
@@ -33,11 +31,9 @@ async fn two_proxies(
 ) -> (Service, Instance, Proxy, Proxy) {
     certificates(dir);
     certs::issue(dir, &"proxy-2".parse().unwrap(), Role::Proxy, 1).unwrap();
-    let service = Service::start(&service_config(dir, "127.0.0.1:0")).await;
-    let service = service.unwrap();
-    let lines = served(dir, "game-1", &service.local_addr().to_string());
-    let game = start_game(dir, "game-1", &offline(ops, ""), &lines, "").await;
-    service_linked(&game).await;
+    let service = service_at(dir, "127.0.0.1:0").await;
+    let address = service.local_addr().to_string();
+    let game = start_linked(dir, "game-1", &offline(ops, ""), &address, "").await;
     let games = format!("game-1 = \"{}\"\n", game.local_addr());
     let accepting = "allow-transfers = true\n";
     let second = linked(proxy_in_cluster(dir, "proxy-2", &games, accepting, "").await).await;

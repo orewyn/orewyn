@@ -6,13 +6,14 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
-use common::building::{joined, providers, registry_id, world};
+use common::building::{joined, providers, world};
 use common::clients::only;
+use common::mobs::spawned;
 use common::plugins;
 
 /// The directory of the plugins must live as long as the instance.
@@ -27,11 +28,8 @@ async fn flat(game_mode: &str) -> (plugins::Dir, Instance) {
 
 /// Whether a bolt appears for `client` in the next moments.
 async fn bolt_appears(client: &mut TestClient) -> bool {
-    let bolt = registry_id("entity_type", "lightning_bolt");
     let got = client.others_for(Duration::from_millis(1_000)).await;
-    got.unwrap()
-        .iter()
-        .any(|seen| matches!(seen, Other::Spawned { kind, .. } if *kind == bolt))
+    spawned(&got.unwrap(), "lightning_bolt") > 0
 }
 
 #[tokio::test]

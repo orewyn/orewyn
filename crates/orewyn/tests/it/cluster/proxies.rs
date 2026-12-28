@@ -10,7 +10,7 @@ use orewyn::net::link::{InstanceName, Role, certs};
 use orewyn::tools::testclient::{LoginOutcome, Other, TestClient};
 use uuid::Uuid;
 
-use super::messages::{WAIT, cluster_of, start_proxy};
+use super::messages::{WAIT, cluster_of, proxy_before};
 
 /// A client in play, and its own entity ID.
 async fn join(address: SocketAddr, name: &str) -> (TestClient, i32) {
@@ -58,13 +58,8 @@ async fn players_of_two_proxies_of_a_game_instance_see_each_other() {
     let (mut games, first) = cluster_of(dir.path(), &[""]).await;
     let name: InstanceName = "proxy-2".parse().unwrap();
     certs::issue(dir.path(), &name, Role::Proxy, 1).unwrap();
-    let address = format!("game-1 = \"{}\"\n", games[0].local_addr());
-    let second = start_proxy(dir.path(), "proxy-2", &address, "").await;
-    let mut linked = second.linked();
-    tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == 1))
-        .await
-        .unwrap()
-        .unwrap();
+    let address = games[0].local_addr();
+    let second = proxy_before(dir.path(), "proxy-2", "game-1", address).await;
 
     let (mut alex, alex_own) = join(first.local_addr(), "alex").await;
     watch(&mut alex).await;

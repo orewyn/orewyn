@@ -54,3 +54,9 @@ pub fn spawned(of: &[Other], kind: &str) -> usize {
         .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted))
         .count()
 }
+
+/// Whether `of` saw the entity go.
+pub fn removed(of: &[Other], entity: i32) -> bool {
+    of.iter()
+        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&entity)))
+}

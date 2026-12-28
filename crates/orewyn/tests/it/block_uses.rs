@@ -7,15 +7,16 @@ use crate::common;
 
 use std::sync::Arc;
 
-use common::building::{assert_blocks, joined, plain, providers, state, world};
+use super::block_ticks::{SOFT, becomes};
+use common::building::{assert_blocks, inventory, joined, plain, providers, state, world};
 use common::clients::only;
 use common::logs;
 use common::plugins;
 use common::worlds::seen;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
-use orewyn::tools::testclient::{Screen, Seen, TestClient};
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Stamps,
     Traits, Used,
@@ -103,15 +104,7 @@ impl BlockBehaviour for Fluids {
     }
 
     fn traits(&self, _: u32) -> Traits {
-        Traits {
-            hardness: 0.6,
-            needs_tool: false,
-            full_cube: true,
-            blocks_motion: true,
-            fluid: false,
-            leaves: false,
-            replaceable: false,
-        }
+        SOFT
     }
 }
 
@@ -126,21 +119,9 @@ async fn start(config: &Config) -> Instance {
         .expect("instance starts")
 }
 
-/// Waits until the client sees `want` at `at`.
-async fn becomes(client: &mut TestClient, at: Pos, want: Option<u32>) {
-    let [x, y, z] = at;
-    for _ in 0..100 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
-        seen(client, 100).await;
-    }
-    assert_blocks(client, &[(at, want)]);
-}
-
 async fn pour(client: &mut TestClient) {
     common::building::place(client, "sponge", [0, 62, 3], 1).await;
-    becomes(client, [0, 63, 3], state("sponge")).await;
+    becomes(client, [0, 63, 3], state("sponge"), 10).await;
 }
 
 #[tokio::test]
@@ -156,8 +137,8 @@ async fn a_fluid_tick_flows_also_after_a_restart() {
 
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
-    becomes(&mut ann, [1, 63, 3], state("gold_block")).await;
-    becomes(&mut ann, [-1, 63, 3], state("gold_block")).await;
+    becomes(&mut ann, [1, 63, 3], state("gold_block"), 10).await;
+    becomes(&mut ann, [-1, 63, 3], state("gold_block"), 10).await;
     instance.shutdown().await;
 }
 
@@ -170,7 +151,7 @@ async fn a_plugin_cancels_one_flow_and_the_other_happens() {
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
     pour(&mut ann).await;
-    becomes(&mut ann, [1, 63, 3], state("gold_block")).await;
+    becomes(&mut ann, [1, 63, 3], state("gold_block"), 10).await;
     seen(&mut ann, 500).await;
     assert_blocks(&ann, &[([-1, 63, 3], state("air"))]);
     instance.shutdown().await;
@@ -186,14 +167,6 @@ async fn use_bucket(client: &mut TestClient, pitch: f32) {
         .use_item(InteractionHand::MainHand, (0.0, pitch), 5)
         .await
         .unwrap();
-}
-
-/// The last full inventory that the client was sent.
-fn inventory(events: &[Seen]) -> Option<&Screen> {
-    events.iter().rev().find_map(|e| match e {
-        Seen::Screen(s) if s.window == 0 => Some(s),
-        _ => None,
-    })
 }
 
 #[tokio::test]
@@ -213,7 +186,7 @@ async fn a_bucket_changes_the_world_and_in_survival_the_item() {
     let water_bucket = common::building::item("water_bucket");
     let slot = inventory(&got).and_then(|s| s.at(36));
     assert_eq!(slot.map(|s| s.item), Some(water_bucket), "{got:?}");
-    becomes(&mut ann, POURED, state("gold_block")).await;
+    becomes(&mut ann, POURED, state("gold_block"), 10).await;
     instance.shutdown().await;
 }
 
@@ -229,7 +202,7 @@ async fn a_plugin_cancels_a_bucket_and_nothing_is_poured() {
     seen(&mut ann, 800).await;
     assert_blocks(&ann, &[(POURED, state("air"))]);
     use_bucket(&mut ann, 30.0).await;
-    becomes(&mut ann, POURED, state("gold_block")).await;
+    becomes(&mut ann, POURED, state("gold_block"), 10).await;
     instance.shutdown().await;
 }
 
@@ -238,10 +211,10 @@ async fn a_click_on_a_block_reaches_its_provider_before_placing() {
     let instance = start(&plain(&world("creative", 0.5, None))).await;
     let mut ann = joined(&instance, "Ann").await;
     common::building::place(&mut ann, "emerald_block", [0, 62, 3], 1).await;
-    becomes(&mut ann, [0, 63, 3], state("emerald_block")).await;
+    becomes(&mut ann, [0, 63, 3], state("emerald_block"), 10).await;
     // The held block is not placed: the clicked one answers.
     common::building::place(&mut ann, "stone", [0, 63, 3], 2).await;
-    becomes(&mut ann, [0, 63, 3], state("gold_block")).await;
+    becomes(&mut ann, [0, 63, 3], state("gold_block"), 10).await;
     assert_blocks(&ann, &[([0, 64, 3], state("air"))]);
     instance.shutdown().await;
 }

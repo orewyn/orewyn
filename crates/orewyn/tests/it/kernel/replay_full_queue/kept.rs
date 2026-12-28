@@ -8,23 +8,11 @@ use orewyn_model::model::{
 use orewyn_shared::world::behaviour::Effect;
 use tokio::sync::mpsc::error::TryRecvError;
 
+use super::held::held as kept;
 use super::{
     assert_replays_in, change_until_told, drain, kernel_with, sends_the_origin, sent_again,
 };
 use crate::kernel::common::join_rx;
-
-/// Runs `line` while the queue of the player `slow` is full: what `told` matches comes once
-/// the queue has room, and the recording replays.
-fn kept(line: &str, told: fn(&PlayerCommand) -> bool) {
-    let (mut stepper, edge) = kernel_with(PlayerSettings::default());
-    let (_, mut queue) = join_rx(&edge, "slow");
-    let mut ticks = Vec::new();
-    change_until_told(&mut stepper, &edge, &mut ticks);
-    assert!(sends_the_origin(&mut queue), "the chunk was never sent");
-    let change = || edge.console(line.to_owned());
-    ticks.extend(sent_again(&mut stepper, &edge, &mut queue, change, told));
-    assert_replays_in(PlayerSettings::default(), &ticks);
-}
 
 #[test]
 fn an_effect_that_did_not_fit_is_sent_again() {

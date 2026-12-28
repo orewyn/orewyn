@@ -10,11 +10,13 @@ mod log_flood;
 
 use std::time::Duration;
 
+use crate::login_places::{assert_stays, finish};
+
 use orewyn::tools::testclient::protocol::generated::configuration::serverbound::CustomPayload;
 use orewyn::tools::testclient::protocol::{Identifier, RestBytes};
 use orewyn::tools::testclient::{KeptAlive, LoginOutcome, TestClient};
 
-async fn logged_in(instance: &orewyn::instance::Instance, name: &str) -> TestClient {
+pub(crate) async fn logged_in(instance: &orewyn::instance::Instance, name: &str) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login(name, |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
@@ -23,9 +25,7 @@ async fn logged_in(instance: &orewyn::instance::Instance, name: &str) -> TestCli
 
 async fn in_play(instance: &orewyn::instance::Instance, name: &str) -> TestClient {
     let mut client = logged_in(instance, name).await;
-    let seen = client.configure(None).await.unwrap();
-    assert_eq!(seen.disconnected, None);
-    client.join().await.unwrap();
+    finish(&mut client).await;
     client
 }
 
@@ -133,11 +133,7 @@ async fn a_second_login_of_a_player_ends_the_first_and_keeps_the_second() {
     assert_eq!(reason, "multiplayer.disconnect.duplicate_login");
     drop(first);
     // The second connection is the player now, also after the first is gone.
-    let kept = second
-        .keep_alive_for(Duration::from_millis(500), true)
-        .await
-        .unwrap();
-    assert!(matches!(kept, KeptAlive::Open(_)), "{kept:?}");
+    assert_stays(&mut second).await;
     let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
     let status = ping.status().await.unwrap();
     assert_eq!(status["players"]["online"], 1, "{status}");

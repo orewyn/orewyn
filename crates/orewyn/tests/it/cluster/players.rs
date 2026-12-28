@@ -9,15 +9,14 @@ use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::{Instance, Proxy, Service};
-use orewyn::net::link::{Role, certs};
+use orewyn::net::link::Role;
 use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
-use super::messages::{WAIT, start_game, start_proxy};
+use super::messages::{WAIT, linked_games, start_game, start_proxy};
 use super::play::join;
-use super::service::service_config;
+use super::service::{certify, service_at};
 use super::switch::{ask, switch};
-use crate::common;
-use common::lists::{Lists, may, offline, run};
+use crate::common::lists::{Lists, may, offline, run};
 
 pub(super) struct Cluster {
     service: Option<Service>,
@@ -27,15 +26,13 @@ pub(super) struct Cluster {
 }
 
 pub(super) fn certificates(dir: &Path) {
-    certs::create_ca(dir).unwrap();
-    for (name, role) in [
+    let instances = [
         ("service-1", Role::Service),
         ("proxy-1", Role::Proxy),
         ("game-1", Role::Game),
         ("game-2", Role::Game),
-    ] {
-        certs::issue(dir, &name.parse().unwrap(), role, 1).unwrap();
-    }
+    ];
+    certify(dir, &instances);
 }
 
 /// The lines of `[cluster]` that name the service instance.
@@ -48,9 +45,27 @@ pub(super) fn served(dir: &Path, name: &str, address: &str) -> String {
 }
 
 pub(super) async fn service_linked(game: &Instance) {
+    linked_to_service(game, true).await;
+}
+
+/// Waits until `game` is linked to its service instance, or until it is not.
+pub(super) async fn linked_to_service(game: &Instance, wanted: bool) {
     let mut up = game.service_linked();
-    let up = tokio::time::timeout(WAIT, up.wait_for(|up| *up)).await;
+    let up = tokio::time::timeout(WAIT, up.wait_for(|up| *up == wanted)).await;
     up.unwrap().unwrap();
+}
+
+/// Starts the game instance `name`, linked to the service instance at `address`.
+pub(super) async fn start_linked(
+    dir: &Path,
+    name: &str,
+    extra: &str,
+    address: &str,
+    world: &str,
+) -> Instance {
+    let game = start_game(dir, name, extra, &served(dir, name, address), world).await;
+    service_linked(&game).await;
+    game
 }
 
 pub(super) async fn proxy_of(dir: &Path, games: &[(&str, &Instance)]) -> Proxy {
@@ -58,31 +73,25 @@ pub(super) async fn proxy_of(dir: &Path, games: &[(&str, &Instance)]) -> Proxy {
 }
 
 /// [`proxy_of`] with these lines in the proxy's config.
-async fn proxy_with(dir: &Path, games: &[(&str, &Instance)], extra: &str) -> Proxy {
+pub(super) async fn proxy_with(dir: &Path, games: &[(&str, &Instance)], extra: &str) -> Proxy {
     let mut addresses = String::new();
     for (name, game) in games {
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
     }
     let proxy = start_proxy(dir, "proxy-1", &addresses, extra).await;
-    let mut linked = proxy.linked();
-    let all = tokio::time::timeout(WAIT, linked.wait_for(|l| l.len() == games.len())).await;
-    all.unwrap().unwrap();
+    linked_games(&proxy, games.len()).await;
     proxy
 }
 
 /// A service, `game-1`, `game-2` and a proxy, on which `Ann` is an operator.
 pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
     certificates(dir);
-    let service = Service::start(&service_config(dir, "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let extra = offline(ops, "");
     let mut games = Vec::new();
     for name in ["game-1", "game-2"] {
-        let game = start_game(dir, name, &extra, &served(dir, name, &address), "").await;
-        service_linked(&game).await;
-        games.push(game);
+        games.push(start_linked(dir, name, &extra, &address, "").await);
     }
     // The proxy screens chat for spam and goes by its own list of operators.
     let linked = [("game-1", &games[0]), ("game-2", &games[1])];
@@ -178,9 +187,7 @@ async fn without_the_service_a_join_is_refused_with_the_reason() {
     run(&mut ann, "give Ann diamond 6").await;
     cluster.service.take().unwrap().shutdown().await;
     for game in &cluster.games {
-        let mut up = game.service_linked();
-        let down = tokio::time::timeout(WAIT, up.wait_for(|up| !*up)).await;
-        down.unwrap().unwrap();
+        linked_to_service(game, false).await;
     }
 
     // A switch is refused, and the player goes on where they are.
@@ -201,9 +208,7 @@ async fn without_the_service_a_join_is_refused_with_the_reason() {
 
     // The save of a player who left in the outage arrives afterwards.
     drop(ann);
-    let service = Service::start(&service_config(dir.path(), &cluster.service_address))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), &cluster.service_address).await;
     for game in &cluster.games {
         service_linked(game).await;
     }

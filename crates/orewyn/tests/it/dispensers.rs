@@ -12,6 +12,7 @@ use std::time::Duration;
 use crate::common;
 
 use common::building::{assert_blocks, joined, start, state_of, world};
+use common::mobs::spawned;
 use common::worlds::{entity_kind, seen};
 use orewyn::tools::testclient::{Fought, Other, Seen};
 
@@ -82,11 +83,7 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
         let x = 2 + 2 * i32::try_from(i).unwrap();
         instance.command(&format!("setblock {x} 63 1 redstone_block"));
         let got = bob.others_for(Duration::from_millis(800)).await.unwrap();
-        let wanted = entity_kind(kind);
-        let spawned = got
-            .iter()
-            .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted));
-        assert_eq!(spawned.count(), 1, "{item}: {got:?}");
+        assert_eq!(spawned(&got, kind), 1, "{item}: {got:?}");
     }
     instance.shutdown().await;
 }
@@ -209,11 +206,7 @@ async fn a_dispenser_lets_the_mob_of_a_bucket_out_into_its_water() {
     for (i, kind) in BUCKETS.iter().enumerate() {
         instance.command(&format!("setblock {} 63 1 redstone_block", x(i)));
         let got = bob.others_for(Duration::from_millis(800)).await.unwrap();
-        let wanted = entity_kind(kind);
-        let spawned = got
-            .iter()
-            .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted));
-        assert_eq!(spawned.count(), 1, "{kind}: {got:?}");
+        assert_eq!(spawned(&got, kind), 1, "{kind}: {got:?}");
         assert_blocks(&bob, &[([x(i), 64, 0], state_of("water"))]);
     }
     instance.shutdown().await;

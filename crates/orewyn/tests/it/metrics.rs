@@ -20,8 +20,8 @@ use std::time::Duration;
 
 use common::plugins;
 use common::replays::{motd_plugin, traffic};
+use common::worlds::join;
 use orewyn::telemetry::metrics;
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpSocket, TcpStream};
 
@@ -61,11 +61,7 @@ async fn the_endpoint_serves_the_instance_in_prometheus_text() {
     let addr = instance.metrics_addr().expect("metrics are on");
     assert!(addr.ip().is_loopback(), "localhost by default");
     traffic(instance.local_addr()).await;
-    let mut player = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = player.login("Bo", |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
-    player.configure(None).await.unwrap();
-    player.join().await.unwrap();
+    let (player, _) = join(&instance, "Bo").await;
     tokio::time::sleep(Duration::from_millis(200)).await;
 
     let answer = get(addr, "/metrics").await;

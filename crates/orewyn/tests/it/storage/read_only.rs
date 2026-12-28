@@ -1,9 +1,9 @@
 //! A read-only open, as a template is read: the files stay as they were.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use crate::common::worlds::files;
 use orewyn::model::world_storage::WorldStorage;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use std::sync::Arc;
 
@@ -64,19 +64,6 @@ fn overworld() -> DimensionType {
             "has_skylight": true, "has_ceiling": false, "ambient_light": 0.0}"#,
     )
     .unwrap()
-}
-
-fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
-    let mut out = BTreeMap::new();
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            out.extend(files(&path));
-        } else {
-            out.insert(path.clone(), std::fs::read(&path).unwrap());
-        }
-    }
-    out
 }
 
 fn set_read_only(dir: &Path, read_only: bool) {

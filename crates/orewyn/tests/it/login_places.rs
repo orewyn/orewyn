@@ -8,15 +8,9 @@ use orewyn::tools::testclient::{KeptAlive, LoginOutcome, TestClient};
 
 use crate::common;
 use crate::common::lists::{Lists, offline};
+use crate::hostile::logged_in;
 
-async fn logged_in(instance: &Instance, name: &str) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = client.login(name, |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
-    client
-}
-
-async fn finish(client: &mut TestClient) {
+pub(crate) async fn finish(client: &mut TestClient) {
     let seen = client.configure(None).await.unwrap();
     assert_eq!(seen.disconnected, None);
     client.join().await.unwrap();
@@ -28,7 +22,7 @@ async fn abandon(client: TestClient) {
     tokio::time::sleep(Duration::from_millis(500)).await;
 }
 
-async fn assert_stays(client: &mut TestClient) {
+pub(crate) async fn assert_stays(client: &mut TestClient) {
     let kept = client
         .keep_alive_for(Duration::from_millis(500), true)
         .await

@@ -6,7 +6,6 @@
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 use serde_json::json;
 
@@ -14,26 +13,18 @@ use crate::common;
 use crate::world_settings::{CREATIVE, get, joined, started};
 use common::lists::Lists;
 use common::management::connect;
-use common::rcon::Rcon;
+use common::rcon::{self, CONFIG};
 use common::worlds::seen;
-
-const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
-
-async fn admin(instance: &Instance) -> Rcon {
-    let mut rcon = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(rcon.login("eight888").await.unwrap());
-    rcon
-}
 
 #[tokio::test]
 async fn save_off_stops_saving_and_save_all_still_writes_the_world() {
     let lists = Lists::new("admin-save");
     let store = lists.path("world");
     let world = format!("storage = \"vanilla:anvil\"\npath = {store:?}");
-    let keys = format!("gamemode = \"creative\"\n{}{RCON}", lists.toml());
+    let keys = format!("gamemode = \"creative\"\n{}{CONFIG}", lists.toml());
     let (instance, addr) = started(&keys, &world).await;
     let mut management = connect(addr).await;
-    let mut rcon = admin(&instance).await;
+    let mut rcon = rcon::logged_in(&instance).await;
 
     let off = rcon.run("save-off").await;
     assert_eq!(off, "Automatic saving is now disabled");
@@ -59,10 +50,10 @@ async fn save_off_stops_saving_and_save_all_still_writes_the_world() {
 #[tokio::test]
 async fn setidletimeout_sets_the_minutes_that_the_management_protocol_reads() {
     let lists = Lists::new("admin-idle");
-    let keys = format!("{}{RCON}", lists.toml());
+    let keys = format!("{}{CONFIG}", lists.toml());
     let (instance, addr) = started(&keys, "").await;
     let mut management = connect(addr).await;
-    let mut rcon = admin(&instance).await;
+    let mut rcon = rcon::logged_in(&instance).await;
 
     let set = rcon.run("setidletimeout 5").await;
     assert_eq!(set, "The player idle timeout is now 5 minute(s)");
@@ -77,11 +68,14 @@ async fn setidletimeout_sets_the_minutes_that_the_management_protocol_reads() {
 /// Returns whether Ann was switched and the mode that Bob joins in.
 async fn default_creative(force: bool) -> (bool, u8) {
     let lists = Lists::new(&format!("admin-mode-{force}"));
-    let keys = format!("force-gamemode = {force}\n{}{RCON}", lists.toml());
+    let keys = format!("force-gamemode = {force}\n{}{CONFIG}", lists.toml());
     let (instance, _) = started(&keys, "").await;
     let (mut ann, mode) = joined(&instance, "Ann").await;
     assert_ne!(mode, CREATIVE);
-    let answer = admin(&instance).await.run("defaultgamemode creative").await;
+    let answer = rcon::logged_in(&instance)
+        .await
+        .run("defaultgamemode creative")
+        .await;
     assert_eq!(answer, "The default game mode is now Creative Mode");
     let switched = seen(&mut ann, 800)
         .await
@@ -102,9 +96,12 @@ async fn defaultgamemode_is_kept_over_a_restart() {
     let lists = Lists::new("admin-mode-restart");
     let store = lists.path("world");
     let world = format!("storage = \"vanilla:anvil\"\npath = {store:?}");
-    let keys = format!("{}{RCON}", lists.toml());
+    let keys = format!("{}{CONFIG}", lists.toml());
     let (instance, _) = started(&keys, &world).await;
-    admin(&instance).await.run("defaultgamemode creative").await;
+    rcon::logged_in(&instance)
+        .await
+        .run("defaultgamemode creative")
+        .await;
     instance.shutdown().await;
 
     let (instance, _) = started(&keys, &world).await;

@@ -30,15 +30,19 @@ pub(crate) async fn hold(
     kind: &str,
     potion: &str,
 ) {
-    let contents = DataComponent::PotionContents {
+    hold_with(instance, ann, slot, kind, potion_of(potion)).await;
+}
+
+/// The contents of an item that holds `potion`.
+pub(crate) fn potion_of(potion: &str) -> DataComponent {
+    DataComponent::PotionContents {
         value: PotionContents {
             potion: Some(VarInt(registry_id("potion", potion))),
             custom_color: None,
             custom_effects: PrefixedVec::default(),
             custom_name: None,
         },
-    };
-    hold_with(instance, ann, slot, kind, contents).await;
+    }
 }
 
 /// Puts a potion item with `contents` into `slot` of Ann, who is in survival afterwards.

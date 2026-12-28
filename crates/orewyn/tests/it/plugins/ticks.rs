@@ -8,6 +8,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 use crate::common;
 use crate::log_files::spawn;
+use crate::plugin_world_settings::read_until;
 
 use common::plugins;
 use common::worlds::join;
@@ -27,18 +28,6 @@ async fn ticking(client: &mut TestClient) -> (u64, String) {
             let (time, set) = answer.split_once(' ').unwrap();
             return (time.parse().unwrap(), set.to_owned());
         }
-    }
-}
-
-/// Reads until the client has what `done` looks for.
-async fn read_until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
-    while !done(client) {
-        client.next_seen(Duration::from_millis(100)).await.unwrap();
-        assert!(
-            tokio::time::Instant::now() < until,
-            "the client never had it"
-        );
     }
 }
 

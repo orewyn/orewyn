@@ -24,8 +24,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-use common::{headless_with, package_bytes, settings, step, temp, wasm};
-use orewyn::model::{Acted, ClientAction, ConnectionInfo, Fed, Input, Movement, PlayerProfile};
+use common::{headless_with, joined, package_bytes, settings, step, temp, wasm};
+use orewyn::model::{Acted, ClientAction, Fed, Input, Movement};
 use orewyn::plugin::host::Headless;
 use uuid::Uuid;
 
@@ -118,23 +118,7 @@ fn host_of(dir: &Path, package: Option<(Vec<u8>, BTreeMap<String, bool>)>) -> He
 
 fn join(h: &Headless, players: usize) -> Vec<Fed> {
     (0..players)
-        .map(|i| {
-            h.link.feed(Input::Joined {
-                saved: None,
-                profile: PlayerProfile {
-                    uuid: uuid(i),
-                    name: format!("p{i}"),
-                },
-                connection: ConnectionInfo {
-                    protocol: 0,
-                    host: "bench".to_owned(),
-                    port: 0,
-                    remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
-                    client: orewyn::model::ClientInfo::default(),
-                    operator: 0,
-                },
-            })
-        })
+        .map(|i| h.link.feed(joined(i as u128 + 1, format!("p{i}"))))
         .collect()
 }
 

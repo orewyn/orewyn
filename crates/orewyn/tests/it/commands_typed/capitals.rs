@@ -1,18 +1,14 @@
 //! Words and choices with capitals.
 
-use crate::common::clients::only;
-use crate::common::lists::{Lists, run};
-use crate::common::plugins;
-use crate::common::worlds::{TWO_WORLDS, join, message, seen};
+use crate::common::lists::run;
+use crate::common::worlds::{join, message, seen};
 
 use super::completions;
+use crate::commands::with_commands;
 
 #[tokio::test]
 async fn a_client_completes_and_runs_words_and_choices_with_capitals() {
-    let lists = Lists::new("capitals");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
+    let (_lists, _dir, instance) = with_commands("capitals").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     seen(&mut ann, 400).await;
     assert_eq!(

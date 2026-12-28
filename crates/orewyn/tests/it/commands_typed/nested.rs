@@ -13,7 +13,7 @@ use crate::common;
 use common::clients::only;
 use common::lists::{Lists, run};
 use common::plugins;
-use common::rcon::Rcon;
+use common::rcon::{self, Rcon};
 use common::worlds::{join, message, seen};
 
 const FUNCTIONS: [(&str, &str); 7] = [
@@ -54,17 +54,12 @@ fn worlds(folder: &Path) -> String {
 async fn served(folder: &Path, name: &str) -> (plugins::Dir, Instance, TestClient, Rcon) {
     pack(folder);
     let lists = Lists::new(name);
-    let toml = format!(
-        "{}{}\n[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n",
-        lists.toml(),
-        worlds(folder)
-    );
+    let toml = format!("{}{}\n{}", lists.toml(), worlds(folder), rcon::CONFIG);
     let dir = only("test:commands");
     let instance = plugins::start(&dir, &toml).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     seen(&mut ann, 600).await;
-    let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(console.login("eight888").await.unwrap());
+    let console = rcon::logged_in(&instance).await;
     (dir, instance, ann, console)
 }
 

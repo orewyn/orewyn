@@ -3,7 +3,6 @@
 #![allow(clippy::unwrap_used, reason = "tests")]
 
 use orewyn::config::Config;
-use orewyn::instance::{Instance, WorldProviders};
 
 use crate::common;
 
@@ -25,14 +24,6 @@ pub(super) fn game_config(
          [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n{world}"
     ))
     .unwrap()
-}
-
-/// A game instance of `config`, with the flat world generator of the tests.
-pub(super) async fn start_instance(config: &Config) -> Instance {
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    Instance::start_full(config, Vec::new(), None, &providers)
-        .await
-        .unwrap()
 }
 
 /// The config of [`proxy_in_cluster`].

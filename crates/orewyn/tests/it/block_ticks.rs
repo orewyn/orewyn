@@ -18,6 +18,17 @@ use orewyn_shared::world::behaviour::{
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
+/// A full block that a hand breaks soon.
+pub(crate) const SOFT: Traits = Traits {
+    hardness: 0.6,
+    needs_tool: false,
+    full_cube: true,
+    blocks_motion: true,
+    fluid: false,
+    leaves: false,
+    replaceable: false,
+};
+
 /// Ticks between placing a sponge and its change.
 const DELAY: u32 = 60;
 
@@ -85,15 +96,7 @@ impl BlockBehaviour for Ticking {
     }
 
     fn traits(&self, _: u32) -> Traits {
-        Traits {
-            hardness: 0.6,
-            needs_tool: false,
-            full_cube: true,
-            blocks_motion: true,
-            fluid: false,
-            leaves: false,
-            replaceable: false,
-        }
+        SOFT
     }
 }
 
@@ -111,7 +114,12 @@ async fn start(extra: &str) -> Instance {
 }
 
 /// Waits until the client sees `want` at `at`, for at most `seconds`.
-async fn becomes(client: &mut TestClient, at: [i32; 3], want: Option<u32>, seconds: u32) {
+pub(crate) async fn becomes(
+    client: &mut TestClient,
+    at: [i32; 3],
+    want: Option<u32>,
+    seconds: u32,
+) {
     let [x, y, z] = at;
     for _ in 0..seconds * 10 {
         if client.block_at(x, y, z) == want {

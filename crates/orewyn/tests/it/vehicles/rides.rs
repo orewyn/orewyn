@@ -48,7 +48,7 @@ async fn use_boat(ann: &mut TestClient, boat: i32) {
 }
 
 /// The places that the client was told its vehicle is at.
-async fn put_back(ann: &mut TestClient) -> (f64, f64, f64) {
+pub(super) async fn put_back(ann: &mut TestClient) -> (f64, f64, f64) {
     let got = others_until(ann, |got| {
         got.iter().any(|o| matches!(o, Other::VehicleMoved(_)))
     })

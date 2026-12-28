@@ -50,6 +50,15 @@ async fn use_cart(client: &mut TestClient, rail: [i32; 3], sequence: i32) {
         .unwrap();
 }
 
+/// Uses `entity` and waits for the screen that it opens.
+pub(crate) async fn open(ann: &mut Player, entity: i32) {
+    ann.client
+        .use_entity(entity, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    ann.until(|p| p.open.is_some()).await;
+}
+
 /// A powered rail at x = 2, a redstone block under it and a stone behind it, and a rail after.
 async fn lay_track(client: &mut TestClient) {
     place(client, "redstone_block", [2, 62, 2], 1).await;
@@ -154,22 +163,14 @@ async fn a_chest_cart_opens_keeps_what_is_put_in_and_drops_it_when_broken() {
         .await
         .unwrap();
     let mut ann = Player::new(ann);
-    ann.client
-        .use_entity(id, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    ann.until(|p| p.open.is_some()).await;
+    open(&mut ann, id).await;
     assert_eq!(ann.screen().size, 63, "{:?}", ann.screen());
     // The second slot of the hotbar is slot 55 of this screen.
     ann.click(ann.window(), 55, 0, ContainerInput::QuickMove)
         .await;
     ann.until(|p| p.screen().at(0) == some("apple", 1)).await;
     ann.close().await;
-    ann.client
-        .use_entity(id, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    ann.until(|p| p.open.is_some()).await;
+    open(&mut ann, id).await;
     assert_eq!(ann.screen().at(0), some("apple", 1));
     ann.close().await;
 
@@ -209,11 +210,7 @@ async fn a_chest_cart_keeps_its_items_over_a_restart() {
         .await
         .unwrap();
     let mut ann = Player::new(ann);
-    ann.client
-        .use_entity(id, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    ann.until(|p| p.open.is_some()).await;
+    open(&mut ann, id).await;
     ann.click(ann.window(), 55, 0, ContainerInput::QuickMove)
         .await;
     ann.until(|p| p.screen().at(0) == some("apple", 1)).await;
@@ -227,11 +224,7 @@ async fn a_chest_cart_keeps_its_items_over_a_restart() {
         panic!("{got:?}");
     };
     let mut ann = Player::new(ann);
-    ann.client
-        .use_entity(id, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    ann.until(|p| p.open.is_some()).await;
+    open(&mut ann, id).await;
     assert_eq!(ann.screen().at(0), some("apple", 1));
     instance.shutdown().await;
 }

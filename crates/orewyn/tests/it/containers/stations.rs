@@ -8,30 +8,17 @@ mod unclaimed;
 
 use crate::common;
 
-use common::building::{assert_blocks, item, joined, start, state_of, world};
+use super::{FLOOR, PLACED, place_and_open};
+use common::building::{assert_blocks, give_ann, item, joined, start, state_of, world};
 use common::inventory::{Player, some};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-/// The top of the floor block under each placed block.
-const FLOOR: [i32; 3] = [2, 62, 0];
-const PLACED: [i32; 3] = [2, 63, 0];
-
 /// Ann with the items in the hotbar, in order, in survival.
 async fn ann_with(instance: &Instance, items: &[&str]) -> Player {
     let mut ann = Player::new(joined(instance, "Ann").await);
-    for item in items {
-        instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
-    }
+    give_ann(instance, &mut ann, items).await;
     ann
-}
-
-/// Places the first item on the floor and uses it with an empty hand.
-async fn place_and_open(ann: &mut Player) {
-    ann.use_on(FLOOR).await;
-    ann.client.select_slot(8).await.unwrap();
-    ann.use_on(PLACED).await;
 }
 
 #[tokio::test]

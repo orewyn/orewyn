@@ -10,7 +10,7 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Effected, TestClient};
 
 use crate::common;
-use common::building::{providers, world};
+use common::building::{start_plugins, world};
 use common::clients::only;
 use common::inventory::Player;
 use common::plugins;
@@ -23,11 +23,8 @@ const POISON: i32 = 18;
 /// Ann in a survival world, with only the plugin `id`.
 async fn ann_with(id: &str) -> (Instance, TestClient, plugins::Dir) {
     let dir = only(id);
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     watch(&mut ann, 300).await;
     (instance, ann, dir)

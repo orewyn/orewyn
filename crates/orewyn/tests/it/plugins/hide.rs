@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use common::clients::only;
 use common::lists::run;
+use common::mobs::removed;
 use common::plugins;
 use common::rcon::Rcon;
 use common::worlds::{TWO_WORLDS, join, message, seen};
@@ -36,11 +37,6 @@ fn spawned_at(got: &[Other], x: f64) -> Option<i32> {
         Other::Spawned { id, position, .. } if position.0.to_bits() == x.to_bits() => Some(*id),
         _ => None,
     })
-}
-
-fn removed(got: &[Other], id: i32) -> bool {
-    got.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
 }
 
 fn unlisted(got: &[Other], who: Uuid) -> bool {
