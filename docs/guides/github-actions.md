@@ -4,7 +4,7 @@ Pull requests, the merge queue and main are checked by [`check.yml`](../../.gith
 
 ## The merge queue
 
-The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0771-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. To queue it before that, turn on auto-merge on the pull request, and GitHub adds it once the checks pass.
+The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. To queue it before that, turn on auto-merge on the pull request, and GitHub adds it once the checks pass.
 
 The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs again on that commit, for the event `merge_group`. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
 
