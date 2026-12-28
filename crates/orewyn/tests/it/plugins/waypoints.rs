@@ -42,14 +42,28 @@ async fn ask(client: &mut TestClient, what: &str) -> String {
     said.unwrap_or_else(|| panic!("no reply to {what}: {got:?}"))
 }
 
+/// Waits for the chunks around a client, and says what it got when they do not come.
+async fn loaded(client: &mut TestClient) {
+    if !client.wait_for_chunks(25, PATIENCE).await.unwrap() {
+        let chunks = client.chunk_positions();
+        let got = seen(client, 2000).await;
+        panic!(
+            "{} chunks {chunks:?}, centre {:?}, radius {:?}, then {got:?}",
+            chunks.len(),
+            client.view_center(),
+            client.view_radius()
+        );
+    }
+}
+
 #[tokio::test]
 async fn a_client_sees_the_waypoint_that_a_plugin_changed() {
     let dir = plugins::package_of("orewyn_test_vitals");
     let instance = plugins::start(&dir, WORLD).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
+    loaded(&mut ann).await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    assert!(bob.wait_for_chunks(25, PATIENCE).await.unwrap());
+    loaded(&mut bob).await;
     seen(&mut bob, 500).await;
     seen(&mut ann, 500).await;
 
