@@ -269,7 +269,8 @@ A plugin with `host:scoreboard/write` changes the scoreboard that every player s
 - **test** (`model/scoreboard/tests.rs`, `model/selector/parse.rs`): a name is bounded and checked, objective names that start `orewyn_` are refused, and a selector takes only whole ranges.
 - **review**: at most 256 objectives, 65536 scores, 128 bytes of an objective name and 256 of a holder. The queue of a tick bounds the changes.
 - **review**: a plugin needs `host:scoreboard/write` to change it and `host:scoreboard/read` to read it. Any plugin with the write permission can change every objective.
-- **review**: nothing is saved, and a failed change changes nothing and is logged under the plugin's log limit.
+- **review**: a failed change changes nothing and is logged under the plugin's log limit.
+- **test** (`saved/scoreboard/tests.rs`): `scoreboard.dat` is read within the limits of a saved file and of the scoreboard; one that is over them refuses the start, so that no score is dropped at the next save ([ADR-0740](../adr/ADR-0740-the-scoreboard-is-saved-in-vanilla-s-file.md)).
 
 The same two permissions cover the teams ([ADR-0742](../adr/ADR-0742-the-instance-keeps-the-teams.md)), which every player sees and which turn friendly fire off:
 

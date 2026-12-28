@@ -2,6 +2,7 @@
 //! read from its NBT ([ADR-0496](../../../../../docs/adr/ADR-0496-message-and-sound-commands.md)).
 
 mod events;
+mod write;
 
 use events::{click, hover};
 
