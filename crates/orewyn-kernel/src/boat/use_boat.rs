@@ -83,9 +83,12 @@ impl State {
         true
     }
 
-    /// The inventory key of a rider: the chest of its boat opens.
+    /// The inventory key of a rider: the screen of its mount or the chest of its boat opens.
     pub(crate) fn open_vehicle_inventory(&mut self, player: EntityId) {
         let vehicle = self.entities.riding.vehicle_of(player);
+        if vehicle.is_some_and(|mob| self.open_mount_screen(player, mob)) {
+            return;
+        }
         if let Some((_, number)) = vehicle.and_then(|v| self.tracking.boat_world(v)) {
             self.open_vehicle(player, Holding::Boat(number));
         }

@@ -3,6 +3,7 @@
 
 use alloc::vec::Vec;
 
+use super::mount::MOST_COLUMNS;
 use crate::world::db::Wire;
 
 /// The fastest `movement_speed` or `jump_strength`.
@@ -19,6 +20,9 @@ pub struct MobAttributes {
     pub jump: f64,
     /// Its `max_health`.
     pub health: f32,
+    /// The columns of 3 slots of its chest, as the strength of a vanilla llama. 0 takes
+    /// those of its type's [`Mount::chest`](super::Mount::chest).
+    pub strength: u8,
 }
 
 impl MobAttributes {
@@ -29,6 +33,7 @@ impl MobAttributes {
             && (0.0..=FASTEST).contains(&self.jump)
             && self.health > 0.0
             && self.health <= HEALTHIEST
+            && self.strength <= MOST_COLUMNS
     }
 }
 
@@ -37,6 +42,7 @@ impl Wire for MobAttributes {
         self.speed.put(out);
         self.jump.put(out);
         self.health.put(out);
+        self.strength.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -44,6 +50,7 @@ impl Wire for MobAttributes {
             speed: Wire::take(input)?,
             jump: Wire::take(input)?,
             health: Wire::take(input)?,
+            strength: Wire::take(input)?,
         })
     }
 }
@@ -58,6 +65,7 @@ mod tests {
             speed: 0.2,
             jump: 0.7,
             health: 30.0,
+            strength: 3,
         };
         assert!(good.is_valid());
         for bad in [
@@ -75,6 +83,10 @@ mod tests {
             },
             MobAttributes {
                 health: f32::INFINITY,
+                ..good
+            },
+            MobAttributes {
+                strength: 6,
                 ..good
             },
         ] {

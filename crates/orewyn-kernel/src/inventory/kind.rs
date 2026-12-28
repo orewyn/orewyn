@@ -41,6 +41,11 @@ pub(crate) enum Kind {
     Lectern,
     /// The screen of a villager; no block.
     Merchant(EntityId),
+    /// The screen of a mount: its saddle, its body slot and the columns of 3 slots of its
+    /// chest; no block.
+    Mount {
+        columns: u8,
+    },
     /// A menu of a plugin with slots that the player may fill; no block.
     Menu {
         slots: u8,
@@ -131,6 +136,7 @@ impl Kind {
             | Self::Loom
             | Self::Anvil
             | Self::Merchant(_)
+            | Self::Mount { .. }
             | Self::Menu { .. } => None,
         }
     }

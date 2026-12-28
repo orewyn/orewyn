@@ -7,7 +7,7 @@ mod recipes;
 use crate::model::Experience;
 use crate::model::item::{Stonecutter, Window};
 use crate::protocol::generated::play::clientbound::{
-    ContainerClose, ContainerSetContent, OpenScreen, SetExperience, SetHeldSlot,
+    ContainerClose, ContainerSetContent, MountScreenOpen, OpenScreen, SetExperience, SetHeldSlot,
 };
 use crate::protocol::generated::types::{ComponentPatch, ItemStack as Wire, ItemStackTemplate};
 use crate::protocol::{Patch, PrefixedVec, VarInt, marker};
@@ -77,6 +77,7 @@ impl Screens {
         io: &mut Io<marker::Play>,
         codec: &ComponentCodec,
         window: Window,
+        mount: Option<i32>,
     ) -> Result<(), EdgeError> {
         let items: Vec<Wire> = window
             .slots
@@ -107,12 +108,9 @@ impl Screens {
             if let Some(sets) = &window.smithing {
                 recipes::send(io, &[], Some(sets)).await?;
             }
-            io.send(&OpenScreen {
-                container_id: VarInt(window.id),
-                menu: menu_id(codec, menu)?,
-                title: component(&window.title)?,
-            })
-            .await?;
+            if !open_screen(io, codec, &window, menu, mount).await? {
+                return Ok(());
+            }
             self.open = Some(window.id);
             self.shown = None;
         }
@@ -213,4 +211,36 @@ pub(crate) async fn experience(
         total: int(experience.total),
     })
     .await
+}
+
+/// Opens the screen of `window` on the client: that of the mount with the client's ID
+/// `mount`, else the menu `menu`. Returns whether it did.
+async fn open_screen(
+    io: &mut Io<marker::Play>,
+    codec: &ComponentCodec,
+    window: &Window,
+    menu: &str,
+    mount: Option<i32>,
+) -> Result<bool, EdgeError> {
+    let container_id = VarInt(window.id);
+    if let Some(screen) = window.mount {
+        // The client has seen every mount that it can use.
+        let Some(entity_id) = mount else {
+            return Ok(false);
+        };
+        io.send(&MountScreenOpen {
+            container_id,
+            inventory_columns: VarInt(screen.columns.into()),
+            entity_id,
+        })
+        .await?;
+    } else {
+        io.send(&OpenScreen {
+            container_id,
+            menu: menu_id(codec, menu)?,
+            title: component(&window.title)?,
+        })
+        .await?;
+    }
+    Ok(true)
 }

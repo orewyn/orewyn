@@ -9,11 +9,13 @@ const SLOW: MobAttributes = MobAttributes {
     speed: 0.1,
     jump: 0.5,
     health: 15.0,
+    strength: 0,
 };
 const FAST: MobAttributes = MobAttributes {
     speed: 0.3,
     jump: 1.0,
     health: 30.0,
+    strength: 0,
 };
 const EAST: f64 = 4.5;
 
@@ -30,6 +32,7 @@ impl MobMind for Bronco {
             speed: f64::midpoint(a.speed, b.speed),
             jump: f64::midpoint(a.jump, b.jump),
             health: f32::midpoint(a.health, b.health),
+            strength: 0,
         });
         let found = if senses.feet[0] < EAST { SLOW } else { FAST };
         let mate = (senses.peers.iter())

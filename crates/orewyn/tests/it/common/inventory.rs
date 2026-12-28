@@ -24,6 +24,8 @@ pub struct Player {
     pub own: Screen,
     pub open: Option<Screen>,
     pub opened: Option<(i32, i32)>,
+    /// The columns of chest and the mount of the last mount screen that opened.
+    pub mounted: Option<(i32, i32)>,
     pub data: std::collections::BTreeMap<i16, i16>,
     /// The level and the points of the last experience bar.
     pub experience: Option<(i32, i32)>,
@@ -60,6 +62,7 @@ impl Player {
             own: empty(),
             open: None,
             opened: None,
+            mounted: None,
             data: std::collections::BTreeMap::new(),
             experience: None,
             attributes: std::collections::BTreeMap::new(),
@@ -83,6 +86,11 @@ impl Player {
                 Seen::Screen(s) => self.open = Some(s),
                 Seen::ScreenOpened(window, menu) => {
                     self.opened = Some((window, menu));
+                    self.open = None;
+                }
+                Seen::MountScreenOpened(window, columns, mount) => {
+                    self.opened = Some((window, -1));
+                    self.mounted = Some((columns, mount));
                     self.open = None;
                 }
                 Seen::ScreenData(property, value) => {

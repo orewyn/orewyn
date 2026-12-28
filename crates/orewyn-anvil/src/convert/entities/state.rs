@@ -71,10 +71,15 @@ fn read_attributes(c: &NbtCompound) -> Option<MobAttributes> {
     let Some(&Nbt::Float(health)) = c.get("health") else {
         return None;
     };
+    let strength = match c.get("strength") {
+        Some(&Nbt::Byte(v)) => u8::try_from(v).unwrap_or(0),
+        _ => 0,
+    };
     let attributes = MobAttributes {
         speed: double(c, "speed"),
         jump: double(c, "jump"),
         health,
+        strength,
     };
     attributes.is_valid().then_some(attributes)
 }
@@ -141,7 +146,8 @@ pub(super) fn write(state: &SavedState, what: &str) -> Result<NbtCompound, Anvil
         let attributes = NbtCompound::new()
             .with("speed", Nbt::Double(a.speed))
             .with("jump", Nbt::Double(a.jump))
-            .with("health", Nbt::Float(a.health));
+            .with("health", Nbt::Float(a.health))
+            .with("strength", Nbt::Byte(a.strength.cast_signed()));
         out.insert("attributes", Nbt::Compound(attributes));
     }
     if let Some(owner) = &state.owner {

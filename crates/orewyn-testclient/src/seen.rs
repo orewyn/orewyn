@@ -211,6 +211,8 @@ pub enum Seen {
     DialogCleared,
     /// A container screen opened: its window and its ID in the menu registry.
     ScreenOpened(i32, i32),
+    /// The screen of a mount opened: its window, the columns of its chest and the mount.
+    MountScreenOpened(i32, i32, i32),
     /// The contents of the inventory or of a container.
     Screen(crate::tools::testclient::inventory::Screen),
     /// A number of a screen, such as the progress of a furnace.

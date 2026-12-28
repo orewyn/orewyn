@@ -156,6 +156,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::RegistryDialog(_)
         | Seen::DialogCleared
         | Seen::ScreenOpened(..)
+        | Seen::MountScreenOpened(..)
         | Seen::Screen(_)
         | Seen::ScreenData(..)
         | Seen::HeldSlot(_)

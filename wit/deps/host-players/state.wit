@@ -108,6 +108,11 @@ interface change {
   /// Gives experience points.
   give-experience: func(player: player-handle, points: u32) -> result<_, string>;
 
+  /// Adds `amount` experience points, or with `levels` whole levels. A
+  /// negative amount takes them. Taken points leave the total too, and
+  /// taking more levels than there are empties the bar.
+  add-experience: func(player: player-handle, amount: s32, levels: bool) -> result<_, string>;
+
   /// Gives a status effect, combined with one that the player has as vanilla
   /// does. `amplifier` is the level minus one, at most 255. `duration` is in
   /// ticks, or -1 for one that never ends. `particles` shows its particles.

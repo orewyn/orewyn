@@ -58,6 +58,7 @@ impl State {
             spoils.gear.push(slot);
             spoils.drops.push(stack);
         }
+        spoils.drops.extend(self.chest_spoils(id));
         let monster = self.monster_of(id);
         // Baby animals leave nothing else.
         if baby && monster.is_none() {

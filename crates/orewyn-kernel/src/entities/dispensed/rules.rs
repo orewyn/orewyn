@@ -101,7 +101,7 @@ pub(in crate::entities) fn saddle_sound(kind: &str) -> &'static str {
 }
 
 /// What is heard when the mob gets its chest.
-pub(super) fn chest_sound(kind: &str) -> &'static str {
+pub(in crate::entities) fn chest_sound(kind: &str) -> &'static str {
     match kind {
         "donkey" => "entity.donkey.chest",
         "mule" => "entity.mule.chest",

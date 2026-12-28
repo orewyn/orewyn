@@ -21259,6 +21259,74 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// Adds `amount` experience points, or with `levels` whole levels. A
+            /// negative amount takes them. Taken points leave the total too, and
+            /// taking more levels than there are empties the bar.
+            #[allow(async_fn_in_trait)]
+            pub fn add_experience(
+                player: PlayerHandle,
+                amount: i32,
+                levels: bool,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/change@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "add-experience"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&amount),
+                        match &levels {
+                            true => 1,
+                            false => 0,
+                        },
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// Gives a status effect, combined with one that the player has as vanilla
             /// does. `amplifier` is the level minus one, at most 255. `duration` is in
             /// ticks, or -1 for one that never ends. `particles` shows its particles.
@@ -54023,8 +54091,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30968] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf4\xf0\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 31016] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xa4\xf1\x01\x01A\x02\
 \x01A\xb8\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -54086,30 +54154,31 @@ player\x01\0\x0e\x04\0\x0drespawn-point\x01\x0f\x01o\x03zzz\x01k\x10\x01j\x01\x1
 \x06player\x01\0\x14\x04\0\x06vitals\x01\x15\x04\0\x07effects\x01\x0c\x01j\x01u\x01\
 s\x01@\x02\x06player\x01\x04names\0\x16\x04\0\x09attribute\x01\x17\x01k\x07\x01j\
 \x01\x18\x01s\x01@\x01\x06player\x01\0\x19\x04\0\x07fishing\x01\x1a\x03\0\x18hos\
-t:players/state@0.3.0\x05\x07\x01B)\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+t:players/state@0.3.0\x05\x07\x01B+\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
 \0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06\
 player\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
 foody\0\x04\x04\0\x08set-food\x01\x06\x01@\x02\x06player\x01\x0asaturationv\0\x04\
 \x04\0\x0eset-saturation\x01\x07\x01@\x02\x06player\x01\x05levely\0\x04\x04\0\x09\
 set-level\x01\x08\x01@\x02\x06player\x01\x08progressv\0\x04\x04\0\x0cset-progres\
 s\x01\x09\x01@\x03\x06player\x01\x04kinds\x06amountv\0\x04\x04\0\x06damage\x01\x0a\
-\x01@\x02\x06player\x01\x06pointsy\0\x04\x04\0\x0fgive-experience\x01\x0b\x01@\x05\
-\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\0\x04\x04\0\
-\x0aadd-effect\x01\x0c\x01@\x02\x06player\x01\x06effects\0\x04\x04\0\x0dremove-e\
-ffect\x01\x0d\x01@\x01\x06player\x01\0\x04\x04\0\x0dclear-effects\x01\x0e\x01@\x03\
-\x06player\x01\x04names\x05valueu\0\x04\x04\0\x0dset-attribute\x01\x0f\x01@\x02\x06\
-player\x01\x04names\0\x04\x04\0\x0freset-attribute\x01\x10\x01@\x04\x06player\x01\
-\x01xu\x01yu\x01zu\0\x04\x04\0\x0cset-velocity\x01\x11\x01@\x04\x06player\x01\x01\
-xz\x01yz\x01zz\0\x04\x04\0\x05sleep\x01\x12\x04\0\x04wake\x01\x0e\x01@\x07\x06pl\
-ayer\x01\x06target\x03\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\0\x04\x04\0\x11se\
-t-respawn-point\x01\x13\x04\0\x13clear-respawn-point\x01\x0e\x01p}\x01@\x04\x06p\
-layer\x01\x05catch\x14\x0aexperiencey\x04weary\0\x04\x04\0\x04bite\x01\x15\x04\0\
-\x08end-bite\x01\x0e\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x09\x01j\0\x01\
-s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01\
-@\x01\x04names\0\0\x04\0\x0dafter-applied\x01\x02\x01j\x01\x7f\x01s\x01@\x01\x04\
-names\0\x03\x04\0\x06cancel\x01\x04\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\x01\
-B\x06\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05p\
-lace\0\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x01@\x08\
+\x01@\x02\x06player\x01\x06pointsy\0\x04\x04\0\x0fgive-experience\x01\x0b\x01@\x03\
+\x06player\x01\x06amountz\x06levels\x7f\0\x04\x04\0\x0eadd-experience\x01\x0c\x01\
+@\x05\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\0\x04\
+\x04\0\x0aadd-effect\x01\x0d\x01@\x02\x06player\x01\x06effects\0\x04\x04\0\x0dre\
+move-effect\x01\x0e\x01@\x01\x06player\x01\0\x04\x04\0\x0dclear-effects\x01\x0f\x01\
+@\x03\x06player\x01\x04names\x05valueu\0\x04\x04\0\x0dset-attribute\x01\x10\x01@\
+\x02\x06player\x01\x04names\0\x04\x04\0\x0freset-attribute\x01\x11\x01@\x04\x06p\
+layer\x01\x01xu\x01yu\x01zu\0\x04\x04\0\x0cset-velocity\x01\x12\x01@\x04\x06play\
+er\x01\x01xz\x01yz\x01zz\0\x04\x04\0\x05sleep\x01\x13\x04\0\x04wake\x01\x0f\x01@\
+\x07\x06player\x01\x06target\x03\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\0\x04\x04\
+\0\x11set-respawn-point\x01\x14\x04\0\x13clear-respawn-point\x01\x0f\x01p}\x01@\x04\
+\x06player\x01\x05catch\x15\x0aexperiencey\x04weary\0\x04\x04\0\x04bite\x01\x16\x04\
+\0\x08end-bite\x01\x0f\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x09\x01j\0\
+\x01s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\
+\x01@\x01\x04names\0\0\x04\0\x0dafter-applied\x01\x02\x01j\x01\x7f\x01s\x01@\x01\
+\x04names\0\x03\x04\0\x06cancel\x01\x04\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\
+\x01B\x06\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05\
+place\0\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x01@\x08\
 \x05wordss\x06senders\x08executors\x05worlds\x05place\0\x05level}\x07consoley\x03\
 tagy\0\x01\x04\0\x07resolve\x01\x03\x03\0\x17host:commands/run@0.1.0\x05\x0a\x01\
 B\x1e\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01r\x06\x0cinvulnerabl\
@@ -54760,8 +54829,8 @@ pub use __export_block_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29469] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf9\xe4\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29517] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xa9\xe5\x01\x01A\x02\
 \x01A\xaf\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -54823,30 +54892,31 @@ player\x01\0\x0e\x04\0\x0drespawn-point\x01\x0f\x01o\x03zzz\x01k\x10\x01j\x01\x1
 \x06player\x01\0\x14\x04\0\x06vitals\x01\x15\x04\0\x07effects\x01\x0c\x01j\x01u\x01\
 s\x01@\x02\x06player\x01\x04names\0\x16\x04\0\x09attribute\x01\x17\x01k\x07\x01j\
 \x01\x18\x01s\x01@\x01\x06player\x01\0\x19\x04\0\x07fishing\x01\x1a\x03\0\x18hos\
-t:players/state@0.3.0\x05\x07\x01B)\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+t:players/state@0.3.0\x05\x07\x01B+\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
 \0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06\
 player\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
 foody\0\x04\x04\0\x08set-food\x01\x06\x01@\x02\x06player\x01\x0asaturationv\0\x04\
 \x04\0\x0eset-saturation\x01\x07\x01@\x02\x06player\x01\x05levely\0\x04\x04\0\x09\
 set-level\x01\x08\x01@\x02\x06player\x01\x08progressv\0\x04\x04\0\x0cset-progres\
 s\x01\x09\x01@\x03\x06player\x01\x04kinds\x06amountv\0\x04\x04\0\x06damage\x01\x0a\
-\x01@\x02\x06player\x01\x06pointsy\0\x04\x04\0\x0fgive-experience\x01\x0b\x01@\x05\
-\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\0\x04\x04\0\
-\x0aadd-effect\x01\x0c\x01@\x02\x06player\x01\x06effects\0\x04\x04\0\x0dremove-e\
-ffect\x01\x0d\x01@\x01\x06player\x01\0\x04\x04\0\x0dclear-effects\x01\x0e\x01@\x03\
-\x06player\x01\x04names\x05valueu\0\x04\x04\0\x0dset-attribute\x01\x0f\x01@\x02\x06\
-player\x01\x04names\0\x04\x04\0\x0freset-attribute\x01\x10\x01@\x04\x06player\x01\
-\x01xu\x01yu\x01zu\0\x04\x04\0\x0cset-velocity\x01\x11\x01@\x04\x06player\x01\x01\
-xz\x01yz\x01zz\0\x04\x04\0\x05sleep\x01\x12\x04\0\x04wake\x01\x0e\x01@\x07\x06pl\
-ayer\x01\x06target\x03\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\0\x04\x04\0\x11se\
-t-respawn-point\x01\x13\x04\0\x13clear-respawn-point\x01\x0e\x01p}\x01@\x04\x06p\
-layer\x01\x05catch\x14\x0aexperiencey\x04weary\0\x04\x04\0\x04bite\x01\x15\x04\0\
-\x08end-bite\x01\x0e\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x09\x01j\0\x01\
-s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01\
-@\x01\x04names\0\0\x04\0\x0dafter-applied\x01\x02\x01j\x01\x7f\x01s\x01@\x01\x04\
-names\0\x03\x04\0\x06cancel\x01\x04\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\x01\
-B\x06\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05p\
-lace\0\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x01@\x08\
+\x01@\x02\x06player\x01\x06pointsy\0\x04\x04\0\x0fgive-experience\x01\x0b\x01@\x03\
+\x06player\x01\x06amountz\x06levels\x7f\0\x04\x04\0\x0eadd-experience\x01\x0c\x01\
+@\x05\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\0\x04\
+\x04\0\x0aadd-effect\x01\x0d\x01@\x02\x06player\x01\x06effects\0\x04\x04\0\x0dre\
+move-effect\x01\x0e\x01@\x01\x06player\x01\0\x04\x04\0\x0dclear-effects\x01\x0f\x01\
+@\x03\x06player\x01\x04names\x05valueu\0\x04\x04\0\x0dset-attribute\x01\x10\x01@\
+\x02\x06player\x01\x04names\0\x04\x04\0\x0freset-attribute\x01\x11\x01@\x04\x06p\
+layer\x01\x01xu\x01yu\x01zu\0\x04\x04\0\x0cset-velocity\x01\x12\x01@\x04\x06play\
+er\x01\x01xz\x01yz\x01zz\0\x04\x04\0\x05sleep\x01\x13\x04\0\x04wake\x01\x0f\x01@\
+\x07\x06player\x01\x06target\x03\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\0\x04\x04\
+\0\x11set-respawn-point\x01\x14\x04\0\x13clear-respawn-point\x01\x0f\x01p}\x01@\x04\
+\x06player\x01\x05catch\x15\x0aexperiencey\x04weary\0\x04\x04\0\x04bite\x01\x16\x04\
+\0\x08end-bite\x01\x0f\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x09\x01j\0\
+\x01s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\
+\x01@\x01\x04names\0\0\x04\0\x0dafter-applied\x01\x02\x01j\x01\x7f\x01s\x01@\x01\
+\x04names\0\x03\x04\0\x06cancel\x01\x04\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\
+\x01B\x06\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05\
+place\0\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x01@\x08\
 \x05wordss\x06senders\x08executors\x05worlds\x05place\0\x05level}\x07consoley\x03\
 tagy\0\x01\x04\0\x07resolve\x01\x03\x03\0\x17host:commands/run@0.1.0\x05\x0a\x01\
 B\x1e\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01r\x06\x0cinvulnerabl\

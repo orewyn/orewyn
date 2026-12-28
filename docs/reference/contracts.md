@@ -451,6 +451,7 @@ Version 0.3.0; implemented by the host.
 - `set-progress(player: Handle, progress: f32) -> ()`
 - `damage(player: Handle, kind: String, amount: f32) -> ()`
 - `give-experience(player: Handle, points: u32) -> ()`
+- `add-experience(player: Handle, amount: i32, levels: bool) -> ()`
 - `add-effect(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(player: Handle, effect: String) -> ()`
 - `clear-effects(player: Handle) -> ()`

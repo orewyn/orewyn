@@ -66,6 +66,12 @@ pub trait GearFormat {
 
     /// `nbt`, empty for none, of an animal that now carries a chest.
     fn with_chest(&self, nbt: &[u8]) -> Vec<u8>;
+
+    /// What the chest of the animal holds, by slot, as vanilla's `Items`.
+    fn chest_items(&self, table: &ItemTable, nbt: &[u8]) -> Vec<(u8, ItemStack)>;
+
+    /// `nbt`, empty for none, of an animal whose chest holds `items`.
+    fn with_chest_items(&self, nbt: &[u8], items: &[(u8, ItemStack)]) -> Vec<u8>;
 }
 
 /// The facts of a mount, as vanilla's `Tame`, `Owner` and `ChestedHorse`.

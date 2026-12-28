@@ -38,6 +38,12 @@ impl Experience {
         }
     }
 
+    /// Gains whole levels, up to the most that the client can be told.
+    pub fn add_levels(&mut self, levels: u32) {
+        let level = self.level.saturating_add(levels);
+        self.level = level.min(i32::MAX.unsigned_abs());
+    }
+
     /// Loses points, as in vanilla.
     pub fn take(&mut self, points: u32) {
         #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]

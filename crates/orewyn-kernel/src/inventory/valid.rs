@@ -41,6 +41,9 @@ impl State {
             return match held {
                 Holding::Cart(n) => self.cart_screen_reaches(player, &open.world, n),
                 Holding::Boat(n) => self.boat_screen_reaches(player, &open.world, n),
+                Holding::Mount(mob) => {
+                    self.mount_screen_reaches(player, &open.world, mob, open.kind)
+                }
             };
         }
         if let Kind::Merchant(villager) = open.kind {

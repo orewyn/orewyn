@@ -34,7 +34,16 @@ pub(crate) fn call(
     let change = match (contract, function, rest) {
         ("host:players/state", "effects", []) => return Ok(Value::Str(effects(&row.vitals))),
         ("host:players/change", "give-experience", [Value::U32(points)]) => {
-            BodyChange::Experience(*points)
+            BodyChange::Experience {
+                amount: i64::from(*points),
+                levels: false,
+            }
+        }
+        ("host:players/change", "add-experience", [Value::S32(amount), Value::Bool(levels)]) => {
+            BodyChange::Experience {
+                amount: i64::from(*amount),
+                levels: *levels,
+            }
         }
         (
             "host:players/change",

@@ -106,8 +106,13 @@ pub enum BodyChange {
     },
     /// Hurts by an amount of a damage type, named without `minecraft:`.
     Damage(String, f32),
-    /// Collects experience points.
-    Experience(u32),
+    /// Gains experience, or with a negative amount loses it.
+    Experience {
+        /// Positive is a gain.
+        amount: i64,
+        /// Whether `amount` counts whole levels rather than points.
+        levels: bool,
+    },
     /// Gives an effect.
     AddEffect(EffectInstance),
     /// Takes an effect.

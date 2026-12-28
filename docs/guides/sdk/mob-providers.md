@@ -134,12 +134,39 @@ let horse = MobType {
 | `jump` | Its `jump_strength` |
 | `flight` | Its `flying_speed`, for a mount that flies |
 | `breaks_in` | It is [tamed by riding](#taming-by-riding) |
+| `wears` | The items of its body slot, such as horse armour or a carpet. See [Gear and chests](#gear-and-chests) |
+| `chest` | The columns of 3 slots of its chest, 0 to 5. 0 takes no chest |
 
 - A player saddles a grown one with the saddle item, and gets on with an empty hand or with the `steer` item.
 - The client of the rider who steers moves the mount. The instance checks each move against the blocks, the speed, the jump and the flight, and puts the client back.
 - The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
 - Your mind gets the players who ride the mob in `senses.riders`, the one who steers first. Set `throws` to throw them all off.
-- A speed, jump or flight that is not from 0 to 2, seats that are not from 1 to 4 or a name of over 256 bytes stops the instance at start.
+- A speed, jump or flight that is not from 0 to 2, seats that are not from 1 to 4, more than 5 columns, more than 64 items in `wears` or a name of over 256 bytes stops the instance at start.
+
+### Gear and chests
+
+A grown mount wears its `saddle` and one of the items in `wears`. It takes `minecraft:chest` if `chest` is above 0.
+
+```rust,ignore
+let llama = MobType {
+    kind: "llama".into(),
+    mount: Some(Mount {
+        seats: 1,
+        wears: vec!["minecraft:red_carpet".into()],
+        chest: 5,
+        breaks_in: true,
+        ..Mount::default()
+    }),
+    ..MobType::default()
+};
+```
+
+- A player uses the mount with the item in the hand. A dispenser does the same.
+- The player sneaks and uses the mount, or presses the inventory key while they ride it, to open its screen. The screen has the saddle, the body slot and the slots of the chest.
+- The vanilla client has this screen only for horses, donkeys, mules, llamas, camels, skeleton and zombie horses and nautiluses. Other mounts are dressed by hand.
+- A wild mount with `breaks_in` takes nothing and has no screen.
+- The instance saves the gear and the contents of the chest, and the mount drops them and the chest when it dies.
+- To give one mob a chest of its own size, such as the strength of a llama, set `strength` in its [attributes](#attributes-of-one-mob). `chest` must still be above 0.
 
 ### Taming by riding
 
@@ -163,6 +190,7 @@ let born = senses.parents.map(|[a, b]| MobAttributes {
     speed: f64::midpoint(a.speed, b.speed),
     jump: f64::midpoint(a.jump, b.jump),
     health: f32::midpoint(a.health, b.health),
+    strength: a.strength.max(b.strength),
 });
 let action = MobAction {
     attributes: senses.attributes.is_none().then(|| born.unwrap_or(self.wild)),
@@ -170,11 +198,12 @@ let action = MobAction {
 };
 ```
 
+- `strength` is the columns of 3 slots of its chest, up to 5. 0 takes the `chest` of the type.
 - The instance keeps them and saves them with the mob. `senses.attributes` gives them back, also after a restart.
 - A rider moves the mount at these values, and the instance checks the moves against them. `health` is its `max_health`.
 - A mob that you steer moves at the `speed` of your `Drive`, so read it from `senses.attributes`.
 - A baby of two mobs with attributes has `senses.parents` until you give it its own. They are not saved.
-- A speed or jump that is not from 0 to 2, or a health that is not above 0 and at most 1024, is refused and logged.
+- A speed or jump that is not from 0 to 2, a health that is not above 0 and at most 1024, or a strength above 5 is refused and logged.
 
 ## Fight
 

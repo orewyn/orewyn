@@ -24,7 +24,7 @@ pub(crate) enum SlotRef {
     Own(usize),
     Ender(usize),
     Block(Pos, usize),
-    /// A slot of the minecart whose screen is open.
+    /// A slot of the minecart, boat or mount whose screen is open.
     Cart(usize),
     Table(usize),
     /// A slot of the plugin menu whose screen is open.
@@ -153,6 +153,10 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
                 };
                 (SlotRef::Menu(i), rule)
             })
+            .collect(),
+        // The rules of the two gear slots are its type's, which `assemble` fills in.
+        Kind::Mount { columns } => (0..2 + 3 * usize::from(columns))
+            .map(|i| (SlotRef::Cart(i), Rule::Any))
             .collect(),
         kind => container(open, kind),
     }

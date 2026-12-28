@@ -15,6 +15,13 @@ use crate::world::mobs::{
 use crate::world::physics::Drive;
 use crate::world::spawning::Category;
 
+const OWN: MobAttributes = MobAttributes {
+    speed: 0.25,
+    jump: 0.5,
+    health: 20.0,
+    strength: 3,
+};
+
 #[test]
 fn a_batch_round_trips() {
     let batch = MobBatch {
@@ -67,11 +74,7 @@ fn a_batch_round_trips() {
             }),
             riders: Vec::from([11, 12]),
             tamed: true,
-            attributes: Some(MobAttributes {
-                speed: 0.25,
-                jump: 0.5,
-                health: 20.0,
-            }),
+            attributes: Some(OWN),
             parents: Some([MobAttributes::default(); 2]),
             target: Some([5.0; 3]),
             forage: Some(MobForage {
@@ -139,11 +142,7 @@ fn an_answer_round_trips() {
             answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
             throws: true,
             tames: true,
-            attributes: Some(MobAttributes {
-                speed: 0.25,
-                jump: 0.5,
-                health: 20.0,
-            }),
+            attributes: Some(OWN),
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));
@@ -177,10 +176,12 @@ fn a_type_round_trips() {
             breaks_in: true,
             seats: 2,
             saddle: Some(String::from("minecraft:saddle")),
-            steer: None,
             speed: 0.2,
             jump: 0.7,
             flight: Some(0.05),
+            wears: Vec::from([String::from("minecraft:red_carpet")]),
+            chest: 5,
+            ..Mount::default()
         }),
         ..MobType::default()
     };

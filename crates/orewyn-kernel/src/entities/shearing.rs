@@ -54,7 +54,7 @@ impl State {
     pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
         let block = block(pos);
         let mobs = self.entities.all.of(world).filter(|(_, e)| {
-            e.has_body() && !e.wounds.is_dying() && body(e).is_some_and(|b| b.intersects(&block))
+            e.has_body() && !e.wounds.is_doomed() && body(e).is_some_and(|b| b.intersects(&block))
         });
         mobs.map(|(&id, _)| id).collect()
     }
