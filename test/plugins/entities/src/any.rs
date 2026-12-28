@@ -2,6 +2,7 @@
 
 use orewyn::cmd::Entity;
 use orewyn::entities::StandSlot;
+use orewyn::players::{AttributeModifier, ModifierOperation};
 use orewyn::prelude::*;
 
 pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
@@ -15,6 +16,18 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "glow" => ctx.add_effect_any(uuid, "glowing", 0, -1, true),
         "unglow" => ctx.remove_effect_any(uuid, "glowing"),
         "shrink" => ctx.set_attribute_any(uuid, "max_health", 5.0),
+        "wither" => ctx.add_attribute_modifier_any(
+            uuid.parse()?,
+            "max_health",
+            &AttributeModifier {
+                id: "test:wither".into(),
+                amount: -6.0,
+                operation: ModifierOperation::AddValue,
+            },
+        ),
+        "unwither" => {
+            ctx.remove_attribute_modifier_any(uuid.parse()?, "max_health", "test:wither")
+        }
         "damage" => ctx.damage_any(uuid, "magic", 2.0),
         "equip" => ctx.equip_any(
             uuid,

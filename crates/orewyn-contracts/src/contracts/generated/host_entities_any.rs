@@ -23,6 +23,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "clear-effects",
         "set-attribute",
         "reset-attribute",
+        "add-attribute-modifier",
+        "remove-attribute-modifier",
         "equip",
         "mount",
         "dismount",

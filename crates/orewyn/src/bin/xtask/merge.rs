@@ -1,54 +1,102 @@
-//! Merging pull requests. A failing main does not hold a merge
-//! ([ADR-0243](../../docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)). A
-//! merge that would stop `xtask` from building is refused, and so is one of a pull
-//! request with conflict markers.
+//! Merging pull requests through the merge queue of main
+//! ([ADR-0775](../../docs/adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)).
+//! The queue's run of the checks refuses what the merge once checked itself.
 
 use std::process::Command;
+use std::thread;
+use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 
-use crate::workspace_root;
+/// The status, the id of the request and the message of an asynchronous merge.
+const ANSWER: &str = r#"[.status, .details.uuid // "", .details.message // ""] | @tsv"#;
 
-mod adr;
-mod build;
-mod markers;
-
-/// `cargo xtask merge <number>`: squash merge.
+/// `cargo xtask merge <number>`: adds the pull request to the queue, or turns on
+/// auto-merge when its checks have not passed yet.
 pub(crate) fn run(args: &[String]) -> Result<()> {
     let number: u64 = args
         .first()
         .context("usage: cargo xtask merge <pull request number>")?
         .parse()
         .context("the pull request number is not a number")?;
-    let added = adr::added(number)?;
-    adr::free_numbers(&added, "main")?;
-    build::fetch(&workspace_root(), number)?;
-    markers::refuse(&workspace_root(), build::MAIN, build::HEAD)?;
-    build::xtask_still_builds(&workspace_root())?;
-    // The build takes minutes, in which another merge can take the number.
-    adr::free_numbers(&added, "main")?;
-    let path = format!("repos/{{owner}}/{{repo}}/pulls/{number}/merge");
-    let squash = "merge_method=squash";
-    let merged = gh(&["-X", "PUT", &path, "-f", squash, "--jq", ".sha"])?;
-    eprintln!("merged pull request {number}");
-    // Two merges can still pass at once. The later commit holds both records.
-    adr::free_numbers(&added, merged.trim()).context(
-        "the pull request is merged, but another merge took its ADR number at the same time: \
-         rename its record to a free number in a new pull request (docs/adr/README.md)",
-    )?;
+    let path = format!("repos/{{owner}}/{{repo}}/pulls/{number}");
+    if queue(&path)? {
+        eprintln!("pull request {number} is in the merge queue");
+    } else {
+        auto_merge(number, &path)?;
+        eprintln!("pull request {number} enters the merge queue when its checks pass");
+    }
+    Ok(())
+}
+
+/// Asks for the pull request at `path` to be queued, and waits for the answer.
+fn queue(path: &str) -> Result<bool> {
+    let merge = format!("{path}/merge-async");
+    let action = "merge_action=merge_queue";
+    let mut answer = gh(&["api", "-X", "PUT", &merge, "-f", action, "--jq", ANSWER])?;
+    for _ in 0..60 {
+        let mut fields = answer.trim_end().split('\t');
+        let status = fields.next().unwrap_or_default();
+        let id = fields.next().unwrap_or_default();
+        let message = fields.next().unwrap_or_default();
+        if status != "pending" {
+            return queued(status, message);
+        }
+        thread::sleep(Duration::from_secs(1));
+        answer = gh(&["api", &format!("{merge}/{id}"), "--jq", ANSWER])?;
+    }
+    bail!("GitHub did not say within a minute whether the pull request is queued")
+}
+
+/// Whether the answer says that the pull request is queued. `false` when only
+/// its checks keep it out.
+fn queued(status: &str, message: &str) -> Result<bool> {
+    if matches!(status, "enqueued" | "merged") {
+        return Ok(true);
+    }
+    ensure!(
+        message.contains("Required status check"),
+        "GitHub did not queue the pull request: {message}"
+    );
+    Ok(false)
+}
+
+/// `gh pr merge` needs GraphQL, which the proxy of a Claude Code cloud session
+/// refuses. That proxy has a path of its own for it.
+fn auto_merge(number: u64, path: &str) -> Result<()> {
+    let number = number.to_string();
+    let Err(porcelain) = gh(&["pr", "merge", &number, "--auto", "--squash"]) else {
+        return Ok(());
+    };
+    let proxy = format!("{path}/ccr/auto_merge");
+    gh(&["api", "-X", "PUT", &proxy, "-f", "merge_method=squash"])
+        .with_context(|| format!("auto-merge was not turned on. {porcelain:#}"))?;
     Ok(())
 }
 
 fn gh(args: &[&str]) -> Result<String> {
     let output = Command::new("gh")
-        .arg("api")
         .args(args)
         .output()
         .context("running gh")?;
     ensure!(
         output.status.success(),
-        "gh api failed: {}",
+        "gh {} failed: {}",
+        args.join(" "),
         String::from_utf8_lossy(&output.stderr)
     );
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::queued;
+
+    #[test]
+    fn only_missing_checks_lead_to_auto_merge() {
+        assert!(queued("enqueued", "").unwrap());
+        let missing = r#"Pull request Required status check "Result" is expected."#;
+        assert!(!queued("failed", missing).unwrap());
+        assert!(queued("failed", "Pull request has merge conflicts").is_err());
+    }
 }
