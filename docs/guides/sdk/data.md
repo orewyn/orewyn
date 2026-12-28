@@ -273,6 +273,29 @@ fn found(ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
 # let _ = (chase, found);
 ```
 
+## Run game tests
+
+A plugin runs the game tests of data packs, as `/test` does (permission `host:tests/run`). A test runs at a test instance block, at a position that the plugin chooses. `ctx.run_test(world, at, "acme:doors", tag)` places the block and the structure and runs it. `ctx.rerun_test` runs the block that is there, with its settings. `reset_test` places the structure anew, `clear_test` takes block and structure away, and `stop_tests` stops the tests of every world. One test runs at a time, so a run stops the one before it. The changes are made at the end of the tick, at most 64 for each plugin ([ADR-0782](../../adr/ADR-0782-plugins-run-the-tests-of-data-packs.md)).
+
+With a `tag` other than 0, the result arrives in a later tick at `#[orewyn::test_ended]`: passed, failed with vanilla's words, stopped, or not run with the reason.
+
+```rust
+use orewyn::game_tests::{Ended, Outcome};
+use orewyn::prelude::*;
+
+fn start(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.run_test(world, [0, 64, 0], "acme:doors", 1)
+}
+
+fn ended(ctx: &mut Ctx, ended: &Ended) {
+    match &ended.outcome {
+        Outcome::Passed => ctx.info(format!("{} passed", ended.test)),
+        Outcome::Failed(why) | Outcome::NotRun(why) => ctx.warn(why.as_str()),
+        Outcome::Stopped => ctx.info("stopped"),
+    }
+}
+```
+
 ## Find structures
 
 `ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `fallow:world-gen` ([ADR-0200](../../adr/ADR-0200-structure-searches-run-beside-the-tick.md)).

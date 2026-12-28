@@ -67,6 +67,7 @@ pub mod host_structures_query;
 pub mod host_structures_saved;
 pub mod host_telemetry_write;
 pub mod host_templates_write;
+pub mod host_tests_run;
 pub mod host_vanilla_data_files;
 pub mod host_vibrations_listen;
 pub mod host_views_read;
@@ -145,6 +146,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_structures_saved::INFO,
     host_telemetry_write::INFO,
     host_templates_write::INFO,
+    host_tests_run::INFO,
     host_vanilla_data_files::INFO,
     host_vibrations_listen::INFO,
     host_views_read::INFO,
@@ -225,6 +227,7 @@ pub fn provide_dynamic(
         "host:structures/saved" => host_structures_saved::provide_dynamic(reg, plugin, provider),
         "host:telemetry/write" => host_telemetry_write::provide_dynamic(reg, plugin, provider),
         "host:templates/write" => host_templates_write::provide_dynamic(reg, plugin, provider),
+        "host:tests/run" => host_tests_run::provide_dynamic(reg, plugin, provider),
         "host:vanilla-data/files" => {
             host_vanilla_data_files::provide_dynamic(reg, plugin, provider)
         }

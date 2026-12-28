@@ -152,6 +152,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, stations: &mut Out, 
         }
         "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { let out = self.#name(ctx, name); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "command_ran" => handlers.push(quote! { fn command_ran(&mut self, ctx: &mut ::orewyn::Ctx, ran: &::orewyn::cmd::Ran) { let out = self.#name(ctx, ran); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "test_ended" => handlers.push(quote! { fn test_ended(&mut self, ctx: &mut ::orewyn::Ctx, ended: &::orewyn::game_tests::Ended) { let out = self.#name(ctx, ended); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "resolved" => handlers.push(quote! { fn resolved(&mut self, ctx: &mut ::orewyn::Ctx, resolved: &::orewyn::cmd::Resolved) { let out = self.#name(ctx, resolved); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "database" => handlers.push(quote! { fn database(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::Answer<::orewyn::__private::Vec<::orewyn::db::Output>>) { let out = self.#name(ctx, reply); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "http" => handlers.push(quote! { fn http(&mut self, ctx: &mut ::orewyn::Ctx, request: &::orewyn::http::Incoming) { let out = self.#name(ctx, request); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),

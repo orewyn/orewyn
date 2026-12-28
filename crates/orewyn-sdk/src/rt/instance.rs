@@ -76,6 +76,8 @@ forwarded! {
     fn world_event(ctx: &mut Ctx, event: &WorldEvent);
     /// See [`Handlers::command_ran`].
     fn command_ran(ctx: &mut Ctx, ran: &crate::cmd::Ran);
+    /// See [`Handlers::test_ended`].
+    fn test_ended(ctx: &mut Ctx, ended: &crate::game_tests::Ended);
     /// The answer of words to resolve.
     fn resolved(ctx: &mut Ctx, resolved: &crate::cmd::Resolved);
     /// See [`Handlers::timer`].

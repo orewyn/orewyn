@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::{PlayerCommand, WorldInfo};
+use crate::model::PlayerCommand;
 
 use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
 use crate::kernel::store::EntityId;
@@ -40,9 +40,7 @@ impl State {
         for (by, op) in ops {
             self.asked.by = by;
             match op {
-                Op::Create { id, spawn, from } => {
-                    self.create_temporary(&WorldInfo { id, spawn }, &from);
-                }
+                Op::Create { info, from } => self.create_temporary(&info, &from),
                 Op::Saved(op) => self.apply_saved(&op),
                 Op::Reset { world } => self.reset_world(&world),
                 Op::Setting { world, setting } => self.apply_setting(&world, setting),
@@ -88,6 +86,7 @@ impl State {
                 Op::Client { entity, op } => self.client_asked(entity, op),
                 op @ Op::Placeholder { .. } => self.placeholder_asked(op),
                 Op::Run(line) => lines.push(line),
+                Op::Test(ask) => self.test_asked(ask),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::NpcChange { key, change } => self.change_npc(&key, change),

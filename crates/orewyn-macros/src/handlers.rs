@@ -15,11 +15,12 @@ mod stations;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 25] = [
+const PLAIN: [&str; 26] = [
     "tick",
     "timer",
     "database",
     "command_ran",
+    "test_ended",
     "resolved",
     "located",
     "pathed",
