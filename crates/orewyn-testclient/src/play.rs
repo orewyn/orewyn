@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use crate::protocol::generated::play::Clientbound;
+use crate::protocol::generated::play::clientbound::PlayerPosition;
 use crate::protocol::generated::play::serverbound::{
     AcceptTeleportation, ConfigurationAcknowledged, KeepAlive, PlayerLoaded,
 };
@@ -81,17 +82,8 @@ impl TestClient {
                     }
                 }
                 Clientbound::PlayerPosition(p) => {
+                    self.accept_position(&p).await?;
                     let pos = &p.change.position;
-                    self.send_packet(&AcceptTeleportation {
-                        id: p.id,
-                        x: pos.x,
-                        y: pos.y,
-                        z: pos.z,
-                        y_rot: p.change.y_rot,
-                        x_rot: p.change.x_rot,
-                    })
-                    .await?;
-                    self.send_packet(&PlayerLoaded).await?;
                     let (entity_id, game_type, dimension, hardcore) = joined
                         .ok_or_else(|| ClientError::Unexpected("position before login".into()))?;
                     return Ok(Joined {
@@ -124,6 +116,22 @@ impl TestClient {
             Some(reason) => Err(ClientError::Unexpected(reason)),
             None => self.join().await,
         }
+    }
+
+    /// Accepts the position that the instance moved the player to, and says that the world
+    /// is loaded.
+    pub(crate) async fn accept_position(&mut self, p: &PlayerPosition) -> Result<(), ClientError> {
+        let pos = &p.change.position;
+        self.send_packet(&AcceptTeleportation {
+            id: p.id,
+            x: pos.x,
+            y: pos.y,
+            z: pos.z,
+            y_rot: p.change.y_rot,
+            x_rot: p.change.x_rot,
+        })
+        .await?;
+        self.send_packet(&PlayerLoaded).await
     }
 
     /// Reads play packets for `time`, answering keep-alives if `answer`,
@@ -187,6 +195,21 @@ impl TestClient {
             return Ok(None);
         };
         self.take(p?).await.map(Some)
+    }
+
+    /// The next play packet by `deadline` that is no keep-alive; those are answered.
+    pub(crate) async fn next_play_by(
+        &mut self,
+        deadline: tokio::time::Instant,
+    ) -> Result<Option<Clientbound>, ClientError> {
+        loop {
+            match self.recv_play_by(deadline).await? {
+                Some(Clientbound::KeepAlive(k)) => {
+                    self.send_packet(&KeepAlive { id: k.id }).await?;
+                }
+                packet => return Ok(packet),
+            }
+        }
     }
 
     /// Does what a vanilla client does on its own with a packet that arrived.

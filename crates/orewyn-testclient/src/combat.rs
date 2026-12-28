@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, Interact, KeepAlive};
+use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, Interact};
 use crate::protocol::generated::types::{
     ClientCommandAction, Difficulty, EntityDataValue, InteractionHand,
 };
@@ -215,13 +215,8 @@ impl TestClient {
     pub async fn fought_for(&mut self, time: Duration) -> Result<Vec<Fought>, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         let mut out = Vec::new();
-        loop {
-            let Some(packet) = self.recv_play_by(deadline).await? else {
-                return Ok(out);
-            };
-            if let Clientbound::KeepAlive(k) = packet {
-                self.send_packet(&KeepAlive { id: k.id }).await?;
-            } else if let Some(f) = fought(&packet) {
+        while let Some(packet) = self.next_play_by(deadline).await? {
+            if let Some(f) = fought(&packet) {
                 out.push(f);
                 if let Clientbound::SetHealth(h) = packet {
                     out.push(Fought::Food {
@@ -231,5 +226,6 @@ impl TestClient {
                 }
             }
         }
+        Ok(out)
     }
 }

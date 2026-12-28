@@ -55,7 +55,7 @@ impl TestClient {
     /// and its data, if the server sent any.
     #[must_use]
     pub fn block_entity_at(&self, x: i32, y: i32, z: i32) -> Option<(i32, Option<Nbt>)> {
-        let chunk = self.view.chunks.get(&ChunkPos::of_block(x, z))?;
+        let chunk = self.chunk_at(x, z)?;
         let entity = chunk.block_entities.get(&BlockPos { x, y, z })?;
         let held = NbtCompound::decode_stored(&mut entity.nbt.as_slice()).ok()?;
         match held.get("type") {

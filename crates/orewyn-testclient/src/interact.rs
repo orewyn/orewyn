@@ -13,7 +13,7 @@ use crate::protocol::generated::types::{
 use crate::protocol::{BoundedString, FixedBitSet, Identifier, Position, RestBytes, VarInt};
 
 use crate::tools::testclient::client::TestClient;
-use crate::tools::testclient::error::ClientError;
+use crate::tools::testclient::error::{ClientError, unexpected};
 
 impl TestClient {
     /// Confirms a teleport, as a vanilla client does once it moved there.
@@ -194,17 +194,16 @@ impl TestClient {
     /// Fails if the channel is no identifier, the data is too long or the
     /// write fails.
     pub async fn custom_payload(&mut self, channel: &str, data: &[u8]) -> Result<(), ClientError> {
-        let unexpected = |e: &dyn std::fmt::Display| ClientError::Unexpected(e.to_string());
         self.send_packet(&CustomPayload {
-            channel: Identifier::new(channel).map_err(|e| unexpected(&e))?,
-            data: RestBytes::new(data.to_vec()).map_err(|e| unexpected(&e))?,
+            channel: Identifier::new(channel).map_err(unexpected)?,
+            data: RestBytes::new(data.to_vec()).map_err(unexpected)?,
         })
         .await
     }
 }
 
 pub(super) fn position([x, y, z]: [i32; 3]) -> Result<Position, ClientError> {
-    Position::new(x, y, z).map_err(|e| ClientError::Unexpected(e.to_string()))
+    Position::new(x, y, z).map_err(unexpected)
 }
 
 /// The face's number, which `player_action` writes as one byte.

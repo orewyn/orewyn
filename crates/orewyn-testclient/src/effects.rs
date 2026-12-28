@@ -3,7 +3,6 @@
 use std::time::Duration;
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::KeepAlive;
 use crate::protocol::generated::types::{EntityDataValue, Particle};
 
 use crate::tools::testclient::client::TestClient;
@@ -99,15 +98,9 @@ impl TestClient {
     pub async fn effected_for(&mut self, time: Duration) -> Result<Vec<Effected>, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         let mut out = Vec::new();
-        loop {
-            let Some(packet) = self.recv_play_by(deadline).await? else {
-                return Ok(out);
-            };
-            if let Clientbound::KeepAlive(k) = packet {
-                self.send_packet(&KeepAlive { id: k.id }).await?;
-            } else {
-                effected(&packet, &mut out);
-            }
+        while let Some(packet) = self.next_play_by(deadline).await? {
+            effected(&packet, &mut out);
         }
+        Ok(out)
     }
 }

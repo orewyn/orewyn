@@ -7,27 +7,18 @@ use crate::protocol::{DecodeResult, State, read_varint};
 /// Decodes a clientbound body of `state` and encodes it again.
 fn re_encode(state: State, id: i32, body: &[u8]) -> DecodeResult<(Vec<u8>, &'static str)> {
     let mut out = Vec::new();
+    macro_rules! encode {
+        ($state:ident) => {{
+            let p = $state::Clientbound::decode(id, body)?;
+            p.encode_body(&mut out);
+            p.name()
+        }};
+    }
     let name = match state {
-        State::Status => {
-            let p = status::Clientbound::decode(id, body)?;
-            p.encode_body(&mut out);
-            p.name()
-        }
-        State::Login => {
-            let p = login::Clientbound::decode(id, body)?;
-            p.encode_body(&mut out);
-            p.name()
-        }
-        State::Configuration => {
-            let p = configuration::Clientbound::decode(id, body)?;
-            p.encode_body(&mut out);
-            p.name()
-        }
-        _ => {
-            let p = play::Clientbound::decode(id, body)?;
-            p.encode_body(&mut out);
-            p.name()
-        }
+        State::Status => encode!(status),
+        State::Login => encode!(login),
+        State::Configuration => encode!(configuration),
+        _ => encode!(play),
     };
     Ok((out, name))
 }

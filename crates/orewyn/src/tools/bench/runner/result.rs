@@ -159,45 +159,34 @@ pub fn summarize(p: &Parts<'_>) -> RunResult {
         .map(Duration::from_nanos)
         .collect();
     let last = p.lines.last().cloned().unwrap_or_default();
-    let mut m = BTreeMap::new();
-    m.insert(
-        "tick-median-ms".into(),
-        ms(quantile(&ticks, 500).as_nanos() as f64),
-    );
-    m.insert(
-        "tick-p99-ms".into(),
-        ms(quantile(&ticks, 990).as_nanos() as f64),
-    );
+    let tick = |per_mille| ms(quantile(&ticks, per_mille).as_nanos() as f64);
     let cpu = cpu_between(p.samples, p.window.from, p.window.to);
-    m.insert(
-        "cpu-ms-per-tick".into(),
-        cpu / f64::from(p.window.ticks.max(1)),
-    );
-    m.insert("peak-rss-kib".into(), p.peak_rss as f64 / 1024.0);
-    m.insert("mobs".into(), median_mobs(&lines) as f64);
-    for (name, v) in [
-        ("packets-in", last.packets_in),
-        ("packets-out", last.packets_out),
-        ("bytes-in", last.bytes_in),
-        ("bytes-out", last.bytes_out),
-        ("allocs", last.allocs),
-        ("alloc-bytes", last.alloc_bytes),
-    ] {
-        m.insert(name.into(), v as f64);
-    }
-    m.insert(
-        "join-latency-ms".into(),
-        millis(quantile(&o.join_latency, 500)),
-    );
-    m.insert(
-        "status-latency-ms".into(),
-        millis(quantile(&o.status_latency, 500)),
-    );
+    let metrics = [
+        ("tick-median-ms", tick(500)),
+        ("tick-p99-ms", tick(990)),
+        ("cpu-ms-per-tick", cpu / f64::from(p.window.ticks.max(1))),
+        ("peak-rss-kib", p.peak_rss as f64 / 1024.0),
+        ("mobs", median_mobs(&lines) as f64),
+        ("packets-in", last.packets_in as f64),
+        ("packets-out", last.packets_out as f64),
+        ("bytes-in", last.bytes_in as f64),
+        ("bytes-out", last.bytes_out as f64),
+        ("allocs", last.allocs as f64),
+        ("alloc-bytes", last.alloc_bytes as f64),
+        ("join-latency-ms", millis(quantile(&o.join_latency, 500))),
+        (
+            "status-latency-ms",
+            millis(quantile(&o.status_latency, 500)),
+        ),
+    ];
     RunResult {
         scenario: p.scenario.to_owned(),
         size: p.size,
         schedule_hash: o.schedule_hash,
-        metrics: m,
+        metrics: metrics
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value))
+            .collect(),
         steps: super::lines::steps_per_tick(&lines),
         invalid: o.invalid().or_else(|| lost_work(p.log)),
         codec_failures: o
