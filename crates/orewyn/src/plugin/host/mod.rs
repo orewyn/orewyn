@@ -115,7 +115,7 @@ mod wasm_plugin;
 pub use boot::{Host, LoadReport};
 pub(crate) use cluster_serve::serve as serve_cluster_call;
 pub use error::BootError;
-pub use events::PipelineSettings;
+pub use events::{PathData, PipelineSettings};
 pub use host_cluster::ClusterCalls;
 pub(crate) use host_cluster::{ClusterCall, MAX_CALL_BYTES};
 pub use host_data_packs::PackFiles;
