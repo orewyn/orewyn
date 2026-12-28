@@ -1,0 +1,168 @@
+//! What a claim does to move blocks over ticks, as a piston does
+//! ([ADR-0785](../../../../docs/adr/ADR-0785-plugins-move-blocks-over-ticks.md)).
+
+use orewyn_shared::world::behaviour::{Moving, Pos};
+use orewyn_shared::world::packed;
+use orewyn_shared::world::tag::binary;
+
+use super::level::Level;
+use crate::kernel::blocks::pistons::Push;
+use orewyn_contracts::contracts::Handle;
+
+/// The largest block entity that a plugin writes, and the most bytes of them in one call.
+const MAX_ENTITY: usize = 1 << 20;
+const MAX_ENTITIES: usize = 4 << 20;
+
+/// The block of the entity that holds a moving block.
+const MOVING: &str = "minecraft:moving_piston";
+
+/// A moving block, and the block entity that travels with it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Travelling {
+    /// The block on its way.
+    pub moving: Moving,
+    /// The NBT of the block entity that goes with it.
+    pub block_entity: Option<Vec<u8>>,
+}
+
+impl Level {
+    /// The loaded state at `at`, and the call's world.
+    fn at(&self, world: Handle, at: u64) -> Result<(Pos, u32), String> {
+        self.check(world)?;
+        Ok((packed::block_at(at), self.state_at(at)?))
+    }
+
+    /// The block entity at `at`.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, or a block that is not loaded.
+    pub fn block_entity(&mut self, world: Handle, at: u64) -> Result<Option<Vec<u8>>, String> {
+        let (pos, _) = self.at(world, at)?;
+        Ok(self.chunks.block_entity(pos).map(<[u8]>::to_vec))
+    }
+
+    /// Sets the block entity at `at`.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, air, bytes that are no block entity, or too many bytes.
+    pub fn set_block_entity(&mut self, world: Handle, at: u64, nbt: &[u8]) -> Result<(), String> {
+        let (pos, state) = self.at(world, at)?;
+        if state == self.chunks.air() {
+            return Err("air has no block entity".to_owned());
+        }
+        let nbt = self.checked_entity(nbt)?;
+        self.chunks.set_block_entity(pos, nbt);
+        self.written.push(pos);
+        Ok(())
+    }
+
+    /// A moving block from a plugin. A progress outside 0 to 1 would move entities far.
+    fn checked(&self, moving: &Moving, to: f32) -> Result<(), String> {
+        self.known(moving.state)?;
+        let way = 0.0..=1.0;
+        if [moving.progress, moving.previous, to]
+            .iter()
+            .any(|p| !way.contains(p))
+        {
+            return Err("a progress is from 0 to 1".to_owned());
+        }
+        Ok(())
+    }
+
+    /// A block entity from a plugin, within the limits of the call.
+    fn checked_entity(&mut self, nbt: &[u8]) -> Result<Vec<u8>, String> {
+        self.written_bytes = self.written_bytes.saturating_add(nbt.len());
+        if nbt.len() > MAX_ENTITY || self.written_bytes > MAX_ENTITIES {
+            return Err("the block entities are too large".to_owned());
+        }
+        let format = self
+            .chunks
+            .live
+            .items
+            .as_ref()
+            .and_then(|i| i.format.clone());
+        format
+            .ok_or("this instance keeps no block entities")?
+            .check(nbt)
+    }
+
+    /// The moving block at `at`.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's.
+    pub fn moving(&mut self, world: Handle, at: u64) -> Result<Option<Travelling>, String> {
+        self.check(world)?;
+        let pos = packed::block_at(at);
+        Ok(self.chunks.moving(pos).map(|moving| Travelling {
+            moving,
+            block_entity: self.chunks.carried(pos).map(|c| binary::write(&c)),
+        }))
+    }
+
+    /// Sets what moves at `at`, which holds a moving piston.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, a block that is no moving piston, a state that does not
+    /// exist, a block entity that is none, or too many writes.
+    pub fn set_moving(
+        &mut self,
+        world: Handle,
+        at: u64,
+        travelling: &Travelling,
+    ) -> Result<(), String> {
+        let (pos, state) = self.at(world, at)?;
+        let registry = self.chunks.registry();
+        if registry.and_then(|r| r.block_name(state)) != Some(MOVING) {
+            return Err(format!("the block is no {MOVING}"));
+        }
+        self.checked(&travelling.moving, travelling.moving.progress)?;
+        self.count()?;
+        let carried = travelling.block_entity.as_deref().map(|nbt| {
+            let checked = self.checked_entity(nbt)?;
+            let compound = binary::read(&checked).map_err(|e| e.to_string())?;
+            Ok::<_, String>(compound)
+        });
+        let carried = carried.transpose()?;
+        self.chunks.set_moving_with(pos, travelling.moving, carried);
+        Ok(())
+    }
+
+    /// Removes the block entity of the moving block at `at`.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's.
+    pub fn remove_moving(&mut self, world: Handle, at: u64) -> Result<(), String> {
+        self.check(world)?;
+        self.chunks.remove_moving(packed::block_at(at));
+        Ok(())
+    }
+
+    /// Pushes what the block meets on its way to `progress`, at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, a state that does not exist, or too many writes.
+    pub fn push_entities(
+        &mut self,
+        world: Handle,
+        at: u64,
+        moving: Moving,
+        progress: f32,
+    ) -> Result<(), String> {
+        self.check(world)?;
+        self.checked(&moving, progress)?;
+        self.count()?;
+        let pos = packed::block_at(at);
+        self.changed.pushes.push(Push {
+            pos,
+            moving,
+            progress,
+        });
+        Ok(())
+    }
+}

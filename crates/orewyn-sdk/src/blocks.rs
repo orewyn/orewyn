@@ -47,8 +47,12 @@
 mod fetch;
 #[cfg(orewyn_blocks)]
 pub mod level;
+#[cfg(orewyn_blocks)]
+mod moving;
 #[cfg(orewyn_worlds)]
 mod station;
+#[cfg(orewyn_blocks)]
+mod updates;
 use crate::Vec3;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
@@ -57,6 +61,8 @@ pub use fetch::{BlockEntity, Light};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
+#[cfg(orewyn_blocks)]
+pub use moving::{Moving, Side};
 #[cfg(orewyn_worlds)]
 pub use station::{
     Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,

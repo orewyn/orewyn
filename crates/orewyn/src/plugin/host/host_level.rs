@@ -7,11 +7,31 @@ use crate::plugin::contracts::Handle;
 use wasmtime::StoreContextMut;
 use wasmtime::component::{ComponentType, Lift, LinkerInstance, Lower};
 
+mod moves;
+
 use crate::plugin::host::ctx::Ctx;
-use crate::plugin::host::host_api::bad;
 
 /// The functions of the contract.
-pub(crate) const FUNCTIONS: &[&str] = &["section", "set", "destroy", "schedule", "event", "effect"];
+pub(crate) const FUNCTIONS: &[&str] = &[
+    "section",
+    "set",
+    "destroy",
+    "schedule",
+    "event",
+    "effect",
+    "update-neighbours",
+    "notify",
+    "shape-update",
+    "shaped",
+    "drop-resources",
+    "block-entity",
+    "set-block-entity",
+    "show-event",
+    "get-moving",
+    "set-moving",
+    "remove-moving",
+    "push-entities",
+];
 
 /// The version of the contract.
 pub(crate) const VERSION: &str = "0.2.0";
@@ -121,6 +141,6 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 Ok((level(&mut store).and_then(|l| l.effect(target.into(), at, event, data)),))
             },
         ),
-        other => Err(bad(other).into()),
+        other => moves::link(def, other),
     }
 }

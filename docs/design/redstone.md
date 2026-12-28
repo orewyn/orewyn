@@ -268,7 +268,8 @@ after the scheduled ticks; clients get each event and move the arm themselves. T
 move are `moving_piston` blocks with a `minecraft:piston` block entity, saved as vanilla saves it,
 and arrive after two ticks. Slime and honey blocks stick as in vanilla, the two not to each
 other, and a piston moves at most twelve blocks
-([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). Water stays behind
+([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). A plugin that claims the piston moves blocks with the same moving blocks and block events
+([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). Water stays behind
 when a waterlogged block is pushed. A block never moves into a chunk that is not loaded.
 
 Moving blocks push loose items and experience orbs, slime throws them and honey carries them.

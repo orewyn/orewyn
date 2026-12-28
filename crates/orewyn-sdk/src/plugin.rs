@@ -136,6 +136,16 @@ pub trait Handlers: StationHandlers {
     ) {
     }
 
+    /// A moving block at a claimed block goes on (`#[orewyn::moving_tick]`).
+    #[cfg(orewyn_blocks)]
+    fn moving_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
     /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
     #[cfg(orewyn_blocks)]
     fn use_block(

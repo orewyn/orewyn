@@ -324,6 +324,16 @@ Claimed beacons and conduits ([ADR-0669](../adr/ADR-0669-plugins-give-the-effect
 - **review**: a gift names a player of the question, an effect that exists and a duration of 1 to 12,000 ticks, and an instant effect acts once; another is dropped with a warning, and at most 4,096 of one answer are taken. So a claim gives effects only to players within 128 blocks of its blocks, which the admin approves with `host:blocks/behaviour`.
 - **review**: a claimed block asks once every 80 or 40 ticks under the deadline of a block hook. A player can choose who pays for that only by building blocks, which the vanilla rules bound. It adds no listener, key or config, and what a plugin learns of a player is the handle, the position and whether they are wet.
 
+### Moving blocks of plugins
+
+A plugin with a claim moves blocks over ticks ([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a block state, side and progress from 0 to 1 are checked. A block entity is at most 1 MiB, all of one call at most 4 MiB, and is read by the check of the instance's format. A moving block is set only on a `moving_piston`.
+- **review**: a call changes at most 32,768 blocks, updates, events, drops and pushes together. It runs under the deadline of a block hook.
+- **review**: only a plugin that the owner approved for `host:blocks/behaviour` reaches these functions, and only while the host calls its claim.
+- **review**: it waits on no peer, and adds no listener or config key.
+- **review**: nothing about a player is logged.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR-0362](../adr/ADR-0362-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):

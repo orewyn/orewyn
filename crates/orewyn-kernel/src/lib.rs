@@ -204,7 +204,7 @@ pub use chunks::{
 };
 pub use claims::{
     Answer, Brewed, Charted, ClaimedBlocks, Gift, Level, Nearby, Offered, Question, Reforged,
-    Reground, Smelted,
+    Reground, Smelted, Travelling, side_of,
 };
 pub use commands::CommandEnv;
 pub use commands::{Asked, Success, game_commands};
