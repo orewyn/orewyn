@@ -23,6 +23,7 @@ struct RespawnRow {
     y: i32,
     z: i32,
     yaw: f32,
+    pitch: f32,
     forced: bool,
 }
 
@@ -51,6 +52,9 @@ fn left(ticks: i32) -> u32 {
     u32::try_from(ticks).unwrap_or(0)
 }
 
+/// The arguments of `set-respawn-point`.
+type SetPoint = (Id, Id, i32, i32, i32, f32, f32, bool);
+
 fn rest(call: &Call<'_>, player: Id, change: RestChange) -> Result<(), ContractError> {
     ask(call, player, ClientOp::Rest(change))
 }
@@ -78,6 +82,7 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                             y,
                             z,
                             yaw: point.yaw,
+                            pitch: point.pitch,
                             forced: point.forced,
                         }
                     })
@@ -96,10 +101,10 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             rest(call, p, RestChange::Sleep(block(x, y, z)?))
         }),
         "wake" => import.answer(|call, (p,): (Id,)| rest(call, p, RestChange::Wake)),
-        "set-respawn-point" => import.answer(
-            |call, (p, w, x, y, z, yaw, forced): (Id, Id, i32, i32, i32, f32, bool)| {
-                if !yaw.is_finite() {
-                    return Err(failed("a yaw is a finite number"));
+        "set-respawn-point" => {
+            import.answer(|call, (p, w, x, y, z, yaw, pitch, forced): SetPoint| {
+                if !yaw.is_finite() || !pitch.is_finite() {
+                    return Err(failed("a yaw and a pitch are finite numbers"));
                 }
                 let pos = block(x, y, z)?;
                 let (worlds, _) = call.by();
@@ -110,11 +115,12 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                     dimension,
                     pos,
                     yaw,
+                    pitch,
                     forced,
                 };
                 rest(call, p, RestChange::Point(Some(point)))
-            },
-        ),
+            })
+        }
         "clear-respawn-point" => {
             import.answer(|call, (p,): (Id,)| rest(call, p, RestChange::Point(None)))
         }

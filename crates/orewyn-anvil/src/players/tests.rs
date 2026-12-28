@@ -9,6 +9,16 @@ fn died() -> BlockPlace {
     }
 }
 
+fn home() -> RespawnPoint {
+    RespawnPoint {
+        dimension: "minecraft:overworld".to_owned(),
+        pos: [1, 64, -2],
+        yaw: 90.0,
+        pitch: -30.0,
+        forced: false,
+    }
+}
+
 #[test]
 fn player_data_round_trips_and_keeps_unknown_keys() {
     let dir = tempfile::tempdir().unwrap();
@@ -46,12 +56,7 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             selected: 4,
         },
         tags: vec!["red".to_owned()],
-        respawn: Some(RespawnPoint {
-            dimension: "minecraft:overworld".to_owned(),
-            pos: [1, 64, -2],
-            yaw: 90.0,
-            forced: false,
-        }),
+        respawn: Some(home()),
         last_death: Some(died()),
         waypoint: WaypointIcon {
             style: "minecraft:bowtie".to_owned(),

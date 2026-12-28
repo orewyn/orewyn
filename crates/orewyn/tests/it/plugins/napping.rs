@@ -1,6 +1,8 @@
 //! A plugin puts players to bed, sets their respawn points and reads the day clock, with
 //! `vanilla:sleep` and `vanilla:daylight` on or off (ADR-0589).
 
+use std::path::Path;
+
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
@@ -13,11 +15,16 @@ use common::worlds::seen;
 
 /// Ann and Bob beside a red bed at night, with the parts in `off` turned off.
 async fn at_night(off: &[&str]) -> (Instance, Dir, TestClient, TestClient) {
+    at_night_in(off, None).await
+}
+
+/// [`at_night`] with the world saved at `path`.
+async fn at_night_in(off: &[&str], path: Option<&Path>) -> (Instance, Dir, TestClient, TestClient) {
     let mut dir = plugins::package_of("orewyn_test_napper");
     for part in off {
         dir = dir.toggle(part, false);
     }
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
+    let config = plugins::config(&dir, &world("survival", 0.5, path));
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
@@ -90,7 +97,7 @@ async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
     nap(&mut ann, "set").await;
     assert_eq!(
         nap(&mut ann, "point").await,
-        "point orewyn:world 4 63 2 yaw 90 forced true"
+        "point orewyn:world 4 63 2 yaw 90 pitch 0 forced true"
     );
 
     ann.command("nap die").await.unwrap();
@@ -114,28 +121,37 @@ async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
     instance.shutdown().await;
 }
 
-#[tokio::test]
-async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point() {
-    let (instance, _dir, mut ann, _bob) = at_night(&[]).await;
-    ann.look(135.0, 20.0).await.unwrap();
-    seen(&mut ann, 300).await;
-    nap(&mut ann, "here").await;
-    assert_eq!(
-        nap(&mut ann, "point").await,
-        "point orewyn:world 4 63 2 yaw 135 forced true"
-    );
-
+/// Dies, respawns and gives the `(yaw, pitch)` that the client is turned to.
+async fn die_and_look(ann: &mut TestClient) -> Option<(f32, f32)> {
     ann.command("nap die").await.unwrap();
     ann.fought_for(std::time::Duration::from_millis(700))
         .await
         .unwrap();
     ann.respawn().await.unwrap();
-    let got = seen(&mut ann, 1_500).await;
-    let yaw = got.iter().rev().find_map(|s| match s {
-        Seen::Teleport { rotation, .. } => Some(rotation.0),
+    let got = seen(ann, 1_500).await;
+    got.iter().rev().find_map(|s| match s {
+        Seen::Teleport { rotation, .. } => Some(*rotation),
         _ => None,
-    });
-    assert_eq!(yaw, Some(135.0), "{got:?}");
+    })
+}
+
+#[tokio::test]
+async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point_over_a_restart() {
+    const POINT: &str = "point orewyn:world 4 63 2 yaw 135 pitch 20 forced true";
+    let saved = tempfile::tempdir().unwrap();
+    let path = saved.path().join("world");
+    let (instance, _dir, mut ann, bob) = at_night_in(&[], Some(&path)).await;
+    ann.look(135.0, 20.0).await.unwrap();
+    seen(&mut ann, 300).await;
+    nap(&mut ann, "here").await;
+    assert_eq!(nap(&mut ann, "point").await, POINT);
+    assert_eq!(die_and_look(&mut ann).await, Some((135.0, 20.0)));
+    drop((ann, bob));
+    instance.shutdown().await;
+
+    let (instance, _dir, mut ann, _bob) = at_night_in(&[], Some(&path)).await;
+    assert_eq!(nap(&mut ann, "point").await, POINT);
+    assert_eq!(die_and_look(&mut ann).await, Some((135.0, 20.0)));
     instance.shutdown().await;
 }
 
