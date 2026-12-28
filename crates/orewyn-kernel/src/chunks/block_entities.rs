@@ -3,8 +3,9 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos};
+use orewyn_shared::world::{BlockPos, ChunkPos};
 
+use super::entry::Entry;
 use super::world::WorldChunks;
 
 impl WorldChunks {
@@ -73,18 +74,15 @@ impl WorldChunks {
 
     /// Sets the NBT of a block entity, so the chunk is saved again.
     pub(crate) fn set_block_entity(&mut self, [x, y, z]: Pos, nbt: Vec<u8>) {
-        let Some(entry) = self.entries.get_mut(&ChunkPos::of_block(x, z)) else {
-            return;
-        };
-        let Some(chunk) = entry.chunk.as_mut() else {
+        let Some(chunk) = self
+            .entries
+            .get_mut(&ChunkPos::of_block(x, z))
+            .and_then(Entry::edit)
+        else {
             return;
         };
         let pos = BlockPos { x, y, z };
-        let chunk: &mut Chunk = Arc::make_mut(chunk);
-        chunk
-            .block_entities
-            .insert(pos, orewyn_shared::world::BlockEntity { pos, nbt });
-        entry.version += 1;
-        entry.written = true;
+        let entity = orewyn_shared::world::BlockEntity { pos, nbt };
+        chunk.block_entities.insert(pos, entity);
     }
 }

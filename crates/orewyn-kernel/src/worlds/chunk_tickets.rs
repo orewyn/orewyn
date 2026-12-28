@@ -77,10 +77,7 @@ impl Worlds {
         /// The last chunk inside the border that vanilla allows.
         const EDGE: u32 = 30_000_000 / 16;
         // A world created in this tick counts, as for a move.
-        let world = self
-            .handles
-            .resolve_world(world)
-            .ok_or("not a live world handle")?;
+        let world = self.world_id(world)?;
         if x.unsigned_abs() > EDGE || z.unsigned_abs() > EDGE {
             return Err(format!("chunk {x} {z} is outside the world"));
         }

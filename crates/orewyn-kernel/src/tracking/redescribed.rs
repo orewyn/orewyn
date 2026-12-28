@@ -26,18 +26,16 @@ impl Redescribed {
 
     pub(super) fn tell(&self, scene: &Scene, tracker: &Tracker, out: &mut Outbox) {
         for (id, metadata) in &self.now {
-            if scene.sources.contains_key(id) {
-                for &client in tracker.watchers(*id) {
-                    let update = EntityUpdate {
-                        id: id.0,
-                        velocity: None,
-                        movement: None,
-                        head_yaw: None,
-                        metadata: metadata.clone(),
-                    };
-                    out.then(client, Tracked::Update(Arc::new(update)));
-                }
-            }
+            out.watched(scene, tracker, *id, || {
+                let update = EntityUpdate {
+                    id: id.0,
+                    velocity: None,
+                    movement: None,
+                    head_yaw: None,
+                    metadata: metadata.clone(),
+                };
+                Tracked::Update(Arc::new(update))
+            });
         }
     }
 }

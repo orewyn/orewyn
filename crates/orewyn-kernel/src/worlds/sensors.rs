@@ -63,9 +63,7 @@ impl Worlds {
                 "{BUSY}: the plugin asked about {asked} mobs in this tick, and may about {MAX_SENSE_QUERIES}"
             ));
         }
-        let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let ticket = Self::ticket_locked(&mut q, by);
-        drop(q);
+        let ticket = self.reply_ticket(by)?;
         *books.asked.entry(by.plugin.to_owned()).or_default() += queries.len();
         books.batches.push(SenseBatch {
             plugin: by.plugin.to_owned(),

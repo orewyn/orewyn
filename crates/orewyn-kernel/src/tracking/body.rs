@@ -77,39 +77,26 @@ impl Bodies {
     }
 
     /// Tells the viewers of the entities of one world what changed about their bodies.
-    // complexity: 28, from before the limit (#1446)
     pub(super) fn tell(&self, scene: &Scene, tracker: &Tracker, out: &mut Outbox) {
         for (&id, slots) in &self.changed {
-            if scene.sources.contains_key(&id) {
-                for &client in tracker.watchers(id) {
-                    let slots = slots.clone();
-                    out.then(client, Tracked::Equipment { id: id.0, slots });
-                }
-            }
+            out.watched(scene, tracker, id, || {
+                let slots = slots.clone();
+                Tracked::Equipment { id: id.0, slots }
+            });
         }
         self.redescribed.tell(scene, tracker, out);
         for (id, hurt) in &self.hurts {
-            if scene.sources.contains_key(id) {
-                for &client in tracker.watchers(*id) {
-                    let hurt = hurt.clone();
-                    out.then(client, Tracked::Hurt { id: id.0, hurt });
-                }
-            }
+            out.watched(scene, tracker, *id, || {
+                let hurt = hurt.clone();
+                Tracked::Hurt { id: id.0, hurt }
+            });
         }
         for &id in &self.deaths {
-            if scene.sources.contains_key(&id) {
-                for &client in tracker.watchers(id) {
-                    out.then(client, Tracked::Died(id.0));
-                }
-            }
+            out.watched(scene, tracker, id, || Tracked::Died(id.0));
         }
         for &(id, off) in &self.swings {
-            if scene.sources.contains_key(&id) {
-                let hand = if off { Hand::Off } else { Hand::Main };
-                for &client in tracker.watchers(id) {
-                    out.then(client, Tracked::Swing { id: id.0, hand });
-                }
-            }
+            let hand = if off { Hand::Off } else { Hand::Main };
+            out.watched(scene, tracker, id, || Tracked::Swing { id: id.0, hand });
         }
     }
 }

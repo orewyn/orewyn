@@ -3,7 +3,7 @@
 
 use crate::kernel::item_flow::Cause;
 use crate::model::item::{ContainerData, Cooking, CookingKind, CookingSlot, ItemStack};
-use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::behaviour::Pos;
 
 use super::claimed::{Failed, RETRY_TICKS};
 use super::container::Kind;
@@ -117,14 +117,6 @@ impl State {
         entities.insert(pos);
     }
 
-    fn is_lit(&self, world: &str, pos: Pos) -> bool {
-        let lit = self.chunks.get(world).and_then(|chunks| {
-            let state = chunks.registry()?.state(chunks.state(pos)?)?;
-            state.properties.iter().find(|p| &*p.0 == "lit")
-        });
-        lit.is_some_and(|p| &*p.1 == "true")
-    }
-
     /// Advances every campfire with food on it by a tick.
     pub(crate) fn tick_campfires(&mut self) {
         let keys: Vec<(String, Pos)> = self.inventories.campfires.keys().cloned().collect();
@@ -135,14 +127,14 @@ impl State {
             let (world, pos) = (&key.0, key.1);
             // The block is gone or was replaced, or its chunk is gone: what was written
             // stays.
-            if !self.holds_campfire(world, pos) {
+            if !self.holds_entity(world, pos, Kind::Campfire) {
                 continue;
             }
-            let due = cook(&mut data, self.is_lit(world, pos));
+            let due = cook(&mut data, self.property(world, pos, "lit") == Some("true"));
             if !due.is_empty() {
                 let done = self.finish_food(world, pos, &mut data, &due);
                 // A plugin that was asked may have changed the block.
-                if !self.holds_campfire(world, pos) {
+                if !self.holds_entity(world, pos, Kind::Campfire) {
                     continue;
                 }
                 for stack in done {
@@ -157,12 +149,6 @@ impl State {
             }
             self.inventories.campfires.insert(key, data);
         }
-    }
-
-    fn holds_campfire(&self, world: &str, pos: Pos) -> bool {
-        let chunks = self.chunks.get(world);
-        chunks.is_some_and(|c| c.block_entity(pos).is_some())
-            && matches!(self.container_at(world, pos), Some((Kind::Campfire, _)))
     }
 
     /// Takes the food of the places `due` off the fire and returns what it became. Food

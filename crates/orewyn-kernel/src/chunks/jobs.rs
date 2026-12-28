@@ -25,6 +25,17 @@ pub(super) enum Action {
     Finish(Option<Step>),
 }
 
+/// The neighbours of a chunk as a provider reads them.
+pub(super) fn refs(nbrs: &[(i8, i8, Arc<Chunk>)]) -> Vec<NeighbourRef<'_>> {
+    nbrs.iter()
+        .map(|(dx, dz, chunk)| NeighbourRef {
+            dx: *dx,
+            dz: *dz,
+            chunk,
+        })
+        .collect()
+}
+
 /// One step of one chunk, with everything that it reads.
 pub(super) struct Job {
     pub pos: ChunkPos,
@@ -97,15 +108,7 @@ impl Job {
         // ponytail: a step copies its chunk. Upgrade path: move the chunk out of the map when no
         // other job of the tick reads it.
         let mut chunk = (*self.center).clone();
-        let refs: Vec<NeighbourRef<'_>> = self
-            .nbrs
-            .iter()
-            .map(|(dx, dz, c)| NeighbourRef {
-                dx: *dx,
-                dz: *dz,
-                chunk: c,
-            })
-            .collect();
+        let near = refs(&self.nbrs);
         let ctx = &engines.ctx;
         let generator = engines.generator.as_deref();
         let missing = || "the provider for this step is missing".to_owned();
@@ -115,7 +118,7 @@ impl Job {
                 if s.writes {
                     return self.make_tile(g, ctx, s);
                 }
-                let mut chunk = g.generate(ctx, chunk, s.status, &refs)?;
+                let mut chunk = g.generate(ctx, chunk, s.status, &near)?;
                 chunk.status = s.status;
                 // Whatever the generator left in the palettes, the chunk is kept, copied, lit,
                 // saved and sent in its smallest form.
@@ -125,12 +128,12 @@ impl Job {
             Action::Light(last) | Action::Finish(last) => {
                 if let Some(s) = last {
                     let g = generator.ok_or_else(missing)?;
-                    chunk = g.generate(ctx, chunk, s.status, &refs)?;
+                    chunk = g.generate(ctx, chunk, s.status, &near)?;
                     chunk.pack();
                 }
                 chunk.light = match (self.action, &engines.lighting) {
                     (Action::Finish(_), _) => default_light(chunk.dimension),
-                    (_, Some(l)) => l.light(ctx, &chunk, &refs)?,
+                    (_, Some(l)) => l.light(ctx, &chunk, &near)?,
                     _ => return Err(missing()),
                 };
                 chunk

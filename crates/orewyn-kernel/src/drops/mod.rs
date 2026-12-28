@@ -162,12 +162,13 @@ impl State {
             yaw.cos() * pitch.cos() * 0.3 + turn.sin() * spread,
         ];
         let [x, y, z] = at.block();
-        let loose = Loose {
-            content: Content::Item(stack),
-            age: 0,
-            delay: THROWN_DELAY,
-        };
-        self.spawn_loose(&world, [x, y + EYES - 0.3, z], velocity, loose);
+        self.spawn_item(
+            &world,
+            [x, y + EYES - 0.3, z],
+            velocity,
+            stack,
+            THROWN_DELAY,
+        );
     }
 
     /// Throws a stack from where a player died, in any direction.
@@ -183,12 +184,13 @@ impl State {
         let turn = unit(&mut random) * std::f64::consts::TAU;
         let velocity = [-turn.sin() * power, 0.2, turn.cos() * power];
         let [x, y, z] = at.block();
-        let loose = Loose {
-            content: Content::Item(stack),
-            age: 0,
-            delay: THROWN_DELAY,
-        };
-        self.spawn_loose(&world, [x, y + EYES - 0.3, z], velocity, loose);
+        self.spawn_item(
+            &world,
+            [x, y + EYES - 0.3, z],
+            velocity,
+            stack,
+            THROWN_DELAY,
+        );
     }
 
     /// Drops a stack from the block at `pos`, which is where containers spill what they held
@@ -224,12 +226,7 @@ impl State {
             0.2,
             unit(&mut random) * 0.2 - 0.1,
         ];
-        let loose = Loose {
-            content: Content::Item(stack),
-            age: 0,
-            delay: BLOCK_DELAY,
-        };
-        self.spawn_loose(world, position, velocity, loose);
+        self.spawn_item(world, position, velocity, stack, BLOCK_DELAY);
     }
 
     /// Drops a stack from a mob, as vanilla does.
@@ -237,11 +234,6 @@ impl State {
         let mut random = self.drop_random();
         let mut aside = || unit(&mut random) * 0.2 - 0.1;
         let velocity = [aside(), 0.2, aside()];
-        let loose = Loose {
-            content: Content::Item(stack),
-            age: 0,
-            delay: BLOCK_DELAY,
-        };
-        self.spawn_loose(world, at, velocity, loose);
+        self.spawn_item(world, at, velocity, stack, BLOCK_DELAY);
     }
 }

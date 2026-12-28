@@ -1,10 +1,9 @@
 //! Writes the biome of a block.
 
-use std::sync::Arc;
-
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
+use super::entry::Entry;
 use super::world::WorldChunks;
 
 impl WorldChunks {
@@ -15,15 +14,10 @@ impl WorldChunks {
         if old.is_none_or(|old| old == biome) {
             return false;
         }
-        let Some(entry) = self.entries.get_mut(&at) else {
+        let Some(chunk) = self.entries.get_mut(&at).and_then(Entry::edit) else {
             return false;
         };
-        let Some(chunk) = entry.chunk.as_mut() else {
-            return false;
-        };
-        Arc::make_mut(chunk).set_biome(x, y, z, biome);
-        entry.version += 1;
-        entry.written = true;
+        chunk.set_biome(x, y, z, biome);
         true
     }
 }

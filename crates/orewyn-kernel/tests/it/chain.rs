@@ -7,7 +7,7 @@ use crate::common;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use common::{decide_event, manifest, plugin, set, start_full, until};
+use common::{decide_event, decides, manifest, plugin, set, start_full, until};
 use orewyn_kernel::events::wire::{Datum, Verdict};
 use orewyn_kernel::{Command, EventSettings, TickOutput};
 use orewyn_model::model::WorldSet;
@@ -122,12 +122,9 @@ async fn a_take_that_fails_its_check_at_apply_is_dropped() {
                 });
             }
             if !input.decide.is_empty() {
-                return Ok(TickOutput {
-                    decided: decide_event(input, "t:shop/take", |_| {
-                        vec![set("count", Datum::Int(1))]
-                    }),
-                    ..TickOutput::default()
-                });
+                return Ok(decides(decide_event(input, "t:shop/take", |_| {
+                    vec![set("count", Datum::Int(1))]
+                })));
             }
             if !once.swap(true, Ordering::Relaxed) {
                 let mut out = raise("t:shop/take", 1);

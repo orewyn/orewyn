@@ -82,13 +82,9 @@ impl Worlds {
         world: Handle,
         number: u32,
     ) -> Result<EntityKey, String> {
-        let world = self
-            .handles
-            .resolve_world(world)
-            .ok_or("not a live world handle")?;
         Ok(EntityKey {
             plugin: by.plugin.to_owned(),
-            world,
+            world: self.world_id(world)?,
             number,
         })
     }

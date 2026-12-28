@@ -65,10 +65,7 @@ impl Worlds {
         world: Handle,
         at: Option<(f64, f64, f64)>,
     ) -> Result<(), String> {
-        let entity = self
-            .handles
-            .resolve(player)
-            .ok_or("not a live player handle")?;
+        let entity = self.player(player)?;
         let id = self.known_world(world)?;
         let at = at.map(|(x, y, z)| [x, y, z]);
         self.push(
@@ -87,15 +84,12 @@ impl Worlds {
     ///
     /// A stale handle.
     pub fn message(&self, by: &Sender<'_>, player: Handle, text: Text) -> Result<(), String> {
-        let entity = self
-            .handles
-            .resolve(player)
-            .ok_or("not a live player handle")?;
+        let entity = self.player(player)?;
         self.push(by, Op::Message { entity, text })
     }
 
-    /// The number of the next database request of a copy, from 1. It is the
-    /// same in a replay.
+    /// The number of the next request of a copy that is answered later, from 1.
+    /// It is the same in a replay.
     ///
     /// # Errors
     ///

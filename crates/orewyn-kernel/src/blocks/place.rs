@@ -36,11 +36,7 @@ impl State {
         if used.hand != Hand::Main {
             return self.use_off_hand(player, used, hotbar);
         }
-        let held = self
-            .inventory(player)
-            .own
-            .get(36 + usize::from(hotbar))
-            .and_then(Clone::clone);
+        let held = self.inventory(player).hotbar(hotbar).cloned();
         let sneaking = self.body(player).stance.sneaking;
         within_block(used.cursor).and_then(|()| self.may_change_all(player, [used.block]))?;
         let opens = self.game_mode(player) != crate::model::GameMode::Spectator

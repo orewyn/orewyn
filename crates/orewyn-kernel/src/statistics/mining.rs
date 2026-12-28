@@ -1,16 +1,13 @@
 //! The counters of a block that was broken and the tool that broke it.
 
-use orewyn_shared::world::behaviour::BlockView as _;
-
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
 
 impl State {
     pub(crate) fn block_name_at(&self, player: EntityId, pos: [i32; 3]) -> Option<String> {
-        let chunks = self.chunks.get(self.members.get(&player)?)?;
-        let name = chunks.registry()?.block_name(chunks.state(pos)?)?;
-        Some(name.to_owned())
+        let world = self.members.get(&player)?;
+        self.name_of_block(world, pos).map(str::to_owned)
     }
 
     /// A block broken in survival: mined if it dropped, and a use of the tool,

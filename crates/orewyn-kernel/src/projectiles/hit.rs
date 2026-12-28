@@ -48,12 +48,8 @@ impl State {
                 shove: None,
             };
             self.projectile_hit(target, &thrown);
-        }
-        // A thrown thing does a cart no damage, but it wobbles.
-        if let Some(target) = target.filter(|_| bumps) {
+            // A thrown thing does a cart no damage, but it wobbles.
             self.harm_vehicle(&world, target, Harm::hit(0.0, shot.owner));
-        }
-        if let Some(target) = target.filter(|_| bumps) {
             self.hit_crystal(&world, target, shot.owner);
         }
         match shot.kind {

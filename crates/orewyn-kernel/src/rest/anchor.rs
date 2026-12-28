@@ -3,7 +3,7 @@
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::Pos;
 
-use crate::model::{GameMode, NamedSound, PlayerCommand, RespawnPoint, SoundCategory, SoundFrom};
+use crate::model::{GameMode, NamedSound, PlayerCommand, SoundCategory, SoundFrom};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -40,13 +40,7 @@ impl State {
             .get(&world)
             .is_some_and(|c| c.dimension() == Dimension::NETHER);
         if nether {
-            let yaw = self.activity.positions.get(&player).map_or(0.0, |p| p.yaw);
-            let point = RespawnPoint {
-                dimension: world,
-                pos,
-                yaw,
-                forced: false,
-            };
+            let point = self.point_here(player, &world, pos);
             self.ask_respawn_point(player, point);
         } else {
             self.remove_block(&world, pos);

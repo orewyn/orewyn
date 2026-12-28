@@ -98,9 +98,7 @@ impl Worlds {
         &self,
         physics: BTreeMap<String, Arc<dyn orewyn_shared::world::physics::Physics>>,
     ) {
-        if let Ok(mut p) = self.physics.write() {
-            *p = Physics(physics);
-        }
+        self.physics.set(Physics(physics));
     }
 
     /// Whether a state has a collision box in the physics of a world.

@@ -147,7 +147,7 @@ pub use fishing::{Baited, FishingLine};
 pub use gateway::{GatewayData, GatewayFormat};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
-pub use identifier::is_identifier;
+pub use identifier::{full_id, is_identifier};
 pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use jigsaw_block::{JigsawBlockFormat, JigsawScreen, JigsawSettings};

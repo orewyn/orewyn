@@ -71,8 +71,7 @@ impl State {
         if mined.hardness == 0.0 {
             return;
         }
-        let held = self.inventory(player).own.get(36 + usize::from(slot));
-        let held = held.and_then(Option::as_ref);
+        let held = self.inventory(player).hotbar(slot);
         let cost = held
             .and_then(|h| h.kind.tool.as_ref())
             .map_or(0, |t| t.damage_per_block);

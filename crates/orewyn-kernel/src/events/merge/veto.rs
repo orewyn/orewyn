@@ -38,11 +38,9 @@ pub struct VetoResult {
 #[must_use]
 pub fn veto(entries: Vec<Entry<VetoOp>>) -> VetoResult {
     let entries = sorted(entries);
-    let allow_band: Option<Band> = entries
+    let allowed = entries
         .iter()
-        .filter(|e| e.op == VetoOp::Allow && e.origin.band == Band::Admin)
-        .map(|e| e.origin.band)
-        .min();
+        .any(|e| e.op == VetoOp::Allow && e.origin.band == Band::Admin);
     let mut first_standing = true;
     let mut cancelled = false;
     let mut ranked = Vec::with_capacity(entries.len());
@@ -51,7 +49,7 @@ pub fn veto(entries: Vec<Entry<VetoOp>>) -> VetoResult {
             VetoOp::Allow if e.origin.band == Band::Admin => Outcome::Won,
             VetoOp::Allow => Outcome::Lost(Why::NotAdmin),
             VetoOp::Cancel => {
-                if allow_band.is_some_and(|a| a < e.origin.band) {
+                if allowed && Band::Admin < e.origin.band {
                     Outcome::Lost(Why::Allowed)
                 } else {
                     cancelled = true;

@@ -7,10 +7,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::provider::NeighbourRef;
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, LightSection, SectionLight};
 
+use super::entry::Entry;
+use super::jobs::refs;
 use super::world::WorldChunks;
+use super::writes::square;
 use crate::kernel::tick::pool::Pool;
 
 /// The most chunks that one tick lights as a whole. A constant, so the result does not depend
@@ -60,17 +62,6 @@ fn reached([x, _, z]: Pos) -> impl Iterator<Item = ChunkPos> {
     })
 }
 
-/// The 3 by 3 chunks around the chunk of a change.
-fn around(pos: Pos) -> impl Iterator<Item = ChunkPos> {
-    let ChunkPos { x, z } = chunk_of(pos);
-    (-1..=1).flat_map(move |dz| {
-        (-1..=1).map(move |dx| ChunkPos {
-            x: x.saturating_add(dx),
-            z: z.saturating_add(dz),
-        })
-    })
-}
-
 impl WorldChunks {
     /// Notes that the block at `pos` changed from `old` to `new`.
     pub(super) fn mark_relight(&mut self, pos: Pos, old: u32, new: u32) {
@@ -106,7 +97,8 @@ impl WorldChunks {
             // An update reads the old light, so none may be near a chunk that waits.
             let (keep, whole): (Vec<Pos>, Vec<Pos>) = updates.into_iter().partition(|&pos| {
                 per_chunk.get(&chunk_of(pos)) <= Some(&MOST_UPDATES)
-                    && around(pos).all(|c| !self.relight.contains(&c) && self.full(c).is_some())
+                    && square(chunk_of(pos), 1)
+                        .all(|c| !self.relight.contains(&c) && self.full(c).is_some())
             });
             if whole.is_empty() {
                 return keep;
@@ -125,7 +117,7 @@ impl WorldChunks {
         }
         let chunks: BTreeMap<ChunkPos, Arc<Chunk>> = changes
             .iter()
-            .flat_map(|&pos| around(pos))
+            .flat_map(|&pos| square(chunk_of(pos), 1))
             .filter_map(|c| Some((c, self.full(c)?)))
             .collect();
         let refs: Vec<&Chunk> = chunks.values().map(Arc::as_ref).collect();
@@ -196,16 +188,8 @@ impl WorldChunks {
             return;
         };
         pool.map(&mut jobs, |job| {
-            let refs: Vec<NeighbourRef<'_>> = job
-                .nbrs
-                .iter()
-                .map(|(dx, dz, c)| NeighbourRef {
-                    dx: *dx,
-                    dz: *dz,
-                    chunk: c,
-                })
-                .collect();
-            job.light = Some(lighting.light(&self.ctx, &job.chunk, &refs));
+            let near = refs(&job.nbrs);
+            job.light = Some(lighting.light(&self.ctx, &job.chunk, &near));
         });
         for job in jobs {
             self.lit(job, masks);
@@ -231,15 +215,10 @@ impl WorldChunks {
         if sky == 0 && block == 0 {
             return;
         }
-        let Some(entry) = self.entries.get_mut(&job.pos) else {
+        let Some(chunk) = self.entries.get_mut(&job.pos).and_then(Entry::edit) else {
             return;
         };
-        let Some(chunk) = entry.chunk.as_mut() else {
-            return;
-        };
-        Arc::make_mut(chunk).light = light;
-        entry.version += 1;
-        entry.written = true;
+        chunk.light = light;
         let mask = masks.entry(job.pos).or_default();
         (mask.0, mask.1) = (mask.0 | sky, mask.1 | block);
     }

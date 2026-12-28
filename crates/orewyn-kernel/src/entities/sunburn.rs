@@ -8,6 +8,7 @@ use crate::kernel::entities::Role;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::ticks::TickRandom;
 
+use crate::kernel::drops::block_of;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::store::EntityId;
@@ -53,11 +54,7 @@ impl State {
         let (width, height, eyes) = living_size(e.kind.info()?.name)?;
         let eyes = if e.life.is_baby() { eyes / 2.0 } else { eyes };
         let [x, y, z] = e.position;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let eye = [x, y + f64::from(eyes), z].map(|v| v.floor() as i32);
+        let eye = block_of([x, y + f64::from(eyes), z]);
         let sky = chunks.light(eye)?.0;
         // The brightness of the sky light at its eyes.
         let level = f32::from(sky.saturating_sub(darken)) / 15.0;

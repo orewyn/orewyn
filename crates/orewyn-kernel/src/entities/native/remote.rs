@@ -47,7 +47,7 @@ impl State {
                 let wanted = herd.mobs.as_deref().map_or(&[][..], |m| m.wants(&mob.kind));
                 mob.items = herd.around.items(mob.feet, wanted);
                 mob.riders = (self.entities.riding.riders(id).iter())
-                    .filter_map(|&rider| self.player_uuid(rider))
+                    .filter_map(|&rider| self.uuid_of(rider))
                     .map(|u| u.as_u128())
                     .collect();
                 Some(mob)

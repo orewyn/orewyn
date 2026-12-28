@@ -11,10 +11,11 @@ use crate::kernel::boat::Sea;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::OFF_HAND;
 use crate::kernel::store::EntityId;
+use crate::kernel::testing::translated;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemEntity, ItemStack};
 use crate::model::statistics::StatType;
-use crate::model::{Hand, Message, PlayerCommand, UseOnBlock};
+use crate::model::{Hand, UseOnBlock};
 
 /// Keeps the random source of the way that a new mob looks apart from the others.
 const SALT: u64 = 0xE660;
@@ -185,12 +186,8 @@ impl State {
         held: &ItemStack,
     ) -> Result<(), String> {
         if !self.rules_of(world).bool(SPAWNER_BLOCKS_WORK) {
-            let message = Message::key("advMode.notEnabled.spawner");
-            let command = PlayerCommand::SystemMessage {
-                message,
-                overlay: false,
-            };
-            self.send_command(player, command);
+            let line = translated("advMode.notEnabled.spawner", Vec::new());
+            self.send_command(player, line);
             return Err("spawners do not work in this world".to_owned());
         }
         let kind = held.kind.name.strip_suffix("_spawn_egg");

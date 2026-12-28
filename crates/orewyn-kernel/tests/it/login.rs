@@ -10,11 +10,11 @@ use crate::common;
 const PATIENCE: Duration = Duration::from_mins(1);
 
 use common::{
-    decide_event, join, join_rx, manifest, on_ping, op, ping, plugin, request, set, start,
+    decide_event, decides, join, join_rx, manifest, on_ping, op, ping, plugin, request, set, start,
     start_full, text, until,
 };
 use orewyn_kernel::events::wire::{Body, Op};
-use orewyn_kernel::{EventSettings, PluginFault, PluginSlot, TickOutput};
+use orewyn_kernel::{EventSettings, PluginFault, PluginSlot};
 use orewyn_model::model::{LoginDecision, LoginRequest, PlayerCommand, PlayerProfile, WorldSet};
 use uuid::Uuid;
 
@@ -35,16 +35,17 @@ fn request_for(name: &str, n: u128) -> LoginRequest {
 fn ban(id: &str, band: &str, who: &'static str) -> PluginSlot {
     let m = format!("band = \"{band}\"\n{LOGIN}sets = [\"cancel\", \"reason\"]\n");
     plugin(manifest(id, &m), move |input| {
-        Ok(TickOutput {
-            decided: decide_event(input, "orewyn:player/login", |item| match &item.body {
+        Ok(decides(decide_event(
+            input,
+            "orewyn:player/login",
+            |item| match &item.body {
                 Body::Login(l) if l.profile.name == who => vec![
                     op("cancel", Op::Cancel),
                     set("reason", text("You are banned")),
                 ],
                 _ => Vec::new(),
-            }),
-            ..TickOutput::default()
-        })
+            },
+        )))
     })
     .0
 }
@@ -52,13 +53,14 @@ fn ban(id: &str, band: &str, who: &'static str) -> PluginSlot {
 fn allow(id: &str, who: &'static str) -> PluginSlot {
     let m = format!("band = \"admin\"\n{LOGIN}decide = {{ cancel = [\"allow\"] }}\n");
     plugin(manifest(id, &m), move |input| {
-        Ok(TickOutput {
-            decided: decide_event(input, "orewyn:player/login", |item| match &item.body {
+        Ok(decides(decide_event(
+            input,
+            "orewyn:player/login",
+            |item| match &item.body {
                 Body::Login(l) if l.profile.name == who => vec![op("cancel", Op::Allow)],
                 _ => Vec::new(),
-            }),
-            ..TickOutput::default()
-        })
+            },
+        )))
     })
     .0
 }
@@ -101,10 +103,7 @@ async fn a_login_check_that_traps_fails_closed_and_the_ping_fails_open() {
         if !input.decide.is_empty() {
             return Err(PluginFault::Trap("deadline".to_owned()));
         }
-        Ok(TickOutput {
-            decided: on_ping(input, || vec![set("motd", text("never"))]),
-            ..TickOutput::default()
-        })
+        Ok(decides(on_ping(input, || vec![set("motd", text("never"))])))
     })
     .0;
     let run = start(vec![broken], 100);
@@ -142,17 +141,14 @@ fn header(id: &str, band: &str, prefix: &'static str) -> PluginSlot {
     let m =
         format!("band = \"{band}\"\n[events.\"orewyn:player/join\"]\nsets = [\"tab-header\"]\n");
     plugin(manifest(id, &m), move |input| {
-        Ok(TickOutput {
-            decided: decide_event(input, "orewyn:player/join", |_| {
-                vec![op(
-                    "tab-header",
-                    Op::Transform(orewyn_kernel::events::wire::Step::Prefix(
-                        orewyn_model::model::Text::plain(prefix),
-                    )),
-                )]
-            }),
-            ..TickOutput::default()
-        })
+        Ok(decides(decide_event(input, "orewyn:player/join", |_| {
+            vec![op(
+                "tab-header",
+                Op::Transform(orewyn_kernel::events::wire::Step::Prefix(
+                    orewyn_model::model::Text::plain(prefix),
+                )),
+            )]
+        })))
     })
     .0
 }

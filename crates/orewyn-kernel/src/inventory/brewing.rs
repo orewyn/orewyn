@@ -150,14 +150,9 @@ impl State {
             };
             // Before the block is looked at: a plugin that is asked may change it.
             let claimed = self.brewing(world, pos, &mut stand);
-            let kind = self.container_at(world, pos).map(|c| c.0);
             // The block is gone or was replaced, or its chunk is gone: what was written
             // stays.
-            let written = self
-                .chunks
-                .get(world)
-                .is_some_and(|c| c.block_entity(pos).is_some());
-            if !written || kind != Some(Kind::Brewing) {
+            if !self.holds_entity(world, pos, Kind::Brewing) {
                 continue;
             }
             let data = &self.inventories.data;

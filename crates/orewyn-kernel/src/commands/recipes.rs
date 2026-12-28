@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use crate::model::command::Invocation;
+use crate::model::full_id;
 
 use super::Source;
 use crate::kernel::tick::State;
@@ -16,12 +17,7 @@ pub(super) fn recipe(st: &mut State, by: &Source, i: &Invocation) {
     let names: Vec<&str> = if wanted == "*" {
         book.recipes().iter().map(|r| &*r.name).collect()
     } else {
-        let full = if wanted.contains(':') {
-            wanted.to_owned()
-        } else {
-            format!("minecraft:{wanted}")
-        };
-        let found = book.id(&full).and_then(|id| book.get(id));
+        let found = book.id(&full_id(wanted)).and_then(|id| book.get(id));
         let Some(found) = found else {
             return st.reply(by, &format!("Unknown recipe '{wanted}'"));
         };

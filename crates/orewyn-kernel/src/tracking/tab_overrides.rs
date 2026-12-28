@@ -82,14 +82,14 @@ impl Overrides {
     }
 
     pub(super) fn drop_plugin(&mut self, plugin: &str) {
-        for layers in self.headers.values_mut() {
-            layers.retain(|(p, _)| p != plugin);
-        }
-        for layers in self.entries.values_mut() {
-            layers.retain(|(p, _)| p != plugin);
-        }
-        self.headers.retain(|_, l| !l.is_empty());
-        self.entries.retain(|_, l| !l.is_empty());
+        self.headers.retain(|_, l| {
+            l.retain(|(p, _)| p != plugin);
+            !l.is_empty()
+        });
+        self.entries.retain(|_, l| {
+            l.retain(|(p, _)| p != plugin);
+            !l.is_empty()
+        });
     }
 
     /// Forgets what was about or for a player who left.

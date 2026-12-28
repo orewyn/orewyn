@@ -7,6 +7,7 @@ use super::item;
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 use crate::model::item::ItemStack;
 use crate::model::{AdvancementCommand, Deed, DeedItem, PlayerCommand};
 
@@ -88,11 +89,7 @@ impl State {
         let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let [x, y, z] = at.map(|v| v.floor() as i32);
+        let [x, y, z] = block_of(at);
         let spots = [[x, y, z], [x, y.saturating_add(1), z]];
         let loaded = self.loaded(player);
         let now = spots.map(|p| loaded.0.and_then(|c| c.state(p)));

@@ -29,8 +29,7 @@ impl State {
                 && self.touches(world, shot, player)
                 && (!watched
                     || !self.refused_pickup(player, id)
-                        && (self.worlds.client_of(player).map(|c| c.mode)
-                            == Some(GameMode::Creative)
+                        && (self.mode_of(player) == GameMode::Creative
                             || item.is_some_and(|i| self.fits(player, i))))
         });
         let Some((&collector, &player)) = taker else {
@@ -69,8 +68,7 @@ impl State {
         if !back && !self.touches(&world, shot, player) {
             return Err(gone);
         }
-        let taker = self.players.iter().find(|&(_, &p)| p == player);
-        let (&collector, _) = taker.ok_or(gone)?;
+        let collector = self.uuid_of(player).ok_or(gone)?;
         if !self.take_arrow(id, &world, collector, player) {
             return Err("the inventory has no room");
         }
@@ -82,13 +80,9 @@ impl State {
     fn may_take(&self, world: &str, shot: &Shot, player: EntityId) -> bool {
         let only = shot.owner.filter(|_| shot.kind == Thrown::Trident);
         let item = shot.arrow.as_ref().and_then(|a| a.item.as_ref());
-        let creative = || {
-            let mode = self.worlds.client_of(player).map(|c| c.mode);
-            mode == Some(GameMode::Creative)
-        };
         self.members.get(&player).is_some_and(|w| w == world)
             && only.is_none_or(|o| o == player)
-            && (item.is_some() || creative())
+            && (item.is_some() || self.mode_of(player) == GameMode::Creative)
     }
 
     fn touches(&self, world: &str, shot: &Shot, player: EntityId) -> bool {

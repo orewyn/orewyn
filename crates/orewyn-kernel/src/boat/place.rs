@@ -6,7 +6,6 @@ use orewyn_shared::world::rays::{Blocks, Fluids, Shape};
 
 use super::float::Sea;
 use super::{Boat, HEIGHT, WIDTH};
-use crate::kernel::inventory::OFF_HAND;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
@@ -22,15 +21,7 @@ impl State {
         hotbar: u8,
         [yaw, pitch]: [f32; 2],
     ) -> bool {
-        let slot = match hand {
-            Hand::Main => 36 + usize::from(hotbar),
-            Hand::Off => OFF_HAND,
-        };
-        let held = self
-            .inventory(player)
-            .own
-            .get(slot)
-            .and_then(Option::as_ref);
+        let held = self.inventory(player).in_hand(hand, hotbar);
         let Some((item, kind)) =
             held.and_then(|s| Some((s.kind.name.clone(), BoatKind::of(&s.kind.name)?)))
         else {

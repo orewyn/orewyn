@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use orewyn_contracts::EventDef;
 
 use super::{Chain, Driver, FaultKind, closed_cancels};
-use crate::kernel::events::decision::Outcome;
 use crate::kernel::events::resolve::{Decided, resolve};
 use crate::kernel::events::state::{Applying, Event, Raised, Resolved, Work};
 
@@ -110,10 +109,4 @@ impl<D: Driver> Chain<'_, D> {
             self.driver.done(core, &work);
         }
     }
-}
-
-/// Whether an outcome counts as a decision that decided something.
-#[allow(dead_code, reason = "used by the inspector tests")]
-pub(crate) const fn decided(o: &Outcome) -> bool {
-    matches!(o, Outcome::Won | Outcome::Agreed | Outcome::Combined)
 }

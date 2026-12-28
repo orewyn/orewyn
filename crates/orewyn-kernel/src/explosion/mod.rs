@@ -13,6 +13,7 @@ mod wind;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 use rays::reach;
 
 pub(crate) use blocks::taken;
@@ -74,11 +75,7 @@ impl State {
         let exploded = taken(chunks, blast.center, blast.radius, blast.spares_rails);
         let pushed = self.hurt_by(world, blast);
         self.show_explosion(world, blast, exploded.len(), &pushed);
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let from = blast.center.map(|v| v.floor() as i32);
+        let from = block_of(blast.center);
         let fire = (blast.respawn_point || blast.to_blocks.sets_fire).then(|| exploded.clone());
         if !blast.to_blocks.keeps_blocks {
             self.blow_up(world, blast, exploded);

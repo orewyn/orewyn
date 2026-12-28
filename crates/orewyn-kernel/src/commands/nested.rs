@@ -78,14 +78,8 @@ impl State {
         }
         self.apply_ops();
         let (said, result) = self.consoles.close(console);
-        if by.player.is_none()
-            && !said.is_empty()
-            && let Some(answer) = &mut self.consoles.answer
-        {
-            if !answer.is_empty() {
-                answer.push('\n');
-            }
-            answer.push_str(&said);
+        if by.player.is_none() && !said.is_empty() {
+            self.add_answer(&said);
         }
         if !ran {
             return Err(gone());

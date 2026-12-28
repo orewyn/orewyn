@@ -38,12 +38,7 @@ impl State {
         let chunks = self.chunks.get_mut(world)?;
         let registry = chunks.registry()?;
         let state = chunks.state(pos)?;
-        let properties: Vec<(&str, &str)> = registry
-            .state(state)?
-            .properties
-            .iter()
-            .map(|(k, v)| (&**k, &**v))
-            .collect();
+        let properties: Vec<(&str, &str)> = registry.state(state)?.pairs().collect();
         let other = other_half(pos, &properties).and_then(|at| {
             let other = chunks.state(at)?;
             (registry.block_name(other) == registry.block_name(state)).then_some((at, other))

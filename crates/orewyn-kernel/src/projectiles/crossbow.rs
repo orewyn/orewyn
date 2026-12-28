@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use super::bow::{Draw, FLAGS};
+use super::bow::{CRITICAL, Draw, FLAGS};
 use super::enchanted::turns;
 use super::is_arrow;
 use super::launch::{Launch, narrow, unit};
@@ -25,7 +25,6 @@ use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 /// The speed of the shot.
 const SPEED: f64 = 3.15;
 const ARROW: &str = "minecraft:arrow";
-const CRITICAL: i8 = 1;
 /// The speed of a rocket, and the wear of each one that leaves.
 const ROCKET_SPEED: f64 = 1.6;
 const ROCKET_WEAR: u32 = 3;
@@ -116,11 +115,9 @@ impl State {
                     item: item.clone().filter(|_| own),
                     tipped: ammo.tipped.clone(),
                     critical: true,
-                    stuck_for: 0,
-                    shakes: 0,
-                    spent: false,
                     crossbow: true,
                     enchanted: enchanted.clone(),
+                    ..Arrow::default()
                 }),
                 potion: ammo.potion.clone(),
                 lift: 0.0,

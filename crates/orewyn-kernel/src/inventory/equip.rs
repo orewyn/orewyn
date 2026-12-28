@@ -4,6 +4,7 @@
 use crate::model::item::ItemStack;
 use crate::model::{EquipmentSlot, GameMode, Hand};
 
+use super::hand::hand_slot;
 use super::{HOTBAR, Inventory, OFF_HAND, WORN, layout};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -29,10 +30,7 @@ impl State {
         if mode == GameMode::Spectator {
             return;
         }
-        let from = match hand {
-            Hand::Main => HOTBAR + usize::from(hotbar),
-            Hand::Off => OFF_HAND,
-        };
+        let from = hand_slot(hand, hotbar);
         let worn_bound = self.bound_where_it_would_go(player, from);
         if worn_bound && mode != GameMode::Creative {
             return;

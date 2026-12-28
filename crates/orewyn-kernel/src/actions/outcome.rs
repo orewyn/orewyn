@@ -113,58 +113,46 @@ impl State {
         if self.deaths.is_dead(player) {
             return Ok(());
         }
-        if matches!(
-            e.action,
+        match &e.action {
             ClientAction::ContainerClick(_)
-                | ClientAction::ContainerOpen(_)
-                | ClientAction::ContainerCraft(_)
-                | ClientAction::ContainerDrag(_)
-                | ClientAction::ContainerClose(_)
-                | ClientAction::PlaceRecipe(_)
-        ) {
-            self.screen_action(player, &e.action);
-            return Ok(());
-        }
-        if let ClientAction::VehicleMove(m) = &e.action {
-            return self.drive_vehicle(player, m.to);
-        }
-        if e.action == ClientAction::SwapHands {
-            let slot = self.take_queued_slot(e.seq);
-            self.swap_hands(player, slot);
-            return Ok(());
-        }
-        if e.action == ClientAction::Swing {
-            self.swing(player, Hand::Main);
-            return Ok(());
-        }
-        if let ClientAction::Attack { target } = e.action {
-            self.melee_attack(player, target, Some(e.seq));
-            return Ok(());
-        }
-        if let ClientAction::UseEntity { target, hand } = e.action {
-            let slot = self.take_queued_slot(e.seq);
-            self.use_entity(player, target, hand, slot);
-            return Ok(());
-        }
-        if let ClientAction::UseItem(u) = e.action {
-            if e.click.as_ref().is_some_and(|c| c.after_click)
-                && self.actions.click_refused(player, u.hand)
-            {
-                self.refuse_block_action(player, e.seq, &e.action);
-                return Err("the click that it belongs to was refused".to_owned());
+            | ClientAction::ContainerOpen(_)
+            | ClientAction::ContainerCraft(_)
+            | ClientAction::ContainerDrag(_)
+            | ClientAction::ContainerClose(_)
+            | ClientAction::PlaceRecipe(_) => self.screen_action(player, &e.action),
+            ClientAction::VehicleMove(m) => return self.drive_vehicle(player, m.to),
+            ClientAction::SwapHands => {
+                let slot = self.take_queued_slot(e.seq);
+                self.swap_hands(player, slot);
             }
-            self.raise_shield(player, u.hand);
+            ClientAction::Swing => self.swing(player, Hand::Main),
+            ClientAction::Attack { target } => self.melee_attack(player, *target, Some(e.seq)),
+            ClientAction::UseEntity { target, hand } => {
+                let slot = self.take_queued_slot(e.seq);
+                self.use_entity(player, *target, *hand, slot);
+            }
+            ClientAction::UseItem(u) => {
+                if e.click.as_ref().is_some_and(|c| c.after_click)
+                    && self.actions.click_refused(player, u.hand)
+                {
+                    self.refuse_block_action(player, e.seq, &e.action);
+                    return Err("the click that it belongs to was refused".to_owned());
+                }
+                self.raise_shield(player, u.hand);
+                return self.block_action(player, Some(e.seq), &e.action);
+            }
+            ClientAction::Move(m) => {
+                if self.actions.held.contains_key(&player) {
+                    return Err("the player is being set back".to_owned());
+                }
+                if self.cameras.contains_key(&player) {
+                    return Err("the player views through an entity".to_owned());
+                }
+                return self.checked_move(player, m).map_err(str::to_owned);
+            }
+            _ => return self.block_action(player, Some(e.seq), &e.action),
         }
-        let ClientAction::Move(m) = e.action else {
-            return self.block_action(player, Some(e.seq), &e.action);
-        };
-        if self.actions.held.contains_key(&player) {
-            return Err("the player is being set back".to_owned());
-        }
-        if self.cameras.contains_key(&player) {
-            return Err("the player views through an entity".to_owned());
-        }
-        self.checked_move(player, &m).map_err(str::to_owned)
+        Ok(())
     }
 
     /// A cancelled move sets the client back to where the kernel has it.

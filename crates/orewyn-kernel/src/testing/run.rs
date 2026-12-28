@@ -34,9 +34,8 @@ enum End {
 pub(crate) fn translated(key: &str, params: Vec<String>) -> PlayerCommand {
     PlayerCommand::SystemMessage {
         message: Message {
-            literal: None,
-            translatable: Some(key.to_owned()),
             translatable_params: params,
+            ..Message::key(key)
         },
         overlay: false,
     }

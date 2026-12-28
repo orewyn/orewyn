@@ -4,6 +4,7 @@
 use orewyn_contracts::EventDef;
 
 use super::{Applied, Chain, Driver, New, Raise};
+use crate::kernel::events::decision::Outcome;
 use crate::kernel::events::resolve::resolve;
 use crate::kernel::events::state::{Applying, Event, Raised};
 use crate::kernel::events::wire::Body;
@@ -74,18 +75,15 @@ impl<D: Driver> Chain<'_, D> {
         if !any {
             return false;
         }
-        let before = e.work.resolution.records.len();
         let again = resolve(def, &e.work.decided, &e.work.dropped, &e.work.defaults);
         e.work.resolution = again;
-        for r in e.work.resolution.records.iter().filter(|r| {
-            matches!(
-                r.outcome,
-                crate::kernel::events::decision::Outcome::Dropped(_)
-            )
-        }) {
+        let records = &e.work.resolution.records;
+        for r in records
+            .iter()
+            .filter(|r| matches!(r.outcome, Outcome::Dropped(_)))
+        {
             self.insp.decision(self.tick, &e.core, r);
         }
-        let _ = before;
         left
     }
 

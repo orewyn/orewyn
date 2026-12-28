@@ -93,7 +93,7 @@ impl State {
         };
         let world = e.world().clone();
         let owns = e.tame.is_some_and(|t| {
-            let uuid = self.player_uuid(target);
+            let uuid = self.uuid_of(target);
             uuid.is_some_and(|u| u.into_bytes() == t.owner)
         });
         !owns

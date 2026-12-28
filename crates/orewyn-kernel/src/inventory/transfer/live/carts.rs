@@ -1,8 +1,6 @@
 //! The hopper carts of a running instance.
 
-use std::sync::Arc;
-
-use super::{Running, State};
+use super::State;
 use crate::kernel::inventory::transfer::cart_tick;
 use crate::kernel::minecart::block_of;
 
@@ -22,12 +20,7 @@ impl State {
             if !self.activity.in_footprint(&world, x, z) {
                 continue;
             }
-            let items = Arc::clone(&self.inventories.data);
-            let mut store = Running {
-                state: self,
-                world: &world,
-                items,
-            };
+            let mut store = self.running(&world);
             cart_tick::tick_cart(&mut store, cart);
         }
     }

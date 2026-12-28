@@ -4,20 +4,7 @@ use crate::kernel::item_flow::Cause;
 use crate::model::command::Invocation;
 
 use super::Source;
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-
-/// The players named by `targets`, or the sender.
-fn who(st: &mut State, by: &Source, i: &Invocation) -> Vec<EntityId> {
-    if let Some(word) = i.args.get("targets") {
-        return st.targets(by, word);
-    }
-    if let Some(player) = by.executor.filter(|e| st.players.values().any(|p| p == e)) {
-        return vec![player];
-    }
-    st.reply(by, "A player is required to run this command here");
-    Vec::new()
-}
 
 pub fn give(st: &mut State, by: &Source, i: &Invocation) {
     let rules = st.commands.components.as_deref();
@@ -27,7 +14,7 @@ pub fn give(st: &mut State, by: &Source, i: &Invocation) {
     };
     let kind = std::sync::Arc::clone(&item.kind);
     let count = i.arg("count").parse::<u32>().unwrap_or(1);
-    let players = who(st, by, i);
+    let players = st.targets_or_self(by, i);
     for &player in &players {
         let mut left = count;
         while left > 0 {
@@ -59,7 +46,7 @@ pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
         None => None,
     };
     let most = i.arg("count").parse::<u32>().unwrap_or(u32::MAX);
-    let players = who(st, by, i);
+    let players = st.targets_or_self(by, i);
     let Some(&first) = players.first() else {
         return;
     };

@@ -47,9 +47,7 @@ fn component_bytes(op: &Op) -> usize {
 impl Worlds {
     /// Sets what the instance knows about items.
     pub(crate) fn set_item_data(&self, data: Arc<ItemData>) {
-        if let Ok(mut items) = self.items.write() {
-            *items = data;
-        }
+        self.items.set(data);
     }
 
     /// What the instance knows about items.
@@ -66,9 +64,7 @@ impl Worlds {
 
     fn live_player(&self, player: Handle) -> Result<EntityId, String> {
         self.client(player)?;
-        self.handles
-            .resolve(player)
-            .ok_or_else(|| "not a live player handle".to_owned())
+        self.player(player)
     }
 
     /// What a player carried at the start of this tick.
@@ -110,8 +106,7 @@ impl Worlds {
     pub fn container(&self, world: Handle, pos: [i32; 3]) -> Result<(u8, SlotStacks), String> {
         let (id, _) = self.row_of(world).ok_or("not a live world handle")?;
         let none = || "no container is there, or its chunk is not loaded".to_owned();
-        let registry = (**self.registry.read().map_err(|_| lock_err())?).clone();
-        let registry = registry.ok_or("this instance has no block registry")?;
+        let registry = self.registry_or_err()?;
         let (kind, at) = resolve(&registry, |p| self.block_state(&id, p), pos).ok_or_else(none)?;
         let (_, size) = kind
             .entity()

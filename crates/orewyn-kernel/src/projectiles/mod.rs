@@ -87,7 +87,7 @@ pub(crate) struct Shot {
 }
 
 /// What only arrows and tridents keep: what stays in a block and can be picked up.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Arrow {
     /// What picking it up gives; `None` for one that only a creative player picks up.
     item: Option<ItemStack>,

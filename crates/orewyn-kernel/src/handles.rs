@@ -7,6 +7,12 @@ use orewyn_contracts::contracts::{Handle, HandleCheck};
 
 use crate::kernel::store::EntityId;
 
+/// A handle that is never live.
+const DEAD: Handle = Handle {
+    slot: u32::MAX,
+    generation: 0,
+};
+
 /// What a handle refers to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
@@ -26,6 +32,12 @@ struct Table {
 }
 
 impl Table {
+    /// The handle of `slot` as it is now.
+    fn handle(&self, slot: u32) -> Handle {
+        let generation = self.slots.get(slot as usize).map_or(0, |s| s.0);
+        Handle { slot, generation }
+    }
+
     fn issue(&mut self, target: Target) -> Handle {
         let slot = self.free.pop().unwrap_or_else(|| {
             self.slots.push((0, None));
@@ -63,14 +75,10 @@ impl SharedHandles {
     #[must_use]
     pub fn ensure(&self, entity: EntityId) -> Handle {
         let Ok(mut t) = self.0.write() else {
-            return Handle {
-                slot: u32::MAX,
-                generation: 0,
-            };
+            return DEAD;
         };
         if let Some(&slot) = t.by_entity.get(&entity) {
-            let generation = t.slots.get(slot as usize).map_or(0, |s| s.0);
-            return Handle { slot, generation };
+            return t.handle(slot);
         }
         let h = t.issue(Target::Entity(entity));
         t.by_entity.insert(entity, h.slot);
@@ -81,15 +89,10 @@ impl SharedHandles {
     /// so that a reader of an old view cannot give a handle to an entity that is gone.
     #[must_use]
     pub(crate) fn of(&self, entity: EntityId) -> Handle {
-        let none = Handle {
-            slot: u32::MAX,
-            generation: 0,
-        };
-        let Ok(t) = self.0.read() else { return none };
-        t.by_entity.get(&entity).map_or(none, |&slot| Handle {
-            slot,
-            generation: t.slots.get(slot as usize).map_or(0, |s| s.0),
-        })
+        let Ok(t) = self.0.read() else { return DEAD };
+        t.by_entity
+            .get(&entity)
+            .map_or(DEAD, |&slot| t.handle(slot))
     }
 
     /// Ends the handle of an entity: old copies of it become stale.
@@ -104,14 +107,10 @@ impl SharedHandles {
     #[must_use]
     pub fn ensure_world(&self, id: &str) -> Handle {
         let Ok(mut t) = self.0.write() else {
-            return Handle {
-                slot: u32::MAX,
-                generation: 0,
-            };
+            return DEAD;
         };
         if let Some(&slot) = t.by_world.get(id) {
-            let generation = t.slots.get(slot as usize).map_or(0, |s| s.0);
-            return Handle { slot, generation };
+            return t.handle(slot);
         }
         let h = t.issue(Target::World(id.to_owned()));
         t.by_world.insert(id.to_owned(), h.slot);

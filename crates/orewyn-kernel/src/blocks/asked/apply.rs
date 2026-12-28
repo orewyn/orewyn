@@ -74,19 +74,16 @@ impl State {
         }
         match waiting.intent {
             Intent::Use(using) => {
-                let slot = 36 + usize::from(using.hotbar);
-                let held = self.inventory(player).own.get(slot);
+                let held = self.inventory(player).hotbar(using.hotbar);
                 // Another use of this tick may have worn it.
                 let worn = |s: &ItemStack| (s.kind.id, Arc::clone(&s.components));
-                if held.and_then(Option::as_ref).map(worn) != Some(worn(&using.held)) {
+                if held.map(worn) != Some(worn(&using.held)) {
                     return Err("the item is gone".to_owned());
                 }
                 self.finish_use(player, *using)
             }
             Intent::Place(placing) => {
-                let slot = 36 + usize::from(placing.hotbar);
-                let held = self.inventory(player).own.get(slot);
-                let held = held.and_then(Option::as_ref);
+                let held = self.inventory(player).hotbar(placing.hotbar);
                 // Its components go into the block, so it must be the very same item.
                 if held.is_none_or(|s| !s.same_as(&placing.held)) {
                     return Err("the item is gone".to_owned());
@@ -101,10 +98,10 @@ impl State {
                 loot,
                 experience,
             } => {
-                let now = self.inventory(player).own.get(36 + usize::from(slot));
+                let now = self.inventory(player).hotbar(slot);
                 // Another break of this tick may have worn it.
                 let worn = |t: &ItemStack| (t.kind.id, Arc::clone(&t.components));
-                if now.and_then(Option::as_ref).map(worn) != tool.as_ref().map(worn) {
+                if now.map(worn) != tool.as_ref().map(worn) {
                     return Err("the tool changed before the event was decided".to_owned());
                 }
                 let block = self.block_name_at(player, pos);

@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use common::{
-    decided, join, manifest, motd, on_ping, op, ping, plugin, plugin_with_traps, request, start,
-    until,
+    decided, decides, join, manifest, motd, op, ping, pinger, plugin, plugin_with_traps, request,
+    start, until,
 };
 use orewyn_kernel::events::wire::{Datum, Op};
 use orewyn_kernel::{PluginFault, TickOutput, WriteColumn};
@@ -22,10 +22,7 @@ async fn decisions_apply_per_ping_and_undeclared_fields_are_ignored() {
         |input| {
             let mut decision = motd("from a");
             decision.max = Some(1); // not declared: ignored
-            Ok(TickOutput {
-                decided: decided(input, |_| decision.clone()),
-                ..TickOutput::default()
-            })
+            Ok(decides(decided(input, |_| decision.clone())))
         },
     );
     let run = start(vec![p], 3);
@@ -55,13 +52,12 @@ async fn a_writer_defines_a_component_and_a_reader_sees_it() {
                   [events.\"orewyn:status/ping\"]\nsets = [\"online\"]\n";
     let (b, _) = plugin(manifest("b:reader", reader), |input| {
         let n = input.queries[0].rows;
-        Ok(TickOutput {
-            decided: decided(input, |_| orewyn_model::model::StatusDecision {
+        Ok(decides(decided(input, |_| {
+            orewyn_model::model::StatusDecision {
                 online: Some(n),
                 ..Default::default()
-            }),
-            ..TickOutput::default()
-        })
+            }
+        })))
     });
     let run = start(vec![a, b], 3);
     join(&run.link, "Alex");
@@ -101,13 +97,12 @@ async fn a_write_outside_the_query_is_refused() {
     let reader =
         "[queries.q]\nread = [\"a:other\"]\n[events.\"orewyn:status/ping\"]\nsets = [\"online\"]\n";
     let (b, _) = plugin(manifest("b:r", reader), |input| {
-        Ok(TickOutput {
-            decided: decided(input, |_| orewyn_model::model::StatusDecision {
+        Ok(decides(decided(input, |_| {
+            orewyn_model::model::StatusDecision {
                 online: Some(input.queries[0].rows),
                 ..Default::default()
-            }),
-            ..TickOutput::default()
-        })
+            }
+        })))
     });
     let run = start(vec![a, b], 3);
     join(&run.link, "Alex");
@@ -199,14 +194,11 @@ fn decide(
     input: &orewyn_kernel::TickInput,
     set: impl Fn(&mut orewyn_model::model::StatusDecision),
 ) -> TickOutput {
-    TickOutput {
-        decided: decided(input, |_| {
-            let mut d = orewyn_model::model::StatusDecision::default();
-            set(&mut d);
-            d
-        }),
-        ..TickOutput::default()
-    }
+    decides(decided(input, |_| {
+        let mut d = orewyn_model::model::StatusDecision::default();
+        set(&mut d);
+        d
+    }))
 }
 
 #[tokio::test]
@@ -216,19 +208,10 @@ async fn a_sample_that_plugins_emptied_is_empty_not_the_default() {
         uuid: uuid::Uuid::nil(),
     };
     let gone = entry.clone();
-    let (p, _) = plugin(
-        manifest(
-            "t:hider",
-            "[events.\"orewyn:status/ping\"]\ndecide = { sample = [\"remove\"] }\n",
-        ),
-        move |input| {
-            Ok(TickOutput {
-                decided: on_ping(input, || {
-                    vec![op("sample", Op::Remove(Datum::Entry(gone.clone())))]
-                }),
-                ..TickOutput::default()
-            })
-        },
+    let p = pinger(
+        "t:hider",
+        "[events.\"orewyn:status/ping\"]\ndecide = { sample = [\"remove\"] }\n",
+        move || vec![op("sample", Op::Remove(Datum::Entry(gone.clone())))],
     );
     let run = start(vec![p], 3);
     let mut asked = request();

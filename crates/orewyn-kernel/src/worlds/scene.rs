@@ -23,10 +23,7 @@ impl Worlds {
     /// A handle that is no world, or an instance without a block registry.
     pub fn scene(&self, world: Handle, low: ChunkPos, high: ChunkPos) -> Result<Scene, String> {
         let id = self.known(world)?;
-        let registry = self.registry.read().map_err(|_| super::lock_err())?;
-        let registry = (**registry)
-            .clone()
-            .ok_or("this instance has no block registry")?;
+        let registry = self.registry_or_err()?;
         let all = self.chunks.read().map_err(|_| super::lock_err())?;
         let chunks = all.get(&id).map_or_else(Vec::new, |chunks| {
             chunks

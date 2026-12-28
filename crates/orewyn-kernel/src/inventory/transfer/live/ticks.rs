@@ -1,8 +1,6 @@
 //! The hoppers and jukeboxes of a running instance, which tick while a player keeps them
 //! active.
 
-use std::sync::Arc;
-
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
@@ -33,12 +31,7 @@ impl State {
     pub(crate) fn set_disc(&mut self, world: &str, pos: Pos, disc: Option<ItemStack>) {
         let mut data = self.read_container(world, pos);
         data.items = disc.map(|stack| (0, stack)).into_iter().collect();
-        let items = Arc::clone(&self.inventories.data);
-        let mut store = Running {
-            state: self,
-            world,
-            items,
-        };
+        let mut store = self.running(world);
         store.write_block(pos, Kind::Jukebox, &data);
     }
 
@@ -57,12 +50,7 @@ impl State {
         if !self.activity.in_footprint(world, x, z) {
             return None;
         }
-        let items = Arc::clone(&self.inventories.data);
-        Some(Running {
-            state: self,
-            world,
-            items,
-        })
+        Some(self.running(world))
     }
 
     /// One tick of the jukeboxes in loaded chunks.

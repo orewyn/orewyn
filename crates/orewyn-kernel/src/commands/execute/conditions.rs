@@ -6,6 +6,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::super::Source;
 use super::super::block_arg::{self, full_id};
+use crate::kernel::drops::block_of;
 use crate::kernel::tick::State;
 
 /// The most blocks that `if blocks` compares, vanilla's `max_block_modifications`.
@@ -124,11 +125,7 @@ impl State {
                 let at = self
                     .vec3(by, step.arg("pos"), false)
                     .ok_or("Expected a block position")?;
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "a cast of floats saturates"
-                )]
-                let [x, _, z] = at.map(|v| v.floor() as i32);
+                let [x, _, z] = block_of(at);
                 let chunks = self.chunks.get(&by.world);
                 plain(chunks.is_some_and(|c| c.full(ChunkPos::of_block(x, z)).is_some()))
             }

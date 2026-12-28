@@ -3,6 +3,8 @@
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
+use crate::kernel::vehicle::block_of;
+
 /// Whether the segment from `from` to `to` meets `b` before it ends: one that only ends on
 /// a face of `b` does not, as in vanilla's `AABB.clip`. A creeper explodes right on the top
 /// face of the floor that it stands on.
@@ -22,18 +24,10 @@ fn meets(b: &Aabb, from: [f64; 3], to: [f64; 3]) -> bool {
     span.0 <= span.1 && span.0 < 1.0
 }
 
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-fn floor(v: f64) -> i32 {
-    v.floor() as i32
-}
-
 /// Whether no collision box lies between the two points.
 fn clear(view: &dyn BlockView, physics: &dyn Physics, from: [f64; 3], to: [f64; 3]) -> bool {
-    let cell: [i32; 3] = from.map(floor);
-    let end: [i32; 3] = to.map(floor);
+    let cell = block_of(from);
+    let end = block_of(to);
     let step: [i32; 3] = std::array::from_fn(|a| (end[a] - cell[a]).signum());
     let along: [f64; 3] = std::array::from_fn(|a| to[a] - from[a]);
     // The part of the segment at which it crosses into the next cell, along each axis.

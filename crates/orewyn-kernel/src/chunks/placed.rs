@@ -8,6 +8,8 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::{Chunk, ChunkPos, SavedPlaced, Status};
 
 use super::world::WorldChunks;
+use super::writes::square;
+use crate::kernel::vehicle::chunk_at;
 
 impl WorldChunks {
     /// Takes note of a chunk that reached `full` with placed entities.
@@ -32,25 +34,15 @@ impl WorldChunks {
 
     /// The placed entities of the chunk of a block and of those around it.
     pub(crate) fn placed_near(&self, [x, _, z]: Pos) -> Vec<SavedPlaced> {
-        let at = ChunkPos::of_block(x, z);
-        let around = (-1..=1).flat_map(|dx| (-1..=1).map(move |dz| (at.x.saturating_add(dx), dz)));
-        around
-            .filter_map(|(x, dz)| {
-                let z = at.z.saturating_add(dz);
-                self.full(ChunkPos { x, z })
-            })
+        square(ChunkPos::of_block(x, z), 1)
+            .filter_map(|at| self.full(at))
             .flat_map(|c| c.placed.clone().unwrap_or_default())
             .collect()
     }
 
     /// Replaces the placed entity that has the UUID of `entity`, in the chunk that it is in.
     pub(crate) fn update_placed(&mut self, entity: SavedPlaced) {
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let [x, z] = [entity.position[0], entity.position[2]].map(|v| v.floor() as i32);
-        let pos = ChunkPos::of_block(x, z);
+        let pos = chunk_at(entity.position);
         let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
         let Some(placed) = chunk.and_then(|c| Arc::make_mut(c).placed.as_mut()) else {
             return;
@@ -63,12 +55,7 @@ impl WorldChunks {
 
     /// Adds a placed entity to the chunk that it is in. `false` if that is not loaded.
     pub(crate) fn add_placed(&mut self, entity: SavedPlaced) -> bool {
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let [x, z] = [entity.position[0], entity.position[2]].map(|v| v.floor() as i32);
-        let pos = ChunkPos::of_block(x, z);
+        let pos = chunk_at(entity.position);
         let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
         let Some(chunk) = chunk.filter(|c| c.status == Status::Full) else {
             return false;

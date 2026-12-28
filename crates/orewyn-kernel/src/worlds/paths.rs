@@ -111,9 +111,7 @@ impl Worlds {
                 "{BUSY}: {waiting} paths of the plugin wait, and at most {MAX_WAITING_PATHS} may"
             ));
         }
-        let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let ticket = Self::ticket_locked(&mut q, by);
-        drop(q);
+        let ticket = self.reply_ticket(by)?;
         *books.waiting.entry(by.plugin.to_owned()).or_default() += requests.len();
         books.batches.push(Batch {
             plugin: by.plugin.to_owned(),

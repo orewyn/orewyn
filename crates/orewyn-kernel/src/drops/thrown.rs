@@ -51,12 +51,7 @@ impl State {
         let speed = unit(&mut random) * 0.1 + 0.2;
         let mode = [toward[0] * speed, 0.2, toward[2] * speed];
         let velocity = mode.map(|v| v + 0.103_365 * (unit(&mut random) - unit(&mut random)));
-        let loose = Loose {
-            content: Content::Item(stack),
-            age: 0,
-            delay: 0,
-        };
-        self.spawn_loose(world, position, velocity, loose);
+        self.spawn_item(world, position, velocity, stack, 0);
     }
 
     /// Pops a stack out of the top of the jukebox at `pos`, as vanilla does.
@@ -69,11 +64,6 @@ impl State {
             f64::from(z) + 0.5 + spread(0.7),
         ];
         let velocity = [spread(0.2), 0.2, spread(0.2)];
-        let loose = Loose {
-            content: Content::Item(stack),
-            age: 0,
-            delay: BLOCK_DELAY,
-        };
-        self.spawn_loose(world, position, velocity, loose);
+        self.spawn_item(world, position, velocity, stack, BLOCK_DELAY);
     }
 }

@@ -4,6 +4,7 @@ use crate::model::WorldInfo;
 use orewyn_contracts::logs::{self, Quote};
 
 use crate::kernel::chunks::CopyRequest;
+use crate::kernel::drops::block_of;
 use crate::kernel::tick::State;
 use crate::kernel::world_events::UNLOADED;
 
@@ -103,12 +104,8 @@ impl State {
             return;
         };
         let spawn = self.worlds.row(world).map_or((0, 64, 0), |r| {
-            let block = |v: f64| {
-                #[allow(clippy::cast_possible_truncation, reason = "a spawn point is in range")]
-                let b = v.floor() as i32;
-                b
-            };
-            (block(r.spawn.0), block(r.spawn.1), block(r.spawn.2))
+            let [x, y, z] = block_of(r.spawn.into());
+            (x, y, z)
         });
         match self.templates.save(&self.pool, chunks, spawn, id, path) {
             Ok(()) => {

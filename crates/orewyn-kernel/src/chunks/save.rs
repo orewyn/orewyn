@@ -153,11 +153,10 @@ impl WorldChunks {
             if self.never_saves() && self.entries.get(&pos).is_some_and(|e| e.written) {
                 continue;
             }
-            let unsaved = self.never_saves() || self.entries.get(&pos).is_some_and(|e| e.failed);
             let clean = self
                 .entries
                 .get(&pos)
-                .is_some_and(|e| unsaved || e.version == e.saved);
+                .is_some_and(|e| self.never_saves() || e.failed || e.version == e.saved);
             if !clean {
                 // The save failed: it is tried again in the next tick.
                 self.leaving.insert((self.tick, pos));

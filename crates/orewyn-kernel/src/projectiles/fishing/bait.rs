@@ -3,6 +3,7 @@
 
 use super::bite::dip;
 use super::{Bobber, LURE, water};
+use crate::kernel::drops::block_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Baited, FishingLine};
@@ -16,7 +17,7 @@ impl State {
             Some(FishingLine {
                 position: e.position,
                 velocity: e.velocity,
-                depth: water::height(chunks, super::block_of(e.position)),
+                depth: water::height(chunks, block_of(e.position)),
                 on_ground: b.on_ground,
                 lure: b.lure / LURE,
                 luck: b.luck,

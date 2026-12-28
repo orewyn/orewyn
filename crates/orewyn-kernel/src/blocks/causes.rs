@@ -12,6 +12,7 @@ use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::lightning::Cause;
 use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 use crate::kernel::worlds::Op;
 
 /// What a plugin causes.
@@ -129,13 +130,8 @@ impl State {
     }
 
     fn has_block(&self, world: &str, at: [f64; 3]) -> bool {
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let pos = at.map(|v| v.floor() as i32);
         let chunks = self.chunks.get(world);
-        chunks.is_some_and(|c| c.state(pos).is_some())
+        chunks.is_some_and(|c| c.state(block_of(at)).is_some())
     }
 
     fn break_into_drops(&mut self, world: &str, pos: Pos) {

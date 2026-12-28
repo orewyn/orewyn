@@ -14,7 +14,8 @@ pub fn is_identifier(name: &str) -> bool {
 }
 
 /// The identifier with `minecraft` as the namespace when it names none.
-pub(crate) fn full_id(id: &str) -> String {
+#[must_use]
+pub fn full_id(id: &str) -> String {
     if id.contains(':') {
         id.to_owned()
     } else {

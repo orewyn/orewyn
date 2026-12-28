@@ -11,7 +11,7 @@ mod ping;
 #[allow(unused_imports, reason = "each test file uses some helpers")]
 pub use links::*;
 #[allow(unused_imports, reason = "each test file uses some helpers")]
-pub use ping::{decide_event, decided, on_ping, op, over, set, text};
+pub use ping::{decide_event, decided, decides, on_ping, op, over, pinger, set, text};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

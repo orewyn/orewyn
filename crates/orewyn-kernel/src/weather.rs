@@ -73,10 +73,7 @@ impl State {
 
     /// Whether it rains in a world, as far as the rules care.
     pub(crate) fn raining(&self, world: &str) -> bool {
-        self.weather
-            .levels
-            .get(world)
-            .is_some_and(WeatherLevels::is_raining)
+        self.weather_levels(world).is_raining()
     }
 
     /// Whether the dimension of a world has weather.

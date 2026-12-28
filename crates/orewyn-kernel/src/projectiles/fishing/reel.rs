@@ -4,8 +4,8 @@ use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::loot::{FishingLoot, LootStack};
 
-use super::{Bobber, Phase, between, block_of};
-use crate::kernel::drops::Loose;
+use super::{Bobber, Phase, between};
+use crate::kernel::drops::{Loose, block_of};
 use crate::kernel::entity_acts::Decided;
 use crate::kernel::events::wire::Change;
 use crate::kernel::region::Position;
@@ -94,7 +94,7 @@ impl State {
         let way = [0, 1, 2].map(|a| (at[a] - hook[a]) * 0.1);
         // A client moves its own player when it is told of the pull.
         self.tracking.status(world.to_owned(), bobber.entity, PULL);
-        if self.player_uuid(target).is_some() {
+        if self.uuid_of(target).is_some() {
             let change = Change::Push {
                 velocity: way,
                 adds: true,

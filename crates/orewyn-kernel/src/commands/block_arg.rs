@@ -31,8 +31,7 @@ impl Predicate {
 pub(super) fn full_id(name: &str) -> String {
     match name.strip_prefix('#') {
         Some(tag) => format!("#{}", full_id(tag)),
-        None if name.contains(':') => name.to_owned(),
-        None => format!("minecraft:{name}"),
+        None => crate::model::full_id(name),
     }
 }
 

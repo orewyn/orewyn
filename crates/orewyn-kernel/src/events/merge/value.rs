@@ -90,14 +90,11 @@ pub fn value<V: Clone + PartialEq>(
         _ => default,
     };
     let mut modifiers = Modifiers::default();
-    let mut first_clamp: Option<(f64, f64)> = None;
     let mut clamp_empty = false;
     let mut ranked = Vec::with_capacity(entries.len());
     for e in entries {
         let outcome = match (&e.op, &winner) {
-            (ValueOp::Override(v) | ValueOp::Set(v), Some(w)) => {
-                scalar_outcome(&e, w, &base, v, overridden)
-            }
+            (ValueOp::Override(v) | ValueOp::Set(v), Some(w)) => scalar_outcome(&e, w, &base, v),
             (ValueOp::Override(_) | ValueOp::Set(_), None) => Outcome::Won,
             (_, _) if !numeric => Outcome::Lost(Why::NotNumeric),
             (_, _) if overridden => Outcome::Lost(Why::LowerKind),
@@ -109,26 +106,20 @@ pub fn value<V: Clone + PartialEq>(
                 modifiers.muls.push(*m);
                 Outcome::Combined
             }
+            (ValueOp::Clamp(..), _) if clamp_empty => Outcome::Lost(Why::EmptyClamp),
             (ValueOp::Clamp(lo, hi), _) => {
                 let (lo, hi) = (lo.min(*hi), lo.max(*hi));
-                if clamp_empty {
-                    Outcome::Lost(Why::EmptyClamp)
-                } else if let Some((flo, fhi)) = first_clamp {
-                    let (nlo, nhi) = (flo.max(lo), fhi.min(hi));
-                    if nlo <= nhi {
-                        modifiers.clamp = Some((nlo, nhi));
-                        first_clamp = Some((nlo, nhi));
-                        Outcome::Combined
-                    } else {
-                        // No common range: the first clamp in sort order stands alone.
-                        clamp_empty = true;
-                        modifiers.clamp = modifiers_first(&ranked);
-                        Outcome::Lost(Why::EmptyClamp)
-                    }
-                } else {
-                    first_clamp = Some((lo, hi));
-                    modifiers.clamp = Some((lo, hi));
+                let next = modifiers
+                    .clamp
+                    .map_or((lo, hi), |(a, b)| (a.max(lo), b.min(hi)));
+                if modifiers.clamp.is_none() || next.0 <= next.1 {
+                    modifiers.clamp = Some(next);
                     Outcome::Combined
+                } else {
+                    // No common range: the first clamp in sort order stands alone.
+                    clamp_empty = true;
+                    modifiers.clamp = modifiers_first(&ranked);
+                    Outcome::Lost(Why::EmptyClamp)
                 }
             }
         };
@@ -159,7 +150,6 @@ fn scalar_outcome<V: PartialEq>(
     w: &Entry<ValueOp<V>>,
     base: &V,
     v: &V,
-    overridden: bool,
 ) -> Outcome {
     if e.origin == w.origin && same_kind(&e.op, &w.op) && v == base {
         return Outcome::Won;
@@ -171,6 +161,5 @@ fn scalar_outcome<V: PartialEq>(
     if v == base {
         return Outcome::Agreed;
     }
-    let _ = overridden;
     Outcome::Lost(why_lower(&w.origin, &e.origin))
 }
