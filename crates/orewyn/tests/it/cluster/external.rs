@@ -1,6 +1,6 @@
 //! A proxy sends players to external instances, which speak the Java protocol
 //! ([ADR-0296](../../../../docs/adr/ADR-0296-external-instances.md)). A
-//! standalone orewyn instance stands in for a Paper or vanilla server here.
+//! standalone Orewyn instance stands in for a Paper or vanilla server here.
 
 use std::fmt::Write as _;
 use std::net::SocketAddr;

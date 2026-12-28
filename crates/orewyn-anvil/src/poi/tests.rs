@@ -62,7 +62,7 @@ fn the_points_of_a_chunk_follow_its_blocks_and_keep_their_claims() {
     let now = [point(0, "home", 0), point(3, "meeting", 32)];
     assert!(chunk.set_points(&now));
     let got: Vec<PoiRecord> = chunk.sections[&0].records().cloned().collect();
-    // The tickets are the point's, and a type that orewyn does not know stays.
+    // The tickets are the point's, and a type that Orewyn does not know stays.
     let want = [
         record(0, "minecraft:home", 0),
         record(2, "mod:shrine", 3),

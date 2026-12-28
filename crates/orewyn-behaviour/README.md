@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-behaviour
@@ -102,7 +102,6 @@ Not built yet; each waits for a milestone that is not finished:
 - Entity drops (entities and mobs milestones), and moving the fixed drop, barter and trade lists to tables.
 - Fishing (entities milestone), with `in_open_water` and luck.
 - Saving the random sequences in the world.
-- A `loot` scenario in `bench/`.
 - Conditions and functions that no vanilla 26.4.1 table uses (time and weather checks, lore, attributes and so on) are load errors; datapacks are out of scope.
 - The number providers that `orewyn::vanilla::worldgen::features` also reads are not shared yet: that module is being rewritten.
 
@@ -155,6 +154,6 @@ A new trigger is a line in the table of `src/progress/trigger/mod.rs`.
 
 Tests need the vanilla data (`cargo xtask extract-data`) and skip without it. `cargo bench -p orewyn --bench dispatch` measures trigger dispatch.
 
-Must not depend on: `orewyn::protocol`, `orewyn::edge`, `orewyn::kernel`, `orewyn::plugin::host`, Wasmtime, or any other orewyn crate.
+Must not depend on: `orewyn::protocol`, `orewyn::edge`, `orewyn::kernel`, `orewyn::plugin::host`, Wasmtime, or any other Orewyn crate.
 
 Design: [advancements and statistics](../../docs/design/progress.md). Decisions: [ADR-0132](../../docs/adr/ADR-0132-the-orewyn-progress-crate.md) to [ADR-0136](../../docs/adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md).

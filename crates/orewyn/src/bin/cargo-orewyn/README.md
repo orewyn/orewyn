@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # cargo-orewyn
 
 Preview: this API can still change.
 
-The cargo subcommand for orewyn plugins. It adds nothing that cargo does not do and prints each cargo command it runs ([ADR-0070](../../../../../docs/adr/ADR-0070-cargo-orewyn-and-its-three-commands.md)).
+The cargo subcommand for Orewyn plugins. It adds nothing that cargo does not do and prints each cargo command it runs ([ADR-0070](../../../../../docs/adr/ADR-0070-cargo-orewyn-and-its-three-commands.md)).
 
 | Command | What it does |
 |---|---|
@@ -17,4 +17,4 @@ The cargo subcommand for orewyn plugins. It adds nothing that cargo does not do 
 | `cargo orewyn test <name>` | The same, but runs only the tests whose names contain `<name>`, as `cargo test <name>` does |
 | `cargo orewyn test --replay <file>` | Plays a recording that a failed test saved, through `cargo xtask replay` of the checkout |
 
-Install it from a checkout of orewyn: `cargo install --path crates/orewyn --bin cargo-orewyn --no-default-features --features cargo-orewyn`. The installed binary takes the templates and the skills from that checkout, so keep the checkout ([ADR-0696](../../../../../docs/adr/ADR-0696-cargo-orewyn-takes-the-templates-from-its-checkout.md)). `OREWYN_TEMPLATES` names another `templates/` folder. It needs `rustup target add wasm32-wasip2`. It uses no network except what cargo does to fetch dependencies, and depends on neither `orewyn::protocol` nor Wasmtime.
+Install it from a checkout of Orewyn: `cargo install --path crates/orewyn --bin cargo-orewyn --no-default-features --features cargo-orewyn`. The installed binary takes the templates and the skills from that checkout, so keep the checkout ([ADR-0696](../../../../../docs/adr/ADR-0696-cargo-orewyn-takes-the-templates-from-its-checkout.md)). `OREWYN_TEMPLATES` names another `templates/` folder. It needs `rustup target add wasm32-wasip2`. It uses no network except what cargo does to fetch dependencies, and depends on neither `orewyn::protocol` nor Wasmtime.

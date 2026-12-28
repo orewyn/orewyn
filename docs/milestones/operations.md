@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. In progress: the console, RCON, the metrics endpo
 
 ---
 
-You are a senior Rust engineer. You build the operations milestone of orewyn, on top of the failover milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the operations milestone of Orewyn, on top of the failover milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: an admin runs, watches, backs up and diagnoses a cluster without reading code.
 

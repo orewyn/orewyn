@@ -19,7 +19,7 @@ pub mod plot;
 pub mod pos;
 mod positions;
 mod predicate;
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub mod processor_fuzz;
 mod promote;
 mod provider;

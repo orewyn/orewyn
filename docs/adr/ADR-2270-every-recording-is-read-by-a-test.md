@@ -6,7 +6,7 @@ Since the core stopped generating vanilla terrain ([ADR-0564](ADR-0564-the-core-
 
 ## Decision
 
-A recorder makes only what a test in orewyn reads. The `structures` set, its list of structure positions, and the blending worlds are removed. The `light` sets stay, and `reference_worlds::light` compares `vanilla:lighting` with every recorded seed of them.
+A recorder makes only what a test in Orewyn reads. The `structures` set, its list of structure positions, and the blending worlds are removed. The `light` sets stay, and `reference_worlds::light` compares `vanilla:lighting` with every recorded seed of them.
 
 ## Consequences
 

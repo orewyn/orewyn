@@ -6,9 +6,9 @@ Status: done. Planned and built on 2026-12-21.
 
 ---
 
-You are a senior Rust engineer. You build the temporary worlds milestone of orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the temporary worlds milestone of Orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal: a minigame plugin creates a temporary world from a template (an Anvil world made in vanilla or in orewyn), plays a match in it and throws it away. A hundred copies of one template cost little more memory than one, a copy starts within one tick of the request, and a copy never writes to the template.
+Goal: a minigame plugin creates a temporary world from a template (an Anvil world made in vanilla or in Orewyn), plays a match in it and throws it away. A hundred copies of one template cost little more memory than one, a copy starts within one tick of the request, and a copy never writes to the template.
 
 Project context:
 
