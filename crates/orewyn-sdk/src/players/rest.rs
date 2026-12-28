@@ -15,11 +15,11 @@
 
 use alloc::string::String;
 
-use crate::BlockPos;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::world::host::players::{change, state};
+use crate::{BlockPos, Rotation};
 
 /// Where a player respawns.
 #[derive(Debug, Clone, PartialEq)]
@@ -29,7 +29,7 @@ pub struct RespawnPoint {
     /// The bed, anchor or place.
     pub block: BlockPos,
     /// The way the player then looks.
-    pub yaw: f32,
+    pub rotation: Rotation,
     /// Holds with no bed and no charged respawn anchor at the block.
     pub forced: bool,
 }
@@ -49,7 +49,10 @@ impl Ctx {
                     y: p.y,
                     z: p.z,
                 },
-                yaw: p.yaw,
+                rotation: Rotation {
+                    yaw: p.yaw,
+                    pitch: p.pitch,
+                },
                 forced: p.forced,
             }),
         )
@@ -59,19 +62,20 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When a handle is stale, the yaw is not finite or the block is outside every world.
+    /// When a handle is stale, the rotation is not finite or the block is outside every world.
     pub fn set_respawn_point(
         &mut self,
         player: PlayerHandle,
         world: WorldHandle,
         block: BlockPos,
-        yaw: f32,
+        rotation: Rotation,
         forced: bool,
     ) -> Result<(), Error> {
         let BlockPos { x, y, z } = block;
         let (player, world) = (player.to_wit(), world.to_wit());
+        let Rotation { yaw, pitch } = rotation;
         Ok(change::set_respawn_point(
-            player, world, x, y, z, yaw, forced,
+            player, world, x, y, z, yaw, pitch, forced,
         )?)
     }
 
