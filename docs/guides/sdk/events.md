@@ -376,7 +376,7 @@ fn watch(ctx: &mut Ctx, player: PlayerHandle, what: &Entity) -> Result<(), Error
 # let _ = watch;
 ```
 
-- Only a spectator views through something. Set the mode first: both changes apply after the call, in the order asked.
+- Only a spectator views through something. Set the mode first: both changes apply after the call, in the order asked. While a plugin watches `orewyn:player/game-mode`, the mode changes only after that event, so call `spectate` when you hear it.
 - The player goes to the target, also in another world, and follows it.
 - The view ends when the player sneaks, is teleported or leaves spectator mode, or the target leaves the world ([spectating](../run.md#spectating)). No event tells of this.
 - Nothing happens when nobody has the UUID, or what has it is hidden from the player. The player's own UUID gives its own view back.
