@@ -46,7 +46,7 @@ impl<S> std::fmt::Debug for Framed<S> {
 }
 
 /// The packet ID and the body of `packet`.
-fn payload<P: Packet>(packet: &P) -> Vec<u8> {
+pub(crate) fn payload<P: Packet>(packet: &P) -> Vec<u8> {
     let mut payload = Vec::with_capacity(64);
     payload_into(&mut payload, packet);
     payload

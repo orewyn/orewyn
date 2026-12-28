@@ -21,7 +21,7 @@ pub(crate) struct Registries {
 }
 
 /// The name with `minecraft:` where it has no namespace.
-fn full(name: &str) -> String {
+pub(super) fn full(name: &str) -> String {
     if name.contains(':') {
         name.to_owned()
     } else {

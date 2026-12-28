@@ -2,6 +2,7 @@
 //! point and the respawn sequence of a world change
 //! ([ADR-0032](../../../../docs/adr/ADR-0032-respawn-sequence-for-a-world-change.md)).
 
+use crate::edge::states::position::position;
 use crate::model::Steering;
 use crate::model::{BlockPlace, Text, WorldInfo};
 use crate::protocol::generated::play::clientbound::{
@@ -11,7 +12,7 @@ use crate::protocol::generated::play::clientbound::{
 use crate::protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
 };
-use crate::protocol::{Identifier, Position, PrefixedVec, RestBytes, VarInt, marker};
+use crate::protocol::{Identifier, PrefixedVec, RestBytes, VarInt, marker};
 
 mod text;
 pub(crate) use text::{component, node, translatable};
@@ -60,10 +61,9 @@ fn spawn_info(
 }
 
 fn global_pos(at: &BlockPlace) -> Result<GlobalPos, EdgeError> {
-    let [x, y, z] = at.pos;
     Ok(GlobalPos {
         dimension: identifier(&at.dimension)?,
-        pos: Position::new(x, y, z).map_err(|e| setup(&e))?,
+        pos: position(at.pos)?,
     })
 }
 
@@ -117,12 +117,7 @@ async fn default_spawn(io: &mut Io<marker::Play>, world: &WorldInfo) -> Result<(
             pos: GlobalPos {
                 dimension: identifier(&world.id)?,
                 // ponytail: the block of the spawn point; no terrain reads it before 0.1.0.
-                pos: Position::new(
-                    block(world.spawn.0),
-                    block(world.spawn.1),
-                    block(world.spawn.2),
-                )
-                .map_err(|e| setup(&e))?,
+                pos: position([world.spawn.0, world.spawn.1, world.spawn.2].map(block))?,
             },
             yaw: 0.0,
             pitch: 0.0,
@@ -131,13 +126,14 @@ async fn default_spawn(io: &mut Io<marker::Play>, world: &WorldInfo) -> Result<(
     .await
 }
 
-async fn position(
+/// Puts the player at a place, standing still, as the next teleport to confirm.
+pub(crate) async fn teleport_to(
     io: &mut Io<marker::Play>,
-    world: &WorldInfo,
+    [x, y, z]: [f64; 3],
+    [y_rot, x_rot]: [f32; 2],
     teleports: &mut i32,
 ) -> Result<(), EdgeError> {
     *teleports += 1;
-    let (x, y, z) = world.spawn;
     io.send(&PlayerPosition {
         id: VarInt(*teleports),
         change: PositionMoveRotation {
@@ -147,8 +143,8 @@ async fn position(
                 y: 0.0,
                 z: 0.0,
             },
-            y_rot: 0.0,
-            x_rot: 0.0,
+            y_rot,
+            x_rot,
         },
         relatives: 0,
     })
@@ -164,7 +160,7 @@ pub(crate) async fn arrive(
 ) -> Result<(), EdgeError> {
     load_start(io).await?;
     default_spawn(io, world).await?;
-    position(io, world, teleports).await
+    teleport_to(io, world.spawn.into(), [0.0; 2], teleports).await
 }
 
 /// A world change: `respawn` with the new dimension name, the spawn point,
@@ -183,7 +179,7 @@ pub(crate) async fn respawn(
     .await?;
     // The order of a vanilla dimension change (ADR-0032): respawn, the player's
     // position, the spawn point, then level chunks load start.
-    position(io, world, teleports).await?;
+    teleport_to(io, world.spawn.into(), [0.0; 2], teleports).await?;
     default_spawn(io, world).await?;
     load_start(io).await
 }

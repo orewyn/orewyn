@@ -3,12 +3,11 @@
 //! ends ([ADR-0742](../../../../../docs/adr/ADR-0742-the-instance-keeps-the-teams.md)).
 
 use crate::model::scoreboard::{Team, TeamUpdate};
-use crate::protocol::generated::play::clientbound::SetPlayerTeam;
 use crate::protocol::generated::types::TeamChange;
 use crate::protocol::marker;
 
 use super::team::{self, parameters, players};
-use super::{Board, name};
+use super::{Board, send};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::component;
@@ -17,11 +16,6 @@ use crate::edge::states::world::component;
 /// eight hex digits, so the two never meet.
 fn client_name(team: &str) -> String {
     format!("team_{team}")
-}
-
-async fn send(io: &mut Io<marker::Play>, team: &str, change: TeamChange) -> Result<(), EdgeError> {
-    let name = name(team);
-    io.send(&SetPlayerTeam { name, change }).await
 }
 
 impl Board {

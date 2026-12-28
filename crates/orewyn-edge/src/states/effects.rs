@@ -1,10 +1,11 @@
 //! Sounds and block effects for a client
 //! ([worlds](../../../../docs/design/worlds.md#sounds-and-block-effects)).
 
+use crate::edge::states::position::position;
 use crate::model::WorldEffect;
 use crate::protocol::generated::play::clientbound::{BlockEvent, LevelEvent, Sound};
 use crate::protocol::generated::types::SoundSource;
-use crate::protocol::{IdOr, Position, VarInt, marker};
+use crate::protocol::{IdOr, VarInt, marker};
 use orewyn_shared::world::behaviour::Effect;
 
 use crate::edge::error::EdgeError;
@@ -26,13 +27,13 @@ fn number(v: u32) -> VarInt {
 
 pub(crate) async fn effect(io: &mut Io<marker::Play>, heard: WorldEffect) -> Result<(), EdgeError> {
     let WorldEffect {
-        pos: [x, y, z],
+        pos,
         at,
         effect,
         global,
         ..
     } = heard;
-    let pos = Position::new(x, y, z).map_err(|e| EdgeError::Setup(e.to_string()))?;
+    let pos = position(pos)?;
     match effect {
         Effect::Level { event, data } => {
             io.send(&LevelEvent {
