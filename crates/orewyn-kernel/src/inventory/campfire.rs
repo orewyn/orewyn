@@ -111,6 +111,36 @@ impl State {
         }
     }
 
+    /// Takes up a campfire that was written from outside: each place with food and no time
+    /// gets the time of what takes it, and the viewers see the food.
+    pub(super) fn start_campfire(&mut self, world: &str, pos: Pos, data: &ContainerData) {
+        let key = (world.to_owned(), pos);
+        self.inventories.campfires.remove(&key);
+        self.write_container(world, pos, Kind::Campfire, data);
+        let mut times = Vec::new();
+        for (place, slot) in (0_u8..).zip(data.campfire) {
+            let food = at(data, usize::from(place)).filter(|_| slot.total == 0);
+            let Some(food) = food else {
+                continue;
+            };
+            // A claimant whose call failed is asked again when the time is up.
+            let made = self.campfire_cooking(world, pos, food);
+            times.push((place, made.map_or(RETRY, |m| m.map_or(0, |c| c.time))));
+        }
+        // The plugin that was asked may have changed the block.
+        if !matches!(self.container_at(world, pos), Some((Kind::Campfire, _))) {
+            return;
+        }
+        let mut data = self.read_container(world, pos);
+        for (place, total) in times {
+            if let Some(slot) = data.campfire.get_mut(usize::from(place)) {
+                slot.total = total;
+            }
+        }
+        self.wake_campfire(world, pos, data);
+        self.show_block_entity(world, pos);
+    }
+
     /// Sends the block entity again to the clients that see the block.
     pub(super) fn show_block_entity(&mut self, world: &str, pos: Pos) {
         let entities = self.blocks.entities.entry(world.to_owned()).or_default();

@@ -21,6 +21,7 @@ mod claimed;
 pub(crate) mod click;
 mod clicking;
 mod compass;
+pub(crate) mod composter_slot;
 mod consume;
 pub(crate) mod container;
 mod crafter;

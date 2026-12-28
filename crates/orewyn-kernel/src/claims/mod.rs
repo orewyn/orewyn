@@ -4,6 +4,7 @@
 
 mod actions;
 mod calls;
+mod composter;
 mod container;
 mod entity_tick;
 mod lent;

@@ -9,7 +9,7 @@ use crate::model::PlayerCommand;
 use crate::model::item::{InventoryOp, ItemStack, SlotWrite};
 use orewyn_shared::world::behaviour::Pos;
 
-use super::{Inventory, OFF_HAND, WORN, plugin_menu};
+use super::{Inventory, Kind, OFF_HAND, WORN, plugin_menu};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -98,9 +98,10 @@ impl State {
         writes: Option<&[SlotWrite]>,
     ) {
         let Some((kind, at)) = self.container_at(world, pos) else {
+            self.apply_composter(world, pos, writes);
             return;
         };
-        let Some((_, size)) = kind.entity().filter(|_| kind.has_screen()) else {
+        let Some((_, size)) = kind.slots() else {
             return;
         };
         for (half, &block) in at.iter().enumerate() {
@@ -127,7 +128,12 @@ impl State {
             }
             self.block_flow(world, block, None, Cause::Plugin);
             let data = self.read_container(world, block);
+            let disc = data.items.first().map(|s| s.1.clone());
+            let new_disc = kind == Kind::Jukebox && changes.iter().any(|c| c.0 == 0 && c.1 != disc);
             self.set_container_slots(world, block, kind, data, &changes);
+            if new_disc {
+                self.play_disc(world, block);
+            }
             self.show_viewers(world, block, None);
         }
     }

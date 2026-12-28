@@ -9,7 +9,10 @@ use orewyn_shared::world::packed;
 
 use super::level::Level;
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::inventory::{Active, Kind, Stand, change_slots, resolve, unpack_loot};
+use crate::kernel::inventory::transfer::composter::level_at;
+use crate::kernel::inventory::{
+    Active, Kind, Stand, change_slots, composter_slot, resolve, unpack_loot,
+};
 use crate::model::item::{ContainerData, ItemData, ItemStack, SlotStacks};
 use orewyn_contracts::contracts::Handle;
 
@@ -41,8 +44,7 @@ impl Level {
         chunks
             .registry()
             .and_then(|r| resolve(r, |p| chunks.state(p), pos))
-            .filter(|(kind, _)| kind.has_screen())
-            .and_then(|(kind, at)| Some((kind, at, kind.entity().filter(|e| e.1 > 0)?.1)))
+            .and_then(|(kind, at)| Some((kind, at, kind.slots()?.1)))
             .ok_or_else(|| "no container is there, or its chunk is not loaded".to_owned())
     }
 
@@ -73,6 +75,7 @@ impl Level {
         let active = self.chunks.block_entity(pos).and_then(|_| match kind {
             Kind::Furnace(_) => stock.furnaces.get(world, pos).map(Active::data),
             Kind::Brewing => stock.stands.get(world, pos).map(Stand::data),
+            Kind::Campfire => stock.campfires.get(&(world.clone(), pos)).cloned(),
             _ => None,
         });
         Ok(active.unwrap_or_else(|| {
@@ -91,8 +94,15 @@ impl Level {
         self.chunks.set_block_entity(pos, nbt);
         self.stock.furnaces.forget(&self.stock.world, pos);
         self.stock.stands.forget(&self.stock.world, pos);
+        self.stock
+            .campfires
+            .remove(&(self.stock.world.clone(), pos));
         self.stock.written.insert(pos);
-        Editor::new(&mut self.chunks, &mut self.changed).tell_comparators(pos);
+        let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
+        if kind == Kind::Bookshelf {
+            editor.show_books(pos, data);
+        }
+        editor.tell_comparators(pos);
         Ok(())
     }
 
@@ -104,6 +114,10 @@ impl Level {
     /// Another world than the call's, or a block that holds no items.
     pub fn container(&mut self, world: Handle, at: u64) -> Result<(u8, SlotStacks), String> {
         self.check(world)?;
+        let pos = packed::block_at(at);
+        if let Some(level) = level_at(&self.chunks, pos) {
+            return Ok(composter_slot::slots(&*self.items()?, level));
+        }
         let (kind, halves, size) = self.find(at)?;
         let mut slots = SlotStacks::new();
         let mut first = 0_u8;
@@ -135,7 +149,12 @@ impl Level {
             return Err("a station's question changes no container".to_owned());
         }
         self.count()?;
+        let pos = packed::block_at(at);
+        if let Some(level) = level_at(&self.chunks, pos) {
+            return self.set_composter(pos, level, writes);
+        }
         let (kind, halves, size) = self.find(at)?;
+        kind.check_counts(writes)?;
         for (half, pos) in halves.into_iter().enumerate() {
             let first = half * usize::from(size);
             let changes: Vec<(usize, Option<ItemStack>)> = writes
@@ -150,7 +169,11 @@ impl Level {
             }
             let mut data = self.contents(pos, kind, size)?;
             let [input, ingredient] = [INPUT, INGREDIENT].map(|s| item_in(&data, s));
+            let disc = (kind == Kind::Jukebox).then(|| data.items.clone());
             change_slots(&mut data, &changes);
+            if disc.is_some_and(|old| old != data.items) {
+                self.stock.discs.insert(pos);
+            }
             // Another input cooks from the beginning, and another ingredient brews anew.
             if matches!(kind, Kind::Furnace(_)) && item_in(&data, INPUT) != input {
                 (data.furnace.cooked, data.furnace.cook_total) = (0, 0);
