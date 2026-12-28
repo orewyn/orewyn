@@ -72,11 +72,11 @@ fn send(
             return Ok(());
         }
         ("write", [Val::Record(column)]) => {
-            refuse_in_decide(data, "write")?;
+            may_send(data, "write")?;
             Sent::Write(write_column(column)?)
         }
         ("raise", [Val::String(event), Val::List(payload)]) => {
-            refuse_in_decide(data, "raise an event")?;
+            may_send(data, "raise an event")?;
             Sent::Raise {
                 event: event.clone(),
                 payload: bytes(payload)?,
@@ -94,10 +94,15 @@ fn send(
     }
 }
 
-fn refuse_in_decide(data: &Ctx, doing: &str) -> Result<(), String> {
+fn may_send(data: &Ctx, doing: &str) -> Result<(), String> {
     if data.deciding {
         return Err(format!(
             "a decide handler cannot {doing}: Decide is read-only"
+        ));
+    }
+    if !data.sends {
+        return Err(format!(
+            "only a handler or system of the plugin's own tick can {doing}: not a contract call, a block hook or a state hook"
         ));
     }
     Ok(())

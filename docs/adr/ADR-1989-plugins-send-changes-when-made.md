@@ -10,7 +10,8 @@ Component writes, raised events and log lines came back from a call with its dec
 - What is sent waits in the queue of the kernel. After a call, the kernel applies it at once, so the next phase reads the writes and a raised event keeps its parent, chain and depth. While a handler still runs, the kernel applies it at the next intake: at the start of a tick, between two steps, before the packets are sent and between two ticks. An event raised then runs in the next tick.
 - A push wakes the kernel thread between two ticks. When nothing waits, an intake reads one flag.
 - An intake takes at most 256 changes and 256 sent things of each plugin, and the rest waits. A plugin has at most 4096 sent things and 16 MiB waiting.
-- A decide handler that writes or raises gets an error at the call. A job may only log, and raise the event that is its answer.
+- Only the plugin's own tick call may write or raise. A decide handler, a contract call, a block or state hook and a spare copy get an error at the call. A job may only log, and raise the event that is its answer.
+- What a tick leaves in the queue does not wake the kernel: the next tick takes it, at the same place in a replay.
 - A native plugin returns writes and events from its call, and the kernel applies both ways alike.
 
 ## Consequences

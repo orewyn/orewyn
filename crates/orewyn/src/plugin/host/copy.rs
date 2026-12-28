@@ -60,6 +60,7 @@ impl Copy {
                 limits: MemoryLimits::new(limits.memory_mib),
                 overrun: false,
                 deciding: false,
+                sends: false,
                 job_raised: Vec::new(),
                 holder: shared_cache::next_holder(),
                 #[allow(
@@ -170,6 +171,7 @@ impl Copy {
     pub fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
         let _running = arm(&mut self.store, &self.shared);
         self.store.data_mut().deciding = !input.decide.is_empty();
+        self.store.data_mut().sends = input.decide.is_empty();
         let wit = input_to_wit(input);
         let out = self
             .entry
@@ -180,6 +182,7 @@ impl Copy {
         let mut out = output_from_wit(out);
         out.overran = self.store.data().overrun;
         self.store.data_mut().deciding = false;
+        self.store.data_mut().sends = false;
         Ok(out)
     }
 }

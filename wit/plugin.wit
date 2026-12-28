@@ -303,14 +303,15 @@ interface types {
 
 /// What a plugin sends while a handler runs. It leaves the plugin at that call and is
 /// applied at the next point where the tick takes changes in. A handler that traps later
-/// has still sent it.
+/// has still sent it. `write` and `raise` work in the plugin's own `tick` only, and not in
+/// a decide call.
 interface send {
   use types.{write-column};
 
-  /// New rows for one component of one query. Refused in a decide call.
+  /// New rows for one component of one query of this call.
   write: func(column: write-column) -> result<_, string>;
 
-  /// Raises an event that the plugin defines. Refused in a decide call.
+  /// Raises an event that the plugin defines.
   raise: func(event: string, payload: list<u8>) -> result<_, string>;
 
   /// A line for the instance log: 0 trace, 1 debug, 2 info, 3 warn, 4 error.

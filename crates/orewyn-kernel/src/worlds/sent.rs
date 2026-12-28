@@ -110,6 +110,14 @@ impl Worlds {
         let _ = self.signal.reader.set(std::thread::current());
     }
 
+    /// Lets what the tick that ended left in the queue wait for the next one, so that it
+    /// is applied at a place that a replay has too. What arrives from now on wakes.
+    pub(crate) fn settle_signal(&self) {
+        if let Ok(q) = self.queue.lock() {
+            q.signal.set(!q.sent.is_empty());
+        }
+    }
+
     /// Takes all that `plugin` has sent.
     pub(crate) fn take_sent(&self, plugin: &str) -> Vec<Sent> {
         if !self.has_waiting() {
