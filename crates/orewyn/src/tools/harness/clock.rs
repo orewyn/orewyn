@@ -21,27 +21,41 @@ pub struct Grid {
     /// The last tick of the warm-up.
     first: u64,
     steps: u64,
+    /// The steps that were over before this instance started.
+    done: u64,
 }
 
 impl Grid {
     /// The grid of a run whose players join in the tick after `held`.
+    #[cfg(test)]
     pub const fn new(held: u64, steps: u64) -> Self {
+        Self::resumed(held, steps, 0)
+    }
+
+    /// The grid of an instance that starts after `done` steps of the run, and takes over at
+    /// the next one.
+    pub const fn resumed(held: u64, steps: u64, done: u64) -> Self {
         Self {
             first: held + 1 + WARMUP_TICKS,
             steps,
+            done,
         }
     }
 
-    /// The step that tick `tick` belongs to: 0 in the warm-up, and the last step for the ticks
-    /// that the run waits for late effects.
+    /// The step that tick `tick` belongs to. It is 0 in the warm-up, and the first step of a
+    /// restarted instance. It is the last step for the ticks that the run waits for late effects.
     pub const fn step_of(&self, tick: u64) -> u64 {
-        let step = tick.saturating_sub(self.first).div_ceil(STEP_TICKS);
+        let mut step = self.done + tick.saturating_sub(self.first).div_ceil(STEP_TICKS);
+        // What players see while they join again is part of the run.
+        if self.done > 0 && step == self.done {
+            step += 1;
+        }
         if step > self.steps { self.steps } else { step }
     }
 
     /// The last tick before step `step` starts.
     pub const fn before(&self, step: u64) -> u64 {
-        self.first + step.saturating_sub(1) * STEP_TICKS
+        self.first + step.saturating_sub(self.done + 1) * STEP_TICKS
     }
 
     /// The step whose last tick is `tick`, when it is one.
@@ -50,8 +64,8 @@ impl Grid {
             return None;
         };
         let step = since / STEP_TICKS;
-        if since % STEP_TICKS == 0 && step >= 1 && step <= self.steps {
-            Some(step)
+        if since % STEP_TICKS == 0 && step >= 1 && self.done + step <= self.steps {
+            Some(self.done + step)
         } else {
             None
         }
@@ -59,7 +73,7 @@ impl Grid {
 
     /// The last tick of the run: two steps after the last one.
     pub const fn end(&self) -> u64 {
-        self.first + (self.steps + 2) * STEP_TICKS
+        self.first + (self.steps - self.done + 2) * STEP_TICKS
     }
 }
 
@@ -78,5 +92,14 @@ mod tests {
             .filter_map(|t| Some((t, grid.closes(t)?)))
             .collect();
         assert_eq!(closed, [(56, 1), (59, 2), (62, 3), (65, 4)]);
+    }
+
+    #[test]
+    fn a_restarted_instance_goes_on_with_the_next_step() {
+        let grid = Grid::resumed(20, 4, 2);
+        assert_eq!(grid.before(3), 33);
+        assert_eq!([0, 33, 34, 37].map(|t| grid.step_of(t)), [3, 3, 3, 4]);
+        assert_eq!(grid.closes(36), Some(3));
+        assert_eq!(grid.end(), 45);
     }
 }
