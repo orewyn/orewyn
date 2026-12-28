@@ -88,7 +88,7 @@ fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
             let plugins = scope.spawn(crate::plugins::build_all);
             if !tests.filters.is_empty() {
                 let build = [&*args, &["--no-run"]].concat();
-                cargo(root, "build of the tests of the changed files", &build)?;
+                cargo(root, "build of the tests of the change", &build)?;
             }
             plugins
                 .join()
@@ -97,7 +97,7 @@ fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
     }
     if !tests.filters.is_empty() {
         args.extend(["--no-tests=pass", "-E", filter.as_str()]);
-        cargo(root, "tests of the changed files", &args)?;
+        cargo(root, "tests of the change", &args)?;
     }
     if !tests.docs.is_empty() {
         // One call for all, with the features of the tests: another set of features
