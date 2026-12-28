@@ -128,8 +128,7 @@ async fn an_axolotl_plays_dead_and_keeps_the_variant_that_it_has() {
         let all = [seen.as_slice(), got].concat();
         looks(&all, plain) == (Some(BLUE), true) && looks(&all, gold) == (Some(GOLD), true)
     };
-    let told = others_until(&mut ann, both).await;
-    seen.extend(told);
+    next(&mut ann, both).await;
 
     // One who joins later sees the same.
     let (mut bob, _) = join(&instance, "Bob").await;
@@ -168,6 +167,8 @@ async fn two_axolotls_fed_tropical_fish_breed_and_the_water_stays() {
             "{screen:?}"
         );
     }
-    others_until(&mut ann, |got| !spawned(got, "axolotl").is_empty()).await;
+    // Who joins now sees the baby beside its parents.
+    let (mut bob, _) = join(&instance, "Bob").await;
+    next(&mut bob, |got| spawned(got, "axolotl").len() == 3).await;
     instance.shutdown().await;
 }
