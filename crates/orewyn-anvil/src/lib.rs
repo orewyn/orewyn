@@ -71,8 +71,8 @@ pub use players::{
 };
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use saved::{
-    AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather,
-    END_CLOCK, OVERWORLD_CLOCK,
+    AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilScoreboard, AnvilTickets, AnvilValues,
+    AnvilWeather, END_CLOCK, OVERWORLD_CLOCK,
 };
 pub use sidecar::{ENTITIES_KEY, POI_KEY};
 pub use storage::AnvilStorage;

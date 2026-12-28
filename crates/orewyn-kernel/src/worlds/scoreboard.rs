@@ -35,6 +35,25 @@ impl Worlds {
         held.apply(change)
     }
 
+    /// Starts with the scoreboard that was saved.
+    pub(crate) fn load_scoreboard(&self, saved: Scoreboard) {
+        if let Ok(mut held) = self.scoreboard.write() {
+            *held = saved;
+        }
+    }
+
+    /// A copy of the scoreboard, if it changed since the last call.
+    pub(crate) fn take_changed_scoreboard(&self) -> Option<Scoreboard> {
+        let mut held = self.scoreboard.write().ok()?;
+        held.take_changed().then(|| held.clone())
+    }
+
+    pub(crate) fn keep_changed_scoreboard(&self) {
+        if let Ok(mut held) = self.scoreboard.write() {
+            held.keep_changed();
+        }
+    }
+
     pub(crate) fn scoreboard_snapshot(&self) -> Vec<ScoreboardUpdate> {
         self.scoreboard().map(|s| s.snapshot()).unwrap_or_default()
     }

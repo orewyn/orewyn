@@ -54,11 +54,16 @@ pub(super) async fn service_linked(game: &Instance) {
 }
 
 pub(super) async fn proxy_of(dir: &Path, games: &[(&str, &Instance)]) -> Proxy {
+    proxy_with(dir, games, "").await
+}
+
+/// [`proxy_of`] with these lines in the proxy's config.
+async fn proxy_with(dir: &Path, games: &[(&str, &Instance)], extra: &str) -> Proxy {
     let mut addresses = String::new();
     for (name, game) in games {
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
     }
-    let proxy = start_proxy(dir, "proxy-1", &addresses, "").await;
+    let proxy = start_proxy(dir, "proxy-1", &addresses, extra).await;
     let mut linked = proxy.linked();
     let all = tokio::time::timeout(WAIT, linked.wait_for(|l| l.len() == games.len())).await;
     all.unwrap().unwrap();
@@ -79,7 +84,9 @@ pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
         service_linked(&game).await;
         games.push(game);
     }
-    let proxy = proxy_of(dir, &[("game-1", &games[0]), ("game-2", &games[1])]).await;
+    // The proxy screens chat for spam and goes by its own list of operators.
+    let linked = [("game-1", &games[0]), ("game-2", &games[1])];
+    let proxy = proxy_with(dir, &linked, &ops.toml()).await;
     Cluster {
         service: Some(service),
         service_address: address,

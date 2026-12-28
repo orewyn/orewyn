@@ -143,6 +143,7 @@ fn start(st: &mut State, world_set: &WorldSet) {
     st.route();
     st.publish_plugins();
     st.load_persistent(world_set);
+    st.load_saved_scoreboard();
     st.publish_commands();
     st.publish_templates();
 }

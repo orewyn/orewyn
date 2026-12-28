@@ -12,16 +12,16 @@ use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
-use super::shearing::SHORN;
+use super::offspring::{baby_kind, inherited};
 use super::{Entity, SPAWNED};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
+use crate::model::{Deed, GameMode, Hand, MetadataValue};
 
 /// The first metadata index after those of `Entity`, such as its name, which are its own.
 pub(super) const OWN: u8 = 8;
 /// The metadata index of the baby flag of a young animal.
-const BABY: u8 = 16;
+pub(super) const BABY: u8 = 16;
 /// That of a piglin, whose first index says whether it stays a piglin.
 const PIGLIN_BABY: u8 = 17;
 /// The entity event that shows hearts.
@@ -38,19 +38,6 @@ impl Entity {
         self.describe(vec![(index, MetadataValue::Bool(baby))]);
         self.fit_body();
     }
-}
-
-/// What a baby takes from the parent that it is like.
-pub(super) fn inherited(like: &Entity) -> Vec<Metadata> {
-    let sheep = like.kind.info().is_some_and(|k| k.name == "sheep");
-    let mut metadata = like.metadata.clone();
-    metadata.retain(|(index, _)| *index >= OWN && *index != BABY);
-    for (index, value) in &mut metadata {
-        if let (true, MetadataValue::Byte(bits)) = (sheep && *index == SHORN.0, value) {
-            *bits &= !SHORN.1;
-        }
-    }
-    metadata
 }
 
 impl State {
@@ -146,7 +133,9 @@ impl State {
     }
 
     /// The baby of `parent` and the animal with the UUID `mate`, if both are still in love.
-    pub(super) fn breed(&mut self, parent: EntityId, mate: u128) {
+    /// It is of the type `baby`, or of the type that both parents have. The breeding rule of
+    /// `parent` counts for both.
+    pub(super) fn breed(&mut self, parent: EntityId, mate: u128, baby: Option<&str>) {
         let Some((mate, other)) = self.entities.find(Uuid::from_u128(mate)) else {
             return;
         };
@@ -157,9 +146,12 @@ impl State {
         else {
             return;
         };
-        if parent == mate || first.kind != second.kind || !ready(first) || !ready(second) {
+        if parent == mate || !ready(first) || !ready(second) {
             return;
         }
+        let Some(kind) = baby_kind(first, second, baby) else {
+            return;
+        };
         let Some(name) = first.kind.info().map(|k| k.name) else {
             return;
         };
@@ -167,18 +159,23 @@ impl State {
             return;
         };
         let mut random = TickRandom::new(&[self.tick, SALT, parent.0]);
-        let like = if random.next_below(2) == 0 {
-            first
+        // The baby takes after a parent of its own type: the values of another type mean
+        // other things to it.
+        let picked = if random.next_below(2) == 0 {
+            [first, second]
         } else {
-            second
+            [second, first]
         };
-        let mut metadata = inherited(like);
+        let like = picked.into_iter().find(|e| e.kind == kind);
+        let mut metadata = like.map(inherited).unwrap_or_default();
         // As in vanilla, the owner is that of the parent that starts it.
         let tame = first.tame.or(second.tame);
-        let (world, kind, position) = (first.world().clone(), first.kind, first.position);
+        let (world, position) = (first.world().clone(), first.position);
         // One rabbit in 20 has the coat of the place, not of a parent.
-        if random.next_below(20) == 0
-            && let Some(name @ "rabbit") = kind.info().map(|k| k.name)
+        // So does one that takes after neither parent.
+        let odd = random.next_below(20) == 0 && kind.info().is_some_and(|k| k.name == "rabbit");
+        if (like.is_none() || odd)
+            && let Some(name) = kind.info().map(|k| k.name)
         {
             for coat in self.coat_at(&world, name, position, random.next_u64()) {
                 metadata.retain(|(index, _)| *index != coat.0);

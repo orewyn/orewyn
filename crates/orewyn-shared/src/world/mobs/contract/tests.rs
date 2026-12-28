@@ -46,6 +46,7 @@ fn a_batch_round_trips() {
                 id: 5,
                 kind: String::from("cow"),
                 feet: [1.0; 3],
+                in_love: true,
             }]),
             hurt_by: Some(6),
             items: Vec::from([MobItem {
@@ -97,6 +98,7 @@ fn an_answer_round_trips() {
                 flight: Some(0.1),
             },
             mate: Some(12),
+            baby: Some(String::from("mule")),
             lays: true,
             hop: Some(0.4),
             teleport: Some([1.0, 2.0, 3.0]),

@@ -7,11 +7,13 @@ use std::sync::Arc;
 use crate::config::Config;
 use crate::kernel::PlayerSettings;
 use crate::model::item::{ItemData, MapStore};
+use crate::model::scoreboard::{Scoreboard, ScoreboardStore};
 use crate::model::statistics::Statistics;
 use crate::model::{CommandStore, PlayerStore, SavedPlayer};
 use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{
-    AnvilCommandStorage, AnvilMaps, PlayerData, WorldFolder, player_nbt, player_of_nbt,
+    AnvilCommandStorage, AnvilMaps, AnvilScoreboard, PlayerData, WorldFolder, player_nbt,
+    player_of_nbt,
 };
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
@@ -139,6 +141,19 @@ fn command_storage(config: &Config) -> anyhow::Result<Arc<dyn CommandStore>> {
     )))
 }
 
+/// The scoreboard of the save: where it is kept, and what it holds now.
+fn scoreboard(config: &Config) -> anyhow::Result<SavedScoreboard> {
+    let Some(world) = saved_world(config) else {
+        return Ok((None, Scoreboard::default()));
+    };
+    let store: Arc<dyn ScoreboardStore> = Arc::new(AnvilScoreboard {
+        folder: world.path.clone().into(),
+    });
+    let saved = store.load().map_err(anyhow::Error::msg)?;
+    let store = (!world.read_only).then_some(store);
+    Ok((store, saved.unwrap_or_default()))
+}
+
 /// The store of an instance: the folder of the default world. Without one, players are not
 /// kept.
 fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
@@ -158,6 +173,8 @@ fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn P
     }))
 }
 
+type SavedScoreboard = (Option<Arc<dyn ScoreboardStore>>, Scoreboard);
+
 /// The rules of players for the kernel: the game modes of the config, the
 /// physics of the worlds and the store.
 pub(crate) fn settings(
@@ -172,7 +189,10 @@ pub(crate) fn settings(
     let items = crate::instance::item_data::load(&config.data_dir, ids, crafting, content)?;
     let version = config.data_dir.join(crate::version::VERSION_NAME);
     let combat = crate::kernel::combat::CombatData::load_with(&version, &content.tags)?;
+    let (scoreboard, saved_scoreboard) = scoreboard(config)?;
     Ok(PlayerSettings {
+        scoreboard,
+        saved_scoreboard,
         combat: Some(Arc::new(combat)),
         physics,
         store: match shared {
