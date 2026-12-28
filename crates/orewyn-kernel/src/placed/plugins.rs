@@ -1,4 +1,4 @@
-//! What plugins read of placed entities, carts and boats, and what they change of stands and frames.
+//! What plugins read of placed entities, carts and boats, and what they change of them.
 
 use std::collections::BTreeMap;
 
@@ -12,7 +12,7 @@ use crate::kernel::vehicle::Fleet;
 use crate::kernel::worlds::Seen;
 use crate::model::item::ItemStack;
 
-/// One change of a stand or a frame, as a plugin asks it.
+/// One change of a placed entity, as a plugin asks it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlacedEdit {
     /// Turns a stand to `[yaw, pitch]`.
@@ -21,13 +21,21 @@ pub enum PlacedEdit {
     Dress(Vec<(usize, Option<ItemStack>)>),
     /// Puts a stack into a frame, or empties it, turned by these eighths.
     Frame(Option<Box<ItemStack>>, u8),
+    /// Takes away any placed entity, without drops.
+    Remove,
 }
 
 fn seen(placed: &SavedPlaced) -> Seen {
     let (turn, stacks) = match &placed.body {
         PlacedBody::Stand(s) => (0, (0..).zip(s.equipment.iter().cloned()).collect()),
         PlacedBody::Frame(f) => (f.turn, vec![(0, f.item.clone())]),
-        PlacedBody::Painting { .. } | PlacedBody::Crystal { .. } => (0, Vec::new()),
+        PlacedBody::Painting { .. }
+        | PlacedBody::Crystal { .. }
+        | PlacedBody::Cushion { .. } => (0, Vec::new()),
+    };
+    let color = match placed.body {
+        PlacedBody::Cushion { color } => Some(color),
+        _ => None,
     };
     Seen {
         uuid: u128::from_be_bytes(placed.uuid),
@@ -36,6 +44,7 @@ fn seen(placed: &SavedPlaced) -> Seen {
         rotation: placed.rotation,
         turn,
         stacks,
+        color,
     }
 }
 
@@ -48,6 +57,7 @@ fn vehicle(uuid: Uuid, kind: &'static str, position: [f64; 3], rotation: [f32; 2
         rotation,
         turn: 0,
         stacks: Vec::new(),
+        color: None,
     }
 }
 
@@ -80,12 +90,19 @@ impl State {
         self.worlds.publish(worlds);
     }
 
-    /// Applies what a plugin asked, if the stand or frame is still there.
+    /// Applies what a plugin asked, if the entity is still there.
     pub(crate) fn edit_placed(&mut self, world: &str, uuid: Uuid, change: &PlacedEdit) {
         let Some(mut placed) = self.placed_by_uuid(world, uuid.into_bytes()) else {
             return;
         };
         match (change, &mut placed.body) {
+            (PlacedEdit::Remove, _) => {
+                let [x, _, z] = placed.position;
+                let at = crate::kernel::chunks::chunk_of(x, z);
+                if let Some(chunks) = self.chunks.get_mut(world) {
+                    chunks.remove_placed(at, placed.uuid);
+                }
+            }
             (PlacedEdit::Turn(rotation), PlacedBody::Stand(_)) => {
                 placed.rotation = *rotation;
                 self.keep_placed(world, placed);

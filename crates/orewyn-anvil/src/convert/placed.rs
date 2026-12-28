@@ -1,4 +1,4 @@
-//! The armour stands, item frames, paintings and end crystals in the entity list of a chunk.
+//! The armour stands, item frames, paintings, end crystals and cushions in the entity list of a chunk.
 
 mod compose;
 
@@ -6,6 +6,7 @@ use compose::compound;
 
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
+use crate::model::appearance::DYES;
 
 use super::entity_list;
 use super::equipment::SLOTS;
@@ -18,6 +19,7 @@ const FRAME: &str = "minecraft:item_frame";
 const GLOW_FRAME: &str = "minecraft:glow_item_frame";
 const PAINTING: &str = "minecraft:painting";
 const CRYSTAL: &str = "minecraft:end_crystal";
+const CUSHION: &str = "minecraft:cushion";
 /// The key of what plugins store on one. Not the `orewyn` compound, which marks the entities
 /// that the kernel runs.
 const VALUES: &str = "orewyn:data";
@@ -54,6 +56,9 @@ pub(super) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
             p.block_pos = Some(*block);
             let flat = FLAT.iter().position(|f| f == facing);
             p.facing = flat.and_then(|f| i8::try_from(f).ok());
+        }
+        (Family::Cushion(c), PlacedBody::Cushion { .. }) => {
+            c.block_pos = Some(block_of(placed.position));
         }
         _ => {}
     }
@@ -94,6 +99,9 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
             show_bottom: c.show_bottom.unwrap_or(true),
             beam: c.beam_target,
         },
+        Family::Cushion(c) => PlacedBody::Cushion {
+            color: color(c.color.as_deref()),
+        },
         _ => return None,
     };
     let mut uuid = [0; 16];
@@ -116,6 +124,21 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
             _ => Vec::new(),
         },
     })
+}
+
+/// The block that a point is in.
+fn block_of(position: [f64; 3]) -> [i32; 3] {
+    position.map(|v| {
+        #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
+        let block = v.floor() as i32;
+        block
+    })
+}
+
+/// The number of a dye colour. As vanilla, what names none is white.
+fn color(name: Option<&str>) -> u8 {
+    let at = name.and_then(|n| DYES.iter().position(|d| *d == n));
+    at.and_then(|i| u8::try_from(i).ok()).unwrap_or_default()
 }
 
 fn stand(s: &ArmorStand) -> Stand {
@@ -154,4 +177,30 @@ pub(super) fn write(
     what: &str,
 ) -> Result<(), AnvilError> {
     entity_list::append(placed, out, what, |one| compound(one, what))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wire::NbtList;
+
+    #[test]
+    fn a_cushion_that_vanilla_saved_is_read_and_written_back() {
+        let ints = |v: [i32; 3]| Nbt::IntArray(v.to_vec());
+        let mut saved = NbtCompound::new();
+        saved.insert("id", Nbt::String(CUSHION.to_owned()));
+        saved.insert("UUID", Nbt::IntArray(vec![1, 2, 3, 4]));
+        let pos = [2.5, 63.0, -1.5].map(Nbt::Double).to_vec();
+        saved.insert("Pos", Nbt::List(NbtList::new(pos).unwrap_or_default()));
+        saved.insert("block_pos", ints([2, 63, -2]));
+        saved.insert("color", Nbt::String("red".to_owned()));
+        let placed = one(&saved);
+        assert!(matches!(
+            placed.as_ref().map(|p| &p.body),
+            Some(PlacedBody::Cushion { color: 14 })
+        ));
+        let written = placed.as_ref().and_then(saved_entity);
+        let block = written.as_ref().and_then(|w| w.get("block_pos"));
+        assert_eq!(block, Some(&ints([2, 63, -2])));
+    }
 }

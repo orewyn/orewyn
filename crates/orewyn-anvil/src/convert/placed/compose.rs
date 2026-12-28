@@ -1,12 +1,13 @@
 //! The compound of one placed entity, as it goes to disk.
 
 use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::model::appearance::DYES;
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use super::super::bad;
 use super::super::equipment::worn;
-use super::{CRYSTAL, FLAT, FRAME, GLOW_FRAME, PAINTING, STAND, VALUES};
-use crate::entity::{ArmorStand, EndCrystal, Entity, Family, ItemFrame, Painting};
+use super::{CRYSTAL, CUSHION, FLAT, FRAME, GLOW_FRAME, PAINTING, STAND, VALUES, block_of};
+use crate::entity::{ArmorStand, Cushion, EndCrystal, Entity, Family, ItemFrame, Painting};
 use crate::error::AnvilError;
 use crate::tag::uuid_ints;
 
@@ -43,7 +44,7 @@ fn unmarked(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError>
         return NbtCompound::decode_stored(&mut placed.nbt.as_slice())
             .map_err(|e| bad(what, format!("a placed entity: {e}")));
     }
-    let (id, family) = family(&placed.body);
+    let (id, family) = family(placed);
     let mut entity = Entity {
         id: Some(id.to_owned()),
         family,
@@ -57,8 +58,8 @@ fn unmarked(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError>
 }
 
 /// The fields of an entity as placing it makes it: a plain stand, an empty frame.
-fn family(body: &PlacedBody) -> (&'static str, Family) {
-    match body {
+fn family(placed: &SavedPlaced) -> (&'static str, Family) {
+    match &placed.body {
         PlacedBody::Stand(s) => {
             let stand = ArmorStand {
                 equipment: worn(s),
@@ -100,6 +101,13 @@ fn family(body: &PlacedBody) -> (&'static str, Family) {
                 beam_target: *beam,
             };
             (CRYSTAL, Family::EndCrystal(Box::new(crystal)))
+        }
+        PlacedBody::Cushion { color } => {
+            let cushion = Cushion {
+                block_pos: Some(block_of(placed.position)),
+                color: DYES.get(usize::from(*color)).map(|&c| c.to_owned()),
+            };
+            (CUSHION, Family::Cushion(Box::new(cushion)))
         }
     }
 }

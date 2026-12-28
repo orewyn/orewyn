@@ -20,6 +20,7 @@ mod conflicts;
 mod connection;
 mod console_commands;
 mod contracts;
+mod cushions;
 pub(crate) mod critical;
 mod damage_origin;
 mod data;

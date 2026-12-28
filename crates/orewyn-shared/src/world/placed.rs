@@ -1,4 +1,4 @@
-//! An armour stand, item frame, painting or end crystal as chunk data holds it
+//! An armour stand, item frame, painting, end crystal or cushion as chunk data holds it
 //! ([ADR-0262](../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 
 use crate::world::db::Wire;
@@ -103,6 +103,11 @@ pub enum PlacedBody {
         /// The block that its beam points at. `None` is for no beam.
         beam: Option<[i32; 3]>,
     },
+    /// A cushion.
+    Cushion {
+        /// The number of its dye colour, from 0 (white) to 15 (black).
+        color: u8,
+    },
 }
 
 /// What clients see of an armour stand.
@@ -153,7 +158,7 @@ impl SavedPlaced {
     #[must_use]
     pub const fn hangs(&self) -> Option<([i32; 3], u8)> {
         match &self.body {
-            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => None,
+            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } | PlacedBody::Cushion { .. } => None,
             PlacedBody::Frame(f) => Some((f.block, f.facing)),
             PlacedBody::Painting { block, facing, .. } => Some((*block, *facing)),
         }
@@ -171,7 +176,7 @@ impl PartialEq for SavedPlaced {
 impl Eq for SavedPlaced {}
 
 /// What `host:entities/read.placed` answers for one armour stand, item frame, painting, end
-/// crystal or minecart, as the last tick left it.
+/// crystal, cushion, minecart or boat, as the last tick left it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlacedEntity {
     /// Its UUID, which names it in the calls that change it.
@@ -188,6 +193,8 @@ pub struct PlacedEntity {
     /// of a stand is main hand, off hand, feet, legs, chest or head, 0 to 5. The slot of a frame is
     /// 0. Empty slots are left out.
     pub items: Vec<u8>,
+    /// The number of the dye colour of a cushion. There is none for the rest.
+    pub color: Option<u8>,
 }
 
 impl Wire for PlacedEntity {
@@ -204,6 +211,7 @@ impl Wire for PlacedEntity {
         self.rotation.iter().for_each(|v| v.put(out));
         self.turn.put(out);
         self.items.put(out);
+        self.color.unwrap_or(u8::MAX).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -218,6 +226,7 @@ impl Wire for PlacedEntity {
             rotation: [yaw?, pitch?],
             turn: Wire::take(input)?,
             items: Wire::take(input)?,
+            color: Some(u8::take(input)?).filter(|&c| c != u8::MAX),
         })
     }
 }
@@ -237,6 +246,7 @@ mod tests {
             rotation: [90.0, -45.0],
             turn: 7,
             items: vec![0, 0],
+            color: Some(14),
         };
         let all = vec![one];
         assert_eq!(

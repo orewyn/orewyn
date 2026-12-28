@@ -3,9 +3,9 @@
 use crate::model::{Hooked, MetadataValue, Pose as ModelPose, VariantRegistry};
 use crate::protocol::IdOr;
 use crate::protocol::generated::types::{
-    BlockFace, EntityDataValue, Pose, Quaternion, Vec3f, VillagerData,
+    BlockFace, DyeColor, EntityDataValue, Pose, Quaternion, Vec3f, VillagerData,
 };
-use crate::protocol::{VarInt, VarLong};
+use crate::protocol::{Decode, VarInt, VarLong};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -142,6 +142,10 @@ pub(super) fn value(
         },
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
+        },
+        MetadataValue::Dye(color) => EntityDataValue::DyeColor {
+            // A colour is one byte as a VarInt, and there are 16.
+            value: DyeColor::decode(&mut [color].as_slice()).unwrap_or(DyeColor::White),
         },
         MetadataValue::Tint(color) => EntityDataValue::Particle {
             value: crate::protocol::generated::types::Particle::EntityEffect {

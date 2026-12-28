@@ -1,5 +1,6 @@
-//! `placed`, `turn-stand`, `dress-stand` and `set-frame` of `host:entities`: the armour
-//! stands, item frames, paintings, carts and boats of a world, which a plugin names by UUID.
+//! `placed`, `remove-placed`, `turn-stand`, `dress-stand` and `set-frame` of `host:entities`:
+//! the armour stands, item frames, paintings, cushions, carts and boats of a world, which a
+//! plugin names by UUID.
 
 use orewyn_shared::world::db;
 use orewyn_shared::world::{PlacedEntity, item_stacks};
@@ -14,7 +15,7 @@ use crate::plugin::host::host_items;
 /// The slots of a stand.
 const SLOTS: u8 = 6;
 
-/// The answer to `dress-stand` or `set-frame`, which take no floats; `None` for any other
+/// The answer to `remove-placed`, `dress-stand` or `set-frame`, which take no floats; `None` for any other
 /// function.
 pub(super) fn call(
     worlds: &Worlds,
@@ -24,6 +25,9 @@ pub(super) fn call(
     rest: &[Value],
 ) -> Option<Result<Value, ContractError>> {
     Some(match (function, rest) {
+        ("remove-placed", [Value::Str(uuid)]) => {
+            edit(worlds, by, world, uuid, PlacedEdit::Remove)
+        }
         ("dress-stand", [Value::Str(uuid), Value::Bytes(items)]) => {
             dress(worlds, items).and_then(|change| edit(worlds, by, world, uuid, change))
         }
@@ -84,6 +88,7 @@ fn row(data: &ItemData, seen: &Seen) -> PlacedEntity {
         rotation: seen.rotation,
         turn: seen.turn,
         items,
+        color: seen.color,
     }
 }
 
