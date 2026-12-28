@@ -1,5 +1,7 @@
 //! One entity of a world.
 
+use std::collections::BTreeMap;
+
 use orewyn_shared::world::mobs::{Life, MobAttributes, Tame};
 use orewyn_shared::world::physics::Mover;
 use uuid::Uuid;
@@ -9,8 +11,8 @@ use crate::kernel::entities::{Kept, Natural, anger, cubes, walker, wounds};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::worlds::EntityKey;
-use crate::model::Metadata;
 use crate::model::item::Gear;
+use crate::model::{Metadata, Modifiers};
 
 /// One entity.
 #[derive(Debug, Clone)]
@@ -53,8 +55,10 @@ pub(crate) struct Entity {
     pub living: Option<Box<Mover>>,
     /// What the spawn cycle keeps of a mob that it spawned.
     pub natural: Option<Natural>,
-    /// The `max_health` that a plugin set, until the entity unloads.
-    pub max_health: Option<f32>,
+    /// The attribute base values that plugins set, until the entity unloads.
+    pub bases: BTreeMap<&'static str, f64>,
+    /// The attribute modifiers that plugins added, which last as `bases` do.
+    pub modifiers: Modifiers,
     /// What it holds and wears; `None` for a mob that neither does nor picks up.
     pub gear: Option<Box<Gear>>,
     /// What storage gave that the kernel does not run, to be written back.
@@ -141,7 +145,8 @@ impl Entity {
                 .and_then(|k| walker(k.name, position))
                 .map(Box::new),
             natural: None,
-            max_health: None,
+            bases: BTreeMap::new(),
+            modifiers: Modifiers::default(),
             gear: None,
             kept: None,
             head: None,

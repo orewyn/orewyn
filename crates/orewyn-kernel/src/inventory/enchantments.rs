@@ -81,17 +81,18 @@ impl State {
         item.map(|i| self.enchantments_of(i)).unwrap_or_default()
     }
 
-    /// One attribute of a player with what its items add to it.
+    /// One attribute of a player with what plugins and its items add to it.
     pub(crate) fn attribute(&self, player: EntityId, name: &str, base: f64) -> AttributeState {
+        let inventory = self.inventories.players.get(&player);
+        let added = inventory.map_or(&[][..], |i| i.modifiers.of(name));
         let mut value = AttributeState {
             attribute: name.to_owned(),
             base,
-            modifiers: Vec::new(),
+            modifiers: added.to_vec(),
         };
         let Some(data) = &self.player_settings.combat else {
             return value;
         };
-        let inventory = self.inventories.players.get(&player);
         let soul = inventory.is_some_and(|i| i.footing.soul);
         for (slot, group) in SLOTS {
             for on in self.enchantments_in(player, slot) {
