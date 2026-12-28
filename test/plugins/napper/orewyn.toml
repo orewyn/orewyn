@@ -4,4 +4,4 @@ version = "0.0.1"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/state", "host:players/change", "host:worlds/read", "host:display/write"]
+request = ["host:players/state", "host:players/change", "host:worlds/read", "host:clients/read", "host:display/write"]

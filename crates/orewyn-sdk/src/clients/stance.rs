@@ -36,4 +36,19 @@ impl crate::Ctx {
             using_item: s.using_item,
         })
     }
+
+    /// Which way a player looks, as of the start of this tick. You can call it in decide.
+    ///
+    /// The yaw is what the client says, so it can be below 0 or above 360.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    pub fn rotation(
+        &self,
+        player: crate::handles::PlayerHandle,
+    ) -> Result<crate::Rotation, crate::Error> {
+        let (yaw, pitch) = crate::world::host::clients::read::rotation(player.to_wit())?;
+        Ok(crate::Rotation::new(yaw, pitch))
+    }
 }

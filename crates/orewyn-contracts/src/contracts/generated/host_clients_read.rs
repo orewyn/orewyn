@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "client-info",
         "latency",
         "stance",
+        "rotation",
         "riding",
         "operator-level",
         "has-permission",
