@@ -42,7 +42,10 @@ fn a_group_that_fails_the_lints_stops_its_tests() {
     assert!(stop.contains("needs: lint\n"));
     assert!(stop.contains("if: ${{ failure() && github.event_name == 'merge_group' }}\n"));
     assert!(stop.contains("/actions/runs/$GITHUB_RUN_ID/cancel"));
-    assert!(!stop.contains("checkout"), "it can write, so it runs no code");
+    assert!(
+        !stop.contains("checkout"),
+        "it can write, so it runs no code"
+    );
     assert!(workflow.contains("needs: [gate, lint, changed]\n    runs-on: ubuntu-slim"));
 }
 
