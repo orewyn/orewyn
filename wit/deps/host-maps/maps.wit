@@ -1,0 +1,15 @@
+package host:maps@0.1.0;
+
+/// Makes the maps of the save, which every filled map item with their number shows. Needs
+/// the permission `host:maps/write`.
+///
+/// orewyn:contract host
+interface write {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Makes a blank map of a world and returns its number. It covers the cell of its
+  /// `scale`, 0 to 4, that holds the block `x`, `z`, as vanilla's new maps do. An item
+  /// `minecraft:filled_map` with the component `minecraft:map_id` shows it. A plugin makes
+  /// at most 64 maps in one tick.
+  create: func(target: world-handle, x: s32, z: s32, scale: u8) -> result<s32, string>;
+}
