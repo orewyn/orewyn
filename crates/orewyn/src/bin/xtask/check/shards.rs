@@ -1,0 +1,176 @@
+//! `cargo xtask shards`: the tests of a change, built once and split over
+//! runners. It writes the built tests and one test filter for each runner into a
+//! folder, for the jobs of the merge queue and of the nightly run
+//! ([ADR-2654](../../docs/adr/ADR-2654-the-queue-runs-every-test-a-change-can-break.md)).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::thread;
+
+use anyhow::{Context, Result, anyhow, ensure};
+use serde_json::Value;
+
+use super::affected::{self, Selection, Step};
+use super::{cargo, suite};
+use crate::{flag_value, workspace_root};
+use plan::Test;
+use times::Times;
+
+mod plan;
+pub(crate) mod times;
+
+const USAGE: &str = "usage: cargo xtask shards [--changed] --out <folder>";
+
+/// It calls the compiler, so it has a job of its own.
+const ELSEWHERE: &str = "binary(compile_fail)";
+
+/// `cargo xtask shards [--changed] --out <folder>`: writes `matrix`, the numbers
+/// of the shards as JSON, and for each a file with its filter. A few quick tests
+/// run here instead, and the matrix is empty.
+pub(crate) fn run(args: &[String]) -> Result<()> {
+    let root = workspace_root();
+    let out = PathBuf::from(flag_value(args, "--out").context(USAGE)?);
+    fs::create_dir_all(&out)?;
+    let scope = if args.iter().any(|a| a == "--changed") {
+        affected::since_main(&root)?
+    } else {
+        Selection::full()
+    };
+    let shards = match selected(&scope) {
+        Some((targets, filter)) => {
+            suite::tools_installed(&root)?;
+            build(&root, &targets, scope.steps.contains(&Step::Plugins))?;
+            split(&root, &targets, &filter, &out)?
+        }
+        None => 0,
+    };
+    let numbers: Vec<usize> = (1..=shards).collect();
+    fs::write(out.join("matrix"), serde_json::to_string(&numbers)?)?;
+    Ok(())
+}
+
+/// The cargo arguments that build the selected tests, and the filter that picks
+/// them. `None` when the change can break no test.
+fn selected(scope: &Selection) -> Option<(Vec<String>, String)> {
+    let Some(tests) = &scope.tests else {
+        let everything = vec!["--workspace".to_owned()];
+        return Some((everything, format!("not {ELSEWHERE}")));
+    };
+    let filters: Vec<&str> = tests.filters.iter().map(String::as_str).collect();
+    (!filters.is_empty()).then(|| {
+        let packages = tests
+            .packages
+            .iter()
+            .map(|name| format!("--package={name}"));
+        let targets = packages.chain(tests.targets.iter().cloned()).collect();
+        (targets, format!("({}) - {ELSEWHERE}", filters.join(" | ")))
+    })
+}
+
+/// Builds the tests, and beside them the plugins that they load.
+fn build(root: &Path, targets: &[String], with_plugins: bool) -> Result<()> {
+    let tests = nextest(&["run", "--no-run"], targets, &[]);
+    if !with_plugins {
+        return cargo(root, "build of the tests", &tests);
+    }
+    crate::cargo_orewyn::build(root)?;
+    thread::scope(|scope| {
+        let plugins = scope.spawn(crate::plugins::build_all);
+        cargo(root, "build of the tests", &tests)?;
+        plugins
+            .join()
+            .map_err(|_| anyhow!("the build of the plugins panicked"))?
+    })
+}
+
+/// Plans the shards and writes them, or runs the tests if they are quick. Says
+/// how many shards there are.
+fn split(root: &Path, targets: &[String], filter: &str, out: &Path) -> Result<usize> {
+    let listed = list(root, targets, filter)?;
+    let tests = tests(&listed, &Times::read(root)?)?;
+    let shards = plan::shards(tests);
+    if shards.is_empty() {
+        let run = nextest(&["run", "--no-tests=pass"], targets, &["-E", filter]);
+        cargo(root, "tests of the change", &run)?;
+        return Ok(0);
+    }
+    for (number, shard) in (1..).zip(&shards) {
+        eprintln!("shard {number}: {}", plan::describe(shard));
+        fs::write(out.join(format!("shard-{number}")), plan::filter(shard))?;
+    }
+    let archive = out.join("tests.tar.zst").display().to_string();
+    let pack = nextest(&["archive"], targets, &["--archive-file", &archive]);
+    cargo(root, "archive of the tests", &pack)?;
+    Ok(shards.len())
+}
+
+fn nextest<'a>(command: &[&'a str], targets: &'a [String], rest: &[&'a str]) -> Vec<&'a str> {
+    let mut args = vec!["nextest"];
+    args.extend(command);
+    args.push("--all-features");
+    args.extend(targets.iter().map(String::as_str));
+    args.extend(rest);
+    args
+}
+
+/// What nextest says that `filter` selects.
+fn list(root: &Path, targets: &[String], filter: &str) -> Result<Value> {
+    let rest = ["-E", filter, "--message-format", "json"];
+    let output = Command::new(env!("CARGO"))
+        .current_dir(root)
+        .args(nextest(&["list"], targets, &rest))
+        .stderr(Stdio::inherit())
+        .output()
+        .context("listing the tests")?;
+    ensure!(output.status.success(), "cargo nextest list failed");
+    serde_json::from_slice(&output.stdout).context("reading the list of nextest")
+}
+
+/// The tests of the list that match its filter and are not ignored.
+fn tests(list: &Value, times: &Times) -> Result<Vec<Test>> {
+    let suites = list.get("rust-suites").and_then(Value::as_object);
+    let suites = suites.context("the list of nextest has no suites")?;
+    let mut tests = Vec::new();
+    for (binary, suite) in suites {
+        let cases = suite.get("testcases").and_then(Value::as_object);
+        for (name, case) in cases.into_iter().flatten() {
+            let matches = case.pointer("/filter-match/status") == Some(&Value::from("matches"));
+            if matches && case.get("ignored") != Some(&Value::Bool(true)) {
+                tests.push(Test {
+                    cost: times.of(binary, name),
+                    binary: binary.clone(),
+                    name: name.clone(),
+                });
+            }
+        }
+    }
+    Ok(tests)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_tests_that_match_and_are_not_ignored_are_planned() {
+        let case = |status: &str, ignored: bool| serde_json::json!({ "ignored": ignored, "filter-match": { "status": status } });
+        let list = serde_json::json!({ "rust-suites": { "orewyn::it": { "testcases": {
+            "a::runs": case("matches", false),
+            "a::ignored": case("matches", true),
+            "a::other": case("mismatch", false),
+        } } } });
+        let tests = tests(&list, &Times::default()).unwrap();
+        let names: Vec<&str> = tests.iter().map(|test| test.name.as_str()).collect();
+        assert_eq!(names, ["a::runs"]);
+    }
+
+    #[test]
+    fn a_change_without_tests_needs_no_shard_and_an_unknown_one_needs_all() {
+        let mut scope = Selection::full();
+        let (targets, _) = selected(&scope).unwrap();
+        assert_eq!(targets, ["--workspace"]);
+        scope.tests = Some(super::super::narrow::Tests::default());
+        assert!(selected(&scope).is_none());
+    }
+}

@@ -1,20 +1,21 @@
-//! The tests of a change, for `cargo xtask check --changed`: the whole suite of
-//! each changed crate, and for `orewyn` the tests written in or beside each
-//! changed file. The crate that depends on a changed one is linted but not tested
-//! ([ADR-0732](../../../../../../docs/adr/ADR-0732-the-full-suite-runs-nightly.md)).
+//! The tests that a change can break, for `cargo xtask check --changed` and for
+//! the shards of the merge queue. A crate that changed runs its whole suite, and
+//! so does every crate that depends on it. A change to a test, or to a file that
+//! tests read, runs the test modules that reach it. A path that no rule knows
+//! runs every test
+//! ([ADR-2654](../../../../../../docs/adr/ADR-2654-the-queue-runs-every-test-a-change-can-break.md)).
 //! The rules read only paths and file text, so a change always selects the same.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use super::graph::Graph;
+use super::affected::dependents;
+use super::graph::{Graph, Member};
+use impact::Impact;
 
-mod helpers;
-mod whole;
-
-// ponytail: its suite takes about 70 minutes on one runner, so it runs only what
-// is beside a changed file. Delete this once its tests moved out into the crates.
-const LARGE: &str = "orewyn";
+mod impact;
+mod names;
+mod reach;
 
 /// What the selection asks of the checkout.
 pub(super) trait Files {
@@ -66,147 +67,65 @@ pub(super) struct Tests {
     pub(super) targets: BTreeSet<String>,
     /// Nextest filter expressions, one of which a test must match.
     pub(super) filters: BTreeSet<String>,
-    /// Source files whose doc tests run.
+    /// Folders whose doc tests run.
     pub(super) docs: BTreeSet<String>,
 }
 
-/// The tests of `changed`, paths relative to the root.
-pub(super) fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Tests {
-    let mut tests = Tests::default();
-    for path in changed {
-        tests_of(&mut tests, graph, files, path);
+impl Tests {
+    fn add(&mut self, package: &str, target: String, filter: &str) {
+        self.packages.insert(package.to_owned());
+        self.targets.insert(target);
+        self.filters
+            .insert(format!("(package({package}) & {filter})"));
     }
-    tests
-}
 
-/// The tests that one changed path asks for.
-fn tests_of(tests: &mut Tests, graph: &Graph, files: &dyn Files, path: &str) {
-    if let Some(plugin) = path.strip_prefix("test/plugins/") {
-        let name = plugin.split_once('/').map_or(plugin, |p| p.0);
-        return naming(tests, graph, files, &format!("\"{name}\""));
-    }
-    let Some((name, member)) = graph.iter().find(|(_, m)| path.starts_with(&m.dir)) else {
-        return whole::readers(tests, graph, path);
-    };
-    if name != LARGE {
-        if !is_markdown(path) {
-            whole::suite(tests, graph, name, member);
-        }
-        return;
-    }
-    let inside = &path[member.dir.len()..];
-    if let Some(rest) = inside.strip_prefix("src/") {
-        source(tests, name, member.lib, rest);
-        if member.lib && !rest.starts_with("bin/") && has_doc_test(&files.text(path)) {
-            tests.docs.insert(path.to_owned());
-        }
-    } else if let Some(rest) = inside.strip_prefix("tests/") {
-        integration(tests, name, &member.dir, rest, files);
-    }
-}
-
-/// A file under `src/`: the unit tests of its module and of the `tests` modules in it.
-fn source(tests: &mut Tests, package: &str, lib: bool, rest: &str) {
-    let (target, kind, rest) = match rest.strip_prefix("bin/").map(|r| r.split_once('/')) {
-        Some(Some((bin, inner))) => (format!("--bin={bin}"), format!("binary({bin})"), inner),
-        Some(None) => {
-            let bin = rest.trim_start_matches("bin/").trim_end_matches(".rs");
-            (format!("--bin={bin}"), format!("binary({bin})"), "main.rs")
-        }
-        None if lib => ("--lib".to_owned(), "kind(lib)".to_owned(), rest),
-        None => (format!("--bin={package}"), "kind(bin)".to_owned(), rest),
-    };
-    let module = module(rest);
-    let prefix = if module.is_empty() {
-        String::new()
-    } else {
-        format!("{module}::")
-    };
-    let filter = format!("{kind} & test(/^{prefix}(\\w*tests\\w*::|[^:]+$)/)");
-    add(tests, package, target, &filter);
-}
-
-/// The module path of a source file, or of the folder of another file.
-fn module(rest: &str) -> String {
-    let (trimmed, source) = match rest.strip_suffix(".rs") {
-        Some(trimmed) => (trimmed, true),
-        None => (rest.rsplit_once('/').map_or("", |p| p.0), false),
-    };
-    let mut parts: Vec<&str> = trimmed.split('/').filter(|p| !p.is_empty()).collect();
-    let root = source && parts.len() == 1 && matches!(parts[0], "lib" | "main");
-    if root || (source && parts.last() == Some(&"mod")) {
-        parts.pop();
-    }
-    parts.join("::")
-}
-
-/// A file under `tests/`: its own module, or the modules that use a helper.
-fn integration(tests: &mut Tests, package: &str, dir: &str, rest: &str, files: &dyn Files) {
-    let Some((target, inner)) = rest.split_once('/') else {
-        // `tests/<target>.rs` is a whole test binary.
-        if let Some(target) = rest.strip_suffix(".rs") {
-            let filter = format!("binary({target})");
-            add(tests, package, format!("--test={target}"), &filter);
-        }
-        return;
-    };
-    if !files.exists(&format!("{dir}tests/{target}/main.rs")) {
-        // Data beside the test binaries, such as `tests/redstone/cases/`.
-        let filter = format!("kind(test) & test(/(^|::){target}::/)");
-        add(tests, package, "--tests".to_owned(), &filter);
-        return;
-    }
-    if inner == "main.rs" {
-        return;
-    }
-    let root = format!("{dir}tests/{target}/");
-    let path = format!("{root}{inner}");
-    let is_rust = Path::new(inner).extension().is_some_and(|e| e == "rs");
-    if is_rust && !files.text(&path).contains("test]") {
-        helpers::users(tests, package, target, (&root, inner), files);
-        return;
-    }
-    binary(tests, package, target, &module(inner));
-}
-
-/// Every test module that has `needle` in its text.
-fn naming(tests: &mut Tests, graph: &Graph, files: &dyn Files, needle: &str) {
-    for (name, member) in graph {
-        let root = format!("{}tests/", member.dir);
-        for path in files.under(&root) {
-            let Some((target, inner)) = path[root.len()..].split_once('/') else {
-                continue;
-            };
-            if inner != "main.rs" && files.text(&path).contains(needle) {
-                binary(tests, name, target, &module(inner));
+    /// Every test of a crate.
+    fn add_suite(&mut self, package: &str, member: &Member) {
+        for target in ["--lib", "--bins", "--tests"] {
+            if target != "--lib" || member.lib {
+                self.add(package, target.to_owned(), "all()");
             }
         }
+        if member.lib {
+            self.docs.insert(format!("{}src/", member.dir));
+        }
     }
 }
 
-fn binary(tests: &mut Tests, package: &str, target: &str, module: &str) {
-    if !module.is_empty() {
-        let filter = format!("binary({target}) & test(/^{module}::/)");
-        add(tests, package, format!("--test={target}"), &filter);
+/// The tests that `changed` can break, paths relative to the root. `None` is
+/// every test.
+pub(super) fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Option<Tests> {
+    let mut impact = Impact::new(graph, files);
+    for path in changed {
+        impact.path(path);
     }
+    if impact.everything {
+        return None;
+    }
+    let mut tests = impact.tests;
+    for name in dependents(impact.built, graph) {
+        let Some(member) = graph.get(&name) else {
+            continue;
+        };
+        tests.add_suite(&name, member);
+    }
+    Some(tests)
 }
 
-fn add(tests: &mut Tests, package: &str, target: String, filter: &str) {
-    tests.packages.insert(package.to_owned());
-    tests.targets.insert(target);
-    tests
-        .filters
-        .insert(format!("(package({package}) & {filter})"));
+/// The module path of a source file.
+fn module(inner: &str) -> String {
+    let path = inner.strip_suffix(".rs").unwrap_or(inner);
+    let path = path.strip_suffix("/mod").unwrap_or(path);
+    let root = matches!(path, "lib" | "main");
+    if root {
+        String::new()
+    } else {
+        path.replace('/', "::")
+    }
 }
 
 pub(super) fn is_markdown(path: &str) -> bool {
     Path::new(path).extension().is_some_and(|e| e == "md")
-}
-
-fn has_doc_test(text: &str) -> bool {
-    text.lines()
-        .map(str::trim_start)
-        .any(|line| (line.starts_with("///") || line.starts_with("//!")) && line.contains("```"))
 }
 
 #[cfg(test)]

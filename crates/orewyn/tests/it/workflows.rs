@@ -13,12 +13,20 @@ fn check_workflow() -> String {
 fn the_merge_queue_runs_the_checks_of_a_pull_request() {
     let workflow = check_workflow();
     assert!(workflow.contains("\n  merge_group:\n    types: [checks_requested]\n"));
-    assert!(workflow.contains("- if: github.event_name == 'merge_group'\n"));
+    assert!(workflow.contains("= merge_group ]; then scope=(--changed); fi\n"));
     assert!(workflow.contains("pull_request | merge_group) scope=(--changed)"));
-    // Only a pull request passes without the tests.
-    assert!(workflow.contains(
-        "(.changed == \"success\" or $tests == \"false\"\n                or $event == \"pull_request\")"
-    ));
+    // Only a pull request passes without the tests. A job that was skipped counts
+    // only when the gate or the plan of the shards says that it had nothing to do.
+    let (_, result) = workflow.split_once("\n  result:\n").unwrap();
+    assert!(result.contains("needs: [gate, lint, build, test, examples]\n"));
+    for rule in [
+        "$event == \"pull_request\" or (",
+        "$needs.tests == \"false\" or (.build == \"success\"",
+        ".test == \"success\" or $shards == \"[]\"",
+        "$needs.examples == \"false\" or .examples == \"success\"",
+    ] {
+        assert!(result.contains(rule), "{rule}");
+    }
 }
 
 /// A replaced group's run holds runners until something cancels it. The runs
@@ -58,7 +66,9 @@ fn a_group_that_fails_the_lints_stops_its_tests() {
         !stop.contains("checkout"),
         "it can write, so it runs no code"
     );
-    assert!(workflow.contains("needs: [gate, lint, changed]\n    runs-on: ubuntu-slim"));
+    assert!(
+        workflow.contains("needs: [gate, lint, build, test, examples]\n    runs-on: ubuntu-slim")
+    );
 }
 
 /// GitHub keeps 10 GB of caches and drops the least recently used. The builds
@@ -84,8 +94,5 @@ fn a_build_is_saved_only_after_the_recordings_were_used() {
             "the step before a save of a build does not restore the recordings:\n{step}"
         );
     }
-    assert_eq!(
-        saves, 2,
-        "the jobs Lint and Tests of the change save a build"
-    );
+    assert_eq!(saves, 2, "the jobs Lint and Build the tests save a build");
 }

@@ -23,7 +23,7 @@ Rules:
 
 ## Where the tests run
 
-GitHub Actions runs the tests of the change for each group of the merge queue ([ADR-0795](../adr/ADR-0795-the-merge-queue-runs-the-tests.md)), and every test once a night ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md), [guide](../guides/github-actions.md)). The tests of the change are the whole suite of each changed crate. For `orewyn` they are the tests written in or beside each changed file.
+GitHub Actions runs every test that a change can break for each group of the merge queue, split over runners ([ADR-2654](../adr/ADR-2654-the-queue-runs-every-test-a-change-can-break.md), [guide](../guides/github-actions.md#the-shards)), and every test once a night. A changed crate runs its whole suite and that of every crate that depends on it. A changed test file runs the test modules that reach it.
 
 ## Kinds of test
 
