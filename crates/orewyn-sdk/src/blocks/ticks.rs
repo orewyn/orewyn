@@ -1,5 +1,6 @@
 //! The scheduled ticks of blocks and fluids that wait: reading them and scheduling them.
 
+#[cfg(orewyn_worlds)]
 use alloc::vec::Vec;
 
 use crate::BlockPos;
