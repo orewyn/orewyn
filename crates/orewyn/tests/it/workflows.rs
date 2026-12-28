@@ -44,6 +44,23 @@ fn a_draft_runs_no_check_and_does_not_pass() {
     assert!(!workflow.contains("if: ${{ always() && !github.event.pull_request.draft"));
 }
 
+/// A group whose `Lint` failed ends its tests. `Result` runs in a cancelled run
+/// because of `always()`, and must not wait for the job that cancels.
+#[test]
+fn a_group_that_fails_the_lints_stops_its_tests() {
+    let workflow = check_workflow();
+    let stop = workflow.split("\n  stop:\n").nth(1).unwrap();
+    let stop = stop.split("\n\n").next().unwrap();
+    assert!(stop.contains("needs: lint\n"));
+    assert!(stop.contains("if: ${{ failure() && github.event_name == 'merge_group' }}\n"));
+    assert!(stop.contains("/actions/runs/$GITHUB_RUN_ID/cancel"));
+    assert!(
+        !stop.contains("checkout"),
+        "it can write, so it runs no code"
+    );
+    assert!(workflow.contains("needs: [gate, lint, changed]\n    runs-on: ubuntu-slim"));
+}
+
 /// GitHub keeps 10 GB of caches and drops the least recently used. The builds
 /// of main do not fit twice, so each job that saves one restores the recordings
 /// right before: an older build then goes first.
