@@ -50,7 +50,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities`. `structures::saved` reads what a structure block saved | |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
-| `recipe` | none; `ctx.add_recipe` changes the recipes, not a player's book | [#1736](https://github.com/orewyn/orewyn/issues/1736) |
+| `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
 | `ride` | `ctx.mount_any`, `dismount_any` ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | Minecarts and boats as the vehicle |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |

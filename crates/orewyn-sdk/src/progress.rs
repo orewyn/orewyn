@@ -1,4 +1,4 @@
-//! A player's advancements, statistics and toasts. Needs `host:progress/read` to read and
+//! A player's advancements, statistics, toasts and recipe book. Needs `host:progress/read` to read and
 //! `host:progress/write` to change. Changes apply after the plugin calls of the tick.
 //!
 //! [`orewyn:advancement/done`](crate::events::AdvancementDone),

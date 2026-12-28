@@ -27,6 +27,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "revoke",
         "set-statistic",
         "add-statistic",
+        "give-recipe",
+        "take-recipe",
         "used-ender-eye",
         "toast",
     ],
@@ -70,6 +72,18 @@ pub trait ProgressWrite: Send + Sync {
         key: String,
         amount: i32,
     ) -> Result<(), ContractError>;
+    /// `give-recipe`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn give_recipe(&self, player: Handle, name: String) -> Result<(), ContractError>;
+    /// `take-recipe`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn take_recipe(&self, player: Handle, name: String) -> Result<(), ContractError>;
     /// `used-ender-eye`.
     ///
     /// # Errors
@@ -132,6 +146,18 @@ impl ProgressWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.add_statistic(player, kind, key, amount)
+    }
+    fn give_recipe(&self, player: Handle, name: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.give_recipe(player, name)
+    }
+    fn take_recipe(&self, player: Handle, name: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.take_recipe(player, name)
     }
     fn used_ender_eye(&self, player: Handle, x: i32, z: i32) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
@@ -196,6 +222,20 @@ impl DynContract for Adapter {
                 self.0
                     .add_statistic(player, kind, key, amount)
                     .map(Value::from)
+            }
+            "give-recipe" => {
+                let mut a = Args::new("give-recipe", args);
+                let player = a.handle()?;
+                let name = a.string()?;
+                a.done()?;
+                self.0.give_recipe(player, name).map(Value::from)
+            }
+            "take-recipe" => {
+                let mut a = Args::new("take-recipe", args);
+                let player = a.handle()?;
+                let name = a.string()?;
+                a.done()?;
+                self.0.take_recipe(player, name).map(Value::from)
             }
             "used-ender-eye" => {
                 let mut a = Args::new("used-ender-eye", args);
@@ -276,6 +316,18 @@ impl ProgressWrite for Proxy {
                 Value::from(amount),
             ],
         )?)
+    }
+    fn give_recipe(&self, player: Handle, name: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("give-recipe", vec![Value::from(player), Value::from(name)])?,
+        )
+    }
+    fn take_recipe(&self, player: Handle, name: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("take-recipe", vec![Value::from(player), Value::from(name)])?,
+        )
     }
     fn used_ender_eye(&self, player: Handle, x: i32, z: i32) -> Result<(), ContractError> {
         from_value(self.0.call(

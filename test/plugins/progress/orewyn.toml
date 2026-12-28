@@ -1,5 +1,5 @@
 # `test:progress` grants, revokes and reads advancements and statistics and shows a toast when
-# a player picks a hotbar slot, and tells the player what it heard.
+# a player picks a hotbar slot, gives and takes recipes, and tells the player what it heard.
 [[plugin]]
 id = "test:progress"
 version = "1.0.0"

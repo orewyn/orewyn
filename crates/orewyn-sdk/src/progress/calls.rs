@@ -64,6 +64,25 @@ impl Ctx {
         Ok(write::revoke(player.to_wit(), id, criterion)?)
     }
 
+    /// Unlocks the recipe `id` in the player's recipe book, or every one for `*`. The
+    /// client shows it with a toast, as vanilla's `recipe give` does.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, a recipe that the book does not show, or the permission is missing.
+    pub fn give_recipe(&mut self, player: PlayerHandle, id: &str) -> Result<(), Error> {
+        Ok(write::give_recipe(player.to_wit(), id)?)
+    }
+
+    /// Locks the recipe `id` again, or every one for `*`, as vanilla's `recipe take` does.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::give_recipe`].
+    pub fn take_recipe(&mut self, player: PlayerHandle, id: &str) -> Result<(), Error> {
+        Ok(write::take_recipe(player.to_wit(), id)?)
+    }
+
     /// Raises the `minecraft:used_ender_eye` trigger for a player whose eye of ender flies
     /// towards `target`, such as the stronghold that [`Ctx::locate_structure`] found. A
     /// criterion measures its `distance` on the ground from the player to `target`. The
