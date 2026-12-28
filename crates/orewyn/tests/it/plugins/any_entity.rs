@@ -104,6 +104,11 @@ async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
     })
     .await;
     let second = summon(&instance, &mut ann).await;
+    // A modifier lowers the maximum of a cow, and its health with it (#1732).
+    act(&instance, &mut ann, "wither @e[type=cow]", |s| {
+        health(s, second, 4.0)
+    })
+    .await;
     act(&instance, &mut ann, "remove @e[type=cow]", |s| {
         removed(s, second)
     })

@@ -2,6 +2,7 @@
 //! formats and parses no text and allocates nothing for its numbers
 //!.
 
+mod attributes;
 mod clients;
 mod deeds;
 mod display;
