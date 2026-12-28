@@ -1,5 +1,6 @@
 //! A player casts a fishing rod, waits for a bite and reels in (issue #1057).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -32,7 +33,7 @@ pub(crate) async fn pool_on(instance: Instance) -> (Instance, Player, TestClient
     bob.move_to(0.5, 63.0, 6.5).await.unwrap();
     instance.command("fill 2 60 -3 9 62 3 water");
     equip(&instance, &mut ann, HAND, "fishing_rod", LURE, 0).await;
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     (instance, ann, bob)
 }
 
@@ -111,7 +112,7 @@ async fn a_fish_bites_and_reeling_in_brings_it_with_experience() {
 async fn a_bobber_hangs_on_a_player_and_pulls_them() {
     let (instance, mut ann, mut bob) = pool().await;
     bob.move_to(4.5, 63.0, 0.5).await.unwrap();
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     use_rod(&mut ann, (-90.0, 0.0), 1).await;
     let hooked = |o: &[Other]| {
         o.iter().any(|o| {

@@ -1,5 +1,6 @@
 //! Generate brings the mobs of the pieces.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::VarInt;
@@ -23,7 +24,7 @@ async fn generate_brings_the_mobs_of_the_piece() {
         keep_jigsaws: false,
     };
     ann.send_packet(&press).await.unwrap();
-    let others = ann.others_for(Duration::from_secs(2)).await.unwrap();
+    let others = ann.others_in(Duration::from_secs(2)).await.unwrap();
     assert_eq!(spawned(&others, "villager"), 1);
     instance.shutdown().await;
 }

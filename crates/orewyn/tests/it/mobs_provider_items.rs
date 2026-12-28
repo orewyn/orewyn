@@ -3,6 +3,7 @@
 
 mod golem;
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -67,7 +68,7 @@ async fn window(ann: &mut TestClient, done: impl Fn(&Screen) -> bool) {
             return;
         }
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.seen_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.seen_in(Duration::from_millis(100)).await.unwrap());
     }
 }
 
@@ -140,7 +141,7 @@ async fn a_goat_spawns_with_a_helmet_and_answers_clicks() {
         .await
         .unwrap();
     // Long enough for the mind to have answered.
-    let after = ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    let after = ann.seen_in(Duration::from_secs(1)).await.unwrap();
     let changed = after.iter().any(|e| match e {
         Seen::Screen(s) => s.window == 0 && !holds(s, "stick", 1),
         _ => false,

@@ -1,5 +1,6 @@
 //! The smash of a mace and the stab of a spear, with their enchantments (issue #704).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::play::serverbound::MovePlayerPos;
@@ -38,7 +39,7 @@ pub(crate) async fn leave_floor(ann: &mut TestClient, y: f64) {
 /// Tells the instance that the player is in the air at this height.
 async fn fly(client: &mut TestClient, y: f64) {
     leave_floor(client, y).await;
-    client.fought_for(Duration::from_millis(100)).await.unwrap();
+    client.fought_in(Duration::from_millis(100)).await.unwrap();
 }
 
 /// Ann with a mace falls 1.6 blocks and hits Bob. Bob's health after it.
@@ -79,7 +80,7 @@ async fn wind_burst_lifts_the_one_who_smashes() {
     fly(&mut d.ann, 65.6).await;
     fly(&mut d.ann, 64.0).await;
     d.ann.attack(d.bob_seen).await.unwrap();
-    let got = d.ann.others_for(Duration::from_millis(600)).await.unwrap();
+    let got = d.ann.others_in(Duration::from_millis(600)).await.unwrap();
     let lifted = |o: &Other| matches!(o, Other::Pushed(by) if by.1 > 0.5);
     assert!(got.iter().any(lifted), "{got:?}");
     d.instance.shutdown().await;
@@ -94,12 +95,12 @@ async fn a_spear_stabs_along_the_look_and_lunge_throws_forward() {
     fought(&mut d.ann).await;
     fought(&mut d.bob).await;
     // A spear is ready again after some seconds.
-    d.ann.fought_for(Duration::from_secs(2)).await.unwrap();
+    d.ann.fought_in(Duration::from_secs(2)).await.unwrap();
     d.ann
         .dig(PlayerActionKind::Stab, [0, 0, 0], BlockFace::Down, 0)
         .await
         .unwrap();
-    let pushed = d.ann.others_for(Duration::from_millis(600)).await.unwrap();
+    let pushed = d.ann.others_in(Duration::from_millis(600)).await.unwrap();
     let got = fought(&mut d.bob).await;
     // The hand's 1 and the spear's 3.
     assert_eq!(health(&got).first(), Some(&16.0), "{got:?}");

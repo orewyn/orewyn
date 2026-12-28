@@ -4,6 +4,7 @@
 
 mod becomes;
 
+use crate::common::clock::InGame;
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -73,7 +74,7 @@ async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps
     walk(&mut ann, &sheep).await;
     instance.command("give Ann stick");
     // Long enough for the first traps and some of the retries.
-    ann.others_for(Duration::from_secs(8)).await.unwrap();
+    ann.others_in(Duration::from_secs(8)).await.unwrap();
     walk(&mut ann, &cows).await;
     let lines = common::logs::lines();
     let alerted = |l: &String| l.contains("the mind of a mob traps");
@@ -85,7 +86,7 @@ async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps
     let trapped = |l: &&String| l.contains("trapped") || l.contains("the sheep saw a stick");
     assert!(lines.iter().filter(trapped).count() >= 10, "{lines:#?}");
     instance.command("clear Ann");
-    ann.others_for(Duration::from_secs(1)).await.unwrap();
+    ann.others_in(Duration::from_secs(1)).await.unwrap();
     walk(&mut ann, &[cows, sheep].concat()).await;
     drop(ann);
     instance.shutdown().await;
@@ -105,7 +106,7 @@ async fn only_the_mobs_that_the_plugin_lists_spawn_by_themselves() {
     };
     let mut got = others_until(&mut ann, |got| got.iter().any(|o| spawned(o) == Some(husk))).await;
     // Vanilla's lists of the plains would bring zombies, skeletons and others now.
-    got.extend(ann.others_for(Duration::from_secs(5)).await.unwrap());
+    got.extend(ann.others_in(Duration::from_secs(5)).await.unwrap());
     let kinds: BTreeSet<i32> = got.iter().filter_map(spawned).collect();
     assert_eq!(kinds, BTreeSet::from([husk]));
 }
@@ -124,7 +125,7 @@ async fn a_listed_mob_of_no_type_keeps_its_share_and_spawns_nothing() {
         instance.command("gamerule advance_time false");
         instance.command("time set midnight");
         let husk = entity_kind("husk");
-        let got = ann.others_for(Duration::from_secs(8)).await.unwrap();
+        let got = ann.others_in(Duration::from_secs(8)).await.unwrap();
         let husks = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == husk);
         assert_eq!(got.iter().any(husks), appear, "{biome}");
         drop(ann);

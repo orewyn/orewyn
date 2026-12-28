@@ -1,5 +1,6 @@
 //! `shoot` and `projectile-hit`.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -48,7 +49,7 @@ fn of_kind<'a>(seen: &'a [Other], kind: &str) -> impl Iterator<Item = i32> + 'a 
 /// Whether Bob was knocked back within a second. A knockback lifts; the snowball, whose
 /// velocity he is told too, falls.
 async fn pushed(bob: &mut Player) -> bool {
-    let got = bob.client.fought_for(Duration::from_secs(1)).await.unwrap();
+    let got = bob.client.fought_in(Duration::from_secs(1)).await.unwrap();
     got.iter()
         .any(|f| matches!(f, Fought::Velocity { velocity, .. } if velocity.1 > 0.2))
 }
@@ -74,7 +75,7 @@ async fn a_bow_is_heard_with_its_speed() {
 async fn a_stopped_shot_keeps_the_arrow() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-stop", "bow", 6.0).await;
     shoot(&mut ann.client, (EAST, -2.0), 1300).await;
-    let got = bob.client.others_for(Duration::from_secs(1)).await.unwrap();
+    let got = bob.client.others_in(Duration::from_secs(1)).await.unwrap();
     assert_eq!(of_kind(&got, "arrow").count(), 0, "{got:?}");
     // The inventory is shown again when it changes.
     instance.command("give Ann stone");
@@ -87,7 +88,7 @@ async fn a_stopped_shot_keeps_the_arrow() {
 async fn a_plugin_slows_a_shot() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-change", "bow", 6.0).await;
     shoot(&mut ann.client, (EAST, -2.0), 1300).await;
-    let got = bob.client.others_for(Duration::from_secs(2)).await.unwrap();
+    let got = bob.client.others_in(Duration::from_secs(2)).await.unwrap();
     let arrow = of_kind(&got, "arrow").next().unwrap();
     let far = got.iter().any(
         |o| matches!(o, Other::Moved { id, position, .. } if *id == arrow && position.0 > 3.0),

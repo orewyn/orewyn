@@ -1,6 +1,7 @@
 //! Temporary worlds that a plugin writes into before anyone is there: what a client sees.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::flat::registry;
 use common::plugins;
@@ -20,6 +21,7 @@ async fn a_plugin_writes_far_chunks_of_temporary_worlds_before_anyone_is_there()
     let providers = WorldProviders::default().generator("test:other", other());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     // The first player makes the worlds, the second makes the plugin write into them.
     let (_ann, _) = join(&instance, "Ann").await;
@@ -48,6 +50,7 @@ async fn a_plugin_builds_in_a_void_world_of_an_instance_with_only_void_worlds() 
     );
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;

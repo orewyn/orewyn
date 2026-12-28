@@ -21,6 +21,17 @@ fn the_merge_queue_runs_the_checks_of_a_pull_request() {
     ));
 }
 
+/// A draft runs no job. `Result` still runs and fails there, because a skipped
+/// job would count as passed for that commit.
+#[test]
+fn a_draft_runs_no_check_and_does_not_pass() {
+    let workflow = check_workflow();
+    assert!(workflow.contains("ready_for_review, converted_to_draft, closed]\n"));
+    assert!(workflow.contains("!github.event.pull_request.draft))\n"));
+    assert!(workflow.contains("name: Result\n    if: ${{ always() && "));
+    assert!(!workflow.contains("if: ${{ always() && !github.event.pull_request.draft"));
+}
+
 /// GitHub keeps 10 GB of caches and drops the least recently used. The builds
 /// of main do not fit twice, so each job that saves one restores the recordings
 /// right before: an older build then goes first.

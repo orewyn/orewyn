@@ -1,5 +1,6 @@
 //! The surroundings hurt a player as in vanilla: what its client is shown (issue #197).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -21,7 +22,7 @@ pub async fn standing(mode: &str) -> (Instance, TestClient) {
 }
 
 pub async fn watch(client: &mut TestClient, ms: u64) -> Vec<Fought> {
-    client.fought_for(Duration::from_millis(ms)).await.unwrap()
+    client.fought_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// Watches until the health changed `count` times.

@@ -1,6 +1,7 @@
 //! A chest of a structure holds a loot table until a player opens it: then it holds what
 //! vanilla rolls from that table and seed (milestone 0.5.0).
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -75,6 +76,7 @@ pub(crate) async fn start_with(path: &Path, extra: &str) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", generator);
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap()
 }
 

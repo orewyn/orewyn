@@ -1,6 +1,7 @@
 //! Leads: a client leashes a cow, is followed by it, ties it to a fence and loses the lead
 //! when the leash breaks.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -100,7 +101,7 @@ async fn a_cow_tied_to_a_fence_stays_until_the_knot_or_the_fence_goes() {
 
     // A fence does nothing with a lead for one who leads nothing.
     ann.use_item_on(FENCE, BlockFace::Up, 1).await.unwrap();
-    let quiet = ann.others_for(Duration::from_secs(1)).await.unwrap();
+    let quiet = ann.others_in(Duration::from_secs(1)).await.unwrap();
     assert!(spawned(&quiet, "leash_knot").is_empty(), "{quiet:#?}");
 
     let holder = lead(&mut ann, cow).await;
@@ -174,7 +175,7 @@ async fn a_tied_cow_is_still_tied_after_its_chunk_was_unloaded_and_after_a_resta
     instance.command("tp Ann 1000.5 63 0.5");
     next(&mut ann, |s| removed(s, cow)).await;
     // The chunk leaves memory after its delay, and nothing drops there.
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    ann.others_in(Duration::from_secs(2)).await.unwrap();
     instance.command("tp Ann 0.5 63 0.5");
     let seen = next(&mut ann, tied_again).await;
     assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");

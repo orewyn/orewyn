@@ -1,5 +1,6 @@
 //! World and chunk events and the chunks that a plugin keeps (ADR-0368), on a saved world.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
 
@@ -54,6 +55,7 @@ async fn a_plugin_hears_worlds_and_chunks_load_and_go_once() {
     config.plugin_limits.hard_deadline = common::plugins::HARD_DEADLINE;
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let client = joined(&instance, "alice").await;
     let near = "orewyn:world 6 6";

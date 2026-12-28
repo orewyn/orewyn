@@ -3,6 +3,8 @@
 
 mod shown;
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
 
@@ -30,7 +32,7 @@ async fn start(dir: &plugins::Dir, world: &Path) -> Instance {
     let flat = providers("stone");
     let config = config(dir, world, "");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    instance.await.unwrap()
+    instance.await.inspect(count_ticks).unwrap()
 }
 
 /// Runs the read `line` until `ann` is told `wanted`: a change shows from the tick after it.
@@ -38,7 +40,7 @@ async fn read(ann: &mut TestClient, line: &str, wanted: &str) {
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         ann.command(line).await.unwrap();
-        let seen = ann.seen_for(Duration::from_millis(300)).await.unwrap();
+        let seen = ann.seen_in(Duration::from_millis(300)).await.unwrap();
         let told: Vec<_> = seen
             .iter()
             .filter_map(|s| match s {
@@ -139,6 +141,7 @@ async fn a_plugin_uses_paths_on_a_compound_that_it_holds() {
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
     assert!(admin.login("eight888").await.unwrap());
@@ -224,6 +227,7 @@ async fn rcon_gets_the_answer_of_a_command_that_reads_data() {
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
     assert!(admin.login("eight888").await.unwrap());

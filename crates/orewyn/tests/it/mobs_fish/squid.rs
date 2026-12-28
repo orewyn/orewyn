@@ -1,6 +1,7 @@
 //! Squids: a client sees them swim in pulses, squirt ink and flee when hit, a glow squid go
 //! dark, both suffocate on land and drop their ink, and `[plugins]` turns one off alone.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -70,7 +71,7 @@ async fn a_hit_squid_squirts_ink_and_flees() {
     instance.command("tp @e[type=squid] 2.5 63 0.5");
 
     ann.attack(squid).await.unwrap();
-    let seen = ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    let seen = ann.seen_in(Duration::from_secs(1)).await.unwrap();
 
     let ink = |s: &&Seen| matches!(s, Seen::Particles(name, ..) if name == "SquidInk");
     assert_eq!(seen.iter().filter(ink).count(), 30, "{seen:#?}");
@@ -121,7 +122,7 @@ async fn a_squid_that_is_turned_off_does_not_swim() {
     let off = "\n[plugins]\n\"vanilla:mobs/squid\" = false\n";
     let (instance, mut ann, squid) = pool("squid", off, 14.5).await;
 
-    let seen = ann.others_for(Duration::from_secs(5)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(5)).await.unwrap();
 
     for (x, _, z) in way(&seen, squid) {
         assert!((x - 14.5).abs() < 0.01 && (z - 0.5).abs() < 0.01, "{x} {z}");

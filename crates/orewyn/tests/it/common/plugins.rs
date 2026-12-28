@@ -2,6 +2,7 @@
 
 #![allow(clippy::format_push_string, reason = "test setup fails loudly")]
 
+use crate::common::clock::count_ticks;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -151,7 +152,8 @@ pub const HARD_DEADLINE: Duration = Duration::from_millis(250);
 
 /// The config for an instance with plugins from `dir`, with [`HARD_DEADLINE`] unless `extra` sets one.
 pub fn config(dir: &Dir, extra: &str) -> Config {
-    let mut config = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
+    let parsed = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
+    let mut config = super::clock::fast(parsed);
     if !extra.contains("hard-deadline-ms") {
         config.plugin_limits.hard_deadline = HARD_DEADLINE;
         // A plugin that never returns traps before the tick gives its call up.
@@ -224,5 +226,7 @@ pub async fn try_start(
         let _files = files;
         std::future::pending::<()>().await;
     });
-    Instance::start_recorded(&config, natives, recording).await
+    Instance::start_recorded(&config, natives, recording)
+        .await
+        .inspect(count_ticks)
 }

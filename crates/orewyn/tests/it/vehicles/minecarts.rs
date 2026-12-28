@@ -1,5 +1,6 @@
 //! A client puts a minecart on a rail, sees it ride and breaks it, also over a restart.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -11,7 +12,7 @@ use crate::common::building::{HOTBAR, item, joined, place, start, world};
 use crate::common::inventory::{Player, some};
 
 pub(crate) async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
+    client.others_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// The entities that appeared: ID and position.
