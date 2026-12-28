@@ -11,8 +11,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{EquipmentSlot, GameMode, Hand, UseOnBlock};
-use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
+use orewyn_contracts::{BlockHook, PluginId};
 
 mod tick;
 
@@ -47,9 +47,7 @@ pub(crate) struct BlockHolding {
 /// What a player holds.
 #[derive(Debug, Clone)]
 pub(crate) struct BlockHold {
-    owner: u16,
-    /// The claims that `owner` was read from.
-    stamp: u64,
+    plugin: PluginId,
     world: String,
     hotbar: u8,
     since: u64,
@@ -67,10 +65,11 @@ impl BlockHold {
     }
 }
 
-/// A step or an end that waits for the plugin of the number `owner`.
+/// A step or an end that waits for its plugin.
 #[derive(Debug)]
 pub(crate) struct HeldNote {
-    pub(super) owner: u16,
+    /// By ID, as the numbers change with the claims.
+    pub(super) plugin: PluginId,
     pub(super) ended: bool,
     pub(super) player: EntityId,
     pub(super) call: HeldCall,
@@ -99,20 +98,27 @@ impl State {
         hotbar: u8,
         held: Option<&ItemStack>,
     ) -> bool {
-        // A client that holds an item sends no click, so this one gave up the hold.
-        if self.end_block_hold(player) {
-            self.run_claimed();
+        // A client sends the off hand also after a main-hand click: the hold goes on.
+        if used.hand == Hand::Off && self.block_hold_hand(player) == Some(Hand::Main) {
+            return true;
         }
+        // A client that holds an item sends no click, so this one gave up the hold.
+        self.end_block_hold(player);
         let released = std::mem::take(&mut self.fighter(player).block.released);
         let found = self.members.get(&player).and_then(|world| {
             let chunks = self.chunks.get(world)?;
             let state = BlockView::state(chunks, used.block)?;
             let owner = chunks.ticks.claimed.owner(state, BlockHook::HeldUse)?;
-            Some((world.clone(), owner, chunks.ticks.claimed.stamp()))
+            Some((world.clone(), owner))
         });
-        let Some((world, owner, stamp)) = found else {
+        let Some((world, owner)) = found else {
             return false;
         };
+        let Some(plugin) = self.claims.id(owner).cloned() else {
+            return false;
+        };
+        // The plugin hears of the end of the last hold before it starts another.
+        self.run_claimed();
         let call = HeldCall {
             at: packed::block(used.block),
             player: self.handles.ensure(player),
@@ -127,8 +133,7 @@ impl State {
             return false;
         };
         self.fighter(player).block.held = Some(BlockHold {
-            owner,
-            stamp,
+            plugin,
             world,
             hotbar,
             since: self.tick,
@@ -163,16 +168,12 @@ impl State {
         let Some(chunks) = self.chunks.get_mut(&hold.world) else {
             return;
         };
-        let claimed = &mut chunks.ticks.claimed;
-        // Claims that changed since number another plugin.
-        if claimed.stamp() == hold.stamp {
-            claimed.holds.push(HeldNote {
-                owner: hold.owner,
-                ended,
-                player,
-                call: hold.call.clone(),
-            });
-        }
+        chunks.ticks.claimed.holds.push(HeldNote {
+            plugin: hold.plugin.clone(),
+            ended,
+            player,
+            call: hold.call.clone(),
+        });
     }
 
     /// The hand with which a player holds an item on a block.

@@ -74,6 +74,12 @@ impl Claims {
         self.claimants.get(at).map(|c| &c.id)
     }
 
+    /// The number of the plugin in the tables, if it claims.
+    pub(crate) fn number(&self, id: &PluginId) -> Option<u16> {
+        let at = self.claimants.iter().position(|c| c.id == *id)?;
+        u16::try_from(at + 1).ok()
+    }
+
     /// Makes the table of a world again, if the claimants changed since it was made.
     pub(crate) fn apply(&self, chunks: &mut WorldChunks) {
         if chunks.ticks.claimed.stamp == self.stamp {
@@ -89,6 +95,8 @@ impl Claims {
             .collect();
         let tick = BlockHook::BlockEntityTick as usize;
         let entities = owner.iter().any(|o| o.get(tick).is_some_and(|&o| o != 0));
+        // The ends of holds name their plugin, so they outlive the table.
+        let holds = std::mem::take(&mut chunks.ticks.claimed.holds);
         chunks.ticks.claimed = Claimed {
             entities,
             stamp: self.stamp,
@@ -96,7 +104,7 @@ impl Claims {
             active,
             starts: Vec::new(),
             steps: Vec::new(),
-            holds: Vec::new(),
+            holds,
         };
     }
 }
@@ -171,11 +179,6 @@ pub(crate) struct Claimed {
 }
 
 impl Claimed {
-    /// The claims that the numbers of the owners were read from.
-    pub(super) fn stamp(&self) -> u64 {
-        self.stamp
-    }
-
     /// The number of the plugin that holds a hook of a state.
     pub(crate) fn owner(&self, state: u32, hook: BlockHook) -> Option<u16> {
         let owners = self.owner.get(state as usize)?;

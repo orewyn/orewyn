@@ -17,11 +17,14 @@ const MOST_WEAR: u32 = 1000;
 impl State {
     /// Gives the plugin the steps or the ends of one world, and takes the wear of the steps.
     pub(in crate::claims) fn call_holds(&mut self, world: &str, notes: &[HeldNote]) {
-        let Some(&HeldNote { owner, ended, .. }) = notes.first() else {
+        let Some(HeldNote { plugin, ended, .. }) = notes.first() else {
+            return;
+        };
+        let Some(owner) = self.claims.number(plugin) else {
             return;
         };
         let uses = notes.iter().map(|n| n.call.clone()).collect();
-        let ask = if ended {
+        let ask = if *ended {
             Ask::HeldEnds(uses)
         } else {
             Ask::Held(uses)
@@ -33,6 +36,7 @@ impl State {
 
     /// One tick of every hold: the plugin hears where the player looks, or that it ended.
     pub(crate) fn tick_block_holds(&mut self) {
+        self.forget_releases();
         let users: Vec<(EntityId, BlockHold)> = self
             .players
             .values()
@@ -55,6 +59,17 @@ impl State {
                 None => {
                     self.end_block_hold(player);
                 }
+            }
+        }
+    }
+
+    /// A release counts only for the click that still waits, not for one that was refused.
+    fn forget_releases(&mut self) {
+        for &player in self.players.values() {
+            if let Some(fighter) = self.melee.fighters.get_mut(&player)
+                && !self.actions.awaits_block_use(player)
+            {
+                fighter.block.released = false;
             }
         }
     }
@@ -84,8 +99,8 @@ impl State {
         };
         let hit = physics.trace(&sea, eyes, end, &what)?;
         let claimed = &chunks.ticks.claimed;
-        let owner = claimed.owner(hit.state, BlockHook::HeldUse);
-        (claimed.stamp() == hold.stamp && owner == Some(hold.owner)).then_some(hit)
+        let owner = claimed.owner(hit.state, BlockHook::HeldUse)?;
+        (self.claims.id(owner) == Some(&hold.plugin)).then_some(hit)
     }
 
     /// Takes from the item of each step the durability that the plugin answered.

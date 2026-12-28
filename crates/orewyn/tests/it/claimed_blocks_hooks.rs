@@ -3,7 +3,7 @@
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::{BlockFace, EntityDataValue};
+use orewyn::protocol::generated::types::{BlockFace, EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::TestClient;
 
 use crate::common::building::{joined, passes, place, start_plugins, world};
@@ -205,6 +205,22 @@ async fn a_held_use_of_a_claimed_block_steps_wears_the_item_and_ends_on_release(
     .await;
     seen(&mut bob, 300).await;
     assert_eq!(hand_flags(&bob), Some(0));
+    instance.shutdown().await;
+}
+
+/// A client sends the off hand after a main-hand click, which must not end the hold.
+#[tokio::test]
+async fn a_click_of_the_off_hand_leaves_a_held_use_alone() {
+    let (_dir, instance, mut ann, mut bob) = brushing().await;
+    instance.command("item replace entity Ann weapon.offhand with torch");
+    ann.wait(300).await;
+    let off = InteractionHand::OffHand;
+    let face = BlockFace::North;
+    ann.client.use_hand_on(off, AT, face, 0.5, 2).await.unwrap();
+    ann.wait(500).await;
+    assert!(!logs::has_line(&["crops let go"]), "{:#?}", logs::lines());
+    seen(&mut bob, 300).await;
+    assert_eq!(hand_flags(&bob), Some(1));
     instance.shutdown().await;
 }
 

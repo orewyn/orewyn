@@ -147,7 +147,7 @@ fn brush(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, held: He
 }
 ```
 
-Other players see the use animation while it lasts. The server does not swing the arm. Hold only items that the client holds in use, such as a brush: with another item the client clicks again every few ticks, and each click ends the hold and asks `hold_use` once more.
+Other players see the use animation while it lasts. The server does not swing the arm. Hold only items that the client holds in use, such as a brush. With another item the client says nothing when the player lets go: while the key is down it clicks again every few ticks, and each click ends the hold and asks `hold_use` once more, but after the last click the hold goes on until the player looks away or the ticks run out. A use of the held item itself, such as eating it, does not happen while a hold lasts.
 
 ## Steps and falls
 

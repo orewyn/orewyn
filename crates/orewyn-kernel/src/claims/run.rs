@@ -76,8 +76,8 @@ impl State {
                 for same in steps.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
                     self.call_steps(&world, same);
                 }
-                holds.sort_by_key(|h| (h.owner, h.ended));
-                for same in holds.chunk_by(|a, b| (a.owner, a.ended) == (b.owner, b.ended)) {
+                holds.sort_by(|a, b| (&a.plugin, a.ended).cmp(&(&b.plugin, b.ended)));
+                for same in holds.chunk_by(|a, b| (&a.plugin, a.ended) == (&b.plugin, b.ended)) {
                     self.call_holds(&world, same);
                 }
             }
