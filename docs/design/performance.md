@@ -196,7 +196,15 @@ What the 9.6 µs of the network threads are, and what is not there:
 
 For scale: 400 walking players cost 4 ms of CPU for each tick, 8 % of one core. In a world, making and compressing chunk packets costs far more ([above](#framing-compression-and-encryption)).
 
-These numbers are from before players saw each other. In `core:walkers` they now do, and each gets about 20 packets a tick, so the scenario no longer shows the inbound cost alone. The next section measures that with players 1,000 blocks apart.
+These numbers are from before players saw each other. In `core:walkers` they now do, and each gets about 20 packets a tick, so the scenario no longer shows the inbound cost alone. [Other ways to read](#other-ways-to-read) measures that with players 1,000 blocks apart.
+
+The registry and tag packets of the configuration state are the same bytes for every player. They were encoded and compressed again at each login, about 5.4 million instructions in the same profile. They are now framed once when the instance starts and sent in one write (`Io::send_framed` on `Connection::queue_encoded`, [ADR-0115](../adr/ADR-0115-libdeflate-and-batched-writes.md)). `core:login-churn`, three repeats, before and after:
+
+| For each player who logs in and out | Before | After |
+|---|---|---|
+| CPU for each tick | 61 µs | 17 µs |
+| Allocated | 970 kB, 972 allocations | 368 kB, 801 allocations |
+| Bytes to the client | 107,050 | 107,050 |
 
 #### Other ways to read
 
@@ -225,13 +233,7 @@ The instance, with a prototype in which each connection's task waits for one sig
 - What a player is sent costs about 33 µs of the 47.6 µs, so that is where the network threads can get cheaper.
 - The swarm sends the packets of all its players at the same moment, which real clients do not. One wake-up of a thread then finds many sockets ready, and the inbound cost looks a third lower than it is.
 
-The registry and tag packets of the configuration state are the same bytes for every player. They were encoded and compressed again at each login, about 5.4 million instructions in the same profile. They are now framed once when the instance starts and sent in one write (`Io::send_framed` on `Connection::queue_encoded`, [ADR-0115](../adr/ADR-0115-libdeflate-and-batched-writes.md)). `core:login-churn`, three repeats, before and after:
-
-| For each player who logs in and out | Before | After |
-|---|---|---|
-| CPU for each tick | 61 µs | 17 µs |
-| Allocated | 970 kB, 972 allocations | 368 kB, 801 allocations |
-| Bytes to the client | 107,050 | 107,050 |
+The edge keeps its design ([ADR-2685](../adr/ADR-2685-the-edge-reads-each-connection-in-its-own-task.md)).
 
 ## Worlds
 
