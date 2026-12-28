@@ -195,7 +195,6 @@ impl PluginCall {
             | Self::Ticks
             | Self::TakeTraps
             | Self::Revive
-            | Self::Save
             | Self::Prepare { .. }
             | Self::Migrate { .. }
             | Self::Commit(_)
@@ -205,6 +204,7 @@ impl PluginCall {
             | Self::Memory
             | Self::Stop
             | Self::Pause(_)
+            | Self::Save
             | Self::PeriodicSave => false,
         }
     }

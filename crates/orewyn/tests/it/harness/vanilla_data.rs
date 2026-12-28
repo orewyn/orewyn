@@ -16,7 +16,7 @@ fn a_plugin_reads_the_vanilla_data_in_a_call_and_in_a_job() {
         .at(4, "alice", command("escape"))
         .at(6, "alice", command("job"))
         .assert(|view| {
-            let said = "whole=true cobblestone=true listed=true";
+            let said = "whole=true cobblestone=true listed=true structure_tag=true";
             assert_eq!(
                 view.messages("alice"),
                 [
