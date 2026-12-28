@@ -24153,6 +24153,80 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// Tells the player's advancements of a trade: the villager is the entity with the UUID
+            /// `villager` in the player's world, and `item` what the player got, one stack as
+            /// `host:inventory` packs it. A `minecraft:villager_trade` criterion sees the type of
+            /// that entity. Nothing happens when there is no such entity.
+            #[allow(async_fn_in_trait)]
+            pub fn villager_trade(
+                player: PlayerHandle,
+                villager: &str,
+                item: &[u8],
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let vec1 = villager;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let vec2 = item;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let ptr3 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:progress/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "villager-trade"]
+                        fn wit_import4(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: *mut u8, arg5: usize, arg6: *mut u8, );
+                      }
+                    }
+                    wit_import4(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2.cast_mut(),
+                        len2,
+                        ptr3,
+                    );
+                    let l5 = i32::from(*ptr3.add(0).cast::<u8>());
+                    let result9 = match l5 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
             /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first
             /// line and the sound.
@@ -53636,8 +53710,8 @@ macro_rules! __export_world_api_caller_impl {
                       #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-caller:imports and exports"))]
                       #[doc(hidden)]
                       #[allow(clippy::octal_escapes)]
-                      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 31231] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf7\xf2\x01\x01A\x02\
+                      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 31282] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xaa\xf3\x01\x01A\x02\
 \x01A\xbd\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -54000,31 +54074,32 @@ names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x0
 $\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01\
 @\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01\
 @\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18h\
-ost:progress/read@0.1.0\x05%\x01B\x0e\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\
+ost:progress/read@0.1.0\x05%\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\
 \x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05\
 grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05\
 valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03k\
 eys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\x01xz\
-\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04icons\x05\
-titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write@0.1.0\
-\x05&\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04snbt\x01\x02\
-\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\x04name\
-s\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03tag\x01\
-\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\0\x06t\
-agged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\x09\x01\
-j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwith-proper\
-ty\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05biomey\0\
-\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18host:re\
-gistry/read@0.1.0\x05'\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03key\0\
-\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\x05c\
-laim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\0\x06\
-\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05(\x01B\x0a\x01j\x01s\x01\
-s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\
-\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offset\
-w\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05)\x01B\x09\
-\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x03\
-\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06ta\
-rget\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
+\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01p}\x01@\x03\x06player\x01\x08vil\
+lagers\x04item\x07\0\x02\x04\0\x0evillager-trade\x01\x08\x01@\x04\x06player\x01\x04\
+icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x09\x03\0\x19host:progress/wr\
+ite@0.1.0\x05&\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04s\
+nbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\
+\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03\
+tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\
+\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\
+\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwit\
+h-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05\
+biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18\
+host:registry/read@0.1.0\x05'\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03\
+key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\
+\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\
+\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05(\x01B\x0a\x01j\x01\
+s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04\
+paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06o\
+ffsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05)\x01\
+B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01\
+@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06\
+target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
 host:old-chunks/read@0.1.0\x05*\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\0\0\x04\
 \0\x04list\x01\x01\x01j\x01y\x01s\x01@\x01\x04paths\0\x02\x04\0\x05count\x01\x03\
 \x01p}\x01j\x01\x04\x01s\x01@\x03\x04paths\x04copyy\x06offsetw\0\x05\x04\0\x04re\
@@ -54377,8 +54452,8 @@ pub use __export_world_api_caller_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 31077] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xbd\xf1\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 31128] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf0\xf1\x01\x01A\x02\
 \x01A\xb8\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -54741,31 +54816,32 @@ names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x0
 $\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01\
 @\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01\
 @\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18h\
-ost:progress/read@0.1.0\x05%\x01B\x0e\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\
+ost:progress/read@0.1.0\x05%\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\
 \x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05\
 grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05\
 valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03k\
 eys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\x01xz\
-\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04icons\x05\
-titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write@0.1.0\
-\x05&\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04snbt\x01\x02\
-\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\x04name\
-s\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03tag\x01\
-\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\0\x06t\
-agged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\x09\x01\
-j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwith-proper\
-ty\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05biomey\0\
-\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18host:re\
-gistry/read@0.1.0\x05'\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03key\0\
-\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\x05c\
-laim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\0\x06\
-\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05(\x01B\x0a\x01j\x01s\x01\
-s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\
-\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offset\
-w\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05)\x01B\x09\
-\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x03\
-\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06ta\
-rget\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
+\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01p}\x01@\x03\x06player\x01\x08vil\
+lagers\x04item\x07\0\x02\x04\0\x0evillager-trade\x01\x08\x01@\x04\x06player\x01\x04\
+icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x09\x03\0\x19host:progress/wr\
+ite@0.1.0\x05&\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04s\
+nbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\
+\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03\
+tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\
+\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\
+\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwit\
+h-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05\
+biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18\
+host:registry/read@0.1.0\x05'\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03\
+key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\
+\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\
+\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05(\x01B\x0a\x01j\x01\
+s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04\
+paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06o\
+ffsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05)\x01\
+B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01\
+@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06\
+target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
 host:old-chunks/read@0.1.0\x05*\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\0\0\x04\
 \0\x04list\x01\x01\x01j\x01y\x01s\x01@\x01\x04paths\0\x02\x04\0\x05count\x01\x03\
 \x01p}\x01j\x01\x04\x01s\x01@\x03\x04paths\x04copyy\x06offsetw\0\x05\x04\0\x04re\

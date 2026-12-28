@@ -1,10 +1,15 @@
 //! The methods of `Ctx` for a player's progress.
 
+use alloc::format;
+use alloc::vec::Vec;
+
 use super::{Advancement, Frame, StatKind, advancement_of};
 use crate::BlockPos;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
+use crate::items::Item;
+use crate::items::pack;
 use crate::world::host::progress::{read, write};
 
 impl Ctx {
@@ -78,6 +83,27 @@ impl Ctx {
         target: BlockPos,
     ) -> Result<(), Error> {
         Ok(write::used_ender_eye(player.to_wit(), target.x, target.z)?)
+    }
+
+    /// Raises the `minecraft:villager_trade` trigger for a player who got `item` in a trade
+    /// that your plugin ran, such as after
+    /// [`PlayerMenuTrade`](crate::events::PlayerMenuTrade). `villager` is the UUID of the
+    /// entity in the player's world, whose type a criterion sees. Nothing happens when
+    /// there is no such entity.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, no such item, or the permission is missing.
+    pub fn raise_villager_trade(
+        &mut self,
+        player: PlayerHandle,
+        villager: u128,
+        item: &Item,
+    ) -> Result<(), Error> {
+        let mut stack = Vec::new();
+        pack(&mut stack, 0, Some(item))?;
+        let villager = format!("{villager:032x}");
+        Ok(write::villager_trade(player.to_wit(), &villager, &stack)?)
     }
 
     /// The value of a statistic.

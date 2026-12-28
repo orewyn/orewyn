@@ -3,11 +3,14 @@
 
 use super::advancements::{Told, WORLD, heard};
 use crate::common;
+use crate::mobs_hurt::{next, spawned};
 
+use common::building::with_mobs;
 use common::plugins;
 use common::reload;
 use common::worlds::join;
 use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use std::time::Duration;
 
 /// Picks the slot that the plugin acts on, and gives what the client hears then.
@@ -74,5 +77,37 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
     ] {
         assert!(told.says(why), "{why}: {told:?}");
     }
+    running.shutdown().await;
+}
+
+/// Uses the entity and gives what the client hears then.
+async fn trade(client: &mut TestClient, entity: i32, hand: InteractionHand) -> Told {
+    client.use_entity(entity, hand).await.unwrap();
+    heard(client, 1000).await
+}
+
+#[tokio::test]
+async fn a_trade_that_a_plugin_tells_of_counts_for_villager_trade_criteria() {
+    let dir = plugins::package_of("orewyn_test_progress");
+    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let running = reload::start_on(dir, &with_mobs(&extra), "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    ann.seen_for(Duration::from_millis(1000)).await.unwrap();
+
+    let mut summoned = async |kind: &str, at: &str| {
+        running.instance.command(&format!("summon {kind} {at}"));
+        let seen = next(&mut ann, |s| !spawned(s, kind).is_empty()).await;
+        spawned(&seen, kind)[0]
+    };
+    let trader = summoned("wandering_trader", "0.5 63 1.5").await;
+    let villager = summoned("villager", "1.5 63 0.5").await;
+
+    let done = "done: test:trade";
+    let told = trade(&mut ann, trader, InteractionHand::OffHand).await;
+    assert!(!told.says(done), "another type of villager: {told:?}");
+    let told = trade(&mut ann, villager, InteractionHand::MainHand).await;
+    assert!(!told.says(done), "another item: {told:?}");
+    let told = trade(&mut ann, villager, InteractionHand::OffHand).await;
+    assert!(told.says(done), "{told:?}");
     running.shutdown().await;
 }
