@@ -31,6 +31,10 @@ interface read {
   /// collisions and one byte with 1 for friendly fire and 2 for seeing invisible members.
   teams: func() -> result<list<u8>, string>;
 
+  /// The same list as `teams`, with the title, the prefix and the suffix as a `text` of
+  /// `host:display`, which keeps their colours and styles.
+  styled-teams: func() -> result<list<u8>, string>;
+
   /// The team of a holder, or an empty string. A holder is a player's name or an entity's
   /// UUID.
   team-of: func(holder: string) -> result<string, string>;

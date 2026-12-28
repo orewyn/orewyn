@@ -10,11 +10,17 @@ use crate::world::host::scoreboard::{read, write};
 
 /// Takes one text and then `rest` bytes off a packed list.
 pub(super) fn entry<'a>(list: &mut &'a [u8], rest: usize) -> Option<(String, &'a [u8])> {
+    let (text, fixed) = bytes(list, rest)?;
+    Some((String::from_utf8_lossy(text).into_owned(), fixed))
+}
+
+/// Takes one entry's bytes and then `rest` bytes off a packed list.
+pub(super) fn bytes<'a>(list: &mut &'a [u8], rest: usize) -> Option<(&'a [u8], &'a [u8])> {
     let (length, after) = list.split_first_chunk::<4>()?;
     let (text, after) = after.split_at_checked(u32::from_le_bytes(*length) as usize)?;
     let (fixed, after) = after.split_at_checked(rest)?;
     *list = after;
-    Some((String::from_utf8_lossy(text).into_owned(), fixed))
+    Some((text, fixed))
 }
 
 fn number(bytes: &[u8]) -> i32 {

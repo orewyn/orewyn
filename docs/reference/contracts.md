@@ -589,6 +589,7 @@ Version 0.1.0; implemented by the host.
 - `scores(objective: String) -> Vec<u8>`
 - `display(slot: String) -> String`
 - `teams() -> Vec<u8>`
+- `styled-teams() -> Vec<u8>`
 - `team-of(holder: String) -> String`
 - `team-members(team: String) -> Vec<u8>`
 

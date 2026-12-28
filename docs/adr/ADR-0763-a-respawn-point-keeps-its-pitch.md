@@ -1,4 +1,4 @@
-# ADR-0762. A respawn point keeps its pitch
+# ADR-0763. A respawn point keeps its pitch
 
 ## Context
 
