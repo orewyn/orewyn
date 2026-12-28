@@ -1,25 +1,20 @@
-//! The one place that turns a message into a method of a plugin. It runs on the thread
-//! that sends the message.
+//! The one place that turns a message into a method of a plugin. It runs on a thread of the
+//! plugins, in the order of the inbox.
 
 use super::port::{Ask, Done, PluginAnswer, PluginCall};
-use crate::kernel::claims::Level;
+use crate::kernel::claims::Lent;
 use crate::kernel::plugin::{PluginFault, PluginInstance};
 use orewyn_contracts::contracts::generated::orewyn_mobs_api::MobsApi;
 
 /// Runs a call on the instance of a plugin.
-pub(super) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> PluginAnswer {
+pub(crate) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> PluginAnswer {
     match call {
         PluginCall::Tick(input) | PluginCall::NestedCommand(input) => {
             PluginAnswer::Tick(instance.tick(*input))
         }
-        PluginCall::Claimed {
-            mut level,
-            seed,
-            ask,
-        } => {
-            let done = claimed(instance, &mut level, seed, ask);
-            PluginAnswer::Claimed { level, done }
-        }
+        PluginCall::Claimed { level, seed, ask } => PluginAnswer::Claimed {
+            done: claimed(instance, &level, seed, ask),
+        },
         // The mobs are a contract of the plugin: see `deliver_mobs`.
         PluginCall::Think { .. } | PluginCall::Types { .. } | PluginCall::Spawns { .. } => {
             PluginAnswer::Done
@@ -74,7 +69,7 @@ pub(super) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> Pl
 
 fn claimed(
     instance: &mut dyn PluginInstance,
-    level: &mut Option<Box<Level>>,
+    level: &Lent,
     seed: u64,
     ask: Ask,
 ) -> Result<Done, PluginFault> {

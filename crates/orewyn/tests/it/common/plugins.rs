@@ -154,6 +154,8 @@ pub fn config(dir: &Dir, extra: &str) -> Config {
     let mut config = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
     if !extra.contains("hard-deadline-ms") {
         config.plugin_limits.hard_deadline = HARD_DEADLINE;
+        // A plugin that never returns traps before the tick gives its call up.
+        config.plugin_limits.hang_deadline = HARD_DEADLINE * 4 / 5;
     }
     config
 }

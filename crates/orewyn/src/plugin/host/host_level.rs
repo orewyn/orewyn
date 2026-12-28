@@ -53,12 +53,18 @@ struct SectionData {
     states: Vec<u64>,
 }
 
-fn level<'a>(store: &'a mut StoreContextMut<'_, Ctx>) -> Result<&'a mut Level, String> {
+/// Does `use_it` with the blocks of the call. The tick takes them back when the call is over
+/// for it, and then every use fails.
+fn level<T>(
+    store: &StoreContextMut<'_, Ctx>,
+    use_it: impl FnOnce(&mut Level) -> Result<T, String>,
+) -> Result<T, String> {
     store
-        .data_mut()
+        .data()
         .level
-        .as_deref_mut()
-        .ok_or_else(|| "blocks are read and set only while the host calls a claim".to_owned())
+        .as_ref()
+        .ok_or_else(|| "blocks are read and set only while the host calls a claim".to_owned())?
+        .with(use_it)
 }
 
 type SectionAnswer = (Result<Option<SectionData>, String>,);
@@ -70,55 +76,54 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
     match function {
         "section" => def.func_wrap(
             function,
-            |mut store: StoreContextMut<'_, Ctx>,
+            |store: StoreContextMut<'_, Ctx>,
              (target, at, version): (WitWorld, u64, u64)|
              -> wasmtime::Result<SectionAnswer> {
-                let found = level(&mut store).and_then(|l| l.section(target.into(), at, version));
+                let found = level(&store, |l| l.section(target.into(), at, version));
                 let data = |(version, states)| SectionData { version, states };
                 Ok((found.map(|f| f.map(data)),))
             },
         ),
         "set" => def.func_wrap(
             function,
-            |mut store: StoreContextMut<'_, Ctx>,
+            |store: StoreContextMut<'_, Ctx>,
              (target, at, state, updates): (WitWorld, u64, u32, u32)|
              -> wasmtime::Result<(Result<Vec<u64>, String>,)> {
-                let set = level(&mut store).and_then(|l| l.set(target.into(), at, state, updates));
+                let set = level(&store, |l| l.set(target.into(), at, state, updates));
                 Ok((set,))
             },
         ),
         "destroy" => def.func_wrap(
             function,
-            |mut store: StoreContextMut<'_, Ctx>,
+            |store: StoreContextMut<'_, Ctx>,
              (target, at): (WitWorld, u64)|
              -> wasmtime::Result<(Result<Vec<u64>, String>,)> {
-                Ok((level(&mut store).and_then(|l| l.destroy(target.into(), at)),))
+                Ok((level(&store, |l| l.destroy(target.into(), at)),))
             },
         ),
         "schedule" => def.func_wrap(
             function,
-            |mut store: StoreContextMut<'_, Ctx>,
+            |store: StoreContextMut<'_, Ctx>,
              (target, at, delay, priority): (WitWorld, u64, u32, i32)|
              -> wasmtime::Result<Unit> {
-                let done =
-                    level(&mut store).and_then(|l| l.schedule(target.into(), at, delay, priority));
+                let done = level(&store, |l| l.schedule(target.into(), at, delay, priority));
                 Ok((done,))
             },
         ),
         "event" => def.func_wrap(
             function,
-            |mut store: StoreContextMut<'_, Ctx>,
+            |store: StoreContextMut<'_, Ctx>,
              (target, at, id, param): (WitWorld, u64, u8, u8)|
              -> wasmtime::Result<Unit> {
-                Ok((level(&mut store).and_then(|l| l.event(target.into(), at, id, param)),))
+                Ok((level(&store, |l| l.event(target.into(), at, id, param)),))
             },
         ),
         "effect" => def.func_wrap(
             function,
-            |mut store: StoreContextMut<'_, Ctx>,
+            |store: StoreContextMut<'_, Ctx>,
              (target, at, event, data): (WitWorld, u64, i32, i32)|
              -> wasmtime::Result<Unit> {
-                Ok((level(&mut store).and_then(|l| l.effect(target.into(), at, event, data)),))
+                Ok((level(&store, |l| l.effect(target.into(), at, event, data)),))
             },
         ),
         other => Err(bad(other).into()),

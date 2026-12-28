@@ -159,7 +159,8 @@ The instance reads the folders again every second. A change reaches the plugin w
 ```toml
 [plugin-limits]
 soft-deadline-ms = 5        # a call over this is logged
-hard-deadline-ms = 20       # a call over this traps (must be under 25)
+hard-deadline-ms = 20       # the longest that a tick waits for a decision (must be under 25)
+hang-deadline-ms = 10000    # a call over this traps (at most 60000)
 job-deadline-ms = 10000     # a job beside the tick over this is stopped (at most 60000)
 memory-mib = 64             # for each plugin copy
 traps-before-pause = 3      # so many traps within a minute pause the plugin, unless a world uses it

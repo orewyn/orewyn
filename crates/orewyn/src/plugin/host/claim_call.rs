@@ -3,7 +3,7 @@
 
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
-use crate::kernel::{Level, PluginFault};
+use crate::kernel::{Lent, PluginFault};
 
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::{ContractError, Handle};
@@ -35,7 +35,7 @@ impl Copy {
     /// Calls the function `name`; the level is in the store while the call runs.
     pub(super) fn with_level<P, R>(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         (interface, version): (&str, &str),
         name: &str,
         params: impl FnOnce(WitWorld) -> P,
@@ -44,12 +44,12 @@ impl Copy {
         P: ComponentNamedList + Lower,
         R: ComponentNamedList + Lift + 'static,
     {
-        let Some(world) = level.as_ref().map(|l| WitWorld::from(l.world())) else {
-            return Err(PluginFault::Failed("no world".to_owned()));
-        };
-        std::mem::swap(level, &mut self.store.data_mut().level);
+        let world = level
+            .with(|l| Ok(WitWorld::from(l.world())))
+            .map_err(PluginFault::Failed)?;
+        self.store.data_mut().level = Some(level.clone());
         let result = self.call_behaviour((interface, version), name, params(world));
-        std::mem::swap(level, &mut self.store.data_mut().level);
+        self.store.data_mut().level = None;
         result
     }
 
@@ -96,7 +96,7 @@ impl Cell {
     /// Calls the function of a hook with its starts.
     pub(crate) fn block_hook(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         hook: BlockHook,
         seed: u64,
         starts: &[u64],
@@ -111,7 +111,7 @@ impl Cell {
     /// Calls `use-block`; whether the plugin took the use.
     pub(crate) fn block_use(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         player: Handle,

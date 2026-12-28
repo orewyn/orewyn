@@ -35,7 +35,7 @@ impl State {
             return Vec::new();
         };
         let id = slot.manifest.id.clone();
-        let checked: Vec<Checked> = writes::check(&id, &self.store, &slot.state, out.writes);
+        let checked: Vec<Checked> = writes::check(&id, &self.store, &slot.seat.state(), out.writes);
         writes::apply(&mut self.store, &[checked]);
         let mut raised = Vec::new();
         for c in out.commands {

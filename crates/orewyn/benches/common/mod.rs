@@ -91,6 +91,7 @@ pub fn limits() -> PluginLimits {
     PluginLimits {
         soft_deadline: Duration::from_millis(500),
         hard_deadline: Duration::from_secs(5),
+        hang_deadline: Duration::from_secs(10),
         memory_mib: 256,
         view_memory_mib: 64,
         traps_before_pause: 3,
@@ -105,6 +106,7 @@ pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
         mode: orewyn::config::InstanceMode::Standalone,
         log_levels: BTreeMap::new(),
         namespaces: BTreeMap::new(),
+        threads: 0,
         approve_all: true,
         dir: dir.to_path_buf(),
         cache_dir: cache.to_path_buf(),

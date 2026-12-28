@@ -160,7 +160,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         inspector: inspector(&parts, stats),
         pool: declared::pool(&parts.config),
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
-        pace: pool::Pace::default(),
         routes: crate::kernel::routes::Routes::default(),
         trapped: crate::kernel::TrapSignal::default(),
         paths: crate::kernel::paths::Paths::default(),

@@ -1,7 +1,7 @@
 //! One tick: drain the edge queues, raise the events, run them through the
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
-mod beside;
+pub(crate) mod beside;
 mod events;
 mod gauges;
 pub(crate) mod intake;
@@ -51,10 +51,8 @@ pub(crate) struct State {
     pub players: BTreeMap<Uuid, EntityId>,
     pub clients: BTreeMap<EntityId, mpsc::Sender<PlayerCommand>>,
     pub worlds: Arc<Worlds>,
-    /// The pool that runs the lanes of a phase.
+    /// The workers, the threads of the chunks and those of the plugins.
     pub pool: pool::Pool,
-    /// What a lane costs, which decides whether the pool is worth waking.
-    pub pace: pool::Pace,
     /// Which plugin hears what, and its lane.
     pub(crate) routes: crate::kernel::routes::Routes,
     /// Raised by a plugin that trapped.
