@@ -25,9 +25,10 @@ async fn bee_after(instance: &Instance, ann: &mut TestClient, command: &str) -> 
     spawned(&seen, "bee")[0]
 }
 
-/// Runs `command` until the bee `of` has left the world. A selector can run before it
-/// sees a bee that the client was only just told of, so the command is repeated.
+/// Runs `command` once and waits until the bee `of` has left the world. The console runs
+/// commands in order on the live state, so one run is enough.
 async fn taken(instance: &Instance, ann: &mut TestClient, command: &str, of: i32) {
+    instance.command(command);
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !gone(&seen, of) {
@@ -36,8 +37,7 @@ async fn taken(instance: &Instance, ann: &mut TestClient, command: &str, of: i32
             "{of} stays: {:#?}",
             logs::lines()
         );
-        instance.command(command);
-        seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+        seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
     }
 }
 
@@ -64,8 +64,10 @@ async fn a_plugin_keeps_a_bee_and_lets_it_out_with_its_data() {
     taken(&instance, &mut ann, "take @e[type=bee]", first).await;
 
     // What a bee went in with, it comes out with: the selector finds it again.
-    let summon = "summon bee 4.5 64 4.5 {CustomName:\"Buzz\",Tags:[\"keeper\"],NoAI:1b}";
+    let summon = "summon bee 4.5 64 4.5 {CustomName:\"Buzz\",NoAI:1b}";
     let buzz = bee_after(&instance, &mut ann, summon).await;
+    // `summon` does not run the `Tags` of its data, so the command gives the tag.
+    instance.command("tag @e[type=bee,name=Buzz] add keeper");
     let chosen = "take @e[type=bee,tag=keeper,name=Buzz]";
     taken(&instance, &mut ann, chosen, buzz).await;
     // The first bee is bee 0; let it out, then Buzz.
