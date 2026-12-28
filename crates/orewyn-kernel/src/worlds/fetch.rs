@@ -72,7 +72,8 @@ impl Worlds {
         kind: &str,
     ) -> Result<u64, String> {
         let world = self.known(world)?;
-        let wanted = poi_types(kind).ok_or_else(|| format!("no point of interest `{kind}`"))?;
+        let wanted = poi_types(kind, self.poi_tags())
+            .ok_or_else(|| format!("no point of interest `{kind}`"))?;
         let radius = i32::try_from(radius.min(MAX_RADIUS + 1))
             .ok()
             .filter(|r| r.unsigned_abs() <= MAX_RADIUS)

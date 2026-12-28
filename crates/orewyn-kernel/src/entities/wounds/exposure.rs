@@ -193,7 +193,10 @@ impl State {
             let has = |effect| e.wounds.effects.get(effect).is_some();
             has(Effect::SlowFalling) || has(Effect::Levitation)
         });
-        let held = floats || at.water || at.powder_snow || cells.holds_a_fall(feet);
+        let held = floats
+            || at.water
+            || at.powder_snow
+            || cells.holds_a_fall(feet, &self.commands.block_tags);
         let landing = cells.landing(feet);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;

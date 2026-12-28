@@ -88,3 +88,15 @@ pub async fn refused(instance: &orewyn::instance::Instance, name: &str) -> Optio
         LoginOutcome::Finished(_) => None,
     }
 }
+
+/// What the client is told after `line`, which may be long in coming.
+pub async fn answer(client: &mut TestClient, line: &str) -> String {
+    client.command(line).await.unwrap();
+    loop {
+        match client.next_seen(Duration::from_secs(20)).await.unwrap() {
+            Some(Seen::Message(said)) => return said,
+            Some(_) => {}
+            None => panic!("no answer to {line}"),
+        }
+    }
+}

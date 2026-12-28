@@ -57,6 +57,8 @@ pub struct CommandEnv {
     pub dialogs: Arc<[String]>,
     /// The entity types of each entity type tag (`minecraft:raiders`), for `type=#`.
     pub entity_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    /// The point of interest types of each of their tags (`minecraft:village`).
+    pub poi_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// The names of the biome registry in the order of their IDs, for `execute if biome`.
     pub biomes: Arc<[String]>,
     /// The biomes of each biome tag.

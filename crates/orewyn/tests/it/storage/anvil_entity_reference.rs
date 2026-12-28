@@ -13,7 +13,7 @@ use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::entity::{Entity, EntityChunk, Family};
 use orewyn::storage::anvil::poi::{PoiChunk, poi_type};
 use orewyn::storage::anvil::{Regions, WorldFolder};
-use orewyn_shared::world::poi::{Occupancy, poi_types};
+use orewyn_shared::world::poi::Occupancy;
 
 use crate::storage::common::canonical;
 
@@ -142,40 +142,4 @@ fn vanilla_points_of_interest_round_trip_with_their_claims() {
     assert_eq!(count("minecraft:meeting", Occupancy::IsOccupied), 1);
     assert_eq!(count("minecraft:librarian", Occupancy::IsOccupied), 1);
     assert_eq!(count("minecraft:librarian", Occupancy::HasSpace), 1);
-}
-
-#[test]
-fn the_point_of_interest_tags_are_vanillas() {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../data/vanilla/26.4.1/data/minecraft/tags/point_of_interest_type");
-    let names = |tag: &str| {
-        let types = poi_types(tag).unwrap();
-        let mut ids: Vec<&str> = types.iter().map(|t| t.id).collect();
-        ids.sort_unstable();
-        ids
-    };
-    let mut tags = 0;
-    for entry in std::fs::read_dir(&dir).unwrap() {
-        let path = entry.unwrap().path();
-        let tag = path.file_stem().unwrap().to_str().unwrap();
-        let json: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        let mut want: Vec<&str> = json["values"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .flat_map(|v| {
-                let value = v.as_str().unwrap();
-                if value.starts_with('#') {
-                    names(value)
-                } else {
-                    vec![poi_types(value).unwrap()[0].id]
-                }
-            })
-            .collect();
-        want.sort_unstable();
-        assert_eq!(names(&format!("#minecraft:{tag}")), want, "{tag}");
-        tags += 1;
-    }
-    assert_eq!(tags, 3);
 }
