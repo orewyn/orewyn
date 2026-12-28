@@ -5,11 +5,36 @@ package host:maps@0.1.0;
 ///
 /// orewyn:contract host
 interface write {
-  use host:types/handles@0.2.0.{world-handle};
+  use host:types/handles@0.2.0.{world-handle, player-handle};
 
   /// Makes a blank map of a world and returns its number. It covers the cell of its
   /// `scale`, 0 to 4, that holds the block `x`, `z`, as vanilla's new maps do. An item
   /// `minecraft:filled_map` with the component `minecraft:map_id` shows it. A plugin makes
   /// at most 64 maps in one tick.
   create: func(target: world-handle, x: s32, z: s32, scale: u8) -> result<s32, string>;
+
+  /// Draws a rectangle of `width` pixels a side into the drawing of an unlocked map, which
+  /// is saved and every holder sees. `x` and `y` are its west and north edge. `colors` are
+  /// vanilla map colours, row by row, so their number is a multiple of `width`. Holders are
+  /// sent only what changed. A plugin changes maps at most 512 times in one tick.
+  draw: func(%map: s32, x: u8, y: u8, width: u8, colors: list<u8>) -> result<_, string>;
+
+  /// Draws as `draw`, over the drawing, for one player only; nothing of it is saved. Colour
+  /// 0 takes this plugin's pixel away again. A locked map takes it too. A player has
+  /// drawings of their own on at most 64 maps.
+  draw-for: func(viewer: player-handle, %map: s32, x: u8, y: u8, width: u8, colors: list<u8>) -> result<_, string>;
+
+  /// Puts this plugin's cursors on a map for everyone, in place of those it put before.
+  /// `cursors` is the SDK's byte form of at most 256 cursors.
+  cursors: func(%map: s32, cursors: list<u8>) -> result<_, string>;
+
+  /// `cursors`, for one player only.
+  cursors-for: func(viewer: player-handle, %map: s32, cursors: list<u8>) -> result<_, string>;
+
+  /// Whether a map marks the players who carry it and the frames that hold it.
+  set-tracking: func(%map: s32, tracking: bool) -> result<_, string>;
+
+  /// The world, middle, scale and state of a map, in the SDK's byte form of an optional
+  /// value, which is empty for a number that no map has.
+  info: func(%map: s32) -> result<list<u8>, string>;
 }

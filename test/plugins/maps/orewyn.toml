@@ -1,12 +1,12 @@
-# Gives a player a new map of where they stand for the empty map that they use, for the
-# integration test of `host:maps`.
+# Gives a player a new map of where they stand for the empty map that they use, and draws on
+# maps when asked, for the integration tests of `host:maps`.
 [[plugin]]
 id = "test:maps"
 version = "1.0.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:inventory/write", "host:maps/write", "host:players/message", "host:players/read", "host:worlds/read"]
+request = ["host:display/write", "host:inventory/write", "host:maps/write", "host:players/message", "host:players/read", "host:worlds/read"]
 
 [plugin.events."orewyn:player/use-item"]
 react = true

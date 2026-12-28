@@ -1,4 +1,4 @@
-# ADR-0770. Plugins find the nearest biome and point of interest
+# ADR-0771. Plugins find the nearest biome and point of interest
 
 ## Context
 
