@@ -29,5 +29,6 @@ pub const INFO: ContractInfo = ContractInfo {
         "add-tag",
         "remove-tag",
         "tags",
+        "eye-height",
     ],
 };

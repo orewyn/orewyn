@@ -39,6 +39,9 @@ pub(super) fn link_host(
     ) {
         worlds.want_named_entities();
     }
+    if (contract, function) == ("host:entities/any", "eye-height") {
+        worlds.want_eye_heights();
+    }
     if contract == "host:progress/read" {
         worlds.want_progress();
     }

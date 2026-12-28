@@ -28,6 +28,8 @@ mod choices;
 #[cfg(orewyn_worlds)]
 mod data;
 #[cfg(orewyn_worlds)]
+mod eyes;
+#[cfg(orewyn_worlds)]
 mod hive;
 #[cfg(orewyn_worlds)]
 mod loose;
