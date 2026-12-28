@@ -95,6 +95,32 @@ async fn a_team_is_shown_to_every_player_and_found_by_selectors() {
 }
 
 #[tokio::test]
+async fn a_team_that_a_plugin_writes_back_keeps_its_colours_and_styles() {
+    let (_dir, instance) = start("").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    run(&mut ann, "muster").await;
+    let texts = |seen: &[Seen]| {
+        seen.iter().find_map(|s| match s {
+            Seen::Team {
+                name,
+                prefix,
+                suffix,
+                ..
+            } if name == "team_red" => Some((prefix.clone(), suffix.clone())),
+            _ => None,
+        })
+    };
+    let painted = texts(&run(&mut ann, "repaint").await).unwrap();
+    assert!(
+        painted.0.contains("gold") && painted.1.contains("aqua"),
+        "{painted:?}"
+    );
+    let rewritten = texts(&run(&mut ann, "rewrite").await);
+    assert_eq!(rewritten, Some(painted));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_team_without_friendly_fire_keeps_its_members_from_hurting_each_other() {
     let (_dir, instance) = start(SURVIVAL).await;
     let mut d = duel_on(instance, 64.0).await;

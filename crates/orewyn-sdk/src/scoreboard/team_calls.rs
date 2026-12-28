@@ -3,11 +3,12 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::calls::entry;
+use super::calls::{bytes, entry};
 use super::{Team, TeamInfo, Who};
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::text::Text;
+use crate::text::wire::read_text;
 use crate::world::host::scoreboard::{read, write};
 
 impl Ctx {
@@ -67,7 +68,7 @@ impl Ctx {
     ///
     /// The read fails.
     pub fn instance_teams(&self) -> Result<Vec<TeamInfo>, Error> {
-        let packed = read::teams().map_err(Error::new)?;
+        let packed = read::styled_teams().map_err(Error::new)?;
         let mut list = packed.as_slice();
         Ok(core::iter::from_fn(|| team(&mut list)).collect())
     }
@@ -114,11 +115,11 @@ impl Ctx {
 
 /// Takes one team off the packed list of teams.
 fn team(list: &mut &[u8]) -> Option<TeamInfo> {
+    let (name, _) = entry(list, 0)?;
+    let title = styled(list)?;
+    let prefix = styled(list)?;
+    let suffix = styled(list)?;
     let mut text = |rest| entry(list, rest);
-    let (name, _) = text(0)?;
-    let (title, _) = text(0)?;
-    let (prefix, _) = text(0)?;
-    let (suffix, _) = text(0)?;
     let (color, _) = text(0)?;
     let (name_tags, _) = text(0)?;
     let (collision, flags) = text(1)?;
@@ -134,4 +135,9 @@ fn team(list: &mut &[u8]) -> Option<TeamInfo> {
         name_tags: Who::from_wire(&name_tags),
         collision: Who::from_wire(&collision),
     })
+}
+
+/// Takes one styled text off a packed list.
+fn styled(list: &mut &[u8]) -> Option<Text> {
+    read_text(bytes(list, 0)?.0)
 }

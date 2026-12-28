@@ -152,6 +152,19 @@ fn changed(ctx: &mut Ctx, changed: &SettingsChanged) {
 
 A package imports what all its plugins use, so each plugin of a package asks for the permissions of the others.
 
+## The default world
+
+With `host:worlds/read` (a `world-plugin` or `stateful-world-plugin` crate), `ctx.default_world()` is the ID of the world that the config sets as [`[worlds] default`](../../reference/config.md). `ctx.world(&id)` gives its handle. A plugin needs no setting of its own that repeats the name.
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &Ctx) -> Result<(), Error> {
+let lobby = ctx.world(&ctx.default_world()?)?;
+# let _ = lobby;
+# Ok(())
+# }
+```
+
 ## World time
 
 With `host:worlds/read` (a `world-plugin` or `stateful-world-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
@@ -404,6 +417,15 @@ let red = Team::new().prefix("[Red] ").color("red").no_friendly_fire();
 ctx.set_instance_team("red", &red)?;
 ctx.add_team_member("red", "Ann")?;
 ctx.send_team_message("red", "red only")
+```
+
+`ctx.instance_teams()` lists the teams with their title, prefix and suffix as `Text`, colours and styles included. `set_instance_team` replaces the whole team, so to change one option, write the team that you read back with `TeamInfo::team`:
+
+```rust,ignore
+// test/plugins/scoreboard/src/lib.rs
+for info in ctx.instance_teams()? {
+    ctx.set_instance_team(&info.name, &info.team().no_friendly_fire())?;
+}
 ```
 
 A member is a player's name or the UUID of an entity, and is in one team. `@a[team=red]` finds the members, `team=!red` the others and `team=` those in no team. Players see the prefix, suffix and colour on names, the name tag and collision rules, and the sidebar of their team's colour. Without friendly fire, members cannot hurt each other: a blow does nothing and arrows fly past. Effects of splash potions still reach them, as in vanilla. `send_team_message` tells the members who are online on this instance, and needs `host:players/state` and `host:display/write` too.

@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "scores",
         "display",
         "teams",
+        "styled-teams",
         "team-of",
         "team-members",
     ],
@@ -65,6 +66,12 @@ pub trait ScoreboardRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn teams(&self) -> Result<Vec<u8>, ContractError>;
+    /// `styled-teams`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn styled_teams(&self) -> Result<Vec<u8>, ContractError>;
     /// `team-of`.
     ///
     /// # Errors
@@ -100,6 +107,9 @@ impl ScoreboardRead for Guard {
     }
     fn teams(&self) -> Result<Vec<u8>, ContractError> {
         self.inner.teams()
+    }
+    fn styled_teams(&self) -> Result<Vec<u8>, ContractError> {
+        self.inner.styled_teams()
     }
     fn team_of(&self, holder: String) -> Result<String, ContractError> {
         self.inner.team_of(holder)
@@ -144,6 +154,11 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.teams().map(Value::from)
             }
+            "styled-teams" => {
+                let mut a = Args::new("styled-teams", args);
+                a.done()?;
+                self.0.styled_teams().map(Value::from)
+            }
             "team-of" => {
                 let mut a = Args::new("team-of", args);
                 let holder = a.string()?;
@@ -182,6 +197,9 @@ impl ScoreboardRead for Proxy {
     }
     fn teams(&self) -> Result<Vec<u8>, ContractError> {
         from_value(self.0.call("teams", vec![])?)
+    }
+    fn styled_teams(&self) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("styled-teams", vec![])?)
     }
     fn team_of(&self, holder: String) -> Result<String, ContractError> {
         from_value(self.0.call("team-of", vec![Value::from(holder)])?)

@@ -24,7 +24,8 @@ fn utf8(b: &[u8]) -> Option<String> {
     String::from_utf8(b.to_vec()).ok()
 }
 
-fn text(mut bytes: &[u8]) -> Option<Text> {
+/// A text of [`Text::to_wire`]'s form, or `None` for bytes that do not read.
+pub(crate) fn text(mut bytes: &[u8]) -> Option<Text> {
     let mut spans = Vec::new();
     while !bytes.is_empty() {
         let head = take(&mut bytes, 2)?;
