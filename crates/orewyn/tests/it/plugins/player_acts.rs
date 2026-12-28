@@ -81,6 +81,8 @@ async fn a_plate_waits_for_the_answer() {
 
 /// Ann drops three blocks onto farmland.
 async fn trample(instance: &Instance, ann: &mut Player) -> Vec<String> {
+    // No random tick dries the farmland to dirt before Ann lands on it.
+    instance.command("gamerule random_tick_speed 0");
     instance.command("setblock 0 62 0 farmland");
     ann.until(|p| shows(p, FARMLAND, "farmland")).await;
     teleported(instance, &mut ann.client, 66.0).await;

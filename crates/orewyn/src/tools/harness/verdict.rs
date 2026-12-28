@@ -14,10 +14,10 @@ pub async fn all_runs(plan: &Plan, staged: &Staged) -> Result<RunResult, String>
     let name = &plan.name;
     let mut no_reload = plan.clone();
     no_reload.reload_at = None;
-    let without = run::run(&no_reload, staged).await?;
+    let without = Box::pin(run::run(&no_reload, staged)).await?;
     trapped(&without, staged, name)?;
     if plan.reload_at.is_some() {
-        let reloaded = run::run(plan, staged).await?;
+        let reloaded = Box::pin(run::run(plan, staged)).await?;
         trapped(&reloaded, staged, name)?;
         let again = compare::save(name, "reload", &reloaded, staged);
         let first = compare::save(name, "no-reload", &without, staged);
