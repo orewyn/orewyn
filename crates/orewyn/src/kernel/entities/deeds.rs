@@ -1,5 +1,5 @@
 //! What plugins make and move of the things that the core runs: loose items, primed TNT,
-//! projectiles, falling blocks and minecarts.
+//! experience orbs, projectiles, falling blocks and minecarts.
 
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
@@ -26,6 +26,13 @@ pub enum EntityDeed {
         stack: Box<ItemStack>,
         /// Ticks until a player can pick it up.
         delay: u32,
+    },
+    /// Experience orbs.
+    Experience {
+        /// Where they start.
+        at: [f64; 3],
+        /// What they are worth together.
+        points: u32,
     },
     /// Primed TNT.
     Tnt {
@@ -109,7 +116,13 @@ impl State {
             EntityDeed::Cart { at, kind } if self.loaded_at(world, at) => {
                 self.plugin_cart(world, at, kind);
             }
-            EntityDeed::Item { .. } | EntityDeed::Projectile { .. } | EntityDeed::Cart { .. } => {}
+            EntityDeed::Experience { at, points } if self.loaded_at(world, at) => {
+                self.award_experience(world, at, points);
+            }
+            EntityDeed::Item { .. }
+            | EntityDeed::Experience { .. }
+            | EntityDeed::Projectile { .. }
+            | EntityDeed::Cart { .. } => {}
             EntityDeed::Tnt { pos, fuse, by } => self.plugin_tnt(world, pos, fuse, by),
             EntityDeed::FallingBlock { pos, state } => self.plugin_fall(world, pos, state),
             EntityDeed::Take { uuid, count } => self.take_loose(world, uuid, count),

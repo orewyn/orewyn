@@ -144,6 +144,11 @@ interface write {
   /// `hopper_minecart`, `furnace_minecart` or `tnt_minecart`.
   spawn-minecart: func(target: world-handle, kind: string, x: f64, y: f64, z: f64) -> result<_, string>;
 
+  /// Drops `points` of experience at `x y z` as orbs of the sizes that vanilla splits it
+  /// into, which scatter and go to the players near them. At most 32767 in one call; 0 drops
+  /// nothing.
+  spawn-experience: func(target: world-handle, points: u32, x: f64, y: f64, z: f64) -> result<_, string>;
+
   /// Takes up to `count` items from the loose item with `uuid`, which `read.items` answered.
   /// What a player or a hopper took first is not reported: to put them somewhere, use
   /// `move-item-into`.
