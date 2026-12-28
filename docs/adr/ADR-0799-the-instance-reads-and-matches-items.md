@@ -1,4 +1,4 @@
-# ADR-0798. The instance reads item text and matches item predicates
+# ADR-0799. The instance reads item text and matches item predicates
 
 ## Context
 
