@@ -1,8 +1,26 @@
-//! `host:worlds/read` of one world, named by its handle or by a player's.
+//! `host:worlds/read` of the world directory, and of one world named by its handle or by a
+//! player's.
 
 use crate::kernel::Worlds;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
+
+/// The reads that name no handle.
+pub(crate) fn directory(
+    worlds: &Worlds,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match (function, args) {
+        ("all", []) => Ok(Value::Str(worlds.list().join("\n"))),
+        ("default-world", []) => Ok(Value::Str(worlds.default_world().to_owned())),
+        ("lookup", [Value::Str(id)]) => worlds
+            .row(id)
+            .map(|r| Value::Handle(r.handle))
+            .ok_or_else(|| failed(format!("no world `{id}`"))),
+        _ => Err(bad(function)),
+    }
+}
 
 pub(crate) fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {
     if function == "world-of" {

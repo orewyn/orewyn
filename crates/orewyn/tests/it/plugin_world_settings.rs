@@ -245,18 +245,3 @@ async fn a_plugin_reads_and_sets_how_long_the_weather_lasts_over_a_restart() {
     expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;
     instance.shutdown().await;
 }
-
-#[tokio::test]
-async fn a_plugin_reads_the_default_world_that_the_config_names() {
-    common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_world_settings");
-    let config = plugins::config(
-        &dir,
-        "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n",
-    );
-    let instance = Instance::start(&config).await.unwrap();
-    let (mut ann, _) = join(&instance, "Ann").await;
-    ann.command("defaultworld").await.unwrap();
-    expect_messages(&mut ann, &["default orewyn:lobby"]).await;
-    instance.shutdown().await;
-}

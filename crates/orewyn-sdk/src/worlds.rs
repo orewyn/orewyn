@@ -3,6 +3,8 @@
 
 #[cfg(orewyn_worlds)]
 mod calls {
+    use alloc::string::String;
+
     use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
