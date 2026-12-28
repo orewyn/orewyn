@@ -1,5 +1,6 @@
 //! The recipes of the brewing stand.
 
+use crate::instance::item_data::one_or_many;
 use crate::model::item::{BrewingRecipe, PotionIngredient, Recipes};
 use anyhow::Context as _;
 use serde_json::Value;
@@ -16,10 +17,8 @@ impl Reader<'_> {
             .get("potion_contents")
             .map(|c| {
                 let all = c.get("potions").context("no potions")?;
-                let all = all
-                    .as_array()
-                    .map_or_else(|| vec![all], |a| a.iter().collect());
-                all.into_iter()
+                one_or_many(all)
+                    .into_iter()
                     .map(|p| {
                         let p = p.as_str().context("a potion is no string")?;
                         anyhow::ensure!(!p.starts_with('#'), "potion tags are not read");

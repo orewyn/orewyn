@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod trust;
+
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};

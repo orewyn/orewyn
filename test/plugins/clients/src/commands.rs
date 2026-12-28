@@ -54,6 +54,23 @@ impl Commands {
         "list of kits"
     }
 
+    /// Words and choices with capitals, as vanilla's `team modify` has.
+    #[orewyn::command("kit modify <team:word> friendlyFire <allowed:bool>")]
+    fn friendly_fire(
+        &mut self,
+        _ctx: &mut Ctx,
+        _cmd: &Command,
+        team: &str,
+        allowed: bool,
+    ) -> String {
+        format!("{team} friendlyFire {allowed}")
+    }
+
+    #[orewyn::command("kit modify <team:word> nametagVisibility <value:never|hideForOwnTeam>")]
+    fn nametags(&mut self, _ctx: &mut Ctx, _cmd: &Command, team: &str, value: &str) -> String {
+        format!("{team} nametagVisibility {value}")
+    }
+
     #[orewyn::command("kit give <who:players> <count:int(1..64)> <loud:bool>", level = 2)]
     fn give(
         &mut self,

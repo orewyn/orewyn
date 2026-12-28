@@ -16,6 +16,8 @@ A mob that turns into another, by shears or lightning, gives it its seat and its
 
 The provider of a world's mobs says how each type is ridden: a `Mount` in its `MobType` ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [guide](../guides/sdk/mob-providers.md#mounts)). Each mob can have a speed, jump and health of its own, and a mount can be tamed by riding ([ADR-0750](../adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md), [guide](../guides/sdk/mob-providers.md#taming-by-riding)). A player who holds the saddle item and uses a grown mob saddles it. A player with an empty hand, or with the item that steers it, gets on. The mob keeps the saddle and drops it when it dies.
 
+The `Mount` also says what the mob wears in its body slot and how many columns of chest it takes, which `MobAttributes::strength` can set for one mob ([ADR-0753](../adr/ADR-0753-the-provider-of-mobs-says-what-a-mount-wears.md), [guide](../guides/sdk/mob-providers.md#gear-and-chests)). [`entities/outfit.rs`](../../crates/orewyn-kernel/src/entities/outfit.rs) puts them on by hand or from a dispenser. [`inventory/mount.rs`](../../crates/orewyn-kernel/src/inventory/mount.rs) is the screen: a slot for the saddle, one for the body and those of the chest. The mob keeps its gear and the contents of its chest and drops them when it dies.
+
 The client of the rider who steers moves the mount, and the kernel does not move it then. It checks each move against the blocks and against the speed, jump and flight of the mount, and puts the client back when a move breaks them. The mind of the mob still runs: it is told who rides it and can throw them off.
 
 ## What plugins see

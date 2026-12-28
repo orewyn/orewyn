@@ -5,9 +5,10 @@
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`]. A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse
-//! wears iron horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet
-//! and takes a chest of the strength that its mind gives it: see [`Pack`].
+//! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
+//! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
+//! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
+//! chest of the strength that its mind gives it: see [`Pack`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -78,14 +79,25 @@ impl MobMind for Walker {
     }
 }
 
+/// What always tames a wolf and a cat, and always wins the trust of an ocelot.
+fn taming(kind: &str) -> Option<Taming> {
+    let items: &[&str] = match kind {
+        "wolf" => &["minecraft:bone"],
+        "cat" | "ocelot" => &["minecraft:cod", "minecraft:salmon"],
+        _ => return None,
+    };
+    Some(Taming {
+        items: items.iter().map(|item| (*item).to_string()).collect(),
+        one_in: 1,
+        trusts: kind == "ocelot",
+    })
+}
+
 /// A wolf that one bone always tames, a sheep that gives a pumpkin to shears, and a goat
 /// that every time spawns with a helmet.
 fn rules(kind: &str) -> MobRules {
     MobRules {
-        taming: (kind == "wolf").then(|| Taming {
-            item: "minecraft:bone".to_string(),
-            one_in: 1,
-        }),
+        taming: taming(kind),
         breeding: (!eats(kind).is_empty()).then_some(Breeding {
             love: 600,
             rest: 6_000,
@@ -203,6 +215,7 @@ impl Herd {
             "creeper",
             "fox",
             "cat",
+            "ocelot",
             "pig",
             "goat",
             "horse",
@@ -244,7 +257,7 @@ impl Herd {
                 "llama" => Box::new(Pack),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
-                    still: mount(kind).is_some(),
+                    still: mount(kind).is_some() || kind == "ocelot",
                 }),
             })
         })

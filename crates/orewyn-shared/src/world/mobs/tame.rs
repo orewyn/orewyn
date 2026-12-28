@@ -28,3 +28,18 @@ pub struct Tame {
     /// It was told to sit.
     pub sitting: bool,
 }
+
+impl Tame {
+    /// One that trusts players and belongs to none, as vanilla's `Trusting`. No player has
+    /// the nil UUID.
+    pub const TRUSTING: Self = Self {
+        owner: [0; 16],
+        sitting: false,
+    };
+
+    /// Whether it only trusts.
+    #[must_use]
+    pub fn is_trust(self) -> bool {
+        self.owner == Self::TRUSTING.owner
+    }
+}

@@ -228,7 +228,7 @@ The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/
 | Spawn gear | `MobRules::gear`: slot, item and one in how many | Puts it on new mobs of the spawn cycle, new chunks, spawn eggs, spawners and `/summon` without data |
 | Clicks | Names the items that each type answers, then uses up or changes the one in the hand | Sends the click to the mind instead of any other use of the item |
 
-The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)).
+The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)). It says what a mount wears and how large its chest is ([ADR-0753](../adr/ADR-0753-the-provider-of-mobs-says-what-a-mount-wears.md)).
 
 The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
 
@@ -296,7 +296,7 @@ A player who leads animals and uses a fence ties them to a knot on it. Using a k
 
 ### Taming
 
-A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. As in vanilla, a sitting one that anything hurts stands up; the kernel does this, also in a world whose mobs are a plugin's. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR-0477](../adr/ADR-0477-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which item tames a type, and how often, is a rule of the mob; sitting and following are shared. As in vanilla, the baby of a tamed parent has its owner and is born standing, unless the `wild_young` rule of its type has it born wild. Vanilla's wolves cannot be fed yet, so only wolves that a vanilla world or a plugin brought in love have one.
+A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. As in vanilla, a sitting one that anything hurts stands up; the kernel does this, also in a world whose mobs are a plugin's. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR-0477](../adr/ADR-0477-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which items tame a type, and how often, is a rule of the mob. A wild mob takes such an item as a try to tame it, not as food. A rule can give trust instead of an owner, as for an ocelot: no order to sit, saved as vanilla's `Trusting` and not inherited ([ADR-0751](../adr/ADR-0751-a-taming-rule-takes-several-items-or-gives-trust.md)); sitting and following are shared. As in vanilla, the baby of a tamed parent has its owner and is born standing, unless the `wild_young` rule of its type has it born wild. Vanilla's wolves cannot be fed yet, so only wolves that a vanilla world or a plugin brought in love have one.
 
 ### Anger
 
