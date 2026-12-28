@@ -15,7 +15,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::mob_size;
 use crate::kernel::combat::{CombatData, MAX_AIR, Source, Surroundings, fall_damage};
 use crate::kernel::entities::sizes::living_size;
-use crate::kernel::entities::walkers::AMPHIBIANS;
+use crate::kernel::entities::walkers::{AMPHIBIANS, DIVERS};
 use crate::kernel::entities::{Entity, goats};
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
@@ -116,8 +116,11 @@ impl State {
         let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swims, b.drifts)) else {
             return;
         };
-        let amphibian = e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
-        if amphibian || !(swims || drifts) {
+        let is = |types: &[&str]| e.kind.info().is_some_and(|k| types.contains(&k.name));
+        if is(DIVERS) {
+            return super::breath::dive(&mut e.wounds.exposure, at, tick);
+        }
+        if is(AMPHIBIANS) || !(swims || drifts) {
             return;
         }
         at.eyes_in_water = !at.water;

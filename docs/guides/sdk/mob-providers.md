@@ -181,6 +181,10 @@ Your mind decides when the mob gives in:
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
 
+## Dolphins
+
+A dolphin swims as a fish does: follow a `PathMode::Swim` path with `walk.swim`, or drive it yourself. To leap out of the water, answer `jet: Some(Jet::Push(velocity))`, in blocks a tick, for one tick: gravity brings it back. The instance never lets it flop. It breathes air: it holds its breath under water for 4,800 ticks, then drowns, so bring it up in time. Drying out on land is yours: use `ctx.damage_any` with `minecraft:dry_out`, which needs `host:entities/any`.
+
 ## Axolotls
 
 An axolotl swims as a fish does (follow a `PathMode::Swim` path with `walk.swim`) and walks on land. The instance never drowns it or lets it flop, so drying out is yours: count the ticks out of water and use `ctx.damage_any` with `minecraft:dry_out`. To play dead, set the look `playing_dead` and stand still, and heal it with `ctx.add_effect_any`. Both need `host:entities/any`. A bucket of tropical fish that you list in `eats` leaves its water bucket.

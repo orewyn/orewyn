@@ -4,7 +4,7 @@
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
 //! where they are: those that fly but the bat and the bee, those that swim but the fish, the
-//! squids and the axolotl, those that walk on lava,
+//! squids, the axolotl and the dolphin, those that walk on lava,
 //! the parrot with its slow fall, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
@@ -16,6 +16,10 @@ pub(super) const FLYERS: &[&str] = &["bat", "bee"];
 /// The walkers that swim as a fish does and walk on land, as the axolotl of 26.4.1: they breathe
 /// in water, never flop and no current pushes them.
 pub(super) const AMPHIBIANS: &[&str] = &["axolotl"];
+
+/// The walkers that swim as a fish does but breathe air, as the dolphin of 26.4.1: they never
+/// flop, no current pushes them and they hold their breath for long.
+pub(super) const DIVERS: &[&str] = &["dolphin"];
 
 /// Name and step height.
 pub(super) const WALKERS: &[(&str, f32)] = &[
@@ -36,6 +40,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("cow", 0.6),
     ("creaking", 1.062_5),
     ("creeper", 0.6),
+    ("dolphin", 0.6),
     ("donkey", 1.0),
     ("enderman", 1.0),
     ("endermite", 0.6),

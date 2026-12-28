@@ -10,7 +10,8 @@
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
-//! breeds on buckets of tropical fish: see [`Axolotl`].
+//! breeds on buckets of tropical fish: see [`Axolotl`]. A dolphin swims and leaps: see
+//! [`Dolphin`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -20,6 +21,7 @@ extern crate alloc;
 mod axolotl;
 mod bronco;
 mod cross;
+mod dolphin;
 mod dresser;
 mod hunter;
 mod pack;
@@ -30,8 +32,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
-    Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld,
+    Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -42,6 +44,7 @@ use orewyn::world::host::types::handles::WorldHandle;
 use axolotl::Axolotl;
 use bronco::Bronco;
 use cross::{Mare, eats};
+use dolphin::Dolphin;
 use dresser::Dresser;
 use hunter::Hunter;
 use pack::Pack;
@@ -206,7 +209,11 @@ impl Herd {
             wants: of_goats(name, &["minecraft:emerald"]),
             clicks: of_goats(
                 name,
-                &["minecraft:carrot", "minecraft:glass_bottle", "minecraft:stick"],
+                &[
+                    "minecraft:carrot",
+                    "minecraft:glass_bottle",
+                    "minecraft:stick",
+                ],
             ),
             mount: mount(name),
             ..MobType::default()
@@ -214,6 +221,7 @@ impl Herd {
         let kinds = [
             "axolotl",
             "cow",
+            "dolphin",
             "sheep",
             "skeleton",
             "wolf",
@@ -261,6 +269,7 @@ impl Herd {
             }
             Some(match kind {
                 "axolotl" => Box::new(Axolotl),
+                "dolphin" => Box::new(Dolphin),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
                     still: true,

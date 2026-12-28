@@ -24,7 +24,7 @@ const BLUE: i32 = 4;
 /// The inventory slot of the first hotbar slot.
 const HELD: usize = 36;
 
-async fn started(mode: &str, world: &Path) -> (Instance, TestClient) {
+pub(super) async fn started(mode: &str, world: &Path) -> (Instance, TestClient) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
     let config = format!(
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"{mode}\"\n\
@@ -38,7 +38,7 @@ async fn started(mode: &str, world: &Path) -> (Instance, TestClient) {
 }
 
 /// Fills a pool in the ground east of the spawn, and waits until the client has its water.
-async fn pool(instance: &Instance, client: &mut TestClient) {
+pub(super) async fn pool(instance: &Instance, client: &mut TestClient) {
     instance.command("fill 3 60 -2 7 62 14 water");
     let deadline = Instant::now() + Duration::from_secs(30);
     while client.block_at(5, 61, 0) != state("water") {
@@ -59,7 +59,7 @@ async fn water_left(client: &mut TestClient, mob: i32) {
 }
 
 /// Where the mob was last told to be.
-fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
+pub(super) fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
     seen.iter().rev().find_map(|o| match o {
         Other::Moved { id, position, .. } if *id == mob => Some(*position),
         _ => None,
