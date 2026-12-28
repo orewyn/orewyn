@@ -276,7 +276,7 @@ The walking row was measured with the `metrics` feature, and both sides sent the
 
 Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view distance 8, `vanilla:overworld`, servers pinned to 3 cores, one round, so read the ratios as rough):
 
-| Metric | Vanilla | orewyn | Vanilla / orewyn |
+| Metric | Vanilla | Orewyn | Vanilla / Orewyn |
 |---|---|---|---|
 | CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
 | Median tick | 1.7 ms | 0.1 ms | 17 |
@@ -286,7 +286,7 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 | CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
 | CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
 
-The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR-0186" are orewyn alone under the same load; vanilla was not run again.
+The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR-0186" are Orewyn alone under the same load; vanilla was not run again.
 
 ### Memory
 
@@ -460,7 +460,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** A Java program ran vanilla 26.4.1 over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [target of the overworld milestone](../milestones/overworld.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. The program is not in the repository.
+**Against vanilla.** A Java program ran vanilla 26.4.1 over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, Orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [target of the overworld milestone](../milestones/overworld.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. The program is not in the repository.
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
@@ -478,7 +478,7 @@ Before, a chunk took about 240 ms of one core, because each request decorated 9 
 
 Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is vanilla 26.4.1 on JDK 25, JIT warm, on the same bytes.
 
-| Work for one chunk | orewyn | Java | orewyn before |
+| Work for one chunk | Orewyn | Java | Orewyn before |
 |---|---|---|---|
 | Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
 | Build and serialise the chunk packet (36 to 45 kB; 57 kB with the open sky) | 0.009 to 0.011 ms | not measured | 0.29 ms |
@@ -493,7 +493,7 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 
 Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time.
 
-| Light for one chunk | orewyn | Vanilla, one run | Vanilla, one at a time | orewyn before ADR-0182 |
+| Light for one chunk | Orewyn | Vanilla, one run | Vanilla, one at a time | Orewyn before ADR-0182 |
 |---|---|---|---|---|
 | Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
 | Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
@@ -547,9 +547,9 @@ The plugin of the test grows a crop on each pick, where vanilla grows it with a 
 
 The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. `cargo xtask compare` measures it ([guide](../guides/benchmarks.md#compare-with-the-vanilla-server), [ADR-0141](../adr/ADR-0141-comparing-with-the-vanilla-server.md)).
 
-Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 with a 2 GiB heap limit, view distance 8, before the terrain allocation cut above, the server on 3 cores and the players on 1. Both make `vanilla:overworld` terrain without features. A ratio is vanilla divided by orewyn, so above 1 orewyn is better.
+Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 with a 2 GiB heap limit, view distance 8, before the terrain allocation cut above, the server on 3 cores and the players on 1. Both make `vanilla:overworld` terrain without features. A ratio is vanilla divided by Orewyn, so above 1 Orewyn is better.
 
-| What | Vanilla | orewyn | Ratio |
+| What | Vanilla | Orewyn | Ratio |
 |---|---|---|---|
 | Start, empty world | 8.7 s | 0.27 s | 32x |
 | Start, saved world | 7.5 s | 0.25 s | 30x |
@@ -563,8 +563,8 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 | Catch up after flying 512 blocks | 6.8 s | 11.5 s | 0.59x |
 | CPU for each new chunk, in flight | 29 ms | 71 ms | 0.41x |
 
-- **Chunk generation misses the target:** orewyn uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld).
-- Start time, memory and idle cost are over the target or near it, but they compare a server that does less: orewyn has no entities, block ticks or features yet. Expect these ratios to fall as those land.
+- **Chunk generation misses the target:** Orewyn uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld).
+- Start time, memory and idle cost are over the target or near it, but they compare a server that does less: Orewyn has no entities, block ticks or features yet. Expect these ratios to fall as those land.
 - The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.
 ### Structures (in progress)
 
@@ -583,7 +583,7 @@ In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0
 | All 340 searches, in all | not measured | 2.1 s |
 | The slowest search | not measured | 36 ms |
 
-The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times orewyn's time. It is not the same on every search: 40 of the 340 are slower in orewyn, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and orewyn moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
+The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Orewyn's time. It is not the same on every search: 40 of the 340 are slower in Orewyn, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Orewyn moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
 
 Where the time went and what changed: a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
 

@@ -91,7 +91,7 @@ pub fn vanilla(options: &Options, dir: &Path) -> Result<Setup, BenchError> {
     Ok(Setup { command, port })
 }
 
-/// A fresh orewyn instance in `dir` with the spawn point in chunk `spawn`.
+/// A fresh Orewyn instance in `dir` with the spawn point in chunk `spawn`.
 ///
 /// # Errors
 ///

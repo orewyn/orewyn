@@ -29,7 +29,7 @@ const USAGE: &str = "usage: orewyn-bench <command>
   reaction <address> [--digs n]  how long a second player waits to see a broken block, on a
                                  running creative instance in offline mode
   compare --jar <file> --template <dir> [options]
-                                 orewyn and the vanilla server side by side (`cargo xtask compare`)
+                                 Orewyn and the vanilla server side by side (`cargo xtask compare`)
       --java <cmd> --heap 2G --rounds 3 --view-distance 8 --players 8 --flight-ticks 128
       --server-cores 0-2 --player-cores 3, or --no-pin
       --require-target           fail below the target ratio, not only below a floor";

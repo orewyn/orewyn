@@ -9,7 +9,7 @@ fn floors(floor: f64) -> Floors {
     }
 }
 
-/// Vanilla costs `vanilla`, orewyn costs 1 in each of three rounds.
+/// Vanilla costs `vanilla`, Orewyn costs 1 in each of three rounds.
 fn measured(vanilla: [f64; 3]) -> Comparison {
     let mut c = Comparison {
         view_distance: 8,

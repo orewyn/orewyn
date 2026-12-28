@@ -15,7 +15,7 @@ When standard input or output is a pipe or a file, or the terminal cannot be dra
 
 ## Logs
 
-The log is [logfmt](https://brandur.org/logfmt): one line for each event, made of `key=value` pairs. `time` is UTC, `level` is `error`, `warn`, `info`, `debug` or `trace`, `target` is the part of orewyn that speaks, and `msg` says what happened. The attributes that follow say to whom or what, and have the same names wherever they occur ([list](../reference/telemetry.md)). A value with spaces is quoted, and a line break in a value is written `\n`.
+The log is [logfmt](https://brandur.org/logfmt): one line for each event, made of `key=value` pairs. `time` is UTC, `level` is `error`, `warn`, `info`, `debug` or `trace`, `target` is the part of Orewyn that speaks, and `msg` says what happened. The attributes that follow say to whom or what, and have the same names wherever they occur ([list](../reference/telemetry.md)). A value with spaces is quoted, and a line break in a value is written `\n`.
 
 ```text
 time=2026-12-25T18:03:11.204511Z level=info target=orewyn_edge::driver msg="logged in" user.name=Alex user.id=… network.peer.address=<ip>
@@ -42,7 +42,7 @@ log-level = "warn" # this plugin only, and the IDs under it
 
 ## Files with secrets
 
-On Unix, the `orewyn.toml` that a start or `orewyn import` creates has mode 0600, and a new log file has mode 0640. orewyn does not change the mode of a file that exists. Files that you make yourself take your umask.
+On Unix, the `orewyn.toml` that a start or `orewyn import` creates has mode 0600, and a new log file has mode 0640. Orewyn does not change the mode of a file that exists. Files that you make yourself take your umask.
 
 A start warns when every user of the machine can read a file that holds a secret: `orewyn.toml` with a password or secret in it, `forwarding.secret-file`, `management.secret-file`, `management.tls-key` and the key of the instance's [cluster certificate](clusters.md). Run `chmod 600 <file>`. A file that the group can read gives no warning. A start of a cluster instance also warns when `ca.key` is in its certificate folder: move it off the instance.
 
@@ -132,7 +132,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 
 chmod 600 management.secret management.key
 ```
 
-The secret comes from `OREWYN_MANAGEMENT_SECRET`, `management.secret` or `management.secret-file`, in that order, and the instance does not start without one. orewyn never writes it for you. To use a PKCS12 keystore of a vanilla server, export it with `openssl pkcs12 -in keystore.p12 -clcerts -nokeys -out management.crt` and `openssl pkcs12 -in keystore.p12 -nocerts -noenc -out management.key`.
+The secret comes from `OREWYN_MANAGEMENT_SECRET`, `management.secret` or `management.secret-file`, in that order, and the instance does not start without one. Orewyn never writes it for you. To use a PKCS12 keystore of a vanilla server, export it with `openssl pkcs12 -in keystore.p12 -clcerts -nokeys -out management.crt` and `openssl pkcs12 -in keystore.p12 -nocerts -noenc -out management.key`.
 
 With `management.tls = false`, whoever is on the path reads the secret. Then keep `management.bind` on localhost, or end TLS in a proxy on the same machine. With `management.bind` on another address, the instance logs a warning at start.
 
@@ -199,7 +199,7 @@ Differences from vanilla:
 - Changed settings and a new heartbeat interval are not written to `server.properties` or the config file: they last until the instance stops.
 - The game rules are those of the default world (`worlds.default`) and of the worlds that share its save. The protocol names no world, so the rules of other saves cannot be read or changed, and changing them sends no notification. Experimental rules are not listed.
 - On a game instance (`mode = "game"`), `motd`, `accept_transfers`, `status_replies`, `hide_online_players`, `player_idle_timeout` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
-- `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
+- `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: Orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.
 

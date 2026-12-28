@@ -1,6 +1,6 @@
-//! `cargo xtask compare`: orewyn and the vanilla server side by side. It
+//! `cargo xtask compare`: Orewyn and the vanilla server side by side. It
 //! writes the folder each vanilla run starts from, with the data pack of the
-//! terrain reference set (orewyn does not place features yet), and runs
+//! terrain reference set (Orewyn does not place features yet), and runs
 //! `orewyn-bench compare`.
 
 use std::fs;

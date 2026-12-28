@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
-# orewyn
+# Orewyn
 
-Purpose: the orewyn binary. Loads the config, starts the listener, spawns one task per connection, and shuts down gracefully on SIGINT and SIGTERM.
+Purpose: the Orewyn binary. Loads the config, starts the listener, spawns one task per connection, and shuts down gracefully on SIGINT and SIGTERM.
 
 Public API (library part, for integration tests): `Instance::start(&config)` binds and starts accepting; `local_addr()` gives the bound address and `shutdown()` ends every connection and waits for them, up to 10 seconds.
 

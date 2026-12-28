@@ -11,7 +11,7 @@ use crate::tools::bench::error::BenchError;
 pub enum Build {
     /// As shipped: for the numbers of a full run and the comparison with vanilla.
     Shipped,
-    /// Without link-time optimisation: for the gate, which compares orewyn with itself.
+    /// Without link-time optimisation: for the gate, which compares Orewyn with itself.
     Gate,
     /// As shipped, without the counting allocator: its shared counters make threads that
     /// allocate wait for each other, which hides what more cores give. For a speedup.
@@ -56,7 +56,7 @@ pub fn server_binary(root: &Path, build: Build) -> Result<PathBuf, BenchError> {
         .output()?;
     if !output.status.success() {
         return Err(BenchError::Instance(format!(
-            "building orewyn failed:\n{}",
+            "building Orewyn failed:\n{}",
             String::from_utf8_lossy(&output.stderr)
         )));
     }
@@ -65,5 +65,5 @@ pub fn server_binary(root: &Path, build: Build) -> Result<PathBuf, BenchError> {
         .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
         .filter(|v| v["reason"] == "compiler-artifact" && v["target"]["name"] == "orewyn")
         .find_map(|v| v["executable"].as_str().map(PathBuf::from))
-        .ok_or_else(|| BenchError::Instance("cargo did not report the orewyn binary".into()))
+        .ok_or_else(|| BenchError::Instance("cargo did not report the Orewyn binary".into()))
 }

@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-behaviour
@@ -155,6 +155,6 @@ A new trigger is a line in the table of `src/progress/trigger/mod.rs`.
 
 Tests need the vanilla data (`cargo xtask extract-data`) and skip without it. `cargo bench -p orewyn --bench dispatch` measures trigger dispatch.
 
-Must not depend on: `orewyn::protocol`, `orewyn::edge`, `orewyn::kernel`, `orewyn::plugin::host`, Wasmtime, or any other orewyn crate.
+Must not depend on: `orewyn::protocol`, `orewyn::edge`, `orewyn::kernel`, `orewyn::plugin::host`, Wasmtime, or any other Orewyn crate.
 
 Design: [advancements and statistics](../../docs/design/progress.md). Decisions: [ADR-0132](../../docs/adr/ADR-0132-the-orewyn-progress-crate.md) to [ADR-0136](../../docs/adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md).

@@ -1,5 +1,5 @@
 //! The IVs of the stream cipher. Vanilla seeds `java.util.Random` with
-//! `Arrays.hashCode(digest)` and takes two 16-byte IVs from it, so orewyn
+//! `Arrays.hashCode(digest)` and takes two 16-byte IVs from it, so Orewyn
 //! repeats that generator exactly.
 
 use orewyn_random::LegacyRandom;

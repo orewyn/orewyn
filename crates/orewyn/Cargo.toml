@@ -1,6 +1,6 @@
 [package]
 name = "orewyn"
-description = "The orewyn instance, its libraries and its developer tools."
+description = "The Orewyn instance, its libraries and its developer tools."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

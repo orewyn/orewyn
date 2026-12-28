@@ -19,7 +19,7 @@ use crate::tools::bench::swarm::quantile;
 const SETTLE: Duration = Duration::from_secs(5);
 /// The idle window: the vanilla server reports its last 100 ticks.
 const IDLE: Duration = Duration::from_secs(10);
-/// Gamerules that switch off what orewyn does not simulate yet.
+/// Gamerules that switch off what Orewyn does not simulate yet.
 const RULES: [&str; 7] = [
     "gamerule respawn_radius 0",
     "gamerule spawn_mobs false",
@@ -30,7 +30,7 @@ const RULES: [&str; 7] = [
     "gamerule advance_weather false",
 ];
 
-/// Runs vanilla and then orewyn once, around the same spawn chunk.
+/// Runs vanilla and then Orewyn once, around the same spawn chunk.
 ///
 /// # Errors
 ///
@@ -155,7 +155,7 @@ async fn crowd(
     Ok(())
 }
 
-/// The tick times of the idle window: from the metrics file of orewyn, from
+/// The tick times of the idle window: from the metrics file of Orewyn, from
 /// `tick query` for vanilla.
 async fn ticks(
     side: Side,

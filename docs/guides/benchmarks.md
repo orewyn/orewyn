@@ -54,7 +54,7 @@ cargo xtask extract-data                 # once; needs Java 25+ and network
 cargo xtask compare --accept-eula        # pass --java <path> or set JAVA if `java` is older
 ```
 
-`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local servers of the run. Each round starts vanilla, then orewyn, and both do the same things: start on an empty world, take one player who waits for the view, let that player fly 512 blocks into new terrain, take eight more players, idle, stop and start again. Three rounds take about 15 minutes on 4 cores. Close other programs: the run does not detect a busy machine.
+`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local servers of the run. Each round starts vanilla, then Orewyn, and both do the same things: start on an empty world, take one player who waits for the view, let that player fly 512 blocks into new terrain, take eight more players, idle, stop and start again. Three rounds take about 15 minutes on 4 cores. Close other programs: the run does not detect a busy machine.
 
 | Metric | What it is |
 |---|---|
@@ -68,7 +68,7 @@ cargo xtask compare --accept-eula        # pass --java <path> or set JAVA if `ja
 | `peak-rss-mib` | The largest resident memory of the process |
 | `view-chunks`, `flight-chunks` | Chunks received; not compared, because the two sides send different shapes |
 
-A ratio is vanilla's median divided by orewyn's, so above 1 orewyn is better. `bench/compare.toml` holds the target, the stretch and the floors; raise a floor when orewyn gets faster. The samples are in `target/orewyn-bench/reports/compare.json`. Options: `--rounds`, `--view-distance`, `--players`, `--flight-ticks`, `--heap`, `--server-cores`, `--player-cores`, `--no-pin`, `--require-target`. The comparison is not part of `cargo xtask check` ([ADR-0141](../adr/ADR-0141-comparing-with-the-vanilla-server.md)).
+A ratio is vanilla's median divided by Orewyn's, so above 1 Orewyn is better. `bench/compare.toml` holds the target, the stretch and the floors; raise a floor when Orewyn gets faster. The samples are in `target/orewyn-bench/reports/compare.json`. Options: `--rounds`, `--view-distance`, `--players`, `--flight-ticks`, `--heap`, `--server-cores`, `--player-cores`, `--no-pin`, `--require-target`. The comparison is not part of `cargo xtask check` ([ADR-0141](../adr/ADR-0141-comparing-with-the-vanilla-server.md)).
 
 ## Survival and mob scenarios
 

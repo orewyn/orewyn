@@ -42,7 +42,7 @@ macro_rules! __require_hooks {
 macro_rules! __require_hooks {
     () => {
         ::core::compile_error!(
-            "save and restore hooks need the `stateful-world-plugin` world: in Cargo.toml set `features = [\"stateful-world-plugin\"]` on orewyn"
+            "save and restore hooks need the `stateful-world-plugin` world: in Cargo.toml set `features = [\"stateful-world-plugin\"]` on `orewyn`"
         );
     };
 }
@@ -106,7 +106,7 @@ macro_rules! __require_commands {
 macro_rules! __require_commands {
     () => {
         ::core::compile_error!(
-            "#[orewyn::command] needs the `world-plugin` world: in Cargo.toml set `features = [\"world-plugin\"]` on orewyn (or `stateful-world-plugin`)"
+            "#[orewyn::command] needs the `world-plugin` world: in Cargo.toml set `features = [\"world-plugin\"]` on `orewyn` (or `stateful-world-plugin`)"
         );
     };
 }

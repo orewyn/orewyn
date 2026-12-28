@@ -1,4 +1,4 @@
-//! Developer tasks for orewyn. Run with `cargo xtask <task>`.
+//! Developer tasks for Orewyn. Run with `cargo xtask <task>`.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
@@ -69,13 +69,13 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
-  compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
+  compare --accept-eula [options]  Orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
       --dimension <name>  overworld (default) or nether
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
-      --entities          record entity and POI files instead, and reopen orewyn's rewrite in vanilla
+      --entities          record entity and POI files instead, and reopen Orewyn's rewrite in vanilla
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture

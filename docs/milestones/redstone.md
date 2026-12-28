@@ -13,7 +13,7 @@ Built as of 2026-12-23:
 
 ---
 
-You are a senior Rust engineer. You build the redstone milestone of orewyn, on top of the villagers and raids milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the redstone milestone of Orewyn, on top of the villagers and raids milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: redstone circuits behave as in vanilla, including update order, tick timing and quirks such as quasi-connectivity.
 

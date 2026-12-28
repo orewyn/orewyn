@@ -14,7 +14,7 @@ use crate::tools::bench::error::BenchError;
 pub enum Side {
     /// The vanilla Java server.
     Vanilla,
-    /// orewyn.
+    /// Orewyn.
     Orewyn,
 }
 
@@ -26,7 +26,7 @@ const COUNTS: [&str; 2] = ["view-chunks", "flight-chunks"];
 pub struct Row {
     /// One value for each round of vanilla.
     pub vanilla: Vec<f64>,
-    /// One value for each round of orewyn.
+    /// One value for each round of Orewyn.
     pub orewyn: Vec<f64>,
 }
 
@@ -42,7 +42,7 @@ impl Row {
         })
     }
 
-    /// Vanilla's median divided by orewyn's: above 1 orewyn is better, because
+    /// Vanilla's median divided by Orewyn's: above 1 Orewyn is better, because
     /// every compared metric is a cost.
     #[must_use]
     pub fn ratio(&self) -> Option<f64> {
@@ -111,7 +111,7 @@ impl Comparison {
     #[must_use]
     pub fn table(&self) -> String {
         let mut out = String::from(
-            "| Metric | Vanilla | orewyn | Vanilla / orewyn | Rounds |\n|---|---|---|---|---|\n",
+            "| Metric | Vanilla | Orewyn | Vanilla / Orewyn | Rounds |\n|---|---|---|---|---|\n",
         );
         for (metric, row) in &self.rows {
             let number = |v: &[f64]| median(v).map_or_else(|| "-".into(), |m| format!("{m:.3}"));

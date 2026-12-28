@@ -100,7 +100,7 @@ async fn sample(pid: u32, out: Arc<Mutex<Vec<Sample>>>) {
     }
 }
 
-/// Sends SIGTERM. `ponytail:` the `kill` command, because orewyn code has no
+/// Sends SIGTERM. `ponytail:` the `kill` command, because Orewyn code has no
 /// `unsafe` for `libc::kill`; upgrade to a signal crate when Windows runs
 /// the gate.
 pub fn terminate(pid: u32) {

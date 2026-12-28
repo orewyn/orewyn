@@ -2,7 +2,7 @@
 
 Milestones are grouped by capability area. Each milestone adds one part. The stable release supports the latest Java version only. This roadmap does not plan work after it.
 
-Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas below and belongs to plugins there is no longer added in this repository.
+Since 2026-12-25 Orewyn is [only the core](core.md). What is open in the areas below and belongs to plugins there is no longer added in this repository.
 
 ## Core and plugin host
 

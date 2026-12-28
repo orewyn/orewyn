@@ -55,7 +55,7 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
         took >= plugins::HARD_DEADLINE,
         "the hang did not run: {took:?}"
     );
-    assert_eq!(s["description"]["text"], "An orewyn server");
+    assert_eq!(s["description"]["text"], "An Orewyn server");
     assert_eq!(s["players"]["max"], 42, "other plugins still decide");
     instance.shutdown().await;
 }
@@ -133,7 +133,7 @@ async fn a_plugin_gets_the_deadline_it_asks_for_only_with_raise_limits() {
     let dir = stage(&[("orewyn_test_behaviors", &[slow])]);
     let short = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 2\n";
     let allowed = dir.clone().set("test:slow", "raise-limits = true");
-    for (dir, motd) in [(dir, "An orewyn server"), (allowed, "slow but done")] {
+    for (dir, motd) in [(dir, "An Orewyn server"), (allowed, "slow but done")] {
         let instance = plugins::start(&dir, short).await;
         assert_eq!(status(&instance).await["description"]["text"], motd);
         instance.shutdown().await;
@@ -153,7 +153,7 @@ async fn a_plugin_over_its_memory_limit_traps_and_the_instance_goes_on() {
     let instance = plugins::start(&dir, &format!("{KEEP_ALIVE}{limits}")).await;
     let mut player = join(&instance, "Ann").await.0;
     let s = status(&instance).await;
-    assert_eq!(s["description"]["text"], "An orewyn server");
+    assert_eq!(s["description"]["text"], "An Orewyn server");
     assert_eq!(s["players"]["max"], 42);
     still_connected(&mut player).await;
     instance.shutdown().await;
