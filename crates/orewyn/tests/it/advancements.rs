@@ -178,3 +178,33 @@ pub(crate) fn earned(saved: &serde_json::Value, advancement: &str, criterion: &s
     let criteria = &saved[format!("minecraft:{advancement}")]["criteria"];
     assert!(criteria[criterion].is_string(), "{advancement}: {saved:#}");
 }
+
+#[tokio::test]
+async fn an_advancement_is_announced_only_while_the_rule_holds() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut told = Told::default();
+    // The table opens the tab, so that the client is shown what follows.
+    instance.command("give Ann crafting_table");
+    told.hear(&mut ann, "story/root", "crafting_table").await;
+    for (shown, item, advancement, criterion) in [
+        (false, "cobblestone", "story/mine_stone", "get_stone"),
+        (
+            true,
+            "stone_pickaxe",
+            "story/upgrade_tools",
+            "stone_pickaxe",
+        ),
+    ] {
+        instance.command(&format!("gamerule show_advancement_messages {shown}"));
+        instance.command(&format!("give Ann {item}"));
+        told.hear(&mut ann, advancement, criterion).await;
+        told.take(ann.seen_in(Duration::from_millis(500)).await.unwrap());
+        let announced = told
+            .messages
+            .iter()
+            .any(|m| m.contains("chat.type.advancement"));
+        assert_eq!(announced, shown, "{:?}", told.messages);
+    }
+    instance.shutdown().await;
+}

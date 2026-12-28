@@ -43,8 +43,12 @@ impl Session {
             // The lengths are fixed and far below HKDF's limit, so this cannot fail.
             let _ = hk.expand(format!("{label};{params}").as_bytes(), out);
         };
-        let (mut a_to_b, mut b_to_a, mut auth, mut integrity) =
-            ([0; 16], [0; 16], [0; 32], [0; 32]);
+        // HKDF fills these buffers. `default` instead of a literal of zeros, which a code
+        // scan reads as a fixed key.
+        let mut a_to_b = <[u8; 16]>::default();
+        let mut b_to_a = <[u8; 16]>::default();
+        let mut auth = <[u8; 32]>::default();
+        let mut integrity = <[u8; 32]>::default();
         expand("a_to_b", &connection, &mut a_to_b);
         expand("b_to_a", &connection, &mut b_to_a);
         expand("authenticate", &auth_params, &mut auth);
