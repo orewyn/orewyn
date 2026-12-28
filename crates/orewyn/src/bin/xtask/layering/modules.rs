@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 
 use super::paths::used_paths;
 use super::rules::{DETERMINISTIC, MODULES, NONDETERMINISTIC, ONLY_IN, SPLIT};
+use crate::files;
 
 /// Errors for every file that names a module or call that its module may not.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
@@ -133,16 +134,8 @@ fn is_test(file: &Path) -> bool {
 }
 
 fn rust_files(dir: &Path) -> Result<Vec<PathBuf>> {
-    let mut out = Vec::new();
-    for entry in fs::read_dir(dir).with_context(|| dir.display().to_string())? {
-        let path = entry?.path();
-        if path.is_dir() {
-            out.extend(rust_files(&path)?);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-    out.sort();
+    let mut out = files::walk(dir, &[]).with_context(|| dir.display().to_string())?;
+    out.retain(|path| path.extension().is_some_and(|e| e == "rs"));
     Ok(out)
 }
 

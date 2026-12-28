@@ -5,13 +5,14 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::wire::Nbt;
+use orewyn::wire::{Nbt, NbtCompound};
 
 use super::dimension::Dimension;
 use super::pack;
 use super::plan::Batch;
 use super::preset::Preset;
 use super::server::Server;
+use crate::files;
 
 /// How long one batch may take to reach `full`.
 const BATCH_TIMEOUT: Duration = Duration::from_mins(30);
@@ -57,9 +58,7 @@ pub struct Config {
 
 impl Config {
     fn start(&self) -> Result<Server> {
-        if self.dir.exists() {
-            std::fs::remove_dir_all(&self.dir)?;
-        }
+        files::remove_dir(&self.dir)?;
         // The pack must exist before the server creates the world.
         let mut extra = String::new();
         if self.set == Set::Terrain {
@@ -77,9 +76,7 @@ impl Config {
         if let Some(preset) = self.preset {
             extra.push_str(preset.properties);
         }
-        let mut command = std::process::Command::new(&self.java);
-        command.arg("-jar").arg(&self.jar).arg("nogui");
-        Server::launch(command, &self.dir, self.seed, &extra)
+        Server::start(&self.java, &self.jar, &self.dir, self.seed, &extra)
     }
 
     pub fn world(&self) -> WorldFolder {
@@ -89,7 +86,7 @@ impl Config {
 
 /// Makes the world and returns the chunk of its spawn point.
 pub fn probe_spawn(cfg: &Config) -> Result<(i32, i32)> {
-    cfg.start_clean_then_stop()?;
+    cfg.start()?.stop()?;
     let level = cfg.world().read_level_dat()?;
     let pos = level
         .get("Data")
@@ -100,12 +97,6 @@ pub fn probe_spawn(cfg: &Config) -> Result<(i32, i32)> {
     match pos {
         Some(Nbt::IntArray(p)) if p.len() == 3 => Ok((p[0].div_euclid(16), p[2].div_euclid(16))),
         _ => bail!("level.dat has no Data.spawn.pos"),
-    }
-}
-
-impl Config {
-    fn start_clean_then_stop(&self) -> Result<()> {
-        self.start()?.stop()
     }
 }
 
@@ -147,10 +138,14 @@ fn all_full(cfg: &Config, batch: Batch) -> Result<bool> {
         let Ok(chunk) = regions.read_nbt(x, z) else {
             return Ok(false);
         };
-        let status = chunk.and_then(|c| c.get("status").and_then(Nbt::as_str).map(str::to_owned));
-        if status.as_deref() != Some("minecraft:full") {
+        if !chunk.is_some_and(|c| is_full(&c)) {
             return Ok(false);
         }
     }
     Ok(true)
+}
+
+/// Whether the chunk has status `full`.
+pub(super) fn is_full(chunk: &NbtCompound) -> bool {
+    chunk.get("status").and_then(Nbt::as_str) == Some("minecraft:full")
 }

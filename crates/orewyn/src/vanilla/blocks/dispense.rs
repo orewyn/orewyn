@@ -28,7 +28,8 @@ pub(super) fn on_front<'a>(dispensed: &Dispensed<'a>) -> ItemUse<'a> {
     click(dispensed, front, dispensed.facing.opposite())
 }
 
-pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
+/// `hives` says whether shears and bottles take the honey of a full hive.
+pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>, hives: bool) -> Used {
     match dispensed.item {
         // Lights beside the clicked side: in front of the dispenser.
         "minecraft:flint_and_steel" => {
@@ -41,11 +42,15 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
         }
         "minecraft:honeycomb" => transform::dispense(w, dispensed.facing.from(dispensed.from)),
         "minecraft:glowstone" => charge(w, dispensed.facing.from(dispensed.from)),
-        item @ "minecraft:shears" => {
+        item @ "minecraft:shears" if hives => {
             let front = dispensed.facing.from(dispensed.from);
             families::beehive::harvest(w, front, Some(item))
         }
-        item @ "minecraft:glass_bottle" => bottle(w, dispensed.facing.from(dispensed.from), item),
+        item @ "minecraft:glass_bottle" if hives => {
+            bottle(w, dispensed.facing.from(dispensed.from), item)
+        }
+        "minecraft:glass_bottle" => fluid::bottle(w, dispensed.facing.from(dispensed.from)),
+        "minecraft:shears" => Used::NotMine,
         "minecraft:potion" => mud(w, dispensed.facing.from(dispensed.from)),
         item if item.ends_with("shulker_box") => shulker(w, dispensed),
         item => fluid::dispense(w, item, dispensed.facing.from(dispensed.from)),

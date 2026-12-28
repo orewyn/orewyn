@@ -11219,6 +11219,164 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// Takes the living entity with `uuid`, such as a bee, into the beehive or bee nest at
+            /// the block `x y z`, at the end of the tick. The entity is saved into the `bees` of the
+            /// block entity with all its data, and is gone from the world. `min-ticks` is written as
+            /// vanilla's `min_ticks_in_hive`. Nothing happens to a player or to one that carries a
+            /// rider, where there is no hive, or in a hive that holds 64.
+            #[allow(async_fn_in_trait)]
+            pub fn take_into_hive(
+                target: WorldHandle,
+                x: i32,
+                y: i32,
+                z: i32,
+                uuid: &str,
+                min_ticks: u32,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = uuid;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "take-into-hive"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: *mut u8, arg6: usize, arg7: i32, arg8: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&x),
+                        _rt::as_i32(&y),
+                        _rt::as_i32(&z),
+                        ptr1.cast_mut(),
+                        len1,
+                        _rt::as_i32(&min_ticks),
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Lets the bee at `index`, from 0, of the `bees` of the hive at the block `x y z` out at
+            /// `to-x to-y to-z`, at the end of the tick and after earlier calls, so each call sees
+            /// the list without those let out before it. It comes back with the data it went in
+            /// with and a new UUID; with `delivered`, without its nectar. Honey is the caller's to add.
+            #[allow(async_fn_in_trait)]
+            pub fn release_from_hive(
+                target: WorldHandle,
+                x: i32,
+                y: i32,
+                z: i32,
+                index: u32,
+                to_x: f64,
+                to_y: f64,
+                to_z: f64,
+                delivered: bool,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "release-from-hive"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: i32, arg6: f64, arg7: f64, arg8: f64, arg9: i32, arg10: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&x),
+                        _rt::as_i32(&y),
+                        _rt::as_i32(&z),
+                        _rt::as_i32(&index),
+                        _rt::as_f64(&to_x),
+                        _rt::as_f64(&to_y),
+                        _rt::as_f64(&to_z),
+                        match &delivered {
+                            true => 1,
+                            false => 0,
+                        },
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// Puts the entity at `x`, `y`, `z`, looking to `yaw` and `pitch`.
             #[allow(async_fn_in_trait)]
             pub fn teleport(
@@ -51086,8 +51244,8 @@ macro_rules! __export_world_api_caller_impl {
                       #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-caller:imports and exports"))]
                       #[doc(hidden)]
                       #[allow(clippy::octal_escapes)]
-                      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29356] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xa4\xe4\x01\x01A\x02\
+                      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29494] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xae\xe5\x01\x01A\x02\
 \x01A\xb4\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -51307,7 +51465,7 @@ numbers\x07\x09components\0\x08\x04\0\x0acomponents\x01\x0a\x01@\x01\x06target\x
 \0\x08\x04\0\x08entities\x01\x0b\x01@\x03\x06target\x01\x06numbery\x09components\
 \0\x08\x04\0\x09component\x01\x0c\x01@\x05\x06target\x01\x01xu\x01yu\x01zu\x06ra\
 diusu\0\x08\x04\0\x06placed\x01\x0d\x04\0\x05items\x01\x0d\x04\0\x05carts\x01\x0d\
-\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B>\x02\x03\x02\x01\x01\x04\0\x0dpl\
+\x03\0\x18host:entities/read@0.1.0\x05\x16\x01BB\x02\x03\x02\x01\x01\x04\0\x0dpl\
 ayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01\
 s\x01@\x08\x06target\x03\x06numbery\x04kinds\x01xu\x01yu\x01zu\x03yawv\x05pitchv\
 \0\x04\x04\0\x05spawn\x01\x05\x01@\x0a\x06target\x03\x06numbery\x04kinds\x01xu\x01\
@@ -51326,19 +51484,22 @@ zu\0\x04\x04\0\x0espawn-minecart\x01\x11\x01@\x05\x06target\x03\x06pointsy\x01xu
 \x01yu\x01zu\0\x04\x04\0\x10spawn-experience\x01\x12\x01@\x03\x06target\x03\x04u\
 uids\x05count}\0\x04\x04\0\x09take-item\x01\x13\x01@\x05\x06target\x03\x04uuids\x01\
 xz\x01yz\x01zz\0\x04\x04\0\x0emove-item-into\x01\x14\x01@\x05\x06target\x03\x04u\
-uids\x02vxu\x02vyu\x02vzu\0\x04\x04\0\x09push-cart\x01\x15\x01@\x07\x06target\x03\
-\x06numbery\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x04\x04\0\x08teleport\x01\x16\x01\
-@\x02\x06target\x03\x05moves\x07\0\x04\x04\0\x0dteleport-many\x01\x17\x01@\x03\x06\
-target\x03\x06numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x18\x01@\x02\x06ta\
-rget\x03\x06drives\x07\0\x04\x04\0\x05drive\x01\x19\x01@\x02\x06target\x03\x06nu\
-mbery\0\x04\x04\0\x06remove\x01\x1a\x01@\x04\x06target\x03\x06numbery\x09compone\
-nts\x04data\x07\0\x04\x04\0\x06attach\x01\x1b\x01@\x03\x06target\x03\x06numbery\x09\
-components\0\x04\x04\0\x06detach\x01\x1c\x01@\x03\x06target\x03\x06numbery\x06vi\
-ewer\x01\0\x04\x04\0\x04hide\x01\x1d\x04\0\x04show\x01\x1d\x04\0\x0dhide-from-al\
-l\x01\x1a\x04\0\x0bshow-to-all\x01\x1a\x01@\x04\x06target\x03\x06numbery\x06view\
-er\x01\x05colors\0\x04\x04\0\x07outline\x01\x1e\x04\0\x0dclear-outline\x01\x1d\x01\
-@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x1f\x04\
-\0\x15clear-outline-for-all\x01\x1a\x03\0\x19host:entities/write@0.1.0\x05\x17\x01\
+uids\x02vxu\x02vyu\x02vzu\0\x04\x04\0\x09push-cart\x01\x15\x01@\x06\x06target\x03\
+\x01xz\x01yz\x01zz\x04uuids\x09min-ticksy\0\x04\x04\0\x0etake-into-hive\x01\x16\x01\
+@\x09\x06target\x03\x01xz\x01yz\x01zz\x05indexy\x04to-xu\x04to-yu\x04to-zu\x09de\
+livered\x7f\0\x04\x04\0\x11release-from-hive\x01\x17\x01@\x07\x06target\x03\x06n\
+umbery\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x04\x04\0\x08teleport\x01\x18\x01@\x02\
+\x06target\x03\x05moves\x07\0\x04\x04\0\x0dteleport-many\x01\x19\x01@\x03\x06tar\
+get\x03\x06numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x1a\x01@\x02\x06targe\
+t\x03\x06drives\x07\0\x04\x04\0\x05drive\x01\x1b\x01@\x02\x06target\x03\x06numbe\
+ry\0\x04\x04\0\x06remove\x01\x1c\x01@\x04\x06target\x03\x06numbery\x09components\
+\x04data\x07\0\x04\x04\0\x06attach\x01\x1d\x01@\x03\x06target\x03\x06numbery\x09\
+components\0\x04\x04\0\x06detach\x01\x1e\x01@\x03\x06target\x03\x06numbery\x06vi\
+ewer\x01\0\x04\x04\0\x04hide\x01\x1f\x04\0\x04show\x01\x1f\x04\0\x0dhide-from-al\
+l\x01\x1c\x04\0\x0bshow-to-all\x01\x1c\x01@\x04\x06target\x03\x06numbery\x06view\
+er\x01\x05colors\0\x04\x04\0\x07outline\x01\x20\x04\0\x0dclear-outline\x01\x1f\x01\
+@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01!\x04\
+\0\x15clear-outline-for-all\x01\x1c\x03\0\x19host:entities/write@0.1.0\x05\x17\x01\
 B$\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x07\x04uui\
 ds\x06target\x01\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x02\x04\0\x08teleport\x01\
 \x03\x01@\x03\x04uuids\x03yawv\x05pitchv\0\x02\x04\0\x04turn\x01\x04\x01@\x01\x04\
@@ -51785,8 +51946,8 @@ pub use __export_world_api_caller_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29202] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xea\xe2\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29340] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf4\xe3\x01\x01A\x02\
 \x01A\xaf\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -52006,7 +52167,7 @@ numbers\x07\x09components\0\x08\x04\0\x0acomponents\x01\x0a\x01@\x01\x06target\x
 \0\x08\x04\0\x08entities\x01\x0b\x01@\x03\x06target\x01\x06numbery\x09components\
 \0\x08\x04\0\x09component\x01\x0c\x01@\x05\x06target\x01\x01xu\x01yu\x01zu\x06ra\
 diusu\0\x08\x04\0\x06placed\x01\x0d\x04\0\x05items\x01\x0d\x04\0\x05carts\x01\x0d\
-\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B>\x02\x03\x02\x01\x01\x04\0\x0dpl\
+\x03\0\x18host:entities/read@0.1.0\x05\x16\x01BB\x02\x03\x02\x01\x01\x04\0\x0dpl\
 ayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01\
 s\x01@\x08\x06target\x03\x06numbery\x04kinds\x01xu\x01yu\x01zu\x03yawv\x05pitchv\
 \0\x04\x04\0\x05spawn\x01\x05\x01@\x0a\x06target\x03\x06numbery\x04kinds\x01xu\x01\
@@ -52025,19 +52186,22 @@ zu\0\x04\x04\0\x0espawn-minecart\x01\x11\x01@\x05\x06target\x03\x06pointsy\x01xu
 \x01yu\x01zu\0\x04\x04\0\x10spawn-experience\x01\x12\x01@\x03\x06target\x03\x04u\
 uids\x05count}\0\x04\x04\0\x09take-item\x01\x13\x01@\x05\x06target\x03\x04uuids\x01\
 xz\x01yz\x01zz\0\x04\x04\0\x0emove-item-into\x01\x14\x01@\x05\x06target\x03\x04u\
-uids\x02vxu\x02vyu\x02vzu\0\x04\x04\0\x09push-cart\x01\x15\x01@\x07\x06target\x03\
-\x06numbery\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x04\x04\0\x08teleport\x01\x16\x01\
-@\x02\x06target\x03\x05moves\x07\0\x04\x04\0\x0dteleport-many\x01\x17\x01@\x03\x06\
-target\x03\x06numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x18\x01@\x02\x06ta\
-rget\x03\x06drives\x07\0\x04\x04\0\x05drive\x01\x19\x01@\x02\x06target\x03\x06nu\
-mbery\0\x04\x04\0\x06remove\x01\x1a\x01@\x04\x06target\x03\x06numbery\x09compone\
-nts\x04data\x07\0\x04\x04\0\x06attach\x01\x1b\x01@\x03\x06target\x03\x06numbery\x09\
-components\0\x04\x04\0\x06detach\x01\x1c\x01@\x03\x06target\x03\x06numbery\x06vi\
-ewer\x01\0\x04\x04\0\x04hide\x01\x1d\x04\0\x04show\x01\x1d\x04\0\x0dhide-from-al\
-l\x01\x1a\x04\0\x0bshow-to-all\x01\x1a\x01@\x04\x06target\x03\x06numbery\x06view\
-er\x01\x05colors\0\x04\x04\0\x07outline\x01\x1e\x04\0\x0dclear-outline\x01\x1d\x01\
-@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x1f\x04\
-\0\x15clear-outline-for-all\x01\x1a\x03\0\x19host:entities/write@0.1.0\x05\x17\x01\
+uids\x02vxu\x02vyu\x02vzu\0\x04\x04\0\x09push-cart\x01\x15\x01@\x06\x06target\x03\
+\x01xz\x01yz\x01zz\x04uuids\x09min-ticksy\0\x04\x04\0\x0etake-into-hive\x01\x16\x01\
+@\x09\x06target\x03\x01xz\x01yz\x01zz\x05indexy\x04to-xu\x04to-yu\x04to-zu\x09de\
+livered\x7f\0\x04\x04\0\x11release-from-hive\x01\x17\x01@\x07\x06target\x03\x06n\
+umbery\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x04\x04\0\x08teleport\x01\x18\x01@\x02\
+\x06target\x03\x05moves\x07\0\x04\x04\0\x0dteleport-many\x01\x19\x01@\x03\x06tar\
+get\x03\x06numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x1a\x01@\x02\x06targe\
+t\x03\x06drives\x07\0\x04\x04\0\x05drive\x01\x1b\x01@\x02\x06target\x03\x06numbe\
+ry\0\x04\x04\0\x06remove\x01\x1c\x01@\x04\x06target\x03\x06numbery\x09components\
+\x04data\x07\0\x04\x04\0\x06attach\x01\x1d\x01@\x03\x06target\x03\x06numbery\x09\
+components\0\x04\x04\0\x06detach\x01\x1e\x01@\x03\x06target\x03\x06numbery\x06vi\
+ewer\x01\0\x04\x04\0\x04hide\x01\x1f\x04\0\x04show\x01\x1f\x04\0\x0dhide-from-al\
+l\x01\x1c\x04\0\x0bshow-to-all\x01\x1c\x01@\x04\x06target\x03\x06numbery\x06view\
+er\x01\x05colors\0\x04\x04\0\x07outline\x01\x20\x04\0\x0dclear-outline\x01\x1f\x01\
+@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01!\x04\
+\0\x15clear-outline-for-all\x01\x1c\x03\0\x19host:entities/write@0.1.0\x05\x17\x01\
 B$\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x07\x04uui\
 ds\x06target\x01\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x02\x04\0\x08teleport\x01\
 \x03\x01@\x03\x04uuids\x03yawv\x05pitchv\0\x02\x04\0\x04turn\x01\x04\x01@\x01\x04\

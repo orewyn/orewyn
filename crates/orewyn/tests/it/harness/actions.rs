@@ -37,6 +37,32 @@ fn a_player_uses_the_villager_that_a_plugin_listens_to() {
 }
 
 #[test]
+fn a_player_clicks_the_trade_screen() {
+    let packages =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/plugins/target/packages");
+    Scenario::new()
+        .plugin(packages.join("orewyn_test_flat.wasm"))
+        .plugin(packages.join("orewyn_test_trades.wasm"))
+        .generator("test:flat")
+        .player("alice")
+        .console(1, "give alice minecraft:wheat 4")
+        .at(3, "alice", Action::UseEntity("villager".into()))
+        // The wheat from the hotbar into the first payment slot, then the result.
+        .at(7, "alice", Action::ClickMenu(30))
+        .at(8, "alice", Action::ClickMenu(0))
+        .at(9, "alice", Action::ClickMenu(2))
+        .steps(14)
+        .assert(|view| {
+            let said = view.messages("alice");
+            assert!(
+                said.iter().any(|m| m.contains("trade 1 0 1")),
+                "{:?}",
+                view.log()
+            );
+        });
+}
+
+#[test]
 fn a_part_of_vanilla_can_be_off() {
     Scenario::new()
         .without("vanilla:commands")

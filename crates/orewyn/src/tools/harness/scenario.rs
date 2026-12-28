@@ -15,7 +15,8 @@ pub enum Action {
     /// received that chunk. Use
     /// [`Scenario::observe_block`](crate::tools::harness::Scenario::observe_block).
     ObserveBlock(i32, i32, i32),
-    /// The player left-clicks a slot of the menu it has open.
+    /// The player left-clicks a slot of the screen it has open: a menu, a container or a
+    /// trade screen.
     ClickMenu(i16),
     /// The player types in the text field of the anvil menu it has open.
     TypeInMenu(String),

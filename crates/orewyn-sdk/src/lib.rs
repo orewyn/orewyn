@@ -106,6 +106,7 @@ pub mod structures;
 #[cfg(orewyn_log)]
 pub mod telemetry;
 pub mod temporary;
+mod uuid;
 #[cfg(orewyn_worlds)]
 pub mod values;
 #[cfg(orewyn_worlds)]
@@ -147,6 +148,7 @@ pub use orewyn_shared::world as chunks;
 pub use orewyn_shared::world::{BlockPos, ChunkPos};
 pub use orewyn_shared::{nbt, schematic, structure_file};
 pub use rotation::Rotation;
+pub use uuid::Uuid;
 pub use vec3::Vec3;
 
 /// What the macros expand to. Not for plugin code.

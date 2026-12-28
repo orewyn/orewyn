@@ -13,8 +13,8 @@ use anyhow::{Context, Result, ensure};
 
 use orewyn::tools::witgen::{emit, guest, model, rustfmt};
 
-use crate::codegen::files::list_rs;
-use crate::workspace_root;
+use crate::codegen::files::stale;
+use crate::{files, workspace_root};
 
 pub fn run(args: &[String]) -> Result<()> {
     let check = args.iter().any(|a| a == "--check");
@@ -53,12 +53,7 @@ pub fn run(args: &[String]) -> Result<()> {
 }
 
 fn check_dir(dir: &Path, files: &BTreeMap<String, String>) -> Result<()> {
-    let mut stale: Vec<String> = files
-        .iter()
-        .filter(|(n, c)| fs::read_to_string(dir.join(n)).ok().as_deref() != Some(c.as_str()))
-        .map(|(n, _)| n.clone())
-        .collect();
-    stale.extend(list_rs(dir)?.into_iter().filter(|f| !files.contains_key(f)));
+    let stale = stale(dir, files)?;
     ensure!(
         stale.is_empty(),
         "{} is out of date: {stale:?}. Run `cargo xtask contracts`.",
@@ -68,9 +63,7 @@ fn check_dir(dir: &Path, files: &BTreeMap<String, String>) -> Result<()> {
 }
 
 fn write_dir(dir: &Path, files: &BTreeMap<String, String>) -> Result<()> {
-    if dir.exists() {
-        fs::remove_dir_all(dir)?;
-    }
+    files::remove_dir(dir)?;
     fs::create_dir_all(dir)?;
     for (name, content) in files {
         fs::write(dir.join(name), content).with_context(|| name.clone())?;

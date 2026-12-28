@@ -33,9 +33,7 @@ impl Server {
     /// Starts the server of `jar` in `dir` and waits until it is ready.
     /// `extra` lines go into `server.properties`.
     pub fn start(java: &str, jar: &Path, dir: &Path, seed: i64, extra: &str) -> Result<Self> {
-        let mut command = Command::new(java);
-        command.arg("-jar").arg(jar).arg("nogui");
-        Self::launch(command, dir, seed, extra)
+        Self::start_with(java, jar, dir, seed, extra, &[])
     }
 
     /// [`Self::start`] with `args` after `nogui`.
@@ -47,14 +45,6 @@ impl Server {
         extra: &str,
         args: &[&str],
     ) -> Result<Self> {
-        let mut command = Command::new(java);
-        command.arg("-jar").arg(jar).arg("nogui").args(args);
-        Self::launch(command, dir, seed, extra)
-    }
-
-    /// Starts `command`, a Java command that runs the server, in `dir` and waits until the
-    /// server is ready.
-    pub fn launch(mut command: Command, dir: &Path, seed: i64, extra: &str) -> Result<Self> {
         fs::create_dir_all(dir)?;
         // The caller passed --accept-eula: the person running the task
         // accepts the Minecraft EULA for this local, throwaway server.
@@ -67,6 +57,8 @@ impl Server {
                  max-tick-time=-1\nspawn-protection=0\n{extra}"
             ),
         )?;
+        let mut command = Command::new(java);
+        command.arg("-jar").arg(jar).arg("nogui").args(args);
         if std::env::var_os("JDK_JAVA_OPTIONS").is_none() {
             command.env("JDK_JAVA_OPTIONS", HEAP);
         }

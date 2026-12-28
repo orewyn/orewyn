@@ -83,28 +83,22 @@ fn blocks(skill: &Skill, out: &mut Out, problems: &mut Vec<String>, root: &Path)
             ["toml", "manifest"] => manifest(&text, &at(file, line), problems),
             ["rust"] | ["rust", "fn"] => {
                 let wrap = info.len() == 2;
-                out.line(
+                let mut put = |text: &str, at: usize| out.line(text, name, file, at);
+                put(
                     &format!("mod snippet_{}_{n} {{", name.replace('-', "_")),
-                    name,
-                    file,
                     line,
                 );
-                out.line(
-                    "#[allow(unused_imports)] use orewyn::prelude::*;",
-                    name,
-                    file,
-                    line,
-                );
+                put("#[allow(unused_imports)] use orewyn::prelude::*;", line);
                 if wrap {
-                    out.line("fn snippet() {", name, file, line);
+                    put("fn snippet() {", line);
                 }
                 for (k, l) in block.lines.iter().enumerate() {
-                    out.line(l, name, file, line + 1 + k);
+                    put(l, line + 1 + k);
                 }
                 if wrap {
-                    out.line("}", name, file, line);
+                    put("}", line);
                 }
-                out.line("}", name, file, line);
+                put("}", line);
             }
             ["rust", "ignore"] => quoted(root, skill, block, &at(file, line), problems),
             ["rust", ..] => problems.push(format!(
