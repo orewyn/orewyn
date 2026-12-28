@@ -26,8 +26,9 @@ const SDK: [&str; 4] = [
 ];
 
 /// The changed paths that the templates step covers.
-const TEMPLATES: [&str; 3] = [
+const TEMPLATES: [&str; 4] = [
     "templates/",
+    "crates/orewyn-witgen/",
     "crates/orewyn/src/bin/cargo-orewyn/",
     "crates/orewyn/src/bin/xtask/templates.rs",
 ];
