@@ -1,6 +1,7 @@
 //! Clients of a proxy see what clients of a standalone instance see
 //! ([ADR-0293](../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
+use crate::common::clock::InGame;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -203,7 +204,7 @@ async fn a_plugin_of_a_game_instance_reads_the_figures_of_a_proxys_client() {
     ann.send_packet(&play::serverbound::KeepAlive { id: -5 })
         .await
         .unwrap();
-    let seen = ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    let seen = ann.seen_in(Duration::from_secs(1)).await.unwrap();
     let refused = |s: &Seen| matches!(s, Seen::Message(t) if t.contains("unasked 1 "));
     assert!(seen.iter().any(refused), "{seen:?}");
     proxy.shutdown().await;

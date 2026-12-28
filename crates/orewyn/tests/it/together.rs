@@ -1,6 +1,7 @@
 //! Chat, building, game modes and player visibility in one session.
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -10,7 +11,7 @@ use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 async fn others(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_millis(800)).await.unwrap()
+    client.others_in(Duration::from_millis(800)).await.unwrap()
 }
 
 fn said(got: &[Seen], word: &str) -> bool {

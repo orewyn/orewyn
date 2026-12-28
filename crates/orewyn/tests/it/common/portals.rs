@@ -1,6 +1,7 @@
 //! The setup of the portal tests: a save with all three dimensions, the items that stand in
 //! for flint and steel, and a client that waits for blocks and arrivals.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -121,6 +122,7 @@ pub async fn start(config: &Config) -> Instance {
     let providers = providers("stone").block_behaviour(Arc::new(sticks));
     Instance::start_full(config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

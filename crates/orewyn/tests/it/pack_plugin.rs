@@ -2,6 +2,7 @@
 //! (ADR-0708), and the predicates, item modifiers and dialogs that it uses. Also
 //! `host:structures/saved`, the structures that structure blocks saved.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -63,6 +64,7 @@ async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient, (Dir, Li
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
     instance.command("op Ann");

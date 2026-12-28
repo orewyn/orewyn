@@ -1,5 +1,6 @@
 //! Splash and lingering potions and tipped arrows on farm animals (issue #1272).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -116,7 +117,7 @@ async fn a_poison_shows_its_particles_hurts_and_runs_out() {
     hold_with(&instance, &mut ann, HOTBAR, "splash_potion", poison).await;
     let seen = splash(&instance, &mut ann, Duration::from_secs(1)).await;
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
-    let seen = ann.others_for(Duration::from_secs(5)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(5)).await.unwrap();
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     assert!(health(&seen, cow).is_some_and(|h| h < 10.0), "{seen:#?}");
     assert_eq!(particles(&seen, cow), Some(0), "{seen:#?}");
@@ -164,7 +165,7 @@ async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
         hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", arrow).await;
         line_up(&instance);
         shoot(&mut ann, (-90.0, 12.0), 600).await;
-        seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
     }
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
@@ -183,7 +184,7 @@ async fn walked(slowed: bool) -> f64 {
     instance.command("clear Ann");
     instance.command("tp @e[type=cow,limit=1] 9.5 63 0.5");
     instance.command("give Ann wheat");
-    let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
     let nearest = seen
         .iter()
         .filter_map(|o| match o {
@@ -222,12 +223,12 @@ async fn an_effect_on_a_cow_is_still_on_it_after_a_restart() {
     let mut ann = joined(&instance, "Ann").await;
     // What came with the join is gone, so she leaves and comes back to see the cow.
     instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    ann.others_in(Duration::from_secs(2)).await.unwrap();
     instance.command("tp Ann 0.5 63 0.5");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     let mut seen = seen;
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
     instance.shutdown().await;
 }

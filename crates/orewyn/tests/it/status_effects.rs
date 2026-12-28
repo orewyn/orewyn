@@ -1,6 +1,7 @@
 //! Status effects: the client sees each one start and end, what it changes, and others see
 //! its particles (issue #199).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -24,7 +25,7 @@ const SPEED_COLOR: i32 = 0xff33_ebff_u32.cast_signed();
 async fn ann() -> (Instance, TestClient) {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    ann.effected_for(Duration::from_millis(300)).await.unwrap();
+    ann.effected_in(Duration::from_millis(300)).await.unwrap();
     (instance, ann)
 }
 

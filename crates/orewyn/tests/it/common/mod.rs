@@ -5,6 +5,7 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
+use crate::common::clock::count_ticks;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 
@@ -31,6 +32,7 @@ pub async fn start(toml: &str) -> Instance {
     let recording = replays::capture(&config, &text, &config.plugins.dir, false);
     Instance::start_recorded(&config, Vec::new(), Some(recording))
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

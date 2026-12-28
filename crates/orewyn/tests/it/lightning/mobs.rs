@@ -1,5 +1,6 @@
 //! What a bolt does to the mobs and things around it, as clients see it.
 
+use crate::common::clock::InGame;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -41,7 +42,7 @@ struct Seen {
 
 impl Seen {
     async fn watch(&mut self, client: &mut TestClient, ms: u64) {
-        let got = client.others_for(Duration::from_millis(ms)).await.unwrap();
+        let got = client.others_in(Duration::from_millis(ms)).await.unwrap();
         for other in got {
             match other {
                 Other::Spawned { id, kind, .. } => {
@@ -159,9 +160,9 @@ async fn a_player_loses_what_a_vanilla_mob_loses() {
         bob.move_to(f64::from(x) + 0.5, 63.0, f64::from(z) + 0.5)
             .await
             .unwrap();
-        bob.fought_for(Duration::from_millis(500)).await.unwrap();
+        bob.fought_in(Duration::from_millis(500)).await.unwrap();
         bolt(&instance);
-        let got = bob.fought_for(Duration::from_millis(400)).await.unwrap();
+        let got = bob.fought_in(Duration::from_millis(400)).await.unwrap();
         let health = got.iter().find_map(|f| match f {
             Fought::Health(health) => Some(*health),
             _ => None,

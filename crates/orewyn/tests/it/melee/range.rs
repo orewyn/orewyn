@@ -1,5 +1,6 @@
 //! How far an attack reaches: vanilla's margin, and what the held item says (issue #1490).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
@@ -32,7 +33,7 @@ async fn hit_at(x: f64, component: Option<DataComponent>) -> Vec<f32> {
 
 async fn move_bob(d: &mut Duel, x: f64) {
     d.bob.move_to(x, 64.0, 0.5).await.unwrap();
-    d.ann.others_for(Duration::from_millis(300)).await.unwrap();
+    d.ann.others_in(Duration::from_millis(300)).await.unwrap();
     fought(&mut d.bob).await;
 }
 
@@ -87,7 +88,7 @@ async fn a_hit_on_a_mob_has_the_same_margin() {
     let mut ann = joined(&instance, "Ann").await;
     let cow = still_cow(&instance, &mut ann).await;
     ann.attack(cow).await.unwrap();
-    let seen = ann.others_for(Duration::from_millis(600)).await.unwrap();
+    let seen = ann.others_in(Duration::from_millis(600)).await.unwrap();
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:?}");
     instance.shutdown().await;
 }

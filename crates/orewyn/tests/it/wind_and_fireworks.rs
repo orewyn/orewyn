@@ -1,6 +1,7 @@
 //! Players throw wind charges, and light fireworks on the ground, from an elytra and out of a
 //! crossbow (issue #646).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -26,8 +27,8 @@ async fn pair(held: &str, east: f64) -> (Instance, TestClient, TestClient) {
     if !held.is_empty() {
         instance.command(&format!("give Ann {held}"));
     }
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     (instance, ann, bob)
 }
 
@@ -127,7 +128,7 @@ async fn a_wind_burst_pushes_a_player_as_vanilla_does_and_does_not_hurt_them() {
     let (lost, push) = vanilla("gusts");
     let (instance, mut ann, mut bob) = pair("wind_charge 16", 1.0).await;
     throw(&mut ann, (0.0, 90.0), 1).await;
-    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
     let pushed = got.iter().find_map(|f| match f {
         Fought::Impulse { velocity, .. } => Some(*velocity),
         _ => None,
@@ -150,7 +151,7 @@ async fn a_rocket_with_stars_hurts_as_vanillas_does() {
     instance.command("setblock 0 66 0 stone");
     seen(&mut ann, 300).await;
     ann.use_item_on([0, 62, 0], BlockFace::Up, 1).await.unwrap();
-    let got = bob.fought_for(Duration::from_millis(1500)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(1500)).await.unwrap();
     let left = health(&got).unwrap_or_else(|| panic!("not hurt: {got:?}"));
     assert!((f64::from(20.0 - left) - lost).abs() < 0.1, "{left} {lost}");
     instance.shutdown().await;
@@ -160,7 +161,7 @@ async fn a_rocket_with_stars_hurts_as_vanillas_does() {
 async fn a_rocket_without_stars_rises_and_is_gone() {
     let (instance, mut ann, mut bob) = pair("firework_rocket 4", 3.0).await;
     ann.use_item_on([0, 62, 0], BlockFace::Up, 1).await.unwrap();
-    let got = bob.others_for(Duration::from_millis(2500)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(2500)).await.unwrap();
     let ids = spawned(&got);
     assert_eq!(ids.len(), 1, "{got:?}");
     let rose = got.iter().any(
@@ -182,16 +183,16 @@ async fn a_glider_takes_the_rocket_along() {
     ann.move_to(0.5, 70.0, 0.5).await.unwrap();
     // In the air, a use lights nothing until she glides.
     throw(&mut ann, (180.0, 0.0), 1).await;
-    let got = bob.others_for(Duration::from_millis(300)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(300)).await.unwrap();
     assert!(spawned(&got).is_empty(), "{got:?}");
     ann.glide().await.unwrap();
     seen(&mut ann, 200).await;
     throw(&mut ann, (180.0, 0.0), 2).await;
-    let got = bob.others_for(Duration::from_millis(300)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(300)).await.unwrap();
     let ids = spawned(&got);
     assert_eq!(ids.len(), 1, "{got:?}");
     ann.move_to(0.5, 70.0, -6.5).await.unwrap();
-    let got = bob.others_for(Duration::from_millis(400)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(400)).await.unwrap();
     let follows = got.iter().any(
         |o| matches!(o, Other::Moved { id, position, .. } if *id == ids[0] && position.2 < -5.0),
     );
@@ -209,7 +210,7 @@ async fn a_crossbow_shoots_the_rocket_of_the_off_hand() {
     ann.release_use_item(3).await.unwrap();
     seen(&mut ann, 300).await;
     throw(&mut ann, (EAST, 0.0), 2).await;
-    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
     assert!(health(&got).is_some_and(|h| h < 20.0), "{got:?}");
     instance.shutdown().await;
 }
@@ -220,7 +221,7 @@ async fn a_click_outside_the_block_lights_no_rocket() {
     ann.use_item_on_at([0, 62, 0], BlockFace::Up, 1000.0, 1)
         .await
         .unwrap();
-    let got = bob.others_for(Duration::from_millis(400)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(400)).await.unwrap();
     assert!(spawned(&got).is_empty(), "{got:?}");
     instance.shutdown().await;
 }
@@ -230,7 +231,7 @@ async fn a_wind_charge_thrown_at_the_sky_does_not_fly_for_ever() {
     let (instance, mut ann, mut bob) = pair("wind_charge 16", 3.0).await;
     throw(&mut ann, (0.0, -90.0), 1).await;
     // It passes 30 blocks over the top of the world, at 1.5 blocks a tick.
-    let got = bob.others_for(Duration::from_secs(13)).await.unwrap();
+    let got = bob.others_in(Duration::from_secs(13)).await.unwrap();
     let ids = spawned(&got);
     let gone = got
         .iter()

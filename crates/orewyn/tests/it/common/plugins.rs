@@ -2,6 +2,7 @@
 
 #![allow(clippy::format_push_string, reason = "test setup fails loudly")]
 
+use crate::common::clock::count_ticks;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -223,5 +224,7 @@ pub async fn try_start(
         let _files = files;
         std::future::pending::<()>().await;
     });
-    Instance::start_recorded(&config, natives, recording).await
+    Instance::start_recorded(&config, natives, recording)
+        .await
+        .inspect(count_ticks)
 }

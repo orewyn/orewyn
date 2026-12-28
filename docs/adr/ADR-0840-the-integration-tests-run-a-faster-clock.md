@@ -9,8 +9,8 @@ Most integration tests spend their time waiting for game ticks, 20 a second. A c
 
 ## Decision
 
-`Config` has `tick_length`, 50 ms. No key of the config file sets it. The integration tests divide it by 5, and their waits with it, so a wait lasts as many ticks as before. `kernel::real_clock` checks that an instance with the default ticks 20 times a second.
+`Config` has `tick_length`, 50 ms. No key of the config file sets it. The integration tests divide it by 5, and their waits with it, so a wait lasts as many ticks as before. The ticks of a wait run back to back (`Pace::skip`), with no rate that the machine has to keep. A wait of a second or more whose ticks average over 50 ms fails the test, because an instance that slow cannot keep 20 ticks a second. `kernel::real_clock` checks that an instance with the default ticks 20 times a second.
 
 ## Consequences
 
-A campfire test takes 14 seconds instead of 44, and a brewing test 16 instead of 35. A test that depends on wall time, not on ticks, says so and takes the default back. A new key for the tick rate needs its own decision.
+A campfire test takes 10 seconds instead of 44, and a brewing test 13 instead of 35. Most of what is left is the start of the instance. A test that depends on wall time, not on ticks, says so and takes the default back. A new key for the tick rate needs its own decision.

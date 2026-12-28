@@ -1,6 +1,8 @@
 //! A plugin runs a hive with `vanilla:hives` off: it takes a bee in and lets it out with the
 //! data it went in with (issue #2361).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -35,7 +37,7 @@ async fn taken(instance: &Instance, ann: &mut TestClient, command: &str, of: i32
             "{of} stays: {:#?}",
             logs::lines()
         );
-        seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }
 
@@ -48,6 +50,7 @@ async fn a_plugin_keeps_a_bee_and_lets_it_out_with_its_data() {
     let config = plugins::config(&dir, &extra);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
 
@@ -56,7 +59,7 @@ async fn a_plugin_keeps_a_bee_and_lets_it_out_with_its_data() {
         "setblock 2 63 0 beehive[facing=north]{bees:[{entity_data:{id:\"minecraft:bee\"},\
          ticks_in_hive:600,min_ticks_in_hive:600}]}",
     );
-    let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
     assert!(spawned(&seen, "bee").is_empty(), "{seen:#?}");
     let first = bee_after(&instance, &mut ann, "free").await;
     taken(&instance, &mut ann, "take @e[type=bee]", first).await;

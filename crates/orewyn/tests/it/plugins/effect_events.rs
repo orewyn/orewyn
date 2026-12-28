@@ -1,6 +1,7 @@
 //! `orewyn:player/effect-change`: plugins hear a change of a player's status effects, refuse
 //! it and change it (issue #961).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -29,10 +30,7 @@ async fn ann_with(id: &str) -> (Instance, TestClient, plugins::Dir) {
 }
 
 pub(crate) async fn watch(client: &mut TestClient, ms: u64) -> Vec<Effected> {
-    client
-        .effected_for(Duration::from_millis(ms))
-        .await
-        .unwrap()
+    client.effected_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// The level and the ticks with which an effect started.

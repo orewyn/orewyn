@@ -71,12 +71,14 @@ pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bo
 
 /// What the client sees of others in the next `ms` milliseconds.
 pub async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(super::clock::game(ms)).await.unwrap()
+    let read = async |c: &mut TestClient, time| c.others_for(time).await;
+    super::clock::during(client, ms, read).await
 }
 
 /// What the client sees in the next `ms` milliseconds.
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
-    let mut got = client.seen_for(super::clock::game(ms)).await.unwrap();
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let mut got = super::clock::during(client, ms, read).await;
     // Every other player shows on the locator bar; `locator_bar` reads those itself.
     // Advancements and the recipes they reward follow from what a test gives a player or
     // does with it; the tests of those read them themselves.

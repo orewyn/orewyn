@@ -3,6 +3,7 @@
 #![cfg(unix)]
 
 use crate::common;
+use crate::common::clock::count_ticks;
 use crate::save_failures::Broken;
 
 use std::os::unix::fs::symlink;
@@ -26,7 +27,14 @@ async fn a_linked_folder_stops_the_start_until_the_admin_allows_its_target() {
     let flat = text.replace("test:flat", "orewyn:flat");
     let config = Config::from_toml(&format!("{base}data-dir = {data:?}\n{flat}")).unwrap();
 
-    let error = format!("{:#}", Instance::start(&config).await.err().unwrap());
+    let error = format!(
+        "{:#}",
+        Instance::start(&config)
+            .await
+            .inspect(count_ticks)
+            .err()
+            .unwrap()
+    );
     assert!(error.contains("worlds.allowed-links"), "{error}");
     assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0);
 
@@ -55,7 +63,9 @@ async fn a_world_of_a_plugins_storage_is_checked_since_state_is_saved_into_its_f
     });
     let providers = providers("stone").storage("test:broken", storage);
 
-    let started = Instance::start_full(&config, Vec::new(), None, &providers).await;
+    let started = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .inspect(count_ticks);
     let error = format!("{:#}", started.err().unwrap());
     assert!(error.contains("worlds.allowed-links"), "{error}");
 }

@@ -1,6 +1,7 @@
 //! What the tests of the Nether and the End share: an instance over the vanilla data with the
 //! flat test generator.
 
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::config::Config;
@@ -22,6 +23,7 @@ pub fn providers() -> WorldProviders {
 pub async fn start(worlds: &str) -> Result<Instance, String> {
     Instance::start_full(&config(worlds), Vec::new(), None, &providers())
         .await
+        .inspect(count_ticks)
         .map_err(|e| format!("{e:#}"))
 }
 

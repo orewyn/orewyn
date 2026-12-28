@@ -2,6 +2,7 @@
 //! what `/waypoint` changes (issue 416).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -16,7 +17,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 /// Everything the client sees for a while, waypoints too.
 async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
-    client.seen_for(Duration::from_millis(ms)).await.unwrap()
+    client.seen_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// What a client was told about a waypoint: the operation, the target, and the colour and style.

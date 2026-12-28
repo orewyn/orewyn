@@ -1,6 +1,7 @@
 //! What rain and thunderstorms do beside the sky: Channeling and Riptide tridents, Conduit
 //! Power and the monsters of a dark day (issues #751 and #878).
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -34,7 +35,7 @@ async fn channeler() -> (Instance, Player, TestClient) {
 
 /// The kinds of the entities that appear for `client` in the next `ms` milliseconds.
 async fn appeared(client: &mut TestClient, ms: u64) -> Vec<i32> {
-    let got = client.others_for(Duration::from_millis(ms)).await.unwrap();
+    let got = client.others_in(Duration::from_millis(ms)).await.unwrap();
     got.into_iter()
         .filter_map(|seen| match seen {
             Other::Spawned { kind, .. } => Some(kind),
@@ -45,7 +46,7 @@ async fn appeared(client: &mut TestClient, ms: u64) -> Vec<i32> {
 
 /// Whether the trident's thunder is among what `client` sees next.
 async fn thunder_heard(client: &mut TestClient) -> bool {
-    let got = client.seen_for(Duration::from_millis(500)).await.unwrap();
+    let got = client.seen_in(Duration::from_millis(500)).await.unwrap();
     got.iter().any(
         |s| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder"),
     )
@@ -75,7 +76,7 @@ async fn a_channeling_trident_calls_no_lightning_without_a_thunderstorm() {
     weather(&instance, &mut ann, "weather rain 1000s").await;
     let bolt = registry_id("entity_type", "lightning_bolt");
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
     assert!(!thunder_heard(&mut ann.client).await);
     let kinds = appeared(&mut bob, 500).await;
@@ -108,7 +109,7 @@ async fn a_riptide_trident_carries_its_thrower_in_rain() {
     bob.move_to(1.0, -60.0, 0.5).await.unwrap();
     equip(&instance, &mut ann, HAND, "trident", (RIPTIDE, 1), 0).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let dry = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let dry = bob.fought_in(Duration::from_millis(600)).await.unwrap();
     assert!(
         !dry.iter().any(|f| matches!(f, Fought::Health(_))),
         "{dry:?}"
@@ -117,7 +118,7 @@ async fn a_riptide_trident_carries_its_thrower_in_rain() {
     instance.command("weather rain 1000s");
     ann.wait(3_000).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let wet = bob.fought_for(Duration::from_millis(1_000)).await.unwrap();
+    let wet = bob.fought_in(Duration::from_millis(1_000)).await.unwrap();
     assert!(wet.contains(&Fought::Health(12.0)), "{wet:?}");
     instance.shutdown().await;
 }
@@ -127,7 +128,7 @@ async fn conduit_power(client: &mut TestClient, time: Duration) -> bool {
     let power = registry_id("mob_effect", "conduit_power");
     let deadline = Instant::now() + time;
     while Instant::now() < deadline {
-        let got = client.effected_for(Duration::from_millis(500)).await;
+        let got = client.effected_in(Duration::from_millis(500)).await;
         let started =
             |e: &Effected| matches!(e, Effected::Started { effect, .. } if *effect == power);
         if got.unwrap().iter().any(started) {

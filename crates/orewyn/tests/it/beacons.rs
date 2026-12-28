@@ -1,5 +1,6 @@
 //! Beacons and conduits: what a client sees on a beacon and which effects each gives.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use crate::common;
@@ -68,7 +69,7 @@ async fn given(player: &mut Player, name: &str) -> (i32, i32, bool) {
     let id = effect(name);
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
-        let got = player.client.effected_for(Duration::from_millis(500)).await;
+        let got = player.client.effected_in(Duration::from_millis(500)).await;
         for event in got.unwrap() {
             if let Effected::Started {
                 effect,

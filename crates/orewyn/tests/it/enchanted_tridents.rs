@@ -1,5 +1,6 @@
 //! What the enchantments on a thrown trident do (issue #667).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -60,7 +61,7 @@ async fn unbreaking_spares_a_thrown_trident() {
 async fn a_riptide_trident_carries_its_thrower_into_others_in_water_only() {
     let (instance, mut ann, mut bob) = pair((RIPTIDE, 1), 1.0).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let dry = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let dry = bob.fought_in(Duration::from_millis(600)).await.unwrap();
     assert!(
         !dry.iter().any(|f| matches!(f, Fought::Health(_))),
         "{dry:?}"
@@ -69,7 +70,7 @@ async fn a_riptide_trident_carries_its_thrower_into_others_in_water_only() {
     instance.command("setblock 0 63 0 water");
     ann.wait(300).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let wet = bob.fought_for(Duration::from_millis(1000)).await.unwrap();
+    let wet = bob.fought_in(Duration::from_millis(1000)).await.unwrap();
     assert!(wet.contains(&Fought::Health(12.0)), "{wet:?}");
     ann.wait(300).await;
     // It stayed in the hand and wore.

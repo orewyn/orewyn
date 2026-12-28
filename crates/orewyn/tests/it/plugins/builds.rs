@@ -2,6 +2,7 @@
 //! and a structure file that vanilla saved, which a client opens (milestone 0.2.1).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::building::{joined, providers, state, state_of, world};
 use common::clients::only;
@@ -20,6 +21,7 @@ async fn a_plugin_builds_over_a_tick_limit_and_places_filled_chests() {
     config.plugin_limits.hard_deadline = Duration::from_secs(10);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.say("build").await.unwrap();

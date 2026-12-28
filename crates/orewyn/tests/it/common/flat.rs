@@ -1,6 +1,7 @@
 //! A native flat generator for tests: bedrock at the bottom of the dimension and 126 blocks of
 //! stone above it. Without sky light, each chunk also has a glowstone lamp on the floor.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -33,6 +34,7 @@ pub async fn visit(storage: &str, path: &Path, flat: Arc<Flat>) -> [Option<u32>;
     let providers = WorldProviders::default().generator("test:flat", flat);
     let instance = Instance::start_full(&config(storage, path), Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     assert!(matches!(
@@ -57,6 +59,7 @@ pub async fn start(config: &Config) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", flat());
     Instance::start_full(config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

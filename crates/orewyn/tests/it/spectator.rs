@@ -2,6 +2,7 @@
 //! entities with the spectator menu and `/spectate` (ADR-0323).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use crate::entity_tracking::put;
 use common::lists::{Lists, offline};
@@ -35,7 +36,7 @@ fn stand(instance: &Instance, number: u128, x: f64) -> Uuid {
 }
 
 async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
+    client.others_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// The entity ID that the client was shown the UUID with.

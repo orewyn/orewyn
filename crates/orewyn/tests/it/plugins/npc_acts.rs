@@ -2,6 +2,7 @@
 //! Hits and uses of one are in `melee/hits.rs`.
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -76,7 +77,7 @@ async fn an_npc_is_dressed_and_loses_its_name_for_those_who_see_it() {
     others_until(&mut ann, |s| slots(s, npc).len() >= 2).await;
     // The same items in another order change nothing, and nobody is dropped.
     ann.command("act redress").await.unwrap();
-    let seen = ann.others_for(Duration::from_millis(400)).await.unwrap();
+    let seen = ann.others_in(Duration::from_millis(400)).await.unwrap();
     assert!(slots(&seen, npc).is_empty(), "{seen:?}");
     ann.command("act nameless").await.unwrap();
     let seen = others_until(&mut ann, hides_name).await;
