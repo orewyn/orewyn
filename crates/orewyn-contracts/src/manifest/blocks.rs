@@ -66,6 +66,10 @@ hooks! {
     EntityContact = "entity-contact" => "entity-contacts",
     /// A block that moves at the block goes on by one tick.
     MovingTick = "moving-tick" => "moving-ticks",
+    /// A player or a mob is on the block.
+    StepOn = "step-on" => "step-ons",
+    /// A player or a mob landed on the block after a fall.
+    FallOn = "fall-on" => "fall-ons",
     /// A furnace, blast furnace or smoker needs to know what its input becomes.
     Smelt = "smelt" => "smelt",
     /// A brewing stand needs to know what its bottles become.

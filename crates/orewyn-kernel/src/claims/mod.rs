@@ -8,6 +8,7 @@ mod level;
 mod moves;
 mod run;
 mod station;
+mod steps;
 mod table;
 mod updates;
 
@@ -17,5 +18,6 @@ pub use moves::Travelling;
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };
+pub use steps::Footstep;
 pub(crate) use table::{Claimed, Claims};
 pub use updates::side_of;

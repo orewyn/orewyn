@@ -6,6 +6,7 @@ use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::Aabb;
 
 use crate::model::{Effect, GameMode};
+use orewyn_contracts::BlockHook;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -146,6 +147,9 @@ impl State {
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
         self.trample(player, to, fallen);
+        if fallen > 0.0 {
+            self.footstep(player, to, BlockHook::FallOn, fallen);
+        }
         let landing = self.cells_of(player).map_or(PLAIN, |c| c.landing(to));
         let counted = if fallen > 0.0 {
             fallen * landing.shorter + landing.extra

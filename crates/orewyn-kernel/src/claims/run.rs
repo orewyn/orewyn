@@ -5,6 +5,7 @@ use orewyn_contracts::logs::{self, Quote};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::level::Level;
+use super::steps::Step;
 use super::table::Start;
 use crate::kernel::blocks::place::{side, within_block};
 use crate::kernel::inventory::OFF_HAND;
@@ -27,21 +28,32 @@ impl State {
     pub(crate) fn run_claimed(&mut self) -> bool {
         let mut called = false;
         for _ in 0..ROUNDS {
-            let due: Vec<(String, Vec<Start>)> = self
+            let due: Vec<(String, Vec<Start>, Vec<Step>)> = self
                 .chunks
                 .iter_mut()
-                .filter(|(_, c)| !c.ticks.claimed.starts.is_empty())
-                .map(|(w, c)| (w.clone(), std::mem::take(&mut c.ticks.claimed.starts)))
+                .filter(|(_, c)| {
+                    let claimed = &c.ticks.claimed;
+                    !claimed.starts.is_empty() || !claimed.steps.is_empty()
+                })
+                .map(|(w, c)| {
+                    let claimed = &mut c.ticks.claimed;
+                    let starts = std::mem::take(&mut claimed.starts);
+                    (w.clone(), starts, std::mem::take(&mut claimed.steps))
+                })
                 .collect();
             if due.is_empty() {
                 break;
             }
             called = true;
-            for (world, mut starts) in due {
-                // Each plugin's starts, in the order they happened.
+            for (world, mut starts, mut steps) in due {
+                // Each plugin's starts and steps, in the order they happened.
                 starts.sort_by_key(|s| s.owner);
                 for same in starts.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
                     self.call_batch(&world, same);
+                }
+                steps.sort_by_key(|s| (s.owner, s.hook));
+                for same in steps.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
+                    self.call_steps(&world, same);
                 }
             }
         }
@@ -62,6 +74,14 @@ impl State {
             starts: words,
         };
         self.lend(world, owner, ask);
+    }
+
+    fn call_steps(&mut self, world: &str, steps: &[Step]) {
+        let Some(&Step { owner, hook, .. }) = steps.first() else {
+            return;
+        };
+        let steps = steps.iter().map(|s| s.footstep.clone()).collect();
+        self.lend(world, owner, Ask::Steps { hook, steps });
     }
 
     /// Asks the plugin of the number `owner` with the blocks of a world lent to it.

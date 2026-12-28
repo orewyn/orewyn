@@ -10,6 +10,7 @@
 //! player code of [`crate::kernel::environment`] for any body.
 
 use crate::kernel::entities::Role;
+use orewyn_contracts::BlockHook;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::mob_size;
@@ -219,6 +220,7 @@ impl State {
         }
         let (world, at) = (e.world().clone(), e.position);
         self.thudded(&world, id, at);
+        self.footstep(id, at, BlockHook::FallOn, fallen);
         if kind.is_some_and(|name| FALL_IMMUNE.contains(&name)) {
             return;
         }

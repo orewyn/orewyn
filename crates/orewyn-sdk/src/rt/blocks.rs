@@ -12,9 +12,10 @@ use super::{SLOT, Slot};
 use crate::blocks::level::{Level, Sections};
 use crate::blocks::{BlockState, BlockUse};
 use crate::commands::Level as LogLevel;
-use crate::events::Hand;
+use crate::events::{Hand, hit_target};
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::rt::instance::Instance;
+use crate::world::exports::orewyn::block::behaviour::Footstep as WitStep;
 use crate::world::host::log::log;
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::world::orewyn::plugin::types as t;
@@ -95,6 +96,34 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
                 Hook::Removed => inst.removed(ctx, level, at, old),
                 Hook::Event => inst.block_event(ctx, level, at, data as u8, (data >> 8) as u8),
             }
+        }
+    })
+}
+
+/// `step-ons` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn step_ons(world: WitWorld, seed: u64, steps: Vec<WitStep>) -> Result<(), String> {
+    with_level(world, seed, |inst, ctx, level| {
+        for step in steps {
+            let at = pos(step.at);
+            inst.stepped_on(ctx, level, at, &hit_target(step.who), step.sneaking);
+        }
+    })
+}
+
+/// `fall-ons` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn fall_ons(world: WitWorld, seed: u64, falls: Vec<WitStep>) -> Result<(), String> {
+    with_level(world, seed, |inst, ctx, level| {
+        for fall in falls {
+            let at = pos(fall.at);
+            inst.fallen_on(ctx, level, at, &hit_target(fall.who), fall.fallen);
         }
     })
 }
