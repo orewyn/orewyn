@@ -34,5 +34,9 @@ proptest = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
+[build-dependencies]
+anyhow = { workspace = true, features = ["std"] }
+orewyn-codegen = { path = "../orewyn-codegen" }
+
 [lints]
 workspace = true

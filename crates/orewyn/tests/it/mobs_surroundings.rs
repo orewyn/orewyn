@@ -1,6 +1,7 @@
 //! What the surroundings do to farm animals: a client sees a cow burn and leave cooked meat,
 //! and sees it hurt by a fall, by water over its head and by a block around its eyes.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -34,7 +35,7 @@ async fn ranch_with(commands: &[&str]) -> (Instance, TestClient, i32) {
 async fn a_cow_in_lava_burns_and_leaves_cooked_meat() {
     let (instance, mut ann, cow) = ranch_with(&["setblock 1 63 0 lava"]).await;
     let mut seen = next(&mut ann, |s| s.contains(&Other::Signalled(cow, DIES))).await;
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     let flames = byte(&seen, cow, FLAGS).map(|flags| flags & ON_FIRE);
     assert_eq!(flames, Some(ON_FIRE), "{seen:#?}");
     let items = dropped(&seen);
@@ -69,7 +70,7 @@ async fn a_goat_is_not_hurt_by_a_fall_that_hurts_a_cow() {
     .await;
     let (goat, cow) = (spawned(&seen, "goat")[0], spawned(&seen, "cow")[0]);
     seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     assert!(!seen.contains(&Other::Damaged(goat)), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -108,7 +109,7 @@ async fn a_cow_that_burned_shows_no_flames_after_a_restart() {
     let (instance, mut ann) = rejoined(&config).await;
     let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     let flames = byte(&seen, cow, FLAGS).map_or(0, |flags| flags & ON_FIRE);
     assert_eq!(flames, 0, "{seen:#?}");
     instance.shutdown().await;
@@ -122,7 +123,7 @@ async fn a_chicken_that_falls_far_is_not_hurt() {
     let mut seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
     let chicken = spawned(&seen, "chicken")[0];
     // It flaps down 12 blocks in 6 seconds at most.
-    seen.extend(ann.others_for(Duration::from_secs(8)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(8)).await.unwrap());
     assert!(!seen.contains(&Other::Damaged(chicken)), "{seen:#?}");
     instance.shutdown().await;
 }

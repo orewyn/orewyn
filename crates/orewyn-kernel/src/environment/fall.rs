@@ -1,9 +1,12 @@
 //! Falls and what falls on a player.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::Aabb;
 
 use crate::model::{Effect, GameMode};
+use orewyn_contracts::BlockHook;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -48,15 +51,18 @@ impl Cells<'_> {
         Some(name.trim_start_matches("minecraft:"))
     }
 
-    /// Ladders, vines and cobwebs: a fall starts again below them.
-    pub(crate) fn holds_a_fall(&self, to: [f64; 3]) -> bool {
-        self.block_at(to).is_some_and(|name| {
-            name.contains("vine")
-                || matches!(
-                    name,
-                    "ladder" | "scaffolding" | "cobweb" | "sweet_berry_bush"
-                )
-        })
+    /// Whether a fall starts again below the block at `to`, as one in vanilla's
+    /// `#fall_damage_resetting`: ladders, vines, cobwebs.
+    pub(crate) fn holds_a_fall(
+        &self,
+        to: [f64; 3],
+        block_tags: &BTreeMap<String, BTreeSet<String>>,
+    ) -> bool {
+        let resetting = block_tags.get("minecraft:fall_damage_resetting");
+        let name = self.name(to.map(floor)).map(|(_, name)| name);
+        resetting
+            .zip(name)
+            .is_some_and(|(tag, name)| tag.contains(name))
     }
 
     /// What the block that is landed on does to the fall.
@@ -101,7 +107,9 @@ impl State {
         let floats = living.has(Effect::SlowFalling) || living.has(Effect::Levitation);
         let drop = from[1] - to[1];
         let slid = !ground && drop > 0.0 && self.slid_down(player, to);
-        let caught = self.cells_of(player).is_some_and(|c| c.holds_a_fall(to));
+        let caught = self
+            .cells_of(player)
+            .is_some_and(|c| c.holds_a_fall(to, &self.commands.block_tags));
         let held = slid || floats || soft || self.may_fly(player) || caught;
         let tick = self.tick;
         let exposure = self.exposure(player);
@@ -139,6 +147,9 @@ impl State {
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
         self.trample(player, to, fallen);
+        if fallen > 0.0 {
+            self.footstep(player, to, BlockHook::FallOn, fallen);
+        }
         let landing = self.cells_of(player).map_or(PLAIN, |c| c.landing(to));
         let counted = if fallen > 0.0 {
             fallen * landing.shorter + landing.extra

@@ -2,6 +2,8 @@
 
 #![expect(clippy::indexing_slicing, reason = "a test")]
 
+use std::collections::BTreeMap;
+
 use crate::protocol::{Nbt, NbtCompound, OptionalNbt, encode_to_vec};
 use orewyn_shared::world::{
     BlockEntity, BlockPos, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind,
@@ -103,7 +105,7 @@ fn a_block_entity_is_sent_with_its_type_and_without_its_loot() {
     let types = types.map(|(n, id)| (n.to_owned(), id)).into();
     let reg = BlockRegistry::from_report(REPORT)
         .expect("test report")
-        .with_block_entity_types(types);
+        .with_block_entities(types, BTreeMap::default());
     let mut c = chunk();
     let chest = NbtCompound::new()
         .with("id", Nbt::String("minecraft:chest".to_owned()))

@@ -2006,12 +2006,23 @@ dependencies = [
  "md-5",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "serde",
  "serde_json",
  "sha2 0.11.3",
  "thiserror",
  "tracing",
+]
+
+[[package]]
+name = "orewyn-codegen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "toml",
 ]
 
 [[package]]
@@ -2033,8 +2044,10 @@ dependencies = [
 name = "orewyn-contracts"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "orewyn-model",
  "orewyn-shared",
+ "orewyn-witgen",
  "semver",
  "serde",
  "serde_json",
@@ -2089,6 +2102,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "orewyn-telemetry",
  "rayon",
@@ -2127,7 +2141,9 @@ dependencies = [
 name = "orewyn-model"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "imbl",
+ "orewyn-codegen",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -2156,6 +2172,7 @@ dependencies = [
  "libdeflater",
  "md-5",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-telemetry",
  "rcgen",
  "reqwest",
@@ -2187,10 +2204,19 @@ dependencies = [
 name = "orewyn-protocol"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
+ "orewyn-codegen",
  "orewyn-model",
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-random"
+version = "0.0.1"
+dependencies = [
+ "md-5",
 ]
 
 [[package]]
@@ -2275,6 +2301,16 @@ dependencies = [
  "thiserror",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-witgen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "wit-bindgen-core",
+ "wit-bindgen-rust",
+ "wit-parser",
 ]
 
 [[package]]

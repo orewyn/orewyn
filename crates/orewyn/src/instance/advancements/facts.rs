@@ -159,6 +159,14 @@ fn animals(event: &dyn Fn(Trigger) -> TriggerEvent, deed: &Deed, kind: &str) -> 
     bred(event(Trigger::BredAnimals), kind)
 }
 
+/// The event of an item in use, with what the player sees through it.
+fn using(me: &Fact, used: &DeedItem, looking_at: Option<&str>) -> TriggerEvent {
+    let seen = looking_at.map_or(Fact::Absent, |kind| Fact::record([("type", id(kind))]));
+    TriggerEvent::new(Trigger::UsingItem)
+        .with("player", me.clone().with("looking_at", seen))
+        .with("item", item(used))
+}
+
 /// The events that a deed is, each with the player's own facts.
 pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
     let me = player(biomes, doer);
@@ -180,7 +188,10 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(crossbow)),
         Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(totem)),
-        Deed::UsingItem(used) => one(Trigger::UsingItem, "item", item(used)),
+        Deed::UsingItem {
+            item: used,
+            looking_at,
+        } => vec![using(&me, used, looking_at.as_deref())],
         Deed::UsedEnderEye { target } => {
             let distance = on_the_ground(doer.at.position, *target);
             one(Trigger::UsedEnderEye, "distance", distance)
@@ -231,6 +242,6 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         | Deed::ContainerLoot(_)
         | Deed::Crafted(_)
         | Deed::Unlocked(_)
-        | Deed::Traded(_) => items::events(&event, deed),
+        | Deed::Traded { .. } => items::events(&event, deed),
     }
 }

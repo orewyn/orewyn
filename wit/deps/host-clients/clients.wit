@@ -80,6 +80,18 @@ interface manage {
   /// drops its moves, and the player's position is the target from this tick.
   teleport: func(player: player-handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
 
+  /// Gives a player in spectator mode the view through the player, entity or
+  /// NPC with the UUID `target`, as `/spectate` does: the player goes to it,
+  /// also in another world, and follows it until it sneaks, is teleported or
+  /// leaves spectator mode, or the target leaves the world. Its own UUID gives
+  /// it its own view back. Nothing happens for a player who is no spectator, or
+  /// when nobody has the UUID or what has it is hidden from the player.
+  set-camera: func(player: player-handle, target: string) -> result<_, string>;
+
+  /// Gives a spectator its own view back, where the camera was. Nothing happens
+  /// for a player who views through nothing.
+  reset-camera: func(player: player-handle) -> result<_, string>;
+
   /// Sets the game mode and the abilities that vanilla gives it.
   set-game-mode: func(player: player-handle, mode: string) -> result<_, string>;
 

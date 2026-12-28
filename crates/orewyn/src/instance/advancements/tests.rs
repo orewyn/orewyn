@@ -191,7 +191,10 @@ fn what_a_rod_brings_in_earns() {
 #[test]
 fn a_held_item_tells_of_its_use() {
     let spyglass = json!({ "item": { "items": "minecraft:spyglass" } });
-    let used = |name| Deed::UsingItem(stack(name));
+    let used = |name| Deed::UsingItem {
+        item: stack(name),
+        looking_at: None,
+    };
     assert!(earns("using_item", &spyglass, &used("spyglass")));
     assert!(!earns("using_item", &spyglass, &used("goat_horn")));
 }

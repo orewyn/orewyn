@@ -1,0 +1,12 @@
+# The test plugin of moving blocks: a piston that moves one block east.
+[[plugin]]
+id = "test:pistons"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:log/write", "host:worlds/read"]
+
+[plugin.blocks]
+"minecraft:piston" = ["neighbour-change", "block-event"]
+"minecraft:moving_piston" = ["moving-tick"]

@@ -62,7 +62,7 @@ fn connected(
     parts.templates = std::mem::take(&mut pipeline.templates);
     crate::plugin::host::preload::load_mob_paths(
         parts.chunk_worlds.values(),
-        &pipeline.path_report,
+        pipeline.paths.as_ref(),
         &parts.worlds,
     );
     Ok((parts, prepared))
@@ -145,6 +145,8 @@ impl Host {
         )?;
         // A replay has no clock to measure the budget against.
         parts.config.reload_budget = None;
+        // And no clock to wait by: its plugins run in step with the tick.
+        parts.config.call_deadline = None;
         let reload = prepared.reload.take();
         Ok(Headless {
             reload,

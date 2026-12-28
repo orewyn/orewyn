@@ -1,6 +1,7 @@
 //! Slime maps of versions 9 to 11: a client sees what the tools of their time were given.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 use crate::common::flat::{config, flat, registry};
 
 use std::time::Duration;
@@ -18,6 +19,7 @@ async fn joins(map: &[u8]) {
     let config = config("slime:storage", &path);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     client.join_offline("Steve").await.unwrap();

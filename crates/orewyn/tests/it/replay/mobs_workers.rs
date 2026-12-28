@@ -2,6 +2,7 @@
 //! walk, find paths, breed, fall, are led and are hit, record the same digest for every tick on
 //! 1, 2 and 4 workers. Every paced phase goes to the workers, so a few mobs are enough.
 
+use crate::common::clock::count_ticks;
 use std::time::{Duration, Instant};
 
 mod scene;
@@ -62,6 +63,7 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
     let providers = WorldProviders::default();
     let instance = Instance::start_full(&config, Vec::new(), recorder, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     // Only the summoned mobs, so that every run has the same scene.
     for (dimension, _) in DIMENSIONS {

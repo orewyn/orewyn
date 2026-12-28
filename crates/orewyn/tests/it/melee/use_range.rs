@@ -1,6 +1,7 @@
 //! How far a use of an entity reaches: vanilla's margin, as for an attack, and the wider one
 //! of a screen that stays open (issue #2207).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -15,7 +16,7 @@ use crate::common::building::{HOTBAR, item, joined, start};
 use crate::mobs_hurt::{config, next, spawned};
 
 async fn seen(client: &mut TestClient) -> Vec<Seen> {
-    client.seen_for(Duration::from_millis(600)).await.unwrap()
+    client.seen_in(Duration::from_millis(600)).await.unwrap()
 }
 
 /// Ann in survival at x = 0.5, and a cow whose middle is at x = 5.5: 4.6 from the eyes, past

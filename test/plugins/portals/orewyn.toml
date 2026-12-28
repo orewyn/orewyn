@@ -1,5 +1,5 @@
 # The test plugin of portal travel: it hears of portals that lead nowhere, searches for
-# portals, claims the crafting table to say which hand used it, and gives gateways their exit.
+# portals, the nearest biome and point of interest, claims the crafting table to say which hand used it, and gives gateways their exit.
 [[plugin]]
 id = "test:portals"
 version = "0.0.1"

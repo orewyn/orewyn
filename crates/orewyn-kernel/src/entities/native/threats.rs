@@ -1,6 +1,5 @@
 //! What scares a mob: the undead one that rolls up, a cat a creeper.
 
-use crate::kernel::entities::wounds::undead;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -9,7 +8,10 @@ impl State {
     pub(super) fn undead(&self, world: &str) -> Vec<[f64; 3]> {
         let here = self.entities.all.of(world).map(|(_, e)| e);
         here.filter(|e| !e.wounds.is_dying())
-            .filter(|e| e.kind.info().is_some_and(|k| undead(k.name)))
+            .filter(|e| {
+                let kind = e.kind.info();
+                kind.is_some_and(|k| self.kind_in(k.name)("minecraft:undead"))
+            })
             .map(|e| e.position)
             .collect()
     }

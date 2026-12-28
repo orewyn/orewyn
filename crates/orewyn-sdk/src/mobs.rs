@@ -81,7 +81,7 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale or the permission is missing.
-        pub fn entities(&mut self, world: WorldHandle) -> Result<Vec<MobState>, Error> {
+        pub fn entities(&self, world: WorldHandle) -> Result<Vec<MobState>, Error> {
             let bytes = read::entities(world.to_wit())?;
             db::decode(&bytes).ok_or_else(|| Error::new("the entities are not readable"))
         }

@@ -29,6 +29,7 @@ impl Send {
             (_, BlockPos { x: 2, .. }) => "orewyn:nowhere",
             (PortalKind::Nether, _) => "orewyn:end",
             (PortalKind::End, _) => "orewyn:nether",
+            _ => return Decisions::new(),
         };
         Decisions::new().set_target(to)
     }

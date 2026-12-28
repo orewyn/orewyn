@@ -16,6 +16,8 @@
 //! # let _ = back;
 //! ```
 
+#[cfg(orewyn_worlds)]
+mod camera;
 mod info;
 mod riding;
 mod stance;
@@ -27,6 +29,7 @@ pub use stance::Stance;
 
 /// A game mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GameMode {
     /// `survival`.
     Survival,

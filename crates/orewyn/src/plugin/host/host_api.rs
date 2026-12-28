@@ -111,8 +111,8 @@ pub fn call(
         ("host:blocks/read", "state-id", [Value::Str(s)]) => {
             worlds.state_id(s).map(Value::U32).map_err(failed)
         }
-        ("host:blocks/read", "state-name", [Value::U32(id)]) => {
-            worlds.state_name(*id).map(Value::Str).map_err(failed)
+        ("host:blocks/read", f @ ("state-name" | "block-entity-type"), [Value::U32(id)]) => {
+            crate::plugin::host::host_blocks::of_state(worlds, f, *id)
         }
         ("host:blocks/read", f @ ("fetch" | "find-points"), [Value::Handle(w), rest @ ..]) => {
             crate::plugin::host::host_blocks::ask(worlds, &by, f, *w, rest)
@@ -183,6 +183,7 @@ fn stored(
         "host:scoreboard/read" => host_scoreboard::read(worlds, function, args),
         "host:scoreboard/write" => host_scoreboard::write(worlds, by, function, args),
         "host:maps/write" => host_maps::call(worlds, by, function, args),
+        "host:tests/run" => crate::plugin::host::host_tests::call(worlds, by, function, args),
         _ => Err(bad(function)),
     }
 }

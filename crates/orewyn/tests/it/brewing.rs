@@ -1,5 +1,6 @@
 //! Brewing stands: what a client sees, what is kept, and what a drunk potion does.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -102,7 +103,7 @@ async fn a_stand_brews_a_potion_that_a_player_drinks() {
         .use_item(InteractionHand::MainHand, (0.0, 0.0), 100)
         .await
         .unwrap();
-    let got = ann.client.effected_for(Duration::from_millis(2_500)).await;
+    let got = ann.client.effected_in(Duration::from_millis(2_500)).await;
     let got = got.unwrap();
     let speed = got.iter().find_map(|e| match *e {
         Effected::Started {

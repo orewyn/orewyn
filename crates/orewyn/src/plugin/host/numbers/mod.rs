@@ -2,8 +2,10 @@
 //! formats and parses no text and allocates nothing for its numbers
 //!.
 
+mod advancements;
 mod attributes;
 mod clients;
+mod deed_moves;
 mod deeds;
 mod display;
 mod entities;
@@ -123,17 +125,17 @@ pub(crate) fn link(
         },
         "host:loot/tables" => loot::link(import),
         "host:recipes/read" => recipes::link(import),
+        "host:advancements/read" => advancements::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" => match import.function {
-            "items" | "carts" => deeds::reads(import),
+            "mobs" | "items" | "carts" => deeds::reads(import),
             _ => entities::entities(import),
         },
         "host:entities/write" => match import.function {
-            "spawn-item" | "spawn-experience" | "spawn-projectile" | "spawn-minecart" => {
-                deeds::spawns(import)
-            }
+            "spawn-item" | "spawn-experience" | "spawn-projectile" | "spawn-minecart"
+            | "summon" => deeds::spawns(import),
             "take-item" | "move-item-into" | "push-cart" | "take-into-hive"
-            | "release-from-hive" => deeds::moves(import),
+            | "release-from-hive" => deed_moves::moves(import),
             _ => entities::entities(import),
         },
         "host:entities/any" => entities_any::any(import),

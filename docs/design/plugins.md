@@ -8,8 +8,8 @@ The [instance plugins milestone](../milestones/instance-plugins.md) builds the p
 - A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR-0024](../adr/ADR-0024-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is. A package holds at most 256 manifests, in a section of at most 1 MiB ([ADR-0715](../adr/ADR-0715-a-package-holds-at-most-256-manifests.md)).
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Each function of an import of a host contract must be one that the contract has: a component declares these names itself. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
-- Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. A plugin that keeps trapping is paused, unless it is critical ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
-- Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR-0026](../adr/ADR-0026-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
+- Deadlines: a soft deadline logs, the hard deadline is the longest that the tick waits for a call that it needs at once, and the hang deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. A plugin that keeps trapping is paused, unless it is critical ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
+- Contracts come from WIT. The build writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR-0026](../adr/ADR-0026-contract-generator-output.md), [ADR-2599](../adr/ADR-2599-generated-contract-code-is-built.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native plugins use the same manifest and registry through the `NativePlugin` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR-0030](../adr/ADR-0030-handles-and-no-std-guests.md)).
 - Not yet (at that milestone): hot reload, the full event pipeline ([ADR-0027](../adr/ADR-0027-tick-loop-and-channels.md)), SDKs, a plugin repository.
@@ -35,11 +35,13 @@ The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plu
 - `host:resource-packs/write` offers a player resource packs in play and removes them; the client's status is the `resource-pack` event ([ADR-0341](../adr/ADR-0341-plugin-resource-packs.md)).
 - The client events milestone adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR-0099](../adr/ADR-0099-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR-0100](../adr/ADR-0100-operator-levels.md)).
 - `host:recipes/read` says what the recipes of the instance make of an item in a furnace or on a campfire, so a claimed station can take the recipes of other plugins ([ADR-0666](../adr/ADR-0666-plugins-ask-what-recipes-make.md)).
+- `host:advancements/read` lists the advancements of the instance with their parents and criteria, so a plugin can grant or revoke a part of a tree ([ADR-0824](../adr/ADR-0824-plugins-list-advancements.md)).
 - `host:menus/write` also shows menus on other vanilla screens, raises `menu-text` for the anvil's field and opens stations with no block ([ADR-0443](../adr/ADR-0443-menu-screens-and-stations.md)).
 - `host:menus/write.open-trades` shows the trade screen of a mob of the plugin, `open-trades-on` that of any entity, and `menu-trade` says what was bought ([ADR-0724](../adr/ADR-0724-plugins-open-the-trade-screen-of-a-mob.md), [ADR-0741](../adr/ADR-0741-plugins-trade-with-any-entity.md)).
 - A menu can have slots that the player fills and empties; the kernel holds them and gives them back when the menu closes ([ADR-0444](../adr/ADR-0444-open-menu-slots.md)).
 - `orewyn:world/item-flow` tells plugins where items come from and where they go ([ADR-0487](../adr/ADR-0487-item-flow-is-a-count-of-the-owners.md)); items inside items are counted and every source is named ([ADR-0522](../adr/ADR-0522-every-source-of-an-item-is-named.md)).
 - `host:maps/write` makes a blank map of a world, so a plugin turns a used empty map into a filled one; the core does not ([ADR-0764](../adr/ADR-0764-a-plugin-makes-the-new-map.md)). It also draws into the saved drawing, or over it for one player, puts cursors on a map and reads what the map shows; `orewyn::maps::MapCanvas` turns text and pictures into map colours in the guest ([ADR-0770](../adr/ADR-0770-plugins-draw-on-maps.md)).
+- `host:tests/run` runs, resets, clears and stops the game tests of data packs and answers how each run ended ([ADR-0822](../adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
 - `host:inventory/read` and `host:inventory/write` read and change what players carry and what containers hold, and `host:menus@0.2.0` shows any item component ([ADR-0339](../adr/ADR-0339-plugins-change-inventories.md)).
 - `host:entities/read` and `write` spawn, read, move and remove entities of a plugin and attach its components to them; `orewyn:world/entity-spawned` and `entity-removed` tell of every entity that is no player, NPC or falling block ([ADR-0265](../adr/ADR-0265-plugin-entities.md)). `placed`, `turn-stand`, `dress-stand` and `set-frame` reach the placed entities, carts and boats by UUID ([ADR-0518](../adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). `spawn-item`, `spawn-experience` ([ADR-0747](../adr/ADR-0747-plugins-drop-experience-as-orbs.md)), `spawn-projectile`, `spawn-minecart`, `items`, `carts`, `take-item`, `move-item-into` and `push-cart`, with `host:blocks/write.spawn-tnt` and `spawn-falling-block`, make and reach what the core runs ([ADR-0692](../adr/ADR-0692-what-plugins-make-belongs-to-the-core.md)).
 - `host:nbt` reads and changes the NBT of entities, players and command storage by path ([ADR-0727](../adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)).
@@ -97,7 +99,7 @@ A plugin that is meant for some worlds decides that in its own code. If the admi
 What runs in parallel:
 
 - The kernel runs on a work-stealing thread pool. With 1 core there is 1 worker and no lock cost ([ADR-0058](../adr/ADR-0058-the-single-worker-path.md)).
-- Different plugins run in parallel. Plugins that call each other run in one lane, in a fixed order, so they need no locks ([ADR-0060](../adr/ADR-0060-lanes-and-snapshot-phases.md)).
+- Plugins run on threads of their own, `plugins.threads` of them, beside the thread of the ticks and at a lower priority. Different plugins run in parallel. Plugins that call each other share a lane with one inbox, and its calls run one after another in the order in which they were posted, so they need no locks ([ADR-0790](../adr/ADR-0790-plugins-run-on-threads-with-inboxes.md)).
 - Heavy jobs run as pool jobs: compression, pathfinding, loading, saving. Generation and lighting run on threads beside the ticks ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 - I/O threads encode and compress packets.
 - Plugins cannot start threads.
@@ -106,7 +108,7 @@ The kernel reaches a plugin only with a message that gets an answer: the tick an
 
 One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks.
 
-Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. Each phase reads a snapshot and applies its writes after it ends, in plugin-ID order, so a phase gives the same result on one worker and on many. A replay recorded with one `tick.workers` plays back with any other.
+Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. A phase posts all its calls and then waits for the answers. Each call reads the snapshot of its phase, and the writes are applied after the phase, in plugin-ID order, so a phase gives the same result on one thread and on many. A replay recorded with one `tick.workers` or `plugins.threads` plays back with any other. A replay and the test harness run plugins in step: the tick waits for every call, however long it takes.
 
 ### Active sections
 
@@ -121,6 +123,7 @@ The kernel simulates the active sections of each world. A plugin does not see th
 - Format: `namespace:name`. A name can nest with `/`.
 - A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
+- A package will add entries to the registries of the client, such as enchantments and damage types, as data that is read at the start; a change needs a restart (decided, not built: [ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 - A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)). The provider also gives the spawn lists ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
 - One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 
@@ -219,11 +222,12 @@ interface api {
 
 ## Plugin time limits
 
-- Each plugin call has a soft deadline and a hard deadline. Defaults: soft 5 ms, hard 20 ms. Operators can change both. The hard deadline must be less than half a tick (25 ms). The host uses Wasmtime epoch interruption, with a 1 ms epoch that stands still between calls.
-- A plugin can ask in `[plugin.limits]` for a higher hard deadline (up to 1000 ms) and more memory (up to 4096 MiB). It gets them only when the config sets `raise-limits` for it, which is off by default ([ADR-0233](../adr/ADR-0233-plugins-ask-for-higher-call-limits.md)). The half-tick bound applies to the instance-wide key only.
+- Each plugin call has a soft deadline and a hang deadline. Defaults: soft 5 ms, hang 10 s. The host uses Wasmtime epoch interruption, with a 1 ms epoch that stands still between calls.
+- A call in step also has the hard deadline, 20 ms by default and less than half a tick (25 ms): decide, the apply hook of a plugin's own event, a command inside a command, a use of a claimed block and a station question. The tick waits that long for it, the time in the inbox included. Then the call counts as timed out. Until the handler that was in the way ends, further calls in step to that lane time out at once. The handler goes on: nothing traps, and the plugin is not paused. What it sets in a claimed block afterwards is refused. Every other call is waited for however long it takes.
+- A plugin can ask in `[plugin.limits]` for a higher hard deadline (up to 1000 ms) and more memory (up to 4096 MiB). It gets them only when the config sets `raise-limits` for it, which is off by default ([ADR-0233](../adr/ADR-0233-plugins-ask-for-higher-call-limits.md)). The half-tick bound applies to the instance-wide key only. The hang deadline of such a plugin is at least its hard deadline.
 - No tick waits for `generate` of `orewyn:world-gen/api`, so it has the deadline of a job, `plugin-limits.job-deadline-ms`, unless the plugin has state hooks ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 - At the soft deadline, the host records an overrun. The call continues.
-- At the hard deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
+- At the hang deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.
 - The timeout result of the field applies to the decision of that call.
 - `traps-before-pause` traps within a minute pause the plugin and alert the admin: 1 second, doubling to 30 seconds for each further trap. The paused plugin keeps what it made, and its events wait. A critical plugin only raises the alert.
@@ -236,7 +240,7 @@ Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR-0061](../
 1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
 2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
 3. The watcher compiles the new packages through the compilation cache and links them.
-4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hard deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
+4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hang deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
 5. On success the new copies, manifests and columns go live together. The next tick uses the new code.
 
 The watcher builds no new set until the kernel answers the last one, so each set is compared against the plugins that run ([ADR-0635](../adr/ADR-0635-the-watcher-waits-for-the-kernel-s-answer.md)).
@@ -264,7 +268,7 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 - Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR-0074](../adr/ADR-0074-the-sdk-is-a-preview.md)).
 - Java SDK: in the stable release if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after it. The Java plugin converter uses the same toolchain later.
-- The contract generator (`orewyn::tools::witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR-0026](../adr/ADR-0026-contract-generator-output.md), [ADR-0071](../adr/ADR-0071-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR-0075](../adr/ADR-0075-dynamic-contracts-in-the-host.md)).
+- The contract generator (`orewyn::tools::witgen`) makes the contract code, and the bindings of plugins that define their own contracts; `wit_bindgen::generate!` makes the bindings of the platform's worlds ([ADR-2599](../adr/ADR-2599-generated-contract-code-is-built.md)) ([ADR-0026](../adr/ADR-0026-contract-generator-output.md), [ADR-0071](../adr/ADR-0071-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR-0075](../adr/ADR-0075-dynamic-contracts-in-the-host.md)).
 
 ## Java plugin conversion (after the stable release)
 

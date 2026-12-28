@@ -119,7 +119,7 @@ impl State {
         on_wall || self.climbable_block(e.world(), e.position)
     }
 
-    fn climbable_block(&self, world: &str, [x, y, z]: [f64; 3]) -> bool {
+    pub(crate) fn climbable_block(&self, world: &str, [x, y, z]: [f64; 3]) -> bool {
         #[expect(clippy::cast_possible_truncation, reason = "a block of a world")]
         let block = [x, y, z].map(|v| v.floor() as i32);
         let Some(chunks) = self.chunks.get(world) else {

@@ -1,5 +1,6 @@
 //! A totem of undying saves a player from a blow that would kill (issue #1208).
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -36,7 +37,7 @@ async fn arena(folder: &Path, off_hand: bool) -> Saved {
         seen(&mut bob, 500).await;
         bob.swap_hands().await.unwrap();
     }
-    let got = ann.others_for(Duration::from_millis(1_000)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(1_000)).await.unwrap();
     let bob_seen = got.iter().find_map(|o| match o {
         Other::Spawned { id, .. } => Some(*id),
         _ => None,
@@ -77,7 +78,7 @@ async fn saves(off_hand: bool) {
     assert!(!got.iter().any(|g| matches!(g, Fought::Died(_))), "{got:?}");
 
     // Those who see it see the animation too.
-    let shown = f.ann.fought_for(Duration::from_millis(100)).await.unwrap();
+    let shown = f.ann.fought_in(Duration::from_millis(100)).await.unwrap();
     assert!(shown.contains(&Fought::Totem(f.bob_seen)), "{shown:?}");
 
     // Read last: asking takes what else has arrived.
@@ -111,14 +112,10 @@ async fn a_used_totem_is_gone_and_leaves_its_effects() {
     let mut f = arena(&dir.path().join("world"), false).await;
     for _ in 0..2 {
         f.ann.attack(f.bob_seen).await.unwrap();
-        f.bob.fought_for(Duration::from_millis(800)).await.unwrap();
+        f.bob.fought_in(Duration::from_millis(800)).await.unwrap();
     }
     f.ann.attack(f.bob_seen).await.unwrap();
-    let got = f
-        .bob
-        .effected_for(Duration::from_millis(800))
-        .await
-        .unwrap();
+    let got = f.bob.effected_in(Duration::from_millis(800)).await.unwrap();
     for (id, level) in [(REGENERATION, 1), (ABSORPTION, 1), (FIRE_RESISTANCE, 0)] {
         let started = got.iter().any(|e| {
             matches!(e, Effected::Started { effect, amplifier, .. }
@@ -144,11 +141,7 @@ async fn the_void_kills_a_player_who_holds_a_totem() {
     let mut f = arena(&dir.path().join("world"), false).await;
     // A teleport, so that no fall is counted on the way.
     f.instance.command("tp Bob 2 -200 0.5");
-    let got = f
-        .bob
-        .fought_for(Duration::from_millis(4_000))
-        .await
-        .unwrap();
+    let got = f.bob.fought_in(Duration::from_millis(4_000)).await.unwrap();
     assert!(got.iter().any(|g| matches!(g, Fought::Died(_))), "{got:?}");
     assert_eq!(totems(&got), 0, "{got:?}");
     f.instance.shutdown().await;

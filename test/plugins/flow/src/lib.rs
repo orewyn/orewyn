@@ -25,6 +25,7 @@ fn kind(owner: Option<&ItemOwner>) -> &'static str {
         Some(ItemOwner::Player(_)) => "player",
         Some(ItemOwner::Entity(_)) => "entity",
         Some(ItemOwner::Block { .. }) => "block",
+        Some(_) => "other",
     }
 }
 

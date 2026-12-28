@@ -87,7 +87,7 @@ mod calls {
         /// # Errors
         ///
         /// When the instance cannot answer.
-        pub fn saved_worlds(&mut self) -> Result<Vec<String>, Error> {
+        pub fn saved_worlds(&self) -> Result<Vec<String>, Error> {
             Ok(manage::all()?.lines().map(String::from).collect())
         }
 

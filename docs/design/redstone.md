@@ -12,6 +12,8 @@ primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics 
 
 ## Hoppers
 
+A plugin that claims `block-entity-tick` of hoppers runs them in place of this ([ADR-0820](../adr/ADR-0820-plugins-run-block-entities.md)).
+
 Hoppers move items as vanilla's do: one item each 8 ticks, out first and then in, from the
 container above or the item entities that lie on them, and not while a signal holds them. A
 full block above keeps item entities from them, except a beehive or bee nest. They use every
@@ -268,7 +270,8 @@ after the scheduled ticks; clients get each event and move the arm themselves. T
 move are `moving_piston` blocks with a `minecraft:piston` block entity, saved as vanilla saves it,
 and arrive after two ticks. Slime and honey blocks stick as in vanilla, the two not to each
 other, and a piston moves at most twelve blocks
-([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). Water stays behind
+([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). A plugin that claims the piston moves blocks with the same moving blocks and block events
+([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). Water stays behind
 when a waterlogged block is pushed. A block never moves into a chunk that is not loaded.
 
 Moving blocks push loose items and experience orbs, slime throws them and honey carries them.

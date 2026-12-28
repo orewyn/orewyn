@@ -1,6 +1,8 @@
 //! More of what the tests of placing, digging and plugins share: worlds with mobs, instances
 //! with plugins, and Ann with items in her hands.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -23,6 +25,7 @@ pub async fn start_plugins(dir: &Dir, extra: &str) -> Instance {
     let config = plugins::config(dir, extra);
     Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 
@@ -75,7 +78,7 @@ pub async fn rejoined(config: &str) -> (Instance, TestClient) {
     let instance = start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    ann.others_in(Duration::from_secs(2)).await.unwrap();
     instance.command("tp Ann 0.5 63 0.5");
     (instance, ann)
 }

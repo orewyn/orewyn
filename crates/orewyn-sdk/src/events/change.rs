@@ -14,6 +14,7 @@ use crate::{Rotation, Vec3};
 
 /// Who asks for a teleport.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TeleportCause {
     /// The `teleport` command.
     Command,
@@ -27,6 +28,7 @@ pub enum TeleportCause {
 
 /// Who changes a game mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GameModeCause {
     /// The `gamemode` command.
     Command,

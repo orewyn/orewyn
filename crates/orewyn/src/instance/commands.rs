@@ -23,8 +23,8 @@ use crate::storage::anvil::{
 };
 use anyhow::Context as _;
 
-mod vanilla_data;
-use vanilla_data::{block_entities, tags};
+pub(crate) mod vanilla_data;
+use vanilla_data::{block_entities, ordered_tags, tags};
 
 /// Reads the access lists of the config.
 ///
@@ -224,10 +224,12 @@ pub(crate) fn env(
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),
         ))),
+        dialog_tags: Arc::new(ordered_tags(tags_of, "dialog")),
         block_tags: Arc::new(tags(tags_of, "block")),
         entity_tags: Arc::new(tags(tags_of, "entity_type")),
         biome_tags: Arc::new(tags(tags_of, "worldgen/biome")),
-        block_entities: Arc::new(block_entities(config)),
+        poi_tags: Arc::new(tags(tags_of, "point_of_interest_type")),
+        block_entities: Arc::new(block_entities(&config.data_dir)),
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,
         broadcast_rcon: config.broadcast_to_ops.rcon,

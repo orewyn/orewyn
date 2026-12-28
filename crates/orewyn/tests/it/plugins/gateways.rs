@@ -1,6 +1,7 @@
 //! A plugin gives an end gateway without an exit its exit: it hears of what entered, and that
 //! comes out there (issue #2115).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -79,7 +80,7 @@ async fn an_entity_waits_for_the_exit_that_a_plugin_sets() {
     told(&mut ann, "armor_stand in a gateway").await;
     // From the console, so that nothing reads the move before the test does.
     instance.command("open");
-    let got = ann.others_for(Duration::from_secs(2)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(2)).await.unwrap();
     let there = got.iter().any(|o| {
         matches!(o, Other::Moved { position: (x, _, z), .. }
             if (x - 20.5).abs() < 0.01 && (z - 20.5).abs() < 0.01)
@@ -100,7 +101,7 @@ async fn an_ender_pearl_waits_for_the_exit_that_a_plugin_sets() {
     let got = told(&mut ann, "a pearl in a gateway").await;
     assert!(teleports(&got).is_empty(), "{got:?}");
     let mut got = run(&mut ann, "open").await;
-    got.extend(ann.seen_for(Duration::from_secs(3)).await.unwrap());
+    got.extend(ann.seen_in(Duration::from_secs(3)).await.unwrap());
     let to = teleports(&got);
     let [(x, _, z)] = to[..] else {
         panic!("one landing: {got:?}");

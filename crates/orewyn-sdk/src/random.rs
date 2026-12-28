@@ -1,7 +1,7 @@
 //! A seeded generator for each entity or chunk.
 //!
 //! A plugin has no clock and no system random source. The generator is
-//! seeded by the values that the plugin owns: an ID, the tick and a salt
+//! seeded by the values that the plugin owns: an ID, the tick and a seed
 //! such as the world name. The same seeds give the same numbers on every
 //! machine.
 //!
@@ -21,11 +21,11 @@ pub struct Random {
 }
 
 impl Random {
-    /// A generator for one `id` (an entity or a chunk) at one `tick`, with a `salt`
+    /// A generator for one `id` (an entity or a chunk) at one `tick`, with a `seed`
     /// such as a hash of the world name.
     #[must_use]
-    pub const fn seeded(salt: u64, id: u64, tick: u64) -> Self {
-        let mut r = Self { state: salt };
+    pub const fn seeded(seed: u64, id: u64, tick: u64) -> Self {
+        let mut r = Self { state: seed };
         r.state ^= id.wrapping_mul(0x9E37_79B9_7F4A_7C15);
         r.state = r.state.rotate_left(23) ^ tick.wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
         r
@@ -55,7 +55,7 @@ impl Random {
     }
 }
 
-/// A hash of a name, for a salt. FNV-1a: the same on every machine.
+/// A hash of a name, for a seed. FNV-1a: the same on every machine.
 #[must_use]
 pub const fn hash_name(name: &str) -> u64 {
     let bytes = name.as_bytes();

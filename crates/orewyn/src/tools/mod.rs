@@ -7,4 +7,4 @@ pub mod harness;
 #[cfg(feature = "testclient")]
 pub use orewyn_testclient as testclient;
 #[cfg(feature = "witgen")]
-pub mod witgen;
+pub use orewyn_witgen as witgen;

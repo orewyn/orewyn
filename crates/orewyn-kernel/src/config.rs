@@ -11,6 +11,11 @@ pub struct KernelConfig {
     pub tick: Duration,
     /// Most status requests decided in one tick.
     pub status_batch: usize,
+    /// Threads that run plugins; 0 is the number of cores.
+    pub plugin_threads: usize,
+    /// How long the tick waits for a call in step; `None` runs plugins in step with the tick,
+    /// which waits for every call, as the harness and replays do.
+    pub call_deadline: Option<Duration>,
     /// Traps before a plugin is disabled.
     pub traps_before_pause: u32,
     /// Chunks around a player that keep sections active.
@@ -40,6 +45,8 @@ impl Default for KernelConfig {
         Self {
             tick: Duration::from_millis(50),
             status_batch: 256,
+            plugin_threads: 0,
+            call_deadline: None,
             traps_before_pause: 3,
             simulation_distance: 2,
             random_tick_speed: 3,

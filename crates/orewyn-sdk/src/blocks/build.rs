@@ -8,6 +8,7 @@ use orewyn_shared::world::BlockPos;
 
 use super::calls::block_bytes;
 use super::restore::Restore;
+use super::ticks::{ScheduledTick, tick_bytes};
 use super::{BlockEntity, BlockState};
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -31,6 +32,8 @@ pub(crate) struct Job {
     /// How many of `blocks` are written.
     done: usize,
     entities: VecDeque<BlockEntity>,
+    /// Ticks that are scheduled after the blocks and block entities.
+    ticks: VecDeque<ScheduledTick>,
     /// Entities that are placed after the blocks and block entities.
     restore: Option<Restore>,
     updates: bool,
@@ -56,7 +59,22 @@ impl Job {
             blocks: Vec::new(),
             done: 0,
             entities: VecDeque::new(),
+            ticks: VecDeque::new(),
             restore: Some(restore),
+            updates: false,
+            refused: 0,
+        }
+    }
+
+    /// A job that only schedules ticks.
+    pub(super) fn scheduling(world: WorldHandle, ticks: Vec<ScheduledTick>) -> Self {
+        Self {
+            world,
+            blocks: Vec::new(),
+            done: 0,
+            entities: VecDeque::new(),
+            ticks: ticks.into(),
+            restore: None,
             updates: false,
             refused: 0,
         }
@@ -89,6 +107,12 @@ impl Job {
             write::set_block_entities(self.world.to_wit(), &part)?;
             self.entities.drain(..count);
         }
+        let count = self.ticks.len().min(BLOCKS_A_TICK);
+        if self.entities.is_empty() && count > 0 {
+            let part = tick_bytes(self.ticks.iter().take(count));
+            write::schedule_ticks(self.world.to_wit(), &part)?;
+            self.ticks.drain(..count);
+        }
         if self.entities.is_empty()
             && let Some(restore) = &mut self.restore
         {
@@ -103,7 +127,7 @@ impl Job {
 
     fn left(&self) -> usize {
         let restore = self.restore.as_ref().map_or(0, Restore::left);
-        self.blocks.len() - self.done + self.entities.len() + restore
+        self.blocks.len() - self.done + self.entities.len() + self.ticks.len() + restore
     }
 }
 
@@ -131,6 +155,7 @@ impl Ctx {
             blocks,
             done: 0,
             entities: block_entities.into(),
+            ticks: VecDeque::new(),
             restore: None,
             updates,
             refused: 0,
@@ -167,7 +192,7 @@ impl Ctx {
         self.build(world, blocks, Vec::new(), updates)
     }
 
-    /// The blocks, block entities and entities of builds that still wait to be written.
+    /// The blocks, block entities, ticks and entities of builds that still wait to be written.
     #[must_use]
     pub fn building(&self) -> usize {
         self.builds.iter().map(Job::left).sum()

@@ -2,6 +2,7 @@
 //! made opens with no generator.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 mod linked_folders;
 
@@ -32,6 +33,7 @@ pub(crate) async fn start(world: &Path, generator: Option<Arc<common::flat::Flat
     }
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

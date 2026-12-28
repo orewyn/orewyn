@@ -216,7 +216,7 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 
 - **Order.** The packs are read in the order of `Data.DataPacks.Enabled` of `level.dat`, where vanilla names `datapacks/<name>` `file/<name>`. A later pack wins over an earlier one, and every pack wins over the vanilla data. Tags add up unless they say `replace`. A pack of `Data.DataPacks.Disabled` is not read. A pack in neither list comes last, by name. If `level.dat` cannot be read, no pack is read.
 - **`pack.mcmeta`.** `filter` and `overlays` apply as in vanilla. A filter pattern that orewyn cannot read, such as one with a lookahead or one of more than 256 bytes, switches the whole filter of that pack off, with a warning. A pack that needs a feature flag is left out with a warning.
-- **Tags.** The `tags` of every registry add up with those of vanilla and of other packs. `"replace": true` drops what lies below. Every reader gets the same tags: block behaviour, loot, advancements, commands, plugins and the clients that join.
+- **Tags.** The `tags` of every registry add up with those of vanilla and of other packs. `"replace": true` drops what lies below. Every reader gets the same tags: block behaviour, loot, advancements, commands, plugins and the clients that join, also through a [proxy](clusters.md).
 - **Recipes.** A recipe of a pack is new, or wins over the one with its ID. Players see it in the recipe book when they craft it, or when an advancement or `recipe give` unlocks it. A plugin's recipe edit wins over a pack.
 - **Loot.** The `loot_table`, `predicate` and `item_modifier` files of a pack are new, or win over the one with their ID. Broken blocks, containers, mobs and fishing roll them, and plugins see and edit them.
 - **Advancements.** An `advancement` of a pack is new, or wins over the one with its name, vanilla's too. Its rewards are vanilla's: experience, loot, recipes and a [function](commands.md#functions). Progress of a pack's own advancement stays in the player's file while the pack is away, and counts again when it is back. As in vanilla, progress on a criterion that a replacement renames or drops is lost.
@@ -224,7 +224,7 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 - **Broken loot files.** A loot file that cannot be read, or uses a condition, function or key that orewyn does not know, is named in the log with that word and left out. Nothing is under its name: a table gives no items, a predicate is never true and an item modifier changes nothing, also in the vanilla tables that name it. See [loot](../design/loot.md#conditions) for what orewyn knows.
 - **Broken files.** A tag or recipe file that cannot be read is named in the log and left out, and the rest loads. A broken recipe file does not bring back the recipe that it replaces. A tag file that names a block, item or other entry that does not exist is left out too, unless the entry says `"required": false`.
 - **Kinds.** The core reads `advancement`, `recipe`, `tags`, `loot_table`, `predicate`, `item_modifier`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool` and `worldgen/processor_list`. The start warns once for each pack that holds other kinds, and names them.
-- **Not yet.** A few rules of orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack. A proxy of a [cluster](clusters.md) sends the tags of vanilla to clients.
+- **Not yet.** A few rules of orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack.
 - **Changes.** The packs and their `pack.mcmeta` are read at the start, so a new or removed pack needs a restart.
 - **Limits.** A tag, recipe, loot or advancement file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
 
@@ -491,6 +491,8 @@ With `ExactTeleport` the player comes out at that block. Without it, the player 
 [`/forceload`](commands.md#force-loading) keeps chunks loaded and ticking without a player, for farms and chunk loaders. Each dimension of a save keeps them in its `chunk_tickets.dat`, which vanilla reads too. A world without storage keeps them until the instance stops.
 
 A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chunk(world, [x, z])`, in chunk coordinates, and lets it go with `ctx.release_chunk`. A plugin holds at most 256 chunks. They are not saved, and go when the plugin is disabled or removed or the world unloads ([events of worlds and chunks](sdk/events.md#worlds-and-chunks)).
+
+With `ctx.add_forced_chunk` and `ctx.remove_forced_chunk` a plugin changes the list of `/forceload` itself. These chunks have no limit, are saved, and stay when the plugin is removed. `ctx.forced_chunks(world)` reads the list.
 
 ## World border
 

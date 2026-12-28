@@ -8,9 +8,9 @@ use crate::world::mobs::{
     ClickAnswer, GearSlot, MobAttributes, MobClick, MobItem, MobRules, MobStack, SpawnGear,
 };
 use crate::world::mobs::{
-    Curl, DoorStrike, Fuse, Graze, Jet, MAX_SHOT_SPEED, MobAction, MobAttack, MobForage, MobHit,
-    MobHive, MobLooks, MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings,
-    MobTarget, Monster, Mount,
+    Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobAttack, MobForage, MobHit, MobHive, MobLooks,
+    MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings, MobTarget, Monster,
+    Mount,
 };
 use crate::world::physics::Drive;
 use crate::world::spawning::Category;
@@ -21,6 +21,8 @@ const OWN: MobAttributes = MobAttributes {
     health: 20.0,
     strength: 3,
 };
+
+mod shots;
 
 #[test]
 fn a_batch_round_trips() {
@@ -140,7 +142,10 @@ fn an_answer_round_trips() {
                 .number("level", 2),
             take: Some(3),
             throw_item: Some([4.0; 3]),
+            consumes: true,
+            keep: true,
             answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
+            becomes: Some(String::from("drowned")),
             throws: true,
             tames: true,
             attributes: Some(OWN),
@@ -228,22 +233,4 @@ fn each_attack_and_target_round_trips() {
     for target in [MobTarget::Keep, MobTarget::Nobody, MobTarget::Entity(7)] {
         assert_eq!(decode(&encode(&target)), Some(target));
     }
-}
-
-#[test]
-fn a_shot_that_no_mob_has_is_not_valid() {
-    let shot = MobShot {
-        projectile: MobProjectile::Arrow,
-        at: [0.0; 3],
-        speed: 1.6,
-        spread: 0.0,
-    };
-    assert!(shot.is_valid());
-    for speed in [f32::NAN, 0.0, MAX_SHOT_SPEED + 1.0] {
-        assert!(!MobShot { speed, ..shot }.is_valid(), "{speed}");
-    }
-    let spread = -1.0;
-    assert!(!MobShot { spread, ..shot }.is_valid());
-    let at = [f64::INFINITY; 3];
-    assert!(!MobShot { at, ..shot }.is_valid());
 }

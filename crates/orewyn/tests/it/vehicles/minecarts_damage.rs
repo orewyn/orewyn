@@ -6,6 +6,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::bows::shoot;
 use crate::common::building::{HOTBAR, item, joined, start, world};
+use crate::common::mobs::dropped;
 use crate::enchanted_tools::{ann, equip};
 use crate::minecarts::{others, removed, set_down, spawned};
 
@@ -132,4 +133,16 @@ async fn an_arrow_breaks_a_cart() {
     let (instance, id, got) = shot_cart("minecart", (0, 0)).await;
     assert!(removed(&got, id), "{got:?}");
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_entity_drops_rule_decides_whether_a_broken_cart_leaves_its_item() {
+    for drops in [false, true] {
+        let (instance, mut ann, id) = cart("minecart").await;
+        instance.command(&format!("gamerule entity_drops {drops}"));
+        let got = explode_at(&instance, &mut ann, [4, 63, 2]).await;
+        assert!(removed(&got, id), "{got:?}");
+        assert_eq!(dropped(&got).contains(&item("minecart")), drops, "{got:?}");
+        instance.shutdown().await;
+    }
 }

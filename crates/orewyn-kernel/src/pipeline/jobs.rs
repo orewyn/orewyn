@@ -1,21 +1,25 @@
-//! Running plugin calls: the lanes that keep contract calls deterministic,
-//! the pool that runs the lanes, and the order in which results come back
-//! ([ADR-0057](../../../../docs/adr/ADR-0057-the-pool-crate.md)).
+//! Running plugin calls: each goes into the inbox of its plugin's lane, the threads of the
+//! plugins run the lanes, and the tick takes the answers in the order of the schedule
+//! ([ADR-0790](../../../../docs/adr/ADR-0790-plugins-run-on-threads-with-inboxes.md)).
 //!
-//! A phase is a list of jobs, one for each plugin that has work. The jobs split into
-//! lanes, one for each group of plugins that can call each other. Jobs in one lane run
-//! one after another, in plugin-ID order, on one thread; different lanes run in parallel.
-//! So no plugin is ever called while another thread runs it, and the result of a phase is
-//! the same on any number of workers.
+//! A phase is a list of jobs, one for each plugin that has work. The plugins that can call
+//! each other share a lane, and its calls run one after another, in the order in which they
+//! were posted, so no plugin is ever called while another thread runs it. Different lanes run
+//! in parallel. A thread packs the query rows of a call when the call starts, from the view
+//! that the phase published.
 
 use orewyn_contracts::logs::{self, Quote};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
+use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput};
-use crate::kernel::routes::Routes;
-use crate::kernel::slot::PluginSlot;
-use crate::kernel::slot::port::PluginCall;
+use crate::kernel::slot::deliver::deliver;
+use crate::kernel::slot::lane::Posted;
+use crate::kernel::slot::port::{PluginAnswer, PluginCall};
+use crate::kernel::slot::seat::Seat;
+use crate::kernel::store::ComponentView;
 use crate::kernel::tick::State;
 
 /// What a job adds to the input of its call.
@@ -37,16 +41,8 @@ pub(crate) struct Job {
 /// The result of a job, with the slot it belongs to.
 pub(crate) type Done = (usize, Result<TickOutput, PluginFault>);
 
-struct LaneJob<'a> {
-    slot: &'a mut PluginSlot,
-    index: usize,
-    kind: Kind,
-    fill: Option<Fill>,
-}
-
-struct Lane<'a> {
-    jobs: Vec<LaneJob<'a>>,
-}
+/// What a thread gives back for one call: the answer and the time that the plugin took.
+type Answered = (Result<TickOutput, PluginFault>, Duration);
 
 impl State {
     /// Runs the jobs of one phase and returns the results in slot order.
@@ -64,112 +60,108 @@ impl State {
         if jobs.is_empty() {
             return Vec::new();
         }
-        let mut units: Vec<Lane<'_>> = lanes(&mut self.slots, &self.routes, jobs)
-            .into_values()
-            .map(|jobs| Lane { jobs })
-            .collect();
-        let components = self.worlds.latest_view().component_view();
-        let view = View {
-            components: &components,
-            handles: &self.handles,
+        let packing = Packing {
+            components: self.worlds.latest_view().component_view(),
+            handles: self.handles.clone(),
             tick: self.tick,
         };
-        // The workers of the pool do not know the span that waits for them.
+        // Post everything first, so that the lanes run at once.
+        let by_slot: BTreeMap<usize, Job> = jobs.into_iter().map(|j| (j.slot, j)).collect();
+        let posted: Vec<(usize, Posted<Answered>)> = by_slot
+            .into_values()
+            .filter_map(|job| self.post_job(job, &packing))
+            .collect();
+        posted
+            .into_iter()
+            .map(|(i, posted)| (i, self.take_answer(i, posted)))
+            .collect()
+    }
+
+    /// Puts one job into the inbox of its plugin.
+    fn post_job(&self, job: Job, packing: &Packing) -> Option<(usize, Posted<Answered>)> {
+        let slot = self.slots.get(job.slot)?;
+        let mut input = TickInput {
+            tick: packing.tick,
+            ..TickInput::default()
+        };
+        (job.fill)(&mut input);
+        let call = (job.kind)(Box::new(input));
+        let limit = slot.limit(self.cfg.call_deadline, call.in_step());
+        // The threads of the plugins do not know the span that waits for them.
         let phase = tracing::Span::current();
-        let results = self.pool.map_paced(&mut self.pace, &mut units, |lane| {
-            lane.jobs
-                .iter_mut()
-                .map(|job| {
-                    let id = job.slot.id();
-                    let call = tracing::info_span!(parent: &phase, "plugin.call", plugin.id = %id);
-                    let _in = call.enter();
-                    let started = crate::kernel::replay::clock::now();
-                    (view.run(job), started.elapsed())
-                })
-                .collect::<Vec<(Done, Duration)>>()
-        });
-        let mut done: Vec<_> = results.into_iter().flatten().collect();
-        done.sort_by_key(|((i, _), _)| *i);
-        for ((i, _), took) in &done {
-            if let Some(slot) = self.slots.get(*i) {
-                self.stats.add_plugin_time(slot.id().as_str(), *took);
-                if let Some(profiler) = &mut self.diagnostics.profiler {
-                    profiler.record(slot.id(), *took);
-                }
+        let id = slot.id().clone();
+        let packing = packing.clone();
+        let work = move |seat: &Seat| {
+            let _in = tracing::info_span!(parent: &phase, "plugin.call", plugin.id = %id).entered();
+            let started = crate::kernel::replay::clock::now();
+            (packing.run(seat, call), started.elapsed())
+        };
+        Some((job.slot, slot.post(limit, work)))
+    }
+
+    /// Waits for the answer of one job, and counts its time.
+    fn take_answer(
+        &mut self,
+        i: usize,
+        posted: Posted<Answered>,
+    ) -> Result<TickOutput, PluginFault> {
+        let (result, took) = posted.wait().unzip();
+        let result = result.unwrap_or(Err(PluginFault::Late));
+        let Some(slot) = self.slots.get(i) else {
+            return result;
+        };
+        log_fault(slot.id(), &result);
+        if let Some(took) = took {
+            self.stats.add_plugin_time(slot.id().as_str(), took);
+            if let Some(profiler) = &mut self.diagnostics.profiler {
+                profiler.record(slot.id(), took);
             }
         }
-        done.into_iter().map(|(result, _)| result).collect()
+        result
     }
 }
 
-/// Sorts the jobs into lanes.
-fn lanes<'a>(
-    slots: &'a mut [PluginSlot],
-    routes: &Routes,
-    jobs: Vec<Job>,
-) -> BTreeMap<usize, Vec<LaneJob<'a>>> {
-    let by_slot: BTreeMap<usize, (Kind, Fill)> = jobs
-        .into_iter()
-        .map(|j| (j.slot, (j.kind, j.fill)))
-        .collect();
-    let mut lanes: BTreeMap<usize, Vec<LaneJob<'_>>> = BTreeMap::new();
-    // Steps from job to job, so that a plugin without one costs nothing.
-    let mut rest = slots.iter_mut();
-    let mut next = 0;
-    for (index, (kind, fill)) in by_slot {
-        let Some(slot) = rest.nth(index - next) else {
-            break;
-        };
-        next = index + 1;
-        lanes.entry(routes.lane(index)).or_default().push(LaneJob {
-            slot,
-            index,
-            kind,
-            fill: Some(fill),
-        });
-    }
-    lanes
-}
-
-/// What a job reads while it runs: the published components and the handles.
-struct View<'a> {
-    components: &'a crate::kernel::store::ComponentView,
-    handles: &'a crate::kernel::handles::SharedHandles,
+/// What a thread packs a call's rows from.
+#[derive(Clone)]
+struct Packing {
+    components: Arc<ComponentView>,
+    handles: SharedHandles,
     tick: u64,
 }
 
-impl View<'_> {
-    /// Packs the batch of a plugin, fills the input and runs the call.
-    fn run(&self, job: &mut LaneJob<'_>) -> Done {
-        let slot = &mut *job.slot;
-        let queries = slot.state.pack(self.components, self.handles);
-        let mut input = TickInput {
-            tick: self.tick,
-            queries,
-            ..TickInput::default()
-        };
-        if let Some(fill) = job.fill.take() {
-            fill(&mut input);
+impl Packing {
+    /// Packs the rows of the plugin into the call and runs it.
+    fn run(&self, seat: &Seat, mut call: PluginCall) -> Result<TickOutput, PluginFault> {
+        if let PluginCall::Tick(input) | PluginCall::NestedCommand(input) = &mut call {
+            input.queries = seat.state().pack(&self.components, &self.handles);
         }
-        let r = slot.call((job.kind)(Box::new(input)));
-        log_fault(slot, &r);
-        (job.index, r)
+        let answer = deliver(seat.instance().as_mut(), call);
+        match answer {
+            PluginAnswer::Tick(result) => result,
+            _ => Err(PluginFault::Failed(
+                "the plugin gave no answer to the call".to_owned(),
+            )),
+        }
     }
 }
 
-fn log_fault(slot: &PluginSlot, r: &Result<TickOutput, PluginFault>) {
-    let (trapped, why) = match r {
-        Err(PluginFault::Trap(why)) => (true, why),
-        Err(PluginFault::Failed(why)) => (false, why),
+fn log_fault(id: &orewyn_contracts::PluginId, r: &Result<TickOutput, PluginFault>) {
+    let (kind, why) = match r {
+        Err(PluginFault::Trap(why)) => ("trapped", why.as_str()),
+        Err(PluginFault::Failed(why)) => ("returned an error", why.as_str()),
+        Err(PluginFault::Late) => ("late", "no answer within the hard deadline"),
         Ok(_) => return,
     };
-    let id = &slot.manifest.id;
     let Some(why) = logs::quote(id, Quote::Fault, why) else {
         return;
     };
-    if trapped {
-        tracing::warn!(plugin.id = %id, exception.message = %why, "trapped");
-    } else {
-        tracing::warn!(plugin.id = %id, exception.message = %why, "returned an error");
+    match kind {
+        "trapped" => tracing::warn!(plugin.id = %id, exception.message = %why, "trapped"),
+        "late" => tracing::warn!(
+            plugin.id = %id,
+            exception.message = %why,
+            "the tick stopped waiting for a call"
+        ),
+        _ => tracing::warn!(plugin.id = %id, exception.message = %why, "returned an error"),
     }
 }

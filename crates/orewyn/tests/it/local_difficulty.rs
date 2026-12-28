@@ -1,6 +1,7 @@
 //! The time that players stay near a chunk is counted, saved, and makes its local difficulty
 //! grow, which a plugin reads.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -49,6 +50,7 @@ async fn save_inhabited_world(path: &Path) {
     let instance =
         Instance::start_full(&config("vanilla:anvil", path), Vec::new(), None, &providers)
             .await
+            .inspect(count_ticks)
             .expect("instance starts");
     let (mut client, _) = join(&instance, "Ann").await;
     assert!(client.wait_for_chunks(25, PATIENCE).await.unwrap());
