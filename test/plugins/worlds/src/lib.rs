@@ -17,7 +17,7 @@ use orewyn_shared::guest::world_plugin::host::log::log as host_log;
 use orewyn_shared::guest::world_plugin::host::players::message;
 use orewyn_shared::guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
 use orewyn_shared::guest::world_plugin::host::worlds::{manage, read};
-use orewyn_shared::guest::world_plugin::orewyn::plugin::types::{Command, LogLine};
+use orewyn_shared::guest::world_plugin::orewyn::plugin::types::{Command, LogLine, WorldEvent};
 use orewyn_shared::guest::world_plugin::orewyn::status::ping::SampleEntry;
 
 const ENTERED: &str = "orewyn:world/player-entered";
@@ -93,16 +93,12 @@ fn tell(player: PlayerHandle, text: &str) {
 
 orewyn_shared::ping_decisions!(world_plugin);
 
-fn nothing() -> PingDecision {
-    PingDecision {
-        motd: None,
-        version_name: None,
-        protocol: None,
-        online: None,
-        max: None,
-        sample: None,
-        favicon: None,
-    }
+/// The events of players who joined the instance: they come from no other world.
+fn joins(input: &TickInput) -> impl Iterator<Item = &WorldEvent> {
+    input
+        .events
+        .iter()
+        .filter(|e| e.event == ENTERED && e.other_world.is_empty())
 }
 
 impl State {
@@ -189,17 +185,13 @@ impl State {
             .collect();
         out.decided = ping_batch(input, |_| PingDecision {
             sample: Some(sample.clone()),
-            ..nothing()
+            ..PingDecision::default()
         });
     }
 
     /// Moves a player who joins to `orewyn:<target>`; with `second`, only the second to join.
     fn mover(&mut self, input: &TickInput, target: &str, second: bool) {
-        for e in input
-            .events
-            .iter()
-            .filter(|e| e.event == ENTERED && e.other_world.is_empty())
-        {
+        for e in joins(input) {
             self.global += 1;
             if second && self.global != 2 {
                 continue;
@@ -217,11 +209,7 @@ impl State {
 
     /// For benchmarks: the k-th player to join goes to `bench:w{k % n}`; world 0 is the default.
     fn spread(&mut self, input: &TickInput, n: u32) {
-        for e in input
-            .events
-            .iter()
-            .filter(|e| e.event == ENTERED && e.other_world.is_empty())
-        {
+        for e in joins(input) {
             let at = self.global % n.max(1);
             self.global += 1;
             if at == 0 {
@@ -287,11 +275,7 @@ impl State {
 
 /// Moves a player who joins to a place in `orewyn:<target>`.
 fn place_at(input: &TickInput, target: &str) {
-    for e in input
-        .events
-        .iter()
-        .filter(|e| e.event == ENTERED && e.other_world.is_empty())
-    {
+    for e in joins(input) {
         let moved = read::lookup(&format!("orewyn:{target}"))
             .and_then(|w| manage::move_player_to(e.player, w, 3.5, 80.0, 4.5));
         if let Err(err) = moved {

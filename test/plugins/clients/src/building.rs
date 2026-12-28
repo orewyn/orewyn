@@ -75,6 +75,14 @@ impl SeeBlocks {
     }
 }
 
+/// Takes every drop of the block away.
+fn without_drops(e: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
+    let none = Decisions::new();
+    e.drops
+        .iter()
+        .fold(none, |d, drop| d.remove_drop(drop.clone()))
+}
+
 /// Drops nothing at all.
 #[orewyn::plugin(id = "test:build-none")]
 #[derive(Default)]
@@ -84,10 +92,7 @@ pub(crate) struct NoDrops;
 impl NoDrops {
     #[orewyn::on("orewyn:player/break-block")]
     fn broke(&mut self, _: &mut Ctx, e: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
-        let none = Decisions::new();
-        e.drops
-            .iter()
-            .fold(none, |d, drop| d.remove_drop(drop.clone()))
+        without_drops(e)
     }
 }
 
@@ -100,11 +105,7 @@ pub(crate) struct ChangeDrops;
 impl ChangeDrops {
     #[orewyn::on("orewyn:player/break-block")]
     fn broke(&mut self, _: &mut Ctx, e: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
-        let mut decisions = Decisions::new();
-        for drop in &e.drops {
-            decisions = decisions.remove_drop(drop.clone());
-        }
-        decisions
+        without_drops(e)
             .add_drop(BlockDrop::new("minecraft:diamond", 2))
             .set_experience(7)
     }

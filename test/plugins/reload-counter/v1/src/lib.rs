@@ -8,7 +8,6 @@ extern crate alloc;
 
 use alloc::format;
 use alloc::string::String;
-use alloc::vec;
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::state::Single;
@@ -16,7 +15,6 @@ use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::Gu
 use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
-use orewyn_shared::guest::stateful_plugin::orewyn::status::ping::Span;
 
 orewyn_shared::ping_decisions!(stateful_plugin);
 
@@ -64,15 +62,7 @@ impl Guest for Counter {
             ping_batch(&input, |_| {
                 s.count += 1;
                 assert!(!(s.trapper && s.count == 6), "ping six traps");
-                PingDecision {
-                    motd: Some(vec![Span {
-                        text: format!("v1 frame {}", s.count),
-                        color: None,
-                        style: 0,
-                        extra: None,
-                    }]),
-                    ..PingDecision::default()
-                }
+                PingDecision::motd(format!("v1 frame {}", s.count))
             })
         });
         Ok(TickOutput {

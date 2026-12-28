@@ -35,6 +35,16 @@ fn values() -> [DataValue; 7] {
     ]
 }
 
+/// Each value of [`values`] under its key.
+fn entries() -> impl Iterator<Item = (String, DataValue)> {
+    KEYS.iter().map(|k| format!("test:data/{k}")).zip(values())
+}
+
+/// A value past the size limit.
+fn big() -> String {
+    "x".repeat(40_000)
+}
+
 /// Which of the values an owner holds unchanged.
 fn kept(get: impl Fn(&str) -> Option<DataValue>) -> String {
     let found: Vec<&str> = KEYS
@@ -44,6 +54,12 @@ fn kept(get: impl Fn(&str) -> Option<DataValue>) -> String {
         .map(|(k, _)| *k)
         .collect();
     found.join(" ")
+}
+
+/// `what [kinds kept] open value`, of the values of one owner.
+fn summary(what: &str, data: &Data) -> String {
+    let open = data.get("test:data/open").and_then(|v| v.as_int());
+    format!("{what} [{}] open {open:?}", kept(|k| data.get(k)))
 }
 
 fn said(result: Result<(), Error>) -> String {
@@ -56,11 +72,9 @@ fn gem(value: i64) -> Item {
 
 /// Four sheets of paper that hold one value of each kind.
 fn full() -> Item {
-    KEYS.iter()
-        .zip(values())
-        .fold(Item::new("paper").count(4), |item, (key, value)| {
-            item.with_data(&format!("test:data/{key}"), value)
-        })
+    entries().fold(Item::new("paper").count(4), |item, (key, value)| {
+        item.with_data(&key, value)
+    })
 }
 
 /// `count [kinds kept]` of each stack, by slot.
@@ -70,6 +84,13 @@ fn holding(slots: &[(u8, Item)]) -> String {
         .map(|(_, item)| format!("{}x[{}]", item.amount(), kept(|k| item.data(k))))
         .collect();
     each.join(" ")
+}
+
+/// Puts a chest at [`CHEST`] with `item` in its first slot.
+fn store(ctx: &mut Ctx, world: WorldHandle, item: Item) -> Result<(), Error> {
+    let chest = ctx.block_state("minecraft:chest")?;
+    ctx.set_blocks(world, &[([CHEST.x, CHEST.y, CHEST.z], chest)], false)?;
+    ctx.set_container(world, CHEST, &[(0, Some(item))])
 }
 
 /// The words about the values that the tests of items and moved blocks ask for.
@@ -86,9 +107,7 @@ fn about_kept(
         }
         "holds" => Some(holding(&ctx.inventory(player)?)),
         "stash" => {
-            let chest = ctx.block_state("minecraft:chest")?;
-            ctx.set_blocks(world, &[([CHEST.x, CHEST.y, CHEST.z], chest)], false)?;
-            ctx.set_container(world, CHEST, &[(0, Some(full()))])?;
+            store(ctx, world, full())?;
             None
         }
         "stashed" => Some(holding(&ctx.container(world, CHEST)?.slots)),
@@ -102,15 +121,12 @@ fn about_kept(
             let absent = data.get("test:data/absent");
             Some(format!("{number:?} {text:?} {absent:?}"))
         }
-        "cbig" => {
-            let big = "x".repeat(40_000);
-            Some(said(ctx.set_chunk_data(
-                world,
-                [0, 0],
-                "test:data/big",
-                big,
-            )))
-        }
+        "cbig" => Some(said(ctx.set_chunk_data(
+            world,
+            [0, 0],
+            "test:data/big",
+            big(),
+        ))),
         "gmark" => {
             ctx.set_block_data(world, PUSHED, "test:data/int", 1)?;
             None
@@ -129,21 +145,14 @@ fn about_kept(
 fn about_player(ctx: &mut Ctx, word: &str, uuid: &str) -> Result<Option<String>, Error> {
     Ok(match word {
         "pset" => {
-            for (key, value) in KEYS.iter().zip(values()) {
-                ctx.set_player_data(uuid, &format!("test:data/{key}"), value)?;
+            for (key, value) in entries() {
+                ctx.set_player_data(uuid, &key, value)?;
             }
             ctx.share_player_data(uuid, "test:data/open", 1)?;
             None
         }
-        "pread" => {
-            let data = ctx.player_data(uuid)?;
-            let open = data.get("test:data/open").and_then(|v| v.as_int());
-            Some(format!("player [{}] open {open:?}", kept(|k| data.get(k))))
-        }
-        "pbig" => {
-            let big = "x".repeat(40_000);
-            Some(said(ctx.set_player_data(uuid, "test:data/big", big)))
-        }
+        "pread" => Some(summary("player", &ctx.player_data(uuid)?)),
+        "pbig" => Some(said(ctx.set_player_data(uuid, "test:data/big", big()))),
         _ => None,
     })
 }
@@ -153,17 +162,13 @@ fn about_entity(ctx: &mut Ctx, world: WorldHandle, word: &str) -> Result<Option<
     Ok(match word {
         "espawn" => {
             ctx.spawn_entity(world, 1, "armor_stand", [0.5, 63.0, 0.5], [0.0, 0.0])?;
-            for (key, value) in KEYS.iter().zip(values()) {
-                ctx.set_entity_data(world, 1, &format!("test:data/{key}"), value)?;
+            for (key, value) in entries() {
+                ctx.set_entity_data(world, 1, &key, value)?;
             }
             ctx.share_entity_data(world, 1, "test:data/open", 1)?;
             None
         }
-        "eread" => {
-            let data = ctx.entity_data(world, 1)?;
-            let open = data.get("test:data/open").and_then(|v| v.as_int());
-            Some(format!("entity [{}] open {open:?}", kept(|k| data.get(k))))
-        }
+        "eread" => Some(summary("entity", &ctx.entity_data(world, 1)?)),
         // Another chunk.
         "emove" => {
             ctx.teleport_entity(world, 1, [24.5, 63.0, 0.5], [0.0, 0.0])?;
@@ -177,10 +182,7 @@ fn about_entity(ctx: &mut Ctx, world: WorldHandle, word: &str) -> Result<Option<
             ctx.spawn_entity(world, 1, "armor_stand", [0.5, 63.0, 0.5], [0.0, 0.0])?;
             None
         }
-        "ebig" => {
-            let big = "x".repeat(40_000);
-            Some(said(ctx.set_entity_data(world, 1, "test:data/big", big)))
-        }
+        "ebig" => Some(said(ctx.set_entity_data(world, 1, "test:data/big", big()))),
         _ => None,
     })
 }
@@ -188,8 +190,7 @@ fn about_entity(ctx: &mut Ctx, world: WorldHandle, word: &str) -> Result<Option<
 /// What the values of an entity named by its UUID are.
 fn about_any(ctx: &Ctx, world: WorldHandle, uuid: u128) -> Result<String, Error> {
     let data = ctx.entity_data(world, EntityName::Uuid(uuid))?;
-    let open = data.get("test:data/open").and_then(|v| v.as_int());
-    Ok(format!("any [{}] open {open:?}", kept(|k| data.get(k))))
+    Ok(summary("any", &data))
 }
 
 /// Writes every value on the entity that a player uses and no plugin spawned.
@@ -201,15 +202,11 @@ fn mark(ctx: &mut Ctx, used: &PlayerInteractEntity) -> Result<(), Error> {
         return Ok(());
     }
     let world = ctx.world("orewyn:world")?;
-    for (key, value) in KEYS.iter().zip(values()) {
-        ctx.set_entity_data(
-            world,
-            EntityName::Uuid(entity.uuid),
-            &format!("test:data/{key}"),
-            value,
-        )?;
+    let it = EntityName::Uuid(entity.uuid);
+    for (key, value) in entries() {
+        ctx.set_entity_data(world, it, &key, value)?;
     }
-    ctx.share_entity_data(world, EntityName::Uuid(entity.uuid), "test:data/open", 1)?;
+    ctx.share_entity_data(world, it, "test:data/open", 1)?;
     ctx.tell(used.player, &format!("marked {:x}", entity.uuid))
 }
 
@@ -227,30 +224,25 @@ fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>
     }
     match word {
         "set" => {
-            for (key, value) in KEYS.iter().zip(values()) {
-                let key = format!("test:data/{key}");
+            for (key, value) in entries() {
                 ctx.set_chunk_data(world, [0, 0], &key, value.clone())?;
                 ctx.set_block_data(world, BLOCK, &key, value)?;
             }
             ctx.share_block_data(world, BLOCK, "test:data/open", 1)?;
         }
         "world" => {
-            for (key, value) in KEYS.iter().zip(values()) {
-                ctx.set_world_data(world, &format!("test:data/{key}"), value)?;
+            for (key, value) in entries() {
+                ctx.set_world_data(world, &key, value)?;
             }
             ctx.share_world_data(world, "test:data/open", 1)?;
         }
-        "globe" => {
-            let data = ctx.world_data(world)?;
-            let open = data.get("test:data/open").and_then(|v| v.as_int());
-            return Ok(Some(format!(
-                "world [{}] open {open:?}",
-                kept(|k| data.get(k))
-            )));
-        }
+        "globe" => return Ok(Some(summary("world", &ctx.world_data(world)?))),
         "huge" => {
-            let big = "x".repeat(40_000);
-            return Ok(Some(said(ctx.set_world_data(world, "test:data/big", big))));
+            return Ok(Some(said(ctx.set_world_data(
+                world,
+                "test:data/big",
+                big(),
+            ))));
         }
         "read" => {
             let chunk = ctx.chunk_data(world, [0, 0])?;
@@ -264,12 +256,11 @@ fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>
             )));
         }
         "big" => {
-            let big = "x".repeat(40_000);
             return Ok(Some(said(ctx.set_block_data(
                 world,
                 BLOCK,
                 "test:data/big",
-                big,
+                big(),
             ))));
         }
         "far" => {
@@ -285,11 +276,7 @@ fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>
             ctx.set_blocks(world, &[(BLOCK, gold)], false)?;
         }
         "items" => ctx.give_items(player, &[gem(1), gem(2), gem(1)])?,
-        "store" => {
-            let chest = ctx.block_state("minecraft:chest")?;
-            ctx.set_blocks(world, &[([CHEST.x, CHEST.y, CHEST.z], chest)], false)?;
-            ctx.set_container(world, CHEST, &[(0, Some(gem(7)))])?;
-        }
+        "store" => store(ctx, world, gem(7))?,
         "pockets" => {
             let slots = ctx.inventory(player)?;
             return Ok(Some(listed(&slots)));
@@ -364,40 +351,45 @@ impl Keeper {
     }
 }
 
-/// What another plugin may do with the values of an entity of `test:data`.
-fn meddle_entity(ctx: &mut Ctx, player: PlayerHandle) {
+/// Tells a player what `say` makes of the world, or why there is none.
+fn in_world(
+    ctx: &mut Ctx,
+    player: PlayerHandle,
+    say: impl FnOnce(&mut Ctx, WorldHandle) -> String,
+) {
     let told = match ctx.world("orewyn:world") {
-        Ok(world) => {
-            let it = ("test:data", 1);
-            let own = said(ctx.set_entity_data(world, it, "test:data/int", 0));
-            let drop = said(ctx.remove_entity_data(world, it, "test:data/open"));
-            let open = said(ctx.set_entity_data(world, it, "test:data/open", 2));
-            let seen = ctx
-                .entity_data(world, it)
-                .ok()
-                .and_then(|d| d.get("test:data/text"));
-            // Its own number 1 is another entity, and an entity of no plugin is none.
-            let mine = said(ctx.entity_data(world, 1).map(|_| ()));
-            let none = said(ctx.entity_data(world, ("", 1)).map(|_| ()));
-            format!("{own} | {drop} | {open} | {seen:?} | {mine} | {none}")
-        }
+        Ok(world) => say(ctx, world),
         Err(e) => String::from(e.message()),
     };
     let _ = ctx.tell(player, &told);
 }
 
+/// What another plugin may do with the values of an entity of `test:data`.
+fn meddle_entity(ctx: &mut Ctx, player: PlayerHandle) {
+    in_world(ctx, player, |ctx, world| {
+        let it = ("test:data", 1);
+        let own = said(ctx.set_entity_data(world, it, "test:data/int", 0));
+        let drop = said(ctx.remove_entity_data(world, it, "test:data/open"));
+        let open = said(ctx.set_entity_data(world, it, "test:data/open", 2));
+        let seen = ctx
+            .entity_data(world, it)
+            .ok()
+            .and_then(|d| d.get("test:data/text"));
+        // Its own number 1 is another entity, and an entity of no plugin is none.
+        let mine = said(ctx.entity_data(world, 1).map(|_| ()));
+        let none = said(ctx.entity_data(world, ("", 1)).map(|_| ()));
+        format!("{own} | {drop} | {open} | {seen:?} | {mine} | {none}")
+    });
+}
+
 /// What another plugin may do with the values of the world.
 fn meddle(ctx: &mut Ctx, player: PlayerHandle) {
-    let told = match ctx.world("orewyn:world") {
-        Ok(world) => {
-            let own = said(ctx.set_world_data(world, "test:data/int", 0));
-            let drop = said(ctx.remove_world_data(world, "test:data/open"));
-            let open = said(ctx.set_world_data(world, "test:data/open", 2));
-            format!("{own} | {drop} | {open}")
-        }
-        Err(e) => String::from(e.message()),
-    };
-    let _ = ctx.tell(player, &told);
+    in_world(ctx, player, |ctx, world| {
+        let own = said(ctx.set_world_data(world, "test:data/int", 0));
+        let drop = said(ctx.remove_world_data(world, "test:data/open"));
+        let open = said(ctx.set_world_data(world, "test:data/open", 2));
+        format!("{own} | {drop} | {open}")
+    });
 }
 
 #[orewyn::plugin(id = "test:other")]
@@ -417,26 +409,12 @@ impl Other {
             return;
         }
         if let Some(uuid) = r.event.message.strip_prefix("utry ") {
-            let uuid = u128::from_str_radix(uuid, 16).unwrap_or_default();
-            let told = match ctx.world("orewyn:world") {
-                Ok(world) => {
-                    let own = said(ctx.set_entity_data(
-                        world,
-                        EntityName::Uuid(uuid),
-                        "test:data/int",
-                        0,
-                    ));
-                    let open = said(ctx.set_entity_data(
-                        world,
-                        EntityName::Uuid(uuid),
-                        "test:data/open",
-                        2,
-                    ));
-                    format!("{own} | {open}")
-                }
-                Err(e) => String::from(e.message()),
-            };
-            let _ = ctx.tell(player, &told);
+            let it = EntityName::Uuid(u128::from_str_radix(uuid, 16).unwrap_or_default());
+            in_world(ctx, player, |ctx, world| {
+                let own = said(ctx.set_entity_data(world, it, "test:data/int", 0));
+                let open = said(ctx.set_entity_data(world, it, "test:data/open", 2));
+                format!("{own} | {open}")
+            });
             return;
         }
         if r.event.message == "etry" {
@@ -448,20 +426,16 @@ impl Other {
         if r.event.message != "try" {
             return;
         }
-        let told = match ctx.world("orewyn:world") {
-            Ok(world) => {
-                let own = said(ctx.set_block_data(world, BLOCK, "test:data/int", 0));
-                let drop = said(ctx.remove_block_data(world, BLOCK, "test:data/open"));
-                let open = said(ctx.set_block_data(world, BLOCK, "test:data/open", 2));
-                let seen = ctx
-                    .block_data(world, BLOCK)
-                    .ok()
-                    .and_then(|d| d.get("test:data/text"));
-                format!("{own} | {drop} | {open} | {seen:?}")
-            }
-            Err(e) => String::from(e.message()),
-        };
-        let _ = ctx.tell(player, &told);
+        in_world(ctx, player, |ctx, world| {
+            let own = said(ctx.set_block_data(world, BLOCK, "test:data/int", 0));
+            let drop = said(ctx.remove_block_data(world, BLOCK, "test:data/open"));
+            let open = said(ctx.set_block_data(world, BLOCK, "test:data/open", 2));
+            let seen = ctx
+                .block_data(world, BLOCK)
+                .ok()
+                .and_then(|d| d.get("test:data/text"));
+            format!("{own} | {drop} | {open} | {seen:?}")
+        });
     }
 }
 

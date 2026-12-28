@@ -9,7 +9,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_shared::guest::columns::{Cache, Column, handles, padded_str};
+use orewyn_shared::guest::columns::{Cache, Column, padded_str};
 use orewyn_shared::guest::logging_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
@@ -25,6 +25,7 @@ mod events;
 
 static STATE: Single<State> = Single::new();
 
+#[derive(Default)]
 struct State {
     id: String,
     frame: u32,
@@ -33,34 +34,6 @@ struct State {
 }
 
 struct Behaviors;
-
-fn text(s: &str) -> Vec<Span> {
-    vec![Span {
-        text: s.to_string(),
-        color: None,
-        style: 0,
-        extra: None,
-    }]
-}
-
-fn nothing() -> PingDecision {
-    PingDecision {
-        motd: None,
-        version_name: None,
-        protocol: None,
-        online: None,
-        max: None,
-        sample: None,
-        favicon: None,
-    }
-}
-
-fn motd(s: &str) -> PingDecision {
-    PingDecision {
-        motd: Some(text(s)),
-        ..nothing()
-    }
-}
 
 impl Guest for Behaviors {
     fn init(id: String) -> Result<Requirements, String> {
@@ -77,15 +50,7 @@ impl Guest for Behaviors {
             }
             _ => Vec::new(),
         };
-        STATE.with(
-            || State {
-                id: String::new(),
-                frame: 0,
-                cache: Cache::default(),
-                events: events::Seen::default(),
-            },
-            |s| s.id = id,
-        );
+        STATE.with(State::default, |s| s.id = id);
         Ok(Requirements {
             reads,
             contracts: Vec::new(),
@@ -98,15 +63,7 @@ impl Guest for Behaviors {
     }
 
     fn tick(input: TickInput) -> Result<TickOutput, String> {
-        STATE.with(
-            || State {
-                id: String::new(),
-                frame: 0,
-                cache: Cache::default(),
-                events: events::Seen::default(),
-            },
-            |s| s.run(&input),
-        )
+        STATE.with(State::default, |s| s.run(&input))
     }
 }
 
@@ -147,13 +104,13 @@ impl State {
                 out.decided = ping_batch(input, |_| {
                     let n = self.frame % 3;
                     self.frame += 1;
-                    motd(&format!("frame {n}"))
+                    PingDecision::motd(format!("frame {n}"))
                 });
             }
             "test:nan" => {
                 out.decided = ping_batch(input, |_| {
                     self.frame += 1;
-                    motd(&nans(f64::from(self.frame)))
+                    PingDecision::motd(nans(f64::from(self.frame)))
                 });
             }
             "test:hang" if !ping_requests(input).is_empty() => loop {
@@ -163,7 +120,7 @@ impl State {
             // which a busy machine can leave unscheduled for a few of them.
             "test:slow" => {
                 spin(40_000_000);
-                out.decided = ping_batch(input, |_| motd("slow but done"));
+                out.decided = ping_batch(input, |_| PingDecision::motd("slow but done"));
             }
             "test:memory" if !ping_requests(input).is_empty() => {
                 let mut hog: Vec<Vec<u8>> = Vec::new();
@@ -177,14 +134,14 @@ impl State {
                     if p.client_protocol == 5 {
                         core::arch::wasm32::unreachable();
                     }
-                    motd("flaky is fine")
+                    PingDecision::motd("flaky is fine")
                 });
             }
             "test:logger" => {
                 if !ping_requests(input).is_empty() {
                     let _ = host_log::write(2, "hello from the logger plugin");
                 }
-                out.decided = ping_batch(input, |_| motd("logged"));
+                out.decided = ping_batch(input, |_| PingDecision::motd("logged"));
             }
             "test:sample" => self.sample(input, &mut out),
             "test:defines" => self.events.run(input, &mut out),
@@ -278,19 +235,22 @@ impl State {
             .collect();
         out.decided = ping_batch(input, |_| PingDecision {
             sample: Some(entries.clone()),
-            ..nothing()
+            ..PingDecision::default()
         });
     }
 
-    fn profile_names(&mut self, input: &TickInput) -> Vec<String> {
-        let Some(q) = input.queries.first() else {
-            return Vec::new();
-        };
+    /// The first column of the first query, or `None` without a query.
+    fn column(&mut self, input: &TickInput) -> Option<Vec<u8>> {
+        let q = input.queries.first()?;
         let col = &q.columns[0];
         let data = self
             .cache
-            .column(q.query.as_bytes(), col.data.clone(), col.unchanged)
-            .to_vec();
+            .column(q.query.as_bytes(), col.data.clone(), col.unchanged);
+        Some(data.to_vec())
+    }
+
+    fn profile_names(&mut self, input: &TickInput) -> Vec<String> {
+        let data = self.column(input).unwrap_or_default();
         Column::new(&data, 32)
             .rows()
             .map(|row| padded_str(&row[16..]).to_string())
@@ -317,14 +277,9 @@ impl State {
 
     /// Puts the greetings that plugin A wrote into the MOTD.
     fn shared_b(&mut self, input: &TickInput, out: &mut TickOutput) {
-        let Some(q) = input.queries.first() else {
+        let Some(data) = self.column(input) else {
             return;
         };
-        let col = &q.columns[0];
-        let data = self
-            .cache
-            .column(q.query.as_bytes(), col.data.clone(), col.unchanged)
-            .to_vec();
         let greetings: Vec<String> = Column::new(&data, 16)
             .rows()
             .map(|r| padded_str(r).to_string())
@@ -334,8 +289,7 @@ impl State {
         } else {
             greetings.join(" / ")
         };
-        let _ = handles(&[]);
-        out.decided = ping_batch(input, |_| motd(&line));
+        out.decided = ping_batch(input, |_| PingDecision::motd(&line));
     }
 }
 
@@ -361,20 +315,20 @@ fn field_decision(field: &str) -> PingDecision {
                     extra: None,
                 },
             ]),
-            ..nothing()
+            ..PingDecision::default()
         },
         "version" => PingDecision {
             version_name: Some("Custom version text".to_string()),
             protocol: Some(999_999),
-            ..nothing()
+            ..PingDecision::default()
         },
         "online" => PingDecision {
             online: Some(7),
-            ..nothing()
+            ..PingDecision::default()
         },
         "max" => PingDecision {
             max: Some(42),
-            ..nothing()
+            ..PingDecision::default()
         },
         "sample" => PingDecision {
             sample: Some(vec![
@@ -387,13 +341,13 @@ fn field_decision(field: &str) -> PingDecision {
                     uuid: "00000000-0000-0000-0000-000000000002".to_string(),
                 },
             ]),
-            ..nothing()
+            ..PingDecision::default()
         },
         "favicon" => PingDecision {
             favicon: Some(gradient_64(10)),
-            ..nothing()
+            ..PingDecision::default()
         },
-        _ => nothing(),
+        _ => PingDecision::default(),
     }
 }
 

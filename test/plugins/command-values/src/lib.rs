@@ -5,6 +5,11 @@ use orewyn::cmd::{Arg, Resolved, Words};
 use orewyn::events::CommandSource;
 use orewyn::prelude::*;
 
+/// Who runs the command, to change or to run a line as.
+fn source(cmd: &Command) -> Result<CommandSource, Error> {
+    cmd.source().cloned().ok_or_else(|| Error::new("no source"))
+}
+
 #[orewyn::plugin(id = "test:values")]
 #[derive(Default)]
 struct Values {
@@ -59,10 +64,7 @@ impl Values {
         let (who, at) = chain
             .split_once(' ')
             .ok_or_else(|| Error::new("a selector and a position"))?;
-        let mut source = cmd
-            .source()
-            .cloned()
-            .ok_or_else(|| Error::new("no source"))?;
+        let mut source = source(cmd)?;
         source.position = [10.5, 70.0, 10.5].into();
         source.rotation = [90.0, 0.0].into();
         self.asked = Some(cmd.player()?);
@@ -74,10 +76,7 @@ impl Values {
     /// Resolves every entity `count` times in one request.
     #[orewyn::command("many <count:int>", needs_player)]
     fn many(&mut self, ctx: &mut Ctx, cmd: &Command, count: i32) -> Result<(), Error> {
-        let source = cmd
-            .source()
-            .cloned()
-            .ok_or_else(|| Error::new("no source"))?;
+        let source = source(cmd)?;
         self.asked = Some(cmd.player()?);
         let words: Vec<Words<'_>> = (0..count).map(|_| Words::Entities("@e")).collect();
         self.many = Some(cmd.resolve(ctx, &source, &words)?);
@@ -87,10 +86,7 @@ impl Values {
     /// Runs a line as itself, asking for every level.
     #[orewyn::command("boost <line:text>")]
     fn boost(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
-        let mut source = cmd
-            .source()
-            .cloned()
-            .ok_or_else(|| Error::new("no source"))?;
+        let mut source = source(cmd)?;
         source.level = 4;
         cmd.run(ctx, &source, line, 0)
     }

@@ -6,7 +6,7 @@
 extern crate alloc;
 
 use alloc::format;
-use alloc::string::{String, ToString};
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::world_api_caller::exports::orewyn::plugin::entry::{
@@ -14,7 +14,6 @@ use orewyn_shared::guest::world_api_caller::exports::orewyn::plugin::entry::{
 };
 use orewyn_shared::guest::world_api_caller::host::players::message;
 use orewyn_shared::guest::world_api_caller::host::types::handles::PlayerHandle;
-use orewyn_shared::guest::world_api_caller::orewyn::status::ping::Span;
 use orewyn_shared::guest::world_api_caller::test::world_api::api;
 
 orewyn_shared::ping_decisions!(world_api_caller);
@@ -30,15 +29,7 @@ fn refusals() -> PingDecision {
     let host = message::send(nobody, "from decide")
         .err()
         .unwrap_or_default();
-    PingDecision {
-        motd: Some(alloc::vec![Span {
-            text: [contract, host].join(" | ").to_string(),
-            color: None,
-            style: 0,
-            extra: None,
-        }]),
-        ..PingDecision::default()
-    }
+    PingDecision::motd([contract, host].join(" | "))
 }
 
 struct Caller;

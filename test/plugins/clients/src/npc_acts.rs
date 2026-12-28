@@ -18,11 +18,13 @@ pub struct Actor {
 }
 
 impl Actor {
+    /// Does `act` in the world of the NPC, or nothing before there is one.
+    fn with(&self, act: impl FnOnce(WorldHandle) -> Result<(), Error>) -> Result<(), Error> {
+        self.world.map_or(Ok(()), act)
+    }
+
     fn turn(&self, ctx: &mut Ctx, viewer: PlayerHandle, yaw: f32) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.turn_npc(world, 1, viewer, [yaw, 0.0])
+        self.with(|w| ctx.turn_npc(w, 1, viewer, [yaw, 0.0]))
     }
 }
 
@@ -41,59 +43,43 @@ impl Actor {
 
     #[orewyn::command("act dress")]
     fn dress(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
         let worn = [
             (NpcSlot::MainHand, Item::new("iron_sword")),
             (NpcSlot::Head, Item::new("iron_helmet")),
         ];
-        ctx.equip_npc(world, 1, &worn)
+        self.with(|w| ctx.equip_npc(w, 1, &worn))
     }
 
     #[orewyn::command("act redress")]
     fn redress(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
         let worn = [
             (NpcSlot::Head, Item::new("iron_helmet")),
             (NpcSlot::MainHand, Item::new("iron_sword")),
         ];
-        ctx.equip_npc(world, 1, &worn)
+        self.with(|w| ctx.equip_npc(w, 1, &worn))
     }
 
     #[orewyn::command("act undress")]
     fn undress(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.equip_npc(world, 1, &[])
+        self.with(|w| ctx.equip_npc(w, 1, &[]))
     }
 
     #[orewyn::command("act nameless")]
     fn nameless(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.show_npc_name(world, 1, false)
+        self.with(|w| ctx.show_npc_name(w, 1, false))
     }
 
     #[orewyn::command("act named")]
     fn named(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.show_npc_name(world, 1, true)
+        self.with(|w| ctx.show_npc_name(w, 1, true))
     }
 
     #[orewyn::command("act play")]
     fn play(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.animate_npc(world, 1, NpcAnimation::SwingOffHand)?;
-        ctx.animate_npc(world, 1, NpcAnimation::Hurt)
+        self.with(|w| {
+            ctx.animate_npc(w, 1, NpcAnimation::SwingOffHand)?;
+            ctx.animate_npc(w, 1, NpcAnimation::Hurt)
+        })
     }
 
     #[orewyn::command("act east", needs_player)]
@@ -107,10 +93,7 @@ impl Actor {
     }
 
     fn look(&self, ctx: &mut Ctx, form: &NpcForm) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.npc_look(world, 1, form)
+        self.with(|w| ctx.npc_look(w, 1, form))
     }
 
     #[orewyn::command("act lamb")]
@@ -173,10 +156,7 @@ impl Actor {
     /// Spawns the NPC again where it is, which keeps its look.
     #[orewyn::command("act again")]
     fn again(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.spawn_npc(world, 1, &actor().sneaking(true))
+        self.with(|w| ctx.spawn_npc(w, 1, &actor().sneaking(true)))
     }
 
     #[orewyn::react("orewyn:player/attack")]
@@ -189,9 +169,6 @@ impl Actor {
 
     #[orewyn::command("act mirror")]
     fn mirror(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        let Some(world) = self.world else {
-            return Ok(());
-        };
-        ctx.npc_viewer_skin(world, 1, true)
+        self.with(|w| ctx.npc_viewer_skin(w, 1, true))
     }
 }
