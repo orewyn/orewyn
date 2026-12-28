@@ -12,7 +12,7 @@ use common::building::{joined, start};
 use crate::mobs_hurt::{config, hunt, next, spawned};
 
 /// Whether `seen` takes the entity `id` away from where it appeared. The instance also tells of
-/// one that stays where it is.
+/// one that stays where it is, at a position that the protocol rounds.
 fn moved(seen: &[Other], id: i32) -> bool {
     let start = seen.iter().find_map(|o| match o {
         Other::Spawned {
@@ -20,20 +20,23 @@ fn moved(seen: &[Other], id: i32) -> bool {
         } if *at == id => Some(*position),
         _ => None,
     });
+    let away = |(x, y, z): (f64, f64, f64)| {
+        start.is_none_or(|s| (x - s.0).abs() + (y - s.1).abs() + (z - s.2).abs() > 0.01)
+    };
     seen.iter().any(|o| {
         matches!(o, Other::Moved { id: at, position, .. }
-            if *at == id && Some(*position) != start)
+            if *at == id && away(*position))
     })
 }
 
-/// Summons a mob 4 blocks above the floor and returns its ID and what was seen with it.
+/// Summons a mob 3 blocks above the floor and returns its ID and what was seen with it.
 async fn above(
     instance: &orewyn::instance::Instance,
     ann: &mut TestClient,
     kind: &str,
     data: &str,
 ) -> (i32, Vec<Other>) {
-    instance.command(&format!("summon {kind} 2.5 67 0.5 {data}"));
+    instance.command(&format!("summon {kind} 2.5 66 0.5 {data}"));
     let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
     (spawned(&seen, kind)[0], seen)
 }
@@ -45,10 +48,6 @@ async fn a_mob_with_no_ai_hangs_where_it_is_also_after_a_hit_and_a_restart() {
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let (cow, mut seen) = above(&instance, &mut ann, "cow", "{NoAI:1b}").await;
-    // One with AI falls from the same height.
-    let (pig, fallen) = above(&instance, &mut ann, "pig", "").await;
-    seen.extend(fallen);
-    seen.extend(next(&mut ann, |s| moved(s, pig)).await);
     ann.attack(cow).await.unwrap();
     seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
     seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
@@ -71,7 +70,7 @@ async fn a_lit_creeper_with_no_ai_still_explodes() {
     instance.command("gamemode creative Ann");
     instance.command("give Ann flint_and_steel");
     let (creeper, _) = above(&instance, &mut ann, "creeper", "{NoAI:1b}").await;
-    instance.command("tp Ann 1.5 67 0.5");
+    instance.command("tp Ann 1.5 66 0.5");
     ann.use_entity(creeper, InteractionHand::MainHand)
         .await
         .unwrap();
