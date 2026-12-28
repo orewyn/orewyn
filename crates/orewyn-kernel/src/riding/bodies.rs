@@ -1,6 +1,6 @@
 //! The riders of entities and of players: players on the backs of the mobs of plugins that
 //! have a body ([ADR-0560](../../../../docs/adr/ADR-0560-mob-bodies.md)), and whoever a plugin
-//! seated ([ADR-0767](../../../../docs/adr/ADR-0767-plugins-mount-and-dismount-entities.md)).
+//! seated ([ADR-0768](../../../../docs/adr/ADR-0768-plugins-mount-and-dismount-entities.md)).
 //! The vehicle stays where it is put; its rider goes along.
 
 use super::Hull;

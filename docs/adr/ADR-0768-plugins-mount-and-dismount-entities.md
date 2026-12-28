@@ -1,4 +1,4 @@
-# ADR-0767. Plugins seat and take off any player or entity
+# ADR-0768. Plugins seat and take off any player or entity
 
 ## Context
 

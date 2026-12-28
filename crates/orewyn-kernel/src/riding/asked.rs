@@ -1,5 +1,5 @@
 //! The riders that plugins seat and take off (`host:entities/any`,
-//! [ADR-0767](../../../../docs/adr/ADR-0767-plugins-mount-and-dismount-entities.md)). A rider and
+//! [ADR-0768](../../../../docs/adr/ADR-0768-plugins-mount-and-dismount-entities.md)). A rider and
 //! its vehicle are each a player or an entity, whoever spawned it.
 
 use uuid::Uuid;

@@ -1,5 +1,5 @@
 //! A plugin seats players and entities on each other through `host:entities/any`, and clients
-//! see the riders (ADR-0767).
+//! see the riders (ADR-0768).
 
 use std::time::Duration;
 
