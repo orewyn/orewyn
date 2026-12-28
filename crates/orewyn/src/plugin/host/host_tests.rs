@@ -1,5 +1,5 @@
 //! The host contract `host:tests/run`
-//! ([ADR-0782](../../../docs/adr/ADR-0782-plugins-run-the-tests-of-data-packs.md)).
+//! ([ADR-0822](../../../docs/adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};

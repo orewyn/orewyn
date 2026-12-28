@@ -275,7 +275,7 @@ fn found(ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
 
 ## Run game tests
 
-A plugin runs the game tests of data packs, as `/test` does (permission `host:tests/run`). A test runs at a test instance block, at a position that the plugin chooses. `ctx.run_test(world, at, "acme:doors", tag)` places the block and the structure and runs it. `ctx.rerun_test` runs the block that is there, with its settings. `reset_test` places the structure anew, `clear_test` takes block and structure away, and `stop_tests` stops the tests of every world. One test runs at a time, so a run stops the one before it. The changes are made at the end of the tick, at most 64 for each plugin ([ADR-0782](../../adr/ADR-0782-plugins-run-the-tests-of-data-packs.md)).
+A plugin runs the game tests of data packs, as `/test` does (permission `host:tests/run`). A test runs at a test instance block, at a position that the plugin chooses. `ctx.run_test(world, at, "acme:doors", tag)` places the block and the structure and runs it. `ctx.rerun_test` runs the block that is there, with its settings. `reset_test` places the structure anew, `clear_test` takes block and structure away, and `stop_tests` stops the tests of every world. One test runs at a time, so a run stops the one before it. The changes are made at the end of the tick, at most 64 for each plugin ([ADR-0822](../../adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
 
 With a `tag` other than 0, the result arrives in a later tick at `#[orewyn::test_ended]`: passed, failed with vanilla's words, stopped, or not run with the reason.
 

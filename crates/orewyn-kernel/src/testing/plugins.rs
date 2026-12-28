@@ -1,5 +1,5 @@
 //! The tests that plugins run (`host:tests/run`), and the answer that each run gets
-//! ([ADR-0782](../../../../docs/adr/ADR-0782-plugins-run-the-tests-of-data-packs.md)).
+//! ([ADR-0822](../../../../docs/adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
 
 use orewyn_shared::world::behaviour::Pos;
 

@@ -1,4 +1,4 @@
-# ADR-0782. Plugins run the tests of data packs
+# ADR-0822. Plugins run the tests of data packs
 
 ## Context
 
