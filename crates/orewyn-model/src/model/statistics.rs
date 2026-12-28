@@ -149,6 +149,12 @@ impl Statistics {
         }
     }
 
+    /// Whether there is no counter.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.counters.values().all(imbl::OrdMap::is_empty)
+    }
+
     /// Every counter in order of type and key.
     pub fn iter(&self) -> impl Iterator<Item = (StatType, &str, i32)> {
         self.counters

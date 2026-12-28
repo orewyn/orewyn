@@ -1,8 +1,6 @@
 //! Babies of two types: a client feeds the horse and the donkey of `test:herd` and sees a
 //! mule born. A horse and a cow, which the plugin names as mates with no baby, have none.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

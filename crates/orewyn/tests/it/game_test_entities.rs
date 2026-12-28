@@ -1,7 +1,5 @@
 //! The entities of a test's structure, and its **Export** button.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeSet;
 
 use orewyn::instance::Instance;

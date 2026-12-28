@@ -1,7 +1,5 @@
 //! The start of an instance checks the dependency graph of its plugins.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::config::{Config, EventSettings};
 use orewyn::kernel::PluginInstance;
 use orewyn::plugin::host::{Host, Idle, NativeContext, NativePlugin};

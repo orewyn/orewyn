@@ -1,5 +1,5 @@
 //! Which stored chunks the storage provider calls old, for new terrain to blend with.
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+#![allow(missing_docs, reason = "a test file")]
 
 use orewyn_anvil::AnvilStorage;
 use orewyn_model::model::world_storage::WorldStorage;

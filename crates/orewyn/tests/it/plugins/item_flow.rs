@@ -1,8 +1,6 @@
 //! `orewyn:world/item-flow`: a plugin hears where items come from and where they go, and what it
 //! adds up is what there is (issue #1197).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Stack;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};

@@ -1,7 +1,5 @@
 //! The propagation rules of the vanilla light engine, on a small world.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::light::common;
 
 use common::*;

@@ -1,8 +1,6 @@
 //! A client sees what another player holds and wears, its arm swings and the cracks in the block
 //! that it mines (ADR-0260).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{HOTBAR, dig, item, joined, place, start, world};

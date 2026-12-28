@@ -1,7 +1,5 @@
 //! A player throws a bottle o' enchanting, and it breaks into experience (issue #975).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::InteractionHand;

@@ -4,8 +4,6 @@
 //! No release has a second version yet, so this test builds one: version 2 of
 //! a `hello` message adds a field that version 1 does not know.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use crate::link::common;
 
 use common::{Cluster, listener, open, range, speaking};

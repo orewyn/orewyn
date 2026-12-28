@@ -4,12 +4,6 @@
 //! process, as the gate does, so they need the `metrics` feature for the
 //! counters (`cargo test --all-features`).
 #![cfg(feature = "metrics")]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

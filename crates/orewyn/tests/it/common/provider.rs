@@ -1,8 +1,6 @@
 //! The code of `templates/provider`, built by `cargo xtask plugins`, with manifests that
 //! a test can change.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "test setup fails loudly")]
-
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 

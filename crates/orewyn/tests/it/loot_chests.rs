@@ -1,8 +1,6 @@
 //! A chest of a structure holds a loot table until a player opens it: then it holds what
 //! vanilla rolls from that table and seed (milestone 0.5.0).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::sync::Arc;
 

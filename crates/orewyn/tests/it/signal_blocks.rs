@@ -1,8 +1,6 @@
 //! Note blocks, bells, copper bulbs and trapped chests, as a second player sees and hears
 //! them.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

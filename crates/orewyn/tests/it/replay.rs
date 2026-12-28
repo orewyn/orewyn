@@ -1,8 +1,6 @@
 //! Deterministic replay: an instance records its ticks, and a headless run
 //! of the same plugins gives the same output digest for every tick.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 mod long_queue;

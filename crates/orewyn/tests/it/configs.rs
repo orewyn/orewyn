@@ -1,12 +1,6 @@
 //! Every configuration in `tests/configs/` starts, and so does every one of an
 //! earlier schema.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "tests fail loudly and name the config"
-)]
-
 use std::path::{Path, PathBuf};
 
 use orewyn::config::Config;

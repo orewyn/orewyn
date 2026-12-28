@@ -43,6 +43,10 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Complexity | `cargo xtask check`, step "coding standards" | A complexity of 20 per hand-written function ([Simplicity](#simplicity), [ADR-0538](../adr/ADR-0538-limit-the-complexity-of-a-function.md)) |
 | Copies | `cargo xtask check`, step "coding standards" | No block of 12 or more equal lines of code in two places of a crate ([Simplicity](#simplicity), [ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md)) |
 | Unused code | `cargo xtask check`, step "coding standards" | No `pub` item and no dependency that nothing names ([Simplicity](#simplicity), [ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md)) |
+| Twin functions | `cargo xtask check`, step "coding standards" | No two functions with the same body of three or more lines in the source of a crate, or in its tests and benches ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
+| Repeated allows | `cargo xtask check`, step "coding standards" | No file allows a lint for all of itself that the modules above it allow already ([Lint exceptions](#lint-exceptions), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
+| Unreached files | `cargo xtask check`, step "coding standards" | Every Rust file is the root of a crate or named by a `mod`, a `#[path]` or an `include_str!` ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
+| Long forms | `cargo xtask check`, step "coding standards" | `is_empty()` and `len()`, never `.iter().next().is_none()`, `.iter().next().is_some()` or `.iter().count()` ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
@@ -61,6 +65,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 - **lint** (`allow_attributes_without_reason`): every `#[allow]` or `#[expect]` has `reason = "..."`. A comment beside it is not enough.
 - **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate.
+- **`cargo xtask check`**: a lint is allowed once. A file does not state `#![allow(...)]` or `#![expect(...)]` for a lint that the modules above it allow already: the root of the integration tests of a crate, `tests/it/main.rs`, allows `unwrap_used`, `expect_used` and `panic` for every test file. A file that a `#[path]` names, such as a test helper that a bench also uses, may state them again.
 - **review**: code that computes as Java does converts numbers through named functions, not `as` under a module-wide `allow` (`orewyn::vanilla::worldgen` uses its `math::java`).
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
@@ -126,6 +131,9 @@ The items that broke a rule before it existed are in `crates/orewyn-sdk/conventi
 - **`cargo xtask check`**: a function has a complexity of at most 20. Each `if`, `else`, `match`, loop and run of `&&` or `||` costs one, and an `if`, a `match` or a loop costs one more for each level it is nested in. A flat `match` costs one, however many arms it has. Return early, or move the nested part into a function with a name that says what it does; do not split a function into parts that only make sense together.
 - A function that has to score more, such as one that copies the order of Java's checks, says so on the line above it: `// complexity: 24, <reason>`. The number is its score, so it can only go down.
 - **`cargo xtask check`**: code is written once. Twelve or more equal lines in two places of a crate move to a function that both call. Tests may repeat their setup. A copy that has to stay says why on the line above it: `// copy: <reason>`.
+- **`cargo xtask check`**: a function is written once. Two functions with the same body of three or more lines of code are one function that both callers use, whatever their names are. The source of a crate is compared with itself, and its tests and benches with each other: a test helper that a second test file needs moves to `tests/it/common`, or the second file imports it. A twin that has to stay, such as the same lines on two types that share no trait, says why on the line above it: `// twin: <reason>`.
+- **`cargo xtask check`**: a question has one form. Whether a collection is empty is `is_empty()` and how many it holds is `len()`, never `.iter().next().is_none()`, `.iter().next().is_some()` or `.iter().count()`. Give a collection of our own these methods.
+- **`cargo xtask check`**: every Rust file is compiled. A file that no `mod`, `#[path]` or `include_str!` names is removed, or named in the module above it.
 - **`cargo xtask check`**: nothing stands in the code that nothing uses. The compiler warns of unused private items; the check finds a `pub` item whose name stands nowhere else, and a dependency that the crate never names. Remove it: git keeps it. A crate for plugin authors has `public-api = true` in `[package.metadata.standards]`, and `unnamed-dependencies` in the same table gives the reason for a dependency that no code names.
 - **lint** (`branches_sharing_code`, `equatable_if_let`, `single_option_map`, `unused_peekable`, `trait_duplication_in_bounds`, `type_repetition_in_bounds`): no line that stands in both branches, no pattern where a comparison does, no function that only maps an `Option` its caller could map, and no bound stated twice.
 - **review**: the simplest design that meets the need ([principles](principles.md#principles)): no option, trait, layer or parameter for a use that does not exist yet.
@@ -202,6 +210,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn::protocol`, `orewyn::net` and `orewyn::edge`, through a crate-level attribute |
+| No `pub` item that only tests name | a word count apart from tests in the unused code check | 47 | Move each to the tests, or mark the ones that are a test surface on purpose, such as the `sim` module of `orewyn-kernel`; then count the words of tests apart |
 | The same lints for the other `test/plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 
 ## Sources

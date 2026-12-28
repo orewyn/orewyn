@@ -1,7 +1,5 @@
 //! World and chunk events and the chunks that a plugin keeps (ADR-0368), on a saved world.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

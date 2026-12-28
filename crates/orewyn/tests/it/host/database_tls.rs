@@ -1,8 +1,6 @@
 //! A database on another machine without a verifying TLS mode is warned
 //! about (CWE-295).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use orewyn::plugin::host::db::{Database, Limits};
 use tokio::runtime::Handle;
 

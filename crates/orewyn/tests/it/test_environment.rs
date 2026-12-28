@@ -1,7 +1,5 @@
 //! The environment of a data pack test holds while it runs, and no longer.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use crate::block_based_tests::pack;

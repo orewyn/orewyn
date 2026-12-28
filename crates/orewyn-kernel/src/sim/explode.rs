@@ -34,6 +34,6 @@ impl Sim {
     /// How many blocks are in the air.
     #[must_use]
     pub fn falling(&self) -> usize {
-        self.chunks.falls.iter().count()
+        self.chunks.falls.len()
     }
 }

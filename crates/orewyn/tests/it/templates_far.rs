@@ -1,7 +1,5 @@
 //! Temporary worlds that a plugin writes into before anyone is there: what a client sees.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::flat::registry;

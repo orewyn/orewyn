@@ -30,7 +30,7 @@ pub(crate) struct Watched {
     functions: Vec<String>,
 }
 
-fn item(stack: &ItemStack) -> DeedItem {
+pub(crate) fn item(stack: &ItemStack) -> DeedItem {
     DeedItem {
         name: stack.kind.name.clone(),
         count: stack.count,

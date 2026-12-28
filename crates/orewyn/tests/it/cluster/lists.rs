@@ -2,8 +2,6 @@
 //! the service instance
 //! ([ADR-0468](../../../../docs/adr/ADR-0468-the-cluster-shares-bans-and-operators.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::{Duration, Instant};

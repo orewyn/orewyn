@@ -1,8 +1,6 @@
 //! Growth, decay and bone meal against what vanilla 26.4.1 can give for one tick, and over many
 //! ticks.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 mod bonemeal;
 mod bonemeal_plants;
 mod columns;

@@ -2,8 +2,6 @@
 //! the header names, for limits and bans
 //! ([ADR-0337](../../../../docs/adr/ADR-0337-proxy-protocol-from-trusted-addresses.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::lists::Lists;

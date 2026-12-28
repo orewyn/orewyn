@@ -1,7 +1,5 @@
 //! A plugin that is in use stays on, with native plugins.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

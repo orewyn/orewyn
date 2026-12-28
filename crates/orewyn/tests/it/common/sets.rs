@@ -1,7 +1,5 @@
 //! Helpers of the reload set tests: a consumer and a provider of a contract.
 
-#![allow(dead_code, clippy::unwrap_used, reason = "tests fail loudly")]
-
 use super::plugins::{manifest, stage};
 use super::reload::{self, Running};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};

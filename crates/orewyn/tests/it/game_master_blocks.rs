@@ -1,8 +1,6 @@
 //! Command, structure and jigsaw blocks are placed and broken only by a creative player of
 //! operator level 2 or more, as vanilla's game master blocks.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, place, start, world};

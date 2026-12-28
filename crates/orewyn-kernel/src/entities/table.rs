@@ -63,7 +63,7 @@ impl Role {
             Self::Shot => e.shot.is_some(),
             Self::Natural => e.natural.is_some(),
             Self::Wounded => e.wounds.health.is_some(),
-            Self::Affected => e.wounds.effects.iter().next().is_some(),
+            Self::Affected => !e.wounds.effects.is_empty(),
             Self::Aging => e.life != Life::default(),
             Self::Angry => e.anger.is_some(),
             Self::PicksUp => e.gear.as_ref().is_some_and(|g| g.picks_up),
@@ -123,6 +123,10 @@ impl Table {
             self.dirty.push(*id);
         }
         Some(entity)
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.rows.is_empty()
     }
 
     pub(crate) fn iter(&self) -> btree_map::Iter<'_, EntityId, Entity> {
@@ -212,7 +216,7 @@ impl<'a> IntoIterator for &'a Table {
     type IntoIter = btree_map::Iter<'a, EntityId, Entity>;
 
     fn into_iter(self) -> Self::IntoIter {
-        self.rows.iter()
+        self.iter()
     }
 }
 

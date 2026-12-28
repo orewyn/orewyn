@@ -33,16 +33,6 @@ const NAME_VISIBLE: u8 = 3;
 const BEAM: u8 = 8;
 const SHOW_BOTTOM: u8 = 9;
 
-const fn kind(body: &PlacedBody) -> &'static str {
-    match body {
-        PlacedBody::Stand(_) => "armor_stand",
-        PlacedBody::Frame(f) if f.glowing => "glow_item_frame",
-        PlacedBody::Frame(_) => "item_frame",
-        PlacedBody::Painting { .. } => "painting",
-        PlacedBody::Crystal { .. } => "end_crystal",
-    }
-}
-
 impl State {
     pub(super) fn add_placed(&mut self, scenes: &mut BTreeMap<String, Scene>) {
         let mut kept = BTreeMap::new();
@@ -64,7 +54,11 @@ impl State {
                         .hangs()
                         .map_or(placed.position, |(block, _)| block.map(f64::from));
                     let [yaw, pitch] = placed.rotation;
-                    let tracked = turned(input(id, kind(&placed.body), at), yaw, pitch);
+                    let tracked = turned(
+                        input(id, crate::kernel::placed::kind(&placed.body), at),
+                        yaw,
+                        pitch,
+                    );
                     let source = Source::Placed(world.clone(), chunk.pos, placed.uuid);
                     scenes
                         .entry(world.clone())
@@ -119,7 +113,7 @@ impl State {
             .map(|p| TargetEntity {
                 uuid: u128::from_be_bytes(p.uuid),
                 size: placed_size(&p, self.hanging_size(&p)),
-                ..vanilla(kind(&p.body), p.position)
+                ..vanilla(crate::kernel::placed::kind(&p.body), p.position)
             })
     }
 
@@ -133,7 +127,7 @@ impl State {
         let chunk = self.chunks.get(world)?.full(chunk)?;
         let placed = chunk.placed.iter().flatten().find(|p| p.uuid == uuid)?;
         let look = EntityLook::Object {
-            kind: EntityKind::by_name(kind(&placed.body))?.0,
+            kind: EntityKind::by_name(crate::kernel::placed::kind(&placed.body))?.0,
             data: placed.hangs().map_or(0, |(_, facing)| facing.into()),
             metadata: self.placed_data(placed),
         };

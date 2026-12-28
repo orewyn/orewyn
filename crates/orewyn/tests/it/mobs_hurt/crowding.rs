@@ -1,7 +1,5 @@
 //! Mobs and players push each other apart, and too many in one block are hurt.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::Other;

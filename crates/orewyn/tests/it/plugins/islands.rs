@@ -1,13 +1,6 @@
 //! `test:islands`: what a WebAssembly generator puts into a chunk reaches the client and the
 //! saved world.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use crate::common;
 
 use std::path::Path;

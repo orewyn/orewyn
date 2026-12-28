@@ -1,12 +1,5 @@
 //! Setup of the tests of beds and respawn anchors.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "test setup fails loudly; each test file uses some helpers"
-)]
-
 use std::time::Duration;
 
 use crate::common;

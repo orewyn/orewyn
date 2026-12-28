@@ -1,8 +1,6 @@
 //! A plugin runs a hive with `vanilla:hives` off: it takes a bee in and lets it out with the
 //! data it went in with (issue #2361).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

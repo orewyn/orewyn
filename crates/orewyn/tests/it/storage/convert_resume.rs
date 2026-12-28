@@ -5,7 +5,6 @@
 //! holds the time of each write, and an Anvil one the sectors of a write that was cut off.
 #![allow(
     missing_docs,
-    clippy::unwrap_used,
     clippy::print_stdout,
     reason = "a test file; the child prints how far it is"
 )]

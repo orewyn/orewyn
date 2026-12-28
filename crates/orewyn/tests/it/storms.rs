@@ -1,8 +1,6 @@
 //! What rain and thunderstorms do beside the sky: Channeling and Riptide tridents, Conduit
 //! Power and the monsters of a dark day (issues #751 and #878).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

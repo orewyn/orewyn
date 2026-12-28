@@ -1,8 +1,6 @@
 //! The game rules `limited_crafting`, `max_command_forks` and `global_sound_events`, as a
 //! client sees them (issue #1070).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{Seen, TestClient};
 

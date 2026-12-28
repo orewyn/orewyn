@@ -1,10 +1,8 @@
 //! An End world (milestone 0.1.2): the dimension type that the client gets and its chunks.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
-mod gateways;
+pub(crate) mod gateways;
 
 use common::dimensions::{chunks, start};
 use common::worlds::join;

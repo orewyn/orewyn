@@ -1,31 +1,17 @@
 //! RCON through its network interface, and what listens by default.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use crate::common;
 
 use std::net::SocketAddr;
 use std::process::Stdio;
 use std::time::Duration;
 
+use crate::common::lists::stops as stopping;
 use common::rcon::{COMMAND, Rcon};
 use orewyn::tools::testclient::TestClient;
 use tokio::io::{AsyncBufReadExt as _, BufReader};
 
 const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"hunter2-planted\"\n";
-
-/// Whether `stop` ran and the owner of the instance has not yet seen it.
-async fn stopping(instance: &orewyn::instance::Instance) -> bool {
-    let stats = instance.kernel_stats();
-    tokio::time::timeout(Duration::from_millis(500), stats.stop_requested())
-        .await
-        .is_ok()
-}
 
 #[tokio::test]
 async fn neither_tool_listens_by_default() {

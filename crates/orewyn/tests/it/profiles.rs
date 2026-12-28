@@ -1,8 +1,6 @@
 //! `host:profiles`: a plugin looks up players who are not online and reads the skin of one
 //! who is (`cargo xtask plugins` builds the plugin).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{LoginOutcome, Other, StubSessionService, TestClient};
 

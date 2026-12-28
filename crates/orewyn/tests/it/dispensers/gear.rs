@@ -1,8 +1,6 @@
 //! What a dispenser puts on an animal and on the water, as a second player sees it (issue
 //! #1330).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
 use orewyn::tools::testclient::{Other, TestClient};

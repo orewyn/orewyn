@@ -5,6 +5,7 @@ use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::loot::{FishingLoot, LootStack};
 
 use super::{Bobber, Phase, between};
+use crate::kernel::advancements::item as deed_item;
 use crate::kernel::drops::{Loose, block_of};
 use crate::kernel::entity_acts::Decided;
 use crate::kernel::events::wire::Change;
@@ -13,7 +14,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, ItemTable};
 use crate::model::statistics::StatType;
-use crate::model::{Deed, DeedItem, Effect, SoundCategory};
+use crate::model::{Deed, Effect, SoundCategory};
 
 /// The entity event that has a client pull what the bobber hangs on.
 const PULL: i8 = 31;
@@ -24,13 +25,6 @@ const FISHES: [&str; 4] = [
     "minecraft:tropical_fish",
     "minecraft:pufferfish",
 ];
-
-fn deed_item(stack: &ItemStack) -> DeedItem {
-    DeedItem {
-        name: stack.kind.name.clone(),
-        count: stack.count,
-    }
-}
 
 impl State {
     /// Takes the bobber in, and returns the durability that it costs the rod.

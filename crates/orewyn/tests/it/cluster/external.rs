@@ -2,8 +2,6 @@
 //! ([ADR-0296](../../../../docs/adr/ADR-0296-external-instances.md)). A
 //! standalone orewyn instance stands in for a Paper or vanilla server here.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::fmt::Write as _;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};

@@ -77,6 +77,7 @@ impl Kind for Str {
             _ => None,
         }
     }
+    // twin: the same pattern, on a value that is owned here and borrowed above
     fn owned(value: Value) -> Option<String> {
         match value {
             Value::Str(s) => Some(s),
@@ -104,6 +105,7 @@ impl Kind for Bytes {
             _ => None,
         }
     }
+    // twin: the same pattern, on a value that is owned here and borrowed above
     fn owned(value: Value) -> Option<Vec<u8>> {
         match value {
             Value::Bytes(b) => Some(b),

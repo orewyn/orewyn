@@ -1,7 +1,5 @@
 //! The text of a plugin in the instance's own log lines is cut and limited.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

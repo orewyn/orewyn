@@ -1,8 +1,6 @@
 //! Plugins and containers: a plugin cancels a click in a chest, and a menu never moves an item
 //! of the player (milestone 0.2.2).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use super::survivor;

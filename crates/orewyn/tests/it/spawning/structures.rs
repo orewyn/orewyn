@@ -1,8 +1,6 @@
 //! Within the bounds of a structure with spawn overrides, the cycle spawns the mobs of the
 //! structure and not those of the biome (ADR-0409).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::sync::Arc;
 use std::time::Duration;
 

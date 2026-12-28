@@ -1,5 +1,4 @@
 //! Swimming and flying paths.
-#![allow(clippy::expect_used, reason = "tests")]
 
 use crate::path_common;
 

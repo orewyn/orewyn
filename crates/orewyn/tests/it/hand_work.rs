@@ -1,8 +1,6 @@
 //! What a player takes from a mob with shears, a brush, a bucket or a bowl in hand, as the
 //! player and others see it.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::Seen;

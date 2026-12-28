@@ -2,8 +2,6 @@
 //! fields, permissions, added and removed packages, toggles and native
 //! native plugins ([ADR-0061](../../../../docs/adr/ADR-0061-the-reload-trigger-and-reload-sets.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

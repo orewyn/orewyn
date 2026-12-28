@@ -1,7 +1,5 @@
 //! The enchanting table: what a client sees on it and gets from it.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::io::Write as _;
 use std::path::Path;
 

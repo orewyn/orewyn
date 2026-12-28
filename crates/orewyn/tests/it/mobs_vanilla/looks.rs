@@ -1,8 +1,6 @@
 //! The looks of new animals: a client sees the variant of the biome, vanilla's sheep colours,
 //! babies among the mobs of a herd, and the same after a restart.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;

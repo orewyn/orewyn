@@ -1,8 +1,6 @@
 //! The trade screen of `host:menus`: a plugin opens it on its mob with its own offers, the
 //! items move as on a villager's screen, and the plugin hears each trade.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{item, registry_id};

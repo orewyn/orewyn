@@ -1,7 +1,5 @@
 //! Plugins and screens: opening, crafting and dragging can be cancelled, and closing is heard.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{give_ann, joined, start_plugins, world};

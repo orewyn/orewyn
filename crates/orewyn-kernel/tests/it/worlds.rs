@@ -1,7 +1,5 @@
 //! Worlds in the kernel: moves, unload and limits, with native test plugins.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::fixtures;
 

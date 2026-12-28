@@ -1,8 +1,6 @@
 //! Jukeboxes by hand: a disc goes in with a use, comes out with the next, and drops with the
 //! block.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 

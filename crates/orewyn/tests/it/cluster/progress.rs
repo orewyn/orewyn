@@ -1,8 +1,6 @@
 //! A player's advancements and statistics follow them across game instances
 //! ([ADR-0459](../../../../docs/adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::tools::testclient::{Seen, TestClient};

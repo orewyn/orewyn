@@ -1,7 +1,5 @@
 //! The light properties that `cargo xtask extract-data` dumps from the vanilla server.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

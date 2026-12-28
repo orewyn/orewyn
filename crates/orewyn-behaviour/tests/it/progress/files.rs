@@ -1,10 +1,4 @@
 //! Vanilla's per-player files.
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "a test"
-)]
 
 use crate::progress::common;
 

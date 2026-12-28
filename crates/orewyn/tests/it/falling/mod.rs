@@ -1,8 +1,6 @@
 //! Blocks fall as in vanilla, tick by tick, and a client sees
 //! them: it gets a falling entity, then the block where that landed, also over a restart.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 mod recorded;
 
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;

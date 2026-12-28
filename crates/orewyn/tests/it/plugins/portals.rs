@@ -1,8 +1,6 @@
 //! `orewyn:player/portal`: a plugin cancels a travel through a portal or sends the player to
 //! another world (milestone 0.2.3).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use std::time::Duration;
 

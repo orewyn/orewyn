@@ -1,13 +1,6 @@
 //! Wrong RCON passwords from loopback slow each other down and never keep the
 //! right one out.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 

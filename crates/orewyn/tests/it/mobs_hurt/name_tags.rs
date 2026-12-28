@@ -1,8 +1,6 @@
 //! A renamed name tag names a mob: clients see the name, the tag is used up, the mob stays
 //! and keeps its name over a restart, and the death message of a player that it kills says it.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

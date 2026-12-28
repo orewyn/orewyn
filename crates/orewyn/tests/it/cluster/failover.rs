@@ -1,8 +1,6 @@
 //! The players of a game instance that is lost move to another one on the
 //! same connection ([ADR-0301](../../../../docs/adr/ADR-0301-players-of-a-lost-instance-move.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 

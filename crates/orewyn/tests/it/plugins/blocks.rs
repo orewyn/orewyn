@@ -1,8 +1,6 @@
 //! `host:blocks`: a plugin reads the blocks, biomes and heights of loaded chunks (milestone 0.1.0),
 //! fetches chunks that are not loaded, and sets blocks in bounded batches (milestone 0.2.1).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 use orewyn::model::world_storage::{WorldMeta, WorldStorage};
 use orewyn_shared::world::provider::OldChunks;

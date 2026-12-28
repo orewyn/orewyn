@@ -2,8 +2,6 @@
 //! and not what vanilla would
 //! ([ADR-0669](../../../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

@@ -1,8 +1,6 @@
 //! A player hits another: health, knockback and what both clients are shown, and the
 //! `orewyn:player/attack` and `orewyn:player/damage` events (issue #196).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

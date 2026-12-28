@@ -1,8 +1,6 @@
 //! The `{...}` data of `setblock` and `fill`: a client sees what the block entities hold
 //! (milestone 0.2.4).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{assert_blocks, joined, start, state, world};

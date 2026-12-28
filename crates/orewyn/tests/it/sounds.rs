@@ -1,7 +1,5 @@
 //! The sounds and block effects of what players do, at vanilla's range (issues 408 and 477).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{HOTBAR, dig, joined, place, registry_id, start, state, state_of, world};

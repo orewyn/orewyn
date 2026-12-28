@@ -139,6 +139,12 @@ impl Effects {
         self.get(effect).map_or(0, |e| u32::from(e.amplifier) + 1)
     }
 
+    /// Whether no effect is active.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// All active effects.
     pub fn iter(&self) -> impl Iterator<Item = &EffectInstance> {
         self.0.iter()

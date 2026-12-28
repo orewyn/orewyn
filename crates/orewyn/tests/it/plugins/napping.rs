@@ -1,8 +1,6 @@
 //! A plugin puts players to bed, sets their respawn points and reads the day clock, with
 //! `vanilla:sleep` and `vanilla:daylight` on or off (ADR-0589).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};

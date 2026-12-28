@@ -2,8 +2,6 @@
 //! one connection
 //! ([ADR-0298](../../../../docs/adr/ADR-0298-switching-to-external-instances.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use orewyn::tools::testclient::Seen;
 
 use super::external::{at, external, proxy};

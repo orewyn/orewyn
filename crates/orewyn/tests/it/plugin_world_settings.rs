@@ -1,8 +1,6 @@
 //! A plugin sets the time, weather, difficulty, rules, border and spawn of a match world, and
 //! another hears of it; the other worlds keep theirs.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

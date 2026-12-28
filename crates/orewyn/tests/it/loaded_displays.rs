@@ -1,8 +1,6 @@
 //! The display and interaction entities that another program wrote are shown with their
 //! saved looks, and an interaction keeps who clicked it.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

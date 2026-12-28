@@ -1,7 +1,5 @@
 //! The anvil: what a client sees on it, gets from it and pays for it.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use super::enchanting::set_experience;
 use crate::common;
 

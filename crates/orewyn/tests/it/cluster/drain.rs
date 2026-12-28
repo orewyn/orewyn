@@ -1,8 +1,6 @@
 //! A game instance that stops cleanly has its players moved first
 //! ([ADR-0489](../../../../docs/adr/ADR-0489-a-stopping-instance-drains.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use orewyn::tools::testclient::TestClient;
 
 use super::failover::moved;

@@ -1,7 +1,5 @@
 //! `orewyn certs` makes certificates that the link accepts.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::process::Command;
 
 use orewyn::net::link::{Identity, Role};

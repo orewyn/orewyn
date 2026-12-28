@@ -2,8 +2,6 @@
 //! game mode and abilities, reads the client's information and latency,
 //! and reads its own settings (milestone 0.0.10).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

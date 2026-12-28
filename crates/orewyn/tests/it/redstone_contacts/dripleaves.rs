@@ -1,7 +1,5 @@
 //! Big dripleaves, as a second player sees one give way under the first.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::TestClient;
 
 use crate::common::building::{joined, passes, start, world};

@@ -1,7 +1,5 @@
 //! Light follows the blocks that a player places and breaks (milestone 0.2.1).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{dig, joined, place, start, world};

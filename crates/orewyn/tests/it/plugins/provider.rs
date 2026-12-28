@@ -1,7 +1,5 @@
 //! A plugin that provides contracts and hears events, beside a native one.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::plugin::graph::Listed;
 

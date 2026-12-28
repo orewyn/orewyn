@@ -1,8 +1,6 @@
 //! Velocity forwarding: a proxy made of the edge's writer side logs players
 //! in, and everything else is refused.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::net::IpAddr;

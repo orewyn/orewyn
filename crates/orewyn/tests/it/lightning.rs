@@ -1,8 +1,6 @@
 //! What lightning does, replayed from what the vanilla server did with the cases of
 //! `tests/vanilla/lightning` (issue #878).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod advancements;
 mod mobs;
 mod plugins;

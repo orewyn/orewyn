@@ -2,8 +2,6 @@
 //! `result` of the contract is refused when it loads, so no host function writes a result
 //! where there is none (CWE-248).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::logs;

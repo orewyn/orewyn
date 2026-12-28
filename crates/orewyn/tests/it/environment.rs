@@ -1,7 +1,5 @@
 //! The surroundings hurt a player as in vanilla: what its client is shown (issue #197).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

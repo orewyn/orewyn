@@ -1,5 +1,5 @@
 //! The storage provider: save, close, open again; and a world of another version.
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+#![allow(missing_docs, reason = "a test file")]
 
 use crate::helpers::{VERSION, codec, overworld, stone_chunk};
 use orewyn_anvil::{AnvilStorage, WorldFolder};

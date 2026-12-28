@@ -1,8 +1,6 @@
 //! The recipe book: unlocking, its settings, placing a recipe by a click, and keeping it all
 //! (milestone 0.5.1).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{item, joined, providers, start, world};

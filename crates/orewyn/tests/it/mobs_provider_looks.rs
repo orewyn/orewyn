@@ -2,8 +2,6 @@
 //! flags, collar and pose change, one that joins later sees them too, they are still there
 //! after a restart, and what a type does not have is refused.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::instance::Instance;

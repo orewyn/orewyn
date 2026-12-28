@@ -1,8 +1,6 @@
 //! Sheep that eat grass: a client shears a pen of them and sees one lower its head, the
 //! grass go and its wool come back.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

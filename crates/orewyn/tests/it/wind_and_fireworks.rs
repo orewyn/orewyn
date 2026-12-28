@@ -1,16 +1,15 @@
 //! Players throw wind charges, and light fireworks on the ground, from an elytra and out of a
 //! crossbow (issue #646).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::{BlockFace, ContainerInput, InteractionHand};
+use orewyn::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 use serde_json::Value;
 
 use crate::common;
+use crate::projectiles::throw;
 use common::building::{assert_blocks, joined, start, state_of, world};
 use common::inventory::wear_elytra;
 use common::worlds::seen;
@@ -62,13 +61,6 @@ async fn craft_starred(instance: &Instance, ann: &mut TestClient, slot: i16, fro
         seen(ann, 100).await;
     }
     seen(ann, 300).await;
-}
-
-async fn throw(client: &mut TestClient, look: (f32, f32), sequence: i32) {
-    client
-        .use_item(InteractionHand::MainHand, look, sequence)
-        .await
-        .unwrap();
 }
 
 /// What vanilla's mannequin lost and was pushed by in the case `name`.

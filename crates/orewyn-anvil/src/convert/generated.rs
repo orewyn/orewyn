@@ -52,7 +52,7 @@ pub fn take_entities(chunk: &mut Chunk) {
     if matches!(rest.get(ENTITIES_KEY), Some(Nbt::List(left)) if left.items().is_empty()) {
         rest.remove(ENTITIES_KEY);
     }
-    let empty = rest.iter().next().is_none();
+    let empty = rest.is_empty();
     chunk.opaque = if empty {
         Vec::new()
     } else {

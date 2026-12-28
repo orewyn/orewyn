@@ -1,7 +1,5 @@
 //! The vanilla blocks and redstone of a running world, and an empty world for a case.
 
-#![allow(clippy::unwrap_used, reason = "a test")]
-
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;

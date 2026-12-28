@@ -1,7 +1,5 @@
 //! A test of a zipped data pack whose structure is turned.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::io::Write as _;
 use std::path::Path;
 

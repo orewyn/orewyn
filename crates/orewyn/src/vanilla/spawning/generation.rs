@@ -86,6 +86,7 @@ fn decoration_random(seed: i64, [x, z]: [i32; 2]) -> LegacyRandom {
 }
 
 impl Herds<'_> {
+    // twin: the herds and the cycle are two structs that hold the same three fields
     fn place(&self, pos: [i32; 3]) -> Place<'_> {
         Place {
             spawning: self.spawning,

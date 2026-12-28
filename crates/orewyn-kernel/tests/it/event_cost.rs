@@ -3,8 +3,6 @@
 //! as one pointer, and the inspector's records keep their names when they
 //! hold numbers.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn_kernel::events::inspector::{Inspector, InspectorSettings};
 use orewyn_kernel::events::state::{Core, Event, Raised};
 use orewyn_kernel::events::wire::Body;

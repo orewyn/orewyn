@@ -1,8 +1,6 @@
 //! `host:blocks`: a plugin sets the biomes of a box. The client that holds the chunk sees them,
 //! and the world keeps them.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

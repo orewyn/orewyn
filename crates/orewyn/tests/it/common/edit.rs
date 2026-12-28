@@ -1,11 +1,5 @@
 //! Changing the packages of a staged directory while an instance runs.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test setup fails loudly"
-)]
-
 use super::plugins::{Dir, built};
 
 impl Dir {

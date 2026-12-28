@@ -1,7 +1,5 @@
 //! Examples of the merge rules from the milestone prompt.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::merge_common;
 
 use merge_common::entry;

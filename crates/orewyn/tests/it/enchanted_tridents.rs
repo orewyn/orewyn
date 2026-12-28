@@ -1,7 +1,5 @@
 //! What the enchantments on a thrown trident do (issue #667).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

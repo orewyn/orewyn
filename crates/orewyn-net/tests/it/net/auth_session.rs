@@ -1,6 +1,5 @@
 //! The session check against a hostile service: answers have a size limit,
 //! redirects are not followed and a bad discovery answer is not kept.
-#![allow(clippy::unwrap_used, reason = "tests fail loudly on a broken stub")]
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

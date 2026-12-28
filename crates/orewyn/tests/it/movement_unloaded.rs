@@ -1,8 +1,6 @@
 //! A client that flies faster than its world loads is not set back, as in
 //! vanilla ([ADR-0190](../../../docs/adr/ADR-0190-moves-into-unloaded-chunks-count.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

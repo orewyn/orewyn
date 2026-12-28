@@ -1,7 +1,5 @@
 //! `orewyn import`: the config of a vanilla server folder starts an instance.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::process::Command;
 

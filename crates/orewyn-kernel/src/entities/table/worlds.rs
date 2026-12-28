@@ -153,7 +153,7 @@ impl Tables {
 
     /// Frees the slot of a world that is gone and holds nothing.
     pub(crate) fn forget(&mut self, world: &str) {
-        let empty = |slot: &usize| self.slotted[*slot].iter().next().is_none();
+        let empty = |slot: &usize| self.slotted[*slot].is_empty();
         if self.slots.get(world).is_some_and(empty)
             && let Some(slot) = self.slots.remove(world)
         {

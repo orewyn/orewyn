@@ -1,8 +1,6 @@
 //! Client events: a plugin sees each move and can cancel it, and pings a
 //! client (milestone 0.0.12).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

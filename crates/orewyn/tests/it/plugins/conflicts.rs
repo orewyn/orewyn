@@ -1,7 +1,5 @@
 //! The conflict report at start, the rank list and `--check-plugins`.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins::{self, Dir, manifest, pings, stage};

@@ -1,8 +1,6 @@
 //! The schema of the management protocol against the report of the vanilla
 //! server, `json-rpc-api-schema.json`.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeSet;
 
 use serde_json::Value;

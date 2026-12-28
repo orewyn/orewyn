@@ -1,7 +1,5 @@
 //! Players see each other, in the game modes of their worlds (milestone 0.2.0).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

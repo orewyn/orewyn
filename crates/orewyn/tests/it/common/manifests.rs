@@ -1,7 +1,5 @@
 //! Manifest text for the test plugins.
 
-#![allow(dead_code, reason = "each test file uses some helpers")]
-
 /// A manifest with the given extra TOML lines.
 pub fn manifest(id: &str, extra: &str) -> String {
     format!("id = \"{id}\"\nversion = \"1.0.0\"\n{extra}\n")

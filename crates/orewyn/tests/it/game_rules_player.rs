@@ -1,8 +1,6 @@
 //! The game rules that turn off a kind of damage, hide debug information and let ender
 //! pearls outlive their thrower, as a client sees them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;

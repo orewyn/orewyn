@@ -1,7 +1,5 @@
 //! A table of placements and neighbour changes against the states vanilla gives.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::vanilla::blocks::table;
 
 use crate::vanilla::blocks::world::Rules;

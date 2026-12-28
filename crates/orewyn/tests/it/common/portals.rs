@@ -1,12 +1,6 @@
 //! The setup of the portal tests: a save with all three dimensions, the items that stand in
 //! for flint and steel, and a client that waits for blocks and arrivals.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test setup fails loudly"
-)]
-
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;

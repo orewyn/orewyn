@@ -1,8 +1,6 @@
 //! Contracts between plugins: a caller cannot tell a native provider from a
 //! WebAssembly one, and a missing optional provider is an error value, not a crash.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::natives::NativeGreeter;

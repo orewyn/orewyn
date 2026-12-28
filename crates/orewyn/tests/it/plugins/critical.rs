@@ -1,7 +1,5 @@
 //! A plugin whose behaviour a world uses is never turned off.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
@@ -31,7 +29,7 @@ async fn start(dir: &plugins::Dir, extra: &str) -> anyhow::Result<Instance> {
 }
 
 /// The chunks that the save in `dir` holds, fully generated.
-fn saved(dir: &Path) -> BTreeSet<(i32, i32)> {
+pub(crate) fn saved(dir: &Path) -> BTreeSet<(i32, i32)> {
     let mut regions = WorldFolder::new(dir.join("world"))
         .dimension("minecraft:overworld", false)
         .unwrap();

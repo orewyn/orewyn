@@ -1,7 +1,5 @@
 //! A written book gets its selectors and scores filled in when it is first opened.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

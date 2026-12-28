@@ -1,7 +1,5 @@
 //! A plugin raises only its own events, within the payload limit, on every path.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::atomic::{AtomicBool, Ordering};

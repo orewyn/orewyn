@@ -1,8 +1,6 @@
 //! A kernel that answers a reload late: the next set still compares against what runs
 //! ([ADR-0061](../../../../docs/adr/ADR-0061-the-reload-trigger-and-reload-sets.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins::{pings, stage};

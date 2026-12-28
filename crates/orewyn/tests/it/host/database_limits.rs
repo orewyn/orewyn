@@ -1,7 +1,5 @@
 //! What one database answer can cost the host (CWE-789, CWE-400).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::sync::Arc;
 use std::time::Duration;
 

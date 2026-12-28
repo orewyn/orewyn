@@ -4,13 +4,6 @@
 //! The files are `target/replays/<test>.orewynrpl`, the config as
 //! `<test>.toml` and a copy of the plugin packages and folders in `<test>-plugins/`.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "each test file uses some helpers; test setup fails loudly"
-)]
-
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, Once};
 use std::thread::ThreadId;

@@ -1,8 +1,6 @@
 //! What a click on a sign asks of plugins and of the client: plugin commands, dialogs and
 //! `custom` click events.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::{Identifier, LengthPrefixed, OptionalNbt};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::CustomClickAction;

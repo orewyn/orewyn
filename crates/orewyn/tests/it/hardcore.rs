@@ -1,7 +1,5 @@
 //! Hardcore worlds, as a client sees them (issue #418).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

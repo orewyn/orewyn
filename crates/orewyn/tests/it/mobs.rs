@@ -2,8 +2,6 @@
 //! source): a client sees it walk around a wall to a player, keep out of lava, and go when
 //! no player is near.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 mod creepers;
 mod cubes;
 mod curl;

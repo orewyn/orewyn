@@ -1,8 +1,6 @@
 //! The collision work that one player's moves cause in a tick has a budget, whatever the
 //! number of move packets.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::generated::play::serverbound::MovePlayerPos;
 use orewyn::tools::testclient::protocol::generated::types::MoveFlags;
 

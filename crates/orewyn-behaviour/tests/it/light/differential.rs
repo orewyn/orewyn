@@ -2,11 +2,7 @@
 //! with every kind of state: opaque, plain, dense, shaped and glowing, in any mix, at any height,
 //! with any neighbours missing.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::cast_possible_truncation,
-    reason = "tests fail loudly"
-)]
+#![allow(clippy::cast_possible_truncation, reason = "tests fail loudly")]
 
 use crate::light::reference;
 

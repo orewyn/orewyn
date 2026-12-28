@@ -2,8 +2,6 @@
 //! client, whether the client adds it or takes it instead of its own (issue #1097). A launch by
 //! a plugin is in [`super::body`].
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};

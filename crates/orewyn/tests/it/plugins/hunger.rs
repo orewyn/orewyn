@@ -1,8 +1,6 @@
 //! `orewyn:player/exertion` and `damage`: a plugin hears what a player spent, sets its food
 //! and starves it (issue #1544).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Fought, TestClient};

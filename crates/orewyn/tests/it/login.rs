@@ -1,7 +1,5 @@
 //! Login: what a client sees in offline and online mode, and the refusals.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use orewyn::instance::Instance;

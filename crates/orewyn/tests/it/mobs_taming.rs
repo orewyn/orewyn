@@ -1,8 +1,6 @@
 //! Taming a wolf: a client feeds it bones, tells it to stand and sit, is followed by it
 //! and finds it its own again after a restart.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 mod summoned;
 
 use std::path::Path;

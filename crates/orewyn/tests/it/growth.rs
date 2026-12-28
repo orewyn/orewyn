@@ -1,8 +1,6 @@
 //! Growth in a running world: wheat matures and a sapling becomes a tree in front of a client,
 //! and bone meal that the client uses grows wheat (milestone 0.2.3).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

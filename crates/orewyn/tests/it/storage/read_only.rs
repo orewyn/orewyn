@@ -1,5 +1,5 @@
 //! A read-only open, as a template is read: the files stay as they were.
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+#![allow(missing_docs, reason = "a test file")]
 
 use crate::common::worlds::files;
 use orewyn::model::world_storage::WorldStorage;

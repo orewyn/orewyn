@@ -1,12 +1,5 @@
 //! Who may connect to the management protocol, with what, and over what.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -152,7 +145,7 @@ async fn from_another_address(addr: SocketAddr) -> TcpStream {
 }
 
 /// A connection from `127.0.0.<host>`.
-async fn from(host: u8, addr: SocketAddr) -> TcpStream {
+pub(crate) async fn from(host: u8, addr: SocketAddr) -> TcpStream {
     let socket = TcpSocket::new_v4().unwrap();
     socket
         .bind((Ipv4Addr::new(127, 0, 0, host), 0).into())

@@ -1,12 +1,5 @@
 //! The console, typed at through a pseudo-terminal as a person would.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
 use crate::common;
 use crate::common::worlds::join;
 

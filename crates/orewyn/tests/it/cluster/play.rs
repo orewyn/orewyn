@@ -1,8 +1,6 @@
 //! Clients of a proxy see what clients of a standalone instance see
 //! ([ADR-0293](../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 

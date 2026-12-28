@@ -1,7 +1,5 @@
 //! The game rules of Nether portals (milestone 0.5.2).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::joined;

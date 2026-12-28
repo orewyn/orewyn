@@ -3,8 +3,6 @@
 //! (`cargo xtask reference-chunks --set terrain`, with and without `--dimension nether`);
 //! without them the test says so and passes.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::recordings;
 

@@ -1,8 +1,6 @@
 //! A native plugin that provides `test:greeter/api`, for the tests that
 //! check a caller cannot tell it from the WebAssembly provider.
 
-#![allow(dead_code, reason = "each test file uses some helpers")]
-
 use std::sync::Arc;
 
 use orewyn::kernel::PluginInstance;
@@ -39,6 +37,7 @@ impl NativePlugin for NativeGreeter {
         }
     }
 
+    // twin: a bench is a crate of its own and cannot call a helper of the tests
     fn start(self: Box<Self>, ctx: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {
         test_greeter_api::provide(&ctx.registry, ctx.plugin.as_str(), Arc::new(Greeter))
             .map_err(|e| e.to_string())?;

@@ -2,8 +2,6 @@
 //! course, to the last digit, on each tick
 //! ([ADR-0214](../../../../docs/adr/ADR-0214-player-movement-in-vanilla-physics.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::sync::Arc;
 
 use crate::common;

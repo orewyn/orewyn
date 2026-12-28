@@ -1,8 +1,6 @@
 //! Armadillos: a client sees one roll up near a sprinting player and unroll when it is
 //! calm, and hits it while it is rolled up.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::EntityDataValue;

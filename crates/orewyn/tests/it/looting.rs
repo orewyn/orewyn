@@ -1,7 +1,5 @@
 //! Looting on the weapon of the player who kills a mob (issue #669).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::Other;

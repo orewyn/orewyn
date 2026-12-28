@@ -1,12 +1,5 @@
 //! The server list entry, seen by a test client.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "each test file uses some helpers"
-)]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::TestClient;

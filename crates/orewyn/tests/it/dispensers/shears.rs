@@ -1,7 +1,5 @@
 //! What a dispenser's shears and brush take from the mob in front, as a second player sees it.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 

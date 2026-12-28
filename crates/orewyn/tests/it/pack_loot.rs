@@ -1,8 +1,6 @@
 //! The loot tables, predicates and item modifiers of a data pack, as a player and a plugin
 //! meet them.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::sync::Arc;
 
@@ -15,16 +13,11 @@ use serde_json::{Value, json};
 
 use crate::common;
 use crate::loot_chests::{open, start_with};
+use crate::pack_content::put;
 use common::building::{item, joined};
 use common::folders::pack_meta;
 use common::logs;
 use common::worlds::seen;
-
-fn put(folder: &Path, file: &str, text: &str) {
-    let path = folder.join("datapacks/p/data").join(file);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, text).unwrap();
-}
 
 /// A table of one pool with one `entry`.
 fn table(entry: &Value) -> String {

@@ -1,8 +1,6 @@
 //! `orewyn:player/toggle-*`, `jump`, `settings`, `swap-hands`, `teleport` and `game-mode`:
 //! plugins hear each once and refuse those that the instance can refuse (issue #513).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -27,7 +25,7 @@ async fn standing(dir: &Dir, mode: &str) -> (Instance, TestClient, Vec<Seen>) {
     (instance, ann, got)
 }
 
-fn lines(got: &[Seen]) -> Vec<&str> {
+pub(crate) fn lines(got: &[Seen]) -> Vec<&str> {
     got.iter()
         .filter_map(|s| match s {
             Seen::Message(m) => Some(m.as_str()),

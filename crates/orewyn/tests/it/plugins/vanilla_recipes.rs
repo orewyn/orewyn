@@ -1,8 +1,6 @@
 //! `host:recipes` with `vanilla:crafting` off: a plugin turns on vanilla's crafting and
 //! stonecutting recipes, and another removes and replaces some of them.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::inventory::{Player, some};
