@@ -1,13 +1,41 @@
-//! Publishes the loose items and minecarts that plugins read in the next tick.
+//! Publishes the mobs, loose items and minecarts that plugins read by point in the next tick.
 
 use std::collections::BTreeMap;
 
+use crate::kernel::entities::living_size;
 use crate::kernel::minecart::Cart;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Fleet;
-use crate::kernel::worlds::{SeenCart, SeenItem};
+use crate::kernel::worlds::{SeenCart, SeenItem, SeenMob};
 
 impl State {
+    pub(super) fn publish_mobs(&self) {
+        if !self.worlds.wants::<SeenMob>() {
+            return;
+        }
+        // ponytail: copies every mob each tick while a plugin imports `mobs`; keep the map
+        // as they change, as `publish_views` does, once a profile shows it.
+        let mut worlds: BTreeMap<String, Vec<SeenMob>> = BTreeMap::new();
+        for (_, entity) in self.entities.all.iter() {
+            let Some(info) = entity.kind.info() else {
+                continue;
+            };
+            // `living_size` knows no player.
+            let mob = living_size(info.name).is_some() && info.name != "armor_stand";
+            if !mob || entity.wounds.is_dying() {
+                continue;
+            }
+            let seen = SeenMob {
+                uuid: entity.uuid.as_u128(),
+                kind: info.name,
+                position: entity.position,
+            };
+            let world = entity.world().clone();
+            worlds.entry(world).or_default().push(seen);
+        }
+        self.worlds.publish(worlds);
+    }
+
     pub(super) fn publish_loose(&self) {
         if !self.worlds.wants::<SeenItem>() {
             return;

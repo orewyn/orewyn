@@ -245,4 +245,4 @@ pub use worlds::{
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
-pub use worlds::{SeenCart, SeenItem, Spot};
+pub use worlds::{SeenCart, SeenItem, SeenMob, Spot};

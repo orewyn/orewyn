@@ -4,6 +4,11 @@
 use std::ops::{Deref, DerefMut};
 use std::sync::{Arc, LockResult, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
+/// The error of a lock that a panic left behind.
+pub(super) fn lock_err() -> String {
+    "the world service is unavailable".to_owned()
+}
+
 /// A lock around a shared value. Sharing it with a view copies a pointer. The first change
 /// after that copies the value, so a large one has to be a persistent map (`imbl`), whose
 /// copy costs nothing and whose change costs what changed.

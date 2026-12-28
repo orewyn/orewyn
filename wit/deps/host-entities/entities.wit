@@ -49,6 +49,12 @@ interface read {
   /// imports it gets them from the next tick.
   placed: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
 
+  /// The living mobs of the loaded chunks of a world within `radius` blocks of `x y z`,
+  /// whoever spawned them, nearest first, as the last tick left them. Players, armour stands
+  /// and dying mobs are left out. The bytes are the SDK's list of `NearMob`. A plugin that
+  /// imports it gets them from the next tick.
+  mobs: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
+
   /// The loose items of the loaded chunks of a world within `radius` blocks of `x y z`,
   /// whoever dropped them, nearest first, as the last tick left them. The bytes are the SDK's
   /// list of `LooseItem`. A plugin that imports it gets them from the next tick.

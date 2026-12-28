@@ -38,6 +38,10 @@ mod many;
 #[cfg(orewyn_worlds)]
 mod mob;
 #[cfg(orewyn_worlds)]
+mod near;
+#[cfg(orewyn_worlds)]
+pub use near::NearMob;
+#[cfg(orewyn_worlds)]
 mod mounts;
 #[cfg(orewyn_worlds)]
 mod placed;

@@ -1,12 +1,12 @@
-//! The calls of `host:entities` that read loose items and minecarts, and those that make and
+//! The calls of `host:entities` that read mobs, loose items and minecarts, and those that make and
 //! move what the core runs.
 
-use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, db};
+use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, NearMobRow, db};
 use uuid::Uuid;
 
 use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
-use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, Spot, Worlds};
+use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds};
 use crate::model::item::ItemStack;
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
@@ -76,6 +76,15 @@ fn items(found: Vec<SeenItem>) -> Vec<u8> {
     db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
 }
 
+fn mobs(found: Vec<SeenMob>) -> Vec<u8> {
+    let row = |seen: SeenMob| NearMobRow {
+        uuid: seen.uuid,
+        kind: seen.kind.to_owned(),
+        position: seen.position,
+    };
+    db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
+}
+
 fn carts(found: Vec<SeenCart>) -> Vec<u8> {
     let row = |seen: SeenCart| CartRow {
         uuid: seen.uuid.as_u128(),
@@ -90,10 +99,13 @@ fn named(uuid: &str) -> Result<Uuid, ContractError> {
     any::uuid(uuid)
 }
 
-/// The reads of loose items and minecarts.
+/// The reads of mobs, loose items and minecarts.
 pub(super) fn reads(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Around = (Id, f64, f64, f64, f64);
     Some(match import.function {
+        "mobs" => import.answer(|call, (w, x, y, z, radius): Around| {
+            Ok(mobs(near(call, w, [x, y, z], radius)?))
+        }),
         "items" => import.answer(|call, (w, x, y, z, radius): Around| {
             Ok(items(near(call, w, [x, y, z], radius)?))
         }),
