@@ -13,9 +13,9 @@ Thank you for helping orewyn grow.
 1. Run `cargo xtask check --changed --fast`. It installs the git hooks, which run the fast checks of what you changed before each commit.
 2. Make the change. Packet changes go into `schema/java/`, followed by `cargo xtask codegen`. Never edit generated code.
 3. Update the docs in the same commit when behaviour changes. Record decisions as ADRs in `docs/adr/`; [the rules](docs/adr/README.md) make them immutable.
-4. No hook runs tests. Run the tests you wrote first, by name: `cargo nextest run -p orewyn --all-features --test it <new test>` (`--lib` for a unit test). GitHub Actions checks a pull request from a branch of this repository, and it merges only when the `Result` check passed; one from a fork is checked after a maintainer has read it ([guide](docs/guides/github-actions.md)). Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).
+4. No hook runs tests. Run the tests you wrote first, by name: `cargo nextest run -p orewyn --all-features --test it <new test>` (`--lib` for a unit test). GitHub Actions lints a pull request from a branch of this repository and tests it in the merge queue, and it merges only when the `Result` check passed there; one from a fork is checked after a maintainer has read it ([guide](docs/guides/github-actions.md)). Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).
 5. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(edge): send keep-alives`. A `fix:` commit must include a regression test that fails without the fix.
-6. Open a pull request and squash merge it with `cargo xtask merge <number>`. The command builds `xtask` as it will be on main and refuses a merge that breaks it. It also refuses a pull request whose files hold merge conflict markers. A failing full check on main does not hold it ([ADR-0243](docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)).
+6. Open a pull request and run `cargo xtask merge <number>`. It adds the pull request to the merge queue, or turns on auto-merge when the checks still run. The queue lints and tests it on top of main and of those ahead of it, then squash merges it ([guide](docs/guides/github-actions.md#the-merge-queue)).
 
 ## Vanilla data
 
