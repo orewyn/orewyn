@@ -17,3 +17,14 @@ interface query {
   /// plugin has at most 4 searches open. A decide handler cannot call it.
   nearest: func(target: world-handle, structure: string, position: list<u8>, radius: u32) -> result<u64, string>;
 }
+
+/// The structures that structure blocks saved. Needs the permission
+/// `host:structures/read`.
+///
+/// orewyn:contract host
+interface saved {
+  /// The bytes of the file of `structure` (`namespace:path`) that a structure block
+  /// saved, from `offset`, at most 1 MiB of them. It is empty when no block saved it, and
+  /// at and after the end. It works in a generator copy and in a job.
+  read: func(structure: string, offset: u64) -> result<list<u8>, string>;
+}

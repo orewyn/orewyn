@@ -6,6 +6,8 @@ use std::sync::Mutex;
 use serde_json::json;
 
 use super::{Folder, file};
+use crate::model::{GameTests, Structure};
+use crate::storage::anvil::parse_structure;
 
 #[test]
 fn an_id_cannot_leave_its_folder() {
@@ -38,4 +40,29 @@ fn an_environment_takes_a_bounded_number_of_others() {
     };
     assert_eq!(of(255).map(|c| c.len()), Some(255));
     assert_eq!(of(256), None);
+}
+
+/// A structure that redstone saved has no file, so its bytes are made from memory.
+#[test]
+fn a_structure_kept_in_memory_reads_as_its_file() {
+    let folder = Folder {
+        world: None,
+        packs: std::sync::Arc::default(),
+        vanilla: PathBuf::new(),
+        read_only: true,
+        data_version: 1,
+        kept: Mutex::default(),
+    };
+    assert_eq!(folder.saved_file("acme:house"), None);
+    let kept = Structure {
+        size: [1, 2, 3],
+        blocks: Vec::new(),
+        entities: Vec::new(),
+    };
+    folder.keep("acme:house", kept.clone());
+    let bytes = folder.saved_file("acme:house").unwrap().unwrap();
+    assert_eq!(
+        parse_structure(&bytes, Path::new("house.nbt")).unwrap(),
+        kept
+    );
 }

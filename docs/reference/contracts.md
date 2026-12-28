@@ -652,6 +652,12 @@ Version 0.1.0; implemented by the host.
 
 - `nearest(target: Handle, structure: String, position: Vec<u8>, radius: u32) -> u64`
 
+## `host:structures/saved`
+
+Version 0.1.0; implemented by the host.
+
+- `read(structure: String, offset: u64) -> Vec<u8>`
+
 ## `host:telemetry/write`
 
 Version 0.1.0; implemented by the host.
