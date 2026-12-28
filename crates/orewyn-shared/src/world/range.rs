@@ -1,6 +1,6 @@
-//! A range of a selector option: `3`, `..5`, `5..` or `1..5`.
+//! A range of numbers, such as `3`, `..5`, `5..` or `1..5`.
 
-/// Both ends are inclusive.
+/// The two ends of a range, such as `2..5`, `..5` or `3..`. A lone number is both ends.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Range {
     /// The least value.
@@ -27,7 +27,7 @@ impl Range {
         (min.is_some() || max.is_some()).then_some(Self { min, max })
     }
 
-    /// Whether `value` lies in the range.
+    /// Whether `value` is inside, both ends included.
     #[must_use]
     pub fn holds(&self, value: f64) -> bool {
         self.min.is_none_or(|m| value >= m) && self.max.is_none_or(|m| value <= m)
@@ -39,10 +39,18 @@ impl Range {
         self.min.is_none_or(|m| squared >= m * m) && self.max.is_none_or(|m| squared <= m * m)
     }
 
-    /// Whether an angle in degrees lies in the range, which may go over ±180.
+    /// Whether an angle in degrees lies in the range, which can go over ±180.
     #[must_use]
     pub fn holds_angle(&self, degrees: f64) -> bool {
-        let wrap = |d: f64| (d + 180.0).rem_euclid(360.0) - 180.0;
+        // `f64::rem_euclid` by hand: `core` does not have it.
+        let wrap = |d: f64| {
+            let r = (d + 180.0) % 360.0;
+            if r < 0.0 {
+                r + 360.0 - 180.0
+            } else {
+                r - 180.0
+            }
+        };
         let (from, to) = (
             wrap(self.min.unwrap_or(0.0)),
             wrap(self.max.unwrap_or(359.0)),

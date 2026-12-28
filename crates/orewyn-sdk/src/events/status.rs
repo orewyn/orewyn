@@ -30,6 +30,7 @@ impl SampleEntry {
 
 /// A whole server list entry.
 #[derive(Debug, Clone, PartialEq)]
+// twin type: the SDK's `Text` and the instance's are different types, as are the `SampleEntry`s
 pub struct StatusView {
     /// The description.
     pub motd: Text,

@@ -1,9 +1,8 @@
 //! What an item gives when eaten.
 
-use serde::{Deserialize, Serialize};
-
-/// The `food` component.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// What an item gives when eaten.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Food {
     /// The hunger points it restores.
     pub nutrition: u32,
