@@ -118,7 +118,7 @@ impl Worlds {
         then: impl FnOnce(u64, PointSearch) + Send + 'static,
     ) -> Result<u64, String> {
         let world = self.known(world)?;
-        let wanted = poi_types(kind).ok_or_else(|| format!("no point of interest `{kind}`"))?;
+        let wanted = poi_types(kind, self.poi_tags()).ok_or_else(|| format!("no point of interest `{kind}`"))?;
         let ticket = self.open_job(by, Job::Search)?;
         let search = NearestPoint {
             world,

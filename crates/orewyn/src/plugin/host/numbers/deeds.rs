@@ -7,8 +7,6 @@ use uuid::Uuid;
 use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
 use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds};
-use crate::model::item::ItemStack;
-use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, Spot, Worlds};
 use crate::model::item::{ItemStack, SummonData};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;

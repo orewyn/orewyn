@@ -1,7 +1,6 @@
 //! What a plugin that claims blocks is called for.
 
 use super::{Answer, Lent, Question};
-use super::{Answer, Level, Question};
 use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
@@ -31,7 +30,7 @@ pub trait ClaimedBlocks {
     /// A trap, the plugin's error, or no behaviour.
     fn block_steps(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         hook: BlockHook,
         seed: u64,
         steps: &[Footstep],

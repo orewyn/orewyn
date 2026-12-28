@@ -3,7 +3,7 @@
 //! [ADR-0661](../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
 use crate::kernel::claims::Footstep;
-use crate::kernel::claims::{Answer as StationAnswer, Lent, Level, Question};
+use crate::kernel::claims::{Answer as StationAnswer, Lent, Question};
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
 use orewyn_contracts::BlockHook;

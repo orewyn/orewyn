@@ -15,7 +15,7 @@ mod stations;
 mod suggests;
 use dispatch::{Role, Traits, impls};
 
-const PLAIN: [&str; 26] = [
+const PLAIN: [&str; 27] = [
     "tick",
     "timer",
     "database",

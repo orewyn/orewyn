@@ -179,7 +179,6 @@ impl State {
             self.block_flow(&stock.world, pos, None, Cause::Plugin);
             self.block_entity_written(&stock.world, pos);
         }
-        done
     }
 
     /// A player right-clicks a block with `held` in the hand that used it. Returns whether

@@ -3,8 +3,7 @@
 
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
-use crate::kernel::{Lent, PluginFault};
-use crate::kernel::{Footstep, Level, PluginFault};
+use crate::kernel::{Footstep, Lent, PluginFault};
 
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::{ContractError, Handle};
@@ -115,7 +114,7 @@ impl Cell {
     /// Calls `step-ons` or `fall-ons`.
     pub(crate) fn block_steps(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         hook: BlockHook,
         seed: u64,
         steps: &[Footstep],

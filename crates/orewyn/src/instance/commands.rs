@@ -24,8 +24,6 @@ use crate::storage::anvil::{
 use anyhow::Context as _;
 
 pub(crate) mod vanilla_data;
-use vanilla_data::{block_entities, tags};
-mod vanilla_data;
 use vanilla_data::{block_entities, ordered_tags, tags};
 
 /// Reads the access lists of the config.

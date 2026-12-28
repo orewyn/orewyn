@@ -185,7 +185,7 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
 
     fn block_steps(
         &mut self,
-        level: &mut Option<Box<crate::kernel::Level>>,
+        level: &crate::kernel::Lent,
         hook: crate::plugin::BlockHook,
         seed: u64,
         steps: &[crate::kernel::Footstep],

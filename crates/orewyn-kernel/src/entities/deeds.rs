@@ -234,14 +234,4 @@ impl State {
             self.leave_loose(id, stack.count.saturating_sub(count));
         }
     }
-
-    fn push_cart(&mut self, world: &str, uuid: Uuid, velocity: [f64; 3]) {
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
-        let found = chunks.carts.find(world, uuid);
-        if let Some(cart) = found.and_then(|number| chunks.carts.get_mut(number)) {
-            cart.velocity = velocity;
-        }
-    }
 }
