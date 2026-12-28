@@ -89,7 +89,7 @@ async fn start(dir: &Dir) -> Instance {
         },
     };
     let providers = WorldProviders::default().generator("test:flat", Arc::new(field));
-    let config = config(dir, &extra(4096));
+    let config = config(dir, &extra(0));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
         .expect("instance starts")
@@ -115,6 +115,8 @@ async fn a_claimed_crop_grows_by_the_random_ticks_of_its_plugin() {
     let dir = stage(&[("orewyn_test_crops", &[crops("test:crops")])]);
     let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;
+    // Random ticks start only now: their load can keep the chunks from the joining player.
+    instance.command("gamerule random_tick_speed 4096");
     for at in WHEAT {
         sees(&mut ann, at, "wheat[age=7]").await;
     }
