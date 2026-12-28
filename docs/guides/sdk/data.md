@@ -296,7 +296,7 @@ fn found(ctx: &mut Ctx, answer: &Answer<Option<BlockPos>>) {
 
 ## Find biomes and points of interest
 
-`ctx.locate_biome(world, biome, position)` is what `/locate biome` does, and `ctx.locate_point(world, kind, position)` is what `/locate poi` does (permission `host:blocks/read`). Each takes an ID or a tag with `#`. Each returns a ticket, and the answer arrives later at `#[orewyn::located_nearest]` with the ID and the position. The two count towards the 4 open searches of a plugin, with `locate_structure` ([ADR-0771](../../adr/ADR-0771-plugins-find-biomes-and-points-of-interest.md)).
+`ctx.locate_biome(world, biome, position)` is what `/locate biome` does, and `ctx.locate_point(world, kind, position)` is what `/locate poi` does (permission `host:blocks/read`). Each takes an ID or a tag with `#`. Each returns a ticket, and the answer arrives later at `#[orewyn::located_nearest]` with the ID and the position. The two count towards the 4 open searches of a plugin, with `locate_structure` ([ADR-0776](../../adr/ADR-0776-plugins-find-biomes-and-points-of-interest.md)).
 
 - A biome search asks the world's generator. It reads no chunk, so the world needs a generator that can be searched.
 - A point search looks at most 256 blocks away, in loaded and stored chunks. The type of a bell is `minecraft:meeting`. `ctx.find_points` gives every point of at most 128 blocks.
