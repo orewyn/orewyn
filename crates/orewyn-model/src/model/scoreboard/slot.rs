@@ -35,6 +35,20 @@ impl Slot {
         }
     }
 
+    /// The name that [`Self::parse`] reads.
+    #[must_use]
+    pub fn name(self) -> String {
+        match self {
+            Self::LIST => "list".to_owned(),
+            Self::SIDEBAR => "sidebar".to_owned(),
+            Self::BELOW_NAME => "below_name".to_owned(),
+            Self(team) => {
+                let color = crate::model::TEAM_COLORS.get(usize::from(team - Self::FIRST_TEAM));
+                format!("sidebar.team.{}", color.unwrap_or(&"white"))
+            }
+        }
+    }
+
     /// Whether a client draws it at the side of the screen: the sidebar or a team's.
     #[must_use]
     pub fn is_sidebar(self) -> bool {

@@ -39,7 +39,8 @@ pub trait Grinding: SpecialRecipe {
     fn experience(&self, grid: &[Option<&ItemStack>]) -> u32;
 }
 
-/// The loom's recipes: a banner, a dye and, for some patterns, a pattern item.
+/// What a client knows of a loom: what its slots take, the patterns to choose from and the
+/// limit of layers. A plugin says what is woven.
 pub trait Weaving: Debug + Send + Sync {
     /// Whether the input slot `place` takes the stack: the banner, the dye, the pattern item.
     fn takes(&self, place: usize, stack: &ItemStack) -> bool;
@@ -48,8 +49,8 @@ pub trait Weaving: Debug + Send + Sync {
     /// client numbers them.
     fn patterns(&self, item: Option<&ItemStack>) -> &[Arc<str>];
 
-    /// What the loom makes of the three slots with the chosen pattern.
-    fn weave(&self, grid: &[Option<&ItemStack>], chosen: Option<u16>) -> Option<Made>;
+    /// Whether the banner takes no more layers, so that the client offers no pattern.
+    fn full(&self, banner: &ItemStack) -> bool;
 }
 
 /// A recipe of the stonecutter: one item in, the chosen result out.

@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
 use crate::blocks::{
-    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
 };
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
@@ -76,6 +76,25 @@ pub trait StationInstance {
         at: BlockPos,
         items: &[Option<Item>; 2],
     ) -> Option<Ground>;
+    /// See [`StationHandlers::weave`].
+    #[cfg(orewyn_blocks)]
+    fn weave(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 3],
+        pattern: &str,
+    ) -> Option<Item>;
+    /// See [`StationHandlers::chart`].
+    #[cfg(orewyn_blocks)]
+    fn chart(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 2],
+    ) -> Option<Charted>;
     /// See [`StationHandlers::beacon`].
     #[cfg(orewyn_blocks)]
     fn beacon(
@@ -161,6 +180,27 @@ impl<P: StationHandlers> StationInstance for P {
         items: &[Option<Item>; 2],
     ) -> Option<Ground> {
         StationHandlers::grind(self, ctx, level, at, items)
+    }
+    #[cfg(orewyn_blocks)]
+    fn weave(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 3],
+        pattern: &str,
+    ) -> Option<Item> {
+        StationHandlers::weave(self, ctx, level, at, items, pattern)
+    }
+    #[cfg(orewyn_blocks)]
+    fn chart(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 2],
+    ) -> Option<Charted> {
+        StationHandlers::chart(self, ctx, level, at, items)
     }
     #[cfg(orewyn_blocks)]
     fn beacon(

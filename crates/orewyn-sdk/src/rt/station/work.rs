@@ -1,11 +1,12 @@
-//! The calls of the smithing table, the anvil and the grindstone.
+//! The calls of the smithing table, the anvil, the grindstone, the loom and
+//! the cartography table.
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::super::blocks::{pos, with_level};
 use super::{held, items, one, packed};
-use crate::blocks::Forging;
+use crate::blocks::{Charted, Forging};
 use crate::handles::PlayerHandle;
 use crate::world::exports::orewyn::block::station as t;
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
@@ -86,4 +87,45 @@ pub fn grind(
             })
         })
         .transpose()
+}
+
+/// `weave` of the station export.
+///
+/// # Errors
+///
+/// As for [`smelt`](super::smelt).
+pub fn weave(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    bytes: &[u8],
+    pattern: &str,
+) -> Result<Option<Vec<u8>>, String> {
+    let held = held(bytes)?;
+    let answer = with_level(world, seed, |inst, ctx, level| {
+        inst.weave(ctx, level, pos(at), &held, pattern)
+    })?;
+    answer.map(|item| packed(0, &item)).transpose()
+}
+
+/// `chart` of the station export.
+///
+/// # Errors
+///
+/// As for [`smelt`](super::smelt).
+pub fn chart(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    bytes: &[u8],
+) -> Result<Option<t::Charted>, String> {
+    let held = held(bytes)?;
+    let answer = with_level(world, seed, |inst, ctx, level| {
+        inst.chart(ctx, level, pos(at), &held)
+    })?;
+    Ok(answer.map(|charted| match charted {
+        Charted::Copy => t::Charted::Copy,
+        Charted::Scale => t::Charted::Scale,
+        Charted::Lock => t::Charted::Lock,
+    }))
 }

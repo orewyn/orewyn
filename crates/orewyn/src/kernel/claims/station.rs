@@ -6,6 +6,7 @@ use orewyn_shared::world::packed;
 
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
+use crate::model::item::MapChange;
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::Handle;
 
@@ -54,6 +55,18 @@ pub enum Question {
     /// What a grindstone makes.
     Grind {
         /// The slots that hold something, each with its count.
+        items: Vec<u8>,
+    },
+    /// What a loom makes.
+    Weave {
+        /// The slots that hold something, one item of each.
+        items: Vec<u8>,
+        /// The ID of the chosen pattern.
+        pattern: String,
+    },
+    /// What a cartography table does with a map.
+    Chart {
+        /// The map and what is beside it, one item of each.
         items: Vec<u8>,
     },
     /// What an active beacon gives.
@@ -115,8 +128,21 @@ pub enum Answer {
     Forged(Option<Reforged>),
     /// To [`Question::Grind`].
     Ground(Option<Reground>),
+    /// To [`Question::Weave`]: the result.
+    Woven(Option<Vec<u8>>),
+    /// To [`Question::Chart`].
+    Charted(Option<Charted>),
     /// To [`Question::Beacon`] and [`Question::Conduit`].
     Given(Vec<Gift>),
+}
+
+/// What a cartography table does with its map.
+#[derive(Debug, Clone, Copy)]
+pub enum Charted {
+    /// Two of the map.
+    Copy,
+    /// A new map that is a change of it.
+    Change(MapChange),
 }
 
 /// What an anvil makes.
@@ -183,8 +209,8 @@ impl State {
     /// Whether a plugin runs a station with a screen of slots at `pos`: a furnace, a stand or
     /// a table.
     pub(crate) fn claimed_station(&self, world: &str, pos: Pos) -> bool {
-        use BlockHook::{Brew, Enchant, Forge, Grind, Smelt, Smith};
-        [Smelt, Brew, Enchant, Smith, Forge, Grind]
+        use BlockHook::{Brew, Chart, Enchant, Forge, Grind, Smelt, Smith, Weave};
+        [Smelt, Brew, Enchant, Smith, Forge, Grind, Weave, Chart]
             .into_iter()
             .any(|hook| self.station(world, pos, hook).is_some())
     }

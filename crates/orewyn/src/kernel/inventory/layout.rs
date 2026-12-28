@@ -195,7 +195,7 @@ fn grid(open: &Open) -> Option<Grid> {
         Kind::Cartography => (2, 0, Make::Chart),
         Kind::Smithing => (3, 0, Make::Smith),
         Kind::Grindstone => (2, 0, Make::Grind),
-        Kind::Loom => (3, 0, Make::Weave(open.choice)),
+        Kind::Loom => (3, 0, Make::Weave),
         Kind::Anvil => (2, 0, Make::Anvil),
         Kind::Merchant(_) => (2, 0, Make::Trade),
         _ => return None,

@@ -64,7 +64,7 @@ pub enum TeamUpdate {
 }
 
 /// The teams. A holder is in one team at most.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Teams {
     teams: BTreeMap<String, Team>,
     /// The team of each holder.

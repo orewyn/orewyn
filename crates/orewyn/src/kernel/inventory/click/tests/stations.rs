@@ -3,12 +3,13 @@
 
 use std::collections::BTreeSet;
 
+use crate::kernel::claims::Charted;
 use crate::model::item::{
     ClickMode, Cut, ItemKind, ItemStack, ItemTable, MapChange, Maps, NewMap, Recipes,
 };
 use proptest::prelude::*;
 
-use super::super::{Board, Drag, Grid, Make, Rule, Slot};
+use super::super::{Board, Charting, Claimed, Drag, Grid, Make, Rule, Slot};
 use super::{Screen, mode, stack, targets};
 
 fn table() -> ItemTable {
@@ -47,8 +48,7 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
             hotbar: [7, 8, 9, 7, 8, 9, 7, 8, 9],
             off_hand: 9,
             anvil: None,
-            smithed: None,
-            ground: None,
+            claimed: Claimed::default(),
             trade: None,
             grid: Some(Grid {
                 result: 6,
@@ -103,7 +103,7 @@ proptest! {
     fn a_cartography_table_never_makes_or_loses_items(clicks in clicks()) {
         // Copying turns a map and an empty map into two maps.
         let mut screen = station(Make::Chart, &[(0, 1, 20), (1, 2, 30), (8, 2, 7)]);
-        screen.board.maps = Some(&FakeMaps);
+        charts(&mut screen, Charted::Copy);
         let before = owned(&screen);
         for (mode, slot, button) in clicks {
             screen.click(mode, slot, button);
@@ -152,8 +152,23 @@ impl Maps for FakeMaps {
 /// A cartography table with maps, and paper or a pane (`extra`).
 fn chart(extra: i32) -> Screen {
     let mut screen = station(Make::Chart, &[(0, 1, 20), (1, extra, 30), (8, extra, 7)]);
-    screen.board.maps = Some(&FakeMaps);
+    let change = if extra == 3 {
+        MapChange::Scale
+    } else {
+        MapChange::Lock
+    };
+    charts(&mut screen, Charted::Change(change));
     screen
+}
+
+/// A claimed table that answers `answer` for what its two inputs hold now.
+fn charts(screen: &mut Screen, answer: Charted) {
+    let inputs = [0, 1].map(|at| screen.board.slots[at].stack.clone());
+    screen.board.claimed.charting = Some(Charting {
+        inputs,
+        answer: Some(answer),
+    });
+    screen.board.maps = Some(&FakeMaps);
 }
 
 /// The stacks that are not the output.

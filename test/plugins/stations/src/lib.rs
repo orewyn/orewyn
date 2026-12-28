@@ -1,12 +1,13 @@
 //! The test plugin of claimed stations: cobblestone smelts into diamonds, a diamond brews
 //! water buckets into lava buckets, an enchanting table offers a stick a blaze rod or an
 //! enchanted sword, a smithing table makes a blaze rod of a stick and a diamond, an anvil of a
-//! stick and a diamond or an emerald, a grindstone an emerald of an iron sword, a beacon gives
+//! stick and a diamond or an emerald, a grindstone an emerald of an iron sword, a loom names a
+//! banner after the pattern, a cartography table scales, copies or locks, a beacon gives
 //! luck by its layers and a conduit slow falling.
 #![no_std]
 
 use orewyn::blocks::{
-    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
 };
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::prelude::*;
@@ -130,6 +131,38 @@ impl Stations {
             becomes: Item::new("minecraft:emerald"),
             experience: 7,
         })
+    }
+
+    /// The banner gets the name of the chosen pattern.
+    #[orewyn::weave]
+    fn weave(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        items: &[Option<Item>; 3],
+        pattern: &str,
+    ) -> Option<Item> {
+        let banner = items.first()?.as_ref()?;
+        let name = Tag::String(pattern.into());
+        Some(Item::new(banner.id()).component("minecraft:custom_name", name))
+    }
+
+    /// Paper scales, an empty map copies and a glass pane locks.
+    #[orewyn::chart]
+    fn chart(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        items: &[Option<Item>; 2],
+    ) -> Option<Charted> {
+        match items.get(1)?.as_ref()?.id() {
+            "minecraft:paper" => Some(Charted::Scale),
+            "minecraft:map" => Some(Charted::Copy),
+            "minecraft:glass_pane" => Some(Charted::Lock),
+            _ => None,
+        }
     }
 
     #[orewyn::enchant_offers]

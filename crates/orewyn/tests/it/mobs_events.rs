@@ -65,7 +65,6 @@ async fn a_plugin_lowers_and_cancels_blows_on_animals() {
     let seen = hit(&instance, &mut ann, "cow", cow).await;
     assert!(logs::has_line(&["hit cow minecraft:player_attack 6 true"]));
     assert_eq!(health(&seen, cow), [9.0], "{seen:?}");
-    instance.command("kill @e[type=cow]");
     let pig = summon(&instance, &mut ann, "pig", "").await;
     let seen = hit(&instance, &mut ann, "pig", pig).await;
     assert!(logs::has_line(&["hit pig"]));
@@ -114,28 +113,36 @@ async fn a_plugin_cancels_a_death() {
 async fn a_cancelled_arrow_gives_an_animal_no_effects() {
     let (_dir, instance, mut ann) = ranch().await;
     // Cows take the arrow, pigs do not: the plugin cancels their damage.
-    let cow = dispensed_at(&instance, &mut ann, "cow").await;
+    // The plugin lowers `/kill` to one point too, so the cow stays: each has its own line.
+    let cow = dispensed_at(&instance, &mut ann, "cow", 0).await;
     assert_eq!(particles(&cow.1, cow.0), Some(1), "{:?}", cow.1);
-    instance.command("kill @e[type=cow]");
-    let pig = dispensed_at(&instance, &mut ann, "pig").await;
+    let pig = dispensed_at(&instance, &mut ann, "pig", -3).await;
     assert!(logs::has_line(&["hit pig minecraft:arrow"]));
     assert_eq!(particles(&pig.1, pig.0), None, "{:?}", pig.1);
     instance.shutdown().await;
 }
 
-/// Shoots an arrow of slowness out of a dispenser at a new animal that stands still.
-async fn dispensed_at(instance: &Instance, ann: &mut TestClient, kind: &str) -> (i32, Vec<Other>) {
+/// Shoots an arrow of slowness out of a dispenser at a new animal that stands still, along
+/// the row of blocks at `z`.
+async fn dispensed_at(
+    instance: &Instance,
+    ann: &mut TestClient,
+    kind: &str,
+    z: i32,
+) -> (i32, Vec<Other>) {
+    let middle = f64::from(z) + 0.5;
     // Out of the line: beside the animal she pushes it away, and the arrow hits her.
-    instance.command("tp Ann 1.5 63 4.5");
-    instance.command("setblock 5 63 0 air");
-    let id = summon(instance, ann, kind, "{NoAI:1b}").await;
-    instance.command(
-        "setblock 4 63 0 dispenser[facing=west]{Items:[{Slot:0b,count:1,\
+    instance.command(&format!("tp Ann 1.5 63 {}", middle + 4.0));
+    instance.command(&format!("summon {kind} 1.5 63 {middle} {{NoAI:1b}}"));
+    let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
+    let id = spawned(&seen, kind)[0];
+    instance.command(&format!(
+        "setblock 4 63 {z} dispenser[facing=west]{{Items:[{{Slot:0b,count:1,\
          id:\"minecraft:tipped_arrow\",\
-         components:{\"minecraft:potion_contents\":{potion:\"minecraft:slowness\"}}}]}",
-    );
+         components:{{\"minecraft:potion_contents\":{{potion:\"minecraft:slowness\"}}}}}}]}}"
+    ));
     ann.others_for(Duration::from_millis(300)).await.unwrap();
-    instance.command("setblock 5 63 0 redstone_block");
+    instance.command(&format!("setblock 5 63 {z} redstone_block"));
     let seen = ann.others_for(Duration::from_secs(1)).await.unwrap();
     (id, seen)
 }

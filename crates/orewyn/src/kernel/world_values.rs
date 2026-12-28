@@ -52,6 +52,7 @@ impl State {
             self.save_values();
             self.save_maps();
             self.save_command_storage();
+            self.save_scoreboard();
         }
     }
 

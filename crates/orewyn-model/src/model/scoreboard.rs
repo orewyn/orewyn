@@ -4,6 +4,7 @@
 
 mod apply;
 mod slot;
+mod store;
 mod teams;
 #[cfg(test)]
 mod tests;
@@ -14,6 +15,7 @@ use crate::model::Text;
 use crate::model::selector::Range;
 
 pub use slot::Slot;
+pub use store::ScoreboardStore;
 pub use teams::{MAX_TEAM_MEMBERS, MAX_TEAMS, Team, TeamChange, TeamUpdate, Teams, team_name};
 
 /// The most objectives that the scoreboard holds.
@@ -123,7 +125,7 @@ pub enum ScoreboardUpdate {
 }
 
 /// The scoreboard. Clients hold only the objectives that a slot shows, as vanilla's do.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Scoreboard {
     objectives: BTreeMap<String, Objective>,
     /// The scores of each objective, by holder.
@@ -131,6 +133,8 @@ pub struct Scoreboard {
     slots: BTreeMap<Slot, String>,
     /// The number of all scores.
     held: usize,
+    /// Whether a change applied since [`Self::take_changed`].
+    changed: bool,
     teams: Teams,
 }
 

@@ -1,11 +1,13 @@
-//! Stations that a plugin runs: a furnace, a brewing stand and an enchanting table of
+//! Stations that a plugin runs: the stations of
 //! `test:stations` in front of a client
 //! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod cartography;
 mod cooking;
 mod grind;
+mod loom;
 mod work;
 
 use std::path::Path;
@@ -48,7 +50,9 @@ fn stations_and(others: &[(&str, &[String])]) -> Dir {
          \"minecraft:anvil\" = [\"forge\"]\n\
          \"minecraft:chipped_anvil\" = [\"forge\"]\n\
          \"minecraft:damaged_anvil\" = [\"forge\"]\n\
-         \"minecraft:grindstone\" = [\"grind\"]\n";
+         \"minecraft:grindstone\" = [\"grind\"]\n\
+         \"minecraft:loom\" = [\"weave\"]\n\
+         \"minecraft:cartography_table\" = [\"chart\"]\n";
     let manifests = [manifest.to_owned()];
     let mut packages: Vec<(&str, &[String])> = vec![("orewyn_test_stations", &manifests)];
     packages.extend_from_slice(others);

@@ -269,7 +269,8 @@ A plugin with `host:scoreboard/write` changes the scoreboard that every player s
 - **test** (`model/scoreboard/tests.rs`, `model/selector/parse.rs`): a name is bounded and checked, objective names that start `orewyn_` are refused, and a selector takes only whole ranges.
 - **review**: at most 256 objectives, 65536 scores, 128 bytes of an objective name and 256 of a holder. The queue of a tick bounds the changes.
 - **review**: a plugin needs `host:scoreboard/write` to change it and `host:scoreboard/read` to read it. Any plugin with the write permission can change every objective.
-- **review**: nothing is saved, and a failed change changes nothing and is logged under the plugin's log limit.
+- **review**: a failed change changes nothing and is logged under the plugin's log limit.
+- **test** (`saved/scoreboard/tests.rs`): `scoreboard.dat` is read within the limits of a saved file and of the scoreboard; one that is over them refuses the start, so that no score is dropped at the next save ([ADR-0740](../adr/ADR-0740-the-scoreboard-is-saved-in-vanilla-s-file.md)).
 
 The same two permissions cover the teams ([ADR-0742](../adr/ADR-0742-the-instance-keeps-the-teams.md)), which every player sees and which turn friendly fire off:
 
@@ -312,6 +313,7 @@ Plugins answer what claimed furnaces, brewing stands and enchanting tables make 
 - **review**: only a plugin with `host:blocks/behaviour` can claim a station. It is asked under the deadline of a block hook, and at most once for each change of the items of a furnace or a stand, or of the screen of a table. It adds no listener, key or config.
 - **review**: a player pays what the offer says at the press, so a stale screen cannot take less than the offer.
 - **review**: a smithing table and an anvil ask at most once for a click and once for each screen that is sent, so the packet budget of the client bounds them. The typed name is at most 50 characters. A take uses the answer for the inputs on the screen only, and takes no more of the addition than there is.
+- **review**: a loom and a cartography table ask as a smithing table does, at most once for a click and once for each screen that is sent ([ADR-0746](../adr/ADR-0746-hooks-for-looms-and-cartography-tables.md)). The pattern that a loom sends is one that the client's button names, from the data. A cartography table answers with one of three words, and the core refuses a map that cannot change. No new listener, queue, key or config.
 - **review**: a campfire asks once when an item is put on it and once when it is done, and after a failed call again after 100 ticks ([ADR-0665](../adr/ADR-0665-the-smelt-hook-runs-campfires.md)).
 - **review**: `host:recipes/read` ([ADR-0666](../adr/ADR-0666-plugins-ask-what-recipes-make.md)) has a permission of its own, takes a fixed kind and an item that must exist, costs one lookup and tells nothing about players or worlds.
 

@@ -2,11 +2,12 @@ package orewyn:block@0.1.0;
 
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
 /// `smelt`, `brew`, `enchant`, `smith`,
-/// `forge`, `grind`, `beacon` and `conduit`
+/// `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit`
 /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
 /// [ADR-0675](../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
 /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md),
-/// [ADR-0717](../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
+/// [ADR-0717](../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md),
+/// [ADR-0746](../../../docs/adr/ADR-0746-hooks-for-looms-and-cartography-tables.md)).
 /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
 /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
 /// what it costs, and what a beacon or conduit gives to whom. Items are packed as in
@@ -106,6 +107,31 @@ interface station {
   /// the same stacks must give the same result; the experience may differ, and the take
   /// drops that of the answer for its click.
   grind: func(target: world-handle, seed: u64, at: u64, items: list<u8>) -> result<option<ground>, string>;
+
+  /// Asked for what the loom at `at` makes of the entries of the slots that hold one (0 the
+  /// banner, 1 the dye, 2 the pattern item), one of each item, with the chosen `pattern`,
+  /// such as `minecraft:creeper`. `none` if they make nothing; else one entry, the banner.
+  /// Asked only while the client offers that pattern. A take uses up one banner and one
+  /// dye. Asked again at each click and each change of the screen, so the same arguments
+  /// must give the same answer.
+  weave: func(target: world-handle, seed: u64, at: u64, items: list<u8>, pattern: string) -> result<option<list<u8>>, string>;
+
+  /// What a cartography table does with its map.
+  enum charted {
+    /// Two of the map.
+    copy,
+    /// A new map at the next scale.
+    scale,
+    /// A new map that is locked.
+    lock,
+  }
+
+  /// Asked for what the cartography table at `at` does with the entries of its two slots
+  /// (0 the map, 1 the paper, empty map or glass pane), one of each item. `none` if nothing.
+  /// The instance keeps the maps: it shows no result for a map that the save does not hold,
+  /// or that cannot be scaled or locked. A take uses up one of each. Asked again at each
+  /// click and each change of the screen, so the same items must give the same answer.
+  chart: func(target: world-handle, seed: u64, at: u64, items: list<u8>) -> result<option<charted>, string>;
 
   /// A living player near a beacon or conduit who is not a spectator.
   record nearby {

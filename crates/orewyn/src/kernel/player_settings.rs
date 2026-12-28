@@ -30,6 +30,10 @@ pub struct PlayerSettings {
     pub maps: Option<Arc<dyn crate::model::item::MapStore>>,
     /// Where command storage is kept; without one it lasts until the instance stops.
     pub command_storage: Option<Arc<dyn crate::model::CommandStore>>,
+    /// Where the scoreboard is kept; without one it lasts until the instance stops.
+    pub scoreboard: Option<Arc<dyn crate::model::scoreboard::ScoreboardStore>>,
+    /// The scoreboard that the instance starts with.
+    pub saved_scoreboard: crate::model::scoreboard::Scoreboard,
     /// The vanilla data that maps are shown with.
     pub map_rules: Arc<crate::model::map::MapRules>,
     /// The test instances of the data packs; `None` where no folder holds any.
@@ -56,6 +60,8 @@ impl Default for PlayerSettings {
             store: None,
             maps: None,
             command_storage: None,
+            scoreboard: None,
+            saved_scoreboard: crate::model::scoreboard::Scoreboard::default(),
             map_rules: Arc::default(),
             tests: None,
             advancements: None,
