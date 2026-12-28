@@ -23,6 +23,10 @@ interface read {
   /// The state of an ID, written as `minecraft:oak_log[axis=y]`.
   state-name: func(state: u32) -> result<string, string>;
 
+  /// The block entity type of the block of a state, such as `minecraft:sign` for
+  /// `minecraft:oak_sign`; empty for a block without one.
+  block-entity-type: func(state: u32) -> result<string, string>;
+
   /// The block states at positions.
   blocks: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
 

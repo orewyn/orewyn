@@ -59,3 +59,15 @@ fn bounded_values_stay_in_range() {
         }
     }
 }
+
+#[test]
+fn legacy_ints_and_bytes_match_java_util_random() {
+    // new java.util.Random(42).nextInt() is -1170105035, then 234785527.
+    let mut r = LegacyRandom::new(42);
+    assert_eq!(r.next_int(), -1_170_105_035);
+    assert_eq!(r.next_int(), 234_785_527);
+    // nextBytes takes the same ints, the low byte first, and cuts off the last one.
+    let mut bytes = [0; 6];
+    LegacyRandom::new(42).next_bytes(&mut bytes);
+    assert_eq!(bytes, [0x35, 0x9d, 0x41, 0xba, 0xf7, 0x8a]);
+}

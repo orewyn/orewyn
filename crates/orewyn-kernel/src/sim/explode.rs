@@ -7,7 +7,7 @@ impl Sim {
     /// The blocks of an explosion of `radius` at `center`, as TNT takes them: the rays draw
     /// what vanilla's level draws after `setSeed(seed)`.
     pub fn explode(&mut self, center: [f64; 3], radius: f32, seed: i64) {
-        self.chunks.blasts = crate::kernel::path::JavaRandom::new(seed.cast_unsigned());
+        self.chunks.blasts = orewyn_random::LegacyRandom::new(seed);
         self.take_blocks(center, radius, false);
     }
 

@@ -12,6 +12,7 @@ mod images;
 mod paths;
 mod players;
 mod rays;
+mod rejoin;
 mod scenarios;
 mod screens;
 mod sensors;

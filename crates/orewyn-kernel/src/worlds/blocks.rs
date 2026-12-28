@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+mod kinds;
 use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::physics::BlockReader;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, HeightmapKind};

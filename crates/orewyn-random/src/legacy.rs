@@ -4,7 +4,7 @@ use super::draws::legacy_draws;
 use super::gaussian::next_gaussian;
 use super::support::{get_seed, java_string_hash};
 use super::{PositionalFactory, RandomSource};
-use crate::vanilla::worldgen::math::java;
+use crate::java;
 
 const MULTIPLIER: i64 = 0x5_DEEC_E66D;
 const MASK: i64 = (1 << 48) - 1;
@@ -30,6 +30,14 @@ impl LegacyRandom {
     fn next(&mut self, bits: u32) -> i32 {
         self.seed = self.seed.wrapping_mul(MULTIPLIER).wrapping_add(0xB) & MASK;
         java::l2i(self.seed >> (48 - bits))
+    }
+
+    /// `java.util.Random.nextBytes(out)`: the bytes of each `nextInt`, the low byte first.
+    pub fn next_bytes(&mut self, out: &mut [u8]) {
+        for chunk in out.chunks_mut(4) {
+            let bytes = self.next(32).to_le_bytes();
+            chunk.copy_from_slice(bytes.get(..chunk.len()).unwrap_or_default());
+        }
     }
 }
 

@@ -68,6 +68,7 @@ impl State {
         for stack in gear.iter().flat_map(|g| g.items.iter().flatten()) {
             self.command_made(stack);
         }
+        let nbt = self.entities.tags.take_from(id, nbt);
         let Some(entity) = self.entities.all.get_mut(&id) else {
             return;
         };

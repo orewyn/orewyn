@@ -20,6 +20,15 @@ const NO_HEIGHT: i32 = i32::MIN;
 /// The most positions in one call.
 const MAX: usize = 65_536;
 
+/// The questions about one block state.
+pub(crate) fn of_state(worlds: &Worlds, f: &str, id: u32) -> Result<Value, ContractError> {
+    let answer = match f {
+        "state-name" => worlds.state_name(id),
+        _ => worlds.block_entity_of(id),
+    };
+    answer.map(Value::Str).map_err(failed)
+}
+
 pub(crate) fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
     let size = N * 4;
     if !bytes.len().is_multiple_of(size) {
