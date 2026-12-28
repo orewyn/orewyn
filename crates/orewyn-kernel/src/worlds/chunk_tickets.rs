@@ -1,7 +1,7 @@
 //! The chunks that plugins keep loaded (`keep-chunk` of `host:worlds/manage`):
 //! who holds which ([ADR-0368](../../../../docs/adr/ADR-0368-world-and-chunk-events.md)),
 //! and the chunks that they force load, which belong to the world
-//! ([ADR-0779](../../../../docs/adr/ADR-0779-plugins-force-load-chunks.md)).
+//! ([ADR-0812](../../../../docs/adr/ADR-0812-plugins-force-load-chunks.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

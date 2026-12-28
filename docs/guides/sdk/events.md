@@ -63,7 +63,7 @@ fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 
 `ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR-0368](../../adr/ADR-0368-world-and-chunk-events.md)).
 
-`ctx.add_forced_chunk(world, [x, z])` and `ctx.remove_forced_chunk` force load a chunk as `/forceload` does, and need `host:worlds/manage`. `ctx.forced_chunks(world)` lists them and needs `host:worlds/read`. A forced chunk is saved with the world, has no limit and stays when the plugin is turned off ([ADR-0779](../../adr/ADR-0779-plugins-force-load-chunks.md)).
+`ctx.add_forced_chunk(world, [x, z])` and `ctx.remove_forced_chunk` force load a chunk as `/forceload` does, and need `host:worlds/manage`. `ctx.forced_chunks(world)` lists them and needs `host:worlds/read`. A forced chunk is saved with the world, has no limit and stays when the plugin is turned off ([ADR-0812](../../adr/ADR-0812-plugins-force-load-chunks.md)).
 
 ## Timers
 

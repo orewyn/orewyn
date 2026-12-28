@@ -178,7 +178,7 @@ A template is a named, read-only world, declared by the admin in config and open
 
 ## Chunk tickets ([ADR-0321](../adr/ADR-0321-chunk-tickets.md))
 
-A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, a player who comes out of a portal leaves one for 300 ticks, and a thrown ender pearl renews one of 40 ticks in the chunk it is in on every tick of its flight, so that it lands also where no player is near. A plugin holds its own with `keep-chunk`, at most 256, until it releases it or is disabled; it is not saved ([ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)). `add-forced-chunk` and `remove-forced-chunk` change the forced tickets of the world, those of `/forceload` ([ADR-0779](../adr/ADR-0779-plugins-force-load-chunks.md)).
+A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, a player who comes out of a portal leaves one for 300 ticks, and a thrown ender pearl renews one of 40 ticks in the chunk it is in on every tick of its flight, so that it lands also where no player is near. A plugin holds its own with `keep-chunk`, at most 256, until it releases it or is disabled; it is not saved ([ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)). `add-forced-chunk` and `remove-forced-chunk` change the forced tickets of the world, those of `/forceload` ([ADR-0812](../adr/ADR-0812-plugins-force-load-chunks.md)).
 
 | Ticket | Loaded around its chunk | Scheduled ticks | Random ticks |
 |---|---|---|---|
