@@ -2034,8 +2034,10 @@ dependencies = [
 name = "orewyn-contracts"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "orewyn-model",
  "orewyn-shared",
+ "orewyn-witgen",
  "semver",
  "serde",
  "serde_json",
@@ -2285,6 +2287,16 @@ dependencies = [
  "thiserror",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-witgen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "wit-bindgen-core",
+ "wit-bindgen-rust",
+ "wit-parser",
 ]
 
 [[package]]
