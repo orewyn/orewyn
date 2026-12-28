@@ -1052,7 +1052,7 @@ fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
 }
 ```
 
-The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. The instance does not know the `movement_speed` of a mob whose provider gave it none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
 
 
 ## Player NPCs

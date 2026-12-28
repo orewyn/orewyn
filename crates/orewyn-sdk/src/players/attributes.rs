@@ -182,7 +182,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When no player or mob has the UUID, or the attribute is none that can be set. Also
-    /// for the `movement_speed` of a mob that neither its provider nor a plugin gave one.
+    /// for the `movement_speed` or `max_health` of a mob that has none of its own or its type.
     pub fn attribute_any(&self, uuid: Uuid, name: &str) -> Result<f64, Error> {
         let uuid = alloc::format!("{uuid}");
         Ok(any::attribute(&uuid, name)?)

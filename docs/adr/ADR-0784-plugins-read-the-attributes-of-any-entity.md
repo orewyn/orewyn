@@ -9,6 +9,8 @@
 - `host:entities/any` has `attribute` and `attribute-modifiers`, which only read, so decide may call them. They need no new permission.
 - They answer from what the last tick published. The instance publishes the attributes of players and living entities once a plugin imports a call, and writes only what changed.
 - The base of a mob is what a plugin set, else what the mob has of its own (`max_health`, the `movement_speed` and `jump_strength` that its provider gave it, the jump and step of a mob that walks), else the default of the attribute.
+- For a mount, speed and jump are those that its riders are told.
+- `max_health` of a mob whose type has none is an error.
 - `movement_speed` has no default that is right for every mob, so it is an error for a mob that has none, rather than the speed of a player.
 
 ## Consequences

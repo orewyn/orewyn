@@ -13311,7 +13311,8 @@ pub mod host {
             /// and items add, as the last tick left it. `name` is one that `set-attribute` accepts.
             /// The base of a mob is what a plugin set, else what the mob has of its own, else the
             /// default of the attribute. The `movement_speed` of a mob that the provider of its mobs
-            /// gave none and no plugin set is an error, as is a UUID that no player or mob has.
+            /// gave none and no plugin set is an error, as are the `max_health` of a mob whose type has
+            /// none and a UUID that no player or mob has.
             #[allow(async_fn_in_trait)]
             pub fn attribute(uuid: &str, name: &str) -> ::core::result::Result<f64, _rt::String> {
                 unsafe {

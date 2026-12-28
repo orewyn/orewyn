@@ -69,7 +69,9 @@ impl State {
     /// The base values that a mob has and its modifiers, for plugins to read. A base is
     /// what a plugin set, else what the mob has of its own, else the default of the
     /// attribute. No default is right for `movement_speed`.
-    pub(crate) fn mob_attributes(&self, e: &Entity) -> AttributesRead {
+    pub(crate) fn mob_attributes(&self, id: EntityId, e: &Entity) -> AttributesRead {
+        // What clients that ride it are told, which its own values are part of.
+        let mount = self.mount_of_grown(id);
         let walks = e.kind.info().and_then(|k| walker(k.name, e.position));
         let walks = walks.map(|w| w.build);
         AttributesRead::new(e.modifiers.clone(), |a| {
@@ -78,10 +80,14 @@ impl State {
             }
             match a.name {
                 "max_health" => self.base_max_health(e).map(f64::from),
-                "movement_speed" => e.attributes.map(|own| own.speed),
-                "jump_strength" => e
-                    .attributes
-                    .map(|own| own.jump)
+                "movement_speed" => mount
+                    .as_ref()
+                    .map(|m| m.speed)
+                    .or_else(|| e.attributes.map(|own| own.speed)),
+                "jump_strength" => mount
+                    .as_ref()
+                    .map(|m| m.jump)
+                    .or_else(|| e.attributes.map(|own| own.jump))
                     .or_else(|| walks.map(|b| f64::from(b.jump)))
                     .or(Some(a.base)),
                 "step_height" => walks.map(|b| f64::from(b.step)).or(Some(a.base)),

@@ -62,7 +62,7 @@ impl State {
                 continue;
             };
             mobs.insert(id, e.uuid);
-            publish(held, e.uuid, self.mob_attributes(e));
+            publish(held, e.uuid, self.mob_attributes(id, e));
         }
     }
 
