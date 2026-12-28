@@ -1022,7 +1022,7 @@ fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
-- Players who see an entity see a change of its looks, name and flags at once. A number, variant or villager look that you take away stays as they saw it until they track the entity again.
+- Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
 - A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 
