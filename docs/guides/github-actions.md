@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Pull requests, the merge queue and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`benchmark.yml`](../../.github/workflows/benchmark.yml) runs a benchmark that you pick ([guide](benchmarks.md#run-a-benchmark-on-github)). Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
+Pull requests, the merge queue and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
 
 ## The code scan
 
@@ -51,7 +51,7 @@ Every test runs in the merge queue, once a night on main, and when someone start
 | `tests.rs`, or a file under `src/**/tests/` | The unit tests of its crate |
 | A file under `tests/it/` | The test modules that reach it, also over other helpers. A changed `main.rs` or a file that defines a macro: the whole binary |
 | A test plugin | The test modules that name its package. When none does, every suite that loads plugins |
-| `wit/`, `schema/`, `bench/`, `skills/`, `templates/`, `.github/`, `docs/guides/` | What names the file or its folder, as if that had changed |
+| `wit/`, `schema/`, `skills/`, `templates/`, `.github/`, `docs/guides/` | What names the file or its folder, as if that had changed |
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
