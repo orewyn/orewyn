@@ -1,7 +1,7 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
 //! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
 //! husks spawn by themselves, at night in the plains; in a desert, an empty type takes their
-//! place in all but one draw in a billion. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
+//! place in all but one draw in ten million. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
@@ -241,13 +241,12 @@ impl Herd {
             category: Category::Monster,
             mobs,
         };
+        // Nothing takes all but one draw in ten million: a weight is at most 10000.
+        let mut desert = Vec::from([listed("husk", 1)]);
+        desert.extend((0..1_000).map(|_| listed("", 10_000)));
         Ok(spawns(&[
             monsters("minecraft:plains", Vec::from([listed("husk", 1)])),
-            // Nothing takes all but one draw in a billion.
-            monsters(
-                "minecraft:desert",
-                Vec::from([listed("husk", 1), listed("", 1_000_000_000)]),
-            ),
+            monsters("minecraft:desert", desert),
         ]))
     }
 
