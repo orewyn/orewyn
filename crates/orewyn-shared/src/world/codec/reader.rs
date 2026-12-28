@@ -64,7 +64,11 @@ impl<'a> Reader<'a> {
     }
 }
 
+pub(crate) fn put_count(out: &mut Vec<u8>, n: usize) {
+    out.extend(u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
+}
+
 pub(crate) fn put_blob(out: &mut Vec<u8>, blob: &[u8]) {
-    out.extend(u32::try_from(blob.len()).unwrap_or(u32::MAX).to_le_bytes());
+    put_count(out, blob.len());
     out.extend_from_slice(blob);
 }

@@ -4,6 +4,7 @@ use crate::world::{CartRow, LooseItemRow};
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::records;
 use super::{Migration, Output, Request, Sql, Statement, Value};
 
 /// A type with a byte form.
@@ -62,14 +63,23 @@ macro_rules! numbers {
 }
 numbers!(u8, u32, u64, u128, i32, i64, f32, f64);
 
-impl<T: Wire + Copy + Default, const N: usize> Wire for [T; N] {
+impl Wire for bool {
+    fn put(&self, out: &mut Vec<u8>) {
+        out.push(u8::from(*self));
+    }
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        u8::take(input).map(|v| v != 0)
+    }
+}
+
+impl<T: Wire + Default, const N: usize> Wire for [T; N] {
     fn put(&self, out: &mut Vec<u8>) {
         for v in self {
             v.put(out);
         }
     }
     fn take(input: &mut &[u8]) -> Option<Self> {
-        let mut all = [T::default(); N];
+        let mut all = core::array::from_fn(|_| T::default());
         for v in &mut all {
             *v = T::take(input)?;
         }
@@ -179,7 +189,7 @@ impl Wire for Value {
     fn take(input: &mut &[u8]) -> Option<Self> {
         Some(match u8::take(input)? {
             0 => Self::Null,
-            1 => Self::Bool(u8::take(input)? != 0),
+            1 => Self::Bool(bool::take(input)?),
             2 => Self::Int(i64::take(input)?),
             3 => Self::Real(f64::take(input)?),
             4 => Self::Text(String::take(input)?),
@@ -192,18 +202,6 @@ impl Wire for Value {
     }
 }
 
-macro_rules! records {
-    ($($t:ident { $($field:ident),* })*) => {$(
-        impl Wire for $t {
-            fn put(&self, out: &mut Vec<u8>) {
-                $(self.$field.put(out);)*
-            }
-            fn take(input: &mut &[u8]) -> Option<Self> {
-                Some(Self { $($field: Wire::take(input)?),* })
-            }
-        }
-    )*};
-}
 records! {
     Statement { sql, params, expect }
     Sql { any, sqlite, mysql, postgres }

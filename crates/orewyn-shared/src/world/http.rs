@@ -123,27 +123,12 @@ pub(super) fn take_bytes(input: &mut &[u8]) -> Option<Vec<u8>> {
     Some(head.to_vec())
 }
 
-pub(super) fn put_headers(headers: &[(String, String)], out: &mut Vec<u8>) {
-    u32::try_from(headers.len()).unwrap_or(u32::MAX).put(out);
-    for (name, value) in headers {
-        name.put(out);
-        value.put(out);
-    }
-}
-
-pub(super) fn take_headers(input: &mut &[u8]) -> Option<Vec<(String, String)>> {
-    // No capacity from the count: it is not yet backed by bytes.
-    (0..u32::take(input)?)
-        .map(|_| Some((String::take(input)?, String::take(input)?)))
-        .collect()
-}
-
 impl Wire for Request {
     fn put(&self, out: &mut Vec<u8>) {
         self.method.put(out);
         self.path.put(out);
         self.query.put(out);
-        put_headers(&self.headers, out);
+        self.headers.put(out);
         put_bytes(&self.body, out);
     }
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -151,7 +136,7 @@ impl Wire for Request {
             method: String::take(input)?,
             path: String::take(input)?,
             query: String::take(input)?,
-            headers: take_headers(input)?,
+            headers: Wire::take(input)?,
             body: take_bytes(input)?,
         })
     }
@@ -160,13 +145,13 @@ impl Wire for Request {
 impl Wire for Response {
     fn put(&self, out: &mut Vec<u8>) {
         u32::from(self.status).put(out);
-        put_headers(&self.headers, out);
+        self.headers.put(out);
         put_bytes(&self.body, out);
     }
     fn take(input: &mut &[u8]) -> Option<Self> {
         Some(Self {
             status: u16::try_from(u32::take(input)?).ok()?,
-            headers: take_headers(input)?,
+            headers: Wire::take(input)?,
             body: take_bytes(input)?,
         })
     }

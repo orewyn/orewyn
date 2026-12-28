@@ -5,7 +5,7 @@ use alloc::collections::BTreeMap;
 
 use super::CHUNK_FORMAT;
 use super::light::{decode_light, encode_light};
-use super::reader::{Reader, put_blob};
+use super::reader::{Reader, put_blob, put_count};
 use super::ticks::{get_ticks, put_ticks};
 use crate::world::chunk::{BlockEntity, Chunk, Formats};
 use crate::world::dimension::Dimension;
@@ -46,7 +46,7 @@ fn put_container(out: &mut Vec<u8>, c: &PalettedContainer) {
 }
 
 fn put_words(out: &mut Vec<u8>, words: &[u64]) {
-    out.extend(u32::try_from(words.len()).unwrap_or(u32::MAX).to_le_bytes());
+    put_count(out, words.len());
     for w in words {
         out.extend(w.to_le_bytes());
     }
@@ -72,14 +72,8 @@ fn get_container(r: &mut Reader, strategy: Strategy) -> Result<PalettedContainer
 
 fn get_words(r: &mut Reader) -> Result<Vec<u64>, WorldError> {
     let n = r.count(8)?;
-    (0..n)
-        .map(|_| {
-            let b = r.take(8)?;
-            let mut a = [0u8; 8];
-            a.copy_from_slice(b);
-            Ok(u64::from_le_bytes(a))
-        })
-        .collect()
+    let (words, _) = r.take(n * 8)?.as_chunks::<8>();
+    Ok(words.iter().map(|b| u64::from_le_bytes(*b)).collect())
 }
 
 /// A chunk as bytes. A chunk never fails to encode.
@@ -108,11 +102,7 @@ pub fn encode_chunk(c: &Chunk) -> Vec<u8> {
         }
     }
     put_blob(&mut out, &encode_light(&c.light));
-    out.extend(
-        u32::try_from(c.block_entities.len())
-            .unwrap_or(u32::MAX)
-            .to_le_bytes(),
-    );
+    put_count(&mut out, c.block_entities.len());
     for e in c.block_entities.values() {
         for v in [e.pos.x, e.pos.y, e.pos.z] {
             out.extend(v.to_le_bytes());

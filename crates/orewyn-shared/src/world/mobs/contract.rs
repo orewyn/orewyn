@@ -8,7 +8,6 @@ use super::{MAX_TYPE_ITEMS, MobForage, MobPeer, MobPlayer, MobRules, Monster, Mo
 
 mod action;
 mod attack;
-mod batch;
 mod items;
 mod mount;
 mod parts;

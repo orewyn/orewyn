@@ -1,10 +1,9 @@
 //! The byte forms of the listeners and of what they hear.
 
-use alloc::string::String;
+use crate::world::db::records;
 use alloc::vec::Vec;
 
 use super::{Cause, Ear, Heard, Listener, Vibration};
-use crate::world::BlockPos;
 use crate::world::db::Wire;
 
 impl Wire for Listener {
@@ -14,9 +13,7 @@ impl Wire for Listener {
         match self.ear {
             Ear::Block(position) => {
                 0u8.put(out);
-                for v in <[i32; 3]>::from(position) {
-                    v.cast_unsigned().put(out);
-                }
+                <[i32; 3]>::from(position).put(out);
             }
             Ear::Mob(number) => {
                 1u8.put(out);
@@ -28,10 +25,7 @@ impl Wire for Listener {
         let id = u32::take(input)?;
         let range = u8::take(input)?;
         let ear = match u8::take(input)? {
-            0 => {
-                let mut at = || u32::take(input).map(u32::cast_signed);
-                Ear::Block(BlockPos::new(at()?, at()?, at()?))
-            }
+            0 => Ear::Block(<[i32; 3]>::take(input)?.into()),
             1 => Ear::Mob(u32::take(input)?),
             _ => return None,
         };
@@ -39,38 +33,23 @@ impl Wire for Listener {
     }
 }
 
-impl Wire for Cause {
-    fn put(&self, out: &mut Vec<u8>) {
-        out.extend_from_slice(&self.uuid.to_le_bytes());
-        self.kind.put(out);
-        self.number.put(out);
-    }
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        let (head, rest) = input.split_first_chunk::<16>()?;
-        *input = rest;
-        Some(Self {
-            uuid: u128::from_le_bytes(*head),
-            kind: String::take(input)?,
-            number: Wire::take(input)?,
-        })
-    }
+records! {
+    Cause { uuid, kind, number }
 }
 
 impl Wire for Heard {
     fn put(&self, out: &mut Vec<u8>) {
         self.listener.put(out);
         self.vibration.frequency().put(out);
-        u8::from(self.vibration == Vibration::ProjectileLand).put(out);
-        for v in self.position {
-            v.put(out);
-        }
+        (self.vibration == Vibration::ProjectileLand).put(out);
+        self.position.put(out);
         self.distance.put(out);
-        self.cause.clone().put(out);
+        self.cause.put(out);
     }
     fn take(input: &mut &[u8]) -> Option<Self> {
         let listener = u32::take(input)?;
         let frequency = u8::take(input)?;
-        let lands = u8::take(input)? != 0;
+        let lands = bool::take(input)?;
         // Landing and a projectile that lands share a frequency.
         let vibration = Vibration::ALL
             .into_iter()
@@ -78,7 +57,7 @@ impl Wire for Heard {
         Some(Self {
             listener,
             vibration,
-            position: [f64::take(input)?, f64::take(input)?, f64::take(input)?],
+            position: Wire::take(input)?,
             distance: f64::take(input)?,
             cause: Wire::take(input)?,
         })

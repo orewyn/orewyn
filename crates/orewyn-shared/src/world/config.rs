@@ -141,11 +141,7 @@ impl Wire for ConfigNode {
             }
             ConfigValue::Table(v) => {
                 out.push(5);
-                u32::try_from(v.len()).unwrap_or(u32::MAX).put(out);
-                for (key, node) in v {
-                    key.put(out);
-                    node.put(out);
-                }
+                v.put(out);
             }
         }
     }

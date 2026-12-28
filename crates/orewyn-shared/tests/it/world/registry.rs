@@ -4,21 +4,21 @@ use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Status, StatusPlan, Step, java_hash, seed_from_text,
 };
 
+/// A step that writes no neighbour.
+fn step(status: Status, radius: u8, needs: Status) -> Step {
+    Step {
+        status,
+        radius,
+        needs,
+        writes: false,
+    }
+}
+
 #[test]
 fn a_status_plan_is_checked() {
     let plan = StatusPlan::new(vec![
-        Step {
-            status: Status::Noise,
-            radius: 0,
-            needs: Status::Empty,
-            writes: false,
-        },
-        Step {
-            status: Status::Features,
-            radius: 1,
-            needs: Status::Carvers,
-            writes: false,
-        },
+        step(Status::Noise, 0, Status::Empty),
+        step(Status::Features, 1, Status::Carvers),
     ])
     .ok();
     assert_eq!(plan.as_ref().map(StatusPlan::last), Some(Status::Features));
@@ -28,26 +28,11 @@ fn a_status_plan_is_checked() {
     );
     assert!(StatusPlan::new(vec![]).is_err());
     let falling = vec![
-        Step {
-            status: Status::Noise,
-            radius: 0,
-            needs: Status::Empty,
-            writes: false,
-        },
-        Step {
-            status: Status::Biomes,
-            radius: 0,
-            needs: Status::Empty,
-            writes: false,
-        },
+        step(Status::Noise, 0, Status::Empty),
+        step(Status::Biomes, 0, Status::Empty),
     ];
     assert!(StatusPlan::new(falling).is_err());
-    let needs_itself = vec![Step {
-        status: Status::Noise,
-        radius: 1,
-        needs: Status::Noise,
-        writes: false,
-    }];
+    let needs_itself = vec![step(Status::Noise, 1, Status::Noise)];
     assert!(StatusPlan::new(needs_itself).is_err());
     assert_eq!(StatusPlan::single(Status::Features).steps().len(), 1);
 }

@@ -1,7 +1,7 @@
 //! The world that a generator is asked about, and the chunks around a structure that it places,
 //! as `orewyn:world-gen` carries them.
 
-use super::reader::{Reader, put_blob};
+use super::reader::{Reader, put_blob, put_count};
 use super::{decode_chunk, encode_chunk};
 use crate::world::chunk::Chunk;
 use crate::world::error::WorldError;
@@ -77,10 +77,6 @@ fn put_preset(out: &mut Vec<u8>, preset: &Preset) {
             put_flat(out, flat);
         }
     }
-}
-
-fn put_count(out: &mut Vec<u8>, n: usize) {
-    out.extend(u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
 }
 
 fn put_flat(out: &mut Vec<u8>, flat: &Flat) {

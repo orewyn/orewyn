@@ -5,7 +5,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::world::db::Wire;
-use crate::world::http::{Response, put_bytes, put_headers, take_bytes, take_headers};
+use crate::world::http::{Response, put_bytes, take_bytes};
 
 /// The largest body of a request that a plugin sends, in bytes.
 pub const MAX_SENT_BODY: usize = 1024 * 1024;
@@ -65,14 +65,14 @@ impl Wire for Outgoing {
     fn put(&self, out: &mut Vec<u8>) {
         self.method.put(out);
         self.url.put(out);
-        put_headers(&self.headers, out);
+        self.headers.put(out);
         put_bytes(&self.body, out);
     }
     fn take(input: &mut &[u8]) -> Option<Self> {
         Some(Self {
             method: String::take(input)?,
             url: String::take(input)?,
-            headers: take_headers(input)?,
+            headers: Wire::take(input)?,
             body: take_bytes(input)?,
         })
     }
