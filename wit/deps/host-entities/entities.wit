@@ -162,6 +162,19 @@ interface write {
   /// tick, each from -3.9 to 3.9. On a rail it goes on along the rail.
   push-cart: func(target: world-handle, uuid: string, vx: f64, vy: f64, vz: f64) -> result<_, string>;
 
+  /// Takes the living entity with `uuid`, such as a bee, into the beehive or bee nest at
+  /// the block `x y z`, at the end of the tick. The entity is saved into the `bees` of the
+  /// block entity with all its data, and is gone from the world. `min-ticks` is written as
+  /// vanilla's `min_ticks_in_hive`. Nothing happens to a player or to one that carries a
+  /// rider, where there is no hive, or in a hive that holds 64.
+  take-into-hive: func(target: world-handle, x: s32, y: s32, z: s32, uuid: string, min-ticks: u32) -> result<_, string>;
+
+  /// Lets the bee at `index`, from 0, of the `bees` of the hive at the block `x y z` out at
+  /// `to-x to-y to-z`, at the end of the tick and after earlier calls, so each call sees
+  /// the list without those let out before it. It comes back with the data it went in
+  /// with and a new UUID; with `delivered`, without its nectar. Honey is the caller's to add.
+  release-from-hive: func(target: world-handle, x: s32, y: s32, z: s32, index: u32, to-x: f64, to-y: f64, to-z: f64, delivered: bool) -> result<_, string>;
+
   /// Puts the entity at `x`, `y`, `z`, looking to `yaw` and `pitch`.
   teleport: func(target: world-handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
 

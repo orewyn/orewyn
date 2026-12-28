@@ -24,6 +24,7 @@ pub(super) fn vanilla(
         fire: !parts.on(Part::Fire),
         copper: !parts.on(Part::Copper),
         portals: !parts.on(Part::Portals),
+        hives: !parts.on(Part::Hives),
     });
     if !parts.on(Part::Redstone) {
         return Ok(vanilla);

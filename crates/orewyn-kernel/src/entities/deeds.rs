@@ -1,5 +1,5 @@
 //! What plugins make and move of the things that the core runs: loose items, primed TNT,
-//! experience orbs, projectiles, falling blocks and minecarts.
+//! experience orbs, projectiles, falling blocks, minecarts and the bees of hives.
 
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
@@ -89,6 +89,26 @@ pub enum EntityDeed {
         /// In blocks per tick.
         velocity: [f64; 3],
     },
+    /// A living entity into a beehive.
+    EnterHive {
+        /// The block of the hive.
+        hive: Pos,
+        /// The entity.
+        uuid: Uuid,
+        /// The ticks that it is to stay, as vanilla's `min_ticks_in_hive`.
+        min_ticks: u32,
+    },
+    /// A bee out of a beehive.
+    LeaveHive {
+        /// The block of the hive.
+        hive: Pos,
+        /// Which of its `bees`, from 0.
+        index: u32,
+        /// Where it comes out.
+        at: [f64; 3],
+        /// Whether it left its nectar behind.
+        delivered: bool,
+    },
 }
 
 impl State {
@@ -116,13 +136,28 @@ impl State {
             EntityDeed::Cart { at, kind } if self.loaded_at(world, at) => {
                 self.plugin_cart(world, at, kind);
             }
+            EntityDeed::LeaveHive {
+                hive,
+                index,
+                at,
+                delivered,
+            } if self.loaded_at(world, at) => {
+                let index = usize::try_from(index).unwrap_or(usize::MAX);
+                self.plugin_leave_hive(world, hive, index, at, delivered);
+            }
             EntityDeed::Experience { at, points } if self.loaded_at(world, at) => {
                 self.award_experience(world, at, points);
             }
             EntityDeed::Item { .. }
             | EntityDeed::Experience { .. }
             | EntityDeed::Projectile { .. }
-            | EntityDeed::Cart { .. } => {}
+            | EntityDeed::Cart { .. }
+            | EntityDeed::LeaveHive { .. } => {}
+            EntityDeed::EnterHive {
+                hive,
+                uuid,
+                min_ticks,
+            } => self.plugin_enter_hive(world, hive, uuid, min_ticks),
             EntityDeed::Tnt { pos, fuse, by } => self.plugin_tnt(world, pos, fuse, by),
             EntityDeed::FallingBlock { pos, state } => self.plugin_fall(world, pos, state),
             EntityDeed::Take { uuid, count } => self.take_loose(world, uuid, count),
