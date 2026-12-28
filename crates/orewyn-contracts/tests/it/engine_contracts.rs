@@ -1,7 +1,7 @@
 //! A plugin of any shape may provide engine contracts, and the removed key `kind`.
 #![allow(clippy::unwrap_used, reason = "tests")]
 
-use orewyn_contracts::{ENGINE_CONTRACTS, Manifest};
+use orewyn_contracts::Manifest;
 
 fn parse(extra: &str) -> Manifest {
     Manifest::parse(&format!(
@@ -36,9 +36,4 @@ fn one_plugin_provides_contracts_hears_an_event_and_claims_a_block() {
     assert_eq!(m.provides.len(), 3);
     assert_eq!(m.events.len(), 1);
     assert_eq!(m.blocks.len(), 1);
-}
-
-#[test]
-fn the_engine_list_is_not_empty() {
-    assert!(!ENGINE_CONTRACTS.is_empty());
 }

@@ -4,8 +4,16 @@
 
 ## Parts
 
-- **Catalogue**: every advancement, loaded once from `data/vanilla/` or built from the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR-0136](../adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
+- **Catalogue**: every advancement, loaded once from `data/vanilla/` and the [data packs](#data-pack-advancements), or built from the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR-0136](../adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
 - **Progress**: one player's criteria with their times. `handle` takes a trigger event, `grant` and `revoke` serve commands, and `take_update` gives the client's changes: what became visible or hidden, and the progress of visible advancements.
+
+## Data pack advancements
+
+The `advancement` folders of the default world's [data packs](../guides/worlds.md#data-packs) are read once, at the start, and lie over vanilla's ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)). A pack adds an advancement, or replaces one by its name, vanilla's too. A filter of a pack takes advancements away. Turning `vanilla:advancements` off removes vanilla's and keeps the packs'. A plugin's advancement wins over a pack's of the same name.
+
+A pack's advancement passes the checks of a plugin's: every condition can be checked, and the icon and texts are ones that a client reads. One that fails is named in the log and left out, and the vanilla advancement of its name does not come back. So a copy of one of the four vanilla advancements that [cannot be earned](#triggers) takes it off the screen. An advancement whose parent is not there is left out too.
+
+A `function` reward runs the pack's function of that name in the next tick, as in vanilla: as the player, at operator level 2, with nothing said. The plugin event is raised as well.
 
 ## Plugin advancements
 
@@ -15,7 +23,7 @@ A plugin with `host:advancements/write` adds advancements in a reaction to `orew
 |---|---|
 | `experience`, `recipes` | As vanilla |
 | `loot` | A roll of each table, plugin tables too, into the inventory; what does not fit drops |
-| `function` | The event `orewyn:advancement/reward`, which plugins react to |
+| `function` | The [function](../guides/commands.md#functions) of a data pack that has the name, and the event `orewyn:advancement/reward`, which plugins react to |
 
 ## Plugins and progress
 

@@ -1,4 +1,4 @@
-//! Vanilla's advancements and those that plugins add
+//! The advancements of vanilla and the data packs, and those that plugins add
 //! ([ADR-0392](../../../docs/adr/ADR-0392-plugins-add-advancements.md)).
 
 use std::collections::BTreeMap;
@@ -88,9 +88,6 @@ impl Book {
         if json.len() > MAX_JSON {
             return Err(format!("the JSON is over {MAX_JSON} bytes"));
         }
-        if !checks::short(id) {
-            return Err("the name is too long".to_owned());
-        }
         let id = Id::parse(id).map_err(|e| e.to_string())?;
         // Vanilla's names are free only when vanilla's advancements are off.
         let vanillas = is_vanillas(&id);
@@ -103,8 +100,7 @@ impl Book {
             return Err(format!("{id}: the namespace `minecraft` is vanilla's"));
         }
         let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        self.source.check(&id, &value).map_err(|e| e.to_string())?;
-        checks::shown(&value, &self.items).map_err(|why| format!("{id}: {why}"))?;
+        checks::readable(&self.source, &self.items, &id, &value)?;
         let mut state = self.state();
         let kept = state.added.iter();
         let kept = kept.filter(|(id, by)| is_vanillas(id) == vanillas && by.contains_key(plugin));

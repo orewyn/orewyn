@@ -6,8 +6,22 @@ use std::sync::mpsc::TrySendError;
 
 use uuid::Uuid;
 
+#[cfg(feature = "harness")]
+use super::Acts;
 use super::{EdgeEvent, EdgeLink};
 use crate::model::client_info::ClientChange;
+
+#[cfg(feature = "harness")]
+impl Acts {
+    pub(super) fn note_gone(&self, uuid: Uuid, left: bool) {
+        let mut gone = self.gone.lock().unwrap_or_else(PoisonError::into_inner);
+        if left {
+            gone.insert(uuid);
+        } else {
+            gone.remove(&uuid);
+        }
+    }
+}
 
 impl EdgeLink {
     /// Tells the kernel that a player's client changed. A player who has their share of
@@ -33,6 +47,17 @@ impl EdgeLink {
     /// Tells the kernel that a player left.
     pub fn left(&self, uuid: Uuid) {
         self.presence_event(EdgeEvent::Left { uuid });
+        // Noted after it is queued: who reads it finds the leave in the queue.
+        #[cfg(feature = "harness")]
+        self.acts.note_gone(uuid, true);
+    }
+
+    /// Whether the edge has told the kernel that the player left, and no join since.
+    #[cfg(feature = "harness")]
+    #[must_use]
+    pub fn has_left(&self, uuid: Uuid) -> bool {
+        let gone = self.acts.gone.lock();
+        gone.unwrap_or_else(PoisonError::into_inner).contains(&uuid)
     }
 
     /// Whether the queue took the event, which the kernel needs for its player list.
