@@ -26,6 +26,17 @@ impl State {
 
     /// Does what the mind of `id` chose in this tick.
     pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
+        // What rides something does not move itself: of its answer, only what it looks
+        // like and what it turns into count.
+        if self
+            .entities
+            .all
+            .get(&id)
+            .is_some_and(|e| e.vehicle.is_some())
+        {
+            self.change_only(id, &action);
+            return;
+        }
         self.act_on_riders(id, &action);
         // The client of its rider moves it.
         let reined = self.is_reined(id);
@@ -37,9 +48,7 @@ impl State {
             return;
         }
         if reined {
-            if !action.looks.is_empty() {
-                self.dress(id, &action.looks);
-            }
+            self.change_only(id, &action);
             return;
         }
         if let Some(to) = action.teleport {
@@ -92,6 +101,28 @@ impl State {
         }
         if let Some(attack) = action.attack {
             self.mob_attack(id, attack);
+        }
+        // Last, so that the old mob does what else its mind chose.
+        if let Some(kind) = &action.becomes {
+            self.become_kind(id, kind);
+        }
+    }
+
+    /// Shows the looks and turns the mob, which its mind does not move.
+    fn change_only(&mut self, id: EntityId, action: &MobAction) {
+        if self
+            .entities
+            .all
+            .get(&id)
+            .is_none_or(|e| e.wounds.is_dying())
+        {
+            return;
+        }
+        if !action.looks.is_empty() {
+            self.dress(id, &action.looks);
+        }
+        if let Some(kind) = &action.becomes {
+            self.become_kind(id, kind);
         }
     }
 

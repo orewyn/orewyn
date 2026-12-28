@@ -219,6 +219,8 @@ Its minds can also give each mob its own speed, jump strength and health, and ta
 
 The provider also breeds mobs of two types. A mind names a mate of another type and the type of the baby, and without that type the pair has none ([ADR-0744](../adr/ADR-0744-the-mind-that-names-a-mate-chooses-the-type-of-the-baby.md), [guide](../guides/sdk/mob-providers.md#breeding)).
 
+The provider also turns a mob into one of another type in place, and the mob keeps its name, gear, age, vehicle, riders, lead, tags, plugin values and whether it despawns. Lightning and shears turn mobs through the same code. A mob that rides something is asked too, but only its looks and its new type are applied ([ADR-0796](../adr/ADR-0796-the-mind-of-a-mob-turns-it-into-another-type.md), [guide](../guides/sdk/mob-providers.md#turn-into-another-type)).
+
 The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)).
 
 | Part | Plugin | Core |

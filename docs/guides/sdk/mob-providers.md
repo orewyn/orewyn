@@ -104,6 +104,27 @@ let action = MobAction {
 
 The `breeding` rule of the mob that names the mate counts for both parents and the baby. A baby of a third type, such as a mule, takes no looks from its parents.
 
+## Turn into another type
+
+Set `becomes` in a `MobAction` to turn the mob into one of another type where it stands, as vanilla does when a zombie drowns.
+
+```rust,ignore
+use orewyn::chunks::mobs::MobAction;
+
+let action = MobAction {
+    becomes: Some("drowned".into()),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- The new mob keeps the name, gear, age, vehicle, riders, lead, tags and plugin values of the old one. It has the health and looks of a new mob.
+- A chest on a mount falls off with what it holds. Tameness and other stored data do not carry over.
+- A mob that does not despawn still does not. One that can despawn still can.
+- The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
+- A baby that turns into a type with no babies is grown.
+- The mob's own type, and a name that is not a mob, change nothing.
+- A mob that rides something is asked too. Of its answer, only `looks` and `becomes` count.
+
 ## Mounts
 
 A type with a `mount` can be ridden. Without one, players cannot ride it.

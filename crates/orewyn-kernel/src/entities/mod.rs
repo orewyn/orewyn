@@ -16,6 +16,7 @@ mod breeding;
 mod bucket;
 mod clicked;
 mod clicks;
+mod convert;
 mod cubes;
 mod curling;
 mod deeds;

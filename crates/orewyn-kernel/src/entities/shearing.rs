@@ -144,26 +144,13 @@ impl State {
             _ => height,
         };
         if let Some(becomes) = becomes {
-            self.turn_keeping_age(id, &becomes);
+            self.turn_into(id, &becomes);
         }
         let [x, y, z] = at;
         for stack in drops {
             self.making(Cause::Loot, |st| {
                 st.drop_from_entity(world, [x, y + up, z], stack);
             });
-        }
-    }
-
-    /// Turns the mob into one of the type `kind`, which is as old as it was and keeps its
-    /// name, as a shorn mooshroom turns into a cow.
-    fn turn_keeping_age(&mut self, id: EntityId, kind: &str) {
-        let Some(life) = self.entities.all.get(&id).map(|e| e.life) else {
-            return;
-        };
-        if let Some(new) = self.turn_into(id, kind)
-            && let Some(new) = self.entities.all.get_mut(&new)
-        {
-            new.life = life;
         }
     }
 

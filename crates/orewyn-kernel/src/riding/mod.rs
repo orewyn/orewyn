@@ -86,8 +86,19 @@ impl Riding {
         true
     }
 
-    /// Gives the seat of `rider`, if it has one, to `successor`.
+    /// Gives the seat of `rider`, if it has one, and whoever sits on it to `successor`.
     pub(crate) fn succeed(&mut self, rider: EntityId, successor: EntityId) {
+        if let Some(riders) = self.riders.remove(&rider) {
+            self.seats.extend(riders.iter().map(|&r| (r, successor)));
+            self.riders.insert(successor, riders);
+            if let Some(hull) = self.hulls.remove(&rider) {
+                self.hulls.insert(successor, hull);
+            }
+            // Those of the old type, which the next getting on notes anew.
+            self.labels.remove(&rider);
+            self.reins.remove(&rider);
+            self.changed.extend([rider, successor]);
+        }
         let Some(vehicle) = self.seats.remove(&rider) else {
             return;
         };

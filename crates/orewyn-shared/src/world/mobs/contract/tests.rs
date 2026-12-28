@@ -141,6 +141,7 @@ fn an_answer_round_trips() {
             take: Some(3),
             throw_item: Some([4.0; 3]),
             answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
+            becomes: Some(String::from("drowned")),
             throws: true,
             tames: true,
             attributes: Some(OWN),
