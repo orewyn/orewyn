@@ -53,6 +53,11 @@ impl Napper {
                 let world = ctx.world("orewyn:world")?;
                 ctx.set_respawn_point(player, world, HOME, 90.0, true)?;
             }
+            "here" => {
+                let world = ctx.world("orewyn:world")?;
+                let yaw = ctx.rotation(player)?.yaw;
+                ctx.set_respawn_point(player, world, HOME, yaw, true)?;
+            }
             "die" => ctx.set_health(player, 0.0)?,
             "clear" => ctx.clear_respawn_point(player)?,
             "point" => return point(ctx, player),

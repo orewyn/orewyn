@@ -117,6 +117,31 @@ async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
 }
 
 #[tokio::test]
+async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point() {
+    let (instance, _dir, mut ann, _bob) = at_night(&[]).await;
+    ann.look(135.0, 20.0).await.unwrap();
+    seen(&mut ann, 300).await;
+    nap(&mut ann, "here").await;
+    assert_eq!(
+        nap(&mut ann, "point").await,
+        "point orewyn:world 4 63 2 yaw 135 forced true"
+    );
+
+    ann.command("nap die").await.unwrap();
+    ann.fought_for(std::time::Duration::from_millis(700))
+        .await
+        .unwrap();
+    ann.respawn().await.unwrap();
+    let got = seen(&mut ann, 1_500).await;
+    let yaw = got.iter().rev().find_map(|s| match s {
+        Seen::Teleport { rotation, .. } => Some(rotation.0),
+        _ => None,
+    });
+    assert_eq!(yaw, Some(135.0), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_plugin_reads_the_dimension_and_the_clock_of_a_world() {
     let (instance, _dir, mut ann, _bob) = at_night(&[]).await;
     assert_eq!(

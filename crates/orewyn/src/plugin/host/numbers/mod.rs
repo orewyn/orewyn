@@ -2,6 +2,7 @@
 //! formats and parses no text and allocates nothing for its numbers
 //!.
 
+mod clients;
 mod deeds;
 mod display;
 mod entities;
@@ -111,7 +112,7 @@ pub(crate) fn link(
     };
     match contract {
         "host:players/state" | "host:players/change" => players::body(import),
-        "host:clients/read" | "host:clients/manage" => players::client(import),
+        "host:clients/read" | "host:clients/manage" => clients::client(import),
         "host:worlds/read" | "host:worlds/manage" | "host:saved-worlds/manage" => {
             worlds::worlds(import)
         }

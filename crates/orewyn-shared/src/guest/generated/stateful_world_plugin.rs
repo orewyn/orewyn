@@ -2843,6 +2843,70 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// Which way the player looks, as yaw and pitch in degrees, as of the start of
+            /// this tick. The client says it, and the yaw is not kept within one turn.
+            #[allow(async_fn_in_trait)]
+            pub fn rotation(
+                player: PlayerHandle,
+            ) -> ::core::result::Result<(f32, f32), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:clients/read@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "rotation"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result9 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 =
+                                    *ptr1.add(::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                let l5 = *ptr1
+                                    .add(4 + 1 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<f32>();
+
+                                (l4, l5)
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// What the player sits on, as `key=value` lines: `kind` (the ID of the
             /// vehicle's type, such as `minecraft:oak_boat`), `uuid`, `x`, `y`, `z` and
             /// `steering` (`true` or `false`), as of the start of this tick. Empty for a
@@ -50875,8 +50939,8 @@ macro_rules! __export_stateful_world_plugin_impl {
                   #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:stateful-world-plugin:imports and exports"))]
                   #[doc(hidden)]
                   #[allow(clippy::octal_escapes)]
-                  pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29219] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x96\xe3\x01\x01A\x02\
+                  pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29256] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xbb\xe3\x01\x01A\x02\
 \x01A\xb4\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -50955,7 +51019,7 @@ ancel\x01\x04\x03\0\x1ahost:schedule/timers@0.1.0\x05\x08\x01B\x06\x01p}\x01j\0\
 s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05place\0\x05level}\x05he\
 ard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x01@\x08\x05wordss\x06sender\
 s\x08executors\x05worlds\x05place\0\x05level}\x07consoley\x03tagy\0\x01\x04\0\x07\
-resolve\x01\x03\x03\0\x17host:commands/run@0.1.0\x05\x09\x01B\x1a\x02\x03\x02\x01\
+resolve\x01\x03\x03\0\x17host:commands/run@0.1.0\x05\x09\x01B\x1e\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01r\x06\x0cinvulnerable\x7f\x06flying\x7f\x07\
 may-fly\x7f\x0ainstabuild\x7f\x09fly-speedv\x0awalk-speedv\x04\0\x0dabilities-ro\
 w\x03\0\x02\x01r\x05\x08sneaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding\
@@ -50963,9 +51027,10 @@ w\x03\0\x02\x01r\x05\x08sneaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding
 player\x01\0\x06\x04\0\x09game-mode\x01\x07\x01j\x01\x03\x01s\x01@\x01\x06player\
 \x01\0\x08\x04\0\x09abilities\x01\x09\x04\0\x0bclient-info\x01\x07\x01j\x01z\x01\
 s\x01@\x01\x06player\x01\0\x0a\x04\0\x07latency\x01\x0b\x01j\x01\x05\x01s\x01@\x01\
-\x06player\x01\0\x0c\x04\0\x06stance\x01\x0d\x04\0\x06riding\x01\x07\x01j\x01y\x01\
-s\x01@\x01\x06player\x01\0\x0e\x04\0\x0eoperator-level\x01\x0f\x01j\x01\x7f\x01s\
-\x01@\x02\x06player\x01\x0apermissions\0\x10\x04\0\x0ehas-permission\x01\x11\x03\
+\x06player\x01\0\x0c\x04\0\x06stance\x01\x0d\x01o\x02vv\x01j\x01\x0e\x01s\x01@\x01\
+\x06player\x01\0\x0f\x04\0\x08rotation\x01\x10\x04\0\x06riding\x01\x07\x01j\x01y\
+\x01s\x01@\x01\x06player\x01\0\x11\x04\0\x0eoperator-level\x01\x12\x01j\x01\x7f\x01\
+s\x01@\x02\x06player\x01\x0apermissions\0\x13\x04\0\x0ehas-permission\x01\x14\x03\
 \0\x17host:clients/read@0.1.0\x05\x0a\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplay\
 er-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x06reasons\0\x02\x04\0\x04k\
 ick\x01\x03\x01@\x06\x06player\x01\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x02\x04\
@@ -51571,8 +51636,8 @@ pub use __export_stateful_world_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 28963] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf6\xe0\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29000] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x9b\xe1\x01\x01A\x02\
 \x01A\xad\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -51651,7 +51716,7 @@ ancel\x01\x04\x03\0\x1ahost:schedule/timers@0.1.0\x05\x08\x01B\x06\x01p}\x01j\0\
 s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05place\0\x05level}\x05he\
 ard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x01@\x08\x05wordss\x06sender\
 s\x08executors\x05worlds\x05place\0\x05level}\x07consoley\x03tagy\0\x01\x04\0\x07\
-resolve\x01\x03\x03\0\x17host:commands/run@0.1.0\x05\x09\x01B\x1a\x02\x03\x02\x01\
+resolve\x01\x03\x03\0\x17host:commands/run@0.1.0\x05\x09\x01B\x1e\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01r\x06\x0cinvulnerable\x7f\x06flying\x7f\x07\
 may-fly\x7f\x0ainstabuild\x7f\x09fly-speedv\x0awalk-speedv\x04\0\x0dabilities-ro\
 w\x03\0\x02\x01r\x05\x08sneaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding\
@@ -51659,9 +51724,10 @@ w\x03\0\x02\x01r\x05\x08sneaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding
 player\x01\0\x06\x04\0\x09game-mode\x01\x07\x01j\x01\x03\x01s\x01@\x01\x06player\
 \x01\0\x08\x04\0\x09abilities\x01\x09\x04\0\x0bclient-info\x01\x07\x01j\x01z\x01\
 s\x01@\x01\x06player\x01\0\x0a\x04\0\x07latency\x01\x0b\x01j\x01\x05\x01s\x01@\x01\
-\x06player\x01\0\x0c\x04\0\x06stance\x01\x0d\x04\0\x06riding\x01\x07\x01j\x01y\x01\
-s\x01@\x01\x06player\x01\0\x0e\x04\0\x0eoperator-level\x01\x0f\x01j\x01\x7f\x01s\
-\x01@\x02\x06player\x01\x0apermissions\0\x10\x04\0\x0ehas-permission\x01\x11\x03\
+\x06player\x01\0\x0c\x04\0\x06stance\x01\x0d\x01o\x02vv\x01j\x01\x0e\x01s\x01@\x01\
+\x06player\x01\0\x0f\x04\0\x08rotation\x01\x10\x04\0\x06riding\x01\x07\x01j\x01y\
+\x01s\x01@\x01\x06player\x01\0\x11\x04\0\x0eoperator-level\x01\x12\x01j\x01\x7f\x01\
+s\x01@\x02\x06player\x01\x0apermissions\0\x13\x04\0\x0ehas-permission\x01\x14\x03\
 \0\x17host:clients/read@0.1.0\x05\x0a\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplay\
 er-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x06reasons\0\x02\x04\0\x04k\
 ick\x01\x03\x01@\x06\x06player\x01\x01xu\x01yu\x01zu\x03yawv\x05pitchv\0\x02\x04\

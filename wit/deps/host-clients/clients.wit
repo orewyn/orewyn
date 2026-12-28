@@ -47,6 +47,10 @@ interface read {
   /// What the player's body does, as of the start of this tick.
   stance: func(player: player-handle) -> result<stance-row, string>;
 
+  /// Which way the player looks, as yaw and pitch in degrees, as of the start of
+  /// this tick. The client says it, and the yaw is not kept within one turn.
+  rotation: func(player: player-handle) -> result<tuple<f32, f32>, string>;
+
   /// What the player sits on, as `key=value` lines: `kind` (the ID of the
   /// vehicle's type, such as `minecraft:oak_boat`), `uuid`, `x`, `y`, `z` and
   /// `steering` (`true` or `false`), as of the start of this tick. Empty for a
