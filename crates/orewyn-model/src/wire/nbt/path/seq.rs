@@ -99,6 +99,29 @@ pub(super) fn push(sequence: &mut Nbt, value: &Nbt) -> bool {
     }
 }
 
+/// Moves the last element before the one at `at`.
+fn shift<T>(items: &mut [T], at: usize) {
+    if let Some(tail) = items.get_mut(at..) {
+        tail.rotate_right(1);
+    }
+}
+
+/// Puts an element before the one at `at`, which is at most the length; `false` if the
+/// sequence cannot hold the value.
+pub(super) fn insert(sequence: &mut Nbt, at: usize, value: &Nbt) -> bool {
+    if !push(sequence, value) {
+        return false;
+    }
+    match sequence {
+        Nbt::List(list) => shift(&mut list.items, at),
+        Nbt::ByteArray(a) => shift(a, at),
+        Nbt::IntArray(a) => shift(a, at),
+        Nbt::LongArray(a) => shift(a, at),
+        _ => {}
+    }
+    true
+}
+
 /// Keeps the elements for which `keep` holds; returns how many went.
 pub(super) fn retain(
     sequence: &mut Nbt,
