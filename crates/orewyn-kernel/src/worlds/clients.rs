@@ -8,7 +8,6 @@
 
 mod shared;
 mod sound;
-
 pub use shared::Shared;
 pub use sound::SoundSource;
 
@@ -45,8 +44,7 @@ pub struct ClientRow {
     pub rotation: [f32; 2],
     /// What the player sits on, as of the start of this tick.
     pub ride: Option<crate::model::Ride>,
-    /// Health, food, experience, effects and attributes, as of the start of
-    /// this tick.
+    /// Health, food, experience, effects and attributes, as of the start of this tick.
     pub vitals: Vitals,
     /// Where the player respawns, if not at the world's spawn, as of the start of this tick.
     pub respawn: Option<crate::model::RespawnPoint>,
@@ -74,15 +72,13 @@ pub enum ClientOp {
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
     },
-    /// A spectator's view through the player or entity with this UUID; `None` gives it its
-    /// own view back.
-    Camera(Option<uuid::Uuid>),
+    /// A spectator's view through the entity with this UUID; `None` gives its own view back.
+    Camera(Option<Uuid>),
     /// A new game mode, with its vanilla abilities.
     GameMode(GameMode),
     /// New abilities.
     Abilities(Abilities),
-    /// Something to show the client that changes no state of the kernel:
-    /// an action bar, a title.
+    /// Something to show the client that changes no state of the kernel: an action bar, a title.
     Show(PlayerCommand),
     /// Open a working station with no block.
     Station(Station),
@@ -177,8 +173,7 @@ impl Worlds {
             .ok_or_else(|| "not a live player handle".to_owned())
     }
 
-    /// Looks at the client row of a player, without copying it. `look` runs under the
-    /// lock of the directory, so it must not ask the worlds again.
+    /// Looks at a player's client row without a copy. `look` holds a lock: it asks no worlds.
     ///
     /// # Errors
     ///

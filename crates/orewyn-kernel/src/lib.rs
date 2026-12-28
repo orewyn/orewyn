@@ -208,8 +208,7 @@ pub use claims::{
     Answer, Brewed, Charted, ClaimedBlocks, Footstep, Gift, Lent, Level, Nearby, Offered, Question,
     Reforged, Reground, Smelted, Travelling, side_of,
 };
-pub use commands::CommandEnv;
-pub use commands::{Asked, Success, game_commands};
+pub use commands::{Asked, CommandEnv, Success, game_commands};
 pub use config::KernelConfig;
 pub use entities::EntityDeed;
 pub use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};

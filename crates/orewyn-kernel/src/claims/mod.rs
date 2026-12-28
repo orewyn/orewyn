@@ -6,6 +6,7 @@ mod actions;
 mod calls;
 mod container;
 mod entity_tick;
+mod lent;
 mod level;
 mod moves;
 mod run;
@@ -15,7 +16,8 @@ mod table;
 mod updates;
 
 pub use calls::ClaimedBlocks;
-pub use level::{Lent, Level};
+pub use lent::Lent;
+pub use level::Level;
 pub use moves::Travelling;
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,

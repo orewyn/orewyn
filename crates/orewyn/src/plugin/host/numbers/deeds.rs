@@ -2,7 +2,6 @@
 //! move what the core runs.
 
 use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, NearMobRow, db};
-use uuid::Uuid;
 
 use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
@@ -10,18 +9,18 @@ use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds}
 use crate::model::item::{ItemStack, SummonData};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::{any, living_kind, placed};
+use crate::plugin::host::host_entities::{living_kind, placed};
 use crate::plugin::host::host_items;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players::velocity;
 
 use super::{Call, Id, Import, handle};
 
-fn point(position: [f64; 3]) -> Result<[f64; 3], ContractError> {
+pub(super) fn point(position: [f64; 3]) -> Result<[f64; 3], ContractError> {
     Ok(pose(position, [0.0; 2])?.0)
 }
 
-fn ask(call: &Call<'_>, world: Id, deed: EntityDeed) -> Result<(), ContractError> {
+pub(super) fn ask(call: &Call<'_>, world: Id, deed: EntityDeed) -> Result<(), ContractError> {
     let (worlds, by) = call.by();
     worlds
         .cause(&by, handle(world), Deed::Entity(deed))
@@ -109,10 +108,6 @@ fn carts(found: Vec<SeenCart>) -> Vec<u8> {
         velocity: seen.velocity,
     };
     db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
-}
-
-fn named(uuid: &str) -> Result<Uuid, ContractError> {
-    any::uuid(uuid)
 }
 
 /// The reads of mobs, loose items and minecarts.
@@ -205,53 +200,6 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, w, deed)
             })
         }
-        _ => return None,
-    })
-}
-
-/// The calls that take from loose items, move minecarts and move the bees of hives.
-pub(super) fn moves(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
-    type Leave = (Id, i32, i32, i32, u32, f64, f64, f64, bool);
-    Some(match import.function {
-        "take-item" => import.answer(|call, (w, uuid, count): (Id, String, u8)| {
-            let uuid = named(&uuid)?;
-            ask(call, w, EntityDeed::Take { uuid, count })
-        }),
-        "move-item-into" => {
-            import.answer(|call, (w, uuid, x, y, z): (Id, String, i32, i32, i32)| {
-                let uuid = named(&uuid)?;
-                let into = [x, y, z];
-                ask(call, w, EntityDeed::MoveInto { uuid, into })
-            })
-        }
-        "take-into-hive" => import.answer(
-            |call, (w, x, y, z, uuid, min_ticks): (Id, i32, i32, i32, String, u32)| {
-                let uuid = named(&uuid)?;
-                let hive = [x, y, z];
-                let deed = EntityDeed::EnterHive {
-                    hive,
-                    uuid,
-                    min_ticks,
-                };
-                ask(call, w, deed)
-            },
-        ),
-        "release-from-hive" => {
-            import.answer(|call, (w, x, y, z, index, tx, ty, tz, delivered): Leave| {
-                let deed = EntityDeed::LeaveHive {
-                    hive: [x, y, z],
-                    index,
-                    at: point([tx, ty, tz])?,
-                    delivered,
-                };
-                ask(call, w, deed)
-            })
-        }
-        "push-cart" => import.answer(|call, (w, uuid, x, y, z): (Id, String, f64, f64, f64)| {
-            let uuid = named(&uuid)?;
-            let velocity = velocity([x, y, z])?;
-            ask(call, w, EntityDeed::Push { uuid, velocity })
-        }),
         _ => return None,
     })
 }

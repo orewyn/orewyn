@@ -1,6 +1,9 @@
 //! An entity as clients are told of it, neutral of any protocol.
 
+mod stored;
 mod unset;
+
+pub use stored::stored_flag;
 
 use std::sync::Arc;
 
@@ -8,7 +11,6 @@ use uuid::Uuid;
 
 use crate::model::item::ItemStack;
 use crate::model::{EntityLook, Hooked, Text};
-use crate::wire::{Nbt, NbtCompound};
 
 /// An angle in degrees as the protocol's byte.
 #[allow(
@@ -18,13 +20,6 @@ use crate::wire::{Nbt, NbtCompound};
 #[must_use]
 pub fn pack_degrees(degrees: f32) -> u8 {
     ((degrees * 256.0 / 360.0).floor() as i32).to_le_bytes()[0]
-}
-
-/// Whether the stored NBT of an entity sets the flag `key`, such as `NoGravity` or `NoAI`.
-#[must_use]
-pub fn stored_flag(mut nbt: &[u8], key: &str) -> bool {
-    NbtCompound::decode_stored(&mut nbt)
-        .is_ok_and(|c| matches!(c.get(key), Some(Nbt::Byte(v)) if *v != 0))
 }
 
 /// A pose of an entity, as far as orewyn sets one.

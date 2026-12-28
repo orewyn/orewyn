@@ -28,12 +28,12 @@ impl State {
     pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
         // What rides something does not move itself: of its answer, only what it looks
         // like and what it turns into count.
-        if self
+        let riding = self
             .entities
             .all
             .get(&id)
-            .is_some_and(|e| e.vehicle.is_some())
-        {
+            .is_some_and(|e| e.vehicle.is_some());
+        if riding {
             self.change_only(id, &action);
             return;
         }
@@ -62,9 +62,9 @@ impl State {
             Some(Jet::Glide) => e.velocity = e.velocity.map(|v| v * 0.9),
             None => {}
         }
-        if let Some(body) = &mut e.living {
-            body.drive = Some(action.drive);
-        }
+        e.living
+            .iter_mut()
+            .for_each(|body| body.drive = Some(action.drive));
         self.choose_target(id, action.target);
         self.mob_carry(
             id,
@@ -93,9 +93,7 @@ impl State {
         if let Some(step) = action.curl {
             self.curl(id, step);
         }
-        if let Some(power) = action.hop {
-            self.hop(id, power);
-        }
+        action.hop.into_iter().for_each(|power| self.hop(id, power));
         if action.lays {
             self.lay(id);
         }
