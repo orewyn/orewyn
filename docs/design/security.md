@@ -92,7 +92,7 @@ None.
 - **test** (`crates/orewyn/tests/it/action_share.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): at most 1,024 actions of one player wait in the action queue. What is over it is dropped, so one player's flood costs no other player an action.
 - **test** (`crates/orewyn/tests/it/action_share.rs`): what clients say of themselves in play shares a queue with joins and leaves. At most 64 such changes of one player wait in it, and those of all players take at most half of it, so a flood drops changes and no leave ([ADR-0621](../adr/ADR-0621-client-changes-have-a-share-of-the-presence-queue.md)).
 - **test** (`wire/nbt/read/tests.rs`): one NBT value from the network takes at most 2 MiB of decoded memory, counted as vanilla does.
-- **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
+- **review**: a limit must not move a growth curve (measure with [gauge](https://github.com/orewyn/gauge), by hand).
 
 ### Identity and encryption
 
