@@ -3,7 +3,7 @@
 //! so does every crate that depends on it. A change to a test, or to a file that
 //! tests read, runs the test modules that reach it. A path that no rule knows
 //! runs every test
-//! ([ADR-2654](../../../../../../docs/adr/ADR-2654-the-queue-runs-every-test-a-change-can-break.md)).
+//! ([ADR-2654](../../../../../../docs/adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md)).
 //! The rules read only paths and file text, so a change always selects the same.
 
 use std::collections::BTreeSet;

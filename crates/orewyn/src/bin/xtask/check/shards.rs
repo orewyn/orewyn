@@ -1,7 +1,7 @@
 //! `cargo xtask shards`: the tests of a change, built once and split over
 //! runners. It writes the built tests and one test filter for each runner into a
-//! folder, for the jobs of the merge queue and of the nightly run
-//! ([ADR-2654](../../docs/adr/ADR-2654-the-queue-runs-every-test-a-change-can-break.md)).
+//! folder, for the jobs of a pull request, the merge queue and the nightly run
+//! ([ADR-2654](../../docs/adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md)).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,7 +14,7 @@ use serde_json::Value;
 use super::affected::{self, Selection, Step};
 use super::{cargo, suite};
 use crate::{flag_value, workspace_root};
-use plan::Test;
+use plan::{Scope, Test};
 use times::Times;
 
 mod plan;
@@ -32,16 +32,16 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let out = PathBuf::from(flag_value(args, "--out").context(USAGE)?);
     fs::create_dir_all(&out)?;
-    let scope = if args.iter().any(|a| a == "--changed") {
-        affected::since_main(&root)?
+    let (scope, planned) = if args.iter().any(|a| a == "--changed") {
+        (affected::since_main(&root)?, Scope::Changed)
     } else {
-        Selection::full()
+        (Selection::full(), Scope::Every)
     };
     let shards = match selected(&scope) {
         Some((targets, filter)) => {
             suite::tools_installed(&root)?;
             build(&root, &targets, scope.steps.contains(&Step::Plugins))?;
-            split(&root, &targets, &filter, &out)?
+            split(&root, &targets, &filter, planned, &out)?
         }
         None => 0,
     };
@@ -86,10 +86,10 @@ fn build(root: &Path, targets: &[String], with_plugins: bool) -> Result<()> {
 
 /// Plans the shards and writes them, or runs the tests if they are quick. Says
 /// how many shards there are.
-fn split(root: &Path, targets: &[String], filter: &str, out: &Path) -> Result<usize> {
+fn split(root: &Path, targets: &[String], filter: &str, scope: Scope, out: &Path) -> Result<usize> {
     let listed = list(root, targets, filter)?;
     let tests = tests(&listed, &Times::read(root)?)?;
-    let shards = plan::shards(tests);
+    let shards = plan::shards(tests, scope);
     if shards.is_empty() {
         let run = nextest(&["run", "--no-tests=pass"], targets, &["-E", filter]);
         cargo(root, "tests of the change", &run)?;

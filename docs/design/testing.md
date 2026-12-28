@@ -23,7 +23,7 @@ Rules:
 
 ## Where the tests run
 
-GitHub Actions runs every test that a change can break for each group of the merge queue, split over runners ([ADR-2654](../adr/ADR-2654-the-queue-runs-every-test-a-change-can-break.md), [guide](../guides/github-actions.md#the-shards)), and every test once a night. A changed crate runs its whole suite and that of every crate that depends on it. A changed test file runs the test modules that reach it.
+GitHub Actions runs every test that a change can break for each pull request that is ready, and every test for each group of the merge queue, split over runners ([ADR-2654](../adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [guide](../guides/github-actions.md#the-shards)). Every test also runs once a night. A changed crate runs its whole suite and that of every crate that depends on it. A changed test file runs the test modules that reach it.
 
 ## Kinds of test
 

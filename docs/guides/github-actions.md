@@ -10,7 +10,7 @@ The findings of `codeql.yml` are under **Security**, **Code scanning**. [`codeql
 
 The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. Run `cargo xtask merge <number>` right after you open one: before the checks passed, it turns on auto-merge, and GitHub queues the pull request once they do.
 
-The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs on that commit, for the event `merge_group`. Only this run has the tests, so a failing test shows here and not on the pull request. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
+The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs on that commit, for the event `merge_group`. This run has every test, and the one of the pull request only those that its change can break. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
 
 The settings of the queue are in the ruleset:
 
@@ -30,19 +30,19 @@ The settings of the queue are in the ruleset:
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | End replaced queue runs | In the merge queue and on main: cancels every `merge_group` run whose queue branch is gone. GitHub leaves such a run going when the queue replaces its group, and it holds runners that pull requests wait for ([ADR-2632](../adr/ADR-2632-the-check-ends-replaced-queue-runs.md)) |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft and of the extraction |
-| Build the tests | In the merge queue: builds the tests that the change can break, and [splits them](#the-shards) over runners. In the nightly run: every test. On main it only builds the tests and the test plugins, for the queue to start from |
-| Tests | One job for each shard. In the merge queue the first failure ends the others. When the recordings are there, a missing one fails |
-| Doc tests, Compile errors of the SDK, Templates, Skill examples | What a change can break beside the tests. In the merge queue, for a change that is not only tests or documents ([`needs-tests.sh`](../../.github/scripts/needs-tests.sh)), and in the nightly run |
-| Result | Passes when Lint passed and, outside pull requests, every job that the change needs. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
-| Stop a run that cannot merge | In the merge queue, when Lint failed: cancels the run, so that `Result` fails without waiting for the tests ([ADR-2653](../adr/ADR-2653-a-run-that-cannot-merge-ends.md)) |
+| Build the tests | Builds the tests and [splits them](#the-shards) over runners: in a pull request those that the change can break, in the merge queue and the nightly run every test. On main it only builds the tests and the test plugins, for the other runs to start from |
+| Tests | One job for each shard. In a pull request and in the merge queue the first failure ends the others. When the recordings are there, a missing one fails |
+| Doc tests, Compile errors of the SDK, Templates, Skill examples | What a change can break beside the tests. In a pull request that is not only tests or documents ([`needs-tests.sh`](../../.github/scripts/needs-tests.sh)), in the merge queue and in the nightly run |
+| Result | Passes when Lint passed and every job that the change needs. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
+| Stop a run that cannot merge | In a pull request and in the merge queue, when Lint failed: cancels the run, so that `Result` fails without waiting for the tests ([ADR-2653](../adr/ADR-2653-a-run-that-cannot-merge-ends.md)) |
 
 A merge of documents that no test reads starts no job on main but Gate.
 
-Every test runs once a night on main, and when someone starts the workflow by hand.
+Every test runs in the merge queue, once a night on main, and when someone starts the workflow by hand.
 
 ## The shards
 
-`cargo xtask shards --changed --out <folder>` picks the tests that a change can break and splits them ([ADR-2654](../adr/ADR-2654-the-queue-runs-every-test-a-change-can-break.md)). `cargo xtask check --changed` picks the same tests.
+`cargo xtask shards --changed --out <folder>` picks the tests that a change can break and splits them ([ADR-2654](../adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md)). `cargo xtask check --changed` picks the same tests.
 
 | Changed | Tests |
 |---|---|
@@ -55,13 +55,13 @@ Every test runs once a night on main, and when someone starts the workflow by ha
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
-The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most eight shards, and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
+The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most eight shards in a pull request, and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
 cargo xtask test-times <run id>
 ```
 
-The number is in the address of the run. The run must have run every test: a nightly one, or one that was started by hand.
+The number is in the address of the run. The run must have run every test: one of the merge queue, a nightly one, or one that was started by hand.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version, a number and a hash of the data extraction. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 

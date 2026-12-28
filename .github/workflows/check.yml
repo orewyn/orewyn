@@ -1,7 +1,7 @@
 # The checks of a pull request, of the merge queue, and of main after each merge.
-# Lint decides whether a pull request can enter the queue, and Lint and every test
-# that the change can break whether it merges. Every test runs once a night, and
-# when someone starts the workflow by hand.
+# Lint and the tests that the change can break decide whether a pull request can
+# enter the queue, and Lint and every test whether it merges. Every test also runs
+# once a night, and when someone starts the workflow by hand.
 # Who can start a run, and why the workflow is built as it is:
 # docs/guides/github-actions.md.
 name: Check
@@ -98,7 +98,8 @@ jobs:
       - name: Decide whether the change needs the tests
         id: paths
         run: |
-          needs=$'tests=true\nexamples=true'
+          all=$'tests=true\nexamples=true'
+          needs=$all
           case "$GITHUB_EVENT_NAME" in
           pull_request | merge_group | push)
             # The checked out commit is the pull request merged into main, its
@@ -106,6 +107,8 @@ jobs:
             needs=$(git diff --name-only --no-renames HEAD^1 HEAD | .github/scripts/needs-tests.sh)
             ;;
           esac
+          # The queue runs everything, unless no test reads what changed.
+          if [ "$GITHUB_EVENT_NAME" = merge_group ] && [[ $needs == *tests=true* ]]; then needs=$all; fi
           echo "$needs" | tee -a "$GITHUB_OUTPUT"
       - id: key
         run: echo "key=$(.github/scripts/data-key.sh)" >> "$GITHUB_OUTPUT"
@@ -243,8 +246,7 @@ jobs:
     name: Vanilla data
     needs: gate
     if: >-
-      needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true' &&
-      github.event_name != 'pull_request'
+      needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -265,15 +267,15 @@ jobs:
           key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
 
-  # Builds the tests once, for the shards: in the merge queue those that the change
-  # can break, and at night all of them. Tests that take less than two minutes
-  # together run here. On main it only builds, for the queue to start from.
+  # Builds the tests once, for the shards: in a pull request those that the change
+  # can break, and otherwise all of them. Tests that take less than two minutes
+  # together run here. On main it only builds, for the other runs to start from.
   build:
     name: Build the tests
     needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      needs.data.result != 'failure' && github.event_name != 'pull_request'
+      needs.data.result != 'failure'
     concurrency: build-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -330,7 +332,7 @@ jobs:
           # A test whose recording is missing then fails instead of passing.
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
           scope=()
-          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then scope=(--changed); fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then scope=(--changed); fi
           cargo xtask shards "${scope[@]}" --out shards
           echo "shards=$(cat shards/matrix)" >> "$GITHUB_OUTPUT"
       # Anyone can download an artifact, so none holds Mojang's data.
@@ -370,13 +372,13 @@ jobs:
           key: ${{ steps.built.outputs.cache-primary-key }}
           path: ${{ env.BUILT_PATHS }}
 
-  # A group whose Lint failed cannot merge, so its tests end at once. Result
+  # A change whose Lint failed cannot merge, so its tests end at once. Result
   # still runs in a cancelled run, and fails: the queue then goes on without
   # waiting for the tests.
   stop:
     name: Stop a run that cannot merge
     needs: lint
-    if: ${{ failure() && github.event_name == 'merge_group' }}
+    if: ${{ failure() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
@@ -421,9 +423,9 @@ jobs:
     permissions:
       contents: read
     strategy:
-      # In the queue the first failure ends the others: the group cannot merge.
-      # At night every shard reports, so one run shows all that is broken.
-      fail-fast: ${{ github.event_name == 'merge_group' }}
+      # The first failure ends the others: the change cannot merge. At night every
+      # shard reports, so one run shows all that is broken.
+      fail-fast: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
       matrix:
         shard: ${{ fromJSON(needs.build.outputs.shards) }}
     steps:
@@ -458,8 +460,8 @@ jobs:
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
           # The archive leaves out this folder, which cargo makes for the tests.
           mkdir -p target/tmp
-          all=()
-          if [ "$GITHUB_EVENT_NAME" != merge_group ]; then all=(--no-fail-fast); fi
+          all=(--no-fail-fast)
+          case "$GITHUB_EVENT_NAME" in pull_request | merge_group) all=() ;; esac
           cargo nextest run --archive-file shards/tests.tar.zst --extract-to . --extract-overwrite \
             "${all[@]}" -E "$(cat "shards/shard-$SHARD")"
 
@@ -471,7 +473,7 @@ jobs:
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
       needs.data.result != 'failure' && needs.gate.outputs.examples == 'true' &&
-      github.event_name != 'pull_request' && github.event_name != 'push'
+      github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -481,7 +483,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_INCREMENTAL: "1"
     strategy:
-      fail-fast: ${{ github.event_name == 'merge_group' }}
+      fail-fast: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
       matrix:
         include:
           - name: Doc tests
@@ -539,12 +541,11 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e --arg event "$GITHUB_EVENT_NAME" '
+          jq -e '
             .gate.outputs as $needs | .build.outputs.shards as $shards
             | with_entries(.value |= .result)
             | .gate == "success" and .lint == "success"
-              and ($event == "pull_request" or (
-                ($needs.tests == "false" or (.build == "success"
-                  and (.test == "success" or $shards == "[]")))
-                and ($needs.examples == "false" or .examples == "success")))
+              and ($needs.tests == "false" or (.build == "success"
+                and (.test == "success" or $shards == "[]")))
+              and ($needs.examples == "false" or .examples == "success")
           ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run, as it does for a draft (docs/guides/github-actions.md)"; exit 1; }

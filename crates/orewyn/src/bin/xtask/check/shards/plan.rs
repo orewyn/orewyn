@@ -13,9 +13,11 @@ const SHARD: u64 = 5 * 60 * 1000;
 /// Tests that take less run on the runner that built them: another one would
 /// still be starting.
 const HERE: u64 = 2 * 60 * 1000;
-/// The queue builds five groups at once, and the account has 60 runners. This
-/// leaves some of them for pull requests and the other jobs of a group.
-const MOST: u64 = 8;
+/// The account has 60 runners. A run of every test, as in the merge queue, gets as
+/// many as it needs: this is above that, and stops only a plan gone wrong.
+const MOST: u64 = 24;
+/// Many pull requests run at once, and the queue needs runners beside them.
+const MOST_OF_A_CHANGE: u64 = 8;
 /// These run alone on their runner (`.config/nextest.toml`), so they cost the
 /// time of every worker.
 const ALONE: [&str; 2] = ["gate::", "kernel::real_clock::"];
@@ -36,13 +38,24 @@ impl Test {
     }
 }
 
+/// What is planned: every test, or those that a change can break.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Scope {
+    Every,
+    Changed,
+}
+
 /// Splits `tests`, or gives no shard when they are quick enough to run here.
-pub(super) fn shards(tests: Vec<Test>) -> Vec<Vec<Test>> {
+pub(super) fn shards(tests: Vec<Test>, scope: Scope) -> Vec<Vec<Test>> {
     let time = load(&tests) / WORKERS;
     if time < HERE {
         return Vec::new();
     }
-    pack(tests, time.div_ceil(SHARD).min(MOST))
+    let most = match scope {
+        Scope::Every => MOST,
+        Scope::Changed => MOST_OF_A_CHANGE,
+    };
+    pack(tests, time.div_ceil(SHARD).min(most))
 }
 
 /// The longest test first, each to the shard that has the least to do so far.
@@ -106,22 +119,23 @@ mod tests {
 
     #[test]
     fn quick_tests_run_where_they_were_built() {
-        assert!(shards(many(40, 11)).is_empty());
-        assert!(shards(Vec::new()).is_empty());
+        assert!(shards(many(40, 11), Scope::Every).is_empty());
+        assert!(shards(Vec::new(), Scope::Every).is_empty());
     }
 
     #[test]
-    fn a_shard_takes_five_minutes_until_there_are_eight() {
-        assert_eq!(shards(many(60, 10)).len(), 1);
-        assert_eq!(shards(many(300, 10)).len(), 3);
-        assert_eq!(shards(many(3000, 10)).len(), 8);
+    fn a_shard_takes_five_minutes_and_only_a_change_stops_at_eight() {
+        assert_eq!(shards(many(60, 10), Scope::Changed).len(), 1);
+        assert_eq!(shards(many(300, 10), Scope::Changed).len(), 3);
+        assert_eq!(shards(many(2400, 10), Scope::Changed).len(), 8);
+        assert_eq!(shards(many(2400, 10), Scope::Every).len(), 20);
     }
 
     #[test]
     fn every_test_is_in_exactly_one_shard() {
         let mut tests = many(700, 10);
         tests.extend((1..90).map(|n| test(&format!("slow::t{n}"), n)));
-        let mut planned: Vec<Test> = shards(tests.clone()).concat();
+        let mut planned: Vec<Test> = shards(tests.clone(), Scope::Every).concat();
         planned.sort_by(|a, b| a.name.cmp(&b.name));
         tests.sort_by(|a, b| a.name.cmp(&b.name));
         assert_eq!(planned, tests);
@@ -132,7 +146,10 @@ mod tests {
         let mut tests = many(700, 9);
         tests.push(test("slow::a", 226));
         tests.push(test("slow::b", 199));
-        let loads: Vec<u64> = shards(tests).iter().map(|shard| load(shard)).collect();
+        let loads: Vec<u64> = shards(tests, Scope::Every)
+            .iter()
+            .map(|shard| load(shard))
+            .collect();
         let (least, most) = (loads.iter().min(), loads.iter().max());
         assert!(
             most.zip(least).is_some_and(|(m, l)| m - l <= 9000),

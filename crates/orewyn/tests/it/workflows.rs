@@ -7,20 +7,21 @@ fn check_workflow() -> String {
     std::fs::read_to_string(file).unwrap()
 }
 
-/// The merge queue waits for `Result`. Pull requests run no tests, so a group
-/// whose run only builds them would merge untested.
+/// A pull request runs the tests that its change can break, and the merge queue
+/// every test. Both wait for `Result`, so a run that only builds the tests must fail.
 #[test]
-fn the_merge_queue_runs_the_checks_of_a_pull_request() {
+fn a_pull_request_runs_its_tests_and_the_merge_queue_every_test() {
     let workflow = check_workflow();
     assert!(workflow.contains("\n  merge_group:\n    types: [checks_requested]\n"));
-    assert!(workflow.contains("= merge_group ]; then scope=(--changed); fi\n"));
+    let changed = "if [ \"$GITHUB_EVENT_NAME\" = pull_request ]; then scope=(--changed); fi\n";
+    assert!(workflow.contains(changed));
+    assert!(workflow.contains("= merge_group ] && [[ $needs == *tests=true* ]]; then needs=$all"));
     assert!(workflow.contains("pull_request | merge_group) scope=(--changed)"));
-    // Only a pull request passes without the tests. A job that was skipped counts
-    // only when the gate or the plan of the shards says that it had nothing to do.
+    // A job that was skipped counts only when the gate or the plan of the shards
+    // says that it had nothing to do.
     let (_, result) = workflow.split_once("\n  result:\n").unwrap();
     assert!(result.contains("needs: [gate, lint, build, test, examples]\n"));
     for rule in [
-        "$event == \"pull_request\" or (",
         "$needs.tests == \"false\" or (.build == \"success\"",
         ".test == \"success\" or $shards == \"[]\"",
         "$needs.examples == \"false\" or .examples == \"success\"",
@@ -52,15 +53,16 @@ fn a_draft_runs_no_check_and_does_not_pass() {
     assert!(!workflow.contains("if: ${{ always() && !github.event.pull_request.draft"));
 }
 
-/// A group whose `Lint` failed ends its tests. `Result` runs in a cancelled run
+/// A change whose `Lint` failed ends its tests. `Result` runs in a cancelled run
 /// because of `always()`, and must not wait for the job that cancels.
 #[test]
-fn a_group_that_fails_the_lints_stops_its_tests() {
+fn a_change_that_fails_the_lints_stops_its_tests() {
     let workflow = check_workflow();
     let stop = workflow.split("\n  stop:\n").nth(1).unwrap();
     let stop = stop.split("\n\n").next().unwrap();
     assert!(stop.contains("needs: lint\n"));
-    assert!(stop.contains("if: ${{ failure() && github.event_name == 'merge_group' }}\n"));
+    assert!(stop.contains("failure() && (github.event_name == 'pull_request' ||"));
+    assert!(stop.contains("|| github.event_name == 'merge_group') }}\n"));
     assert!(stop.contains("/actions/runs/$GITHUB_RUN_ID/cancel"));
     assert!(
         !stop.contains("checkout"),
