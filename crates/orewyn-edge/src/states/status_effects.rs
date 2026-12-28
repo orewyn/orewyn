@@ -82,7 +82,7 @@ fn snapshot(ctx: &EdgeContext, state: &AttributeState) -> Result<AttributeSnapsh
         .iter()
         .map(|m| {
             Ok(AttributeModifier {
-                id: Identifier::minecraft(&m.id).map_err(|e| EdgeError::Setup(e.to_string()))?,
+                id: Identifier::new(&m.id).map_err(|e| EdgeError::Setup(e.to_string()))?,
                 amount: m.amount,
                 operation: match m.operation {
                     Operation::AddValue => AttributeOperation::AddValue,

@@ -14,10 +14,12 @@
 //! # let _ = refresh;
 //! ```
 
+mod attributes;
 mod effects;
 mod fishing;
 mod rest;
 
+pub use attributes::{AttributeModifier, ModifierOperation};
 pub use effects::StatusEffect;
 pub use fishing::FishingLine;
 pub use rest::RespawnPoint;

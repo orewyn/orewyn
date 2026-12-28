@@ -2,6 +2,7 @@
 //! command changes the sender's body, and `/report` says what a plugin reads.
 #![no_std]
 
+use orewyn::players::{AttributeModifier, ModifierOperation};
 use orewyn::prelude::*;
 
 #[orewyn::plugin(id = "test:vitals")]
@@ -70,6 +71,44 @@ fn calm(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.reset_attribute(player, "max_health")
 }
 
+fn modifier(id: &str, amount: f64, operation: ModifierOperation) -> AttributeModifier {
+    AttributeModifier {
+        id: id.into(),
+        amount,
+        operation,
+    }
+}
+
+/// Two modifiers of speed, the second of which replaces its first form, and one of health.
+fn modify(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    use ModifierOperation::{AddMultipliedTotal, AddValue};
+    let speed = "movement_speed";
+    ctx.add_attribute_modifier(player, speed, &modifier("test:more", 0.1, AddValue))?;
+    ctx.add_attribute_modifier(player, speed, &modifier("test:twice", 3.0, AddMultipliedTotal))?;
+    ctx.add_attribute_modifier(player, speed, &modifier("test:twice", 1.0, AddMultipliedTotal))?;
+    ctx.add_attribute_modifier(player, "max_health", &modifier("test:hearts", 10.0, AddValue))
+}
+
+fn modifiers(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
+    let all = ctx.attribute_modifiers(player, "movement_speed")?;
+    let all: Vec<String> = all
+        .iter()
+        .map(|m| format!("{} {} {:?}", m.id, m.amount, m.operation))
+        .collect();
+    Ok(format!(
+        "max {} speed {} [{}]",
+        ctx.vitals(player)?.max_health,
+        ctx.attribute(player, "movement_speed")?,
+        all.join(", "),
+    ))
+}
+
+fn unmodify(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.remove_attribute_modifier(player, "movement_speed", "test:more")?;
+    ctx.remove_attribute_modifier(player, "movement_speed", "test:twice")?;
+    ctx.remove_attribute_modifier(player, "max_health", "test:hearts")
+}
+
 /// What the host says to calls that it refuses.
 fn refused(ctx: &mut Ctx, player: PlayerHandle) -> String {
     let said = [
@@ -81,6 +120,16 @@ fn refused(ctx: &mut Ctx, player: PlayerHandle) -> String {
         ctx.set_attribute(player, "attack_damage", 5.0),
         ctx.set_attribute(player, "gravity", 2.0),
         ctx.set_velocity(player, [0.0, 4.0, 0.0]),
+        ctx.add_attribute_modifier(
+            player,
+            "gravity",
+            &modifier("Test", 1.0, ModifierOperation::AddValue),
+        ),
+        ctx.add_attribute_modifier(
+            player,
+            "gravity",
+            &modifier("test:big", f64::INFINITY, ModifierOperation::AddValue),
+        ),
     ];
     let said: Vec<String> = said
         .into_iter()
@@ -114,6 +163,9 @@ impl Body {
         match what {
             "report" => return report(ctx, player),
             "refused" => return Ok(refused(ctx, player)),
+            "modifiers" => return modifiers(ctx, player),
+            "modify" => modify(ctx, player)?,
+            "unmodify" => unmodify(ctx, player)?,
             "hurt" => hurt(ctx, player)?,
             "mend" => mend(ctx, player)?,
             "levels" => levels(ctx, player)?,
