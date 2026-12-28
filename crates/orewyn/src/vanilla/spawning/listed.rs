@@ -43,10 +43,19 @@ impl Listed {
     }
 }
 
-/// The entries of the types that the data knows; another type spawns nothing.
+/// The type of an entry that only holds its share of a list. No type of the data has this
+/// number, so the draw can fall on it and nothing spawns.
+const NOTHING: usize = usize::MAX;
+
+/// The entries of the types that the data knows, and of the empty type; another type spawns
+/// nothing.
 fn entries<'a>(data: &'a Data, mobs: &'a [ListedMob]) -> impl Iterator<Item = Entry> + 'a {
     mobs.iter().filter_map(|mob| {
-        let kind = data.kinds.iter().position(|k| k.name == strip(&mob.kind))?;
+        let kind = if mob.kind.is_empty() {
+            NOTHING
+        } else {
+            data.kinds.iter().position(|k| k.name == strip(&mob.kind))?
+        };
         Some(Entry {
             kind,
             rule: None,

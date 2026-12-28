@@ -109,3 +109,25 @@ async fn only_the_mobs_that_the_plugin_lists_spawn_by_themselves() {
     let kinds: BTreeSet<i32> = got.iter().filter_map(spawned).collect();
     assert_eq!(kinds, BTreeSet::from([husk]));
 }
+
+#[tokio::test]
+async fn a_listed_mob_of_no_type_keeps_its_share_and_spawns_nothing() {
+    // The herd lists the husk alone in the plains, and beside empty types in a desert. The
+    // plains show that husks do appear in a world like this.
+    for (biome, appear) in [("minecraft:plains", true), ("minecraft:desert", false)] {
+        let flat = format!("generator = \"orewyn:flat\"\nbiome = \"{biome}\"");
+        let world = WORLD
+            .replace("view-distance = 2", "view-distance = 5")
+            .replace("generator = \"test:flat\"", &flat)
+            .replace("63.0", "-60.0");
+        let (instance, mut ann) = herd_in(&world).await;
+        instance.command("gamerule advance_time false");
+        instance.command("time set midnight");
+        let husk = entity_kind("husk");
+        let got = ann.others_for(Duration::from_secs(8)).await.unwrap();
+        let husks = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == husk);
+        assert_eq!(got.iter().any(husks), appear, "{biome}");
+        drop(ann);
+        instance.shutdown().await;
+    }
+}
