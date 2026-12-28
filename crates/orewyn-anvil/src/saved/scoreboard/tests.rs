@@ -83,7 +83,11 @@ fn a_vanilla_file_is_read_and_what_orewyn_does_not_use_stays() {
         board.score("Alex", "kills")
     );
     let after = store.data().unwrap().unwrap();
-    for (now, then) in compounds(&after, "Teams").zip(compounds(&before, "Teams")) {
+    // Teams are written by name, which is not the order of this file.
+    for then in compounds(&before, "Teams") {
+        let now = compounds(&after, "Teams")
+            .find(|t| t.get("Name") == then.get("Name"))
+            .unwrap();
         for (key, value) in then.iter() {
             assert_eq!(now.get(key), Some(value), "{key}");
         }
