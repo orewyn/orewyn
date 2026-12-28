@@ -115,6 +115,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - A merge conflict in generated files (`docs/reference/`) or in the fingerprints of a `sources.toml`: do not merge it by hand. Keep either side, then run the generator again (`cargo xtask docs`, `cargo xtask skills --accept <name>`).
 - orewyn and fallow do not overlap. Survival and vanilla gameplay behaviour belongs in [fallow](https://github.com/orewyn/fallow). orewyn gives plugins the capabilities (SDK, hooks, protocol) to provide it and does not implement it itself ([ADR-0745](docs/adr/ADR-0745-plugins-run-looms-and-cartography-tables.md)). Never add to orewyn a behaviour that fallow provides or could provide, also when the client fixes what it does. Check this before you build anything in orewyn that looks like gameplay behaviour; if it is unclear, open a Decision issue first.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
+- A pull request whose work is not finished is a draft. CI runs only on a ready one, so mark it ready when the work is done.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
 ## Definition of done

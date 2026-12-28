@@ -9,8 +9,9 @@ name: Check
 on:
   pull_request:
     branches: [main]
-    # `closed` runs no job, but it ends the run that goes on: see concurrency.
-    types: [opened, synchronize, reopened, closed]
+    # A draft runs no check. `closed` and `converted_to_draft` run none either,
+    # but they end the run that goes on: see concurrency.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
   # The merge queue waits for Result on each group that it builds.
   merge_group:
     types: [checks_requested]
@@ -26,7 +27,8 @@ on:
 permissions: {}
 
 concurrency:
-  # A push to a pull request ends its older run, and so does its merge. On main
+  # A push to a pull request ends its older run, and so do its merge and turning
+  # it into a draft. On main
   # each job has a group of its own: the running one ends first, and of those
   # that wait only the latest runs.
   group: check-${{ github.event.pull_request.number || github.run_id }}
@@ -52,14 +54,15 @@ defaults:
 jobs:
   # Every other job needs this one, so what it refuses never runs. A pull
   # request from a fork is refused: only someone who can push to this repository
-  # opens one from a branch of it. While the repository is private nothing runs,
+  # opens one from a branch of it. A draft is refused too, so it runs nothing. While the repository is private nothing runs,
   # because its minutes are paid.
   gate:
     name: Gate
     if: >-
       !github.event.repository.private && github.event.action != 'closed' &&
       (github.event_name != 'pull_request' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        !github.event.pull_request.draft))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -482,4 +485,4 @@ jobs:
             | .gate == "success" and .lint == "success"
               and (.changed == "success" or $tests == "false"
                 or $event == "pull_request")
-          ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run (docs/guides/github-actions.md)"; exit 1; }
+          ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run, as it does for a draft (docs/guides/github-actions.md)"; exit 1; }
