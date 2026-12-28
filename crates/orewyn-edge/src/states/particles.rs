@@ -21,31 +21,33 @@ pub(crate) async fn show(
     match command {
         PlayerCommand::Particles(many) => batch(io, many).await,
         PlayerCommand::Particle {
-            name,
+            style,
             position,
             spread: by,
             speed,
             count,
-        } => spread(io, &name, position, (by, speed), count).await,
+        } => spread(io, &style, position, (by, speed), count).await,
         _ => Ok(()),
     }
 }
 
-/// Shows `count` particles that take no options, spread around a point.
+/// Shows `count` particles of one kind, spread around a point. As vanilla's
+/// `/particle`, force passes the client's limits but not `always_show`.
 async fn spread(
     io: &mut Io<marker::Play>,
-    name: &str,
+    style: &ParticleStyle,
     position: [f64; 3],
     (spread, speed): ([f32; 3], f32),
     count: u32,
 ) -> Result<(), EdgeError> {
-    let Some(particle) = Particle::from_name(name) else {
-        unknown(name);
+    let Some(particle) = particle(style) else {
+        unknown(&style.name);
         return Ok(());
     };
     let count = i32::try_from(count).unwrap_or(i32::MAX);
-    io.send(&packet(particle, false, position, spread, speed, count))
-        .await
+    let mut burst = packet(particle, style.force, position, spread, speed, count);
+    burst.always_show = false;
+    io.send(&burst).await
 }
 
 /// Shows a batch in one write. A kind whose name is unknown, or does not

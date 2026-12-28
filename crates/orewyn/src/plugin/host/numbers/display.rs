@@ -17,10 +17,16 @@ fn show(call: &Call<'_>, player: Id, command: PlayerCommand) -> Result<(), Contr
 
 pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Particle = (Id, String, f64, f64, f64, f64, f64, f64, u32);
+    type Burst = (Id, Vec<u8>, f32, f32, f32, f32, u32);
     type Sound = (Id, String, String, f64, f64, f64, u32, u32, i64);
     Some(match import.function {
         "particle" => import.answer(|call, (p, name, x, y, z, dx, dy, dz, count): Particle| {
             let command = particles::particle(&name, [x, y, z], [dx, dy, dz], count)?;
+            show(call, p, command)
+        }),
+        "particle-burst" => import.answer(|call, (p, kind, dx, dy, dz, speed, count): Burst| {
+            let (worlds, _) = call.by();
+            let command = particles::burst(worlds, &kind, [dx, dy, dz], speed, count)?;
             show(call, p, command)
         }),
         "sound" => import.answer(

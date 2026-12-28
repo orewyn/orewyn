@@ -61,6 +61,7 @@ mod napping;
 mod npc_acts;
 mod npc_forms;
 mod npcs;
+mod particles;
 mod placed;
 mod player_acts;
 mod point_claims;

@@ -1002,7 +1002,23 @@ fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Res
 
 ## Particles
 
-`ctx.particle(player, name, at, spread, count)` shows a particle that takes no options. For colours, options, velocities and many particles in one call, put them in an `orewyn::particles::Frame` and show it with `ctx.show` (permission `host:display/write`, [ADR-0205](../../adr/ADR-0205-particle-batches.md)).
+`ctx.particle(player, name, at, spread, count)` shows a particle that takes no options.
+
+`ctx.particle_burst(player, &particle, at, spread, speed, count)` sends what vanilla's `/particle` sends: one packet of a `Particle` with its options. Up to 16384 particles spread around `at` and each flies off with at most `speed`. A `count` of 0 shows one particle that flies the way of `spread`. `Particle::forced` is the `force` mode: the client shows the particle from far away and with low particle settings. The call reaches the player wherever they are, so to copy vanilla's viewer range, send to players within 32 blocks, or 512 when forced ([ADR-0756](../../adr/ADR-0756-plugins-send-a-particle-burst.md)).
+
+```rust
+use orewyn::particles::Particle;
+use orewyn::prelude::*;
+use orewyn::text::Rgb;
+
+fn burst(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let dust = Particle::dust(Rgb(0x33, 0xcc, 0xff), 1.0).forced();
+    ctx.particle_burst(player, &dust, [0.5, 65.0, 0.5], [0.3, 0.3, 0.3], 0.1, 50)
+}
+# let _ = burst;
+```
+
+For velocities of their own and many particles in one call, put them in an `orewyn::particles::Frame` and show it with `ctx.show` (permission `host:display/write`, [ADR-0205](../../adr/ADR-0205-particle-batches.md)).
 
 ```rust
 use orewyn::particles::{Frame, Particle};
