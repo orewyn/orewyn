@@ -61,6 +61,18 @@ pub fn name_of(kind: &str, key: &str, n: i32) -> Option<&'static str> {
     }
 }
 
+/// The name of the variant that a mob of the type `kind` with `metadata` was given; `None`
+/// for one that was given none, or whose type has none.
+#[must_use]
+pub fn variant_of<'a>(kind: &str, metadata: &'a [Metadata]) -> Option<&'a str> {
+    let index = row(kind, "variant")?.index;
+    match &metadata.iter().find(|(i, _)| *i == index)?.1 {
+        MetadataValue::Variant(_, name) => Some(name),
+        MetadataValue::Int(n) => name_of(kind, "variant", *n),
+        _ => None,
+    }
+}
+
 /// The number that the name or number of a key stands for.
 #[must_use]
 pub fn number(form: &Form, tag: &Tag) -> Option<i32> {
