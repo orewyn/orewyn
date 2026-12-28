@@ -67,6 +67,6 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `test` | none | [#1750](https://github.com/orewyn/orewyn/issues/1750) |
 | `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
 | `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time`, `set_world_clock_rate`, `set_world_clock_paused` | |
-| `waypoint` | none | [#1737](https://github.com/orewyn/orewyn/issues/1737) |
+| `waypoint` | `ctx.waypoints`, `waypoint`, `set_waypoint` ([locator waypoints](data.md#locator-waypoints)) | Only players have a waypoint |
 | `weather` | `ctx.weather`, `weather_timers`, `set_world_weather`, `set_world_weather_timers` | |
 | `worldborder` | `ctx.world_border`, `set_border_center`, `set_border_size`, `set_border_harm` | |

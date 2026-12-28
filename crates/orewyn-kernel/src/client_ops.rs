@@ -54,6 +54,7 @@ impl State {
                 number,
                 lines,
             } => return self.open_virtual_editor(entity, plugin, number, *lines),
+            ClientOp::Waypoint(icon) => return self.set_waypoint_icon(entity, *icon),
             ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Rest(change) => return self.change_rest(entity, change),
             ClientOp::Bite(baited) => return self.bait_line(entity, baited.map(|b| *b)),

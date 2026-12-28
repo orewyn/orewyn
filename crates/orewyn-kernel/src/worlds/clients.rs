@@ -56,6 +56,8 @@ pub struct ClientRow {
     pub advancements: Option<Shared<Box<dyn PlayerAdvancements>>>,
     /// The player's bobber, as of the start of this tick.
     pub line: Option<crate::model::FishingLine>,
+    /// The player's waypoint on the locator bar, as of the start of this tick.
+    pub waypoint: crate::model::PlayerWaypoint,
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -99,6 +101,8 @@ pub enum ClientOp {
     },
     /// Play a sound that comes from another entity; the kernel names it when it applies.
     Sound(SoundSource, NamedSound),
+    /// Draw the player's waypoint differently.
+    Waypoint(Box<crate::model::WaypointIcon>),
     /// Change the player's body.
     Body(BodyChange),
     /// Put the player to sleep, wake it or set its respawn point.

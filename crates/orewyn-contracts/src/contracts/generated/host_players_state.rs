@@ -19,5 +19,6 @@ pub const INFO: ContractInfo = ContractInfo {
         "attribute",
         "attribute-modifiers",
         "fishing",
+        "waypoint",
     ],
 };

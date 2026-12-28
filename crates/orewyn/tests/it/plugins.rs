@@ -91,5 +91,6 @@ mod vanilla_recipes;
 mod vanish;
 mod views;
 mod wasm_events;
+mod waypoints;
 mod worlds;
 mod worlds_more;

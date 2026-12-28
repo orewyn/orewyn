@@ -464,6 +464,25 @@ A member is a player's name or the UUID of an entity, and is in one team. `@a[te
 
 `ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members. It saves them with the scoreboard, in the same file and in vanilla's form, so the teams of a vanilla world are there at the start. Set a team again at each start as you like: that keeps its members.
 
+## Locator waypoints
+
+A plugin lists the waypoints of the locator bar and changes how a player's waypoint is drawn. To read needs `host:players/state`, to change needs `host:players/change`.
+
+```rust
+use orewyn::prelude::*;
+
+fn paint(ctx: &mut Ctx) -> Result<(), Error> {
+    for (player, waypoint) in ctx.waypoints()? {
+        ctx.set_waypoint(player, Some(0xff_5555), &waypoint.style)?;
+    }
+    Ok(())
+}
+```
+
+- A player is the only thing with a waypoint. `ctx.waypoints()` gives those on the bar, of every world. `ctx.waypoint(player)` gives one player's, also when `transmits` is false: the player crouches, or wears a head or a carved pumpkin.
+- `ctx.set_waypoint(player, color, style)` replaces both. `color` is `0xRRGGBB`, or `None` for the colour that the client picks. `style` is a key in the client's waypoint style assets, such as `minecraft:default` or `bowtie`, of at most 256 bytes.
+- The change is shown from the next tick and is kept with the player's data, as `/waypoint modify` keeps it. A read in the same call still gives the old waypoint.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
