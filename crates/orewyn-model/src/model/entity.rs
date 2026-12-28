@@ -1,5 +1,7 @@
 //! An entity as clients are told of it, neutral of any protocol.
 
+mod unset;
+
 use std::sync::Arc;
 
 use uuid::Uuid;
@@ -96,6 +98,8 @@ pub enum MetadataValue {
     Owner(Uuid),
     /// A name that an entity may lack, such as its custom name.
     OptionalText(Text),
+    /// No text, where one was.
+    NoText,
     /// An entry of a synchronised registry by name, such as a cow's variant.
     Variant(VariantRegistry, Arc<str>),
     /// A villager's type, profession and level, by their numbers.
