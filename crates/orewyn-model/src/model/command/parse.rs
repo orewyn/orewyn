@@ -124,10 +124,11 @@ fn part(text: &str) -> Result<Part, &'static str> {
             asks: false,
         });
     }
-    if is_word(text) {
+    // `*` alone is a word to type, as in vanilla's `random reset *`.
+    if is_word(text) || text == "*" {
         return Ok(Part::Literal(text.to_owned()));
     }
-    Err("a word is letters, digits, `_` and `-`")
+    Err("a word is `*`, or letters, digits, `_` and `-`")
 }
 
 /// Reads one syntax, such as `join <team:red|blue>`. An empty string is the
