@@ -194,6 +194,8 @@ pub enum Op {
         /// The change.
         change: super::TabChange,
     },
+    /// A change of a map, from `host:maps/write`.
+    Map(crate::kernel::maps::MapAsk),
     /// A change of who sees what.
     Hidden {
         /// The plugin that asks.
