@@ -36,7 +36,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # What the two fast jobs take from main's build, the incremental data included.
+  # What the jobs take from main's build.
   BUILT_PATHS: |
     ~/.cargo/registry/cache
     ~/.cargo/registry/index
@@ -138,7 +138,6 @@ jobs:
       contents: read
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-      # The builds of Lint and of the tests must fit in the 10 GB of caches together.
       CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v7.0.1
@@ -196,8 +195,6 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
-      - run: .github/scripts/trim-built.sh
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
@@ -291,9 +288,12 @@ jobs:
       shards: ${{ steps.split.outputs.shards }}
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-      # Plugins as they are tested here compile again in seconds: without link-time
-      # optimisation, and from the state of the last build.
-      CARGO_INCREMENTAL: "1"
+      # Every job that starts from this build downloads all of it, and every shard the
+      # test programs. The compiler's state would more than double the first, and
+      # names in the programs the second (ADR-2675).
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      # Without link-time optimisation the plugins compile again in seconds.
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_PROFILE_RELEASE_LTO: "off"
     steps:
@@ -364,8 +364,6 @@ jobs:
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
-      - run: .github/scripts/trim-built.sh
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
@@ -491,7 +489,8 @@ jobs:
     env:
       # As in the build of main that it starts from.
       CARGO_PROFILE_DEV_DEBUG: "0"
-      CARGO_INCREMENTAL: "1"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
       matrix:
