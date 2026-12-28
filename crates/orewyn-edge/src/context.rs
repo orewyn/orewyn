@@ -4,9 +4,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::model::{EdgeLink, WorldSet};
-use crate::net::auth::session::{ServiceKeys, SessionService};
+use crate::net::auth::session::SessionService;
 use crate::protocol::Uuid;
 use tokio_util::sync::CancellationToken;
+
+mod chat;
+
+pub use chat::ChatSigning;
+use chat::chat_type;
 
 use crate::edge::components::ComponentCodec;
 use crate::edge::error::EdgeError;
@@ -64,15 +69,6 @@ pub struct EdgeSettings {
     /// How chat signatures are relayed; `None` sends every line as a system
     /// message ([ADR-2622](../../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
     pub chat: Option<ChatSigning>,
-}
-
-/// The checks of signed chat.
-#[derive(Debug, Clone)]
-pub struct ChatSigning {
-    /// Whether a player without a valid session cannot chat.
-    pub require: bool,
-    /// The keys that Mojang signs session keys with.
-    pub keys: ServiceKeys,
 }
 
 /// How players are checked.
@@ -163,22 +159,6 @@ impl EdgeContext {
         })
     }
 
-    /// Whether a player without a chat session is refused, which the join
-    /// packet and the server list say. As in vanilla, only while Mojang's
-    /// keys are there to check a session with.
-    pub(crate) fn enforces_secure_chat(&self) -> bool {
-        self.session_keys().is_some_and(|keys| !keys.is_empty())
-            && self.settings.chat.as_ref().is_some_and(|c| c.require)
-    }
-
-    /// The keys to check a chat session with: none where players are not
-    /// checked or chat is not signed.
-    pub(crate) fn session_keys(&self) -> Option<Arc<[Vec<u8>]>> {
-        let checked = !matches!(self.auth, Auth::Offline);
-        let chat = self.settings.chat.as_ref().filter(|_| checked)?;
-        Some(chat.keys.current())
-    }
-
     /// The chunks around a player that the client sees.
     #[must_use]
     pub fn view_distance(&self) -> u32 {
@@ -243,14 +223,4 @@ impl EdgeContext {
         let world = self.settings.worlds.default_world()?;
         Some(world.id.clone())
     }
-}
-
-/// The ID of the vanilla chat type, which a data pack can change.
-fn chat_type(registries: &RegistrySync) -> i32 {
-    let entries = registries
-        .registries
-        .iter()
-        .find(|(name, _)| name == "minecraft:chat_type");
-    let at = entries.and_then(|(_, names)| names.iter().position(|n| n == "minecraft:chat"));
-    at.and_then(|at| i32::try_from(at).ok()).unwrap_or(0)
 }

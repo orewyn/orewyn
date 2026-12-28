@@ -87,8 +87,7 @@ impl Control {
         self.others.uuid_of(id)
     }
 
-    /// The client confirmed a teleport. For the last one that the kernel
-    /// ordered, returns how many it ordered, to tell the kernel.
+    /// For the teleport that the kernel ordered last: how many it ordered.
     pub(crate) fn confirmed(&mut self, id: i32) -> Option<u32> {
         (self.awaiting == Some(id)).then(|| {
             self.awaiting = None;
@@ -96,8 +95,7 @@ impl Control {
         })
     }
 
-    /// Puts the client in a world. In the level that it is already in, it keeps its
-    /// entities, and tracking takes them back one by one.
+    /// Puts the client in a world. In its own level it keeps its entities.
     async fn respawn(
         &mut self,
         io: &mut Io<marker::Play>,

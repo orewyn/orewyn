@@ -8,12 +8,14 @@ use crate::protocol::generated::types::{
     BoundChatType, ChatType, ChatTypeDecoration, ChatTypeParameter, MessageSignature,
     PackedSignature, SignedMessageBody,
 };
-use crate::protocol::{BoundedString, IdOr, Nbt, NbtCompound, PrefixedVec, VarInt};
+use crate::protocol::{
+    BoundedString, IdOr, Nbt, NbtCompound, NbtList, PrefixedVec, TextComponent, VarInt,
+};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::states::control::Control;
-use crate::edge::states::world::{component, node};
+use crate::edge::states::world::{component, node, setup};
 
 /// A signed message with its signatures at their size.
 pub(super) struct Signed<'a> {
@@ -100,10 +102,11 @@ pub(super) fn bound_type(
                 ChatTypeParameter::Content,
                 ChatTypeParameter::Target,
             ];
+            let style = decoration_style(style)?;
             Ok(BoundChatType {
-                chat_type: inline("%s%s%s", &parameters, decoration_style(style)?)?,
-                name: component(&before)?,
-                target_name: Some(component(&after)?),
+                chat_type: inline("%s%s%s", &parameters, &style)?,
+                name: unstyled(node(&before)?, &style)?,
+                target_name: Some(unstyled(node(&after)?, &style)?),
             })
         }
     }
@@ -113,10 +116,42 @@ pub(super) fn bound_type(
 pub(super) fn plain_type() -> Result<BoundChatType, EdgeError> {
     let style = Nbt::Compound(NbtCompound::default());
     Ok(BoundChatType {
-        chat_type: inline("%s", &[ChatTypeParameter::Content], style)?,
+        chat_type: inline("%s", &[ChatTypeParameter::Content], &style)?,
         name: component(&Text::default())?,
         target_name: None,
     })
+}
+
+/// A part around the message. The style of a decoration is that of the whole
+/// line, so what it sets is set back to the default on the other parts.
+fn unstyled(part: Nbt, style: &Nbt) -> Result<TextComponent, EdgeError> {
+    let mut outer = NbtCompound::default().with("text", Nbt::String(String::new()));
+    let mut set = false;
+    for key in [
+        "color",
+        "bold",
+        "italic",
+        "underlined",
+        "strikethrough",
+        "obfuscated",
+    ] {
+        let Nbt::Compound(style) = style else { break };
+        if style.get(key).is_some() {
+            let default = match key {
+                "color" => Nbt::String("white".to_owned()),
+                _ => Nbt::Byte(0),
+            };
+            outer.insert(key, default);
+            set = true;
+        }
+    }
+    let part = if set {
+        let extra = NbtList::new(vec![part]).map_err(|e| setup(&e))?;
+        Nbt::Compound(outer.with("extra", Nbt::List(extra)))
+    } else {
+        part
+    };
+    TextComponent::from_nbt(part).map_err(|e| setup(&e))
 }
 
 /// The colour and flags of a span, as the style of a decoration.
@@ -133,7 +168,7 @@ fn decoration_style(span: Span) -> Result<Nbt, EdgeError> {
 fn inline(
     key: &str,
     parameters: &[ChatTypeParameter],
-    style: Nbt,
+    style: &Nbt,
 ) -> Result<IdOr<ChatType>, EdgeError> {
     let decoration = || -> Result<ChatTypeDecoration, EdgeError> {
         Ok(ChatTypeDecoration {
@@ -146,4 +181,23 @@ fn inline(
         chat: decoration()?,
         narration: decoration()?,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+    use super::{decoration_style, node, unstyled};
+    use crate::model::{Span, Text};
+
+    #[test]
+    fn the_style_of_the_message_does_not_spread_to_the_name() {
+        let message = Span {
+            color: Some("gray".to_owned()),
+            ..Span::default()
+        };
+        let style = decoration_style(message).unwrap();
+        let name = unstyled(node(&Text::plain("Ann")).unwrap(), &style).unwrap();
+        assert!(format!("{name:?}").contains("white"), "{name:?}");
+    }
 }

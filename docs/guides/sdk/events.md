@@ -1013,6 +1013,15 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 `set_message` changes what was written, `add_recipient` and `remove_recipient` change who sees it (every player by default). The message is plain text: the instance never reads it as markup.
 
+The event holds the text (`message`), whether the player signed it (`signed`) and a name for it (`id`).
+
+A message stays signed when you cancel nothing but change who reads it, or change only the format, so players can report it and hide its author. It goes out without the signature when:
+
+- you replace the text with `set_message`; readers never get the original;
+- your format does not hold `{message}` exactly once.
+
+A player without a chat session, for example in offline mode, sends unsigned messages. [`chat-signing`](../configure.md#signed-chat) sets who may chat.
+
 ## Commands
 
 Write a method, get a command. Put `#[orewyn::command("...")]` on a method of the handlers block:

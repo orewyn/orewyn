@@ -32,6 +32,13 @@ impl SignatureCache {
             .position(|slot| slot.as_ref() == Some(signature))
     }
 
+    /// The signature in `slot`: what a client reads where one was named by
+    /// its place.
+    #[must_use]
+    pub fn unpack(&self, slot: usize) -> Option<&Signature> {
+        self.slots.get(slot)?.as_ref()
+    }
+
     /// Takes in a message that was sent: its signature goes to slot 0, then
     /// those it saw, newest first. What was in the way moves down.
     pub fn push(&mut self, last_seen: &[Signature], signature: &Signature) {

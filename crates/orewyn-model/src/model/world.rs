@@ -45,8 +45,7 @@ pub enum PlayerCommand {
         /// Another world than the one it died in: the client starts over.
         new_level: bool,
     },
-    /// The kernel tick with this number is over. Sent only when a test harness asks
-    /// ([ADR-0105](../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
+    /// This kernel tick is over, for a test harness that asks ([ADR-0105](../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
     TickEnd(u64),
     /// The tree of the commands that the player may run.
     CommandTree(Vec<crate::model::command::Node>),
@@ -242,8 +241,7 @@ pub enum PlayerCommand {
         /// Above the hotbar rather than in the chat.
         overlay: bool,
     },
-    /// Whether a plugin unlisted this player from everyone, so that the server list
-    /// ping and Query leave them out. It is for the edge: the client gets nothing.
+    /// Whether a plugin unlisted this player from everyone: ping and Query leave them out.
     Vanished(bool),
     /// Opens a book that a plugin wrote.
     OpenBook(Box<crate::model::BookView>),

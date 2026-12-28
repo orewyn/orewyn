@@ -52,6 +52,16 @@ Rules:
 
 Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla), the first one 15 seconds after the client enters play ([ADR-0192](../adr/ADR-0192-the-first-keep-alive-waits-an-interval.md)). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.
 
+## Signed chat
+
+The edge relays signed chat ([ADR-2622](../adr/ADR-2622-signed-chat-is-relayed.md)). The checks are in `orewyn::net::auth::chat`; the packets are in `states/relay`.
+
+- Each connection keeps the chain of its player's chat session, the messages its client has not acknowledged, the 128 signatures its client holds and the count of `player_chat` packets. A move to another instance starts them afresh, as the client does.
+- The kernel carries a signature as bytes that it does not read. It sends each reader a line that names its author, or a line without one when a plugin replaced the text.
+- The edge sends a player's chat session to a reader before the first message that needs it. A reader that cannot verify a message gets it as `disguised_chat`.
+- Mojang's public keys are read at start and once a day, in the background.
+- Signatures of command arguments are not checked or relayed yet (orewyn/orewyn#2623).
+
 ## The edge and the kernel
 
 The edge turns Java packets into `orewyn::model` types and talks to the kernel through two bounded queues ([ADR-0027](../adr/ADR-0027-tick-loop-and-channels.md)): players (joined, left) and status requests. The edge answers a status request with its defaults when the queue is full, the kernel is gone or the wait ends. A joined player never depends on a plugin answer. The favicon is a 64 x 64 PNG that the edge turns into a data URL.

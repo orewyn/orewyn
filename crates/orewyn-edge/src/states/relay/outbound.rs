@@ -52,12 +52,11 @@ async fn disguised(
     mut line: Text,
 ) -> Result<(), EdgeError> {
     control.message_clicks.offer(&mut line, Instant::now());
-    Ok(io
-        .send(&DisguisedChat {
-            message: crate::edge::states::world::component(&line)?,
-            chat_type: wire::plain_type()?,
-        })
-        .await?)
+    io.send(&DisguisedChat {
+        message: crate::edge::states::world::component(&line)?,
+        chat_type: wire::plain_type()?,
+    })
+    .await
 }
 
 async fn player_chat(
@@ -67,7 +66,8 @@ async fn player_chat(
     sender: ChatSender,
 ) -> Result<(), EdgeError> {
     // The session goes first, or the client cannot verify the message.
-    if sender.message.signed.is_some() && control.others.session_of(sender.player).is_none() {
+    let session = sender.message.signed.as_ref().map(|s| s.session);
+    if session.is_some() && control.others.session_of(sender.player) != session {
         control.others.tell_sessions(io, ctx).await?;
     }
     let chat_type = wire::bound_type(ctx, control, sender.form)?;

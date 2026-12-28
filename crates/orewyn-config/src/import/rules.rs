@@ -95,6 +95,13 @@ const WITHOUT: &[(&str, &str)] = &[
     ),
 ];
 
+fn chat_signing(draft: &mut Draft) {
+    if let Some(required) = draft.flag("enforce-secure-profile") {
+        let signing = if required { "require" } else { "relay" };
+        draft.set(&["chat-signing"], signing);
+    }
+}
+
 /// Carries the plain properties, and names every property that is left.
 // complexity: 21, from before the limit (#1446)
 pub(super) fn apply(draft: &mut Draft) {
@@ -117,10 +124,7 @@ pub(super) fn apply(draft: &mut Draft) {
     if let Some(mode) = draft.take("gamemode") {
         draft.set(&["gamemode"], mode);
     }
-    if let Some(required) = draft.flag("enforce-secure-profile") {
-        let signing = if required { "require" } else { "relay" };
-        draft.set(&["chat-signing"], signing);
-    }
+    chat_signing(draft);
     // Vanilla turns both off with a negative number; orewyn with 0.
     for (name, key) in [
         ("max-tick-time", "max-tick-time-ms"),

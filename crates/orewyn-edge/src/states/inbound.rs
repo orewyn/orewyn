@@ -88,12 +88,11 @@ async fn refuse_chat(io: &mut Io<marker::Play>, key: &str) -> Result<(), EdgeErr
         .with("color", Nbt::String("red".to_owned()));
     let content = TextComponent::from_nbt(Nbt::Compound(reason))
         .map_err(|e| EdgeError::Setup(e.to_string()))?;
-    Ok(io
-        .send(&SystemChat {
-            content,
-            overlay: false,
-        })
-        .await?)
+    io.send(&SystemChat {
+        content,
+        overlay: false,
+    })
+    .await
 }
 
 /// Handles one packet from the client.
