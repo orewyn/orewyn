@@ -44,6 +44,25 @@ fn run(changed: &[&str]) -> Tests {
         ),
         ("crates/orewyn/tests/it/world.rs", "#[test] fn t() {}"),
         ("crates/orewyn/tests/it/common.rs", "pub fn join() {}"),
+        (
+            "crates/orewyn/tests/it/cases/mod.rs",
+            "mod play; #[test] fn t() {}",
+        ),
+        ("crates/orewyn/tests/it/cases/play.rs", "pub fn play() {}"),
+        ("crates/orewyn/tests/it/kit/blocks.rs", "pub fn place() {}"),
+        (
+            "crates/orewyn/tests/it/hives.rs",
+            "#[test] fn t() { kit::{a::{b}, blocks} }",
+        ),
+        (
+            "crates/orewyn/tests/it/piston.rs",
+            "#[test] fn t() { vanilla::blocks::x() }",
+        ),
+        ("crates/orewyn/tests/it/topics.rs", "//! Topics.\nmod one;"),
+        (
+            "crates/orewyn/tests/it/sky.rs",
+            "#[test] fn t() { topics::one() }",
+        ),
     ]));
     select(changed, &graph, &files)
 }
@@ -84,6 +103,27 @@ fn a_helper_and_a_plugin_select_the_modules_that_use_them() {
     let chat = ["(package(orewyn) & binary(it) & test(/^chat::/))"];
     assert_eq!(filters(&["crates/orewyn/tests/it/common.rs"]), chat);
     assert_eq!(filters(&["test/plugins/echo/src/lib.rs"]), chat);
+}
+
+#[test]
+fn a_helper_selects_only_the_modules_that_name_it_by_its_parent() {
+    assert_eq!(
+        filters(&["crates/orewyn/tests/it/kit/blocks.rs"]),
+        ["(package(orewyn) & binary(it) & test(/^hives::/))"]
+    );
+}
+
+#[test]
+fn a_helper_of_a_test_module_selects_that_module() {
+    assert_eq!(
+        filters(&["crates/orewyn/tests/it/cases/play.rs"]),
+        ["(package(orewyn) & binary(it) & test(/^cases::/))"]
+    );
+}
+
+#[test]
+fn a_file_that_only_declares_modules_selects_no_test() {
+    assert!(filters(&["crates/orewyn/tests/it/topics.rs"]).is_empty());
 }
 
 #[test]

@@ -218,7 +218,9 @@ jobs:
       needs.data.result != 'failure' && github.event_name != 'schedule'
     concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # A helper that much of `orewyn` uses selects most of its suite, which takes
+    # about 70 minutes on one runner, after the build.
+    timeout-minutes: 100
     permissions:
       contents: read
     env:

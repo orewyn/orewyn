@@ -9,7 +9,7 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Gate | Refuses a pull request from a fork, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
-| Tests of the change | `cargo xtask check --changed --tests`: the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for pull requests to start from |
+| Tests of the change | `cargo xtask check --changed --tests`: the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. A changed helper under `tests/` selects the module whose folder it is in and the test files that name it with its parent, such as `common::building`; a file that only declares modules selects nothing. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for pull requests to start from |
 | Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
 | Build the tests | Builds the test plugins and every test once, in the nightly run |
 | Full suite | Runs what was built, in shards, in the nightly run. When the recordings are there, a missing one fails |

@@ -9,6 +9,7 @@ use std::path::Path;
 
 use super::graph::Graph;
 
+mod helpers;
 mod whole;
 
 // ponytail: its suite takes about 70 minutes on one runner, so it runs only what
@@ -162,20 +163,7 @@ fn integration(tests: &mut Tests, package: &str, dir: &str, rest: &str, files: &
     let path = format!("{root}{inner}");
     let is_rust = Path::new(inner).extension().is_some_and(|e| e == "rs");
     if is_rust && !files.text(&path).contains("test]") {
-        // Code that used a deleted or moved helper changed to compile, and
-        // that change selects its tests.
-        if !files.exists(&path) {
-            return;
-        }
-        let helper = module(inner);
-        let stem = helper.rsplit("::").next().unwrap_or_default();
-        let used = format!("{stem}::");
-        for user in files.under(&root) {
-            let text = files.text(&user);
-            if user != path && text.contains("test]") && text.contains(&used) {
-                binary(tests, package, target, &module(&user[root.len()..]));
-            }
-        }
+        helpers::users(tests, package, target, (&root, inner), files);
         return;
     }
     binary(tests, package, target, &module(inner));
