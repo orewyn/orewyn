@@ -4,7 +4,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::str::FromStr;
 
-use super::{BiomeClimate, BlockProperties, Food, ItemProperties};
+use super::{BiomeClimate, BlockProperties, Food, ItemProperties, TagRegistry};
 use crate::blocks::{BiomeId, BlockState};
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -17,6 +17,18 @@ fn value<T: FromStr>(lines: &str, key: &str) -> Option<T> {
         .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))?
         .parse()
         .ok()
+}
+
+/// The name that the host knows a registry by.
+fn name_of(registry: TagRegistry) -> &'static str {
+    match registry {
+        TagRegistry::Block => "block",
+        TagRegistry::Item => "item",
+        TagRegistry::Fluid => "fluid",
+        TagRegistry::Biome => "biome",
+        TagRegistry::Enchantment => "enchantment",
+        TagRegistry::EntityType => "entity_type",
+    }
 }
 
 fn block_of(lines: &str) -> Option<BlockProperties> {
@@ -90,7 +102,7 @@ impl Ctx {
     ///
     /// When there is no such tag or the permission is missing.
     pub fn block_tag(&self, tag: &str) -> Result<Vec<String>, Error> {
-        Ok(read::tag("block", tag)?.lines().map(String::from).collect())
+        self.registry_tag(TagRegistry::Block, tag)
     }
 
     /// The items in an item tag, such as `minecraft:beds`.
@@ -99,7 +111,7 @@ impl Ctx {
     ///
     /// When there is no such tag or the permission is missing.
     pub fn item_tag(&self, tag: &str) -> Result<Vec<String>, Error> {
-        Ok(read::tag("item", tag)?.lines().map(String::from).collect())
+        self.registry_tag(TagRegistry::Item, tag)
     }
 
     /// Whether a block, named with or without properties, is in a block tag.
@@ -108,7 +120,7 @@ impl Ctx {
     ///
     /// When there is no such block or tag or the permission is missing.
     pub fn block_tagged(&self, block: &str, tag: &str) -> Result<bool, Error> {
-        Ok(read::tagged("block", tag, block)?)
+        self.registry_tagged(TagRegistry::Block, block, tag)
     }
 
     /// Whether an item is in an item tag.
@@ -117,7 +129,31 @@ impl Ctx {
     ///
     /// When there is no such item or tag or the permission is missing.
     pub fn item_tagged(&self, item: &str, tag: &str) -> Result<bool, Error> {
-        Ok(read::tagged("item", tag, item)?)
+        self.registry_tagged(TagRegistry::Item, item, tag)
+    }
+
+    /// The members of a tag of a registry, with what the world's data packs add.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such tag or the permission is missing.
+    pub fn registry_tag(&self, registry: TagRegistry, tag: &str) -> Result<Vec<String>, Error> {
+        let members = read::tag(name_of(registry), tag)?;
+        Ok(members.lines().map(String::from).collect())
+    }
+
+    /// Whether an entry of a registry, such as the biome `plains`, is in a tag of it.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such entry or tag or the permission is missing.
+    pub fn registry_tagged(
+        &self,
+        registry: TagRegistry,
+        member: &str,
+        tag: &str,
+    ) -> Result<bool, Error> {
+        Ok(read::tagged(name_of(registry), tag, member)?)
     }
 
     /// Whether mining `state` with `item` drops the block, as far as the tool decides it. An

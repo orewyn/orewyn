@@ -8,6 +8,8 @@ use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::model::{Metadata, MetadataValue, VariantRegistry};
 
+mod states;
+
 use super::names::{
     AGEABLE, CATS, CLIMATES, DYES, NAUTILUSES, PROFESSIONS, RABBITS, VILLAGER_TYPES, WOLVES,
 };
@@ -42,6 +44,8 @@ pub enum Out {
     CopperGolemState,
     /// The stage of weathered copper, an enum of its own on the wire.
     WeatheringCopperState,
+    /// What a sniffer does, an enum of its own on the wire.
+    SnifferState,
 }
 
 pub struct Row {
@@ -73,25 +77,6 @@ const fn boolean(index: u8) -> Row {
         out: Out::Bool,
     }
 }
-
-/// A state whose names have an enum of their own on the wire.
-const fn named(index: u8, names: &'static [&'static str], out: Out) -> Row {
-    Row {
-        index,
-        form: Form::Choice(names, 0),
-        out,
-    }
-}
-
-const ARMADILLO_STATES: &[&str] = &["idle", "rolling", "scared", "unrolling"];
-const COPPER_GOLEM_STATES: &[&str] = &[
-    "idle",
-    "getting_item",
-    "getting_no_item",
-    "dropping_item",
-    "dropping_no_item",
-];
-const WEATHER_STATES: &[&str] = &["unaffected", "exposed", "weathered", "oxidized"];
 
 fn variant(index: u8, registry: VariantRegistry, names: &'static [&'static str]) -> Row {
     byte(index, Form::Variant(registry, names))
@@ -177,9 +162,6 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         // flag, that it hangs, sits in the same place.
         ("blaze", "charged") | ("bat", "resting") => byte(16, Form::Flag(0x01)),
         (_, "baby") if AGEABLE.contains(&kind) => boolean(16),
-        ("armadillo", "state") => named(18, ARMADILLO_STATES, Out::ArmadilloState),
-        ("copper_golem", "weather_state") => named(16, WEATHER_STATES, Out::WeatheringCopperState),
-        ("copper_golem", "state") => named(17, COPPER_GOLEM_STATES, Out::CopperGolemState),
         ("pufferfish", "puff_state") => int(17, Form::Int(0, 2)),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
@@ -201,7 +183,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("armor_stand", "small") => byte(15, Form::Flag(0x01)),
         ("armor_stand", "arms") => byte(15, Form::Flag(0x04)),
         ("armor_stand", "no_base_plate") => byte(15, Form::Flag(0x08)),
-        _ => return colours(kind, key),
+        _ => return states::row(kind, key).or_else(|| colours(kind, key)),
     })
 }
 

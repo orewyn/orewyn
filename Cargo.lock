@@ -2202,6 +2202,7 @@ dependencies = [
  "orewyn",
  "orewyn-anvil",
  "orewyn-behaviour",
+ "orewyn-codegen",
  "orewyn-config",
  "orewyn-contracts",
  "orewyn-datapack",
@@ -2299,6 +2300,16 @@ dependencies = [
  "sha2 0.11.3",
  "thiserror",
  "tracing",
+]
+
+[[package]]
+name = "orewyn-codegen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "toml",
 ]
 
 [[package]]
@@ -2429,7 +2440,9 @@ dependencies = [
 name = "orewyn-model"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "imbl",
+ "orewyn-codegen",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -2498,6 +2511,8 @@ dependencies = [
 name = "orewyn-protocol"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
+ "orewyn-codegen",
  "orewyn-model",
  "orewyn-protocol",
  "proptest",
