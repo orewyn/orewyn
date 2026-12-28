@@ -1,12 +1,13 @@
 //! What a plugin that claims blocks is called for.
 
-use super::{Answer, Level, Question};
+use super::{Answer, Lent, Question};
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
 
 /// The calls of a plugin that claims blocks. The blocks of one world are lent to it in
-/// `level` for the call.
+/// `level` for the call, and the tick takes them back at the hard deadline of a call in step
+/// ([ADR-0649](../../../../docs/adr/ADR-0649-a-call-in-step-never-keeps-the-tick.md)).
 pub trait ClaimedBlocks {
     /// Gives the plugin what happened to its claimed blocks of one world.
     ///
@@ -15,7 +16,7 @@ pub trait ClaimedBlocks {
     /// A trap, the plugin's error, or no behaviour.
     fn block_hook(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         hook: BlockHook,
         seed: u64,
         starts: &[u64],
@@ -28,7 +29,7 @@ pub trait ClaimedBlocks {
     /// A trap, the plugin's error, or no behaviour.
     fn block_use(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         player: Handle,
@@ -43,7 +44,7 @@ pub trait ClaimedBlocks {
     /// A trap, the plugin's error, or no behaviour.
     fn station(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         question: &Question,

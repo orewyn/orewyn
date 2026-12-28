@@ -3,7 +3,7 @@
 use wasmtime::component::{ComponentType, Lift};
 
 use crate::kernel::{
-    Answer, Brewed, Charted, Level, Offered, PluginFault, Question, Reforged, Reground, Smelted,
+    Answer, Brewed, Charted, Lent, Offered, PluginFault, Question, Reforged, Reground, Smelted,
 };
 use crate::model::item::MapChange;
 use crate::plugin::BlockHook;
@@ -71,7 +71,7 @@ impl Cell {
     /// Asks the plugin what a station does.
     pub(crate) fn station(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         question: &Question,
@@ -160,7 +160,7 @@ impl Cell {
     /// The questions of a grindstone, a loom and a cartography table.
     fn shaping(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         question: &Question,

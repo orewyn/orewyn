@@ -8,7 +8,7 @@ The [instance plugins milestone](../milestones/instance-plugins.md) builds the p
 - A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR-0024](../adr/ADR-0024-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is. A package holds at most 256 manifests, in a section of at most 1 MiB ([ADR-0715](../adr/ADR-0715-a-package-holds-at-most-256-manifests.md)).
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Each function of an import of a host contract must be one that the contract has: a component declares these names itself. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
-- Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. A plugin that keeps trapping is paused, unless it is critical ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
+- Deadlines: a soft deadline logs, the hard deadline is the longest that the tick waits for a call that it needs at once, and the hang deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. A plugin that keeps trapping is paused, unless it is critical ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR-0026](../adr/ADR-0026-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native plugins use the same manifest and registry through the `NativePlugin` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR-0030](../adr/ADR-0030-handles-and-no-std-guests.md)).
@@ -97,7 +97,7 @@ A plugin that is meant for some worlds decides that in its own code. If the admi
 What runs in parallel:
 
 - The kernel runs on a work-stealing thread pool. With 1 core there is 1 worker and no lock cost ([ADR-0058](../adr/ADR-0058-the-single-worker-path.md)).
-- Different plugins run in parallel. Plugins that call each other run in one lane, in a fixed order, so they need no locks ([ADR-0060](../adr/ADR-0060-lanes-and-snapshot-phases.md)).
+- Plugins run on threads of their own, `plugins.threads` of them, beside the thread of the ticks and at a lower priority. Different plugins run in parallel. Plugins that call each other share a lane with one inbox, and its calls run one after another in the order in which they were posted, so they need no locks ([ADR-0790](../adr/ADR-0790-plugins-run-on-threads-with-inboxes.md)).
 - Heavy jobs run as pool jobs: compression, pathfinding, loading, saving. Generation and lighting run on threads beside the ticks ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 - I/O threads encode and compress packets.
 - Plugins cannot start threads.
@@ -106,7 +106,7 @@ The kernel reaches a plugin only with a message that gets an answer: the tick an
 
 One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks.
 
-Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. Each phase reads a snapshot and applies its writes after it ends, in plugin-ID order, so a phase gives the same result on one worker and on many. A replay recorded with one `tick.workers` plays back with any other.
+Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. A phase posts all its calls and then waits for the answers. Each call reads the snapshot of its phase, and the writes are applied after the phase, in plugin-ID order, so a phase gives the same result on one thread and on many. A replay recorded with one `tick.workers` or `plugins.threads` plays back with any other. A replay and the test harness run plugins in step: the tick waits for every call, however long it takes.
 
 ### Active sections
 
@@ -219,11 +219,12 @@ interface api {
 
 ## Plugin time limits
 
-- Each plugin call has a soft deadline and a hard deadline. Defaults: soft 5 ms, hard 20 ms. Operators can change both. The hard deadline must be less than half a tick (25 ms). The host uses Wasmtime epoch interruption, with a 1 ms epoch that stands still between calls.
-- A plugin can ask in `[plugin.limits]` for a higher hard deadline (up to 1000 ms) and more memory (up to 4096 MiB). It gets them only when the config sets `raise-limits` for it, which is off by default ([ADR-0233](../adr/ADR-0233-plugins-ask-for-higher-call-limits.md)). The half-tick bound applies to the instance-wide key only.
+- Each plugin call has a soft deadline and a hang deadline. Defaults: soft 5 ms, hang 10 s. The host uses Wasmtime epoch interruption, with a 1 ms epoch that stands still between calls.
+- A call in step also has the hard deadline, 20 ms by default and less than half a tick (25 ms): decide, the apply hook of a plugin's own event, a command inside a command, a use of a claimed block and a station question. The tick waits that long for it, the time in the inbox included. Then the call counts as timed out. Until the handler that was in the way ends, further calls in step to that lane time out at once. The handler goes on: nothing traps, and the plugin is not paused. What it sets in a claimed block afterwards is refused. Every other call is waited for however long it takes.
+- A plugin can ask in `[plugin.limits]` for a higher hard deadline (up to 1000 ms) and more memory (up to 4096 MiB). It gets them only when the config sets `raise-limits` for it, which is off by default ([ADR-0233](../adr/ADR-0233-plugins-ask-for-higher-call-limits.md)). The half-tick bound applies to the instance-wide key only. The hang deadline of such a plugin is at least its hard deadline.
 - No tick waits for `generate` of `orewyn:world-gen/api`, so it has the deadline of a job, `plugin-limits.job-deadline-ms`, unless the plugin has state hooks ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 - At the soft deadline, the host records an overrun. The call continues.
-- At the hard deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
+- At the hang deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.
 - The timeout result of the field applies to the decision of that call.
 - `traps-before-pause` traps within a minute pause the plugin and alert the admin: 1 second, doubling to 30 seconds for each further trap. The paused plugin keeps what it made, and its events wait. A critical plugin only raises the alert.
@@ -236,7 +237,7 @@ Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR-0061](../
 1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
 2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
 3. The watcher compiles the new packages through the compilation cache and links them.
-4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hard deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
+4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hang deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
 5. On success the new copies, manifests and columns go live together. The next tick uses the new code.
 
 The watcher builds no new set until the kernel answers the last one, so each set is compared against the plugins that run ([ADR-0635](../adr/ADR-0635-the-watcher-waits-for-the-kernel-s-answer.md)).

@@ -69,7 +69,7 @@ impl State {
         self.worlds.publish_view();
         let slot = self
             .slots
-            .iter_mut()
+            .iter()
             .find(|s| !s.pause.is_paused() && *s.id() == id);
         let (Some(slot), Some(chunks)) = (slot, self.chunks.remove(world)) else {
             return None;
@@ -85,10 +85,9 @@ impl State {
         let held = self.claims.held.remove(&key).unwrap_or_default();
         let mut level = Box::new(Level::new(handle, chunks, changed, held));
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
-        let mut lent = Some(level);
-        let result = slot.claimed(&mut lent, seed, ask);
+        let (level, result) = slot.claimed(level, seed, ask, self.cfg.call_deadline);
         // The call gives back what it was lent.
-        let mut level = lent?;
+        let mut level = level?;
         level.chunks.live.pistons.in_tick = in_tick;
         let Level {
             chunks,
@@ -108,7 +107,17 @@ impl State {
                 }
                 None
             }
-            Err(_) => None,
+            Err(PluginFault::Late) => {
+                if let Some(why) = logs::quote(slot.id(), Quote::Fault, "no answer in time") {
+                    tracing::warn!(
+                        plugin.id = %slot.id(),
+                        exception.message = %why,
+                        "the tick stopped waiting for a claimed block"
+                    );
+                }
+                None
+            }
+            Err(PluginFault::Trap(_)) => None,
         }
     }
 

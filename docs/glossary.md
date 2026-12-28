@@ -62,7 +62,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Active section | A section in the footprint of a player or a chunk ticket, or of a circuit that reaches into one. |
 | Footprint | The sections that a player keeps active around its position. |
-| Pool | The work-stealing threads that run the lanes of a phase. |
+| Pool | The work-stealing threads that share the work of a tick. |
+| Lane | The plugins that can reach each other through contracts. It has one inbox, and its calls run one at a time on the plugin threads. |
 | Shard | The part of a world that one game instance owns. |
 | Advancement | A goal in a tree, completed when its requirements are met; also how recipes are unlocked. |
 | Criterion | One named condition of an advancement, completed by one trigger. |

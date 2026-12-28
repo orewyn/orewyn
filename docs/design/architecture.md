@@ -23,7 +23,7 @@ The core holds only what every game needs. [What the core is](core.md) says wher
 | Edge | Adapters, client view (entity IDs, sent chunks, keep-alives), routing. |
 | Registries | Block states, items, biomes, dimension types. Data comes from the vanilla data generator. |
 | Kernel | Entity and component store, tick scheduler, event bus, contract registry, job pool. |
-| Plugin host | Load, link, isolate, time-limit and reload plugins. |
+| Plugin host | Load, link, isolate, time-limit and reload plugins. Plugins run on threads of their own, each lane with an inbox, and the tick waits for their answers ([ADR-0790](../adr/ADR-0790-plugins-run-on-threads-with-inboxes.md)). |
 | Internal protocol | Link between proxy and game instances. It carries a signed player identity. |
 
 Rules:

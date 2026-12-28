@@ -10,7 +10,7 @@ mod station;
 mod table;
 
 pub use calls::ClaimedBlocks;
-pub use level::Level;
+pub use level::{Lent, Level};
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };
