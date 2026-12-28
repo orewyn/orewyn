@@ -10,10 +10,19 @@ use common::lists::Lists;
 use common::plugins;
 use common::worlds::join;
 use orewyn::tools::testclient::auth::offline_uuid;
+use std::time::{Duration, Instant};
 
+/// The answer to a command. Waits for it: matching many entities takes a busy machine long.
 async fn run(ann: &mut Player, line: &str) -> Vec<String> {
     ann.client.command(line).await.unwrap();
-    ann.wait(500).await
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut told = Vec::new();
+    while told.is_empty() {
+        assert!(Instant::now() < deadline, "no answer to {line}");
+        told = ann.wait(100).await;
+    }
+    told.extend(ann.wait(400).await);
+    told
 }
 
 #[tokio::test]
@@ -34,15 +43,14 @@ async fn a_plugin_reads_components_items_predicates_and_particles() {
     let told = run(&mut ann, r#"shout {selector:"@a"}"#).await;
     assert!(told[0].contains("not a text component"), "{told:?}");
 
-    run(
-        &mut ann,
-        "gift diamond_sword[damage=3,custom_name='My sword']",
-    )
-    .await;
-    let held = ann.own.at(36).map(|s| (s.item, s.damage));
-    assert_eq!(held, Some((item("diamond_sword"), 3)));
-    run(&mut ann, "gift stick").await;
-    assert_eq!(ann.own.at(37), some("stick", 1));
+    // `gift` answers nothing: wait for what it gives.
+    let gift = "gift diamond_sword[damage=3,custom_name='My sword']";
+    ann.client.command(gift).await.unwrap();
+    let sword = item("diamond_sword");
+    ann.until(|ann| ann.own.at(36).map(|s| (s.item, s.damage)) == Some((sword, 3)))
+        .await;
+    ann.client.command("gift stick").await.unwrap();
+    ann.until(|ann| ann.own.at(37) == some("stick", 1)).await;
 
     assert_eq!(run(&mut ann, "zap *[damage=4]").await, ["zapped 0"]);
     assert_eq!(
@@ -101,9 +109,14 @@ async fn the_answer_to_resolved_words_is_bounded() {
     for _ in 0..512 {
         instance.command("summon armor_stand 0 70 0");
     }
-    ann.wait(2000).await;
-
-    assert_eq!(run(&mut ann, "many 1").await, ["matched 513"]);
+    // The console's commands run in their own time: ask until all of them have run.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while run(&mut ann, "many 1").await != ["matched 513"] {
+        assert!(
+            Instant::now() < deadline,
+            "not all armor stands were summoned"
+        );
+    }
     assert_eq!(
         run(&mut ann, "many 128").await,
         ["The words match more than 65536 entities and players"]
