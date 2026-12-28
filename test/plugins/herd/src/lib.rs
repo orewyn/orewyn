@@ -1,6 +1,7 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
 //! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
-//! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
+//! husks spawn by themselves, at night in the plains; in a desert, an empty type takes their
+//! place in all but one draw in a billion. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
@@ -230,15 +231,24 @@ impl Herd {
     }
 
     fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
-        Ok(spawns(&[SpawnList {
-            place: SpawnPlace::Biome("minecraft:plains".to_string()),
+        let listed = |kind: &str, weight| ListedMob {
+            kind: kind.to_string(),
+            weight,
+            group: (4, 4),
+        };
+        let monsters = |biome: &str, mobs| SpawnList {
+            place: SpawnPlace::Biome(biome.to_string()),
             category: Category::Monster,
-            mobs: Vec::from([ListedMob {
-                kind: "husk".to_string(),
-                weight: 1,
-                group: (4, 4),
-            }]),
-        }]))
+            mobs,
+        };
+        Ok(spawns(&[
+            monsters("minecraft:plains", Vec::from([listed("husk", 1)])),
+            // Nothing takes all but one draw in a billion.
+            monsters(
+                "minecraft:desert",
+                Vec::from([listed("husk", 1), listed("", 1_000_000_000)]),
+            ),
+        ]))
     }
 
     fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
