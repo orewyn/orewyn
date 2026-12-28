@@ -44,7 +44,7 @@ mod calls {
     impl Ctx {
         /// Adds the advancement `id`, or replaces yours of that ID, with `json` in the
         /// form of vanilla's data. The `minecraft` namespace is vanilla's, unless the
-        /// config turns `vanilla:advancements` off: then you may add as many under it as
+        /// config turns `vanilla:advancements` off: then you can add as many under it as
         /// vanilla has.
         ///
         /// # Errors
