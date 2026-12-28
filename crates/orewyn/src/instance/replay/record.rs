@@ -26,6 +26,7 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
     // output that a replay can repeat.
     let limits = crate::config::PluginLimits {
         hard_deadline: std::time::Duration::ZERO,
+        hang_deadline: std::time::Duration::ZERO,
         job_deadline: std::time::Duration::ZERO,
         shared_cache_mib: 0,
         ..config.plugin_limits
