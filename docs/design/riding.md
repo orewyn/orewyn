@@ -4,7 +4,7 @@
 
 ## Riding
 
-[`kernel::riding`](../../crates/orewyn/src/kernel/riding) keeps who sits on what: the riders of each vehicle in seat order, the first being the one who steers, and where each ridden vehicle is. It names no kind of vehicle, so that minecarts, horses and striders can use it. A vehicle moors itself each tick and takes its riders along.
+[`kernel::riding`](../../crates/orewyn-kernel/src/riding) keeps who sits on what: the riders of each vehicle in seat order, the first being the one who steers, and where each ridden vehicle is. It names no kind of vehicle, so that minecarts, horses and striders can use it. A vehicle moors itself each tick and takes its riders along.
 
 A rider gets off with the sneak key, or is thrown off when the vehicle has been under water for 60 ticks. They are then put beside the vehicle, on the side they look to, or on top of it where there is no floor beside it or only water. A rider also leaves the seat when they die, leave, are teleported or become a spectator, or when the vehicle is gone, and is not moved for it.
 
@@ -24,7 +24,7 @@ The client of the rider who steers moves the mount, and the kernel does not move
 
 ## Boats
 
-[`kernel::boat`](../../crates/orewyn/src/kernel/boat) holds the boats and rafts of each world. As minecarts, they belong to their chunks: they are saved in the chunk's `entities` as vanilla writes them, with `Items` or `LootTable` for a chest boat, and structures and schematics carry them. The two share the fleet, the wobble of a hit and the container in [`kernel::vehicle`](../../crates/orewyn/src/kernel/vehicle).
+[`kernel::boat`](../../crates/orewyn-kernel/src/boat) holds the boats and rafts of each world. As minecarts, they belong to their chunks: they are saved in the chunk's `entities` as vanilla writes them, with `Items` or `LootTable` for a chest boat, and structures and schematics carry them. The two share the fleet, the wobble of a hit and the container in [`kernel::vehicle`](../../crates/orewyn-kernel/src/vehicle).
 
 A dispenser places one on the water in front of it ([redstone](redstone.md#droppers-and-dispensers)). A player places a boat on water or on a block within reach, gets in by using it, and opens a chest boat's chest by using it while sneaking, when its seats are taken, or with the inventory key while seated. Enough hits break a boat into its item, and a chest boat spills what it holds. The game rule `entity_drops` turns both off.
 

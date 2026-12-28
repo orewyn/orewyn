@@ -28,9 +28,14 @@ pub struct ShownEntity {
     pub metadata: BTreeMap<u8, EntityDataValue>,
 }
 
-/// The shown entities by their ID on this client.
+/// The shown entities by their ID on this client, and where the client itself stands.
 #[derive(Debug, Default)]
-pub(crate) struct Entities(BTreeMap<i32, ShownEntity>);
+pub(crate) struct Entities {
+    shown: BTreeMap<i32, ShownEntity>,
+    /// From the last move that the client or the instance made. The instance states every
+    /// position in full.
+    pub(crate) own: (f64, f64, f64),
+}
 
 impl Entities {
     pub(crate) fn follow(&mut self, packet: &Clientbound) {
@@ -45,17 +50,21 @@ impl Entities {
                     pitch: degrees(a.x_rot.0),
                     metadata: BTreeMap::new(),
                 };
-                self.0.insert(a.id.0, entity);
+                self.shown.insert(a.id.0, entity);
+            }
+            Clientbound::PlayerPosition(p) => {
+                let at = &p.change.position;
+                self.own = (at.x, at.y, at.z);
             }
             Clientbound::SetEntityData(d) => {
-                if let Some(entity) = self.0.get_mut(&d.id.0) {
+                if let Some(entity) = self.shown.get_mut(&d.id.0) {
                     let values = d.values.items().iter();
                     entity.metadata.extend(values.cloned());
                 }
             }
             Clientbound::EntityPositionSync(s) => {
                 if let (Some(entity), PositionPath::Linear { end }) =
-                    (self.0.get_mut(&s.id.0), &s.position)
+                    (self.shown.get_mut(&s.id.0), &s.position)
                 {
                     entity.position = (end.x, end.y, end.z);
                 }
@@ -68,10 +77,10 @@ impl Entities {
             Clientbound::MoveEntityRot(m) => self.turn(m.entity_id.0, [m.y_rot.0, m.x_rot.0]),
             Clientbound::RemoveEntities(r) => {
                 for id in r.entity_ids.iter() {
-                    self.0.remove(&id.0);
+                    self.shown.remove(&id.0);
                 }
             }
-            Clientbound::Respawn(_) => self.0.clear(),
+            Clientbound::Respawn(_) => self.shown.clear(),
             _ => {}
         }
     }
@@ -84,13 +93,13 @@ fn degrees(packed: u8) -> f32 {
 
 impl Entities {
     fn turn(&mut self, id: i32, [yaw, pitch]: [u8; 2]) {
-        if let Some(entity) = self.0.get_mut(&id) {
+        if let Some(entity) = self.shown.get_mut(&id) {
             (entity.yaw, entity.pitch) = (degrees(yaw), degrees(pitch));
         }
     }
 
     fn shift(&mut self, id: i32, by: &Movement) {
-        if let (Some(entity), Movement::Linear(d)) = (self.0.get_mut(&id), by) {
+        if let (Some(entity), Movement::Linear(d)) = (self.shown.get_mut(&id), by) {
             entity.position = moved(entity.position, *d);
         }
     }
@@ -112,13 +121,26 @@ impl TestClient {
 
     /// The entities that the client shows now, from every play packet it has read.
     pub fn entities(&self) -> impl Iterator<Item = &ShownEntity> {
-        self.entities.0.values()
+        self.entities.shown.values()
     }
 
     /// The ID on this client of the shown entity of the type `kind`.
     #[must_use]
     pub fn entity_of_kind(&self, kind: i32) -> Option<i32> {
-        let mut shown = self.entities.0.iter();
+        let mut shown = self.entities.shown.iter();
         shown.find(|(_, e)| e.kind == kind).map(|(id, _)| *id)
+    }
+
+    /// Like [`Self::entity_of_kind`], but the one that is nearest to where this client stands.
+    #[must_use]
+    pub fn nearest_entity_of_kind(&self, kind: i32) -> Option<i32> {
+        let own = <[f64; 3]>::from(self.entities.own);
+        let far = |e: &ShownEntity| -> f64 {
+            let at = <[f64; 3]>::from(e.position);
+            at.iter().zip(own).map(|(a, b)| (a - b).powi(2)).sum()
+        };
+        let shown = self.entities.shown.iter().filter(|(_, e)| e.kind == kind);
+        let nearest = shown.min_by(|(_, a), (_, b)| far(a).total_cmp(&far(b)));
+        nearest.map(|(id, _)| *id)
     }
 }

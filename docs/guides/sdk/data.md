@@ -408,7 +408,7 @@ ctx.send_team_message("red", "red only")
 
 A member is a player's name or the UUID of an entity, and is in one team. `@a[team=red]` finds the members, `team=!red` the others and `team=` those in no team. Players see the prefix, suffix and colour on names, the name tag and collision rules, and the sidebar of their team's colour. Without friendly fire, members cannot hurt each other: a blow does nothing and arrows fly past. Effects of splash potions still reach them, as in vanilla. `send_team_message` tells the members who are online on this instance, and needs `host:players/state` and `host:display/write` too.
 
-`ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members, and it does not save them.
+`ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members. It saves them with the scoreboard, in the same file and in vanilla's form, so the teams of a vanilla world are there at the start. Set a team again at each start as you like: that keeps its members.
 
 ## Serve HTTP
 

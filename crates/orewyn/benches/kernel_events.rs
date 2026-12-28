@@ -18,7 +18,7 @@
     reason = "a benchmark prints"
 )]
 
-#[path = "../tests/it/kernel/common/mod.rs"]
+#[path = "../../orewyn-kernel/tests/it/common/mod.rs"]
 mod common;
 
 use std::collections::BTreeMap;

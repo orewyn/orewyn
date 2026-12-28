@@ -1,0 +1,125 @@
+//! Who sits on what ([ADR-0500](../../../../docs/adr/ADR-0500-boats-and-riding.md)). Nothing here
+//! names a kind of vehicle: a vehicle says where it is each tick, and takes its riders along.
+//! Players and mobs ride.
+
+mod bodies;
+mod leave;
+mod mobs;
+mod mounts;
+mod reins;
+#[cfg(test)]
+mod tests;
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use uuid::Uuid;
+
+use crate::kernel::store::EntityId;
+
+/// Where a vehicle is, as its riders need it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Hull {
+    pub position: [f64; 3],
+    pub width: f64,
+    pub height: f64,
+}
+
+/// The seats of every vehicle that someone sits on.
+#[derive(Debug, Default)]
+pub(crate) struct Riding {
+    /// The riders of each vehicle, the one who steers first.
+    riders: BTreeMap<EntityId, Vec<EntityId>>,
+    seats: BTreeMap<EntityId, EntityId>,
+    hulls: BTreeMap<EntityId, Hull>,
+    /// The type ID and the UUID of each vehicle that a player got on.
+    labels: BTreeMap<EntityId, (&'static str, Uuid)>,
+    /// What each mount that was steered may still do.
+    reins: BTreeMap<EntityId, reins::Reins>,
+    /// The vehicles whose riders changed since the last tracking.
+    pub changed: BTreeSet<EntityId>,
+}
+
+impl Riding {
+    /// The riders of a vehicle, in seat order.
+    pub(crate) fn riders(&self, vehicle: EntityId) -> &[EntityId] {
+        self.riders.get(&vehicle).map_or(&[], Vec::as_slice)
+    }
+
+    /// What `rider` sits on.
+    pub(crate) fn vehicle_of(&self, rider: EntityId) -> Option<EntityId> {
+        self.seats.get(&rider).copied()
+    }
+
+    /// Every vehicle with riders.
+    pub(crate) fn vehicles(&self) -> impl Iterator<Item = EntityId> {
+        self.riders.keys().copied()
+    }
+
+    pub(crate) fn hull(&self, vehicle: EntityId) -> Option<Hull> {
+        self.hulls.get(&vehicle).copied()
+    }
+
+    /// Notes where a vehicle is now.
+    pub(crate) fn moored(&mut self, vehicle: EntityId, hull: Hull) {
+        self.hulls.insert(vehicle, hull);
+    }
+
+    pub(crate) fn label(&self, vehicle: EntityId) -> Option<(&'static str, Uuid)> {
+        self.labels.get(&vehicle).copied()
+    }
+
+    /// Notes what a vehicle is.
+    pub(crate) fn named(&mut self, vehicle: EntityId, kind: &'static str, uuid: Uuid) {
+        self.labels.insert(vehicle, (kind, uuid));
+    }
+
+    /// Seats `rider` on a vehicle of `seats` places. Returns whether it had room; a rider
+    /// that sits on another vehicle does not get on.
+    pub(crate) fn mount(&mut self, rider: EntityId, vehicle: EntityId, seats: usize) -> bool {
+        if self.seats.contains_key(&rider) || self.riders(vehicle).len() >= seats {
+            return false;
+        }
+        self.seats.insert(rider, vehicle);
+        self.riders.entry(vehicle).or_default().push(rider);
+        self.changed.insert(vehicle);
+        true
+    }
+
+    /// Gives the seat of `rider`, if it has one, to `successor`.
+    pub(crate) fn succeed(&mut self, rider: EntityId, successor: EntityId) {
+        let Some(vehicle) = self.seats.remove(&rider) else {
+            return;
+        };
+        self.seats.insert(successor, vehicle);
+        for seat in self.riders.get_mut(&vehicle).into_iter().flatten() {
+            if *seat == rider {
+                *seat = successor;
+            }
+        }
+        self.changed.insert(vehicle);
+    }
+
+    /// Moves `rider` to the first seat of its vehicle, which steers.
+    pub(crate) fn lead(&mut self, rider: EntityId) {
+        let riders = self.seats.get(&rider).and_then(|v| self.riders.get_mut(v));
+        if let Some(riders) = riders {
+            riders.sort_by_key(|&r| r != rider);
+        }
+    }
+
+    /// Takes `rider` off what it sits on and returns that.
+    pub(crate) fn dismount(&mut self, rider: EntityId) -> Option<EntityId> {
+        let vehicle = self.seats.remove(&rider)?;
+        if let Some(riders) = self.riders.get_mut(&vehicle) {
+            riders.retain(|&r| r != rider);
+            if riders.is_empty() {
+                self.riders.remove(&vehicle);
+                self.hulls.remove(&vehicle);
+                self.labels.remove(&vehicle);
+                self.reins.remove(&vehicle);
+            }
+        }
+        self.changed.insert(vehicle);
+        Some(vehicle)
+    }
+}

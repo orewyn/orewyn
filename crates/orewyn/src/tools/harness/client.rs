@@ -134,7 +134,9 @@ pub async fn player(
     let mut script = Scripted::default();
     loop {
         if let Some((step, action)) = script.due(&mut commands, shared.grid.get(), over) {
-            act(&mut client, step, action, &mut pending).await?;
+            act(&mut client, step, action, &mut pending, &shared.kinds)
+                .await
+                .map_err(|e| format!("{name}: {e}"))?;
             client
                 .pong(SCRIPT_BARRIER)
                 .await

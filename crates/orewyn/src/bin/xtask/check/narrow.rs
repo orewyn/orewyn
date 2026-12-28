@@ -162,6 +162,11 @@ fn integration(tests: &mut Tests, package: &str, dir: &str, rest: &str, files: &
     let path = format!("{root}{inner}");
     let is_rust = Path::new(inner).extension().is_some_and(|e| e == "rs");
     if is_rust && !files.text(&path).contains("test]") {
+        // Code that used a deleted or moved helper changed to compile, and
+        // that change selects its tests.
+        if !files.exists(&path) {
+            return;
+        }
         let helper = module(inner);
         let stem = helper.rsplit("::").next().unwrap_or_default();
         let used = format!("{stem}::");

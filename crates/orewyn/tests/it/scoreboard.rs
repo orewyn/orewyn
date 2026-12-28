@@ -95,12 +95,13 @@ async fn start_saved(dir: &common::plugins::Dir, world: &Path) -> Instance {
 }
 
 #[tokio::test]
-async fn the_scores_and_the_sidebar_are_there_after_a_restart() {
+async fn the_scores_the_sidebar_and_the_teams_are_there_after_a_restart() {
     let dir = common::packages::packages_of(&["orewyn_test_scoreboard"]);
     let world = dir.path.join("world");
     let instance = start_saved(&dir, &world).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     run(&mut ann, "setup").await;
+    run(&mut ann, "muster").await;
     drop(ann);
     instance.shutdown().await;
     assert!(world.join("data/minecraft/scoreboard.dat").exists());
@@ -111,12 +112,17 @@ async fn the_scores_and_the_sidebar_are_there_after_a_restart() {
     let (mut ann, _) = join(&instance, "Ann").await;
     let shown = seen(&mut ann, 800).await;
     let sidebar = Seen::Scoreboard(SeenScoreboard::Display(1, "kills".into()));
-    for wanted in [score("Ann", 3), sidebar] {
+    let team = Seen::TeamJoined("team_red".into(), vec!["Ann".into(), "Bob".into()]);
+    for wanted in [score("Ann", 3), sidebar, team] {
         assert!(shown.contains(&wanted), "{wanted:?}: {shown:?}");
     }
     assert_eq!(
         console.run("tag @a[scores={kills=3}] add found").await,
         "Added tag 'found' to Ann"
+    );
+    assert_eq!(
+        console.run("tag @a[team=red] add red").await,
+        "Added tag 'red' to Ann"
     );
     instance.shutdown().await;
 }
