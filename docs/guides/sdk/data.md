@@ -1169,7 +1169,7 @@ fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
 - A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
 
-`ctx.riding_any(uuid)` takes a `Uuid` and reads a player or an entity as the last tick left it. It gives a `Seating` with the `world`, the `vehicle` and the `riders` in seat order, or `None` when nobody has the UUID ([ADR-0798](../../adr/ADR-0798-plugins-read-who-rides-what.md)). Use it to answer before you mount, because `mount_any` answers nothing:
+`ctx.riding_any(uuid)` takes a `Uuid` and reads a player or an entity as the last tick left it. It gives a `Seating` with the `world`, the `vehicle` and the `riders` in seat order, or `None` when nobody has the UUID ([ADR-2524](../../adr/ADR-2524-plugins-read-who-rides-what.md)). Use it to answer before you mount, because `mount_any` answers nothing:
 
 ```rust
 use orewyn::cmd::Entity;

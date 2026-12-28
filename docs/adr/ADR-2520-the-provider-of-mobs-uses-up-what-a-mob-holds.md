@@ -1,4 +1,4 @@
-# ADR-0826. The provider of mobs uses up what a mob holds
+# ADR-2520. The provider of mobs uses up what a mob holds
 
 ## Context
 

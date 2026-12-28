@@ -1,4 +1,4 @@
-# ADR-0796. The mind of a mob turns it into another type
+# ADR-2112. The mind of a mob turns it into another type
 
 ## Context
 

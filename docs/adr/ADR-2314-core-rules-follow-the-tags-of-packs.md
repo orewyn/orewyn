@@ -1,4 +1,4 @@
-# ADR-0798. Core rules that vanilla decides by a tag follow the tags of the packs
+# ADR-2314. Core rules that vanilla decides by a tag follow the tags of the packs
 
 ## Context
 

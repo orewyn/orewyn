@@ -1,5 +1,5 @@
 //! Who rides what, as plugins read it by UUID
-//! ([ADR-0798](../../../../../docs/adr/ADR-0798-plugins-read-who-rides-what.md)).
+//! ([ADR-2524](../../../../../docs/adr/ADR-2524-plugins-read-who-rides-what.md)).
 
 use std::fmt::Write as _;
 use std::sync::Arc;

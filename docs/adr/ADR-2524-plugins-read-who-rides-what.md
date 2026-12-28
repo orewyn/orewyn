@@ -1,4 +1,4 @@
-# ADR-0798. Plugins read who rides what
+# ADR-2524. Plugins read who rides what
 
 ## Context
 
