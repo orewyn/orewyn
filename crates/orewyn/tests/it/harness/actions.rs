@@ -31,8 +31,8 @@ fn a_player_uses_the_villager_that_a_plugin_listens_to() {
         .steps(8)
         .assert(|view| {
             // The plugin opens its trade screen when it hears `orewyn:player/interact-entity`.
-            let menus = view.log().of_kind("menu");
-            assert!(!menus.is_empty(), "{:?}", view.log());
+            let screens = view.log().of_kind("screen");
+            assert!(!screens.is_empty(), "{:?}", view.log());
         });
 }
 
