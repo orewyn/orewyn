@@ -1,6 +1,7 @@
 //! What a cauldron reads of an item's components, and what it takes off them.
 
-use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
+use crate::tag::{bytes_or_none, list};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts, Pos};
 
 use super::decode;
@@ -72,7 +73,7 @@ pub(super) fn edited(components: &[u8], edit: &ItemEdit) -> Vec<u8> {
             if left.is_empty() {
                 all.remove(PATTERNS);
             } else {
-                all.insert(PATTERNS, Nbt::List(NbtList::new(left).unwrap_or_default()));
+                all.insert(PATTERNS, list(left));
             }
         }
         ItemEdit::Transmute(_) => {}
@@ -84,9 +85,5 @@ pub(super) fn edited(components: &[u8], edit: &ItemEdit) -> Vec<u8> {
             all = NbtCompound::new().with(POTION, Nbt::Compound(water));
         }
     }
-    let mut out = Vec::new();
-    if !all.is_empty() {
-        all.encode(&mut out);
-    }
-    out
+    bytes_or_none(&all)
 }

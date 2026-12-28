@@ -1,12 +1,12 @@
 //! The `structures` key of a chunk, as vanilla writes it.
 
-use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::structures::{
     ChunkStructures, CodedPiece, JigsawPiece, PieceJunction, SavedPiece, StructureStart,
 };
 use serde_json::Value;
 
-use super::tag::compound;
+use super::tag::{compound, list};
 
 /// The compound `{structures: {starts, References}}` as the opaque part of a chunk, so that
 /// [`crate::ChunkCodec`] writes it. Empty when there is nothing to say.
@@ -33,11 +33,6 @@ pub fn structures_opaque(data: &ChunkStructures) -> Vec<u8> {
 /// A chunk position as one `long`.
 fn packed(x: i32, z: i32) -> i64 {
     i64::from(x.cast_unsigned()) | (i64::from(z) << 32)
-}
-
-fn list(items: Vec<Nbt>) -> Nbt {
-    // Every caller builds items of one type.
-    Nbt::List(NbtList::new(items).unwrap_or_default())
 }
 
 fn start_nbt(start: &StructureStart) -> NbtCompound {

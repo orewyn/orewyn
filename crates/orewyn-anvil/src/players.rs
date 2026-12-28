@@ -10,7 +10,7 @@ use crate::model::{
     BlockPlace, EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems,
     WaypointIcon,
 };
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
 
 use crate::book::{read_book, write_book};
@@ -21,6 +21,7 @@ use crate::exposure::{read_exposure, write_exposure};
 use crate::food::{read_food, write_food};
 use crate::level::write_gzip_nbt;
 use crate::locator_icon::{read_icon, write_icon};
+use crate::tag::list;
 use crate::world::{WorldFolder, read_gzip_nbt};
 
 /// What orewyn keeps of a player.
@@ -135,11 +136,6 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         food: read_food(root),
         exposure: read_exposure(root),
     })
-}
-
-fn list(items: Vec<Nbt>) -> Nbt {
-    // All items are of one type, so the list is never mixed.
-    Nbt::List(NbtList::new(items).unwrap_or_default())
 }
 
 impl WorldFolder {

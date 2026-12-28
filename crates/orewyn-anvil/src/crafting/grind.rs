@@ -24,7 +24,7 @@ pub struct Grind {
 }
 
 /// The component that holds the enchantments of a stack.
-fn held_in(stack: &ItemStack) -> &'static str {
+pub(crate) fn held_in(stack: &ItemStack) -> &'static str {
     if stack.kind.name == "minecraft:enchanted_book" {
         STORED
     } else {

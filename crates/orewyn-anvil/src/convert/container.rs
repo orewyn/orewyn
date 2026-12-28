@@ -4,6 +4,7 @@ use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::palette::{ceil_log2, from_wire};
 use orewyn_shared::world::{BitStorage, PalettedContainer, Strategy, pack, unpack};
 
+use super::registries::{block_palette, block_state};
 use super::{Registries, bad};
 use crate::error::AnvilError;
 
@@ -36,7 +37,7 @@ pub fn read(
     let ids = palette
         .iter()
         .map(|entry| match strategy {
-            Strategy::Blocks { .. } => reg.block_state(entry, what),
+            Strategy::Blocks { .. } => block_state(&reg.blocks, entry, what),
             Strategy::Biomes { .. } => reg.biome(entry, what),
         })
         .collect::<Result<Vec<u32>, _>>()?;
@@ -76,7 +77,7 @@ pub fn write(container: &PalettedContainer, reg: &Registries) -> Result<NbtCompo
     let strategy = container.strategy();
     let (palette, entries) = container.first_seen();
     let entries_nbt = match strategy {
-        Strategy::Blocks { .. } => reg.block_palette(&palette)?,
+        Strategy::Blocks { .. } => block_palette(&reg.blocks, &palette)?,
         Strategy::Biomes { .. } => palette
             .iter()
             .map(|id| reg.biome_nbt(*id))

@@ -5,19 +5,13 @@
 
 use super::{VanillaContainers, decode, int};
 use crate::model::item::{SpawnEntry, SpawnerFormat, SpawnerSettings};
-use crate::wire::{Encode, Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 const DELAY: &str = "Delay";
 const NEXT: &str = "SpawnData";
 const POTENTIALS: &str = "SpawnPotentials";
 const ENTITY: &str = "entity";
 const ID: &str = "id";
-
-fn encoded(c: &NbtCompound) -> Vec<u8> {
-    let mut out = Vec::new();
-    c.encode(&mut out);
-    out
-}
 
 fn number(c: &NbtCompound, key: &str, default: i32) -> i32 {
     let value = int(c.get(key)).and_then(|v| i32::try_from(v).ok());
@@ -56,8 +50,8 @@ fn entry(data: &NbtCompound) -> SpawnEntry {
         light: rules.map(|r| ["block_light_limit", "sky_light_limit"].map(|k| limit(r, k))),
         entity: entity
             .filter(|e| e.iter().any(|(k, _)| k != ID))
-            .map(encoded),
-        data: encoded(data),
+            .map(encode_to_vec),
+        data: encode_to_vec(data),
     }
 }
 
@@ -97,7 +91,7 @@ impl SpawnerFormat for VanillaContainers {
         if let Some(next) = next {
             c.insert(NEXT, Nbt::Compound(decode(&next.data)));
         }
-        encoded(&c)
+        encode_to_vec(&c)
     }
 
     fn with_spawner_mob(&self, nbt: &[u8], kind: &str) -> Vec<u8> {
@@ -111,7 +105,7 @@ impl SpawnerFormat for VanillaContainers {
         entity.insert(ID, Nbt::String(kind.to_owned()));
         data.insert(ENTITY, Nbt::Compound(entity));
         c.insert(NEXT, Nbt::Compound(data));
-        encoded(&c)
+        encode_to_vec(&c)
     }
 }
 

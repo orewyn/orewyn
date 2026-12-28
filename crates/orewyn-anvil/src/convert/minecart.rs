@@ -1,10 +1,9 @@
-//! The minecarts in the entity list of a chunk, which travels under [`ENTITIES_KEY`].
+//! The minecarts in the entity list of a chunk.
 
-use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{CartKind, SavedCart};
 
-use super::bad;
-use crate::ENTITIES_KEY;
+use super::entity_list;
 use crate::entity::Entity;
 use crate::error::AnvilError;
 
@@ -20,23 +19,7 @@ const EXPLOSION_SPEED: &str = "explosion_speed_factor";
 /// Takes the minecarts out of the entity list. A cart with riders stays where it is, so that
 /// nothing of them is lost.
 pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedCart>> {
-    let Some(Nbt::List(list)) = chunk.get(ENTITIES_KEY) else {
-        return None;
-    };
-    let mut carts = Vec::new();
-    let mut others = Vec::new();
-    for item in list.items() {
-        match item.as_compound().and_then(cart) {
-            Some(c) => carts.push(c),
-            None => others.push(item.clone()),
-        }
-    }
-    if carts.is_empty() {
-        return None;
-    }
-    // A subset of a list of compounds is one too.
-    chunk.insert(ENTITIES_KEY, Nbt::List(NbtList::new(others).ok()?));
-    Some(carts)
+    entity_list::take(chunk, cart)
 }
 
 pub(super) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
@@ -92,30 +75,11 @@ pub(super) fn write(
     out: &mut NbtCompound,
     what: &str,
 ) -> Result<(), AnvilError> {
-    let Some(carts) = carts else {
-        return Ok(());
-    };
-    let mut items = match out.get(ENTITIES_KEY) {
-        Some(Nbt::List(list)) => list.items().to_vec(),
-        _ => Vec::new(),
-    };
-    for cart in carts {
-        items.push(Nbt::Compound(compound(cart, what)?));
-    }
-    let list = NbtList::new(items).map_err(|e| bad(what, e.to_string()))?;
-    out.insert(ENTITIES_KEY, Nbt::List(list));
-    Ok(())
+    entity_list::append(carts, out, what, |cart| compound(cart, what))
 }
 
 pub(super) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
-    let mut entity = if cart.nbt.is_empty() {
-        Entity::default()
-    } else {
-        let mut input = cart.nbt.as_slice();
-        let nbt = NbtCompound::decode_stored(&mut input)
-            .map_err(|e| bad(what, format!("a minecart: {e}")))?;
-        Entity::decode(&nbt)
-    };
+    let mut entity = entity_list::loaded(&cart.nbt, what, "a minecart")?;
     entity.id = Some(cart.kind.id().to_owned());
     entity.base.pos = Some(cart.position);
     entity.base.motion = Some(cart.motion);

@@ -13,7 +13,6 @@ use orewyn_model::{model, version, wire};
 
 mod advancements;
 mod block_data;
-mod block_entity;
 mod book;
 mod container;
 mod convert;
@@ -52,10 +51,9 @@ mod error {
     pub(super) use orewyn_storage::region::{RegionError as AnvilError, same_version};
 }
 
-pub use block_entity::block_entity_nbt;
 pub use container::{Access, RegionFormat};
 pub use convert::structure_compound;
-pub use convert::{ChunkCodec, Registries, placed_entity, saved_mob, take_entities};
+pub use convert::{ChunkCodec, Registries, take_entities};
 pub use items::VanillaContainers;
 pub use level::LevelInfo;
 pub use links::check as check_links;

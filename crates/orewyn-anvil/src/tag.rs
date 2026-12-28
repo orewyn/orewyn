@@ -1,6 +1,6 @@
-//! The neutral [`Tag`] of generated data as NBT.
+//! The neutral [`Tag`] of generated data as NBT, and small NBT helpers that modules share.
 
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::{Compound, Tag};
 
 /// The compound as NBT.
@@ -23,9 +23,32 @@ pub(crate) fn nbt(value: &Tag) -> Nbt {
         Tag::Double(v) => Nbt::Double(*v),
         Tag::ByteArray(v) => Nbt::ByteArray(v.clone()),
         Tag::String(v) => Nbt::String(v.clone()),
-        Tag::List(v) => Nbt::List(NbtList::new(v.iter().map(nbt).collect()).unwrap_or_default()),
+        Tag::List(v) => list(v.iter().map(nbt).collect()),
         Tag::Compound(v) => Nbt::Compound(compound(v)),
         Tag::IntArray(v) => Nbt::IntArray(v.clone()),
         Tag::LongArray(v) => Nbt::LongArray(v.clone()),
     }
+}
+
+/// A list of one type; no caller mixes them.
+pub(crate) fn list(items: Vec<Nbt>) -> Nbt {
+    Nbt::List(NbtList::new(items).unwrap_or_default())
+}
+
+/// The network NBT of `compound`; no bytes for no entry.
+pub(crate) fn bytes_or_none(compound: &NbtCompound) -> Vec<u8> {
+    if compound.is_empty() {
+        Vec::new()
+    } else {
+        encode_to_vec(compound)
+    }
+}
+
+/// A UUID as the int array that vanilla saves.
+pub(crate) fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
+    let mut out = [0; 4];
+    for (out, part) in out.iter_mut().zip(uuid.as_chunks::<4>().0) {
+        *out = i32::from_be_bytes(*part);
+    }
+    out
 }

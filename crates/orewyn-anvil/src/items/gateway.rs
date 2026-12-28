@@ -2,7 +2,7 @@
 
 use super::{VanillaContainers, decode, int};
 use crate::model::{GatewayData, GatewayFormat};
-use crate::wire::{Encode, Nbt};
+use crate::wire::{Nbt, encode_to_vec};
 
 const AGE: &str = "Age";
 
@@ -41,8 +41,6 @@ impl GatewayFormat for VanillaContainers {
     fn with_age(&self, nbt: &[u8], age: i64) -> Vec<u8> {
         let mut c = decode(nbt);
         c.insert(AGE, Nbt::Long(age));
-        let mut out = Vec::new();
-        c.encode(&mut out);
-        out
+        encode_to_vec(&c)
     }
 }

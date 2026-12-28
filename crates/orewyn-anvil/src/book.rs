@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 
 use crate::model::item::RecipeBook;
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::tag::list;
+use crate::wire::{Nbt, NbtCompound};
 
 /// Vanilla's keys for the settings of each book, in the order of the protocol.
 const SETTINGS: [(&str, &str); 4] = [
@@ -46,11 +47,7 @@ pub(super) fn write_book(root: &mut NbtCompound, book: &RecipeBook) {
         out.insert(open, Nbt::Byte(settings.open.into()));
         out.insert(filtering, Nbt::Byte(settings.filtering.into()));
     }
-    let names = |set: &BTreeSet<String>| {
-        let items = set.iter().map(|n| Nbt::String(n.clone())).collect();
-        // All items are strings, so the list is never mixed.
-        Nbt::List(NbtList::new(items).unwrap_or_default())
-    };
+    let names = |set: &BTreeSet<String>| list(set.iter().map(|n| Nbt::String(n.clone())).collect());
     out.insert("recipes", names(&book.known));
     out.insert("toBeDisplayed", names(&book.highlight));
     root.insert("recipeBook", Nbt::Compound(out));

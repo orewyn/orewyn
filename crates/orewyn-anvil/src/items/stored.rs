@@ -1,6 +1,6 @@
 //! A block entity that comes from outside, such as from a plugin or a command.
 
-use crate::wire::{Encode, Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 /// The stored form of `nbt`, without its position keys.
 pub(super) fn check(nbt: &[u8]) -> Result<Vec<u8>, String> {
@@ -16,7 +16,5 @@ pub(super) fn check(nbt: &[u8]) -> Result<Vec<u8>, String> {
     for key in ["x", "y", "z"] {
         c.remove(key);
     }
-    let mut out = Vec::new();
-    c.encode(&mut out);
-    Ok(out)
+    Ok(encode_to_vec(&c))
 }

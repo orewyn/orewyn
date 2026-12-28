@@ -3,9 +3,9 @@
 //! stays in the block entity's `components`. It is the reverse of `held::picked`.
 
 use crate::model::item::{ItemTable, PlacedBlock};
-use crate::wire::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
-use super::held::{CONTAINER, CUSTOM_NAME, encoded};
+use super::held::{CONTAINER, CUSTOM_NAME};
 use super::{decode, int, read_stack, write_slots};
 
 const DATA: &str = "minecraft:block_entity_data";
@@ -108,7 +108,7 @@ pub(super) fn from_item(
         return None;
     }
     entity.insert("id", Nbt::String(block.block_entity.to_owned()));
-    Some(encoded(&entity))
+    Some(encode_to_vec(&entity))
 }
 
 pub(super) fn kept_state(components: &[u8]) -> Vec<(String, String)> {

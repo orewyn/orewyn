@@ -3,9 +3,10 @@
 use std::sync::Arc;
 
 use crate::model::item::{ItemKind, ItemStack, SpecialRecipe};
+use crate::tag::list;
 use crate::wire::{Nbt, NbtCompound};
 
-use super::stack::{components, list, with};
+use super::stack::{components, with};
 use super::{Special, Trim};
 
 fn kind(name: &str, id: i32) -> Arc<ItemKind> {

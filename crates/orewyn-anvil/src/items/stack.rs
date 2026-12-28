@@ -1,7 +1,8 @@
 //! One stack and its compound.
 
 use crate::model::item::{ItemStack, ItemTable};
-use crate::wire::{Encode, Nbt, NbtCompound};
+use crate::tag::bytes_or_none;
+use crate::wire::{Nbt, NbtCompound};
 
 mod gear;
 mod trades;
@@ -37,11 +38,7 @@ pub(crate) fn read_stack(table: &ItemTable, c: &NbtCompound) -> Option<ItemStack
                 kept.insert(key, value.clone());
             }
         }
-        if !kept.is_empty() {
-            let mut bytes = Vec::new();
-            kept.encode(&mut bytes);
-            stack.components = bytes.into();
-        }
+        stack.components = bytes_or_none(&kept).into();
     }
     Some(stack)
 }

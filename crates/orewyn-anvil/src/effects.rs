@@ -1,7 +1,8 @@
 //! The status effects and yellow hearts in the player data.
 
 use crate::model::{Effect, EffectInstance};
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::tag::list;
+use crate::wire::{Nbt, NbtCompound};
 
 /// How deep a file may nest the effects that wait below another one.
 const HIDDEN: u8 = 16;
@@ -78,10 +79,8 @@ pub(super) fn write_effects(root: &mut NbtCompound, effects: &[EffectInstance], 
     if effects.is_empty() {
         root.remove("active_effects");
     } else {
-        let list = effects.iter().map(|e| Nbt::Compound(write_effect(e)));
-        // All items are compounds, so the list is never mixed.
-        let list = NbtList::new(list.collect()).unwrap_or_default();
-        root.insert("active_effects", Nbt::List(list));
+        let effects = effects.iter().map(|e| Nbt::Compound(write_effect(e)));
+        root.insert("active_effects", list(effects.collect()));
     }
     root.insert("AbsorptionAmount", Nbt::Float(absorption));
 }

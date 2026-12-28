@@ -4,18 +4,13 @@
 use std::sync::Arc;
 
 use crate::model::item::{ItemStack, ItemTable};
-use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
+use crate::tag::{bytes_or_none, list};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 use super::{decode, int, read_slots};
 
 pub(super) const CONTAINER: &str = "minecraft:container";
 pub(super) const CUSTOM_NAME: &str = "minecraft:custom_name";
-
-pub(super) fn encoded(c: &NbtCompound) -> Vec<u8> {
-    let mut out = Vec::new();
-    c.encode(&mut out);
-    out
-}
 
 /// Whether these components name a map, which is all that a cartography table asks.
 pub(super) fn mapped(components: &[u8]) -> bool {
@@ -47,9 +42,7 @@ pub(super) fn edit_book(
     let pages: Vec<Nbt> = pages.iter().map(|p| Nbt::Compound(text(p))).collect();
     let mut content = NbtCompound::new();
     if !pages.is_empty() {
-        // All entries are compounds, so the list is never mixed.
-        let pages = NbtList::new(pages).unwrap_or_default();
-        content.insert("pages", Nbt::List(pages));
+        content.insert("pages", list(pages));
     }
     let mut edited = book.clone();
     let mut components = decode(&book.components);
@@ -63,7 +56,7 @@ pub(super) fn edit_book(
     } else {
         components.insert("minecraft:writable_book_content", Nbt::Compound(content));
     }
-    edited.components = encoded(&components).into();
+    edited.components = encode_to_vec(&components).into();
     Some(edited)
 }
 
@@ -83,14 +76,9 @@ pub(super) fn to_item(table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
         })
         .collect();
     if !slots.is_empty() {
-        // All entries are compounds, so the list is never mixed.
-        let slots = NbtList::new(slots).unwrap_or_default();
-        components.insert(CONTAINER, Nbt::List(slots));
+        components.insert(CONTAINER, list(slots));
     }
-    if components.is_empty() {
-        return Vec::new();
-    }
-    encoded(&components)
+    bytes_or_none(&components)
 }
 
 /// What a block entity holds that is no component: it goes into `block_entity_data`. The
@@ -147,10 +135,7 @@ pub(super) fn picked(table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data
         }
         components.insert("minecraft:block_state", Nbt::Compound(state));
     }
-    if components.is_empty() {
-        return Vec::new();
-    }
-    encoded(&components)
+    bytes_or_none(&components)
 }
 
 fn copy(entity: &NbtCompound, components: &mut NbtCompound, key: &str, component: &str) {
@@ -181,8 +166,7 @@ fn add_data(entity: &NbtCompound, components: &mut NbtCompound) {
         let slot = NbtCompound::new()
             .with("slot", Nbt::Int(0))
             .with("item", item.clone());
-        let slots = NbtList::new(vec![Nbt::Compound(slot)]).unwrap_or_default();
-        components.insert(CONTAINER, Nbt::List(slots));
+        components.insert(CONTAINER, list(vec![Nbt::Compound(slot)]));
     }
     let mut rest = NbtCompound::new();
     for (key, value) in entity.iter() {
@@ -191,7 +175,7 @@ fn add_data(entity: &NbtCompound, components: &mut NbtCompound) {
         }
     }
     let id = entity.get("id").and_then(Nbt::as_str);
-    let has_rest = !rest.is_empty();
+    let has_rest = rest.iter().next().is_some();
     if let Some(id) = id.filter(|_| has_rest) {
         rest.insert("id", Nbt::String(id.to_owned()));
         components.insert("minecraft:block_entity_data", Nbt::Compound(rest));
@@ -236,6 +220,6 @@ pub(super) fn enchant(
         );
     }
     components.insert(component, Nbt::Compound(map));
-    enchanted.components = encoded(&components).into();
+    enchanted.components = encode_to_vec(&components).into();
     Some(enchanted)
 }

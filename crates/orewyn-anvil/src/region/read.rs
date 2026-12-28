@@ -6,7 +6,7 @@ use std::io::{Read, Seek, SeekFrom};
 
 use crate::wire::NbtCompound;
 
-use super::{EXTERNAL, REGION_CHUNKS, RegionFile, SECTOR_BYTES, index, parse_name};
+use super::{EXTERNAL, REGION_CHUNKS, RegionFile, SECTOR_BYTES, parse_name, slot};
 use crate::compression::{Compression, MAX_DECOMPRESSED};
 use crate::error::AnvilError;
 
@@ -58,11 +58,7 @@ impl RegionFile {
     ///
     /// Fails if the chunk's entry, data or compression is invalid.
     pub fn read_chunk(&mut self, x: i32, z: i32) -> Result<Option<Vec<u8>>, AnvilError> {
-        let Some(i) = index(x, z) else {
-            return Err(AnvilError::Invalid(format!(
-                "chunk ({x}, {z}) is not in a region"
-            )));
-        };
+        let i = slot(x, z)?;
         if self.locations.get(i).is_none_or(|l| *l == 0) {
             return Ok(None);
         }

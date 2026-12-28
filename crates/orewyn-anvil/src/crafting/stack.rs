@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use crate::model::item::{ItemKind, ItemStack};
-use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
+use crate::tag::bytes_or_none;
+use crate::wire::{Nbt, NbtCompound};
 
 /// The changed components of a stack.
 pub(crate) fn components(stack: &ItemStack) -> NbtCompound {
@@ -30,19 +31,11 @@ pub(crate) fn with(
 ) -> Option<ItemStack> {
     let mut stack = ItemStack::new(kind, count)?;
     stack.damage = damage;
-    if !components.is_empty() {
-        let mut bytes = Vec::new();
-        components.encode(&mut bytes);
-        // A stack that keeps too much is not made.
-        (bytes.len() <= crate::model::item::MAX_COMPONENT_BYTES).then_some(())?;
-        stack.components = bytes.into();
-    }
+    let bytes = bytes_or_none(components);
+    // A stack that keeps too much is not made.
+    (bytes.len() <= crate::model::item::MAX_COMPONENT_BYTES).then_some(())?;
+    stack.components = bytes.into();
     Some(stack)
-}
-
-/// A list of one type; the callers never mix.
-pub(crate) fn list(items: Vec<Nbt>) -> Nbt {
-    Nbt::List(NbtList::new(items).unwrap_or_default())
 }
 
 pub(super) fn entries<'a>(c: &'a NbtCompound, key: &str) -> &'a [Nbt] {

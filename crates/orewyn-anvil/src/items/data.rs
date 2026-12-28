@@ -5,7 +5,7 @@ use super::crafter::{DISABLED, read_disabled, write_disabled};
 use super::stack::int;
 use super::{beacon, brewing, decode, display};
 use crate::model::item::{ContainerData, FurnaceTimes, ItemTable};
-use crate::wire::{Encode, Nbt};
+use crate::wire::{Nbt, encode_to_vec};
 
 pub(super) fn read(table: &ItemTable, nbt: &[u8]) -> ContainerData {
     let c = decode(nbt);
@@ -43,7 +43,5 @@ pub(super) fn write(old: &[u8], block_entity: &str, data: &ContainerData) -> Vec
     write_disabled(&mut c, block_entity, data.disabled);
     display::write_song_ticks(&mut c, block_entity, data.song_ticks);
     display::write_page(&mut c, block_entity, data);
-    let mut out = Vec::new();
-    c.encode(&mut out);
-    out
+    encode_to_vec(&c)
 }

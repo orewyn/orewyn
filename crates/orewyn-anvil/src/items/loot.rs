@@ -2,7 +2,8 @@
 //! stacks that a table gives, in NBT, and what a broken block keeps of its block entity.
 
 use crate::model::item::{ItemStack, ItemTable, KeptFormat};
-use crate::wire::{Encode, Nbt, NbtCompound};
+use crate::tag::bytes_or_none;
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use serde_json::Value;
 
 use super::{VanillaContainers, decode, held, int, read_stack};
@@ -33,10 +34,7 @@ impl KeptFormat for VanillaContainers {
                 out.insert(key, value.clone());
             }
         }
-        if out.is_empty() {
-            return Vec::new();
-        }
-        held::encoded(&out)
+        bytes_or_none(&out)
     }
 }
 
@@ -46,9 +44,7 @@ pub(super) fn take(mut c: NbtCompound) -> Option<(String, i64, Vec<u8>)> {
     let seed = int(c.get("LootTableSeed")).unwrap_or(0);
     c.remove("LootTable");
     c.remove("LootTableSeed");
-    let mut rest = Vec::new();
-    c.encode(&mut rest);
-    Some((table, seed, rest))
+    Some((table, seed, encode_to_vec(&c)))
 }
 
 /// The changed components of a stack, as JSON.

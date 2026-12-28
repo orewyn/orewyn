@@ -13,7 +13,8 @@ use super::name;
 use crate::convert::block_state;
 use crate::model::item::ItemTable;
 use crate::model::{DisplayFormat, Metadata, MetadataValue};
-use crate::wire::{Encode as _, Nbt, NbtCompound};
+use crate::tag::uuid_ints;
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 const BILLBOARDS: [&str; 4] = ["fixed", "vertical", "horizontal", "center"];
 const CONTEXTS: [&str; 10] = [
@@ -76,17 +77,14 @@ impl DisplayFormat for VanillaContainers {
 
     fn clicked(&self, nbt: &[u8], attack: bool, player: Uuid, time: u64) -> Vec<u8> {
         let mut c = decode(nbt);
-        let ints = player.as_bytes().as_chunks::<4>().0;
-        let ints = ints.iter().map(|p| i32::from_be_bytes(*p)).collect();
+        let ints = uuid_ints(*player.as_bytes()).to_vec();
         let time = i64::try_from(time).unwrap_or(i64::MAX);
         let click = NbtCompound::new()
             .with("player", Nbt::IntArray(ints))
             .with("timestamp", Nbt::Long(time));
         let key = if attack { "attack" } else { "interaction" };
         c.insert(key, Nbt::Compound(click));
-        let mut out = Vec::new();
-        c.encode(&mut out);
-        out
+        encode_to_vec(&c)
     }
 }
 

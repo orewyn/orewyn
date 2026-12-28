@@ -8,6 +8,7 @@ use super::super::equipment::worn;
 use super::{CRYSTAL, FLAT, FRAME, GLOW_FRAME, PAINTING, STAND, VALUES};
 use crate::entity::{ArmorStand, EndCrystal, Entity, Family, ItemFrame, Painting};
 use crate::error::AnvilError;
+use crate::tag::uuid_ints;
 
 /// The loaded compound as it was, or that of an entity the running world made, with what
 /// plugins store on it now.
@@ -101,12 +102,4 @@ fn family(body: &PlacedBody) -> (&'static str, Family) {
             (CRYSTAL, Family::EndCrystal(Box::new(crystal)))
         }
     }
-}
-
-pub(super) fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
-    let mut out = [0; 4];
-    for (out, part) in out.iter_mut().zip(uuid.as_chunks::<4>().0) {
-        *out = i32::from_be_bytes(*part);
-    }
-    out
 }
