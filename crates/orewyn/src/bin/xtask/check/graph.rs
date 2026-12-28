@@ -17,9 +17,12 @@ pub(super) const INPUT_DIRS: [&str; 7] = [
     "schema",
     "skills",
     "templates",
-    "test/plugins",
+    PLUGINS,
     "wit",
 ];
+
+/// The folder of the plugins that tests load.
+pub(super) const PLUGINS: &str = "test/plugins";
 
 /// One workspace member.
 #[derive(Default)]
@@ -54,7 +57,30 @@ pub(super) fn load(root: &Path) -> Result<Graph> {
         scan(&dir, &mut member.reads)?;
         graph.insert(found.name, member);
     }
+    // The test plugins are no members, but the tests that load them test what
+    // they are built from.
+    let built_from = plugin_dependencies(root, &graph)?;
+    for member in graph.values_mut() {
+        if member.reads.contains(PLUGINS) {
+            member.dev_deps.extend(built_from.iter().cloned());
+        }
+    }
     Ok(graph)
+}
+
+/// The members that a test plugin depends on by path.
+fn plugin_dependencies(root: &Path, graph: &Graph) -> Result<BTreeSet<String>> {
+    let mut found = BTreeSet::new();
+    for path in files::walk(&root.join(PLUGINS), &["target"])? {
+        if path.file_name().is_some_and(|name| name == "Cargo.toml") {
+            let manifest = fs::read_to_string(&path)?;
+            let named = graph
+                .iter()
+                .filter(|(_, m)| manifest.contains(&format!("/{}\"", m.dir.trim_end_matches('/'))));
+            found.extend(named.map(|(name, _)| name.clone()));
+        }
+    }
+    Ok(found)
 }
 
 fn table(path: &Path) -> Result<toml::Table> {
@@ -87,7 +113,7 @@ fn scan(dir: &Path, reads: &mut BTreeSet<&'static str>) -> Result<()> {
 }
 
 /// `text` without its comment lines, which link to documents and plugins.
-fn code(text: &str) -> String {
+pub(super) fn code(text: &str) -> String {
     text.lines()
         .filter(|line| !line.trim_start().starts_with("//"))
         .collect::<Vec<_>>()
@@ -107,6 +133,21 @@ fn names(text: &str, dir: &str) -> bool {
     .any(|pattern| text.contains(pattern))
 }
 
+/// The paths from the folder `dir` on that `text` names, each up to the first
+/// character that is not surely part of it, such as the `{` of a pattern.
+pub(super) fn literals(text: &str, dir: &str) -> Vec<String> {
+    let starts = |at: usize| text[..at].ends_with(['"', '/']);
+    text.match_indices(dir)
+        .filter(|(at, _)| starts(*at))
+        .filter_map(|(at, _)| {
+            let end = |c: char| c.is_whitespace() || "\"{}*\\`()[]<>|".contains(c);
+            let path = text[at..].split(end).next()?;
+            let rest = &path[dir.len()..];
+            (rest.is_empty() || rest.starts_with('/')).then(|| path.to_owned())
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,6 +162,12 @@ mod tests {
         assert!(names("include_str!(\"../../../wit/a.toml\")", "wit"));
         assert!(names("root.join(\"test/plugins\")", "test/plugins"));
         assert!(!names("the plugins of a world", "test/plugins"));
+    }
+
+    #[test]
+    fn a_path_counts_up_to_its_first_unknown_part() {
+        let text = r#"join("../docs/guides/{name}.md"); join("docs"); "documents/docs-old""#;
+        assert_eq!(literals(text, "docs"), ["docs/guides/", "docs"]);
     }
 
     /// The inputs that are easy to lose: if one of these fails, the scan no

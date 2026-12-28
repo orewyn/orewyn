@@ -12,6 +12,9 @@ use common::building::{joined, providers, world};
 use common::plugins;
 use common::worlds::entity_kind;
 
+/// How long a sprint may show no new tick.
+const STILL: Duration = Duration::from_secs(30);
+
 /// A hard world saved in `dir`, with `test:ticks` to sprint to the next phantoms.
 async fn start(dir: &Path) -> Instance {
     let extra = format!(
@@ -34,14 +37,19 @@ fn tire(dir: &Path) {
     std::fs::write(file, saved.to_string()).unwrap();
 }
 
-/// Sprints up to `ticks` ticks and says whether a phantom came.
+/// Sprints up to `ticks` ticks and says whether a phantom came. A slow machine takes minutes
+/// for them, so only a sprint that stands still fails.
 async fn sprint(ann: &mut TestClient, ticks: i64) -> bool {
     let phantom = entity_kind("phantom");
     let end = ann.time().unwrap().0 + ticks;
     ann.command(&format!("dash {ticks}")).await.unwrap();
-    let until = Instant::now() + Duration::from_secs(120);
+    let (mut last, mut moved) = (0, Instant::now());
     while ann.time().unwrap().0 < end {
-        assert!(Instant::now() < until, "the sprint did not end");
+        let now = ann.time().unwrap().0;
+        if now != last {
+            (last, moved) = (now, Instant::now());
+        }
+        assert!(moved.elapsed() < STILL, "the sprint stands still");
         let got = ann.others_for(Duration::from_millis(200)).await.unwrap();
         let came = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == phantom);
         if got.iter().any(came) {

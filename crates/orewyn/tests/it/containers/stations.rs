@@ -5,6 +5,7 @@ mod grindstone;
 mod unclaimed;
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use super::{FLOOR, PLACED, place_and_open};
 use common::building::{assert_blocks, give_ann, item, joined, start, state_of, world};
@@ -95,6 +96,7 @@ async fn leather_armour_is_dyed_in_the_inventory_grid() {
 
 #[tokio::test]
 async fn food_cooks_on_a_campfire_and_drops_when_it_is_done() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_with(&instance, &["campfire", "beef"]).await;
     ann.use_on(FLOOR).await;

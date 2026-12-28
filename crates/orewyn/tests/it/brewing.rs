@@ -1,6 +1,6 @@
 //! Brewing stands: what a client sees, what is kept, and what a drunk potion does.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -71,6 +71,7 @@ async fn fill(ann: &mut Player) {
 
 #[tokio::test]
 async fn a_stand_brews_a_potion_that_a_player_drinks() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
     fill(&mut ann).await;
@@ -123,6 +124,7 @@ async fn a_stand_brews_a_potion_that_a_player_drinks() {
 
 #[tokio::test]
 async fn a_brew_goes_on_after_a_restart() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
@@ -145,6 +147,7 @@ async fn a_brew_goes_on_after_a_restart() {
 
 #[tokio::test]
 async fn hoppers_feed_a_stand() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("setblock 2 63 0 brewing_stand");
@@ -165,6 +168,7 @@ async fn hoppers_feed_a_stand() {
 
 #[tokio::test]
 async fn a_bottle_fills_at_water() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann glass_bottle");

@@ -68,8 +68,9 @@ pub fn run(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Worldgen registries that only the generator reads, relative to `data/minecraft`.
-const WORLDGEN_DATA: [&str; 13] = [
+/// Worldgen registries that only the generator reads, relative to `data/minecraft`. The tags
+/// of structures are named too: their registry is not synchronized, and `/locate` takes them.
+const WORLDGEN_DATA: [&str; 14] = [
     "worldgen/density_function",
     "worldgen/noise",
     "worldgen/noise_settings",
@@ -83,6 +84,7 @@ const WORLDGEN_DATA: [&str; 13] = [
     "worldgen/structure_set",
     "worldgen/template_pool",
     "worldgen/processor_list",
+    "tags/worldgen/structure",
 ];
 
 /// Data that `orewyn::vanilla::progress` reads and no client gets from a registry.
