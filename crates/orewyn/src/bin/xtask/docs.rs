@@ -18,7 +18,6 @@ pub fn run(args: &[String]) -> Result<()> {
         ("config.md", config()),
         ("events.md", crate::events::reference(HEADER)),
         ("contracts.md", contracts()?),
-        ("bench.md", bench()),
         ("metrics.md", metrics()),
         ("telemetry.md", telemetry()),
         ("README.md", index()),
@@ -46,7 +45,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n- [metrics.md](metrics.md): every metric\n- [telemetry.md](telemetry.md): every attribute of the log and the metrics\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [metrics.md](metrics.md): every metric\n- [telemetry.md](telemetry.md): every attribute of the log and the metrics\n"
     )
 }
 
@@ -177,33 +176,5 @@ fn telemetry() -> String {
             let _ = writeln!(out, "| `{}` | {} | {} |", a.name, a.kind.name(), a.about);
         }
     }
-    out
-}
-
-/// The formats of `bench/` and the list of scenarios.
-fn bench() -> String {
-    let mut out = format!("{HEADER}{}", include_str!("bench_format.md"));
-    let dir = workspace_root().join("bench/scenarios");
-    let mut rows = Vec::new();
-    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-        let Ok(text) = fs::read_to_string(entry.path()) else {
-            continue;
-        };
-        let Ok(doc) = text.parse::<toml::Table>() else {
-            continue;
-        };
-        let get = |k: &str| doc.get(k).map(ToString::to_string).unwrap_or_default();
-        rows.push(format!(
-            "| `{}` | {} | {} | {} |",
-            get("id").trim_matches('"'),
-            get("stressor").trim_matches('"'),
-            get("unit").trim_matches('"'),
-            get("sizes")
-        ));
-    }
-    rows.sort();
-    out.push_str("\n## Scenarios\n\n| ID | Stressor | One unit is | Sizes |\n|---|---|---|---|\n");
-    out.push_str(&rows.join("\n"));
-    out.push('\n');
     out
 }

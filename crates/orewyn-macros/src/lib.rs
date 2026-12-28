@@ -1,6 +1,6 @@
 //! Preview: this API can still change.
 //!
-//! The attribute macros of the orewyn SDK. Use them through the `orewyn` crate:
+//! The attribute macros of the Orewyn SDK. Use them through the `orewyn` crate:
 //!
 //! - `#[orewyn::plugin]` on a struct makes it a plugin of `orewyn.toml`.
 //! - `#[orewyn::handlers]` on an impl block finds the handler methods and the commands.

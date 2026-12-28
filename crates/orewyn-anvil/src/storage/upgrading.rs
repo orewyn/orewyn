@@ -79,7 +79,7 @@ impl AnvilStorage {
                 folder.read_level_info()
             }
             _ => Err(AnvilError::Invalid(format!(
-                "{} has DataVersion {found}, but this version of orewyn reads {current}: \
+                "{} has DataVersion {found}, but this version of Orewyn reads {current}: \
                  upgrading older worlds arrives in milestone 0.1.4",
                 folder.level_dat().display(),
             ))),

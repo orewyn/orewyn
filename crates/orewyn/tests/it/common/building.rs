@@ -2,7 +2,7 @@
 
 use crate::common::clock::count_ticks;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use orewyn::config::Config;
@@ -53,9 +53,14 @@ pub fn state(name: &str) -> Option<u32> {
 }
 
 /// A state with properties, such as `oak_door[half=upper]`; the others have their defaults.
+///
+/// The registry is read once: a test generator calls this for each block that it places, and
+/// reading the block report takes seconds in an unoptimised build, on a chunk thread that
+/// gets little of a busy machine.
 pub fn state_of(text: &str) -> Option<u32> {
-    let states = StateRegistry::load(&super::vanilla::dir()).unwrap();
-    states.parse(&format!("minecraft:{text}"))
+    static STATES: LazyLock<StateRegistry> =
+        LazyLock::new(|| StateRegistry::load(&super::vanilla::dir()).unwrap());
+    STATES.parse(&format!("minecraft:{text}"))
 }
 
 /// Stone, or `ground`, up to y = 62.

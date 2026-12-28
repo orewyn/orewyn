@@ -171,7 +171,7 @@ impl CrashReporter {
             String::new()
         };
         let mut out = format!(
-            "orewyn crash report\nversion: {} (Minecraft {}, protocol {})\ntime: {unix_ms} ms since 1970\n\n{what}\n\n{trace}",
+            "Orewyn crash report\nversion: {} (Minecraft {}, protocol {})\ntime: {unix_ms} ms since 1970\n\n{what}\n\n{trace}",
             env!("CARGO_PKG_VERSION"),
             crate::version::VERSION_NAME,
             crate::version::PROTOCOL_VERSION,

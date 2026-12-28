@@ -85,7 +85,7 @@ pub fn read_len(
 
 /// Writes a length as a VarInt.
 ///
-/// Lengths of orewyn values are bounded by their types, far below `i32::MAX`.
+/// Lengths of Orewyn values are bounded by their types, far below `i32::MAX`.
 pub fn write_len(out: &mut Vec<u8>, len: usize) {
     write_varint(out, i32::try_from(len).unwrap_or(i32::MAX));
 }

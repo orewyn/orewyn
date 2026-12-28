@@ -132,12 +132,8 @@ pub(super) const MODULES: [ModuleRule; 41] = [
     ("storage::zstd", &[]),
     // Names and instruments: whoever measures may use them.
     ("telemetry", &[]),
-    // The benchmark tool and the harness observe through the neutral methods of
-    // the test client ([ADR-0046](../../../docs/adr/ADR-0046-the-orewyn-bench-crate-layout.md)).
-    (
-        "tools::bench",
-        &["model", "plugin", "storage::anvil", "tools::testclient"],
-    ),
+    // The harness and the swarm observe through the neutral methods of the test
+    // client ([ADR-0046](../../../docs/adr/ADR-0046-the-orewyn-bench-crate-layout.md)).
     (
         "tools::harness",
         &[
@@ -151,6 +147,7 @@ pub(super) const MODULES: [ModuleRule; 41] = [
             "tools::testclient",
         ],
     ),
+    ("tools::swarm", &["model", "tools::testclient"]),
     ("tools::testclient", &["net", "net::auth", "protocol"]),
     ("tools::witgen", &[]),
     ("version", &[]),
