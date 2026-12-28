@@ -1,9 +1,9 @@
 //! The Rust side of the WIT contracts.
 //!
-//! `cargo xtask contracts` reads `wit/` and writes `src/generated/`: for each
-//! contract one trait, a guard that checks handles, an adapter for callers
-//! that use dynamic values, and a proxy for providers that do
-//! ([ADR-0026](../../docs/adr/ADR-0026-contract-generator-output.md)).
+//! The build script reads `wit/` and writes [`generated`]: for each contract one
+//! trait, a guard that checks handles, an adapter for callers that use dynamic
+//! values, and a proxy for providers that do
+//! ([ADR-2599](../../../../docs/adr/ADR-2599-generated-contract-code-is-built.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -13,7 +13,10 @@ mod error;
 mod registry;
 mod value;
 
-pub mod generated;
+/// One module for each contract in `wit/`.
+pub mod generated {
+    include!(concat!(env!("OUT_DIR"), "/contracts.rs"));
+}
 
 pub use dynamic::DynContract;
 pub use error::{ContractError, RegistryError};
