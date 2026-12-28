@@ -86,7 +86,7 @@ async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
     assert_eq!(nap(&mut ann, "careful").await, "not safe");
     assert_eq!(nap(&mut ann, "bed").await, "bed none");
 
-    instance.command("kill @e[type=zombie]");
+    instance.command("tp @e[type=zombie] 30 63 0");
     seen(&mut ann, 300).await;
     assert_eq!(nap(&mut ann, "careful").await, "lay down");
     assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");

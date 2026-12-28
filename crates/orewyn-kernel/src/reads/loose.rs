@@ -22,7 +22,7 @@ impl State {
             };
             // `living_size` knows no player.
             let mob = living_size(info.name).is_some() && info.name != "armor_stand";
-            if !mob || entity.wounds.is_dying() {
+            if !mob || entity.wounds.is_doomed() {
                 continue;
             }
             let seen = SeenMob {
