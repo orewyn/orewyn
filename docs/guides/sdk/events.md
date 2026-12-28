@@ -220,6 +220,30 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+### List the advancements
+
+With `host:advancements/read` a plugin lists every advancement that the server awards: vanilla's and those of plugins. `ctx.advancements()` gives them in the order of their IDs, each with `id`, `parent` (`None` for the top of a tree) and the names of its `criteria`. Decide may call it. The list is long, so ask when you need it, not each tick.
+
+For `advancement grant ... from`, take one advancement and everything below it, and grant each:
+
+```rust
+# use orewyn::prelude::*;
+fn grant_from(ctx: &mut Ctx, player: PlayerHandle, from: &str) -> Result<(), Error> {
+    let all = ctx.advancements()?;
+    let mut found = vec![from.to_owned()];
+    let mut next = 0;
+    while let Some(parent) = found.get(next).cloned() {
+        let children = all.iter().filter(|a| a.parent.as_deref() == Some(parent.as_str()));
+        found.extend(children.map(|a| a.id.clone()));
+        next += 1;
+    }
+    found.iter().try_for_each(|id| ctx.grant_advancement(player, id))
+}
+# let _ = grant_from;
+```
+
+`until` follows `parent` upwards, `through` does both, and `everything` takes the whole list.
+
 ## A player's progress and toasts
 
 With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `stateful-world-plugin` crate. Changes apply after the plugin calls of the tick.

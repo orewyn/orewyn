@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde_json::Value;
 
 use super::checks;
+use crate::model::ListedAdvancement;
 use crate::model::item::ItemData;
 use crate::vanilla::progress::catalogue::Source;
 use crate::vanilla::progress::{Catalogue, Error, Id};
@@ -102,6 +103,21 @@ impl Book {
         by.insert(plugin.to_owned(), value);
         self.version.fetch_add(1, Ordering::Release);
         Ok(())
+    }
+
+    /// Every advancement of the catalogue as it is now.
+    pub(super) fn all(&self) -> Vec<ListedAdvancement> {
+        let (_, catalogue) = self.current();
+        let at = |i| catalogue.advancement(i);
+        let nodes = catalogue.indices().filter_map(at).map(|a| {
+            let criteria = a.criteria().filter_map(|c| catalogue.criterion(c));
+            ListedAdvancement {
+                id: a.id.to_string(),
+                parent: a.parent.and_then(at).map(|p| p.id.to_string()),
+                criteria: criteria.map(|c| c.name.to_string()).collect(),
+            }
+        });
+        nodes.collect()
     }
 
     pub(super) fn forget(&self, plugin: &str) {
