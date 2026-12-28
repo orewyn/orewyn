@@ -60,7 +60,10 @@ instance = [
 # Java framing, compression, encryption and login.
 net = ["dep:orewyn-net"]
 testclient = ["java", "dep:orewyn-testclient"]
-bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-behaviour/bench", "orewyn-net/bench"]
+# The simulated players of the tests.
+swarm = ["testclient", "dep:rlimit"]
+# The readers that the fuzz targets call.
+fuzz = ["instance", "orewyn-behaviour/fuzz", "orewyn-net/fuzz"]
 # The plugin test harness, `orewyn::test` in the SDK.
 harness = ["instance", "testclient", "orewyn-model/harness"]
 # The contract generator.
@@ -144,7 +147,6 @@ sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", 
 sqlx-core = { workspace = true, optional = true }
 stats_alloc = { workspace = true, optional = true }
 syn = { workspace = true, features = ["full", "visit"], optional = true }
-sysinfo = { workspace = true, features = ["system"], optional = true }
 tempfile = { workspace = true, optional = true }
 time = { workspace = true, features = ["std"], optional = true }
 tokio-rustls = { workspace = true, features = ["aws_lc_rs"], optional = true }
@@ -165,7 +167,7 @@ rustix = { workspace = true, features = ["pty", "stdio", "termios"] }
 
 [dev-dependencies]
 # Tests and benches see every module.
-orewyn = { path = ".", features = ["java", "instance", "testclient", "bench", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
+orewyn = { path = ".", features = ["java", "instance", "testclient", "swarm", "fuzz", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
 orewyn-shared = { path = "../orewyn-shared", features = ["logging-plugin"] }
 criterion = { workspace = true, features = ["cargo_bench_support"] }
 # An OpenTelemetry collector, to receive what an instance pushes.
@@ -186,11 +188,6 @@ wat = { workspace = true }
 name = "orewyn"
 path = "src/bin/orewyn/main.rs"
 required-features = ["instance"]
-
-[[bin]]
-name = "orewyn-bench"
-path = "src/bin/orewyn-bench/main.rs"
-required-features = ["bench"]
 
 [[bin]]
 name = "cargo-orewyn"
