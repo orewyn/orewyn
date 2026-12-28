@@ -1,6 +1,6 @@
 //! Heightmaps: the first free block above each column, for the six vanilla types.
 
-use crate::world::bits::BitStorage;
+use crate::world::bits::{BitStorage, pack};
 use crate::world::error::WorldError;
 use crate::world::palette::ceil_log2;
 use crate::world::prelude::*;
@@ -79,11 +79,7 @@ impl Heightmaps {
     pub fn pack(&self, kind: HeightmapKind, dimension_height: i32) -> Option<Vec<u64>> {
         let map = self.map(kind)?;
         let bits = ceil_log2(u32::try_from(dimension_height).unwrap_or(0) + 1).max(1);
-        let mut storage = BitStorage::new(bits, 256);
-        for (i, v) in map.iter().enumerate() {
-            storage.set(i, u32::from(*v));
-        }
-        Some(storage.words().to_vec())
+        Some(pack(bits, &map.map(u32::from)))
     }
 
     /// Reads a packed map back and sets it.

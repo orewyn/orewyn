@@ -1,7 +1,7 @@
 //! The byte forms of the items and clicks of a mob.
 
-use super::parts::{point, put_id, put_point, take_id};
 use crate::world::db::Wire;
+use crate::world::db::records;
 use crate::world::mobs::{ClickAnswer, GearSlot, MobClick, MobItem, MobStack, SpawnGear};
 use alloc::vec::Vec;
 
@@ -14,50 +14,10 @@ const SLOTS: [GearSlot; 6] = [
     GearSlot::Head,
 ];
 
-impl Wire for MobItem {
-    fn put(&self, out: &mut Vec<u8>) {
-        put_id(self.id, out);
-        put_point(self.feet, out);
-        self.item.put(out);
-        self.count.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            id: take_id(input)?,
-            feet: point(input)?,
-            item: Wire::take(input)?,
-            count: u8::take(input)?,
-        })
-    }
-}
-
-impl Wire for MobStack {
-    fn put(&self, out: &mut Vec<u8>) {
-        self.item.put(out);
-        self.count.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            item: Wire::take(input)?,
-            count: u8::take(input)?,
-        })
-    }
-}
-
-impl Wire for MobClick {
-    fn put(&self, out: &mut Vec<u8>) {
-        put_id(self.player, out);
-        self.item.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            player: take_id(input)?,
-            item: Wire::take(input)?,
-        })
-    }
+records! {
+    MobItem { id, feet, item, count }
+    MobStack { item, count }
+    MobClick { player, item }
 }
 
 impl Wire for ClickAnswer {

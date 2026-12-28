@@ -5,7 +5,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-mod wire;
+use crate::world::db::records;
 
 /// The most mobs that the queries of one plugin name in one tick.
 pub const MAX_SENSE_QUERIES: usize = 4096;
@@ -94,6 +94,13 @@ pub struct SenseAnswer {
     pub id: u32,
     /// What the mob sees. `None` is when the plugin has no living entity of that number.
     pub senses: Option<Senses>,
+}
+
+records! {
+    SenseQuery { id, number, follow_range, attack_target }
+    Sensed { uuid, kind, number, position, visible, attackable }
+    Senses { entities, players }
+    SenseAnswer { id, senses }
 }
 
 #[cfg(test)]

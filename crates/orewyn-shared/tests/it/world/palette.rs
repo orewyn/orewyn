@@ -118,18 +118,7 @@ fn check_kinds(strategy: Strategy, blocks: bool, order: &[u32]) {
 #[test]
 fn block_palette_kind_changes_at_the_vanilla_counts() {
     let order: Vec<u32> = (0..300).collect();
-    let mut c = PalettedContainer::filled(BLOCKS, 999);
-    let mut seen = BTreeSet::from([999u32]);
-    for (n, v) in order.iter().enumerate() {
-        c.set(n % 4096, *v);
-        seen.insert(*v);
-        assert_eq!(
-            c.kind(),
-            vanilla_kind(true, seen.len()),
-            "after {} values",
-            seen.len()
-        );
-    }
+    check_kinds(BLOCKS, true, &order);
 }
 
 #[test]

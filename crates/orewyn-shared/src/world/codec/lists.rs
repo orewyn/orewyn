@@ -1,6 +1,6 @@
 //! Lists and small tables that the engine contracts carry as bytes.
 
-use super::reader::{Reader, put_blob};
+use super::reader::{Reader, put_blob, put_count};
 use crate::world::error::WorldError;
 use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
@@ -19,10 +19,8 @@ pub struct Neighbour {
 /// The neighbours as bytes: a count, then for each the two offsets and the chunk bytes.
 #[must_use]
 pub fn encode_neighbours(list: &[Neighbour]) -> Vec<u8> {
-    let mut out = u32::try_from(list.len())
-        .unwrap_or(u32::MAX)
-        .to_le_bytes()
-        .to_vec();
+    let mut out = Vec::new();
+    put_count(&mut out, list.len());
     for n in list {
         out.extend(n.dx.to_le_bytes());
         out.extend(n.dz.to_le_bytes());
@@ -55,10 +53,11 @@ pub fn decode_neighbours(bytes: &[u8]) -> Result<Vec<Neighbour>, WorldError> {
 /// The chunks to make of a tile as bytes: a count, then x and z of each.
 #[must_use]
 pub fn encode_positions(list: &[ChunkPos]) -> Vec<u8> {
-    let count = u32::try_from(list.len()).unwrap_or(u32::MAX);
+    let mut out = Vec::new();
+    put_count(&mut out, list.len());
     let places = list.iter().flat_map(|p| [p.x, p.z]);
-    let bytes = places.flat_map(i32::to_le_bytes);
-    count.to_le_bytes().into_iter().chain(bytes).collect()
+    out.extend(places.flat_map(i32::to_le_bytes));
+    out
 }
 
 /// Reads positions from [`encode_positions`] bytes.

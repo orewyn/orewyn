@@ -3,8 +3,10 @@
 //! ([ADR-0171](../../../../docs/adr/ADR-0171-the-database-is-a-host-service.md)).
 
 mod codec;
+mod records;
 
 pub use codec::{Wire, decode, encode};
+pub(crate) use records::records;
 
 use alloc::string::String;
 use alloc::vec::Vec;

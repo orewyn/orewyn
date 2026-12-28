@@ -3,13 +3,10 @@
 use crate::world::error::WorldError;
 use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
+use crate::world::section::block_index;
 
 /// Bytes of the light of one chunk section: 4096 nibbles.
 pub const LIGHT_BYTES: usize = 2048;
-
-fn nibble_index(x: usize, y: usize, z: usize) -> usize {
-    ((y & 15) << 8) | ((z & 15) << 4) | (x & 15)
-}
 
 /// The light of one chunk section in one layer.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -31,7 +28,7 @@ impl SectionLight {
             Self::Unlit => None,
             Self::Uniform(l) => Some(*l),
             Self::Data(data) => {
-                let n = nibble_index(x, y, z);
+                let n = block_index(x, y, z);
                 let byte = data.get(n >> 1).copied().unwrap_or(0);
                 Some(if n & 1 == 0 { byte & 15 } else { byte >> 4 })
             }
@@ -50,7 +47,7 @@ impl SectionLight {
             *self = Self::Data(Box::new([0; LIGHT_BYTES]));
         }
         if let Self::Data(data) = self {
-            let n = nibble_index(x, y, z);
+            let n = block_index(x, y, z);
             if let Some(byte) = data.get_mut(n >> 1) {
                 let level = level & 15;
                 *byte = if n & 1 == 0 {

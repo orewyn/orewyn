@@ -5,9 +5,10 @@
     reason = "the outer one is for bytes that are not valid, the inner one for a value that is absent"
 )]
 
+use crate::world::db::records;
 use alloc::vec::Vec;
 
-use super::{MobForage, MobPeer, MobPlayer};
+use super::{MobBatch, MobForage, MobPeer, MobPlayer};
 use crate::world::db::Wire;
 use crate::world::mobs::{MobHive, MobSurroundings};
 
@@ -36,84 +37,37 @@ pub(super) fn maybe<T: Wire>(input: &mut &[u8]) -> Option<Option<[T; 3]>> {
 }
 
 pub(super) fn put_id(id: u128, out: &mut Vec<u8>) {
-    out.extend_from_slice(&id.to_le_bytes());
+    id.put(out);
 }
 
 pub(super) fn take_id(input: &mut &[u8]) -> Option<u128> {
-    let (head, rest) = input.split_at_checked(16)?;
-    *input = rest;
-    head.try_into().ok().map(u128::from_le_bytes)
+    u128::take(input)
 }
 
-impl Wire for MobPlayer {
-    fn put(&self, out: &mut Vec<u8>) {
-        put_id(self.id, out);
-        put_point(self.feet, out);
-        self.eye_y.put(out);
-        for item in &self.held {
-            item.put(out);
-        }
-        u8::from(self.frightening).put(out);
-        u8::from(self.harmless).put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            id: take_id(input)?,
-            feet: point(input)?,
-            eye_y: f64::take(input)?,
-            held: [Wire::take(input)?, Wire::take(input)?],
-            frightening: u8::take(input)? != 0,
-            harmless: u8::take(input)? != 0,
-        })
-    }
-}
-
-impl Wire for MobPeer {
-    fn put(&self, out: &mut Vec<u8>) {
-        put_id(self.id, out);
-        put_point(self.feet, out);
-        u8::from(self.baby).put(out);
-        u8::from(self.in_love).put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            id: take_id(input)?,
-            feet: point(input)?,
-            baby: u8::take(input)? != 0,
-            in_love: u8::take(input)? != 0,
-        })
-    }
+records! {
+    MobPlayer { id, feet, eye_y, held, frightening, harmless }
+    MobPeer { id, feet, baby, in_love }
+    MobHive { hive, door }
+    MobBatch { players, peers, undead, feared, mobs }
 }
 
 impl Wire for MobForage {
     fn put(&self, out: &mut Vec<u8>) {
-        u8::from(self.nectar).put(out);
-        u8::from(self.homeward).put(out);
-        u8::from(self.found.is_some()).put(out);
+        [self.nectar, self.homeward, self.found.is_some()].put(out);
         if let Some(found) = self.found {
             put_maybe(found.flower, out);
-            u8::from(found.hive.is_some()).put(out);
-            if let Some(hive) = found.hive {
-                put_point(hive.hive, out);
-                put_point(hive.door, out);
-            }
+            found.hive.put(out);
         }
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
-        let nectar = u8::take(input)? != 0;
-        let homeward = u8::take(input)? != 0;
+        let [nectar, homeward, has_found] = <[bool; 3]>::take(input)?;
         let mut found = None;
-        if u8::take(input)? != 0 {
+        if has_found {
             let flower = maybe(input)?;
             let hive = match u8::take(input)? {
                 0 => None,
-                _ => Some(MobHive {
-                    hive: point_i32(input)?,
-                    door: point_i32(input)?,
-                }),
+                _ => Some(MobHive::take(input)?),
             };
             found = Some(MobSurroundings { flower, hive });
         }
@@ -123,8 +77,4 @@ impl Wire for MobForage {
             found,
         })
     }
-}
-
-fn point_i32(input: &mut &[u8]) -> Option<[i32; 3]> {
-    point(input)
 }

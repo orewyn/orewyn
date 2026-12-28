@@ -1,16 +1,12 @@
 //! The answers of `orewyn:world-gen/structures` and `host:old-chunks`.
 
-use super::reader::{Reader, put_blob};
+use super::reader::{Reader, put_blob, put_count};
 use super::{decode_chunk, encode_chunk};
 use crate::world::behaviour::Built;
 use crate::world::error::WorldError;
 use crate::world::prelude::*;
 use crate::world::provider::{Found, OldChunk};
 use crate::world::tag::{Compound, binary};
-
-fn put_count(out: &mut Vec<u8>, n: usize) {
-    out.extend(u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
-}
 
 fn put_pos(out: &mut Vec<u8>, pos: [i32; 3]) {
     out.extend(pos.iter().flat_map(|v| v.to_le_bytes()));

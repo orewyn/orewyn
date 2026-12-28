@@ -4,6 +4,8 @@
 
 use alloc::vec::Vec;
 
+use crate::nbt::gzip::crc32;
+
 /// An icon with a diagonal colour gradient. `hue` shifts the colours, so
 /// a plugin can show a different icon on each ping.
 #[must_use]
@@ -64,19 +66,4 @@ fn adler32(data: &[u8]) -> u32 {
         b = (b + a) % 65521;
     }
     (b << 16) | a
-}
-
-fn crc32(data: &[u8]) -> u32 {
-    let mut crc = !0u32;
-    for byte in data {
-        crc ^= u32::from(*byte);
-        for _ in 0..8 {
-            crc = if crc & 1 == 1 {
-                (crc >> 1) ^ 0xEDB8_8320
-            } else {
-                crc >> 1
-            };
-        }
-    }
-    !crc
 }

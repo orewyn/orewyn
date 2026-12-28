@@ -1,6 +1,7 @@
 //! The spawn lists of a provider, with their byte form: which mobs appear by themselves in each
 //! biome and structure.
 
+use crate::world::db::records;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -64,7 +65,7 @@ impl Wire for SpawnPlace {
             Self::Structure { id, within_pieces } => {
                 1u8.put(out);
                 id.put(out);
-                u8::from(*within_pieces).put(out);
+                within_pieces.put(out);
             }
         }
     }
@@ -74,41 +75,14 @@ impl Wire for SpawnPlace {
             0 => Some(Self::Biome(Wire::take(input)?)),
             1 => Some(Self::Structure {
                 id: Wire::take(input)?,
-                within_pieces: u8::take(input)? != 0,
+                within_pieces: Wire::take(input)?,
             }),
             _ => None,
         }
     }
 }
 
-impl Wire for ListedMob {
-    fn put(&self, out: &mut Vec<u8>) {
-        self.kind.put(out);
-        self.weight.put(out);
-        self.group.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            kind: Wire::take(input)?,
-            weight: Wire::take(input)?,
-            group: Wire::take(input)?,
-        })
-    }
-}
-
-impl Wire for SpawnList {
-    fn put(&self, out: &mut Vec<u8>) {
-        self.place.put(out);
-        self.category.put(out);
-        self.mobs.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            place: Wire::take(input)?,
-            category: Wire::take(input)?,
-            mobs: Wire::take(input)?,
-        })
-    }
+records! {
+    ListedMob { kind, weight, group }
+    SpawnList { place, category, mobs }
 }

@@ -192,13 +192,7 @@ impl PalettedContainer {
                     storage,
                 }
             }
-            Config::Direct { bits } => {
-                let mut storage = BitStorage::new(bits, values.len());
-                for (i, v) in values.iter().enumerate() {
-                    storage.set(i, *v);
-                }
-                Repr::Direct(storage)
-            }
+            Config::Direct { bits } => Repr::Direct(BitStorage::packed(bits, &values)),
         };
     }
 }

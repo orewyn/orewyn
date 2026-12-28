@@ -1,6 +1,7 @@
 //! The bytes of `host:telemetry`: the attributes and the measurements that a plugin hands to
 //! the host ([ADR-0545](../../../../docs/adr/ADR-0545-plugins-record-telemetry-through-the-host.md)).
 
+use crate::world::db::records;
 use alloc::string::String;
 use core::fmt;
 
@@ -97,18 +98,8 @@ impl Wire for Value {
     }
 }
 
-impl Wire for Attribute {
-    fn put(&self, out: &mut Vec<u8>) {
-        self.name.put(out);
-        self.value.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        Some(Self {
-            name: String::take(input)?,
-            value: Value::take(input)?,
-        })
-    }
+records! {
+    Attribute { name, value }
 }
 
 impl Wire for Measurement {

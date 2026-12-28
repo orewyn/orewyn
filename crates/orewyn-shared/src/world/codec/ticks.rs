@@ -2,7 +2,7 @@
 
 use crate::world::prelude::*;
 
-use super::reader::{Reader, put_blob};
+use super::reader::{Reader, put_blob, put_count};
 use crate::world::error::WorldError;
 use crate::world::pos::BlockPos;
 use crate::world::ticks::{ChunkTicks, SavedTick, TickPriority};
@@ -12,7 +12,7 @@ const LEAST: usize = 21;
 
 pub(super) fn put_ticks(out: &mut Vec<u8>, ticks: &ChunkTicks) {
     for list in [&ticks.blocks, &ticks.fluids] {
-        out.extend(u32::try_from(list.len()).unwrap_or(u32::MAX).to_le_bytes());
+        put_count(out, list.len());
         for t in list {
             for v in [t.pos.x, t.pos.y, t.pos.z, t.delay] {
                 out.extend(v.to_le_bytes());

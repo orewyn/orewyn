@@ -64,7 +64,7 @@ fn body(b: &[u8]) -> Option<&[u8]> {
 }
 
 // CRC-32 (IEEE), bit by bit: the files are small and read once.
-fn crc32(data: &[u8]) -> u32 {
+pub(crate) fn crc32(data: &[u8]) -> u32 {
     let mut crc = !0u32;
     for byte in data {
         crc ^= u32::from(*byte);
