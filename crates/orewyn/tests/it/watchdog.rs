@@ -48,6 +48,11 @@ impl PluginInstance for Broken {
         Ok(TickOutput::default())
     }
 
+    /// A hanging call is one that the tick waits for, however long it takes.
+    fn deadline(&self) -> Option<Duration> {
+        matches!(self.0, Fail::Hang).then_some(Duration::from_secs(3600))
+    }
+
     fn take_traps(&mut self) -> u32 {
         0
     }
