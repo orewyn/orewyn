@@ -134,7 +134,7 @@ A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and s
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
-In a world whose mobs are a plugin's, the lists of biomes and structures are those of its provider ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
+In a world whose mobs are a plugin's, the lists of biomes and structures are those of its provider ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). An entry of an empty type holds its share of a list and spawns nothing ([ADR-0763](../adr/ADR-0763-a-listed-mob-of-no-type-keeps-its-share.md)).
 
 Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR-0409](../adr/ADR-0409-the-spawn-cycle-reads-structures-from-chunk-data.md)). The chunk of a start beyond the view distance loads for it, and the chunks that the structure reaches spawn nothing until it is read ([ADR-0705](../adr/ADR-0705-structure-starts-load-for-the-spawn-cycle.md)).
 
