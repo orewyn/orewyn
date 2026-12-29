@@ -1,6 +1,8 @@
 //! Arrows, tridents and thrown things are saved with their chunks (ADR-0464): they are there
 //! after a restart.
 
+mod airborne;
+
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
