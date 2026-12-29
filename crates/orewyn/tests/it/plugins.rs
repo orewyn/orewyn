@@ -1,6 +1,6 @@
 //! What plugins do through the host, one module for each topic.
 mod advancements;
-mod any_entity;
+pub(crate) mod any_entity;
 pub(crate) mod any_mount;
 mod approvals;
 mod arrival;

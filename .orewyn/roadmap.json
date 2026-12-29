@@ -91,6 +91,7 @@
         { "title": "Damage from the environment", "status": "built" },
         { "title": "Death and respawn", "status": "built" },
         { "title": "Projectiles", "status": "built" },
+        { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Enchantments and damage types that plugins add", "status": "open" }
       ]

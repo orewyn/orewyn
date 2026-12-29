@@ -6,6 +6,7 @@ use super::Flight;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Thrown {
     Snowball,
+    IceBall,
     Egg,
     EnderPearl,
     Arrow,
@@ -26,6 +27,7 @@ impl Thrown {
     pub(super) fn of_item(item: &str) -> Option<Self> {
         match item {
             "minecraft:snowball" => Some(Self::Snowball),
+            "minecraft:ice_ball" => Some(Self::IceBall),
             "minecraft:egg" | "minecraft:blue_egg" | "minecraft:brown_egg" => Some(Self::Egg),
             "minecraft:ender_pearl" => Some(Self::EnderPearl),
             "minecraft:wind_charge" => Some(Self::WindCharge),
@@ -40,6 +42,7 @@ impl Thrown {
     pub(super) const fn entity(self) -> &'static str {
         match self {
             Self::Snowball => "snowball",
+            Self::IceBall => "ice_ball",
             Self::Egg => "egg",
             Self::EnderPearl => "ender_pearl",
             Self::Arrow => "arrow",
@@ -74,7 +77,9 @@ impl Thrown {
             Self::ExperienceBottle => Flight::bottle(position, velocity),
             Self::SmallFireball => Flight::fireball(position, velocity),
             Self::LlamaSpit => Flight::spit(position, velocity),
-            Self::Snowball | Self::Egg | Self::EnderPearl => Flight::thrown(position, velocity),
+            Self::Snowball | Self::IceBall | Self::Egg | Self::EnderPearl => {
+                Flight::thrown(position, velocity)
+            }
         }
     }
 
@@ -84,6 +89,7 @@ impl Thrown {
             Self::EnderPearl => 20,
             Self::WindCharge => 10,
             Self::Snowball
+            | Self::IceBall
             | Self::Egg
             | Self::Arrow
             | Self::Trident
@@ -99,6 +105,7 @@ impl Thrown {
     pub(super) const fn throw_sound(self) -> &'static str {
         match self {
             Self::Snowball => "entity.snowball.throw",
+            Self::IceBall => "entity.ice_ball.throw",
             Self::Egg => "entity.egg.throw",
             Self::EnderPearl => "entity.ender_pearl.throw",
             Self::Arrow => "entity.arrow.shoot",
