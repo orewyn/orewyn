@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use crate::config::NamespaceFile;
+use crate::kernel::Awaited;
 use crate::model::{EdgeLink, HostReply};
 use crate::plugin::Manifest;
 use orewyn_shared::world::db::{Reply, Request, decode, encode};
@@ -78,6 +79,7 @@ impl PluginDb {
         queue: Option<&Queue>,
         caller: &Caller,
         ticket: u64,
+        awaited: Awaited,
         bytes: &[u8],
     ) -> Result<(), String> {
         let request: Request = decode(bytes).ok_or("the database request is not valid")?;
@@ -93,6 +95,9 @@ impl PluginDb {
         queue.submit(request, move |answer: Reply| {
             reply.bytes = encode(&answer);
             deliver(link, &runtime, Box::new(reply));
+            // Not before the answer is queued. A full queue lets the ticks go on, which
+            // are what empties it.
+            drop(awaited);
         })
     }
 }

@@ -64,7 +64,7 @@ A player who joins at step `s` acts again from step `s + 2`, because the join ta
 
 ## The database
 
-Each run of a scenario has its own database, so a plugin that uses `ctx.transaction` starts with empty tables and leaves no `orewyn.db` in its crate folder. The rows stay across `reload_at`.
+Each run of a scenario has its own database, so a plugin that uses `ctx.transaction` starts with empty tables and leaves no `orewyn.db` in its crate folder. The rows stay across `reload_at`. The next tick waits for each answer, so `ctx.transaction` answers in the tick after the call, on any machine ([ADR-3030](../../adr/ADR-3030-the-harness-waits-for-database-answers.md)).
 
 ## Keep the players
 
@@ -148,6 +148,10 @@ Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of
 ## A trapping plugin
 
 A trap or a timeout fails the scenario, also a single one that the host answers with a new copy, and also one in a [job](data.md#run-long-work-beside-the-tick) whose error the plugin ignores. A job that still runs when the scenario ends is not reported. The failure names the plugin, the host's reason for its first trap (such as `the hang deadline passed`) and the replay. For a plugin that the host paused, after three traps within a minute, it also says so.
+
+## World storage
+
+A plugin cannot provide world storage ([ADR-0476](../../adr/ADR-0476-storage-is-not-a-plugin-contract.md)), so the harness does not test one. A Rust implementation of the trait `WorldStorage` runs the [storage conformance suite](../../../crates/orewyn-storage-conformance/README.md) that the built-in storages pass.
 
 ## Faster feedback
 
