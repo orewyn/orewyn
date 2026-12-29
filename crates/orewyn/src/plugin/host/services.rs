@@ -83,12 +83,11 @@ impl HostServices {
                 tell(key, value);
             }
             // Secrets in nested tables too.
-            let tree = folder
-                .files
-                .get(crate::plugin::host::folders::CONFIG)
-                .and_then(|b| std::str::from_utf8(b).ok())
-                .and_then(|t| crate::config::plugin_tree(t).ok());
-            if let Some(tree) = tree {
+            let trees = crate::config::SETTINGS_FILES.iter().filter_map(|name| {
+                let text = std::str::from_utf8(folder.files.get(*name)?).ok()?;
+                crate::config::plugin_tree(name, text).ok()
+            });
+            for tree in trees {
                 tree.strings("", &mut |key, value| tell(key, value));
             }
         }
