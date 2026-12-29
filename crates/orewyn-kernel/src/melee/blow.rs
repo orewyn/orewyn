@@ -53,6 +53,8 @@ pub(crate) struct OnHit {
     pub channels: bool,
     /// The arrow of a player that hits.
     pub arrow: Option<ArrowShot>,
+    /// What a mob that attacks heals when the hit kills.
+    pub heals: f32,
 }
 
 /// One hit that may happen.

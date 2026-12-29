@@ -1,9 +1,10 @@
-//! What the blocks around a boat do to it each tick: fire, lava and cactus hurt it, and a bubble
-//! column throws it up or pulls it down.
+//! What a boat and the blocks around it do to each other each tick: fire, lava and cactus hurt
+//! it, a bubble column throws it up or pulls it down, and it breaks lily pads.
 
-use orewyn_shared::world::behaviour::BlockView as _;
+use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 
 use super::{Boat, HEIGHT, WIDTH};
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Harm, block_of, hazards};
@@ -14,6 +15,8 @@ const BUBBLE_TICKS: i32 = 60;
 const DOWN: f64 = 0.7;
 const UP: f64 = 0.6;
 const UP_WITH_PLAYER: f64 = 2.7;
+/// What vanilla shrinks a box by before it looks for the blocks in it.
+const DEFLATE: f64 = 1.0e-5;
 
 /// The bubble column that a boat is over.
 #[derive(Debug, Clone, Copy, Default)]
@@ -48,6 +51,31 @@ impl Bubble {
     }
 }
 
+/// The lily pads that the box of a boat at `position` reaches into.
+///
+/// `ponytail:` where the boat is at the end of the tick, not along its path; a pad stops a
+/// boat, which then still reaches into it. Upgrade path: the movement of the entity framework.
+fn pads_in(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Vec<Pos> {
+    let half = WIDTH / 2.0 - DEFLATE;
+    let low = block_of([x - half, y + DEFLATE, z - half]);
+    let high = block_of([x + half, y + HEIGHT - DEFLATE, z + half]);
+    let Some(registry) = chunks.registry() else {
+        return Vec::new();
+    };
+    let mut pads = Vec::new();
+    for bx in low[0]..=high[0] {
+        for by in low[1]..=high[1] {
+            for bz in low[2]..=high[2] {
+                let state = chunks.state([bx, by, bz]);
+                if state.and_then(|s| registry.block_name(s)) == Some("minecraft:lily_pad") {
+                    pads.push([bx, by, bz]);
+                }
+            }
+        }
+    }
+    pads
+}
+
 /// Whether the column that the box of a boat at `position` reaches the top of pulls down.
 fn column_under(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Option<bool> {
     let half = WIDTH / 2.0;
@@ -74,8 +102,8 @@ fn column_under(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Option<bool> {
 }
 
 impl State {
-    /// Harms and moves the boat `number` of `world` by the blocks that it is in. `carries`
-    /// says whether a player sits in it.
+    /// Harms and moves the boat `number` of `world` by the blocks that it is in, and breaks the
+    /// lily pads there into their drops. `carries` says whether a player sits in it.
     pub(super) fn feel_blocks(&mut self, world: &str, number: u64, carries: bool) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
@@ -85,7 +113,15 @@ impl State {
         };
         let touched = hazards(chunks, boat.position, WIDTH, HEIGHT);
         let thrown = boat.bubble(column_under(chunks, boat.position), carries);
+        let pads = pads_in(chunks, boat.position);
         chunks.boats.put(number, boat);
+        if !pads.is_empty() {
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            let mut editor = Editor::new(chunks, changed);
+            for pad in pads {
+                editor.destroy(pad);
+            }
+        }
         if thrown {
             self.eject(world, number);
         }

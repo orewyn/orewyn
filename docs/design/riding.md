@@ -20,6 +20,8 @@ The `Mount` also says what the mob wears in its body slot and how many columns o
 
 The client of the rider who steers moves the mount, and the kernel does not move it then. It checks each move against the blocks and against the speed, jump and flight of the mount, and puts the client back when a move breaks them. The mind of the mob still runs: it is told who rides it and can throw them off.
 
+The moves that the kernel accepts are also how a mount falls. A fall that hurts a mob hurts its riders too, each by its own safe distance ([ADR-2872](../adr/ADR-2872-a-fall-that-hurts-a-mount-hurts-its-riders.md)). A mount that flies has no falls.
+
 ## What plugins see
 
 `ctx.riding(player)` reads what a player sits on: the ID of the vehicle's type, its UUID, its place and whether the player steers it. `orewyn:player/mount` and `orewyn:player/dismount` tell of getting on and off, with why (`sneak`, `submerged`, `thrown`, `teleport`, `vehicle-gone`, `death`, `spectator` or `world-change`); a player that leaves raises only `orewyn:player/leave`. `orewyn:player/vehicle-move` is one move that the client of the rider who steers sends, with the place the instance has the vehicle at, the client's place and rotation, whether it is on the ground, and its arrival. A cancel puts the client's vehicle back and nobody else sees the refused place; the driver's moves then count for nothing until the client is back there ([ADR-0569](../adr/ADR-0569-plugins-see-rides.md)). The checks of the instance itself run after the decisions, as for `orewyn:player/move`.
@@ -35,6 +37,7 @@ A dispenser places one on the water in front of it ([redstone](redstone.md#dropp
 - Blows of players, arrows, tridents, thrown things, fire charges, wind charges, explosions and lightning hit it, and so do fire, lava and cactus that its box reaches into. A shooter cannot hit the boat that they sit in.
 - A player, a mob or another boat that touches it pushes it while nobody sits in it, and it pushes mobs away.
 - A mob that is narrower than the boat and does not live in water gets into a free seat, unless a player steers or the boat is under water. A player who gets in after it takes the first seat.
+- A lily pad that it reaches into breaks into its drops. A fall harms neither the boat nor its riders, as in vanilla ([ADR-2871](../adr/ADR-2871-boats-break-lily-pads-and-take-no-fall-damage.md)).
 - A bubble column moves it after 60 ticks: down, which throws the riders off, or up.
 - A hopper or hopper cart takes from and fills a chest boat that reaches into the block it reads or writes, when no block container or cart is there.
 - A lead ties it to a player or a fence, and pulls it while no player steers. The knot of a fence is saved as vanilla's `leash`.
@@ -46,7 +49,6 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 
 ## Not built
 
-- A boat takes no fall damage and breaks no lily pads.
-- A mount takes no fall damage from a ride, and a camel's dash and sitting are not there.
+- A camel's dash and sitting are not there.
 - Mobs sit at the height of the seat, whatever their own build, and get off on top of the boat.
 - A plugin lists boats ([`placed`](worlds.md#entity-and-point-of-interest-files-adr-0221)), but cannot change or keep values on one. A storage plugin and Polar worlds keep none.

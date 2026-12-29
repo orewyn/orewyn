@@ -152,7 +152,9 @@ impl State {
         let line = bobber.entity;
         let asked = self.ask_plugins(PROJECTILE_HIT, |st| {
             let projectile = st.spawned_target(world, line)?;
-            let met: HitTarget = st.target_in(world, target.0)?;
+            let met: HitTarget = st
+                .target_in(world, target.0)
+                .or_else(|| st.faller_target(world, target))?;
             let act = EntityAct::ProjectileHit {
                 projectile,
                 shooter: Some(st.handles.ensure(player)),

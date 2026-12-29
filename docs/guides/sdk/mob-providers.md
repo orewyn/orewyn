@@ -202,6 +202,8 @@ let horse = MobType {
 | `wears` | The items of its body slot, such as horse armour or a carpet. See [Gear and chests](#gear-and-chests) |
 | `chest` | The columns of 3 slots of its chest, 0 to 5. 0 takes no chest |
 
+A mount that falls is hurt, and then so are its riders. It falls as safely as its `safe_fall_distance` and `fall_damage_multiplier` say, which you set with `set_attribute_any`. A horse of vanilla has 6 and 0.5. A mount with a `flight` has no falls.
+
 - A player saddles a grown one with the saddle item, and gets on with an empty hand or with the `steer` item.
 - The client of the rider who steers moves the mount. The instance checks each move against the blocks, the speed, the jump and the flight, and puts the client back.
 - The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
@@ -328,9 +330,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small fireball, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small or large fireball, wither skull, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 

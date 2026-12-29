@@ -8,7 +8,8 @@ use super::ammo::Ammo;
 use super::bow::{CRITICAL, FLAGS};
 use super::gateway::Passage;
 use super::launch::narrow;
-use super::rocket::{ANGLED, Rocket};
+use super::rocket::ANGLED;
+use super::volley::DANGEROUS;
 use super::{Arrow, Enchanted, Flight, Shot, Thrown};
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -53,6 +54,7 @@ impl Shot {
                 lifetime: r.lifetime,
                 angled,
             }),
+            dangerous: self.kind == Thrown::BlueWitherSkull,
             owner: self.thrower.map(Uuid::into_bytes),
             left_owner: self.left_owner,
             item: held.map(ItemStack::to_bytes).unwrap_or_default(),
@@ -93,6 +95,8 @@ impl Thrown {
             Self::SmallFireball,
             Self::LlamaSpit,
             Self::Rocket,
+            Self::LargeFireball,
+            Self::WitherSkull,
         ]
         .into_iter()
         .find(|k| k.entity() == name || (*k == Self::Arrow && name == "spectral_arrow"))
@@ -109,7 +113,10 @@ impl State {
     /// wrote.
     pub(crate) fn revive_shot(&self, saved: &SavedEntity) -> Option<(Box<Shot>, Vec<Metadata>)> {
         let shot = saved.shot.as_deref()?;
-        let kind = Thrown::of_entity(&saved.kind)?;
+        let kind = match Thrown::of_entity(&saved.kind)? {
+            Thrown::WitherSkull if shot.dangerous => Thrown::BlueWitherSkull,
+            kind => kind,
+        };
         if matches!(kind, Thrown::Arrow | Thrown::Trident) != shot.arrow.is_some()
             || (kind == Thrown::Rocket) != shot.rocket.is_some()
         {
@@ -134,6 +141,9 @@ impl State {
             && kind != Thrown::WindCharge
         {
             told.push((ITEM, MetadataValue::Item(item.clone())));
+        }
+        if kind == Thrown::BlueWitherSkull {
+            told.push((DANGEROUS, MetadataValue::Bool(true)));
         }
         let potion = match kind {
             Thrown::SplashPotion | Thrown::LingeringPotion => {
@@ -172,21 +182,6 @@ impl State {
             told
         };
         Some((Box::new(shot), told))
-    }
-
-    /// The rocket part of a saved shot, whose stars its stack states. A glider that it was
-    /// lit on is not kept.
-    fn revive_rocket(&self, saved: SavedRocket, item: Option<&ItemStack>) -> Rocket {
-        let format = self.inventories.data.format.as_ref();
-        let stars = format
-            .zip(item)
-            .map_or(0, |(f, i)| f.fireworks(&i.components).1);
-        Rocket {
-            life: saved.life,
-            lifetime: saved.lifetime,
-            stars,
-            attached: false,
-        }
     }
 
     /// The arrow part of a saved shot, with what clients are told of it. `ours` says that

@@ -3,16 +3,17 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::{SavedCloud, SavedEffect, SavedEntity};
+use orewyn_shared::world::{SavedCloud, SavedEffect, SavedEntity, SavedRocket};
 use uuid::Uuid;
 
 use super::cloud::{Cloud, OPAQUE, PARTICLE, RADIUS, WAITING};
+use super::rocket::Rocket;
 use super::{Projectiles, Shot};
 use crate::kernel::combat::Potion;
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::PotionContents;
+use crate::model::item::{ItemStack, PotionContents};
 use crate::model::{EffectInstance, Metadata, MetadataValue};
 
 impl Projectiles {
@@ -50,6 +51,21 @@ pub(crate) struct Airborne {
 }
 
 impl State {
+    /// The rocket part of a saved shot, whose stars its stack states. A glider that it was
+    /// lit on is not kept.
+    pub(super) fn revive_rocket(&self, saved: SavedRocket, item: Option<&ItemStack>) -> Rocket {
+        let format = self.inventories.data.format.as_ref();
+        let stars = format
+            .zip(item)
+            .map_or(0, |(f, i)| f.fireworks(&i.components).1);
+        Rocket {
+            life: saved.life,
+            lifetime: saved.lifetime,
+            stars,
+            attached: false,
+        }
+    }
+
     /// The shot or cloud that `saved` was.
     ///
     /// # Errors

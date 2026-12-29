@@ -118,6 +118,7 @@ impl State {
                     to_blocks: ToBlocks {
                         sets_fire: fire,
                         keeps_blocks: !breaks,
+                        withers: false,
                     },
                 };
                 self.blocks.blasts.push_back((world.to_owned(), blast));

@@ -41,7 +41,7 @@ A generator gives each block that has a block entity vanilla's data for a new on
 
 ## Block changes
 
-A client digs and places in creative and survival mode (the `game-mode` key of its world, else the `gamemode` key for a new player, `survival` by default). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR-0147](../adr/ADR-0147-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
+A client digs and places in creative and survival mode (the `game-mode` key of its world, else the `gamemode` key for a new player, `survival` by default). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR-0147](../adr/ADR-0147-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, on a writer thread beside the ticks, and leaves memory only when storage has confirmed it ([ADR-2953](../adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)). A save that a command or a plugin asks for, and the one at the stop, wait for every write. Each client that has the chunk gets the changed blocks, batched for each chunk section.
 
 A break that vanilla harvests leaves water in place of ice and frosted ice, unless the tool has Silk Touch, the world is the Nether or the block below holds no water. It takes one egg of a stack of turtle eggs; a break in creative takes the whole block.
 
@@ -49,7 +49,7 @@ Command, structure, jigsaw and test blocks are placed and broken only by a creat
 
 The screens of test blocks and test instance blocks write their block entities under vanilla's keys, and a test instance block places its structure one block up and one south and runs it there as vanilla's game test framework does, with the entities of the structure, after it has taken every entity but the players out of the box. It knows vanilla's `minecraft:always_pass` and the block based tests of the data packs in the default world's folder, whose test blocks give and take redstone signals ([ADR-0431](../adr/ADR-0431-block-based-tests-are-read-from-the-world-folder.md)). `/test` sets and runs the same blocks, one at a time ([ADR-0445](../adr/ADR-0445-the-test-command-runs-one-test-at-a-time.md)).
 
-What a block does is the job of its behaviour provider ([ADR-0158](../adr/ADR-0158-the-block-behaviour-contract.md)); a provider whose blocks change the world from inside a hook, such as redstone, also gives the kernel live hooks ([ADR-0279](../adr/ADR-0279-redstone-runs-inside-the-kernel-writer.md)); `vanilla:blocks` is the module `orewyn::vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
+What a block does is the job of its behaviour provider ([ADR-0158](../adr/ADR-0158-the-block-behaviour-contract.md)); a provider whose blocks change the world from inside a hook, such as redstone, also gives the kernel live hooks ([ADR-0279](../adr/ADR-0279-redstone-runs-inside-the-kernel-writer.md)); `vanilla:blocks` is the module `orewyn::vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family. What is missing of a class is on the [audit page](../reference/vanilla-audit.md).
 
 Block cases that vanilla recorded check these rules: each is played on an instance by a test client, which must see vanilla's blocks after every step ([ADR-0211](../adr/ADR-0211-block-cases-are-recorded-from-vanilla.md), [the cases](../../crates/orewyn/src/vanilla/README.md#block-cases)). A click opens and closes doors, trapdoors and fence gates, but not iron ones. A click places a command block for a player who is not an operator.
 
@@ -146,7 +146,7 @@ TNT is primed by a redstone signal, flint and steel, a fire charge, fire that bu
 
 Dropped items and experience orbs have 5 health, as in vanilla. An explosion takes its damage from it, lava 4 each tick (a filled lava cauldron too), fire 1, soul fire 2 and a cactus 1. An item is spared what its `damage_resistant` component names: netherite and ancient debris survive fire and lava but not an explosion or a cactus, and a nether star survives explosions. What survives lava floats in it. The component of a stack itself counts over that of its item; a data pack's own damage type tags do not, an item that leaves a fire does not stay alight, and a saved item loads with full health.
 
-An arrow that burns, or a small fireball, primes the TNT that it hits, and it belongs to who shot. Not built: destroying armour stands and item frames, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
+An arrow that burns, or a small fireball, primes the TNT that it hits, and it belongs to who shot. Not built: destroying armour stands, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ### End crystals
 
@@ -225,13 +225,17 @@ Each dimension has, beside `region/`, the region files `entities/` and `poi/` in
 
 Armour stands, item frames, glow item frames, paintings and [end crystals](#end-crystals) are chunk data in `Chunk::placed`, as block entities are ([ADR-0262](../adr/ADR-0262-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
 
-A player places them as in vanilla: on the same faces, with the same need for support and room. A painting gets a variant picked at random among the largest placeable ones that fit, from the facts in `data/vanilla`. Not yet as in vanilla:
+A player places them as in vanilla: on the same faces, with the same need for support and room. A painting gets a variant picked at random among the largest placeable ones that fit, from the facts in `data/vanilla`.
 
-- Support is judged by whole cubes, not by collision shapes.
+A frame or a painting breaks as in vanilla ([ADR-2869](../adr/ADR-2869-hanging-entities-break-as-in-vanilla.md)). Every 100 ticks it drops if a block is in its box or what is behind it no longer holds it. An arrow, a trident, a small fireball, a wind charge, llama spit or a thrown snowball, egg or ender pearl that meets it knocks the item out of a filled frame, and breaks an empty one or a painting. An explosion breaks it with all that it holds. It drops its own item under its custom name, and a frame the item in it, unless a creative player caused it or `entity_drops` is off. A frame with `Fixed` stays, and `mob_griefing` off keeps a mob from all of them. What a player caused asks `break-hanging` or `edit-stand` first, as their hand does.
+
+Not yet as in vanilla:
+
+- A new hanging entity needs whole cubes in front of it to be empty, where vanilla looks at the collision shapes.
 - An armour stand does not fall, and does not rest on slabs.
-- A hanging entity is not popped off when its support goes.
+- Two hanging entities that overlap, which placement refuses, both stay.
 - A stand is not broken, gives up its pieces from the head down and not by the height of the click, and does not swap one piece for another. A player can put an item in a frame, turn and take it, dress an empty slot of a stand and empty it, and break frames and paintings ([ADR-0581](../adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
-- The `entity_data` and `custom_name` components of the item are not applied.
+- The `entity_data` component of the item is not applied, and the `custom_name` only to a frame or a painting.
 - A plugin lists them, with the minecarts and boats, by place (`host:entities/read.placed`), turns and dresses a stand and changes the item of a frame, each named by its UUID ([ADR-0518](../adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). It cannot change a painting, an end crystal, a cart or a boat. It can store values on one of the placed entities by its UUID ([ADR-0471](../adr/ADR-0471-entities-are-named-by-uuid-for-stored-data.md)).
 - Leash knots come with leashing ([ADR-0394](../adr/ADR-0394-leash-knots-come-with-leashing.md)).
 
