@@ -63,7 +63,7 @@ which makes the resident size about half, for about a tenth more CPU while new t
 
 ## Plugins
 
-A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Make one with [`cargo orewyn new`](sdk/getting-started.md). See the [plugin guide](plugins.md).
+A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. [Getting started](sdk/getting-started.md) shows how to make one. See the [plugin guide](plugins.md).
 
 ## What works
 
