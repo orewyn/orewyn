@@ -142,6 +142,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 - The migration runs once for all rows of a component. 10,000 rows of 4 bytes cost 1 ms, so it is far from the budget. `ponytail:` split large migrations across ticks if a benchmark ever shows otherwise.
 - The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
+- One large package compiles on all cores ([ADR-2780](../adr/ADR-2780-packages-compile-on-a-pool-of-their-own.md)). `fallow.wasm` (5.4 MB) on a 4-core cloud machine: 7.8 s at a start on one core (`taskset -c 0`), 2.5 s on four. At a reload it compiles on two threads in 4.1 s; the instance, with no player online, kept 20 ticks a second, no tick took over 1 ms, and the tick thread waited 0 ms for a core.
 - These are measured by hand with the bench above and recorded here. See the milestone report.
 
 ## Framing, compression and encryption

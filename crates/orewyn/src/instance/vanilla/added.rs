@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use orewyn_datapack::{Content, Packs};
-use orewyn_registry::{Candidate, Known, REGISTRIES};
+use orewyn_registry::{Candidate, Known, REGISTRIES, Refused};
 
 use crate::model::RegistrySync;
 
@@ -22,7 +22,7 @@ fn entry_of<'a>(path: &str, folders: &'a BTreeSet<String>) -> Option<(&'a str, S
     })
 }
 
-fn left_out(registry: &str, id: &str, why: &str) {
+pub(super) fn left_out(registry: &str, id: &str, why: &str) {
     tracing::warn!(
         file.path = %format_args!("{registry}/{id}"),
         exception.message = %why,
@@ -108,16 +108,16 @@ fn states(data_dir: &Path) -> anyhow::Result<BTreeMap<(String, String), BTreeSet
 }
 
 /// Puts the candidates that pass the checks after vanilla's entries in `sync`, with their
-/// data. The others are named in the log.
+/// data, and gives the others.
 pub(super) fn add(
     candidates: Vec<Candidate>,
     sync: &mut RegistrySync,
     entries: &BTreeMap<String, BTreeMap<String, i32>>,
     content: &Content,
     data_dir: &Path,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<Vec<Refused>> {
     if candidates.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
     let data = Data {
         entries,
@@ -125,9 +125,6 @@ pub(super) fn add(
         states: states(data_dir)?,
     };
     let added = orewyn_registry::load(candidates, &data);
-    for refused in &added.refused {
-        left_out(&refused.registry, &refused.id, &refused.why);
-    }
     for (registry, new) in added.entries {
         let name = format!("minecraft:{registry}");
         let Some((_, names)) = sync.registries.iter_mut().find(|(n, _)| *n == name) else {
@@ -138,5 +135,5 @@ pub(super) fn add(
             sync.data.insert((name.clone(), id), data);
         }
     }
-    Ok(())
+    Ok(added.refused)
 }
