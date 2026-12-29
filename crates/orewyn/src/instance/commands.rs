@@ -235,6 +235,7 @@ pub(crate) fn env(
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,
         broadcast_rcon: config.broadcast_to_ops.rcon,
+        commit: env!("OREWYN_COMMIT"),
         offline_id: (config.mode == Mode::Offline).then_some(offline),
         // The rest is set where the instance has it.
         ..CommandEnv::default()

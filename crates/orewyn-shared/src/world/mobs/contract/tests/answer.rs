@@ -1,6 +1,7 @@
 //! The answer of one mob in its byte form.
 
 use super::*;
+use crate::world::mobs::MobGesture;
 
 #[test]
 fn an_answer_round_trips() {
@@ -57,6 +58,7 @@ fn an_answer_round_trips() {
             wants: Some(Vec::from([String::from("minecraft:emerald")])),
             duplicate: true,
             level_event: Some(1025),
+            gesture: Some(MobGesture::Roar),
             aims: MobTarget::Entity(7),
         },
     };

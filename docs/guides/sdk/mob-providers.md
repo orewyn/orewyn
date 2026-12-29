@@ -488,6 +488,34 @@ let rules = MobRules {
 
 Mobs of the spawn cycle, new chunks, spawn eggs and spawners get it, and mobs of `/summon` without data. Mobs that a plugin owns do not. The gear drops with the usual chance of 8.5% and is saved.
 
+## Gestures
+
+A gesture is what a client plays once, such as the swing of an attack. It is not a [look](#looks): set `gesture` in the `MobAction` of the tick in which it happens, and leave it `None` after.
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, MobGesture};
+
+// An iron golem swings its arm as it hits.
+let action = MobAction {
+    gesture: hits.then_some(MobGesture::Attack),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+| `MobGesture` | Types | What clients show |
+|---|---|---|
+| `Attack` | `iron_golem`, `hoglin`, `zoglin`, `ravager`, `warden` | The swing of an attack and its sound |
+| `OfferFlower` | `iron_golem` | A poppy in its hand, for up to 20 seconds |
+| `TakeBackFlower` | `iron_golem` | The poppy put away |
+| `Stun` | `ravager` | Stunned for 2 seconds |
+| `Roar` | `ravager` | A roar. Clients near push their own players away |
+| `ShakeTendrils` | `warden` | Shaking tendrils |
+| `SonicBoom` | `warden` | A sonic boom |
+
+- A gesture changes nothing in the world. The hit, the damage and the push of other mobs are your mind's to do.
+- A client that sees the mob later does not get it.
+- A type that does not have the gesture shows nothing, and the instance logs it.
+
 ## Looks
 
 `looks` of a `MobAction` changes what clients see of the mob. Set only what changes: a key that you leave out keeps its value. A client that joins later sees the same, and the looks are saved with the mob. A new mob has vanilla's looks for its place until your mind changes them.

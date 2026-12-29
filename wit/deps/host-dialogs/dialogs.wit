@@ -57,7 +57,9 @@ interface write {
 
   /// Shows a dialog by its ID, such as `acme:welcome`: the file of a data pack, else one
   /// of vanilla's dialog registry. A dialog of a pack that another leads to is put in it;
-  /// one that leads back to itself cannot be shown. No button answers the plugin.
+  /// one that leads back to itself cannot be shown. `dialog` may also be written out as SNBT
+  /// or JSON, which starts with `{`; a value that the client cannot read is an error that
+  /// names the fault. No button answers the plugin.
   show-named: func(player: player-handle, dialog: string) -> result<_, string>;
 
   /// Closes the dialog with this number, if the player has it open.

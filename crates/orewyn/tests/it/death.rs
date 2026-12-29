@@ -48,7 +48,7 @@ async fn fight_in(config: &str, rules: &[&str]) -> Fight {
     }
 }
 
-fn spawned(got: &[Other]) -> Option<i32> {
+pub(crate) fn spawned(got: &[Other]) -> Option<i32> {
     got.iter().find_map(|o| match o {
         Other::Spawned { id, .. } => Some(*id),
         _ => None,

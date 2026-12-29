@@ -22,7 +22,7 @@ impl LootTables {
             Some(at) => (*at, false),
             None => (self.slot_of(&name), true),
         };
-        let table = match self.parse(&name, at, json) {
+        let table = match self.parse(&name, json) {
             Ok(table) => table,
             Err(e) => {
                 if new {
@@ -68,15 +68,20 @@ impl LootTables {
         at
     }
 
-    fn parse(&mut self, name: &Id, at: usize, json: &Value) -> Result<LootTable, LootError> {
+    /// A table that is written out, which no name leads to. It may name the others.
+    ///
+    /// # Errors
+    /// As [`Self::put`].
+    pub(crate) fn written(&self, json: &Value) -> Result<LootTable, LootError> {
+        self.parse(&Id::from("loot table"), json)
+    }
+
+    fn parse(&self, name: &Id, json: &Value) -> Result<LootTable, LootError> {
         let parser = Parser {
             predicates: Predicates::new(&self.library, &self.data),
-            tables: std::mem::take(&mut self.index),
+            tables: &self.index,
             charged: false,
         };
-        debug_assert_eq!(parser.tables.get(name), Some(&at));
-        let table = parser.table(name, json);
-        self.index = parser.tables;
-        table
+        parser.table(name, json)
     }
 }

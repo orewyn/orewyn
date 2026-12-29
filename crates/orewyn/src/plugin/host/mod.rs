@@ -119,6 +119,7 @@ mod val;
 mod wasm_generator;
 mod wasm_mobs;
 mod wasm_plugin;
+mod written;
 
 pub use boot::{Host, LoadReport};
 pub(crate) use cluster_serve::serve as serve_cluster_call;
