@@ -193,11 +193,16 @@ impl<V: Vehicle> Fleet<V> {
 
     /// Writes the vehicles of a chunk into the copy that is saved.
     pub(crate) fn save(&self, pos: ChunkPos, chunk: &mut Chunk) {
-        let Some(ids) = self.chunks.get(&pos) else {
-            return;
-        };
+        if let Some(saved) = self.saved(pos) {
+            *V::list(chunk) = Some(saved);
+        }
+    }
+
+    /// The vehicles of a chunk as chunk data holds them; `None` leaves the chunk's.
+    pub(crate) fn saved(&self, pos: ChunkPos) -> Option<Vec<V::Saved>> {
+        let ids = self.chunks.get(&pos)?;
         let saved = ids.iter().filter_map(|id| self.all.get(id));
-        *V::list(chunk) = Some(saved.map(V::saved).collect());
+        Some(saved.map(V::saved).collect())
     }
 
     /// Drops the vehicles of a chunk that left memory.

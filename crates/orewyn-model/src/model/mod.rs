@@ -81,6 +81,7 @@ mod registries;
 mod reply;
 mod ride;
 pub mod rules;
+pub mod saving;
 pub mod scoreboard;
 mod screen;
 mod screens;

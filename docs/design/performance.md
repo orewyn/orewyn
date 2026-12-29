@@ -274,6 +274,8 @@ The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the si
 | Time of the tick that saves (99th percentile) | 0.38 ms |
 | Allocations, allocated bytes | about 1,050, 800 KB |
 
+These figures are from before a save shared the chunk and wrote its NBT from the model ([ADR-NNNN](../adr/ADR-NNNN-a-save-shares-the-chunk-and-streams-its-nbt.md)). The storage now makes 26 allocations of 9.6 KB for a flat chunk, held by `crates/orewyn-anvil/tests/save_alloc.rs`; `world:save` has not been run again.
+
 The curve is linear. A save runs inside the tick on the pool, so the tick waits for it: 1,024 changed chunks make one tick of about 390 ms. Vanilla writes its saves off the tick. Saves off the tick are the next step for this cost.
 
 ### CPU and memory of the tick

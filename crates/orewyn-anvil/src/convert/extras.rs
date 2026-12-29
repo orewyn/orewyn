@@ -43,17 +43,6 @@ pub fn read_heightmaps(
     Ok(out)
 }
 
-pub fn write_heightmaps(maps: &Heightmaps, dimension: Dimension) -> NbtCompound {
-    let mut out = NbtCompound::new();
-    for kind in HeightmapKind::ALL {
-        if let Some(words) = maps.pack(kind, dimension.height) {
-            let words = words.into_iter().map(u64::cast_signed).collect();
-            out.insert(kind.name(), Nbt::LongArray(words));
-        }
-    }
-    out
-}
-
 pub fn read_block_entities(
     list: Option<&Nbt>,
     what: &str,
