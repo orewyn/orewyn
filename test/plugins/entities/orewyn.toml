@@ -10,6 +10,10 @@ request = ["host:display/write", "host:entities/any", "host:entities/read", "hos
 [plugin.events."orewyn:world/player-entered"]
 [plugin.events."orewyn:world/entity-spawned"]
 [plugin.events."orewyn:world/entity-removed"]
+[plugin.events."orewyn:player/attack"]
+react = true
+[plugin.events."orewyn:player/interact-entity"]
+react = true
 
 [plugin.components."test:mark"]
 size = 4

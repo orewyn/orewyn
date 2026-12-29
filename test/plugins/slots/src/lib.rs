@@ -23,14 +23,14 @@ struct Slots {
 
 fn selected(who: &[Entity]) -> Result<Uuid, Error> {
     let first = who.first().ok_or_else(|| Error::new("nobody"))?;
-    first.uuid.parse()
+    Ok(first.uuid)
 }
 
 fn placed(ctx: &mut Ctx, kind: &str) -> Result<Uuid, Error> {
     let world = ctx.world("orewyn:world")?;
     let near = ctx.placed_entities(world, [0.5, 64.0, 0.5], 16.0)?;
     let found = near.into_iter().find(|p| p.kind == kind);
-    Ok(Uuid(found.ok_or_else(|| Error::new("none placed"))?.uuid))
+    Ok(found.ok_or_else(|| Error::new("none placed"))?.uuid)
 }
 
 fn set(ctx: &mut Ctx, uuid: Uuid, slot: &str, item: &str) -> Result<(), Error> {

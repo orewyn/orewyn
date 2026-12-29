@@ -3,9 +3,10 @@
 
 use alloc::vec::Vec;
 
-use crate::particles::{Data, Dot, Frame, Particle};
+use crate::Vec3;
+use crate::items::{Item, pack};
+use crate::particles::{Data, Destination, Dot, Frame, Particle};
 use crate::text::Rgb;
-use crate::vec3::Vec3;
 
 /// The most particles one host call takes.
 const CALL: usize = 2048;
@@ -30,9 +31,36 @@ fn rgb(Rgb(r, g, b): Rgb) -> u32 {
     u32::from_be_bytes([0, r, g, b])
 }
 
-fn data(out: &mut Vec<u8>, data: Data, origin: Vec3) {
+/// An item particle's item, packed, after its length. One that cannot be packed has no bytes,
+/// which the instance refuses.
+fn item(out: &mut Vec<u8>, item: &Item) {
+    let mut packed = Vec::new();
+    pack(&mut packed, 0, Some(item)).unwrap_or_default();
+    let len = u16::try_from(packed.len()).unwrap_or(0);
+    out.extend_from_slice(&len.to_le_bytes());
+    out.extend_from_slice(&packed[..usize::from(len)]);
+}
+
+fn vibration(out: &mut Vec<u8>, to: Destination, ticks: u32) {
+    match to {
+        Destination::Block(pos) => {
+            out.push(10);
+            for part in [pos.x, pos.y, pos.z] {
+                out.extend_from_slice(&part.to_le_bytes());
+            }
+        }
+        Destination::Entity { uuid, y_offset } => {
+            out.push(11);
+            out.extend_from_slice(&uuid.0.to_be_bytes());
+            real(out, y_offset);
+        }
+    }
+    word(out, ticks);
+}
+
+fn data(out: &mut Vec<u8>, data: &Data, origin: Vec3) {
     let dust = |scale: f32| scale.clamp(0.01, 4.0);
-    match data {
+    match *data {
         Data::Dust { color, scale } => {
             out.push(1);
             word(out, rgb(color));
@@ -75,6 +103,11 @@ fn data(out: &mut Vec<u8>, data: Data, origin: Vec3) {
             word(out, rgb(color));
             word(out, ticks);
         }
+        Data::Item(ref held) => {
+            out.push(9);
+            item(out, held);
+        }
+        Data::Vibration { destination, ticks } => vibration(out, destination, ticks),
         Data::None => out.push(0),
     }
 }
@@ -94,7 +127,7 @@ fn encode(styles: &[Particle], dots: &[Dot], origin: Vec3) -> Vec<u8> {
         out.push(u8::try_from(name.len()).unwrap_or(0));
         out.extend_from_slice(name);
         out.push(u8::from(style.force));
-        data(&mut out, style.data, origin);
+        data(&mut out, &style.data, origin);
     }
     for dot in dots {
         out.push(dot.style);
@@ -213,19 +246,4 @@ mod host {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn a_frame_over_one_call_is_split_and_an_empty_one_makes_none() {
-        let mut frame = Frame::new();
-        assert_eq!(calls(&frame).count(), 0);
-        let dust = Particle::dust(Rgb(255, 255, 255), 1.0);
-        for _ in 0..=CALL {
-            frame.push(&dust, Vec3::default(), Vec3::default());
-        }
-        let sizes: Vec<usize> = calls(&frame).map(|c| c.len()).collect();
-        // Origin, count, one dust style (name, force, tag, colour, size), dots.
-        let head = 24 + 1 + (1 + 4 + 1 + 1 + 8);
-        assert_eq!(sizes, [head + CALL * 25, head + 25]);
-    }
-}
+mod tests;

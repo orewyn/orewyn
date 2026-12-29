@@ -12,6 +12,7 @@ use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::Gu
 use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
+use orewyn_shared::guest::stateful_plugin::orewyn::plugin::send;
 use orewyn_shared::guest::stateful_plugin::orewyn::plugin::types::WriteColumn;
 
 orewyn_shared::ping_decisions!(stateful_plugin);
@@ -34,23 +35,19 @@ impl Guest for Scores {
     fn tick(input: TickInput) -> Result<TickOutput, String> {
         let rows = input.queries.first().map_or(0, |q| q.rows as usize);
         // A decide call is read-only: write in the other ticks.
-        let rows_to_write = if input.decide.is_empty() { rows } else { 0 };
-        let mut data = Vec::new();
-        for _ in 0..rows_to_write {
-            data.extend_from_slice(&42u32.to_le_bytes());
+        if input.decide.is_empty() && rows > 0 {
+            let mut data = Vec::new();
+            for _ in 0..rows {
+                data.extend_from_slice(&42u32.to_le_bytes());
+            }
+            send::write(&WriteColumn {
+                query: String::from("players"),
+                component: String::from("test:score"),
+                data,
+            })?;
         }
         let decided = ping_batch(&input, |_| PingDecision::motd(format!("v1 scores {rows}")));
         Ok(TickOutput {
-            writes: if rows_to_write == 0 {
-                Vec::new()
-            } else {
-                vec![WriteColumn {
-                    query: String::from("players"),
-                    component: String::from("test:score"),
-                    data,
-                }]
-            },
-            commands: Vec::new(),
             decided,
             verdict: None,
         })

@@ -66,8 +66,6 @@ impl Guest for Counter {
             })
         });
         Ok(TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided,
             verdict: None,
         })

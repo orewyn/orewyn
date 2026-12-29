@@ -18,3 +18,6 @@ react = true
 
 [plugin.events."orewyn:player/exertion"]
 react = true
+
+[plugin.events."orewyn:player/used"]
+react = true

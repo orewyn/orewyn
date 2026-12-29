@@ -2,6 +2,7 @@
 //! hovers, and a cod along a swimming one and stays, at the positions that the native code
 //! gives for the same path. A cow ignores the flight.
 
+use orewyn_shared::world::BlockPos;
 use std::time::Duration;
 
 use orewyn::kernel::walker;
@@ -34,11 +35,11 @@ impl BlockReader for Blocks {
 fn path(nodes: &str) -> Walk {
     let node = |n: &str| {
         let v: Vec<i32> = n.split(',').map(|v| v.parse().unwrap()).collect();
-        [v[0], v[1], v[2]]
+        BlockPos::new(v[0], v[1], v[2])
     };
     Walk::new(&FoundPath {
         nodes: nodes.split(' ').map(node).collect(),
-        target: [0; 3],
+        target: BlockPos::default(),
         reached: true,
         distance: 0.0,
         climb_to: None,

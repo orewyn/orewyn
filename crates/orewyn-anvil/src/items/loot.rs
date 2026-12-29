@@ -54,6 +54,15 @@ pub(super) fn components_json(stack: &ItemStack) -> String {
     components.map_or_else(|| "{}".to_owned(), |v| v.to_string())
 }
 
+/// A JSON object of components as NBT.
+pub(super) fn json_components(json: &str) -> Option<NbtCompound> {
+    let components: Value = serde_json::from_str(json).ok()?;
+    match from_json(&components)? {
+        Nbt::Compound(components) => Some(components),
+        _ => None,
+    }
+}
+
 /// The stack of one result of a loot table.
 pub(super) fn stack(
     table: &ItemTable,

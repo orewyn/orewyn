@@ -1,6 +1,7 @@
 //! The potions of vanilla, and how much of a thrown one reaches a
 //! target.
 
+use orewyn_shared::world::StatusEffect;
 use orewyn_shared::world::physics::Aabb;
 
 use crate::model::item::PotionContents;
@@ -13,6 +14,25 @@ const OPAQUE: u32 = 0xff00_0000;
 const REACH: f64 = 4.0;
 /// An effect of a splash that would end within this many ticks is not given.
 const TOO_SHORT: i32 = 20;
+
+/// The strongest instant effect that a mind asks for: harming does 768, under the most damage
+/// of a hit.
+const MAX_INSTANT_AMPLIFIER: u8 = 7;
+
+/// The effect that a mind asked for. `None` for one that there is not, or that lasts no time.
+#[must_use]
+pub fn asked_effect(given: &StatusEffect) -> Option<EffectInstance> {
+    let effect = Effect::from_name(&given.name)?;
+    (given.duration != 0).then(|| {
+        let most = if effect.is_instant() {
+            MAX_INSTANT_AMPLIFIER
+        } else {
+            u8::MAX
+        };
+        let amplifier = given.amplifier.min(most);
+        EffectInstance::new(effect, amplifier, given.duration.max(-1))
+    })
+}
 
 /// A potion: its effects as (effect, amplifier, ticks).
 type Row = (&'static str, &'static [(Effect, u8, i32)]);
@@ -92,6 +112,18 @@ pub struct Potion {
 }
 
 impl Potion {
+    /// What a tipped arrow of the effects that a mind asked for holds. `None` without one
+    /// that there is.
+    #[must_use]
+    pub fn asked(given: &[StatusEffect]) -> Option<Box<Self>> {
+        let contents = PotionContents {
+            custom_effects: given.iter().filter_map(asked_effect).collect(),
+            ..PotionContents::default()
+        };
+        let potion = Self::of(contents, 1.0);
+        (!potion.effects.is_empty()).then(|| Box::new(potion))
+    }
+
     /// The potion that `contents` holds, on an item whose own duration scale is `scale`.
     #[must_use]
     pub fn of(contents: PotionContents, scale: f32) -> Self {

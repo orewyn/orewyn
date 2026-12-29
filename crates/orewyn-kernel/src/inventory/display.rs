@@ -12,7 +12,6 @@ use crate::kernel::blocks::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ItemStack};
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, UseOnBlock};
 
 mod pot;
@@ -132,7 +131,7 @@ impl State {
             if !creative {
                 self.inventory(player).use_one_of(hand, hotbar);
             }
-            self.count(player, StatType::Used, &book.kind.name, 1);
+            self.used(player, &book.kind.name);
             (book.clone(), "insert")
         } else if let Some(stored) = stored {
             set(&mut data, slot, None);

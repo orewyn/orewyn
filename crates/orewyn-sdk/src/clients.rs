@@ -73,6 +73,7 @@ impl GameMode {
     clippy::struct_excessive_bools,
     reason = "the four ability flags of the protocol"
 )]
+// twin type: the instance builds its abilities from its own game mode
 pub struct Abilities {
     /// Takes no damage.
     pub invulnerable: bool,

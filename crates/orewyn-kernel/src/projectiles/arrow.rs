@@ -4,7 +4,8 @@
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::launch::{narrow, unit};
-use super::{Shot, Thrown};
+use super::{Enchanted, Shot, Thrown};
+use crate::kernel::combat::ArrowShot;
 use crate::kernel::melee::{OnHit, Projectile};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -107,16 +108,7 @@ impl State {
             knocks_back: false,
             shove: shove(shot.flight.velocity, enchanted.knockback),
         };
-        let on_hit = OnHit {
-            effects: self.arrow_effects(id, &shot),
-            from: shot.flight.position,
-            ignite: if enchanted.burning {
-                FLAME_SECONDS
-            } else {
-                0.0
-            },
-            channels: false,
-        };
+        let on_hit = self.arrow_on_hit(id, &shot, &enchanted);
         if self.projectile_hit_then(target, &hit, on_hit) {
             if let Some(owner) = shot.owner.filter(|&o| player && o != target) {
                 self.sound_to(owner, "entity.arrow.hit_player");
@@ -131,6 +123,25 @@ impl State {
 }
 
 impl State {
+    /// What the arrow `id` does to what it hits, besides its damage.
+    fn arrow_on_hit(&self, id: EntityId, shot: &Shot, enchanted: &Enchanted) -> OnHit {
+        OnHit {
+            effects: self.arrow_effects(id, shot),
+            from: shot.flight.position,
+            ignite: if enchanted.burning {
+                FLAME_SECONDS
+            } else {
+                0.0
+            },
+            channels: false,
+            arrow: Some(ArrowShot {
+                entity: id.0,
+                crossbow: shot.arrow.as_ref().is_some_and(|a| a.crossbow),
+                pierces: enchanted.piercing > 0,
+            }),
+        }
+    }
+
     /// An arrow that hit an entity is gone, unless it pierces and flies on.
     fn end_or_pierce(&mut self, id: EntityId, shot: Box<Shot>, pierces: bool) {
         if pierces {

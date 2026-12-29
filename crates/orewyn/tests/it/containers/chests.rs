@@ -3,8 +3,8 @@
 
 use crate::common;
 
-use super::place_and_open;
 use super::{FLOOR, PLACED, survivor};
+use super::{collect, place_and_open};
 use common::building::{assert_blocks, dig, item, start, state_of, world};
 use common::inventory::some;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
@@ -145,7 +145,7 @@ async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
     let instance = start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     instance.command("give Ann furnace");
-    instance.command("give Ann raw_iron 2");
+    instance.command("give Ann raw_iron 8");
     instance.command("give Ann coal");
     ann.wait(300).await;
     place_and_open(&mut ann).await;
@@ -171,8 +171,11 @@ async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
     let mut ann = survivor(&instance, "Ann").await;
     ann.wait(11_000).await;
     ann.use_on(PLACED).await;
-    assert_eq!(ann.screen().at(2), some("iron_ingot", 1));
-    assert_eq!(ann.screen().at(0), some("raw_iron", 1));
+    // The clock runs between the waits too, so how many are done depends on how long the
+    // test takes: at least one, and none is lost.
+    let count = |item| ann.screen().total(item);
+    assert!(count(item("iron_ingot")) >= 1, "{:?}", ann.screen());
+    assert_eq!(count(item("iron_ingot")) + count(item("raw_iron")), 8);
     instance.shutdown().await;
 }
 
@@ -201,11 +204,8 @@ async fn a_filled_shulker_box_is_broken_and_placed_elsewhere_without_loss() {
     .await;
     ann.wait(300).await;
     assert_blocks(&ann.client, &[(PLACED, state_of("air"))]);
-    // The box drops where it stood, out of reach until Ann steps closer.
-    ann.client.move_to(1.5, 63.0, 0.5).await.unwrap();
     // The box with the stone takes the free slot that the stone left.
-    ann.until(|ann| ann.own.at(37) == some("shulker_box", 1))
-        .await;
+    collect(&mut ann, |ann| ann.own.at(37) == some("shulker_box", 1)).await;
     drop(ann);
     instance.shutdown().await;
 

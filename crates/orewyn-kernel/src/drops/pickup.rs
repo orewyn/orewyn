@@ -2,7 +2,6 @@
 
 use crate::model::GameMode;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 
 use super::{Collected, Content};
 use crate::kernel::entities::Entity;
@@ -160,7 +159,7 @@ impl State {
         let left = self.store(player, stack).map_or(0, |s| s.count);
         if left < had {
             // As vanilla: the whole stack, also when only a part of it fits.
-            self.count(player, StatType::PickedUp, &name, i32::from(had));
+            self.picked_up(player, &name, u32::from(had));
             self.show_window(player);
             if left > 0 {
                 self.set_count(id, left);

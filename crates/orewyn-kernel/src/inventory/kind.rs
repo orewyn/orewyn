@@ -2,7 +2,7 @@
 
 use crate::kernel::store::EntityId;
 use crate::model::OpenSlots;
-use crate::model::item::{CAMPFIRE_SLOTS, CookingKind};
+use crate::model::item::{CAMPFIRE_SLOTS, CookingKind, ItemStack};
 
 /// What a block with a screen is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,6 +101,29 @@ impl Kind {
                 | Self::Shelf
                 | Self::Jukebox
         )
+    }
+
+    /// The block entity type and the slots of one block that plugins read and write; `None`
+    /// for a kind that holds no items.
+    pub(crate) fn slots(self) -> Option<(&'static str, u8)> {
+        self.entity().filter(|e| e.1 > 0)
+    }
+
+    /// Whether each place of the block holds one item.
+    pub(crate) const fn holds_one(self) -> bool {
+        matches!(self, Self::Campfire | Self::Bookshelf | Self::Jukebox)
+    }
+
+    /// Refuses writes that would put a stack into a place that holds one item.
+    pub(crate) fn check_counts(self, writes: &[(u8, Option<ItemStack>)]) -> Result<(), String> {
+        let one = self.holds_one();
+        let many = writes
+            .iter()
+            .any(|w| w.1.as_ref().is_some_and(|s| s.count > 1));
+        if one && many {
+            return Err("a slot of this block holds one item".to_owned());
+        }
+        Ok(())
     }
 
     /// The slots of one block of the kind, and its block entity type.

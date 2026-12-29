@@ -1,6 +1,6 @@
 //! A hit that may happen, and what it is made from.
 
-use crate::kernel::combat::Source;
+use crate::kernel::combat::{ArrowShot, Source};
 use crate::kernel::store::EntityId;
 use crate::model::EffectInstance;
 
@@ -48,6 +48,8 @@ pub(crate) struct OnHit {
     pub ignite: f32,
     /// Calls lightning on the target, as far as the weather allows.
     pub channels: bool,
+    /// The arrow of a player that hits.
+    pub arrow: Option<ArrowShot>,
 }
 
 /// One hit that may happen.

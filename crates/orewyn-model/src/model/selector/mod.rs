@@ -1,11 +1,10 @@
 //! Entity selectors, `@a[distance=..5]`: what was written. The kernel finds the entities.
 
 mod parse;
-mod range;
 mod readable;
 
+pub use orewyn_shared::world::Range;
 pub use parse::parse;
-pub use range::Range;
 pub use readable::{KnownType, readable};
 
 /// Which of `@p`, `@n`, `@r`, `@a`, `@e` and `@s` was written.

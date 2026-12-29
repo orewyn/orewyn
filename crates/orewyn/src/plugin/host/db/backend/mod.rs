@@ -4,6 +4,11 @@
 mod abandon;
 mod mysql;
 mod postgres;
+#[cfg(unix)]
+mod relay;
+#[cfg(not(unix))]
+#[path = "relay/none.rs"]
+mod relay;
 mod sqlite;
 
 pub(crate) use abandon::Abandon;
@@ -16,6 +21,7 @@ use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::service::Limits;
 use crate::plugin::host::db::url::Kind;
+use relay::Relay;
 
 /// The host of a database on another machine whose TLS mode does not verify
 /// the server, so that anyone on the path can pose as it (CWE-295).
@@ -32,8 +38,8 @@ pub(crate) fn unverified_host(url: &str, kind: Kind) -> Option<String> {
 /// The connections to one schema of one database.
 pub(crate) enum Pool {
     Sqlite(sqlx::SqlitePool),
-    MySql(sqlx::MySqlPool),
-    Postgres(sqlx::PgPool),
+    MySql(sqlx::MySqlPool, Option<Relay>),
+    Postgres(sqlx::PgPool, Option<Relay>),
 }
 
 impl Pool {
@@ -45,9 +51,23 @@ impl Pool {
     ) -> Result<Self, Error> {
         Ok(match kind {
             Kind::Sqlite => Self::Sqlite(sqlite::open(url, schema, limits).await?),
-            Kind::MySql => Self::MySql(mysql::open(url, schema, limits).await?),
-            Kind::Postgres => Self::Postgres(postgres::open(url, schema, limits).await?),
+            Kind::MySql => {
+                let (pool, relay) = mysql::open(url, schema, limits).await?;
+                Self::MySql(pool, relay)
+            }
+            Kind::Postgres => {
+                let (pool, relay) = postgres::open(url, schema, limits).await?;
+                Self::Postgres(pool, relay)
+            }
         })
+    }
+
+    /// The reason for `error`, when the relay knows a better one.
+    pub(crate) fn explain(&self, error: Error) -> Error {
+        match self {
+            Self::MySql(_, Some(relay)) | Self::Postgres(_, Some(relay)) => relay.explain(error),
+            _ => error,
+        }
     }
 
     /// Runs the statements in one transaction.
@@ -59,8 +79,8 @@ impl Pool {
     ) -> Result<Vec<Output>, Error> {
         match self {
             Self::Sqlite(p) => sqlite::batch(p, ns, statements, limits).await,
-            Self::MySql(p) => mysql::batch(p, ns, statements, limits).await,
-            Self::Postgres(p) => postgres::batch(p, ns, statements, limits).await,
+            Self::MySql(p, _) => mysql::batch(p, ns, statements, limits).await,
+            Self::Postgres(p, _) => postgres::batch(p, ns, statements, limits).await,
         }
     }
 }
