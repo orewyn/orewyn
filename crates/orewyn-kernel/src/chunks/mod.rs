@@ -11,6 +11,7 @@
 mod biomes;
 mod block_entities;
 mod circuits;
+mod commit;
 mod copy;
 mod data;
 mod daylight;

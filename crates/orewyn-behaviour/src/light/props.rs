@@ -56,6 +56,7 @@ impl StateLight {
 
     /// The same state, marked as air.
     #[must_use]
+    // test surface: tests build a table of states by hand.
     pub fn as_air(mut self) -> Self {
         self.air = true;
         self
@@ -63,6 +64,7 @@ impl StateLight {
 
     /// The mask of a completely covered face.
     #[must_use]
+    // test surface: tests build a table of states by hand.
     pub fn full_face() -> Mask {
         FULL
     }
@@ -99,6 +101,7 @@ impl LightProps {
     /// # Errors
     ///
     /// Fails if there are more than 65,000 distinct classes or no states.
+    // test surface: tests build a table of states by hand.
     pub fn from_states(states: &[StateLight]) -> Result<Self, String> {
         Self::collect(states.iter().map(|s| Ok(*s)))
     }

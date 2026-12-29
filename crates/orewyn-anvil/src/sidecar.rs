@@ -34,6 +34,7 @@ impl Sidecars {
         folder: &WorldFolder,
         dimension: &str,
         read_only: bool,
+        compression: Compression,
     ) -> Result<Self, AnvilError> {
         let part = |name| {
             if read_only {
@@ -43,8 +44,8 @@ impl Sidecars {
             }
         };
         Ok(Self {
-            entities: part("entities")?,
-            poi: part("poi")?,
+            entities: part("entities")?.with_compression(compression),
+            poi: part("poi")?.with_compression(compression),
         })
     }
 
@@ -201,5 +202,5 @@ fn write_changed(
     }
     let mut bytes = Vec::new();
     new.encode_named("", &mut bytes);
-    regions.write_chunk(pos.x, pos.z, &bytes, Compression::Zlib, now)
+    regions.write_chunk(pos.x, pos.z, &bytes, regions.compression(), now)
 }

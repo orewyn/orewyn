@@ -10,6 +10,7 @@ mod read_only;
 mod retry;
 mod tickets;
 mod tiles;
+mod whole;
 mod writes;
 
 use std::sync::Arc;

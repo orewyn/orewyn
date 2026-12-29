@@ -19,6 +19,8 @@ pub struct CommandEnv {
     pub replaying: bool,
     /// The functions and function tags of the default world's data packs.
     pub functions: Arc<crate::model::function::Functions>,
+    /// The config's `function-permission-level`; `None` is vanilla's default of 2.
+    pub function_level: Option<u8>,
     /// Built-in commands that are turned off, by name.
     pub disabled: BTreeSet<String>,
     /// Levels that the admin gives named permissions.

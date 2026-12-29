@@ -26,10 +26,7 @@ impl Source {
     fn read(&self, positions: &[ChunkPos]) -> Read {
         match self {
             Self::Template(template) => template.chunks(positions),
-            Self::Storage(storage, world) => {
-                let chunks = storage.load(world, positions)?;
-                Ok(chunks.into_iter().map(|c| c.map(Arc::new)).collect())
-            }
+            Self::Storage(storage, world) => storage.load_shared(world, positions),
         }
     }
 

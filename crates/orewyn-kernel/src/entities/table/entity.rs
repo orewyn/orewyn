@@ -92,6 +92,10 @@ pub(crate) struct Entity {
     ///
     /// `ponytail:` not saved; the mind says them again.
     pub turns_away: u32,
+    /// The projectiles that it throws back, with the sound of it.
+    ///
+    /// `ponytail:` not saved; the mind says them again.
+    pub throws_back: (u32, String),
     /// Breaks wooden doors in a hard world. `ponytail:` not saved; upgrade: `CanBreakDoors`.
     pub breaks_doors: bool,
     /// The player whose food made it fall in love.
@@ -170,6 +174,7 @@ impl Entity {
             anger: None,
             wants: None,
             turns_away: 0,
+            throws_back: Default::default(),
             breaks_doors: false,
             leash: None,
         }
