@@ -9,7 +9,7 @@ use super::Blast;
 use super::exposure::seen;
 use super::mobs::{blow_of, damage_type};
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::drops::Content;
+use crate::kernel::drops::{Content, Danger};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{CombatCommand, GameMode, PlayerCommand};
@@ -18,8 +18,6 @@ use crate::model::{CombatCommand, GameMode, PlayerCommand};
 pub(super) const PLAYER: (f64, f64, f64) = (0.6, 1.8, 1.62);
 /// The eyes of another entity, as a part of its height.
 pub(super) const EYES: f64 = 0.85;
-/// The health of a dropped item or an orb.
-const ITEM_HEALTH: f64 = 5.0;
 /// How near a player must be to be shown an explosion.
 const SHOWN: f64 = 64.0;
 
@@ -138,26 +136,24 @@ impl State {
             let Some(hit) = impact(blast, chunks, physics, e.position, eyes, body) else {
                 continue;
             };
-            // ponytail: netherite and nether stars break too. Upgrade path: the item's
-            // damage resistances.
-            if gust.is_none() && e.loose.is_some() && f64::from(hit.damage) >= ITEM_HEALTH {
-                broken.push(id);
-                continue;
-            }
             // What nothing moves keeps no velocity.
             if e.loose.is_none() && e.living.is_none() {
                 continue;
             }
             let strength = strength * self.mob_push_share(e);
             if let Some(e) = self.entities.all.get_mut(&id) {
+                let data = &self.inventories.data;
+                let loose = e.loose.as_mut().filter(|_| gust.is_none());
+                if loose.is_some_and(|l| l.hurt(data, Danger::Explosion, hit.damage)) {
+                    broken.push(id);
+                    continue;
+                }
                 e.velocity = std::array::from_fn(|a| e.velocity[a] + hit.push[a] * strength);
                 e.pushed = true;
             }
         }
         for id in broken {
-            self.entity_destroyed(id);
-            self.spill_bundle(id);
-            self.remove_entity(id);
+            self.destroy_loose(id);
         }
     }
 
