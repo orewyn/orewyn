@@ -8,7 +8,6 @@ use std::sync::Arc;
 use anyhow::Context as _;
 use orewyn_datapack::{Content, Packs};
 
-use crate::config::Cluster;
 use crate::config::Config;
 use crate::instance::vanilla::added;
 use crate::instance::vanilla::plugins::{Added, Problems};
@@ -97,18 +96,8 @@ fn build(
     plugins: &BTreeMap<PluginId, Declared>,
 ) -> anyhow::Result<(Data, Problems)> {
     let mut registries = super::load(&config.data_dir)?;
-    let mut candidates = added::read(&packs, &registries);
+    let candidates = added::read(&packs, &registries);
     let mut theirs = Added::of(plugins);
-    if matches!(config.cluster, Cluster::Game { .. })
-        && !(candidates.is_empty() && plugins.is_empty())
-    {
-        tracing::warn!(
-            exception.message = "a proxy is not sent added entries yet",
-            "the added entries are left out"
-        );
-        candidates.clear();
-        theirs = Added::default();
-    }
     let content = content(
         &config.data_dir,
         &packs,

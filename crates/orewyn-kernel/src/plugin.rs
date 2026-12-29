@@ -27,6 +27,8 @@ pub struct TickInput {
     pub events: Vec<WorldEvent>,
     /// The answers of host services and the due timers.
     pub messages: Vec<HostMessage>,
+    /// `orewyn:instance/tick`, when this call carries it: the ticks that the event stands for.
+    pub ticked: Option<u32>,
 }
 
 /// New rows for one component of one query.

@@ -8,7 +8,7 @@ use crate::wire::Nbt;
 fn chunks_in_negative_regions_round_trip() {
     let dir = tempfile::tempdir().unwrap();
     let world = WorldFolder::new(dir.path());
-    let mut regions = world.dimension("minecraft:overworld", true).unwrap();
+    let regions = world.dimension("minecraft:overworld", true).unwrap();
     let mut nbt = Vec::new();
     NbtCompound::new()
         .with("xPos", Nbt::Int(-33))
@@ -20,7 +20,7 @@ fn chunks_in_negative_regions_round_trip() {
         .write_chunk(40, -1, &nbt, Compression::Lz4, 1)
         .unwrap();
     assert_eq!(regions.chunks().unwrap(), vec![(-33, 5), (40, -1)]);
-    let mut again = world.dimension("minecraft:overworld", false).unwrap();
+    let again = world.dimension("minecraft:overworld", false).unwrap();
     let c = again.read_nbt(-33, 5).unwrap().unwrap();
     assert_eq!(c.get("xPos"), Some(&Nbt::Int(-33)));
     assert_eq!(again.read_nbt(0, 0).unwrap(), None);
@@ -36,7 +36,7 @@ fn chunks_in_negative_regions_round_trip() {
 fn region_files_that_are_not_used_close() {
     let dir = tempfile::tempdir().unwrap();
     let world = WorldFolder::new(dir.path());
-    let mut regions = world.dimension("minecraft:overworld", true).unwrap();
+    let regions = world.dimension("minecraft:overworld", true).unwrap();
     let far = i32::try_from(regions::OPEN_FILES).unwrap() + 6;
     for r in 0..far {
         let mut nbt = Vec::new();
@@ -56,6 +56,21 @@ fn region_files_that_are_not_used_close() {
         regions.chunks().unwrap().len(),
         usize::try_from(far).unwrap()
     );
+    assert_eq!(regions.open_files(), regions::OPEN_FILES);
+}
+
+/// A second handle on a file that a thread uses would give out its sectors twice.
+#[test]
+fn a_region_file_that_is_in_use_does_not_close() {
+    let dir = tempfile::tempdir().unwrap();
+    let world = WorldFolder::new(dir.path());
+    let regions = world.dimension("minecraft:overworld", true).unwrap();
+    let held = regions.hold(0, 0);
+    let far = i32::try_from(regions::OPEN_FILES).unwrap() + 6;
+    for r in 1..far {
+        regions.hold(r * 32, 0);
+    }
+    assert!(std::sync::Arc::ptr_eq(&held, &regions.hold(0, 0)));
     assert_eq!(regions.open_files(), regions::OPEN_FILES);
 }
 

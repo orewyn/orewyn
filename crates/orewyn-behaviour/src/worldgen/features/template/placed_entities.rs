@@ -3,6 +3,7 @@
 //! ([ADR-0277](../../../../../../../../docs/adr/ADR-0277-plugin-mobs-of-structure-templates.md)).
 //! Cushions are left out.
 
+use orewyn_shared::world::tag::from_json;
 use orewyn_shared::world::{Compound, Tag, normal};
 use serde_json::Value;
 
@@ -27,7 +28,7 @@ pub(super) struct Entity {
 pub(super) fn parse(json: &Value) -> Result<Vec<Entity>, DataError> {
     let mut out = Vec::new();
     for entry in json["entities"].as_array().into_iter().flatten() {
-        let Some(Tag::Compound(nbt)) = Tag::from_json(&entry["nbt"]) else {
+        let Some(Tag::Compound(nbt)) = from_json(&entry["nbt"]) else {
             return Err(bad("template entity data"));
         };
         let stand = match nbt.get("id") {

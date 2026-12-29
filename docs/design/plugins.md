@@ -165,7 +165,7 @@ A package may hold the `orewyn:data` section beside the manifest: one JSON objec
 
 The instance reads the section of each plugin that may start before it reads the registries, and checks it with the loader of the data packs (`orewyn-registry`). A plugin with a wrong file is left out, with its dependents, and the registries are built again without it. A reload is measured against the files of the start: any difference refuses the set. `cargo orewyn build` writes the section from the crate's `data` folder and runs the same checks.
 
-A proxy is not sent added entries yet, so a game instance leaves them out.
+A game instance sends the added entries to each proxy, one message for each registry, before the view of its worlds (link version 21). It ends a link of an older version while it has any.
 
 ## Plugin folders
 
