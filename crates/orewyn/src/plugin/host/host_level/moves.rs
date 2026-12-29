@@ -127,6 +127,9 @@ pub(super) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 l.can_move(w.into(), at, (id, param), to)
             },
         ),
+        "can-change" => call(def, function, |l, (w, at): (WitWorld, u64)| {
+            l.can_change(w.into(), at)
+        }),
         other => link_moving(def, other),
     }
 }

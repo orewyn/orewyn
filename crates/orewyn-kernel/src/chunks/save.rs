@@ -190,6 +190,21 @@ impl WorldChunks {
         }
     }
 
+    /// Has storage keep a spawn point that was set while the world runs.
+    pub(crate) fn keep_spawn(
+        &self,
+        (x, y, z): (f64, f64, f64),
+        rotation: [f32; 2],
+    ) -> Result<(), String> {
+        let storage = self.providers.storage.as_ref();
+        let Some(storage) = storage.filter(|_| !self.never_saves()) else {
+            return Ok(());
+        };
+        #[allow(clippy::cast_possible_truncation, reason = "a spawn point is in range")]
+        let block = (x.floor() as i32, y.floor() as i32, z.floor() as i32);
+        storage.keep_spawn(&self.ctx.world, block, rotation)
+    }
+
     /// A copy or a read-only world: no change of a chunk ever reaches storage.
     pub(super) fn never_saves(&self) -> bool {
         self.template.is_some() || self.settings.read_only

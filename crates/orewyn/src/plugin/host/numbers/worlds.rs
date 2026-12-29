@@ -113,10 +113,15 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 set(call, w, border_harm(damage, safe, blocks, ticks)?)
             },
         ),
-        "set-spawn" => import.answer(|call, (w, x, y, z): (Id, f64, f64, f64)| {
-            let (x, y, z) = point(x, y, z)?;
-            set(call, w, Setting::Spawn(x, y, z))
-        }),
+        "set-spawn" => import.answer(
+            |call, (w, x, y, z, yaw, pitch): (Id, f64, f64, f64, f32, f32)| {
+                let spawn = point(x, y, z)?;
+                if !(yaw.is_finite() && pitch.is_finite()) {
+                    return Err(failed("a rotation is two numbers of degrees"));
+                }
+                set(call, w, Setting::Spawn(spawn, [yaw, pitch]))
+            },
+        ),
         "move-player-to" => import.answer(|call, (p, w, x, y, z): (Id, Id, f64, f64, f64)| {
             let (worlds, by) = call.by();
             let at = point(x, y, z)?;

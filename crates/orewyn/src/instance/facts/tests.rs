@@ -33,7 +33,7 @@ fn lines(text: &str) -> BTreeMap<&str, &str> {
 fn vanilla() -> Arc<dyn orewyn_shared::world::facts::Facts> {
     let ids = crate::instance::vanilla::items(&data_dir()).unwrap();
     let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
-    let sync = crate::instance::vanilla::load(&data_dir()).unwrap();
+    let sync = crate::instance::vanilla::load(&data_dir(), &blocks_of(&data_dir())).unwrap();
     facts(&data_dir(), &items, &sync, &content())
 }
 
@@ -169,7 +169,7 @@ fn tags_tools_and_property_changes() {
 #[test]
 fn every_biome_has_its_id_name_and_climate() {
     let facts = vanilla();
-    let sync = crate::instance::vanilla::load(&data_dir()).unwrap();
+    let sync = crate::instance::vanilla::load(&data_dir(), &blocks_of(&data_dir())).unwrap();
     let biomes = crate::instance::world_providers::biome_registry(&sync);
     assert!(!biomes.is_empty());
     for id in 0..u32::try_from(biomes.len()).unwrap() {
@@ -212,7 +212,7 @@ fn every_default_component_has_a_stored_form() {
     use crate::model::item::{ComponentRefusal, ComponentRules};
 
     let data = data_dir();
-    let sync = crate::instance::vanilla::load(&data).unwrap();
+    let sync = crate::instance::vanilla::load(&data, &blocks_of(&data)).unwrap();
     let rules = crate::edge::ComponentCodec::new(&sync);
     let ids = crate::instance::vanilla::items(&data).unwrap();
     let read = crate::instance::item_data::load_vanilla(&data, &ids).unwrap();
@@ -230,4 +230,8 @@ fn every_default_component_has_a_stored_form() {
         }
     }
     assert!(refused.is_empty(), "{refused:#?}");
+}
+
+fn blocks_of(data: &std::path::Path) -> orewyn_shared::world::BlockRegistry {
+    crate::instance::vanilla::read_blocks(data).unwrap()
 }

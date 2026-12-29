@@ -148,6 +148,23 @@ pub trait BlockHandlers: StationHandlers {
         false
     }
 
+    /// A player or a dispenser sets a claimed block that can complete a pattern of blocks
+    /// (`#[orewyn::built]`, claim `build`). `head` is its state. A dispenser has not set it
+    /// yet, so read the block at `at` as `head`. `player` is who set it, `None` for a
+    /// dispenser. Return true to take it. The core then builds no golem or wither of its
+    /// own, and a dispenser uses up its item.
+    #[cfg(orewyn_blocks)]
+    fn built(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _head: crate::blocks::BlockState,
+        _player: Option<crate::handles::PlayerHandle>,
+    ) -> bool {
+        false
+    }
+
     /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
     #[cfg(orewyn_blocks)]
     fn use_block(

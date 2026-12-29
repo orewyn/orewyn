@@ -52,6 +52,7 @@ impl State {
                 age: 0,
                 // Clients see the orb before it is taken.
                 delay: 2,
+                health: super::HEALTH,
             };
             self.spawn_loose(world, start, velocity, loose);
         }

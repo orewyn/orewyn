@@ -1,6 +1,7 @@
 //! The registries and tags that every region of a world shares.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use super::super::heightmap::HeightPredicates;
 use super::super::registry::StateRegistry;
@@ -9,8 +10,8 @@ use crate::vanilla::worldgen::data::DataError;
 
 /// What the region shares between chunks.
 pub struct Shared {
-    /// The block states.
-    pub registry: StateRegistry,
+    /// The block states, which block behaviour holds too.
+    pub registry: Arc<StateRegistry>,
     /// The block tags.
     pub blocks: Tags,
     /// The fluid tags.
@@ -25,7 +26,7 @@ impl Shared {
     /// # Errors
     /// When a report is missing or malformed.
     pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, DataError> {
-        let registry = StateRegistry::load(vanilla_dir)?;
+        let registry = Arc::new(StateRegistry::load(vanilla_dir)?);
         let blocks = Tags::of(tags, "block");
         let fluids = Tags::of(tags, "fluid");
         let heights = HeightPredicates::new(&registry, &blocks);
