@@ -162,8 +162,8 @@ pub enum EdgeEvent {
     Switching {
         /// The move.
         request: crate::model::SwitchRequest,
-        /// Whether a plugin skips the loading screen. The edge may have stopped waiting.
-        answer: oneshot::Sender<bool>,
+        /// What the plugins decide. The edge may have stopped waiting.
+        answer: oneshot::Sender<crate::model::Transition>,
     },
     /// An accepted login ended before play.
     LoginAbandoned {

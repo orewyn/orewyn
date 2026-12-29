@@ -10,6 +10,7 @@ mod arrive;
 mod difficulty;
 mod leave;
 mod operator_level;
+mod place;
 mod respawn;
 mod screen;
 mod teleport;
@@ -73,7 +74,7 @@ pub(crate) struct Control {
     /// Where the player last died, which each join and respawn packet says.
     pub(super) last_death: Option<BlockPlace>,
     /// Where the client is.
-    pub(super) place: arrive::Place,
+    pub(super) place: place::Place,
 }
 
 impl Control {

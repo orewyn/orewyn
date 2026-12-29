@@ -78,6 +78,7 @@ fn body_to_wit(b: Body) -> wit::Body {
             name: s.profile.name,
             from: s.from,
             to: s.to,
+            same_registries: s.same_registries,
         }),
         Body::Login(l) => wit::Body::Login(pe::LoginRequest {
             uuid: l.profile.uuid.to_string(),

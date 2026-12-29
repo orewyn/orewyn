@@ -8,10 +8,10 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use super::{EdgeEvent, EdgeLink, LoginEvent, StatusEvent};
-use crate::model::SwitchRequest;
 use crate::model::login::{LoginDecision, LoginRequest};
 use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::text::Text;
+use crate::model::{SwitchRequest, Transition};
 use crate::telemetry::context;
 
 /// How much longer than a status ping a login waits for its answer. A login
@@ -83,17 +83,19 @@ impl EdgeLink {
         }
     }
 
-    /// Raises the switch event and waits for the answer: whether the move
-    /// skips the loading screen. A full queue, a kernel that is gone or a
+    /// Raises the switch event and waits for what the client is to see. A full queue, a kernel that is gone or a
     /// wait that ends keeps the screen.
-    pub async fn switching(&self, request: SwitchRequest) -> bool {
+    pub async fn switching(&self, request: SwitchRequest) -> Transition {
         let (answer, reply) = oneshot::channel();
         if !self.presence_event(EdgeEvent::Switching { request, answer }) {
-            return false;
+            return Transition::Screen;
         }
         self.bell.notify_one();
         let wait = self.status_wait.saturating_add(LOGIN_SLACK).max(LOGIN_WAIT);
-        matches!(tokio::time::timeout(wait, reply).await, Ok(Ok(true)))
+        match tokio::time::timeout(wait, reply).await {
+            Ok(Ok(transition)) => transition,
+            _ => Transition::Screen,
+        }
     }
 
     /// How many logins the edge has queued for the kernel, whether or not it has answered.

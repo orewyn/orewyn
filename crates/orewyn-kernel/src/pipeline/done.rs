@@ -1,6 +1,6 @@
 //! Done: answer the edge with the result.
 
-use crate::model::{LoginDecision, StatusDecision, Text};
+use crate::model::{LoginDecision, StatusDecision, Text, Transition};
 
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::state::{Core, Reply, Work};
@@ -63,6 +63,19 @@ fn status(res: &Resolution) -> StatusDecision {
     d
 }
 
+/// What the decisions of a switch make of the two vetoes.
+fn transition(res: &Resolution) -> Transition {
+    let cancelled = |field: &str| {
+        let found = res.fields.iter().find(|f| f.field == field);
+        found.is_some_and(|f| !f.values.is_empty())
+    };
+    match (cancelled("loading-screen"), cancelled("checks")) {
+        (false, _) => Transition::Screen,
+        (true, false) => Transition::Seamless,
+        (true, true) => Transition::Unchecked,
+    }
+}
+
 fn refusal(core: &Core, work: &Work) -> Option<Text> {
     if let Some(why) = &core.refused {
         let full = why.contains("full");
@@ -116,10 +129,13 @@ impl State {
                 let _ = tx.send(decision);
             }
             Reply::Switch(tx) => {
-                // Cancelled means that a plugin skips the loading screen.
-                let skip = work.resolution.cancelled && core.refused.is_none();
-                self.tee(|| format!("switch without a loading screen: {skip}"));
-                let _ = tx.send(skip);
+                let transition = if core.refused.is_some() {
+                    Transition::Screen
+                } else {
+                    transition(&work.resolution)
+                };
+                self.tee(|| format!("switch {transition:?}"));
+                let _ = tx.send(transition);
             }
             Reply::Login(tx) => {
                 let d = refusal(&core, work).map_or_else(|| allowed(work), LoginDecision::Refuse);

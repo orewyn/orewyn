@@ -38,6 +38,14 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# What keeps the loading screen on a move whose data do not fit the client. A
+# cancel of both fields skips the screen anyway.
+[event."orewyn:player/switch".field.checks]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."orewyn:player/join"]
 world = true
 

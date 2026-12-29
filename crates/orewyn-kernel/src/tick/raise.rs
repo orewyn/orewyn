@@ -1,6 +1,6 @@
 //! The events that a tick starts with.
 
-use super::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, State};
+use super::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, State};
 
 /// The event that asks plugins to add their advancements.
 const ADVANCEMENT_LOAD: &str = "orewyn:advancement/load";
@@ -67,14 +67,6 @@ impl State {
                 world,
                 body: Body::Join(j),
                 reply: None,
-            });
-        }
-        for (request, answer) in std::mem::take(&mut self.pending_switches) {
-            events.push(New {
-                event: SWITCH.to_owned(),
-                world: String::new(),
-                body: Body::Switch(request),
-                reply: Some(Reply::Switch(answer)),
             });
         }
         events

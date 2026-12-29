@@ -1,6 +1,7 @@
 //! The commands that put the player somewhere else.
 
 use crate::model::{GameMode, PlayerCommand, WorldInfo};
+use crate::protocol::generated::play::clientbound::Respawn;
 use crate::protocol::{Uuid, marker};
 
 use super::Control;
@@ -8,7 +9,28 @@ use crate::edge::states::menu::closed;
 use crate::edge::states::world;
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
+/// A dimension name that stands for no world.
+const BETWEEN: &str = "orewyn:between";
+
 impl Control {
+    /// Takes the client out of its level: it keeps the level of a respawn
+    /// whose dimension name it has, with the dimension type that it built the
+    /// level with.
+    pub(super) async fn leave_level(
+        &self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        to: &WorldInfo,
+    ) -> Result<(), EdgeError> {
+        let mut spawn = world::spawn_info(ctx, to, self.last_death.as_ref())?;
+        spawn.dimension = world::identifier(BETWEEN)?;
+        io.send(&Respawn {
+            spawn,
+            data_to_keep: 0,
+        })
+        .await
+    }
+
     /// Puts the client in a world. In its own level it keeps its entities.
     pub(super) async fn respawn(
         &mut self,

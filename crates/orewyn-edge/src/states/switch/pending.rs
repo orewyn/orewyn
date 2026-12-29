@@ -13,6 +13,7 @@ use crate::edge::states::external;
 use crate::edge::states::login::LoginSlot;
 use crate::model::{
     ConnectionInfo, EdgeLink, LoginDecision, LoginRequest, PlayerProfile, SwitchRequest, Text,
+    Transition,
 };
 use crate::net::auth::session::Profile;
 use crate::protocol::Identifier;
@@ -75,17 +76,13 @@ pub(in crate::states) fn start(
     let timeout = ctx.settings.handshake_timeout;
     let (profile, connection) = (profile.clone(), connection.clone());
     if let Some(next) = shared.game(name) {
-        // A plugin can only keep the client in play when it need not be
-        // configured again. A player of an external instance always is.
+        // A player of an external instance is configured again.
         let from = ctx.game.as_deref().filter(|game| Some(*game) == here);
-        let offer = shared
-            .proxy()
-            .zip(from)
-            .filter(|_| ctx.same_world_data(&next));
-        let offer = offer.map(|(proxy, from)| Offer {
+        let offer = shared.proxy().zip(from).map(|(proxy, from)| Offer {
             proxy: proxy.clone(),
             from: from.to_owned(),
             to: name.to_owned(),
+            same_registries: ctx.same_registries(&next),
         });
         let asked: Vec<String> = next.link.wanted_cookies().iter().cloned().collect();
         let (cookies, answers) = mpsc::channel(asked.len().max(1));
@@ -127,6 +124,24 @@ struct Offer {
     proxy: EdgeLink,
     from: String,
     to: String,
+    same_registries: bool,
+}
+
+impl Offer {
+    /// What the plugins of the proxy make of the move. A seamless one needs
+    /// the registry data that the client has.
+    async fn ask(self, profile: PlayerProfile) -> Transition {
+        let request = SwitchRequest {
+            profile,
+            from: self.from,
+            to: self.to,
+            same_registries: self.same_registries,
+        };
+        match self.proxy.switching(request).await {
+            Transition::Seamless if !self.same_registries => Transition::Screen,
+            transition => transition,
+        }
+    }
 }
 
 /// Raises the login of a game instance, with the cookies that it wants.
@@ -153,21 +168,14 @@ async fn game(
     match next.link.login(request).await {
         LoginDecision::Allow | LoginDecision::Route(_) => {
             let slot = LoginSlot::new(&next.link, uuid);
-            let seamless = match offer {
-                Some(Offer { proxy, from, to }) => {
-                    let request = SwitchRequest {
-                        profile: player,
-                        from,
-                        to,
-                    };
-                    proxy.switching(request).await
-                }
-                None => false,
+            let transition = match offer {
+                Some(offer) => offer.ask(player).await,
+                None => Transition::Screen,
             };
             Ok(Next::Game {
                 ctx: next,
                 slot,
-                seamless,
+                transition,
             })
         }
         LoginDecision::Refuse(reason) => Err(reason),

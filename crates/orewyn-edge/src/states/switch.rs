@@ -8,7 +8,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use crate::model::{ClientInfo, ConnectionInfo, Text};
+use crate::model::{ClientInfo, ConnectionInfo, Text, Transition};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::StartConfiguration;
@@ -37,9 +37,8 @@ pub(crate) enum Next {
         ctx: Arc<EdgeContext>,
         /// Gives the place back if the player does not get there.
         slot: LoginSlot,
-        /// The client stays in play: a plugin of the proxy skips the loading
-        /// screen.
-        seamless: bool,
+        /// What the client sees, as the plugins of the proxy decided.
+        transition: Transition,
     },
     /// An external instance, whose login waits for the client.
     External(Box<external::LoggedIn>),
@@ -48,7 +47,14 @@ pub(crate) enum Next {
 impl Next {
     /// Whether the client stays in play on the way there.
     pub(crate) const fn seamless(&self) -> bool {
-        matches!(self, Self::Game { seamless: true, .. })
+        !matches!(self.transition(), Transition::Screen)
+    }
+
+    pub(crate) const fn transition(&self) -> Transition {
+        match self {
+            Self::Game { transition, .. } => *transition,
+            Self::External(_) => Transition::Screen,
+        }
     }
 }
 

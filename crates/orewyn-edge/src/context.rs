@@ -175,10 +175,9 @@ impl EdgeContext {
         kind.map_or("minecraft:overworld", String::as_str)
     }
 
-    /// Whether a client in play on `self` can go on to `other` without being
-    /// configured again: the registries and tags are the same.
-    pub(crate) fn same_world_data(&self, other: &Self) -> bool {
-        self.sync.same(&other.sync) && self.settings.tags.get() == other.settings.tags.get()
+    /// Whether a client in play on `self` holds the registry data of `other`.
+    pub(crate) fn same_registries(&self, other: &Self) -> bool {
+        self.sync.same(&other.sync)
     }
 
     /// The chunks around a player that the client sees.

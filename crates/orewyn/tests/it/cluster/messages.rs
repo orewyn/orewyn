@@ -63,6 +63,15 @@ pub(super) async fn proxy_before(dir: &Path, front: &str, name: &str, game: Sock
 /// The game instances of a new cluster, which has a certificate for a proxy
 /// `proxy-1` too, and the lines of its `cluster.games`.
 pub(crate) async fn games_of(dir: &Path, games_extra: &[&str]) -> (Vec<Instance>, String) {
+    let games: Vec<(&str, &str)> = games_extra.iter().map(|extra| (*extra, "")).collect();
+    games_with(dir, &games).await
+}
+
+/// As [`games_of`], each with more lines of its default world too.
+pub(super) async fn games_with(
+    dir: &Path,
+    games_extra: &[(&str, &str)],
+) -> (Vec<Instance>, String) {
     certs::create_ca(dir).unwrap();
     let issue = |instance: &str, role| {
         let name: InstanceName = instance.parse().unwrap();
@@ -70,10 +79,10 @@ pub(crate) async fn games_of(dir: &Path, games_extra: &[&str]) -> (Vec<Instance>
     };
     issue("proxy-1", Role::Proxy);
     let (mut games, mut addresses) = (Vec::new(), String::new());
-    for (n, extra) in games_extra.iter().enumerate() {
+    for (n, (extra, world)) in games_extra.iter().enumerate() {
         let name = format!("game-{}", n + 1);
         issue(&name, Role::Game);
-        let game = start_game(dir, &name, extra, "", "").await;
+        let game = start_game(dir, &name, extra, "", world).await;
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
         games.push(game);
     }

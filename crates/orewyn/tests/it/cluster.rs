@@ -28,6 +28,7 @@ mod progress;
 mod proxies;
 mod proxy_stop;
 mod rolling;
+mod seamless;
 pub(crate) mod service;
 mod storage;
 mod switch;

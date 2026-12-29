@@ -8,7 +8,7 @@ roles = ["proxy"]
 decide = { cancel = ["cancel"], reason = ["set"], instance = ["set"] }
 
 [plugin.events."orewyn:player/switch"]
-decide = { loading-screen = ["cancel"] }
+decide = { loading-screen = ["cancel"], checks = ["cancel"] }
 
 # A game plugin, which a proxy does not load.
 [[plugin]]

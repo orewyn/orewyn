@@ -59,14 +59,21 @@ pub struct PlayerSwitch {
     pub from: String,
     /// The name of the instance that they go to.
     pub to: String,
+    /// Whether the client holds the registry data that `to` uses.
+    pub same_registries: bool,
 }
 
 /// The fields of `orewyn:player/switch`.
-pub const SWITCH_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "loading-screen",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
+pub const SWITCH_FIELDS: &[FieldDef] = &[veto("loading-screen"), veto("checks")];
+
+/// A field that a cancel wins.
+const fn veto(field: &'static str) -> FieldDef {
+    FieldDef {
+        field,
+        rule: Rule::Veto,
+        kinds: &[Kind::Allow, Kind::Cancel],
+    }
+}
 
 /// `orewyn:player/join`: raised when the player enters play.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,11 +145,22 @@ event! {
 
 impl Decisions<PlayerSwitch> {
     /// Moves the player with no loading screen: the client stays in play and
-    /// keeps its world. It works between two game instances whose world data
-    /// is the same; other moves show the screen.
+    /// keeps its world. It works between two game instances. The screen
+    /// stays when the registry data differ, or when the player lands in a
+    /// world of another dimension type.
     #[must_use]
     pub fn skip_loading_screen(self) -> Self {
         self.add_op(SWITCH_FIELDS, "loading-screen", super::Op::Cancel)
+    }
+
+    /// Skips the loading screen even where the data do not fit: registry
+    /// entries that the client lacks, or a world of another dimension type.
+    /// The client keeps its own sky and height. A world of another height,
+    /// or an entry that it does not know, can end its connection.
+    #[must_use]
+    pub fn skip_loading_screen_unchecked(self) -> Self {
+        self.skip_loading_screen()
+            .add_op(SWITCH_FIELDS, "checks", super::Op::Cancel)
     }
 
     /// Keeps the loading screen, whatever a plugin of lower priority asks.

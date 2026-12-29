@@ -169,7 +169,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         deferred: Vec::new(),
         places: crate::kernel::places::Places::default(),
         pending_joins: Vec::new(),
-        pending_switches: Vec::new(),
         actions: actions::Actions::default(),
         melee: crate::kernel::melee::Melee::default(),
         deaths: crate::kernel::death::Deaths::default(),

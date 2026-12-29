@@ -40,6 +40,8 @@ interface events {
     %from: string,
     /// The name of the instance that they go to.
     to: string,
+    /// Whether the client holds the registry data that `to` uses.
+    same-registries: bool,
   }
 
   /// Raised when the player enters play.

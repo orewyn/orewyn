@@ -75,11 +75,6 @@ pub(crate) struct State {
     /// Whether the next tick asks plugins for their loot, recipe and advancement edits.
     pub data_load: bool,
     pub pending_joins: Vec<JoinInfo>,
-    /// Moves of a proxy's players that wait for their event.
-    pub pending_switches: Vec<(
-        crate::model::SwitchRequest,
-        tokio::sync::oneshot::Sender<bool>,
-    )>,
     /// The rules of players, from the config.
     pub player_settings: crate::kernel::PlayerSettings,
     /// The moves of each player in this tick.

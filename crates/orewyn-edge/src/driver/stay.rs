@@ -103,11 +103,9 @@ struct Game {
     io: Io<marker::Play>,
     entity_id: i32,
     commands: mpsc::Receiver<PlayerCommand>,
-    /// What the client holds of the instance before, on a seamless move.
     handover: Option<Box<Handover>>,
 }
 
-/// A player on the way to another instance.
 type Moving = (Io<marker::Play>, Next, Option<Box<Handover>>);
 
 /// Plays on a game instance, which hears that the player left however it ends.
@@ -192,7 +190,6 @@ async fn go(
     let after = ctx.settings.pre_play_timeout;
     let info = &mut stay.connection.client;
     let arrive = async {
-        // A seamless move leaves the client in play, with nothing to wait for.
         let next = match next {
             Next::Game { slot, .. } if handover.is_some() => {
                 return Ok(Arrived::Game(Box::new(io), slot));

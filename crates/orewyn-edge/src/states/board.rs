@@ -101,10 +101,12 @@ impl Board {
     pub(crate) async fn clear(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
         self.clear_sidebar(io).await?;
         let teams = self.teams.keys().chain(self.instance_teams.keys());
-        for team in teams.cloned().collect::<BTreeSet<_>>() {
+        let teams: BTreeSet<_> = teams.cloned().collect();
+        for team in teams {
             self.remove_team(io, &team).await?;
         }
-        for slot in self.scores.keys().copied().collect::<Vec<_>>() {
+        let slots: Vec<_> = self.scores.keys().copied().collect();
+        for slot in slots {
             self.clear_scores(io, slot).await?;
         }
         for objective in std::mem::take(&mut self.shared).into_values() {

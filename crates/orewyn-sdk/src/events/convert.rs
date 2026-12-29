@@ -141,6 +141,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             name: r.name,
             from: r.from,
             to: r.to,
+            same_registries: r.same_registries,
         }),
         t::Body::Join(r) => Raised::PlayerJoin(PlayerJoin {
             player: PlayerHandle::from_wit(r.player),
