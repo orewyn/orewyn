@@ -675,6 +675,7 @@ Version 0.1.0; implemented by the host.
 - `teams() -> Vec<u8>`
 - `styled-teams() -> Vec<u8>`
 - `team-of(holder: String) -> String`
+- `death-messages(team: String) -> String`
 - `team-members(team: String) -> Vec<u8>`
 
 ## `host:scoreboard/write`
@@ -694,6 +695,7 @@ Version 0.1.0; implemented by the host.
 - `take-trigger(holder: String, objective: String, value: i32, add: bool) -> ()`
 - `set-display(slot: String, objective: String) -> ()`
 - `set-team(name: String, title: Vec<u8>, prefix: Vec<u8>, suffix: Vec<u8>, color: String, name_tags: String, collision: String, friendly_fire: bool, see_invisible: bool) -> ()`
+- `set-death-messages(team: String, rule: String) -> ()`
 - `remove-team(name: String) -> ()`
 - `join-team(team: String, holder: String) -> ()`
 - `leave-team(holder: String) -> ()`
