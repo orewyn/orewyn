@@ -65,6 +65,7 @@ pub(crate) mod table;
 pub(crate) mod tags;
 mod taming;
 mod trading;
+mod turning_away;
 mod using;
 mod values;
 mod walkers;
