@@ -14,6 +14,7 @@ A reply reaches the copy that asked as a message from `host:database`, in the in
 - SQLite text that could reach another file is refused ([ADR-0524](../adr/ADR-0524-plugin-sql-names-no-file.md)).
 - A batch ends at its timeout, a migration at ten times that. On SQLite the host interrupts it, on PostgreSQL the server does, and on MySQL and MariaDB the host kills the connection from another one ([ADR-0644](../adr/ADR-0644-the-host-kills-abandoned-mysql-connections.md)).
 - On SQLite no text, bytes or stored row is over 4 MiB, read or written ([ADR-0525](../adr/ADR-0525-sqlite-values-are-bounded-when-it-is-compiled.md)), and no table or result has over 64 columns ([ADR-0643](../adr/ADR-0643-sqlite-rows-have-at-most-64-columns.md)).
+- The MySQL and PostgreSQL drivers connect through a relay in the host, which bounds what a server sends ([ADR-2701](../adr/ADR-2701-a-relay-bounds-what-a-database-server-sends.md)).
 - A batch is one transaction. `expect` on a statement rolls the batch back when another number of rows changes, so a transfer between two rows is safe across instances.
 - Values are null, bool, integer, real, text and bytes. Cast other column types in the query; MySQL returns `SUM` of integers as a decimal.
 
