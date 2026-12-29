@@ -5,9 +5,11 @@
 
 use super::death::{Dying, MOB_DEATH};
 use super::effects::show;
+use super::shape::mob_box;
 use super::{ATTACKED, CREDIT, PANIC, Wounds};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance};
-use crate::kernel::entities::{Cube, Entity};
+use crate::kernel::entities::Cube;
+use crate::kernel::entities::dragon::is_dragon;
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::hunger::Exertion;
@@ -15,20 +17,6 @@ use crate::kernel::melee::{Blow, MOB_DAMAGE, Struck, decide, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hurt};
-use orewyn_shared::world::physics::Aabb;
-
-/// The width and height of a mob; a baby is half as big, and a cube as big as its size.
-pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
-    let (width, height) = e.posed_size()?;
-    let scale = f64::from(e.scale());
-    Some((f64::from(width) * scale, f64::from(height) * scale))
-}
-
-/// The box in which a mob that can be hit is.
-pub(crate) fn mob_box(e: &Entity) -> Option<Aabb> {
-    let (width, height) = mob_size(e)?;
-    Some(e.opened(Aabb::of_entity(e.position, width, height)))
-}
 
 /// A mob that can be hit.
 pub(crate) struct Target {
@@ -47,7 +35,7 @@ impl State {
     pub(crate) fn attack_mob(
         &mut self,
         attacker: EntityId,
-        target: EntityId,
+        (target, head): (EntityId, bool),
         queued: Option<Option<u64>>,
     ) -> bool {
         let Some(mob) = self.mob_at(target) else {
@@ -60,13 +48,14 @@ impl State {
         let may = mode != GameMode::Spectator
             && !self.deaths.is_dead(attacker)
             && self.members.get(&attacker) == Some(&mob.world)
-            && self.attack_reaches(attacker, body);
+            && self.reaches_mob(attacker, (target, head), body);
         let Some(data) = self.player_settings.combat.clone().filter(|_| may) else {
             return true;
         };
         self.sync_held(attacker);
         let since = queued.unwrap_or_else(|| self.since_reset(attacker));
-        if let Some(blow) = self.swing_at(&data, attacker, (target, &mob.living), since) {
+        if let Some(mut blow) = self.swing_at(&data, attacker, (target, &mob.living), since) {
+            blow.on_hit.head = head;
             self.wound(&data, mob, &blow);
         }
         self.melee_swung(attacker);
@@ -133,6 +122,7 @@ impl State {
             raised_shield: None,
         };
         let amount = self.past_shell(blow.target, blow.amount);
+        let amount = self.past_scales(blow, amount);
         mob.living
             .prepare(data, blow.source, amount, &stance, difficulty)
     }
@@ -200,8 +190,9 @@ impl State {
             show(e, &mob.living);
         }
         e.disturbed();
+        let health = mob.living.health;
         let before = e.velocity;
-        if let Some(velocity) = velocity.filter(|_| !e.is_anchored()) {
+        if let Some(velocity) = velocity.filter(|_| !e.is_anchored() && !is_dragon(e)) {
             (e.velocity, e.pushed) = (velocity, true);
         }
         let kind = data.damage_type(blow.source.kind);
@@ -223,6 +214,7 @@ impl State {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
         self.answer_blow(blow, dies, by_player.then_some(before));
+        self.infest(blow.target, &mob.living.effects, health);
         self.on_hit(blow);
         true
     }

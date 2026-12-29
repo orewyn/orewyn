@@ -119,7 +119,7 @@ async fn a_zombie_held_under_water_outlasts_a_cow() {
 }
 
 #[tokio::test]
-async fn a_cow_that_burned_shows_no_flames_after_a_restart() {
+async fn a_cow_that_burned_is_put_out_in_time_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
     let (instance, mut ann, cow) = ranch(&config).await;
@@ -127,14 +127,16 @@ async fn a_cow_that_burned_shows_no_flames_after_a_restart() {
     let burns = |s: &[Other]| byte(s, cow, FLAGS).is_some_and(|flags| flags & ON_FIRE != 0);
     next(&mut ann, burns).await;
     instance.command("setblock 1 63 0 air");
+    // It must outlive its fire.
+    instance.command("effect give @e[type=cow] fire_resistance 600");
     instance.shutdown().await;
 
     let (instance, mut ann) = rejoined(&config).await;
     let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
-    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
-    let flames = byte(&seen, cow, FLAGS).map_or(0, |flags| flags & ON_FIRE);
-    assert_eq!(flames, 0, "{seen:#?}");
+    // What it was saved with runs out, so no flames stay on it for ever.
+    let out = |s: &[Other]| byte(s, cow, FLAGS).is_some_and(|flags| flags & ON_FIRE == 0);
+    until(&mut ann, &mut seen, out).await;
     instance.shutdown().await;
 }
 

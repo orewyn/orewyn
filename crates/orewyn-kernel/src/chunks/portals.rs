@@ -11,7 +11,8 @@ use crate::kernel::portals::Links;
 pub(crate) const NETHER_PORTAL: &str = "minecraft:nether_portal";
 
 impl WorldChunks {
-    /// Where the portals of this world lead.
+    /// Where the portals of this world lead, also with `vanilla:portals` off. Only a travel
+    /// asks this; everything else asks `State::portal_links`.
     pub(crate) const fn links(&self) -> &Links {
         &self.links
     }

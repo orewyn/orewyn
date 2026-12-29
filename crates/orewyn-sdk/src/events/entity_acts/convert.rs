@@ -101,6 +101,7 @@ pub(in crate::events) fn break_entity(r: pe::EntityBreak) -> Raised {
         target: entity(r.target),
         cause: r.cause,
         loss: r.loss,
+        player: r.player.map(PlayerHandle::from_wit),
     })
 }
 

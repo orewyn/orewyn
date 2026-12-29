@@ -68,7 +68,8 @@ fn broken(e: &BreakEntity) -> String {
         BreakLoss::All => "all",
         BreakLoss::Item => "item",
     };
-    format!("{cause} {loss} {}", e.target.kind)
+    let by = e.player.map_or("", |_| " by a player");
+    format!("{cause} {loss} {}{by}", e.target.kind)
 }
 
 /// Says what it hears, and lets it all happen.
@@ -245,14 +246,15 @@ impl KeepActs {
     }
 }
 
-/// Keeps what no player breaks, and says so. What lost its support it keeps once.
+/// Keeps what `break-entity` asks about, and says so. What lost its support it keeps once.
 #[orewyn::plugin(id = "test:entity-acts-guard")]
 #[derive(Default)]
 struct GuardActs {
     /// Who hung something last, and hears what was kept.
     hanger: Option<PlayerHandle>,
-    /// What it has yet to say, as a decision tells nobody anything.
-    said: Vec<String>,
+    /// What it has yet to say, as a decision tells nobody anything, and to whom if a player
+    /// caused it.
+    said: Vec<(Option<PlayerHandle>, String)>,
     /// The hanging entities that it kept from a fall.
     fallen: Vec<orewyn::Uuid>,
 }
@@ -266,8 +268,8 @@ impl GuardActs {
 
     #[orewyn::tick]
     fn say(&mut self, ctx: &mut Ctx) {
-        for line in core::mem::take(&mut self.said) {
-            if let Some(player) = self.hanger {
+        for (by, line) in core::mem::take(&mut self.said) {
+            if let Some(player) = by.or(self.hanger) {
                 let _ = ctx.tell(player, &line);
             }
         }
@@ -282,7 +284,7 @@ impl GuardActs {
         if fall {
             self.fallen.push(e.target.uuid);
         }
-        self.said.push(format!("kept {}", broken(e)));
+        self.said.push((e.player, format!("kept {}", broken(e))));
         Decisions::new().cancel()
     }
 }

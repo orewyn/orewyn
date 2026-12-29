@@ -13,9 +13,10 @@
 //! breeds on buckets of tropical fish: see [`Axolotl`]. An allay fetches for a player, dances and
 //! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
-//! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
-//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. Spiders and cave
-//! spiders run south, into any wall in the way: see [`Climber`].
+//! hand and shows that it weathered: see [`Golem`]. An iron golem swings and offers a poppy: see
+//! [`Ironclad`]. A parrot flies: see [`Parrot`]. A strider walks over lava: see [`Strider`]. A
+//! dolphin swims and leaps: see [`Dolphin`]. Spiders and cave spiders run south, into any wall in
+//! the way: see [`Climber`]. An ender dragon hovers and flies: see [`Dragon`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -28,6 +29,7 @@ mod changeling;
 mod climber;
 mod cross;
 mod dolphin;
+mod dragon;
 mod dresser;
 mod flapper;
 mod drowned;
@@ -35,6 +37,7 @@ mod fetcher;
 mod fox;
 mod golem;
 mod hunter;
+mod ironclad;
 mod pack;
 mod parrot;
 mod porter;
@@ -61,6 +64,7 @@ use changeling::Changeling;
 use climber::Climber;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
+use dragon::Dragon;
 use dresser::Dresser;
 use flapper::Flapper;
 use drowned::Drowned;
@@ -68,6 +72,7 @@ use fetcher::Fetcher;
 use fox::Fox;
 use golem::Golem;
 use hunter::Hunter;
+use ironclad::Ironclad;
 use pack::Pack;
 use parrot::Parrot;
 use porter::Porter;
@@ -163,6 +168,7 @@ fn rules(kind: &str) -> MobRules {
                 durability: 8,
                 sound: "item.wolf_armor.repair".to_string(),
             }]),
+            shears_off: Some("item.armor.unequip_wolf".to_string()),
         }),
         ..MobRules::default()
     }
@@ -301,6 +307,7 @@ impl Herd {
             "pufferfish",
             "zombie",
             "copper_golem",
+            "iron_golem",
             "drowned",
             "giant",
             "frostbite",
@@ -373,6 +380,7 @@ impl Herd {
                 "allay" => Box::new(Fetcher::default()),
                 "axolotl" => Box::new(Axolotl),
                 "dolphin" => Box::new(Dolphin),
+                "ender_dragon" => Box::new(Dragon),
                 "drowned" => Box::new(Drowned::default()),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
@@ -385,6 +393,7 @@ impl Herd {
                 "llama" => Box::new(Pack),
                 "zombie" => Box::new(Changeling),
                 "copper_golem" => Box::new(Golem),
+                "iron_golem" => Box::<Ironclad>::default(),
                 "parrot" => Box::new(Parrot::default()),
                 "strider" => Box::<Strider>::default(),
                 "spider" | "cave_spider" => Box::new(Climber),

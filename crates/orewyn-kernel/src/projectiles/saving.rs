@@ -98,6 +98,7 @@ impl Thrown {
             Self::LargeFireball,
             Self::WitherSkull,
             Self::DragonFireball,
+            Self::BreezeWindCharge,
         ]
         .into_iter()
         .find(|k| k.entity() == name || (*k == Self::Arrow && name == "spectral_arrow"))
@@ -139,7 +140,7 @@ impl State {
         });
         if shot.arrow.is_none()
             && let Some(item) = &item
-            && kind != Thrown::WindCharge
+            && !kind.gusts()
         {
             told.push((ITEM, MetadataValue::Item(item.clone())));
         }
@@ -171,6 +172,7 @@ impl State {
             owner: thrower.and_then(|t| self.players.get(&t).copied()),
             thrower,
             left_owner: shot.left_owner,
+            calm: kind.calm(),
             gateway: Passage::default(),
             arrow,
             rocket,

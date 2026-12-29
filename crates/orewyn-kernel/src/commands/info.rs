@@ -1,10 +1,7 @@
 //! `help`, `list`, `seed` and `version`.
 
 use crate::model::command::{ArgKind, Invocation, Part, usage};
-use orewyn_model::version::{
-    BUILD_TIME, DATA_PACK_FORMAT, DATA_VERSION, PROTOCOL_VERSION, RESOURCE_PACK_FORMAT,
-    VERSION_NAME, VERSION_SERIES,
-};
+use orewyn_model::version::VERSION_NAME;
 
 use super::Source;
 use crate::kernel::tick::State;
@@ -76,22 +73,12 @@ pub(super) fn seed(st: &mut State, by: &Source, _: &Invocation) {
     st.answer(by, &message);
 }
 
-/// Vanilla's lines. The instance serves one release, whose ID is its name and which is
-/// stable. No feedback rule hides them, as vanilla's are system messages.
+/// What the instance runs. No feedback rule hides it, as vanilla's `/version` is not hidden.
 pub(super) fn version(st: &mut State, by: &Source, _: &Invocation) {
-    let (data, data_minor) = DATA_PACK_FORMAT;
-    let (resource, resource_minor) = RESOURCE_PACK_FORMAT;
     let lines = [
-        "Server version info:".to_owned(),
-        format!("id = {VERSION_NAME}"),
-        format!("name = {VERSION_NAME}"),
-        format!("data = {DATA_VERSION}"),
-        format!("series = {VERSION_SERIES}"),
-        format!("protocol = {PROTOCOL_VERSION} (0x{PROTOCOL_VERSION:x})"),
-        format!("build_time = {BUILD_TIME}"),
-        format!("pack_resource = {resource}.{resource_minor}"),
-        format!("pack_data = {data}.{data_minor}"),
-        "stable = yes".to_owned(),
+        format!("Minecraft version: {VERSION_NAME}"),
+        format!("Orewyn version: {}", env!("CARGO_PKG_VERSION")),
+        format!("Orewyn commit: {}", st.commands.commit),
     ];
     st.functions.outcome.get_or_insert(1);
     for line in lines {

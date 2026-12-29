@@ -28,6 +28,8 @@ pub(crate) enum Thrown {
     BlueWitherSkull,
     /// The fireball of the ender dragon. Only a mob shoots one.
     DragonFireball,
+    /// Only a mob shoots one.
+    BreezeWindCharge,
 }
 
 impl Thrown {
@@ -56,6 +58,7 @@ impl Thrown {
             Self::Arrow => "arrow",
             Self::Trident => "trident",
             Self::WindCharge => "wind_charge",
+            Self::BreezeWindCharge => "breeze_wind_charge",
             Self::Rocket => "firework_rocket",
             Self::SplashPotion => "splash_potion",
             Self::LingeringPotion => "lingering_potion",
@@ -82,7 +85,7 @@ impl Thrown {
         match self {
             Self::Arrow => Flight::arrow(position, velocity),
             Self::Trident => Flight::trident(position, velocity),
-            Self::WindCharge => Flight::wind(position, velocity),
+            Self::WindCharge | Self::BreezeWindCharge => Flight::wind(position, velocity),
             Self::Rocket => Flight::rocket(position, velocity, true),
             Self::SplashPotion | Self::LingeringPotion => Flight::potion(position, velocity),
             Self::ExperienceBottle => Flight::bottle(position, velocity),
@@ -118,7 +121,16 @@ impl Thrown {
             | Self::LargeFireball
             | Self::WitherSkull
             | Self::BlueWitherSkull
-            | Self::DragonFireball => 0,
+            | Self::DragonFireball
+            | Self::BreezeWindCharge => 0,
+        }
+    }
+
+    /// Ticks of flight before a hit can turn one: vanilla's `WindCharge.noDeflectTicks`.
+    pub(super) const fn calm(self) -> u8 {
+        match self {
+            Self::WindCharge => 5,
+            _ => 0,
         }
     }
 
@@ -131,13 +143,16 @@ impl Thrown {
         )
     }
 
+    /// Whether it bursts in a gust of wind where it ends.
+    pub(super) const fn gusts(self) -> bool {
+        matches!(self, Self::WindCharge | Self::BreezeWindCharge)
+    }
+
     /// Whether it flies by itself until it meets something or leaves the world.
     pub(super) const fn driven(self) -> bool {
         self.explodes()
-            || matches!(
-                self,
-                Self::WindCharge | Self::SmallFireball | Self::DragonFireball
-            )
+            || self.gusts()
+            || matches!(self, Self::SmallFireball | Self::DragonFireball)
     }
 
     pub(super) const fn throw_sound(self) -> &'static str {
@@ -149,6 +164,7 @@ impl Thrown {
             Self::Arrow => "entity.arrow.shoot",
             Self::Trident => "item.trident.throw",
             Self::WindCharge => "entity.wind_charge.throw",
+            Self::BreezeWindCharge => "entity.breeze.shoot",
             Self::Rocket => "item.crossbow.shoot",
             Self::SplashPotion => "entity.splash_potion.throw",
             Self::LingeringPotion => "entity.lingering_potion.throw",
