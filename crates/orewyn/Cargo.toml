@@ -71,7 +71,7 @@ witgen = ["dep:orewyn-witgen"]
 cargo-orewyn = ["witgen"]
 xtask = ["witgen", "dep:orewyn-codegen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR-0055).
-metrics = ["instance", "dep:stats_alloc"]
+metrics = ["instance", "dep:stats_alloc", "orewyn-kernel/metrics"]
 # `Arbitrary` packets, for the codec round trips.
 proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
@@ -246,6 +246,7 @@ harness = false
 [[bench]]
 name = "load"
 harness = false
+required-features = ["metrics"]
 
 [[bench]]
 name = "path"

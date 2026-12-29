@@ -126,7 +126,8 @@
         { "title": "Query and management protocols", "status": "built" },
         { "title": "Backups", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
-        { "title": "Crash reports", "status": "built" }
+        { "title": "Crash reports", "status": "built" },
+        { "title": "The time of each tick step", "status": "built" }
       ]
     }
   ]
