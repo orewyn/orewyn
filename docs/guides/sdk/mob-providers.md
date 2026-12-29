@@ -338,6 +338,16 @@ Hold one that sinks with `Drive::AFLOAT`, and one that holds its height with `Dr
 
 `looks.flag("moving", true)` draws the spikes of a guardian in and beats its tail. `aims` in its `MobAction` points the beam of a guardian, or the tongue of a frog, at a player or a mob: `MobTarget::Entity(id)`, `Nobody` to end it, or `Keep`. It only shows: the damage of a beam and what a frog eats are yours. It is not saved. A frog shows its tongue only in the pose `using_tongue`.
 
+## The heads of the Wither
+
+`heads` in the `MobAction` of a Wither says whom each head looks at: the middle head, the head on its right and the head on its left, in this order. Each is a `MobTarget`, as `aims` is: `Entity(id)` for a player or a mob, `Nobody` to look ahead, or `Keep`.
+
+```rust
+action.heads = [MobTarget::Entity(player), MobTarget::Entity(mob), MobTarget::Keep];
+```
+
+The heads only look: whom the Wither attacks is its `target`, and each skull is a [shot](#fight) of yours. They are not saved.
+
 ## Attributes of one mob
 
 A `MobType` and its `Mount` give values to a whole type. To give one mob its own, set `attributes` in its `MobAction`:
