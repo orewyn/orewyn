@@ -132,6 +132,13 @@ impl Editor<'_> {
         self.chunks.touch(from);
         let fuse = tnt.fuse.unwrap_or_default().saturating_sub(1);
         tnt.fuse = Some(fuse);
+        // As vanilla: a current takes TNT that goes on, for its next move. Falling blocks
+        // look for none.
+        if fuse > 0 {
+            let body = Aabb::of_entity(tnt.position, SIZE, SIZE);
+            let by = physics.current(&Blocks(self.chunks), body, tnt.velocity);
+            tnt.velocity = std::array::from_fn(|a| tnt.velocity[a] + by[a]);
+        }
         let (position, owner) = (tnt.position, tnt.owner);
         self.chunks.falls.all.insert(id, tnt);
         if let Some(to) = self.chunks.falls.moved(id, from) {
