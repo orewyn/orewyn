@@ -113,6 +113,10 @@ Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of
 
 A trap or a timeout fails the scenario, also a single one that the host answers with a new copy, and also one in a [job](data.md#run-long-work-beside-the-tick) whose error the plugin ignores. A job that still runs when the scenario ends is not reported. The failure names the plugin, the host's reason for its first trap (such as `the hang deadline passed`) and the replay. For a plugin that the host paused, after three traps within a minute, it also says so.
 
+## World storage
+
+A plugin cannot provide world storage ([ADR-0476](../../adr/ADR-0476-storage-is-not-a-plugin-contract.md)), so the harness does not test one. A Rust implementation of the trait `WorldStorage` runs the [storage conformance suite](../../../crates/orewyn-storage-conformance/README.md) that the built-in storages pass.
+
 ## Faster feedback
 
 Tests start an instance each, about a second apiece. The first `cargo orewyn test` builds the host crates (a few minutes); later runs are incremental.
