@@ -55,13 +55,13 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 
 ## Commands
 
-The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 32 open in Fallow, 5 done in Orewyn, 4 not built by anybody in Orewyn, 5 open in Orewyn.
+The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 32 open in Fallow, 9 done in Orewyn, 4 not built by anybody in Orewyn, 1 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
 | `advancement` | Fallow | open: [fallow#222](https://github.com/orewyn/fallow/issues/222) |  |
 | `attribute` | Fallow | open: [fallow#215](https://github.com/orewyn/fallow/issues/215) |  |
-| `ban`, `ban-ip`, `kick` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | A selector in the reason is not replaced |
+| `ban`, `ban-ip`, `kick` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `banlist` | Orewyn | done | `crates/orewyn-kernel/src/commands/moderation.rs` |
 | `bossbar` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/bossbar.rs` |
 | `clear` | Fallow | open: [fallow#518](https://github.com/orewyn/fallow/issues/518) | Takes an item ID only, no item predicate |
@@ -72,7 +72,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `datapack` | Fallow | open: [fallow#227](https://github.com/orewyn/fallow/issues/227) | No command, `create` among the forms |
 | `debug` | Orewyn | nobody builds it | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost |
 | `defaultgamemode`, `fillbiome` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs` |
-| `deop`, `op`, `pardon`, `whitelist` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | Takes one name, not a selector |
+| `deop`, `op`, `pardon`, `whitelist` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `dialog` | Fallow | open: [fallow#525](https://github.com/orewyn/fallow/issues/525) | Only Orewyn's own, which takes no written dialog |
 | `difficulty`, `gamemode`, `gamerule`, `seed`, `stopsound`, `tellraw`, `weather`, `worldborder` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/commands.rs` |
 | `effect` | Fallow | open: [fallow#517](https://github.com/orewyn/fallow/issues/517) | Players only, and no effect tags |
@@ -84,10 +84,10 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `forceload`, `locate`, `recipe`, `return`, `spectate`, `tag`, `waypoint` | Fallow | open: [fallow#22](https://github.com/orewyn/fallow/issues/22) | Only Orewyn's own command |
 | `function` | Fallow | open: [fallow#228](https://github.com/orewyn/fallow/issues/228) | No `with block`, `with entity` or `with storage` |
 | `give` | Fallow | open: [fallow#518](https://github.com/orewyn/fallow/issues/518) | Takes no item components |
-| `help` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | Takes one word, not a path such as `help whitelist add` |
+| `help` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `item`, `loot` | Fallow | open: [fallow#525](https://github.com/orewyn/fallow/issues/525) | Takes no written item modifier or loot table |
 | `jfr` | Orewyn | nobody builds it | Java Flight Recorder profiles a Java process |
-| `list` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | No `list uuids` |
+| `list` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `me`, `msg`, `say`, `tell`, `teammsg`, `tm`, `w` | Fallow | open: [orewyn#2623](https://github.com/orewyn/orewyn/issues/2623) | The message goes out without the player's signature |
 | `particle` | Fallow | open: [fallow#219](https://github.com/orewyn/fallow/issues/219) |  |
 | `perf` | Orewyn | nobody builds it | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn |
@@ -121,7 +121,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 16 done in Orewyn, 51 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 17 done in Orewyn, 50 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -171,7 +171,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 | `squid`, `glow_squid` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Jets and ink: `crates/orewyn/tests/it/mobs_fish/squid.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `goat` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Horns, milk and gear: `crates/orewyn/tests/it/mobs_provider_items.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `hoglin`, `zoglin`, `ravager` | Orewyn | open: [orewyn#2791](https://github.com/orewyn/orewyn/issues/2791) | A mob plugin cannot send the entity events of their attacks, or of the roar and stun of a ravager. Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. |
-| `snowball`, `ice_ball` | Orewyn | open: [orewyn#2865](https://github.com/orewyn/orewyn/issues/2865) | A snowball does no damage to a blaze (`crates/orewyn-kernel/src/projectiles/hit.rs`), and no player can throw an ice ball; only a dispenser shoots one (`crates/orewyn-kernel/src/projectiles/thrown.rs`) |
+| `snowball`, `ice_ball` | Orewyn | done | `crates/orewyn/tests/it/projectiles/thrown_damage.rs` |
 | `iron_golem` | Orewyn | open: [orewyn#2791](https://github.com/orewyn/orewyn/issues/2791) | No arm swing and no offered poppy. Built from blocks: `crates/orewyn/tests/it/golems.rs` |
 | `item` | Orewyn | open: [orewyn#2863](https://github.com/orewyn/orewyn/issues/2863) | Lava burns and explosions break netherite too, and fire and cactus do nothing to items (`crates/orewyn-kernel/src/drops/step.rs`, `crates/orewyn-kernel/src/explosion/entities.rs`). Merging and pickup are built: `crates/orewyn/tests/it/drops.rs` |
 | `leash_knot` | Orewyn | done | `crates/orewyn/tests/it/mobs_leash.rs` |
