@@ -11,38 +11,14 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::tools::harness::act::act;
 use crate::tools::harness::clock::Grid;
-use crate::tools::harness::describe::{ItemNames, block_text, describe};
+use crate::tools::harness::describe::{ItemNames, describe};
+use crate::tools::harness::look::{Pending, give_up, observe};
 use crate::tools::harness::observe::Observation;
 use crate::tools::harness::scenario::{Action, Persona};
 use crate::tools::harness::script::Scripted;
 use crate::tools::harness::sighting;
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
-
-/// An `ObserveBlock` that waits for its chunk: the step it was asked in, and the position.
-pub type Pending = (u64, (i32, i32, i32));
-
-fn observe(
-    client: &TestClient,
-    blocks: &BlockRegistry,
-    log: &Seen2,
-    name: &str,
-    p: &mut Vec<Pending>,
-) {
-    p.retain(|(step, (x, y, z))| {
-        let Some(id) = client.block_at(*x, *y, *z) else {
-            return true;
-        };
-        push(
-            log,
-            *step,
-            name,
-            "block",
-            format!("{x},{y},{z} {}", block_text(blocks, id)),
-        );
-        false
-    });
-}
 
 /// An action and the step that scripts it: a player that gets to it late still files what
 /// it observes under that step.
@@ -67,6 +43,8 @@ pub struct Shared {
     pub items: Arc<ItemNames>,
     /// The entity type names.
     pub kinds: Arc<ItemNames>,
+    /// The block entity type names.
+    pub block_entities: Arc<ItemNames>,
     /// The mob effect names.
     pub effects: Arc<ItemNames>,
 }
@@ -142,6 +120,7 @@ pub async fn player(
 ) -> Result<(), String> {
     let mut client = TestClient::connect(addr).await.map_err(|e| e.to_string())?;
     introduce(&mut client, &shared.persona);
+    client.follow_block_entities(Arc::clone(&shared.blocks));
     client
         .login(&name, |_, _| {})
         .await
@@ -161,7 +140,7 @@ pub async fn player(
         {
             break;
         }
-        observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
+        observe(&client, &shared, &name, &mut pending);
         let next = client
             .next_seen(Duration::from_millis(30))
             .await
@@ -202,13 +181,6 @@ pub async fn player(
     }
     give_up(&shared.log, &name, pending);
     Ok(())
-}
-
-/// Files the blocks whose chunk never came.
-fn give_up(log: &Seen2, name: &str, pending: Vec<Pending>) {
-    for (at, (x, y, z)) in pending {
-        push(log, at, name, "block", format!("{x},{y},{z} unloaded"));
-    }
 }
 
 pub fn push(log: &Seen2, step: u64, subject: &str, kind: &str, value: String) {

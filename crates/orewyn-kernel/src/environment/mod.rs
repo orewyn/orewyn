@@ -13,7 +13,7 @@ use crate::kernel::combat::{Effect, Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-mod fall;
+pub(crate) mod fall;
 mod fall_deeds;
 mod footing;
 mod gas;

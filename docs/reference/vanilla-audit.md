@@ -6,7 +6,7 @@ Each entry of vanilla, who owns it by [the line](../design/core.md#the-line), an
 
 ## Game rules
 
-The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anybody in Fallow, 6 open in Fallow, 22 done in Orewyn, 2 open in Orewyn.
+The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anybody in Fallow, 6 open in Fallow, 24 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -19,7 +19,7 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 | `drowning_damage`, `fall_damage`, `fire_damage`, `freeze_damage` | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs` |
 | `elytra_movement_check` | Orewyn | done | `crates/orewyn/tests/it/game_rules.rs` |
 | `ender_pearls_vanish_on_death`, `reduced_debug_info` | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs` |
-| `entity_drops` | Orewyn | open: [orewyn#2739](https://github.com/orewyn/orewyn/issues/2739) | Item frames and paintings still drop |
+| `entity_drops` | Orewyn | done | `crates/orewyn/tests/it/hanging_drops.rs` |
 | `fire_spread_radius_around_player` | Fallow | open: [fallow#486](https://github.com/orewyn/fallow/issues/486) | Only 0 is applied |
 | `forgive_dead_players`, `universal_anger` | Fallow | open: [fallow#487](https://github.com/orewyn/fallow/issues/487) |  |
 | `global_sound_events`, `limited_crafting` | Orewyn | done | `crates/orewyn/tests/it/game_rules_built.rs` |
@@ -34,7 +34,7 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 | `max_snow_accumulation_height` | Fallow | done | `crates/orewyn/tests/it/weather.rs` |
 | `mob_drops` | Orewyn | done | `crates/orewyn/tests/it/mobs_hurt.rs` |
 | `mob_explosion_drop_decay` | Orewyn | done | `crates/orewyn-kernel/src/entities/native/fuse.rs` |
-| `mob_griefing` | Orewyn | open: [orewyn#2738](https://github.com/orewyn/orewyn/issues/2738) | Zombies still break doors |
+| `mob_griefing` | Orewyn | done | `crates/orewyn/tests/it/mobs/zombies.rs` |
 | `natural_health_regeneration` | Fallow | done | Fallow `plugins/fallow-hunger/src/players.rs` |
 | `player_movement_check` | Orewyn | done | `crates/orewyn/tests/it/movement_budget.rs` |
 | `players_nether_portal_creative_delay`, `players_nether_portal_default_delay` | Orewyn | done | `crates/orewyn/tests/it/portals_rules.rs` |
@@ -55,13 +55,13 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 
 ## Commands
 
-The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 32 open in Fallow, 5 done in Orewyn, 4 not built by anybody in Orewyn, 5 open in Orewyn.
+The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 32 open in Fallow, 9 done in Orewyn, 4 not built by anybody in Orewyn, 1 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
 | `advancement` | Fallow | open: [fallow#222](https://github.com/orewyn/fallow/issues/222) |  |
 | `attribute` | Fallow | open: [fallow#215](https://github.com/orewyn/fallow/issues/215) |  |
-| `ban`, `ban-ip`, `kick` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | A selector in the reason is not replaced |
+| `ban`, `ban-ip`, `kick` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `banlist` | Orewyn | done | `crates/orewyn-kernel/src/commands/moderation.rs` |
 | `bossbar` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/bossbar.rs` |
 | `clear` | Fallow | open: [fallow#518](https://github.com/orewyn/fallow/issues/518) | Takes an item ID only, no item predicate |
@@ -72,7 +72,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `datapack` | Fallow | open: [fallow#227](https://github.com/orewyn/fallow/issues/227) | No command, `create` among the forms |
 | `debug` | Orewyn | nobody builds it | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost |
 | `defaultgamemode`, `fillbiome` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs` |
-| `deop`, `op`, `pardon`, `whitelist` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | Takes one name, not a selector |
+| `deop`, `op`, `pardon`, `whitelist` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `dialog` | Fallow | open: [fallow#525](https://github.com/orewyn/fallow/issues/525) | Only Orewyn's own, which takes no written dialog |
 | `difficulty`, `gamemode`, `gamerule`, `seed`, `stopsound`, `tellraw`, `weather`, `worldborder` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/commands.rs` |
 | `effect` | Fallow | open: [fallow#517](https://github.com/orewyn/fallow/issues/517) | Players only, and no effect tags |
@@ -84,10 +84,10 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `forceload`, `locate`, `recipe`, `return`, `spectate`, `tag`, `waypoint` | Fallow | open: [fallow#22](https://github.com/orewyn/fallow/issues/22) | Only Orewyn's own command |
 | `function` | Fallow | open: [fallow#228](https://github.com/orewyn/fallow/issues/228) | No `with block`, `with entity` or `with storage` |
 | `give` | Fallow | open: [fallow#518](https://github.com/orewyn/fallow/issues/518) | Takes no item components |
-| `help` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | Takes one word, not a path such as `help whitelist add` |
+| `help` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `item`, `loot` | Fallow | open: [fallow#525](https://github.com/orewyn/fallow/issues/525) | Takes no written item modifier or loot table |
 | `jfr` | Orewyn | nobody builds it | Java Flight Recorder profiles a Java process |
-| `list` | Orewyn | open: [orewyn#2852](https://github.com/orewyn/orewyn/issues/2852) | No `list uuids` |
+| `list` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
 | `me`, `msg`, `say`, `tell`, `teammsg`, `tm`, `w` | Fallow | open: [orewyn#2623](https://github.com/orewyn/orewyn/issues/2623) | The message goes out without the player's signature |
 | `particle` | Fallow | open: [fallow#219](https://github.com/orewyn/fallow/issues/219) |  |
 | `perf` | Orewyn | nobody builds it | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn |
@@ -118,3 +118,157 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `trigger` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/scoreboard.rs` |
 | `pardon-ip` | Orewyn | done | `crates/orewyn/tests/it/management/lists.rs` |
 | `version` | Orewyn | open: [orewyn#2853](https://github.com/orewyn/orewyn/issues/2853) | No command |
+
+## Entity types: bodies
+
+The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 17 done in Orewyn, 50 open in Orewyn.
+
+| Entry | Owner | State | Evidence or reason |
+|---|---|---|---|
+| `acacia_boat`, `acacia_chest_boat`, `bamboo_chest_raft`, `bamboo_raft`, `birch_boat`, `birch_chest_boat`, `cherry_boat`, `cherry_chest_boat`, `dark_oak_boat`, `dark_oak_chest_boat`, `jungle_boat`, `jungle_chest_boat`, `mangrove_boat`, `mangrove_chest_boat`, `oak_boat`, `oak_chest_boat`, `pale_oak_boat`, `pale_oak_chest_boat`, `poplar_boat`, `poplar_chest_boat`, `spruce_boat`, `spruce_chest_boat` | Orewyn | open: [orewyn#2871](https://github.com/orewyn/orewyn/issues/2871) | No fall damage and lily pads stay. Built: `crates/orewyn/tests/it/vehicles/boats.rs` |
+| `allay` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Items and dance: `crates/orewyn/tests/it/mobs_provider_items/allay.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `area_effect_cloud`, `firework_rocket` | Orewyn | open: [orewyn#2866](https://github.com/orewyn/orewyn/issues/2866) | Not saved with the chunk (`crates/orewyn-kernel/src/entities/saving/record.rs`, `crates/orewyn-kernel/src/entities/saving.rs`). Otherwise built: `crates/orewyn/tests/it/potions.rs`, `crates/orewyn/tests/it/wind_and_fireworks.rs` |
+| `armadillo` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Rolls up and sheds: `crates/orewyn/tests/it/mobs/curl.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `armor_stand` | Orewyn | open: [orewyn#2868](https://github.com/orewyn/orewyn/issues/2868) | No hit breaks it, it does not fall, a click swaps nothing, and the data and name of its item are lost (`crates/orewyn-kernel/src/placed/mod.rs`, `crates/orewyn-kernel/src/blocks/hang/stand.rs`). Placed, dressed and saved: `crates/orewyn/tests/it/placed_entities.rs` |
+| `arrow`, `spectral_arrow` | Orewyn | done | `crates/orewyn/tests/it/projectiles.rs`, `crates/orewyn/tests/it/arrow_effects.rs`, `crates/orewyn/tests/it/bows.rs` |
+| `axolotl` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Swims and plays dead: `crates/orewyn/tests/it/mobs_provider_looks/axolotl.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `bat` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Flies, hangs and is heard taking off: `crates/orewyn/tests/it/mobs_provider_looks/bat.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `bee`, `cat`, `creaking`, `warden` | Orewyn | open: [orewyn#2888](https://github.com/orewyn/orewyn/issues/2888) | Looks that a mind cannot set: an angry or stung bee, a lying cat, an active or crumbling creaking, the anger of a warden (`crates/orewyn-model/src/model/appearance/table.rs`). The events of a warden also need orewyn#2791 |
+| `ghast`, `happy_ghast`, `phantom`, `vex`, `blaze`, `breeze`, `wither` | Orewyn | open: [orewyn#2880](https://github.com/orewyn/orewyn/issues/2880) | Not in `crates/orewyn-kernel/src/entities/walkers.rs`: a mind cannot fly or walk it. A ridden happy ghast flies (`crates/orewyn/tests/it/mobs_provider_mounts.rs`). Wither: also the targets of its side heads and its invulnerable start are not shown |
+| `block_display`, `item_display`, `text_display`, `interaction` | Orewyn | done | `crates/orewyn/tests/it/loaded_displays.rs` |
+| `skeleton`, `stray`, `bogged`, `parched`, `zombie`, `husk`, `drowned`, `zombie_villager`, `zombified_piglin`, `wither_skeleton`, `piglin`, `piglin_brute`, `pillager`, `vindicator`, `evoker`, `illusioner`, `witch` | Orewyn | open: [orewyn#2885](https://github.com/orewyn/orewyn/issues/2885) | No look for raised arms, a drawn bow or crossbow, a spell, a dance or a drink (`crates/orewyn-model/src/model/appearance/table.rs`). The rest of the body walks: `crates/orewyn-kernel/src/entities/walkers.rs` |
+| `breeze_wind_charge` | Orewyn | open: [orewyn#2879](https://github.com/orewyn/orewyn/issues/2879) | No mob can shoot one and nothing bursts it (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
+| `camel`, `camel_husk` | Orewyn | open: [orewyn#2874](https://github.com/orewyn/orewyn/issues/2874) | No sitting and no dash (and no fall damage from a ride, orewyn#2872). Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. |
+| `spider`, `cave_spider` | Orewyn | open: [orewyn#2887](https://github.com/orewyn/orewyn/issues/2887) | Does not climb walls, and no climbing look (`crates/orewyn-kernel/src/entities/walkers.rs`) |
+| `chest_minecart`, `hopper_minecart`, `furnace_minecart`, `tnt_minecart` | Fallow | open: [fallow#543](https://github.com/orewyn/fallow/issues/543) | Water, lava, cobweb and slime do not act on a cart, and it waits at the edge of the loaded chunks. Built in the core: `crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/minecarts_tnt.rs`. The move to Fallow is fallow#13 |
+| `chicken` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Lays and takes no fall damage: `crates/orewyn/tests/it/mobs_surroundings.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `cod`, `pufferfish`, `salmon`, `tropical_fish` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Swim and fill a bucket: `crates/orewyn/tests/it/mobs_fish.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `command_block_minecart` | Fallow | open: [fallow#230](https://github.com/orewyn/fallow/issues/230) | Needs orewyn#1363 |
+| `sulfur_cube`, `copper_golem` | Orewyn | open: [orewyn#2891](https://github.com/orewyn/orewyn/issues/2891) | A sulfur cube keeps its block and no bucket takes it up; shears do not take the flower of a copper golem (`crates/orewyn-kernel/src/entities/shearing.rs`, `crates/orewyn-kernel/src/entities/bucket.rs`) |
+| `cow` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Milked by hand (`crates/orewyn-kernel/src/entities/handwork.rs`). Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `creeper` | Fallow | open: [fallow#556](https://github.com/orewyn/fallow/issues/556) | A charged one knocks no head off what it kills (`crates/orewyn-kernel/src/entities/native/fuse.rs`) |
+| `cushion` | Fallow | open: [fallow#466](https://github.com/orewyn/fallow/issues/466) | The core keeps and shows one that a world or plugin has; no item places it and nobody sits on it |
+| `dolphin` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Saves its air: `crates/orewyn/tests/it/mobs_provider_looks/dolphin.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `horse`, `donkey`, `mule`, `skeleton_horse`, `zombie_horse`, `pig` | Orewyn | open: [orewyn#2872](https://github.com/orewyn/orewyn/issues/2872) | A mount takes no fall damage from a ride. Ridden, dressed and saved: `crates/orewyn/tests/it/mobs_provider_mounts.rs` |
+| `dragon_fireball` | Orewyn | open: [orewyn#2877](https://github.com/orewyn/orewyn/issues/2877) | No mob can shoot one and it leaves no cloud (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
+| `egg` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/hit.rs` hatches the chicks |
+| `guardian`, `elder_guardian`, `turtle`, `frog`, `tadpole`, `nautilus`, `zombie_nautilus` | Orewyn | open: [orewyn#2881](https://github.com/orewyn/orewyn/issues/2881) | Not in `crates/orewyn-kernel/src/entities/walkers.rs`: a mind cannot swim or walk it |
+| `end_crystal` | Orewyn | done | `crates/orewyn/tests/it/end_crystals.rs` |
+| `ender_dragon` | Orewyn | open: [orewyn#2884](https://github.com/orewyn/orewyn/issues/2884) | No movement, no hit parts and no phase that clients see (`crates/orewyn-kernel/src/entities/walkers.rs`) |
+| `ender_pearl` | Orewyn | done | `crates/orewyn/tests/it/projectiles.rs`, endermites: `crates/orewyn-kernel/src/projectiles/hit.rs` |
+| `enderman` | Orewyn | open: [orewyn#2886](https://github.com/orewyn/orewyn/issues/2886) | No look for the carried block and the open mouth (`crates/orewyn-model/src/model/appearance/table.rs`). Water hurts it (`crates/orewyn-kernel/src/projectiles/potion.rs`) |
+| `endermite`, `silverfish` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `evoker_fangs` | Fallow | open: [fallow#258](https://github.com/orewyn/fallow/issues/258) | Nothing casts them |
+| `experience_bottle` | Orewyn | done | `crates/orewyn/tests/it/experience_bottles.rs` |
+| `experience_orb` | Orewyn | done | `crates/orewyn/tests/it/experience_bottles.rs`, `crates/orewyn/tests/it/drops.rs`, mending: `crates/orewyn-kernel/src/drops/pickup.rs` |
+| `eye_of_ender` | Fallow | done | Fallow `plugins/fallow-portals/src/eye.rs`, `plugins/fallow-portals/src/flight.rs` |
+| `falling_block`, `tnt` | Orewyn | open: [orewyn#2864](https://github.com/orewyn/orewyn/issues/2864) | Water currents do not push them (`crates/orewyn-kernel/src/falling/mod.rs`). Built: `crates/orewyn/tests/it/explosions.rs`, `crates/orewyn/tests/it/falling/mod.rs` |
+| `fireball`, `wither_skull` | Orewyn | open: [orewyn#2875](https://github.com/orewyn/orewyn/issues/2875) | No mob can shoot one and nothing flies or explodes it (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
+| `fishing_bobber` | Orewyn | done | `crates/orewyn/tests/it/fishing.rs`, `crates/orewyn/tests/it/fishing/edges.rs` |
+| `fox` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Poses and held item: `crates/orewyn/tests/it/mobs_provider_looks/fox.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `giant`, `frostbite` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Walk: `crates/orewyn/tests/it/mobs_provider_looks/giant.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `item_frame`, `glow_item_frame`, `painting` | Orewyn | open: [orewyn#2869](https://github.com/orewyn/orewyn/issues/2869) | They stay when their wall goes, arrows and explosions pass them, and the data and name of the item are lost (`crates/orewyn-kernel/src/blocks/hang/geometry.rs`, `crates/orewyn-kernel/src/blocks/hang/mod.rs`). Comparators: fallow#552. Placed and saved: `crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/hanging_drops.rs` |
+| `squid`, `glow_squid` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Jets and ink: `crates/orewyn/tests/it/mobs_fish/squid.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `goat` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Horns, milk and gear: `crates/orewyn/tests/it/mobs_provider_items.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `hoglin`, `zoglin`, `ravager` | Orewyn | open: [orewyn#2791](https://github.com/orewyn/orewyn/issues/2791) | A mob plugin cannot send the entity events of their attacks, or of the roar and stun of a ravager. Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. |
+| `snowball`, `ice_ball` | Orewyn | done | `crates/orewyn/tests/it/projectiles/thrown_damage.rs` |
+| `iron_golem` | Orewyn | open: [orewyn#2791](https://github.com/orewyn/orewyn/issues/2791) | No arm swing and no offered poppy. Built from blocks: `crates/orewyn/tests/it/golems.rs` |
+| `item` | Orewyn | open: [orewyn#2863](https://github.com/orewyn/orewyn/issues/2863) | Lava burns and explosions break netherite too, and fire and cactus do nothing to items (`crates/orewyn-kernel/src/drops/step.rs`, `crates/orewyn-kernel/src/explosion/entities.rs`). Merging and pickup are built: `crates/orewyn/tests/it/drops.rs` |
+| `leash_knot` | Orewyn | done | `crates/orewyn/tests/it/mobs_leash.rs` |
+| `lightning_bolt` | Orewyn | done | `crates/orewyn/tests/it/lightning.rs`, `crates/orewyn/tests/it/storms.rs` |
+| `splash_potion`, `lingering_potion` | Orewyn | done | `crates/orewyn/tests/it/potions.rs` |
+| `llama`, `trader_llama` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Chest, carpet and spit: `crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs`, `crates/orewyn/tests/it/mobs_provider_fight.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `llama_spit` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_fight.rs` |
+| `slime`, `magma_cube` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Sizes and splitting: `crates/orewyn/tests/it/mobs/cubes.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `mannequin` | Orewyn | done | `crates/orewyn/tests/it/mobs/mannequins.rs` |
+| `marker` | Orewyn | done | Kept, saved and never sent to a client: `crates/orewyn-kernel/src/entity_tracking/table.rs`, `crates/orewyn/tests/it/storage/anvil_entity_reference.rs` |
+| `minecart` | Fallow | open: [fallow#299](https://github.com/orewyn/fallow/issues/299) | Rails, pushing, damage and saving are built (`crates/orewyn/tests/it/vehicles/minecarts.rs`); nobody rides one. Cart physics: fallow#543. The move to Fallow is fallow#13 |
+| `mooshroom` | Fallow | open: [fallow#555](https://github.com/orewyn/fallow/issues/555) | A brown one takes no flower, so its stew is never suspicious, and no particles show when shears turn it into a cow (`crates/orewyn-kernel/src/entities/handwork.rs`) |
+| `ocelot`, `polar_bear` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `ominous_item_spawner` | Fallow | open: [fallow#545](https://github.com/orewyn/fallow/issues/545) | Fallow `plugins/fallow-trials/src/plugin/room/rules.rs` drops the item at once, without the hovering spawner |
+| `panda` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Poses and genes: `crates/orewyn/tests/it/mobs_provider_looks/panda.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `parrot` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Flies and sits on a shoulder: `crates/orewyn/tests/it/mobs_provider_looks/parrot.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `player` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | The death effects of wind charged, weaving, oozing and infested do nothing |
+| `rabbit` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Hops and has its coats: `crates/orewyn/tests/it/mobs_vanilla/rabbit.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `sheep` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Sheared and grazes: `crates/orewyn/tests/it/mobs_graze.rs`, `crates/orewyn/tests/it/mobs_provider_rules.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `shulker` | Orewyn | open: [orewyn#2883](https://github.com/orewyn/orewyn/issues/2883) | A mind cannot set the face it sits on or how far it peeks; only its colour (`crates/orewyn-model/src/model/appearance/table.rs`) |
+| `shulker_bullet` | Orewyn | open: [orewyn#2876](https://github.com/orewyn/orewyn/issues/2876) | No homing flight and no levitation (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
+| `small_fireball` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/fireball.rs`, `crates/orewyn/tests/it/dispensers.rs` |
+| `sniffer` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Drops its egg: `crates/orewyn/tests/it/mobs_provider_breeding.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `snow_golem` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks, shorn of its pumpkin, hurt by water bottles: `crates/orewyn/tests/it/golems.rs`, `crates/orewyn-kernel/src/projectiles/potion.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `spawner_minecart` | Fallow | open: [fallow#544](https://github.com/orewyn/fallow/issues/544) | Nothing runs its spawner or places it (`crates/orewyn-shared/src/world/minecart.rs` has no such cart) |
+| `strider` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Walks over lava and is ridden: `crates/orewyn/tests/it/mobs_provider_looks/strider.rs`, `crates/orewyn/tests/it/mobs_provider_mounts.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `trident` | Orewyn | done | `crates/orewyn/tests/it/enchanted_tridents.rs` |
+| `villager`, `wandering_trader` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Trade screen: `crates/orewyn/tests/it/mobs/trading.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+| `wind_charge` | Orewyn | open: [orewyn#3107](https://github.com/orewyn/orewyn/issues/3107) | A hit does not turn it. Thrown and bursting: `crates/orewyn/tests/it/wind_and_fireworks.rs` |
+| `wolf` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Bred and wears body armour: `crates/orewyn/tests/it/mobs_breeding/cubs.rs`, `crates/orewyn/tests/it/mobs_provider_rules/armor.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
+
+## Mobs: minds
+
+The living entities of `reports/spawn.json` that have a mind. Rows: 3 done in Fallow, 1 not built by anybody in Fallow, 59 open in Fallow.
+
+| Entry | Owner | State | Evidence or reason |
+|---|---|---|---|
+| `allay` | Fallow | open: [fallow#264](https://github.com/orewyn/fallow/issues/264) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `armadillo` | Fallow | done | Fallow `plugins/fallow-mobs/src/behaviour/curl.rs`, Fallow `plugins/fallow-mobs/src/behaviour/tests/curl.rs` |
+| `axolotl` | Fallow | open: [fallow#269](https://github.com/orewyn/fallow/issues/269) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `bat` | Fallow | open: [fallow#558](https://github.com/orewyn/fallow/issues/558) | Hangs and flies (Fallow `plugins/fallow-mobs/src/behaviour/flit.rs`), slower than in vanilla and with no sound as it takes off |
+| `bee` | Fallow | open: [fallow#276](https://github.com/orewyn/fallow/issues/276) | Pollinates and uses hives; never stings and grows no crops; dispensers: fallow#410 |
+| `blaze` | Fallow | open: [fallow#254](https://github.com/orewyn/fallow/issues/254) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `skeleton`, `stray`, `bogged`, `parched` | Fallow | open: [fallow#285](https://github.com/orewyn/fallow/issues/285) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `breeze` | Fallow | open: [fallow#256](https://github.com/orewyn/fallow/issues/256) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `camel` | Fallow | open: [fallow#274](https://github.com/orewyn/fallow/issues/274) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `zombie_horse`, `camel_husk` | Fallow | open: [fallow#244](https://github.com/orewyn/fallow/issues/244) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `cat`, `ocelot` | Fallow | open: [fallow#537](https://github.com/orewyn/fallow/issues/537) | Tamed or trusting; neither hunts, sneaks or leaps, a cat lies on no bed or chest, and an ocelot panics when hurt |
+| `spider`, `cave_spider` | Fallow | open: [fallow#284](https://github.com/orewyn/fallow/issues/284) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `chicken` | Fallow | open: [fallow#533](https://github.com/orewyn/fallow/issues/533) | Strolls, breeds and lays; no chicken jockey |
+| `cod`, `salmon`, `tropical_fish`, `pufferfish` | Fallow | open: [fallow#270](https://github.com/orewyn/fallow/issues/270) | Swim and flee; no schools and no puffing |
+| `copper_golem` | Fallow | open: [fallow#263](https://github.com/orewyn/fallow/issues/263) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `cow` | Fallow | done | Fallow `plugins/fallow-mobs/src/animals.rs`, Fallow `plugins/fallow-mobs/tests/it/instance.rs` |
+| `creaking` | Fallow | open: [fallow#257](https://github.com/orewyn/fallow/issues/257) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The heart is fallow#296 |
+| `creeper`, `polar_bear` | Fallow | open: [fallow#539](https://github.com/orewyn/fallow/issues/539) | Creeper sees past no slab or fence, and a polar bear sees through walls |
+| `dolphin` | Fallow | open: [fallow#266](https://github.com/orewyn/fallow/issues/266) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `horse`, `donkey`, `mule` | Fallow | open: [fallow#275](https://github.com/orewyn/fallow/issues/275) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `husk`, `drowned`, `zombie_villager` | Fallow | open: [fallow#286](https://github.com/orewyn/fallow/issues/286) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. Curing is fallow#314 |
+| `guardian`, `elder_guardian` | Fallow | open: [fallow#260](https://github.com/orewyn/fallow/issues/260) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `ender_dragon` | Fallow | open: [fallow#311](https://github.com/orewyn/fallow/issues/311) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The portals and respawn are fallow#312 and fallow#313 |
+| `enderman` | Fallow | open: [fallow#308](https://github.com/orewyn/fallow/issues/308) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `shulker`, `endermite` | Fallow | open: [fallow#310](https://github.com/orewyn/fallow/issues/310) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `evoker`, `vex`, `ravager` | Fallow | open: [fallow#258](https://github.com/orewyn/fallow/issues/258) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `fox` | Fallow | open: [fallow#279](https://github.com/orewyn/fallow/issues/279) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `frog`, `tadpole` | Fallow | open: [fallow#267](https://github.com/orewyn/fallow/issues/267) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `frostbite` | Fallow | open: [fallow#542](https://github.com/orewyn/fallow/issues/542) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `ghast` | Fallow | open: [fallow#255](https://github.com/orewyn/fallow/issues/255) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `giant` | Fallow | nobody builds it | Vanilla gives a giant no goals: it stands still |
+| `squid`, `glow_squid` | Fallow | open: [fallow#538](https://github.com/orewyn/fallow/issues/538) | Swim and ink; no baby squids and no lead |
+| `goat` | Fallow | open: [fallow#534](https://github.com/orewyn/fallow/issues/534) | Animal goals only; no ram and no long jump |
+| `happy_ghast` | Fallow | open: [fallow#271](https://github.com/orewyn/fallow/issues/271) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `hoglin`, `zoglin` | Fallow | open: [fallow#253](https://github.com/orewyn/fallow/issues/253) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `illusioner` | Fallow | open: [fallow#541](https://github.com/orewyn/fallow/issues/541) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `iron_golem`, `snow_golem` | Fallow | open: [fallow#280](https://github.com/orewyn/fallow/issues/280) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The golem's gestures are fallow#515 |
+| `llama` | Fallow | open: [fallow#273](https://github.com/orewyn/fallow/issues/273) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `slime`, `magma_cube` | Fallow | open: [fallow#394](https://github.com/orewyn/fallow/issues/394) | Jump and bite; large ones are no likelier where the local difficulty is high |
+| `mooshroom` | Fallow | done | Fallow `plugins/fallow-mobs/src/animals.rs` (the goals of a cow); shears and stew are the body |
+| `nautilus`, `zombie_nautilus` | Fallow | open: [fallow#265](https://github.com/orewyn/fallow/issues/265) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `panda` | Fallow | open: [fallow#291](https://github.com/orewyn/fallow/issues/291) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `parrot` | Fallow | open: [fallow#294](https://github.com/orewyn/fallow/issues/294) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `phantom` | Fallow | open: [fallow#282](https://github.com/orewyn/fallow/issues/282) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `pig` | Fallow | open: [fallow#272](https://github.com/orewyn/fallow/issues/272) | Strolls, breeds and follows food; nobody steers it |
+| `piglin`, `piglin_brute` | Fallow | open: [fallow#252](https://github.com/orewyn/fallow/issues/252) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `pillager`, `vindicator` | Fallow | open: [fallow#259](https://github.com/orewyn/fallow/issues/259) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `rabbit` | Fallow | open: [fallow#536](https://github.com/orewyn/fallow/issues/536) | Hops and flees players; raids no carrots and flees no wolf or monster |
+| `sheep` | Fallow | open: [fallow#535](https://github.com/orewyn/fallow/issues/535) | Grazes and breeds; no dyeing by hand and a lamb gets no mix of its parents' colours |
+| `silverfish` | Fallow | open: [fallow#281](https://github.com/orewyn/fallow/issues/281) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `skeleton_horse` | Fallow | open: [fallow#540](https://github.com/orewyn/fallow/issues/540) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The core springs the trap, but the horse has no mind and nobody rides it |
+| `sniffer` | Fallow | open: [fallow#292](https://github.com/orewyn/fallow/issues/292) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `strider` | Fallow | open: [fallow#290](https://github.com/orewyn/fallow/issues/290) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `sulfur_cube` | Fallow | open: [fallow#245](https://github.com/orewyn/fallow/issues/245) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `wandering_trader`, `trader_llama` | Fallow | open: [fallow#246](https://github.com/orewyn/fallow/issues/246) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The llama's spit and caravan are fallow#273 |
+| `turtle` | Fallow | open: [fallow#268](https://github.com/orewyn/fallow/issues/268) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `villager` | Fallow | open: [fallow#249](https://github.com/orewyn/fallow/issues/249) | Trades only: Fallow `plugins/fallow-mobs/src/trade/merchant.rs`. Jobs and restock here; also fallow#247, fallow#248, fallow#287, fallow#448, fallow#449 |
+| `warden` | Fallow | open: [fallow#261](https://github.com/orewyn/fallow/issues/261) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `witch` | Fallow | open: [fallow#283](https://github.com/orewyn/fallow/issues/283) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `wither` | Fallow | open: [fallow#309](https://github.com/orewyn/fallow/issues/309) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `zombified_piglin`, `wither_skeleton` | Fallow | open: [fallow#251](https://github.com/orewyn/fallow/issues/251) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `wolf` | Fallow | open: [fallow#277](https://github.com/orewyn/fallow/issues/277) | Tamed, sits, follows and gets angry; does not fight for its owner, breed, heal or wear a collar; game rules of anger: fallow#487 |
+| `zombie` | Fallow | open: [fallow#243](https://github.com/orewyn/fallow/issues/243) | Goes for players only; villagers and golems, reinforcements and gear by difficulty are missing (also fallow#250, fallow#286) |

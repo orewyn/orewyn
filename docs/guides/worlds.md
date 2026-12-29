@@ -288,7 +288,7 @@ A vanilla world keeps entities in `entities/` and points of interest (beds, work
 
 ## Open a world of an older version
 
-Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. How new terrain meets the old chunks is up to the generator of the world. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
+Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. How new terrain meets the old chunks is up to the generator of the world. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first. The world then opens with every block that vanilla kept, and no chunk has to be loaded in vanilla in between. Below y 0 it stays as stored: vanilla's deeper terrain is not made yet, and the old bedrock at the bottom stays.
 
 To upgrade every chunk ahead of time, stop the instance and run:
 

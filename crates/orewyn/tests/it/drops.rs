@@ -1,5 +1,7 @@
 //! Items that players drop: they lie in the world, merge and are picked up (ADR-0260).
 
+mod harm;
+
 use crate::common;
 
 use std::time::{Duration, Instant};

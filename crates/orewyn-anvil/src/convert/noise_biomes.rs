@@ -12,20 +12,6 @@ use crate::error::AnvilError;
 /// Noise biomes in a chunk section: one for each 4 by 4 by 4 blocks.
 const CELLS: usize = 64;
 
-/// The status that a chunk has once its biomes are made, if making them is all that
-/// its `retrogen` still asks for.
-pub fn finished_status(chunk: &NbtCompound) -> Option<&str> {
-    let status = chunk.get("status").and_then(Nbt::as_str)?;
-    let retrogen = chunk.get("retrogen").and_then(Nbt::as_compound)?;
-    let Some(Nbt::List(rerun)) = retrogen.get("statuses_to_rerun") else {
-        return None;
-    };
-    let only_biomes = matches!(rerun.items(), [s] if s.as_str() == Some("minecraft:biomes"));
-    (status == "minecraft:noise_biomes" && only_biomes)
-        .then(|| retrogen.get("target_status").and_then(Nbt::as_str))
-        .flatten()
-}
-
 /// Reads `noise_biomes` and gives each block the biome of its cell.
 /// Storage then zooms the cells with the world seed, as vanilla does.
 pub fn read(
