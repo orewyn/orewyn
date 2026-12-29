@@ -1,4 +1,4 @@
-# Every block class of vanilla and what orewyn does with it. A block is of the class of its first
+# Every block class of vanilla and what Orewyn does with it. A block is of the class of its first
 # entry in `reports/block_classes.json`. The test `coverage` fails when a class is missing here.
 #
 # class family [milestone what is still missing]

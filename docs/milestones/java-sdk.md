@@ -6,9 +6,9 @@ Status: planned on 2026-12-21. Not started. Written before the milestones under 
 
 ---
 
-You are a senior Rust engineer. You build the Java SDK milestone of orewyn, on top of the security review milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the Java SDK milestone of Orewyn, on top of the security review milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal of this milestone: a Java developer writes an orewyn plugin with the same contracts as a Rust one, or the owner has clear evidence that this must wait.
+Goal of this milestone: a Java developer writes an Orewyn plugin with the same contracts as a Rust one, or the owner has clear evidence that this must wait.
 
 Project context:
 

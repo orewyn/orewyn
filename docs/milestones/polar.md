@@ -2,11 +2,11 @@
 
 This is the prompt for the Polar milestone. It follows the roadmap entry "Polar". A seed packet holds a whole garden in a small flat space.
 
-Status: started. `polar:storage`, the converter and templates from Polar are built; `orewyn-anvil` below is now the module `anvil` of `orewyn-storage`. Older Polar versions are read with upgrades, tested with a file that a release of the reference implementation wrote for each version ([#304](https://github.com/orewyn/orewyn/issues/304)); its release 1.17.1 read a version 8 file of orewyn by hand. Planned on 2026-12-21, before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: started. `polar:storage`, the converter and templates from Polar are built; `orewyn-anvil` below is now the module `anvil` of `orewyn-storage`. Older Polar versions are read with upgrades, tested with a file that a release of the reference implementation wrote for each version ([#304](https://github.com/orewyn/orewyn/issues/304)); its release 1.17.1 read a version 8 file of Orewyn by hand. Planned on 2026-12-21, before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
-You are a senior Rust engineer. You build the Polar milestone of orewyn, on top of the API freeze milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the Polar milestone of Orewyn, on top of the API freeze milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: a world or template is stored in the Polar format, loaded into memory, as a storage provider under the frozen contract.
 
@@ -34,7 +34,7 @@ Out of scope:
 ## Design and rules
 
 - Write from the specification and, where it is behind, from the MIT reference reader; keep its copyright notice for any code taken from it. Record the commit and the format version. Refuse a newer version with its number.
-- The format has no field for entities or scheduled ticks, only opaque user data for the world and each chunk. orewyn keeps user data unchanged. The converter reports what it cannot hold, and does not drop it in silence.
+- The format has no field for entities or scheduled ticks, only opaque user data for the world and each chunk. Orewyn keeps user data unchanged. The converter reports what it cannot hold, and does not drop it in silence.
 - The reader has limits and a fuzz target.
 
 ## Shared and reused code
@@ -56,7 +56,7 @@ Build for later:
 
 Integration tests assert what a client observes.
 
-- A file from the reference implementation loads; orewyn's file loads there (by hand).
+- A file from the reference implementation loads; Orewyn's file loads there (by hand).
 - Anvil to Polar to Anvil keeps the blocks. A template in Polar passes the tests of the temporary worlds milestone.
 
 ## Benchmarks

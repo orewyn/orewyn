@@ -4,16 +4,16 @@ This is the prompt for the protocol and status milestone, saved as given. The ta
 
 ---
 
-You are a senior Rust engineer. You build the protocol and status milestone of orewyn: an open-source Minecraft server platform, written from scratch in Rust.
+You are a senior Rust engineer. You build the protocol and status milestone of Orewyn: an open-source Minecraft server platform, written from scratch in Rust.
 
-Goal: a vanilla client of the latest Java Edition release connects to orewyn, sees the MOTD in the server list, logs in, joins an empty world and stays connected. orewyn encodes and decodes every packet of that release, in both directions.
+Goal: a vanilla client of the latest Java Edition release connects to Orewyn, sees the MOTD in the server list, logs in, joins an empty world and stays connected. Orewyn encodes and decodes every packet of that release, in both directions.
 
 Project context:
 
 - The core accepts and authenticates clients. Plugins supply all game features. Plugins are not in this milestone.
 - The same binary will later run as a game instance or a proxy instance. Proxy mode is not in this milestone.
 - The stable release supports one protocol variant: the latest Java Edition release. Mojang now numbers releases by year (26.x). Other Java versions and Bedrock come after the stable release. The design must permit them without a rewrite.
-- Design reference: orewyn technical design. Read it if you can open it. This prompt is complete without it.
+- Design reference: Orewyn technical design. Read it if you can open it. This prompt is complete without it.
 
 ## Scope
 
@@ -90,9 +90,9 @@ Set up the repository first. Every later version builds on it.
 
 Repository:
 
-- Name: orewyn. Default branch: main. Licence: MIT (see Vanilla data and licence).
+- Name: Orewyn. Default branch: main. Licence: MIT (see Vanilla data and licence).
 - Rust stable, pinned in rust-toolchain.toml. Edition 2024. Cargo workspace, resolver 3.
-- Root files: README.md (what orewyn is, status, build and run), LICENSE, CONTRIBUTING.md, .editorconfig, rustfmt.toml, deny.toml.
+- Root files: README.md (what Orewyn is, status, build and run), LICENSE, CONTRIBUTING.md, .editorconfig, rustfmt.toml, deny.toml.
 - Conventional commits. Each commit builds and passes the tests.
 
 Layout:
@@ -158,7 +158,7 @@ Install these two skills before any other work. Install them from the official r
 
 ## Docs layout
 
-- README.md is for humans: what orewyn is, status, how to build and run, how to contribute. Plain, friendly prose.
+- README.md is for humans: what Orewyn is, status, how to build and run, how to contribute. Plain, friendly prose.
 - docs/design/: the technical design, one file per topic (architecture, edge, plugins, events, testing). Short sentences, one topic per file.
 - docs/adr/: one file per decision, numbered (ADR-ADR-ADR-0001-rust-core.md). Each has status, context, decision, consequences. Record each decision of this prompt and each decision you make.
 - docs/milestones/: one prompt per milestone. Save this prompt as protocol-and-status.md.
@@ -182,7 +182,7 @@ Architecture rules:
 
 ## Vanilla data and licence
 
-orewyn code is MIT. Vanilla data is Mojang's work. It is not licensed under MIT or under any other licence from this project.
+Orewyn code is MIT. Vanilla data is Mojang's work. It is not licensed under MIT or under any other licence from this project.
 
 Data tool (cargo xtask extract-data):
 
@@ -232,7 +232,7 @@ Manual check: a real vanilla client shows the server in the list, joins and stay
 
 ## Principles
 
-| Principle | How it applies in orewyn |
+| Principle | How it applies in Orewyn |
 |---|---|
 | YAGNI | Build only what this milestone needs. No hooks, options or abstractions for later milestones, except the version range in the schema and the edge boundary. |
 | KISS | The simplest design that meets the acceptance criteria. |

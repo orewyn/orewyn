@@ -1,4 +1,4 @@
-//! Moves frames of bytes between orewyn and a Java Edition client: TCP
+//! Moves frames of bytes between Orewyn and a Java Edition client: TCP
 //! listener with connection limits, VarInt length framing, zlib compression
 //! above a threshold, and AES/CFB8 encryption with a key and IV per direction. It also
 //! reads the JSON-RPC messages of the management protocol. No packet types live here.

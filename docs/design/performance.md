@@ -52,9 +52,9 @@ CPU rules:
 
 ## Benchmarks
 
-- A part of orewyn that matters for speed has a criterion benchmark (`cargo bench -p orewyn`), and a memory or allocation figure that matters has a test that gates it.
+- A part of Orewyn that matters for speed has a criterion benchmark (`cargo bench -p orewyn`), and a memory or allocation figure that matters has a test that gates it.
 - A whole running instance is measured with [gauge](https://github.com/orewyn/gauge), which lives outside this repository. No check or merge depends on it.
-- Numbers on this page that name a `core:`, `world:` or `test:` scenario, or `orewyn-bench`, came from the benchmark tool that orewyn had before gauge. The last commit with it is [`ae82cda`](https://github.com/orewyn/orewyn/tree/ae82cdab6fd28c9d359c7c0eb28dc6e2001c9782). They explain design decisions and are not measured again here.
+- Numbers on this page that name a `core:`, `world:` or `test:` scenario, or `orewyn-bench`, came from the benchmark tool that Orewyn had before gauge. The last commit with it is [`ae82cda`](https://github.com/orewyn/orewyn/tree/ae82cdab6fd28c9d359c7c0eb28dc6e2001c9782). They explain design decisions and are not measured again here.
 
 ## How long a change takes to show
 
@@ -176,9 +176,11 @@ What the 9.6 µs of the network threads are, and what is not there:
 - One `read` for each packet and no call that finds nothing: 23,807 `recvfrom` for 24,000 packets in 3 s, with 487 `epoll_wait` and 699 `futex`. A cold read of 30 bytes from one of 400 sockets costs 1.7 µs here on its own; the rest of the system time is the kernel's work for the wake-up and the acknowledgement on loopback.
 - The play loop runs about 5,000 instructions for each packet (callgrind): 1,070 in the read with its timer, 850 in the `select!` itself, 250 for the keep-alive interval, 200 to tell the kernel, 160 to decode. That is about 1 µs of work in 4.6 µs of user time, so the time is cache misses on the state of each connection, touched once every 50 ms beside a swarm on the same cores, and not the amount of code.
 - The play state no longer makes a timer for each read: the config requires `keep-alive-timeout-ms` above `keep-alive-interval-ms`, so the keep-alive tick restarted that timer before it could fire. The tick now checks the silence itself. One wake-up also handles every packet that has arrived, up to 32. Back to back this took the network threads from 9.85 µs to 9.55 µs, which is within a few percent and is all that trimming the loop can give.
-- The floor of this design is one wake-up and one `read` for each packet. Going under it means reading without a system call for each packet (io_uring with multishot receive, which needs a crate with `unsafe` or another runtime) or one sweep over all sockets for each tick in place of a task wake-up for each packet. Both change the edge's design and are not decided.
+- The floor of this design is one wake-up and one `read` for each packet, and it stays: [other ways to read](#other-ways-to-read) cost less for each packet, but not enough of what a player costs.
 
 For scale: 400 walking players cost 4 ms of CPU for each tick, 8 % of one core. In a world, making and compressing chunk packets costs far more ([above](#framing-compression-and-encryption)).
+
+These numbers are from before players saw each other. In later runs of the same load they did, and each got about 20 packets a tick, so those do not show the inbound cost alone. [Other ways to read](#other-ways-to-read) measures that with players 1,000 blocks apart.
 
 The registry and tag packets of the configuration state are the same bytes for every player. They were encoded and compressed again at each login, about 5.4 million instructions in the same profile. They are now framed once when the instance starts and sent in one write (`Io::send_framed` on `Connection::queue_encoded`, [ADR-0115](../adr/ADR-0115-libdeflate-and-batched-writes.md)). `core:login-churn`, three repeats, before and after:
 
@@ -187,6 +189,35 @@ The registry and tag packets of the configuration state are the same bytes for e
 | CPU for each tick | 61 µs | 17 µs |
 | Allocated | 970 kB, 972 allocations | 368 kB, 801 allocations |
 | Bytes to the client | 107,050 | 107,050 |
+
+#### Other ways to read
+
+The question was whether to read all clients in one sweep for each tick, or with io_uring. Two measurements on a 4-core Xeon at 2.3 GHz, with the clients beside the server, give the CPU of the network threads.
+
+The read paths alone, in a test program with 4 threads: each frames and decodes a 27-byte position packet and hands it on, and does nothing else. The clients are spread over the tick. The range is two runs.
+
+| For each packet | 400 clients | 1,000 clients |
+|---|---|---|
+| A Tokio task for each connection, as now | 8.8 to 9.1 µs | 6.9 to 7.2 µs |
+| One sweep each tick over the sockets that `epoll` names | 4.2 to 4.6 µs | 4.0 to 4.4 µs |
+| One sweep each tick over all sockets | 4.1 to 4.4 µs | 3.8 µs |
+| io_uring, multishot receive, taken once each tick | 1.5 to 1.7 µs | 0.8 to 0.9 µs |
+
+The instance with 400 walking players, and a prototype in which each connection's task waits for one signal every 50 ms and then reads what has arrived. The first row is two runs, the others one run each. Players who are apart are still sent 4 packets a tick, so their rows are not the inbound cost alone:
+
+| For each player and tick | Network threads, now | Network threads, prototype | Tick thread, now |
+|---|---|---|---|
+| Players apart, clients spread over the tick | 13.8 and 15.1 µs | 11.6 and 11.7 µs | 18 to 19 µs |
+| Players apart, all clients in step | 9.1 µs | not measured | 16 µs |
+| Players who see each other, spread over the tick | 47.6 µs | 42.1 µs | 38 µs |
+| Players who see each other, in step | 41.1 µs | 43.6 µs | 36 µs |
+
+- A sweep still makes one `read` for each client and tick, so it saves only the wake-up: 4.5 µs for each packet at best. That is at most 1.5x on the network threads of players who are apart, and 5 % of the 86 µs that a player costs where players see each other. The prototype, which keeps the tasks, gets 1.2x.
+- io_uring would save about 7 µs, going by the test program: 8 % of the same 86 µs. Tokio uses it for files only, and only with an unstable flag, so it needs `unsafe` code or a second runtime, and the Tokio path beside it for other platforms.
+- What a player is sent costs about 33 µs of the 47.6 µs, so that is where the network threads can get cheaper.
+- Real clients are not in step. When all simulated players send at the same moment, one wake-up of a thread finds many sockets ready, and the inbound cost looks a third lower than it is.
+
+The edge keeps its design ([ADR-2685](../adr/ADR-2685-the-edge-reads-each-connection-in-its-own-task.md)).
 
 ## Worlds
 
@@ -430,7 +461,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** A Java program ran vanilla 26.4.1 over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [target of the overworld milestone](../milestones/overworld.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. The program is not in the repository.
+**Against vanilla.** A Java program ran vanilla 26.4.1 over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, Orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [target of the overworld milestone](../milestones/overworld.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. The program is not in the repository.
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
@@ -448,7 +479,7 @@ Before, a chunk took about 240 ms of one core, because each request decorated 9 
 
 Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is vanilla 26.4.1 on JDK 25, JIT warm, on the same bytes.
 
-| Work for one chunk | orewyn | Java | orewyn before |
+| Work for one chunk | Orewyn | Java | Orewyn before |
 |---|---|---|---|
 | Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
 | Build and serialise the chunk packet (36 to 45 kB; 57 kB with the open sky) | 0.009 to 0.011 ms | not measured | 0.29 ms |
@@ -463,7 +494,7 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 
 Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time.
 
-| Light for one chunk | orewyn | Vanilla, one run | Vanilla, one at a time | orewyn before ADR-0182 |
+| Light for one chunk | Orewyn | Vanilla, one run | Vanilla, one at a time | Orewyn before ADR-0182 |
 |---|---|---|---|---|
 | Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
 | Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
@@ -515,7 +546,7 @@ The plugin of the test grows a crop on each pick, where vanilla grows it with a 
 
 ## Against the vanilla server
 
-The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. Measure it with [gauge](https://github.com/orewyn/gauge), which runs orewyn and vanilla.
+The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. Measure it with [gauge](https://github.com/orewyn/gauge), which runs Orewyn and vanilla.
 
 ### Structures (in progress)
 
@@ -534,7 +565,7 @@ In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0
 | All 340 searches, in all | not measured | 2.1 s |
 | The slowest search | not measured | 36 ms |
 
-The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times orewyn's time. It is not the same on every search: 40 of the 340 are slower in orewyn, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and orewyn moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
+The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Orewyn's time. It is not the same on every search: 40 of the 340 are slower in Orewyn, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Orewyn moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
 
 Where the time went and what changed: a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
 

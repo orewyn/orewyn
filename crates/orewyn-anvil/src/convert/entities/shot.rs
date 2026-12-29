@@ -1,7 +1,7 @@
 //! The fields of vanilla's projectiles, and in the `orewyn` compound what vanilla reads off
 //! the weapon instead.
 //!
-//! `ponytail:` no `weapon` is kept, so vanilla gives an arrow of orewyn no Punch, and no
+//! `ponytail:` no `weapon` is kept, so vanilla gives an arrow of Orewyn no Punch, and no
 //! `inBlockState`. Upgrade path: keep the weapon stack and the block with the shot.
 
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
@@ -66,7 +66,7 @@ fn owner(c: &NbtCompound) -> Option<[u8; 16]> {
     Some(uuid)
 }
 
-/// What an entity of `id` keeps as a projectile. One that orewyn wrote is one only if it
+/// What an entity of `id` keeps as a projectile. One that Orewyn wrote is one only if it
 /// said so: a command may have made an arrow that stands still.
 pub(super) fn read(id: &str, nbt: &NbtCompound) -> Option<SavedShot> {
     let name = id.strip_prefix("minecraft:").unwrap_or(id);
