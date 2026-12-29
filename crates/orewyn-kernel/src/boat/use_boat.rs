@@ -8,7 +8,7 @@ use crate::kernel::riding::Hull;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
-use crate::model::GameMode;
+use crate::model::{AppearanceFormat, GameMode, Text};
 
 impl State {
     /// The boat that clients know as `target`, in the player's world.
@@ -16,6 +16,17 @@ impl State {
         let world = self.members.get(&player)?;
         let number = self.tracking.boat_number(world, target)?;
         Some((world.clone(), number))
+    }
+
+    /// The custom name of the boat `number` of `world`, if it has one.
+    pub(crate) fn boat_name(&self, world: &str, number: u64) -> Option<Text> {
+        let format = self.player_settings.items.format.as_deref();
+        let format = format.map(|f| -> &dyn AppearanceFormat { f });
+        self.chunks
+            .get(world)?
+            .boats
+            .get(number)?
+            .shown_name(format)
     }
 
     /// The box of the boat, if the player stands in its world.

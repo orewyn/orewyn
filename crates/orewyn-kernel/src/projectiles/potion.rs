@@ -92,7 +92,7 @@ impl State {
     }
 
     /// The players and mobs whose box is within reach of the potion, with it.
-    fn around(&self, world: &str, body: &Aabb) -> Vec<(EntityId, Aabb)> {
+    fn around(&mut self, world: &str, body: &Aabb) -> Vec<(EntityId, Aabb)> {
         let mut reach = *body;
         for (axis, range) in RANGE.iter().enumerate() {
             if let (Some(min), Some(max)) = (reach.min.get_mut(axis), reach.max.get_mut(axis)) {

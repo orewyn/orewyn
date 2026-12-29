@@ -176,7 +176,8 @@ impl State {
     }
 
     /// The players and mobs in the cylinder of a cloud at `at`.
-    fn inside(&self, world: &str, at: [f64; 3], radius: f32, body: &Aabb) -> Vec<EntityId> {
+    fn inside(&mut self, world: &str, at: [f64; 3], radius: f32, body: &Aabb) -> Vec<EntityId> {
+        let near = self.entities.all.near(world, body);
         let close = |[x, _, z]: [f64; 3]| {
             let apart = (x - at[0]).powi(2) + (z - at[2]).powi(2);
             apart <= f64::from(radius * radius)
@@ -191,13 +192,16 @@ impl State {
                 .get(&p)
                 .is_some_and(|p| close(p.block()))
         });
-        let mobs = self.entities.all.of(world).filter(|&(&id, e)| {
+        let mobs = near.into_iter().filter(|&id| {
+            let Some(e) = self.entities.all.get(&id) else {
+                return false;
+            };
             let size = mob_size(e).filter(|_| close(e.position));
             let hit = size.is_some_and(|(width, height)| {
                 body.intersects(&Aabb::of_entity(e.position, width, height))
             });
             hit && self.mob_at(id).is_some()
         });
-        players.chain(mobs.map(|(&id, _)| id)).collect()
+        players.chain(mobs).collect()
     }
 }

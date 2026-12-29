@@ -75,3 +75,18 @@ fn a_part_of_vanilla_can_be_off() {
             assert!(said.iter().any(|m| m.contains("Unknown")), "{said:?}");
         });
 }
+
+#[test]
+fn a_player_starts_and_stops_to_sprint() {
+    Scenario::new()
+        .plugin(package("orewyn_test_harness"))
+        .player("alice")
+        .at(1, "alice", Action::Sprint(true))
+        .at(3, "alice", Action::Sprint(false))
+        .steps(6)
+        .assert(|view| {
+            let said = view.messages("alice");
+            let sprints: Vec<_> = said.iter().filter(|m| m.starts_with("sprint ")).collect();
+            assert_eq!(sprints, [&"sprint true", &"sprint false"]);
+        });
+}
