@@ -7,6 +7,7 @@ use orewyn::tools::testclient::protocol::generated::types::{BlockFace, Container
 use orewyn::tools::testclient::{BookSeen, Dropped, Screen, Seen, Stack, TestClient};
 
 use super::building::item;
+use super::movement::PATIENCE;
 use super::worlds::seen;
 
 /// The window that a client was last told about, and the contents of its own inventory.
@@ -118,9 +119,42 @@ impl Player {
     /// Takes in what arrives until `done` holds. For what the client is sure to be told: a
     /// busy machine or the first use of something can take longer than any fixed wait.
     pub async fn until(&mut self, done: impl Fn(&Self) -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + PATIENCE;
         while !done(self) {
             assert!(Instant::now() < deadline, "{:#?}", super::logs::lines());
+            self.wait(100).await;
+        }
+    }
+
+    /// Waits `ms` milliseconds in which `holds` must go on to hold, such as a slot that stays
+    /// empty. There is nothing to wait for, so this wait is a fixed one.
+    pub async fn stays(&mut self, ms: u64, holds: impl Fn(&Self) -> bool) {
+        assert!(holds(self), "{:?} {:?}", self.own, self.open);
+        for _ in 0..ms.div_ceil(100) {
+            self.wait(100).await;
+            assert!(holds(self), "{:?} {:?}", self.own, self.open);
+        }
+    }
+
+    /// Whether the open container shows each of these slots so. It does not while none is open.
+    pub fn shows(&self, slots: &[(usize, Option<Stack>)]) -> bool {
+        let Some(screen) = &self.open else {
+            return false;
+        };
+        slots.iter().all(|&(slot, want)| screen.at(slot) == want)
+    }
+
+    /// Waits until the open container shows each of these slots so.
+    pub async fn until_shows(&mut self, slots: &[(usize, Option<Stack>)]) {
+        let deadline = Instant::now() + PATIENCE;
+        while !self.shows(slots) {
+            let late = Instant::now() >= deadline;
+            assert!(
+                !late,
+                "not {slots:?}: {:?} {:#?}",
+                self.open,
+                super::logs::lines()
+            );
             self.wait(100).await;
         }
     }
