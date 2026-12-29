@@ -56,6 +56,8 @@ pub struct Mover {
     pub can_walk_over_fences: bool,
     /// May leave the water (dolphins).
     pub can_breach: bool,
+    /// Starts at the surface of the lava it is in (striders).
+    pub can_walk_on_lava: bool,
     /// Costs of the path types.
     pub malus: Malus,
     /// The factor on the limit of visited nodes.
@@ -89,6 +91,7 @@ impl Mover {
             can_open_doors: false,
             can_walk_over_fences: false,
             can_breach: false,
+            can_walk_on_lava: false,
             malus,
             visit_factor: 1.0,
             seed: 0,
