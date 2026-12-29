@@ -50,6 +50,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [Fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities`. `structures::saved` reads what a structure block saved | |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_at`, `play_sound_from`, `stop_sound` | |
+| `posteffect` | `ctx.post_effects`, `add_post_effect`, `remove_post_effect`, `clear_post_effects` ([post effects](data.md#post-effects)); whether a change does anything, which the answer of vanilla says, from the list before it | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
 | `ride` | `ctx.mount_any`, `dismount_any`, and `riding_any` for its messages ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
@@ -61,6 +62,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `spectate` | `ctx.spectate`, `stop_spectating` ([camera](events.md#camera)); refuse a player who is no spectator, as vanilla does | |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any`; to keep teams together, `ctx.team_of` | |
 | `summon` | `ctx.summon` for a mob with its NBT, `strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | |
+| `swing` | `ctx.play_swing_any`, which does nothing to what is not living; refuse a selection with nothing living, as vanilla does | |
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
 | `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message`; `deathMessageVisibility` is `Team::death_messages` ([teams](data.md#teams)) | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
