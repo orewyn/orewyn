@@ -1,3 +1,4 @@
+use crate::world::Vec3;
 use alloc::string::ToString as _;
 
 use super::*;
@@ -31,14 +32,14 @@ fn the_edges_are_half_the_size_from_the_centre() {
     let mut wide = small();
     wide.set_size(40.0);
     assert!(wide.bounds().contains_chunk(0, 0));
-    let (x, z) = bounds.clamp(50.0, -50.0);
+    let Vec3 { x, z, .. } = bounds.clamp(50.0, -50.0);
     assert!(bounds.contains(x, z, 0.0));
 }
 
 #[test]
 fn harm_starts_past_the_safe_zone_and_grows_with_distance() {
     let mut border = small();
-    let at = |border: &Border, x: f64| border.damage((x, 0.0), area(x, 0.0));
+    let at = |border: &Border, x: f64| border.damage(Vec3::new(x, 0.0, 0.0), area(x, 0.0));
     assert_eq!(at(&border, 9.0), None);
     assert_eq!(at(&border, 14.9), None, "safe zone");
     assert_eq!(at(&border, 16.0), Some(1.0), "at least 1");

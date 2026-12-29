@@ -1,5 +1,6 @@
 //! The facts that a plugin gives a roll, a test or a change, read with its world.
 
+use orewyn_shared::world::BlockPos;
 use std::sync::Arc;
 
 use orewyn_shared::world::BlockRegistry;
@@ -140,21 +141,27 @@ fn around<'a>(
     world: &str,
     registry: Option<&'a BlockRegistry>,
     origin: Option<[i32; 3]>,
-    offsets: &[[i32; 3]],
+    offsets: &[BlockPos],
 ) -> Vec<AskedBlock<'a>> {
     let (Some(registry), Some(origin)) = (registry, origin) else {
         return Vec::new();
     };
     let at: Vec<_> = offsets
         .iter()
-        .map(|&[dx, dy, dz]| {
-            let [x, y, z] = origin;
-            [
-                x.saturating_add(dx),
-                y.saturating_add(dy),
-                z.saturating_add(dz),
-            ]
-        })
+        .map(
+            |&BlockPos {
+                 x: dx,
+                 y: dy,
+                 z: dz,
+             }| {
+                let [x, y, z] = origin;
+                [
+                    x.saturating_add(dx),
+                    y.saturating_add(dy),
+                    z.saturating_add(dz),
+                ]
+            },
+        )
         .collect();
     offsets
         .iter()

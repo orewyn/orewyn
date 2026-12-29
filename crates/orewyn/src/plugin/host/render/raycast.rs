@@ -193,7 +193,7 @@ mod tests {
     /// One pixel, looking straight down on column 8, 8.
     fn down(blocks: &[([i32; 3], u32)], cut: i32) -> Vec<u8> {
         let view = View {
-            position: [8.5, 30.0, 8.5],
+            position: [8.5, 30.0, 8.5].into(),
             yaw: 0.0,
             pitch: 90.0,
             projection: Projection::Orthographic(1.0),

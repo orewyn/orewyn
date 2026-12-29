@@ -80,8 +80,8 @@ pub struct Level {
 
 /// The blocks of a section of a loaded chunk.
 fn blocks(chunks: &WorldChunks, section: u64) -> Option<PalettedContainer> {
-    let [x, y, z] = packed::section_at(section);
-    let chunk = chunks.full(ChunkPos { x, z })?;
+    let (column, y) = packed::section_at(section);
+    let chunk = chunks.full(column)?;
     let at = usize::try_from(y.checked_sub(chunk.dimension.min_y >> 4)?).ok()?;
     chunk.sections.get(at).map(|s| s.blocks.clone())
 }
@@ -172,7 +172,7 @@ impl Level {
         let outdated: BTreeSet<u64> = journal
             .into_iter()
             .filter(|&change| own.take_if(|o| *o == change).is_none())
-            .map(|(p, _)| packed::section_of(p))
+            .map(|(p, _)| packed::section_of(p.into()))
             .filter(|s| self.held.sections.contains_key(s))
             .collect();
         Ok(outdated.into_iter().collect())
@@ -199,7 +199,7 @@ impl Level {
     pub fn destroy(&mut self, world: Handle, at: u64) -> Result<Vec<u64>, String> {
         self.check(world)?;
         self.count()?;
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         self.take_out(pos)?;
         self.journaled(None, |editor| {
             editor.destroy(pos);
@@ -224,8 +224,8 @@ impl Level {
         self.check(world)?;
         self.count()?;
         self.known(state)?;
-        let pos = packed::block_at(at);
-        let section = packed::section_of(pos);
+        let pos: Pos = packed::block_at(at).into();
+        let section = packed::section_of(pos.into());
         let current =
             self.held.sections.get(&section).is_some_and(|(_, copy)| {
                 blocks(&self.chunks, section).is_some_and(|now| *copy == now)
@@ -239,7 +239,7 @@ impl Level {
         })?;
         // The plugin applies its own write to its copy, so a current copy stays current.
         if current && let Some((_, copy)) = self.held.sections.get_mut(&section) {
-            copy.set(packed::index(pos), state);
+            copy.set(packed::index(pos.into()), state);
         }
         Ok(outdated)
     }

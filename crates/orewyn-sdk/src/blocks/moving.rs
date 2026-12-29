@@ -6,7 +6,7 @@ pub use orewyn_shared::world::behaviour::Side;
 use orewyn_shared::world::packed;
 
 use super::BlockState;
-use super::level::{Level, words_of};
+use super::level::Level;
 use crate::BlockPos;
 use crate::error::Error;
 use crate::world::host::blocks::level as host;
@@ -79,7 +79,7 @@ impl Moving {
 }
 
 pub(super) fn word(at: BlockPos) -> u64 {
-    packed::block(words_of(at))
+    packed::block(at)
 }
 
 impl Level<'_> {

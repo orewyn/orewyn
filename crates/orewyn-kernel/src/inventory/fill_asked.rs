@@ -64,7 +64,7 @@ impl State {
     /// Fills the containers that a plugin's call met while they still had their loot table.
     pub(crate) fn fill_waiting(&mut self, world: &str, starts: &[Start]) {
         for start in starts {
-            let pos = packed::block_at(start.at);
+            let pos = packed::block_at(start.at).into();
             if let Some((kind, _)) = self.container_at(world, pos) {
                 self.unpack_loot(world, pos, kind, None);
             }

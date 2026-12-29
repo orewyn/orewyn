@@ -211,7 +211,7 @@ impl Claimed {
         let Some(owner) = self.owner(state, hook) else {
             return false;
         };
-        let at = packed::block(pos);
+        let at = packed::block(pos.into());
         self.starts.push(Start {
             owner,
             hook,

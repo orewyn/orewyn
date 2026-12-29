@@ -20,7 +20,7 @@ impl State {
     /// took it, or `None` where the rule of the core stands.
     pub(crate) fn meal_claimed(&mut self, world: &str, pos: Pos) -> Option<bool> {
         let owner = self.meal_owner(world, pos)?;
-        let at = packed::block(pos);
+        let at = packed::block(pos.into());
         let taken = matches!(
             self.lend(world, owner, Ask::BoneMeal { at }),
             Some(Done::Taken(true))

@@ -118,7 +118,7 @@ impl State {
             at,
             components,
         } = released;
-        let Some(id) = self.egg_mob(world, kind, *at, 0.0) else {
+        let Some(id) = self.egg_mob(world, kind, (*at).into(), 0.0) else {
             return;
         };
         let format = self.inventories.data.format.clone();

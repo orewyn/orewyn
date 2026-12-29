@@ -32,7 +32,7 @@ impl Level {
     }
 
     fn find(&self, at: u64) -> Result<Found, String> {
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         let chunks = &self.chunks;
         chunks
             .registry()
@@ -101,7 +101,7 @@ impl Level {
         self.chunks.ticks.claimed.starts.push(Start {
             owner,
             hook: BlockHook::Loot,
-            at: packed::block(pos),
+            at: packed::block(pos.into()),
             data: None,
         });
     }

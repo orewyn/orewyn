@@ -1,6 +1,8 @@
 //! The loot tables of the instance, as the plugin host sees them. The vanilla
 //! providers implement it ([ADR-0246](../../../docs/adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 
+use crate::world::BlockPos;
+
 mod asked;
 mod died;
 mod explore;
@@ -154,7 +156,7 @@ pub trait LootBook:
     ///
     /// # Errors
     /// When there is no such file.
-    fn offsets(&self, what: Named, name: &str) -> Result<alloc::vec::Vec<[i32; 3]>, Refused>;
+    fn offsets(&self, what: Named, name: &str) -> Result<alloc::vec::Vec<BlockPos>, Refused>;
 
     /// Whether the predicate `loot.table` holds in the context of `loot`.
     ///

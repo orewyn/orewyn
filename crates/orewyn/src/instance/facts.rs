@@ -8,6 +8,7 @@ mod registries;
 #[cfg(test)]
 mod tests;
 
+use orewyn_shared::world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -141,8 +142,8 @@ impl Facts for VanillaFacts {
         ))
     }
 
-    fn rainy(&self, biome: &str, pos: [i32; 3]) -> bool {
-        self.read().is_ok_and(|r| r.blocks.rainy(biome, pos))
+    fn rainy(&self, biome: &str, pos: BlockPos) -> bool {
+        self.read().is_ok_and(|r| r.blocks.rainy(biome, pos.into()))
     }
 
     fn item(&self, name: &str) -> Result<String, String> {

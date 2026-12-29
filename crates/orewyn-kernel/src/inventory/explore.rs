@@ -67,6 +67,7 @@ impl Explore for Explorer {
         let mut data = MapData::fresh(&self.ctx.world, at, scale);
         data.unlimited = true;
         let map = self.maps.create(data)?;
+        let at = [at[0], 0, at[1]].into();
         Some(Explored { map, at })
     }
 }

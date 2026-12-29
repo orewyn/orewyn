@@ -68,8 +68,7 @@ pub(super) fn with_level<R>(
 }
 
 pub(super) fn pos(at: u64) -> BlockPos {
-    let [x, y, z] = packed::block_at(at);
-    BlockPos::new(x, y, z)
+    packed::block_at(at)
 }
 
 /// A batch function of the behaviour export.

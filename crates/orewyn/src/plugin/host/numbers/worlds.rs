@@ -68,10 +68,10 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "border" => import.answer(|call, (w,): (Id,)| {
             let (worlds, _) = call.by();
             let border = worlds.state_of(handle(w)).map_err(failed)?.border;
-            let (center_x, center_z) = border.center();
+            let center = border.center();
             Ok(BorderRow {
-                center_x,
-                center_z,
+                center_x: center.x,
+                center_z: center.z,
                 size: border.size(),
                 target_size: border.lerp_target(),
                 ticks_left: border.lerp_time(),
