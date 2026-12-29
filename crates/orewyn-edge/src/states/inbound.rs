@@ -12,8 +12,9 @@ use crate::model::Meter;
 use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, SCRIPT_BARRIER};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
+use crate::protocol::generated::play::clientbound::SystemChat;
 use crate::protocol::generated::types::MoveFlags;
-use crate::protocol::marker;
+use crate::protocol::{Nbt, NbtCompound, TextComponent, marker};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -24,6 +25,7 @@ use crate::edge::states::client_info;
 use crate::edge::states::control::Control;
 use crate::edge::states::interact;
 use crate::edge::states::recipe_book;
+use crate::edge::states::relay::Read;
 use crate::edge::states::{jigsaw_block, sign, structure_block, testing};
 
 /// Answers a packet that needs an answer at once, and screens chat and commands with `gate`
@@ -34,13 +36,27 @@ pub(super) async fn answer(
     ctx: &EdgeContext,
     profile: &Profile,
     (gate, operator): (&mut ChatGate, bool),
-    control: &mut Control,
+    (control, info): (&mut Control, &ClientInfo),
     packet: &Serverbound,
 ) -> Result<Option<&'static str>, EdgeError> {
+    // What the client saw counts before anything else about its chat.
+    let last_seen = match control.relay.read(ctx, profile.id, packet) {
+        Read::Kick(key) => return Ok(Some(key)),
+        Read::Seen(last_seen) => last_seen,
+    };
     match gate.screen(packet, operator) {
         Some(Screened::Kick(key)) => return Ok(Some(key)),
         Some(Screened::Act(action)) => {
-            acted(ctx, profile, action);
+            if let Serverbound::Chat(chat) = packet {
+                match control.relay.say(ctx, (profile, info), chat, &last_seen) {
+                    Ok(message) => {
+                        acted(ctx, profile, ClientAction::Chat(message));
+                    }
+                    Err(key) => refuse_chat(io, key).await?,
+                }
+            } else {
+                acted(ctx, profile, action);
+            }
         }
         None => {}
     }
@@ -63,6 +79,20 @@ pub(super) async fn answer(
         typed(io, ctx, profile, control, r).await?;
     }
     Ok(None)
+}
+
+/// Tells the player why their message went nowhere.
+async fn refuse_chat(io: &mut Io<marker::Play>, key: &str) -> Result<(), EdgeError> {
+    let reason = NbtCompound::default()
+        .with("translate", Nbt::String(key.to_owned()))
+        .with("color", Nbt::String("red".to_owned()));
+    let content = TextComponent::from_nbt(Nbt::Compound(reason))
+        .map_err(|e| EdgeError::Setup(e.to_string()))?;
+    io.send(&SystemChat {
+        content,
+        overlay: false,
+    })
+    .await
 }
 
 /// Handles one packet from the client.
@@ -127,6 +157,7 @@ pub(super) fn incoming(
             // Only a change goes to the kernel: the same settings again cost nothing.
             let before = info.clone();
             client_info::options(info, &c.information);
+            control.relay.muted = info.chat_mode != "full";
             if *info != before {
                 ctx.roster.set_listing(me, info.allows_listing);
                 ctx.link.client(me, ClientChange::Info(info.clone()));

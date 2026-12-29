@@ -2,8 +2,10 @@
 //! entity of its chunk, saved as vanilla saves it.
 
 mod geometry;
+mod met;
 mod nbt;
 mod push;
+mod watched;
 
 use orewyn_contracts::BlockHook;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -11,12 +13,10 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Effect, Moving, Pos};
 use orewyn_shared::world::tag::Compound;
-use orewyn_shared::world::ticks::Cause;
 
 use super::effects::Cue;
 use super::write::Editor;
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::events::wire::BlockChange;
 
 /// A queued block event: where, the block that queued it, its number and its parameter.
 type Event = (Pos, u32, u8, u8);
@@ -35,6 +35,8 @@ pub(crate) struct PistonState {
     events: VecDeque<Event>,
     /// Events that the plugins let through, with the reach that they saw.
     approved: BTreeMap<Event, Pos>,
+    /// Approved events of claimed pistons whose plugin is about to hear them.
+    offered: BTreeMap<Event, Pos>,
     moving: BTreeMap<Pos, Moving>,
     /// The order in which moving blocks were added, which is the order of their ticks.
     order: Vec<Pos>,
@@ -139,6 +141,8 @@ impl Editor<'_> {
         let mut later = VecDeque::new();
         // The plugin whose events were noted and have not run.
         let mut waiting = None;
+        // What plugins did not ask for since the last call is good no more.
+        self.chunks.live.pistons.offered.clear();
         while let Some(event) = self.chunks.live.pistons.events.pop_front() {
             let (pos, queued, id, param) = event;
             if !active.contains(&ChunkPos::of_block(pos[0], pos[2])) {
@@ -165,6 +169,9 @@ impl Editor<'_> {
             let data = Some(u64::from(id) | u64::from(param) << 8);
             let claimed = &mut self.chunks.ticks.claimed;
             if claimed.note(state, BlockHook::BlockEvent, pos, data) {
+                if let Some(to) = approved {
+                    self.chunks.live.pistons.offered.insert(event, to);
+                }
                 waiting = owner;
                 continue;
             }
@@ -187,36 +194,6 @@ impl Editor<'_> {
         }
         later.append(&mut self.chunks.live.pistons.events);
         self.chunks.live.pistons.events = later;
-    }
-
-    /// Holds the move of a piston back while a plugin watches `orewyn:block/piston` and has
-    /// not let a move with this reach through.
-    fn holds_piston(&mut self, event: Event, state: u32, approved: Option<Pos>) -> bool {
-        let (pos, _, id, param) = event;
-        if !self
-            .chunks
-            .live
-            .held
-            .watched
-            .watches(Cause::Piston(id, param))
-        {
-            return false;
-        }
-        let mut reach = None;
-        self.live(state, |live, level| {
-            reach = live.piston_reach(level, pos, id);
-        });
-        let Some(to) = reach.filter(|to| approved != Some(*to)) else {
-            return false;
-        };
-        self.chunks.live.held.changes.push(BlockChange {
-            from: pos,
-            blocks: vec![(to, state)],
-            was: state,
-            cause: Cause::Piston(id, param),
-            owner: None,
-        });
-        true
     }
 
     /// The ticks of the moving blocks, which run after those of the entities.

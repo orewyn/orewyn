@@ -32,6 +32,13 @@ macro_rules! __export_blocks {
                     $crate::rt::blocks::batch(target, seed, hook, &starts)
                 }
             )*
+            fn bone_meal(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::bone_meal(target, seed, at)
+            }
             fn step_ons(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,
@@ -56,6 +63,31 @@ macro_rules! __export_blocks {
                 item: $crate::__private::String,
             ) -> Result<bool, $crate::__private::String> {
                 $crate::rt::blocks::use_block(target, seed, at, player, face, off_hand, &item)
+            }
+            fn hold_use(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                player: $crate::world::host::types::handles::PlayerHandle,
+                face: u8,
+                off_hand: bool,
+                item: $crate::__private::String,
+            ) -> Result<u32, $crate::__private::String> {
+                $crate::rt::blocks::hold_use(target, seed, at, player, face, off_hand, &item)
+            }
+            fn held_steps(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                uses: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::HeldUse>,
+            ) -> Result<$crate::__private::Vec<u32>, $crate::__private::String> {
+                $crate::rt::blocks::held_steps(target, seed, &uses)
+            }
+            fn held_ends(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                uses: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::HeldUse>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::held_ends(target, seed, &uses)
             }
         }
         $crate::__export_stations!($ty);

@@ -13,6 +13,7 @@ url = "sqlite:orewyn.db"                          # the default
 
 - Every instance of a cluster uses the same URL. Instances on different machines need MySQL, MariaDB or PostgreSQL: a SQLite file cannot be shared over a network.
 - Nothing connects until a plugin asks for the database.
+- For MySQL, MariaDB and PostgreSQL the instance makes a folder `orewyn-db-…` in the temporary directory (`TMPDIR`, or `/tmp`), so that directory must be writable.
 - A MySQL, MariaDB or PostgreSQL server on another machine needs a TLS mode that verifies it: `sslmode=verify-full` in a PostgreSQL URL, `ssl-mode=VERIFY_IDENTITY` in a MySQL or MariaDB URL. `verify-ca` and `VERIFY_CA` check the certificate authority but not the host name. The default modes verify nothing, and the instance logs a warning at start.
 
 ## Where the tables of a plugin live
@@ -57,6 +58,6 @@ The plugin needs a world-aware plugin world (the feature `world-plugin` or `stat
 - `Statement::expect(rows)` rolls the transaction back unless that many rows change. Use it where two instances can act at once, such as taking coins only while there are enough.
 - Write SQL that your databases share, or set the `sqlite`, `mysql` or `postgres` text of a migration where they differ.
 
-The tickets of waiting requests are lost in a hot reload unless the plugin saves them. A reply can hold 10 000 rows or 4 MiB. On SQLite no text, bytes or stored row can be over 4 MiB, written or read, and no table, result, `INSERT` or `UPDATE` can have more than 64 columns. A statement that takes longer than the timeout ends on the database too. On MySQL, MariaDB and PostgreSQL a row or other message of the server over 5 MiB fails the request before Orewyn holds it, and Orewyn opens a new connection.
+The tickets of waiting requests are lost in a hot reload unless the plugin saves them. A reply can hold 10 000 rows or 4 MiB. On SQLite no text, bytes or stored row can be over 4 MiB, written or read, and no table, result, `INSERT` or `UPDATE` can have more than 64 columns. A statement that takes longer than the timeout ends on the database too. On PostgreSQL a row or other message of the server over 5 MiB fails the request before Orewyn holds it. On MySQL and MariaDB so does more than 6 MiB for one statement or migration, all its rows together. Orewyn then opens a new connection.
 
 [`test/plugins/database`](../../test/plugins/database/src/lib.rs) is a complete plugin.

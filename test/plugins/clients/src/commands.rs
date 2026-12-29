@@ -172,7 +172,7 @@ impl Commands {
     ) -> Result<(), Error> {
         through
             .iter()
-            .try_for_each(|one| ctx.spectate(who, &one.uuid))
+            .try_for_each(|one| ctx.spectate(who, one.uuid))
     }
 
     /// Makes a spectator and views through in one tick.

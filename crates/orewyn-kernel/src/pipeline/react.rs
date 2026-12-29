@@ -59,9 +59,8 @@ impl State {
         }
         let mut raised = Vec::new();
         for (i, result) in self.run_jobs(jobs) {
-            if let Ok(out) = result {
-                raised.extend(self.accept(i, out));
-            }
+            // A call that failed has still sent what it sent.
+            raised.extend(self.accept(i, result.unwrap_or_default()));
         }
         raised
     }

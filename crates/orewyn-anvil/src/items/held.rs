@@ -168,11 +168,12 @@ fn add_data(entity: &NbtCompound, components: &mut NbtCompound) {
             .with("item", item.clone());
         components.insert(CONTAINER, list(vec![Nbt::Compound(slot)]));
     }
+    // By key, so that equal data makes equal items, whatever wrote the block entity first.
+    let mut data: Vec<_> = entity.iter().filter(|e| !NOT_DATA.contains(&e.0)).collect();
+    data.sort_unstable_by_key(|e| e.0);
     let mut rest = NbtCompound::new();
-    for (key, value) in entity.iter() {
-        if !NOT_DATA.contains(&key) {
-            rest.insert(key, value.clone());
-        }
+    for (key, value) in data {
+        rest.insert(key, value.clone());
     }
     let id = entity.get("id").and_then(Nbt::as_str);
     let has_rest = !rest.is_empty();

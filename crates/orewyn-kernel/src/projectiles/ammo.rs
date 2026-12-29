@@ -42,9 +42,13 @@ pub(super) struct Ammo {
 impl Ammo {
     /// What clients are told beside the flags: the colour of the effects.
     pub(super) fn metadata(&self) -> Option<(u8, MetadataValue)> {
-        let color = self.potion.as_ref()?.color.cast_signed();
-        Some((COLOR, MetadataValue::Int(color)))
+        self.potion.as_deref().map(colour)
     }
+}
+
+/// The metadata that shows the colour of an arrow's effects.
+pub(super) fn colour(potion: &Potion) -> (u8, MetadataValue) {
+    (COLOR, MetadataValue::Int(potion.color.cast_signed()))
 }
 
 impl State {

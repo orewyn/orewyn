@@ -60,6 +60,8 @@ impl Copy {
                 limits: MemoryLimits::new(limits.memory_mib),
                 overrun: false,
                 deciding: false,
+                sends: false,
+                job_raised: Vec::new(),
                 holder: shared_cache::next_holder(),
                 #[allow(
                     clippy::disallowed_methods,
@@ -104,7 +106,7 @@ impl Copy {
             .linker
             .instantiate(&mut store, &shared.component)
             .map_err(|e| format!("instantiating: {e}"))?;
-        let entry = Plugin::new(&mut store, &instance).map_err(|e| format!("exports: {e}"))?;
+        let entry = Plugin::new(&mut store, &instance).map_err(|e| no_entry(shared, &e))?;
         Ok(Self {
             store,
             instance,
@@ -169,6 +171,7 @@ impl Copy {
     pub fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
         let _running = arm(&mut self.store, &self.shared);
         self.store.data_mut().deciding = !input.decide.is_empty();
+        self.store.data_mut().sends = input.decide.is_empty();
         let wit = input_to_wit(input);
         let out = self
             .entry
@@ -179,6 +182,22 @@ impl Copy {
         let mut out = output_from_wit(out);
         out.overran = self.store.data().overrun;
         self.store.data_mut().deciding = false;
+        self.store.data_mut().sends = false;
         Ok(out)
+    }
+}
+
+/// Why the entry point of a component is not the host's: a package built against another
+/// `orewyn:plugin` says which, and what to do. Wasmtime only names what is missing.
+fn no_entry(shared: &Shared, why: &wasmtime::Error) -> String {
+    let ty = shared.component.component_type();
+    let built = ty
+        .exports(&shared.engine)
+        .find_map(|(name, _)| name.strip_prefix("orewyn:plugin/entry@").map(str::to_owned));
+    match built {
+        Some(version) => format!(
+            "it was built for orewyn:plugin@{version}, which this instance does not run; rebuild it with this version of Orewyn"
+        ),
+        None => format!("exports: {why}"),
     }
 }

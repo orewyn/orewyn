@@ -6,7 +6,7 @@ Status: implemented on 2026-12-21. Known differences from vanilla: [ADR-0113](..
 
 ---
 
-You are a senior Rust engineer. You build the world upgrades milestone of Orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the world upgrades milestone of Orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: an admin opens a world saved by an older Java version, and Orewyn upgrades each chunk to the current DataVersion as it loads, with the same result as the vanilla server's upgrade. The upgrade is a foundation, so `vanilla:anvil` stays a reader and writer of the current format only ([worlds](../design/worlds.md)).
 
@@ -68,7 +68,6 @@ Integration tests assert what a client observes.
 
 - Update `docs/design/worlds.md` (the upgrade foundation), `docs/guides/worlds.md` (open an old world, the upgrade command, backups), `README.md`, `docs/design/roadmap.md` (mark done when it is), `cargo xtask docs`.
 - Update `docs/glossary.md`: DataVersion, fixer.
-- Skills: `orewyn-provider` names the upgrade contract as a shared engine contract. No new skill.
 - An ADR for each decision. At least: the upgrade contract, 1.18 as the oldest version, the committed rename tables and why they are not Mojang data, the backup.
 
 ## Acceptance criteria
@@ -76,7 +75,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes, with a sample of the reference upgrades.
 - [ ] Worlds from each listed old version open in Orewyn and match vanilla's upgrade.
 - [ ] `orewyn upgrade` upgrades a whole world, with a backup.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

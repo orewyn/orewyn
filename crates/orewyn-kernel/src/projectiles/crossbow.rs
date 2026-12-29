@@ -19,7 +19,6 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, LoadedProjectile};
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 
 /// The speed of the shot.
@@ -38,7 +37,7 @@ impl State {
         held: ItemStack,
         wear: u32,
     ) {
-        self.count(player, StatType::Used, "minecraft:crossbow", 1);
+        self.used(player, "minecraft:crossbow");
         let crossbow = crate::model::DeedItem {
             name: held.kind.name.clone(),
             count: held.count,

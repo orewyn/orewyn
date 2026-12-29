@@ -37,6 +37,13 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 worlds.play_sound(&by, handle(p), at, named).map_err(failed)
             },
         ),
+        "world-sound" => import.answer(
+            |call, (w, name, category, x, y, z, volume, pitch, seed): Sound| {
+                let (worlds, by) = call.by();
+                let named = sound::named(&name, &category, volume, pitch, seed)?;
+                sound::at_world(worlds, &by, handle(w), [x, y, z], named)
+            },
+        ),
         "player-border" => {
             import.answer(|call, (p, x, z, size, warning): (Id, f64, f64, f64, u32)| {
                 let change = environment::border(x, z, size, warning)?;

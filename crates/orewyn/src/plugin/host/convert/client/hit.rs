@@ -2,7 +2,7 @@
 
 use super::super::entity_to_wit;
 use super::super::events::handle_to_wit;
-use super::block;
+use super::{block, target};
 use crate::kernel::events::wire::{DamageCall, LightningCall, LightningCause};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
@@ -37,6 +37,7 @@ fn damage_to_wit(call: &DamageCall) -> pe::DamageRequest {
     pe::DamageRequest {
         player: handle_to_wit(call.player),
         attacker: call.attacker.map(handle_to_wit),
+        attacker_mob: call.attacker_mob.as_ref().map(target::entity_to_wit),
         kind: call.kind.clone(),
         damage: call.damage,
         armor: call.armor,

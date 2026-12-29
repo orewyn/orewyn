@@ -1,0 +1,26 @@
+name: Result
+description: Fails unless every job that the change needs has passed
+
+inputs:
+  needs:
+    description: The jobs that Result waits for, as JSON
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Every job that had to run passed
+      shell: bash
+      env:
+        NEEDS: ${{ inputs.needs }}
+      run: |
+        jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+        jq -e '
+          .gate.outputs as $needs | .build.outputs.shards as $shards
+          | with_entries(.value |= .result)
+          | .gate == "success"
+            and ($needs.lint == "false" or .lint == "success")
+            and ($needs.tests == "false" or (.build == "success"
+              and (.test == "success" or $shards == "[]")))
+            and ($needs.examples == "false" or .examples == "success")
+        ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run, as it does for a draft (docs/guides/github-actions.md)"; exit 1; }

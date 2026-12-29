@@ -45,7 +45,7 @@ fn send(
 
 /// One entity as the host takes it.
 fn entry(e: &Entity, out: &mut Vec<u8>) {
-    out.extend(e.pos.iter().flat_map(|v| v.to_le_bytes()));
+    out.extend(<[f64; 3]>::from(e.pos).iter().flat_map(|v| v.to_le_bytes()));
     out.extend(u16::try_from(e.id.len()).unwrap_or(u16::MAX).to_le_bytes());
     out.extend(e.id.as_bytes());
     out.extend(

@@ -53,7 +53,9 @@ Block cases that vanilla recorded check these rules: each is played on an instan
 
 Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR-0148](../adr/ADR-0148-plugin-block-writes-are-bounded-batches.md)).
 
-Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
+A block that a player, a command or a plugin sets has its block entity from that moment, as in vanilla: the containers with no items, a sign with two blank faces, and the others with their type alone. A chunk that was saved without one gets none until something writes to the block.
+
+Not built: drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
 A click that changes the held item's components, such as washing in a cauldron, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR-0412](../adr/ADR-0412-blocks-edit-items-by-name.md)). A click can also feed the player and drop items from the block, which a cake and a full composter do ([ADR-0413](../adr/ADR-0413-a-click-can-feed-and-drop-items.md)).
 
@@ -96,7 +98,7 @@ Players hear and see what others do to blocks ([ADR-0252](../adr/ADR-0252-sounds
 | An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
 | A player goes through a portal | Level event 1032, to that player alone |
 
-Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../adr/ADR-0338-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
+Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../adr/ADR-0338-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does. With `world-sound` the plugin names a place of a world instead, and every player who is near enough hears it, as above ([ADR-2547](../adr/ADR-2547-plugins-play-sounds-at-places.md)).
 
 A piston plays its sound when it extends or retracts, and the clients move its arm from the block event.
 

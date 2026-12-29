@@ -12,7 +12,6 @@ use crate::kernel::entity_acts::Intent;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, Metadata, MetadataValue, SoundCategory};
 
 /// The metadata index of the item that a thrown thing shows.
@@ -163,7 +162,7 @@ impl State {
                 .ready
                 .insert(player, tick + kind.cooldown());
         }
-        self.count(player, StatType::Used, &stack.kind.name, 1);
+        self.used(player, &stack.kind.name);
         if mode != GameMode::Creative {
             self.inventory(player).use_one_of(hand, hotbar);
             self.show_window(player);

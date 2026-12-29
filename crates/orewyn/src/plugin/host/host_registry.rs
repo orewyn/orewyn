@@ -25,6 +25,12 @@ pub(crate) fn call(
     match (function, args) {
         ("block", [Value::U32(state)]) => facts.block(*state).map(Value::Str),
         ("item", [Value::Str(name)]) => facts.item(name).map(Value::Str),
+        ("written-item", [Value::Str(text)]) => {
+            bounded(text).and_then(|()| facts.written_item(text).map(Value::Bytes))
+        }
+        ("item-matches", [Value::Str(predicate), Value::Bytes(item)]) => {
+            bounded(predicate).and_then(|()| facts.item_matches(predicate, item).map(Value::Bool))
+        }
         ("tag", [Value::Str(registry), Value::Str(tag)]) => {
             facts.tag(registry, tag).map(Value::Str)
         }
@@ -45,13 +51,18 @@ pub(crate) fn call(
     .map_err(failed)
 }
 
-/// The most bytes of SNBT that one call reads.
-const MAX_SNBT: usize = 32 * 1024;
+/// The most bytes of command text that one call reads.
+const MAX_TEXT: usize = 32 * 1024;
+
+fn bounded(text: &str) -> Result<(), String> {
+    if text.len() > MAX_TEXT {
+        return Err("the text of one call is at most 32 KiB".to_owned());
+    }
+    Ok(())
+}
 
 /// The value of the text, as `host:registry/read.snbt` gives it.
 fn snbt(text: &str) -> Result<Vec<u8>, String> {
-    if text.len() > MAX_SNBT {
-        return Err("SNBT is at most 32 KiB".to_owned());
-    }
+    bounded(text)?;
     snbt_value(text).ok_or_else(|| format!("not SNBT: {text}"))
 }

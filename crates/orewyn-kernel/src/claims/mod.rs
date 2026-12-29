@@ -4,21 +4,30 @@
 
 mod actions;
 mod calls;
+mod composter;
+mod change;
 mod container;
 mod entity_tick;
+mod hold;
 mod lent;
 mod level;
+mod meal;
 mod moves;
 mod run;
+mod spawns;
 mod station;
 mod steps;
 mod table;
 mod updates;
+mod uses;
 
 pub use calls::ClaimedBlocks;
+pub use hold::HeldCall;
+pub(crate) use hold::{BlockHolding, HeldNote};
 pub use lent::Lent;
 pub use level::Level;
 pub use moves::Travelling;
+pub use spawns::NaturalSpawn;
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };

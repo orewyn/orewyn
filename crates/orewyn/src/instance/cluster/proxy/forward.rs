@@ -4,6 +4,8 @@
 mod outbound;
 mod players;
 
+use crate::model::{ChatMessage, ClientAction};
+use crate::net::link::Version;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -81,11 +83,23 @@ async fn write(
             },
         };
         for message in batch.unwrap_or_else(|| take(events, state, (voucher, edge))) {
+            let message = for_version(message, sender.version());
             if let Err(e) = send(sender, &message).await {
                 return e.to_string();
             }
         }
     }
+}
+
+/// A game instance from before signed chat reads the text of a message alone.
+fn for_version(mut message: ToGame, version: Version) -> ToGame {
+    if let ToGame::Acted { action, .. } = &mut message
+        && let ClientAction::Chat(said) = action
+        && version < protocol::SIGNED_CHAT
+    {
+        *said = ChatMessage::plain(std::mem::take(&mut said.text));
+    }
+    message
 }
 
 /// Reads what the game instance sends.

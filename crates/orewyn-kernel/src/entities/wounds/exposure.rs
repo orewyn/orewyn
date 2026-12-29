@@ -10,10 +10,9 @@
 
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
-use orewyn_shared::world::ticks::TickRandom;
 
 use super::mob_size;
-use crate::kernel::combat::{CombatData, MAX_AIR, Source, Surroundings, fall_damage};
+use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entities::walkers::AMPHIBIANS;
 use crate::kernel::entities::{Entity, goats};
@@ -21,17 +20,14 @@ use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Effect, MetadataValue, SoundCategory};
+use crate::model::{Effect, MetadataValue};
 
 /// The ticks before fire catches on an entity that is no player, as in vanilla.
 const FIRE_IMMUNE: i32 = -1;
-/// The metadata index of the shared flags, the bit of the flames in it, and the index of the
-/// ticks frozen.
+/// The metadata index of the shared flags, its bit of the flames, and that of the ticks frozen.
 const FLAGS: u8 = 0;
 const ON_FIRE: i8 = 0x01;
 const FROZEN: u8 = 7;
-/// The mobs that act of the entity type tag `#fall_damage_immune`.
-const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
 
 /// Shows the flames and the frost of a mob where its clients see something else, as after a
 /// load, which keeps what was shown but not the fire and the cold.
@@ -108,52 +104,6 @@ impl State {
         Some(at)
     }
 
-    /// A fish or a squid holds its breath out of water, not in it, and a fish flops about on the
-    /// floor.
-    fn out_of_water(&mut self, id: EntityId, at: &mut Surroundings) {
-        let tick = self.tick;
-        let Some(e) = self.entities.all.get_mut(&id) else {
-            return;
-        };
-        let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swims, b.drifts)) else {
-            return;
-        };
-        let amphibian = e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
-        if amphibian || !(swims || drifts) {
-            return;
-        }
-        at.eyes_in_water = !at.water;
-        if at.water {
-            e.wounds.exposure.air = MAX_AIR;
-            return;
-        }
-        if !swims || !e.on_ground || e.no_ai || e.wounds.is_dying() {
-            return;
-        }
-        let (high, low) = e.uuid.as_u64_pair();
-        let mut random = TickRandom::new(&[high, low, tick]);
-        let mut side = || f64::from(random.next_between(-50, 50)) / 1000.0;
-        e.velocity = [
-            e.velocity[0] + side(),
-            e.velocity[1] + 0.4,
-            e.velocity[2] + side(),
-        ];
-        (e.on_ground, e.pushed) = (false, true);
-        let Some(kind) = e.kind.info().map(|k| k.name) else {
-            return;
-        };
-        // The one sound whose name is not the type's.
-        let kind = if kind == "pufferfish" {
-            "puffer_fish"
-        } else {
-            kind
-        };
-        let (world, at) = (e.world().clone(), e.position);
-        let neutral = SoundCategory::Neutral;
-        let flop = format!("entity.{kind}.flop");
-        self.sound_near(&world, at, &flop, neutral, (1.0, 1.0));
-    }
-
     fn expose_mob(&mut self, data: &CombatData, id: EntityId) {
         let Some(mut at) = self.around_mob(id) else {
             return;
@@ -222,9 +172,6 @@ impl State {
         let (world, at) = (e.world().clone(), e.position);
         self.thudded(&world, id, at);
         self.footstep(id, at, BlockHook::FallOn, fallen);
-        if kind.is_some_and(|name| FALL_IMMUNE.contains(&name)) {
-            return;
-        }
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };

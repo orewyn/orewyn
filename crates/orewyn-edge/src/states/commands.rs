@@ -26,6 +26,13 @@ fn entry(registry: &str) -> ArgumentParser {
     })
 }
 
+/// Vanilla's score holder, whose names the client does not complete by itself.
+fn score_holder(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
+    let multiple = *kind == ArgKind::ScoreHolders;
+    let parser = ArgumentParser::ScoreHolder { multiple };
+    (parser, Some(SuggestionProvider::AskServer))
+}
+
 /// The parser of an argument, and the completions the client cannot make
 /// itself.
 fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
@@ -101,6 +108,7 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
         ArgKind::Slots => plain(ArgumentParser::ItemSlots),
         ArgKind::Particle => plain(ArgumentParser::Particle),
         ArgKind::Message => plain(ArgumentParser::Message),
+        ArgKind::ScoreHolder | ArgKind::ScoreHolders => score_holder(kind),
         ArgKind::Choice(c) => {
             let values = c.iter().map(|v| BoundedString::truncated(v)).collect();
             let provider = PrefixedVec::new(values)

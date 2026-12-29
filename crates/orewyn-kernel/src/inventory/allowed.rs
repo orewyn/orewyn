@@ -33,13 +33,11 @@ impl Allowed<'_> {
     pub(super) fn ask(&self, click: SlotClick, board: &Board<'_>) -> Option<Ask> {
         let made = board.taken.as_ref();
         let thrown = board.thrown.first();
+        let drop = || thrown.map(|t| Ask::Drop(t.kind.name.clone(), t.count));
         match self {
             Self::Drop { item, count } => {
                 let same = thrown.is_some_and(|t| t.kind.name == *item && t.count == *count);
                 (!same).then_some(Ask::Refuse)
-            }
-            Self::Nothing if thrown.is_some() => {
-                thrown.map(|t| Ask::Drop(t.kind.name.clone(), t.count))
             }
             Self::Nothing => {
                 if let Some(made) = made {
@@ -48,6 +46,9 @@ impl Allowed<'_> {
                         item: made.kind.name.clone(),
                         count: made.count,
                     })));
+                }
+                if thrown.is_some() {
+                    return drop();
                 }
                 if board.dragged.is_empty() {
                     return None;
@@ -61,7 +62,8 @@ impl Allowed<'_> {
             Self::Craft(asked) => {
                 let same =
                     made.is_some_and(|m| m.kind.name == asked.item && m.count == asked.count);
-                (!same).then_some(Ask::Refuse)
+                // A thrown result is a drop too, which plugins hear after the craft.
+                if same { drop() } else { Some(Ask::Refuse) }
             }
             Self::Drag(_) => None,
         }

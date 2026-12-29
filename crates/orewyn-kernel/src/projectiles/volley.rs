@@ -2,10 +2,12 @@
 
 use orewyn_shared::world::mobs::{MobProjectile, MobShot};
 
+use super::ammo::colour;
 use super::enchanted::{ON_FIRE, SHARED};
 use super::launch::{SCATTER, unit};
 use super::spawn::NewShot;
-use super::{Arrow, Thrown};
+use super::{Arrow, Enchanted, Thrown};
+use crate::kernel::combat::Potion;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
@@ -22,7 +24,7 @@ const SALT: u64 = 0x0076_6f6c;
 impl State {
     /// Shoots from the mob `id` what `shot` says. A shot with a number that no shot can
     /// have is dropped.
-    pub(crate) fn mob_shoot(&mut self, id: EntityId, shot: MobShot) {
+    pub(crate) fn mob_shoot(&mut self, id: EntityId, shot: &MobShot) {
         let soon = |&at: &u64| self.tick < at + BETWEEN_SHOTS;
         if !shot.is_valid() || self.entities.shots.get(&id).is_some_and(soon) {
             return;
@@ -56,10 +58,19 @@ impl State {
         let velocity = way.map(|v| {
             (v / length + scatter * (unit(&mut random) - unit(&mut random))) * f64::from(shot.speed)
         });
-        let arrow = (kind == Thrown::Arrow).then(Arrow::default);
+        let arrow = (kind == Thrown::Arrow).then(|| Arrow {
+            enchanted: Enchanted {
+                damage: shot.damage,
+                ..Enchanted::default()
+            },
+            ..Arrow::default()
+        });
+        let potion = (kind == Thrown::Arrow)
+            .then(|| Potion::asked(&shot.effects))
+            .flatten();
         let metadata = match kind {
             Thrown::SmallFireball => vec![(SHARED, MetadataValue::Byte(ON_FIRE))],
-            _ => Vec::new(),
+            _ => potion.iter().map(|p| colour(p)).collect(),
         };
         let new = NewShot {
             kind,
@@ -72,7 +83,7 @@ impl State {
             left_owner: false,
             arrow,
             rocket: None,
-            potion: None,
+            potion,
         };
         self.add_shot(&world, (SALT, made), new);
         let sound = kind.throw_sound();

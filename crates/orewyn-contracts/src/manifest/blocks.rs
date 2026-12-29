@@ -60,6 +60,8 @@ hooks! {
     Removing = "removing" => "removings",
     /// A player right-clicks the block.
     Use = "use" => "use-block",
+    /// A player holds an item in use on the block; also `held-steps` and `held-ends`.
+    HeldUse = "held-use" => "hold-use",
     /// A block event of the block is due.
     BlockEvent = "block-event" => "block-events",
     /// An entity is in the block.
@@ -92,6 +94,8 @@ hooks! {
     Beacon = "beacon" => "beacon",
     /// An active conduit needs to know what it gives to whom.
     Conduit = "conduit" => "conduit",
+    /// Bone meal reaches the block.
+    BoneMeal = "bone-meal" => "bone-meal",
 }
 
 impl BlockHook {

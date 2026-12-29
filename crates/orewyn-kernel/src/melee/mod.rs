@@ -2,6 +2,7 @@
 //! ([ADR-0266](../../../../docs/adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
 //! The rules themselves are the pure module [`crate::kernel::combat`].
 
+use crate::kernel::claims::BlockHolding;
 use std::collections::BTreeMap;
 
 use crate::model::full_health;
@@ -65,6 +66,8 @@ pub(crate) struct Fighter {
     pub(crate) hunger: Hunger,
     /// The goat horn or spyglass in use.
     held_use: Option<held_use::HeldUse>,
+    /// The item that a plugin holds in use on a block.
+    pub(crate) block: BlockHolding,
     /// The tick until which each item with a cooldown cannot be used.
     cooldowns: BTreeMap<&'static str, u64>,
 }
@@ -94,6 +97,7 @@ impl Default for Fighter {
             exposure: Exposure::default(),
             hunger: Hunger::default(),
             held_use: None,
+            block: BlockHolding::default(),
             cooldowns: BTreeMap::new(),
         }
     }
