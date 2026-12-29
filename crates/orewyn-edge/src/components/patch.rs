@@ -4,8 +4,10 @@ use std::sync::Arc;
 
 use crate::model::RegistrySync;
 use crate::model::item::{ComponentRefusal, ComponentRules};
-use crate::protocol::generated::types::{ComponentPatch, DataComponent};
-use crate::protocol::{Nbt, NbtCompound, Patch, VarInt};
+use crate::protocol::generated::types::{
+    ComponentPatch, DataComponent, PartialProfile, PlayerSkinPatch, ResolvableProfile,
+};
+use crate::protocol::{Either, Nbt, NbtCompound, Patch, PrefixedVec, VarInt};
 
 use super::registries::Registries;
 use super::table;
@@ -67,6 +69,28 @@ impl ComponentCodec {
     #[must_use]
     pub fn patch(&self, stored: &NbtCompound) -> ComponentPatch {
         load_patch(stored, &self.0)
+    }
+
+    /// The profile of the network NBT compound `nbt`; an empty one, which vanilla's client
+    /// takes for a default skin, for one that is not as vanilla writes it.
+    pub(crate) fn profile(&self, mut nbt: &[u8]) -> ResolvableProfile {
+        let stored = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
+        match table::load("minecraft:profile", &Nbt::Compound(stored), &self.0) {
+            Some(DataComponent::Profile { value }) => value,
+            _ => ResolvableProfile {
+                profile: Either::Right(PartialProfile {
+                    name: None,
+                    id: None,
+                    properties: PrefixedVec::default(),
+                }),
+                skin_patch: PlayerSkinPatch {
+                    body: None,
+                    cape: None,
+                    elytra: None,
+                    slim_model: None,
+                },
+            },
+        }
     }
 
     /// The `components` compound of components that a client sent.
