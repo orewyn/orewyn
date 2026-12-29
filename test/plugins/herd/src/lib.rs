@@ -286,7 +286,22 @@ impl Herd {
             "copper_golem",
             "drowned",
         ];
-        Ok(types(&kinds.map(kind)))
+        // With health, the fire immune types of vanilla can be hurt.
+        let fire_immune = [
+            "blaze",
+            "ender_dragon",
+            "ghast",
+            "magma_cube",
+            "shulker",
+            "vex",
+            "warden",
+            "wither",
+            "wither_skeleton",
+            "zoglin",
+            "zombified_piglin",
+        ];
+        let all: Vec<_> = kinds.iter().chain(&fire_immune).copied().map(kind).collect();
+        Ok(types(&all))
     }
 
     fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {

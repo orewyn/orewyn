@@ -1,10 +1,34 @@
 //! What an entity type makes of an effect, as vanilla's entity tags say.
 
 use crate::kernel::combat::Traits;
-use crate::kernel::entities::walkers::LAVA_WALKERS;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::Effect;
+
+/// The living types that vanilla 26.4.1 builds with `fireImmune()`: nothing that burns hurts
+/// one. A property of the type there, not a tag.
+///
+/// `ponytail:` a table in the source, so a version change means reading `EntityTypes` again.
+/// Upgrade path: `cargo xtask extract-data` writes it as a report.
+const FIRE_IMMUNE_TYPES: [&str; 12] = [
+    "blaze",
+    "ender_dragon",
+    "ghast",
+    "magma_cube",
+    "shulker",
+    "strider",
+    "vex",
+    "warden",
+    "wither",
+    "wither_skeleton",
+    "zoglin",
+    "zombified_piglin",
+];
+
+/// Whether the entity type `kind`, without `minecraft:`, is fire immune.
+pub(super) fn fire_immune(kind: &str) -> bool {
+    FIRE_IMMUNE_TYPES.contains(&kind.strip_prefix("minecraft:").unwrap_or(kind))
+}
 
 /// The tag of the entity types that do not take `effect`.
 const fn immunity(effect: Effect) -> Option<&'static str> {
@@ -52,7 +76,7 @@ impl State {
         let is = self.kind_in(kind);
         Traits {
             // A property of the type in vanilla, not a tag.
-            fire_immune: LAVA_WALKERS.contains(&kind.strip_prefix("minecraft:").unwrap_or(kind)),
+            fire_immune: fire_immune(kind),
             fall_immune: is("minecraft:fall_damage_immune"),
             freeze_hurts_extra: is("minecraft:freeze_hurts_extra_types"),
             inverted_heal_and_harm: is("minecraft:inverted_healing_and_harm"),

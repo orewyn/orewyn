@@ -11,7 +11,7 @@
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
 
-use super::{mob_size, shown::{show_exposure, show_swimming}, strider};
+use super::{kinds::fire_immune, mob_size, shown::{show_exposure, show_swimming}, strider};
 use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
 use crate::kernel::entities::goats;
 use crate::kernel::entities::sizes::living_size;
@@ -75,7 +75,6 @@ impl State {
             return;
         };
         self.out_of_water(id, &mut at);
-        self.shield_cube(id, &mut at);
         let gills = self.never_drowns(id, at.water);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -90,6 +89,10 @@ impl State {
         at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
         show_swimming(e, at.eyes_in_water);
         let mut harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
+        // Vanilla puts a fire immune mob out at once, so it shows no flames.
+        if e.kind.info().is_some_and(|k| fire_immune(k.name)) {
+            e.wounds.exposure.fire = e.wounds.exposure.fire.min(0);
+        }
         strider::weather(e, &at, &mut harms);
         show_exposure(e);
         for (kind, amount) in harms {
