@@ -5,9 +5,11 @@
 
 mod block;
 mod compile;
+mod component;
 mod condition;
 mod entity;
 mod eval;
+mod item;
 mod keys;
 mod verdict;
 
@@ -18,6 +20,7 @@ use serde_json::Value;
 use crate::vanilla::progress::Id;
 
 pub(crate) use compile::{Compiler, field};
+pub use component::ComponentTest;
 pub use verdict::{External, NoExternal, Verdict};
 
 /// A compiled condition.
@@ -48,6 +51,8 @@ pub enum Pred {
         /// The greatest value, inclusive.
         max: Option<f64>,
     },
+    /// The fact is a stored item component that passes.
+    Component(ComponentTest),
     /// Each part matches an entry of a list; `distinct` takes a different one for each.
     Each {
         /// The parts.

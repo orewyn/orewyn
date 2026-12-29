@@ -6,6 +6,7 @@ use std::process::Command;
 
 mod large_package;
 mod own_wit_warnings;
+mod registry_files;
 mod test_name;
 
 /// The root of this checkout.

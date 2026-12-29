@@ -5,6 +5,7 @@ use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::{Animal, Mind};
 
+mod bee;
 mod creeper;
 mod curl;
 mod eggs;

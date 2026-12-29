@@ -18,6 +18,7 @@ mod conflicts;
 pub mod contracts;
 mod crate_manifest;
 mod critical;
+mod data;
 mod error;
 mod events;
 mod files;
@@ -39,6 +40,10 @@ pub use band::Band;
 pub use conflicts::{block_conflicts, event_conflicts, field_conflicts};
 pub use crate_manifest::documents_from_orewyn_toml;
 pub use critical::critical;
+pub use data::{
+    DATA_SECTION, DataFiles, MAX_DATA, MAX_DATA_FILES, REGISTRY_WRITE, add_data,
+    files_from_section, wasm_with_data,
+};
 pub use error::{GraphError, ManifestError};
 pub use events::{
     DecisionKind, EventDef, FieldDef, FieldType, HOST_COMPONENTS, MergeRule, PLAYERS_READ,

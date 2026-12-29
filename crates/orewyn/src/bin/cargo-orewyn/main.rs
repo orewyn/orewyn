@@ -11,6 +11,7 @@ mod bindings;
 mod data;
 mod package;
 mod project;
+mod registry_files;
 mod run;
 mod test;
 

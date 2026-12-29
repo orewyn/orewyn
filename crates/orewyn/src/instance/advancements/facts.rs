@@ -2,27 +2,20 @@
 
 use orewyn_shared::world::BiomeRegistry;
 
+use crate::model::item::ItemData;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
 
 mod items;
 mod moves;
+mod stack;
 mod strikes;
+
+use stack::{held, inventory, item};
 
 /// The identifier, or `Absent` for a name that is none.
 fn id(name: &str) -> Fact {
     Id::parse(name).map_or(Fact::Absent, Fact::Id)
-}
-
-fn item(stack: &DeedItem) -> Fact {
-    Fact::record([
-        ("id", id(&stack.name)),
-        ("count", Fact::Number(stack.count.into())),
-    ])
-}
-
-fn held(stack: Option<&DeedItem>) -> Fact {
-    stack.map_or(Fact::Absent, item)
 }
 
 fn position([x, y, z]: [f64; 3]) -> Fact {
@@ -55,12 +48,12 @@ fn block(block: &DeedBlock) -> Fact {
     Fact::record([("id", id(&block.name)), ("state", Fact::record(state))])
 }
 
-fn player(biomes: &BiomeRegistry, doer: &Doer) -> Fact {
+fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
     let slots = ["mainhand", "offhand", "head", "chest", "legs", "feet"];
     let worn = slots
         .into_iter()
         .zip(&doer.equipment)
-        .map(|(slot, stack)| (slot, held(stack.as_ref())));
+        .map(|(slot, stack)| (slot, held(items, stack.as_ref())));
     let stepping_on = doer.stepping_on.as_ref().map_or(Fact::Absent, |(on, at)| {
         place(biomes, at).with("block", block(on))
     });
@@ -90,24 +83,6 @@ fn distance([fx, fy, fz]: [f64; 3], [tx, ty, tz]: [f64; 3]) -> Fact {
     ])
 }
 
-fn inventory(
-    event: TriggerEvent,
-    changed: &DeedItem,
-    items: &[DeedItem],
-    [occupied, full, empty]: [u32; 3],
-) -> TriggerEvent {
-    let count = |n: u32| Fact::Number(n.into());
-    let slots = Fact::record([
-        ("occupied", count(occupied)),
-        ("full", count(full)),
-        ("empty", count(empty)),
-    ]);
-    event
-        .with("changed", item(changed))
-        .with("items", Fact::List(items.iter().map(item).collect()))
-        .with("slots", slots)
-}
-
 /// The status effects by their ID, as a condition names them.
 fn effects(active: &[(String, u8, i32)]) -> Fact {
     Fact::record(active.iter().map(|(name, amplifier, duration)| {
@@ -121,6 +96,7 @@ fn effects(active: &[(String, u8, i32)]) -> Fact {
 
 /// The event of a block that was placed or used.
 fn block_use(
+    items: &ItemData,
     event: &impl Fn(Trigger) -> TriggerEvent,
     how: BlockDeed,
     at: Fact,
@@ -136,7 +112,7 @@ fn block_use(
     };
     let location = at
         .with("block", block(used))
-        .with("tool", held(tool))
+        .with("tool", held(items, tool))
         .with("smokey", Fact::Bool(smokey));
     event(trigger).with("location", location)
 }
@@ -160,16 +136,21 @@ fn animals(event: &dyn Fn(Trigger) -> TriggerEvent, deed: &Deed, kind: &str) -> 
 }
 
 /// The event of an item in use, with what the player sees through it.
-fn using(me: &Fact, used: &DeedItem, looking_at: Option<&str>) -> TriggerEvent {
+fn using(items: &ItemData, me: &Fact, used: &DeedItem, looking_at: Option<&str>) -> TriggerEvent {
     let seen = looking_at.map_or(Fact::Absent, |kind| Fact::record([("type", id(kind))]));
     TriggerEvent::new(Trigger::UsingItem)
         .with("player", me.clone().with("looking_at", seen))
-        .with("item", item(used))
+        .with("item", item(items, used))
 }
 
 /// The events that a deed is, each with the player's own facts.
-pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
-    let me = player(biomes, doer);
+pub(super) fn events(
+    biomes: &BiomeRegistry,
+    data: &ItemData,
+    doer: &Doer,
+    deed: &Deed,
+) -> Vec<TriggerEvent> {
+    let me = player(biomes, data, doer);
     let event = |trigger| TriggerEvent::new(trigger).with("player", me.clone());
     let one = |trigger, key, fact| vec![event(trigger).with(key, fact)];
     match deed {
@@ -181,17 +162,17 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
             levels,
         } => vec![
             event(Trigger::EnchantedItem)
-                .with("item", item(enchanted))
+                .with("item", item(data, enchanted))
                 .with("levels", Fact::Number((*levels).into())),
         ],
         Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
         Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
-        Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(crossbow)),
-        Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(totem)),
+        Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(data, crossbow)),
+        Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(data, totem)),
         Deed::UsingItem {
             item: used,
             looking_at,
-        } => vec![using(&me, used, looking_at.as_deref())],
+        } => vec![using(data, &me, used, looking_at.as_deref())],
         Deed::UsedEnderEye { target } => {
             let distance = on_the_ground(doer.at.position, *target);
             one(Trigger::UsedEnderEye, "distance", distance)
@@ -201,6 +182,7 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
             items,
             slots,
         } => vec![inventory(
+            data,
             event(Trigger::InventoryChanged),
             changed,
             items,
@@ -213,6 +195,7 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
             tool,
             smokey,
         } => vec![block_use(
+            data,
             &event,
             *how,
             place(biomes, at),
@@ -242,6 +225,6 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         | Deed::ContainerLoot(_)
         | Deed::Crafted(_)
         | Deed::Unlocked(_)
-        | Deed::Traded { .. } => items::events(&event, deed),
+        | Deed::Traded { .. } => items::events(data, &event, deed),
     }
 }
