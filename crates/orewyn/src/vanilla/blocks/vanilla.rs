@@ -49,9 +49,11 @@ impl VanillaBlocks {
     ///
     /// As [`load`](Self::load).
     pub fn load_with(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, LoadError> {
+        // Read first and held, so that `Data` finds it and shares its block states.
+        let trees = library_of(vanilla_dir, tags)?;
         Ok(Self {
             data: Data::load(vanilla_dir, tags)?,
-            trees: library_of(vanilla_dir, tags)?,
+            trees,
             data_dir: vanilla_dir.to_path_buf(),
             live: None,
             left_out: LeftOut::default(),

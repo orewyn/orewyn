@@ -3,13 +3,14 @@
 use super::biomes::{Climate, biome_climates, humid_biomes};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::vanilla::blocks::families::ByState;
 use crate::vanilla::blocks::families::fluid::Holds;
 use crate::vanilla::blocks::sounds::Sounds;
 use crate::vanilla::light::LightProps;
 use crate::vanilla::physics::{Shapes, state_shapes};
-use crate::vanilla::worldgen::features::{StateRegistry, Tags, flag};
+use crate::vanilla::worldgen::features::{StateRegistry, Tags, flag, library_of};
 use orewyn_shared::world::behaviour::{PushReaction, Pushing, Traits};
 use serde_json::Value;
 
@@ -36,7 +37,7 @@ pub enum LoadError {
 
 /// Everything `vanilla:blocks` reads.
 pub struct Data {
-    pub(crate) states: StateRegistry,
+    pub(crate) states: Arc<StateRegistry>,
     pub(crate) blocks: Tags,
     pub(crate) fluids: Tags,
     rows: Vec<Row>,
@@ -72,13 +73,13 @@ pub struct Data {
 }
 
 impl Data {
-    /// Reads `data/vanilla/<version>`.
+    /// Reads `data/vanilla/<version>`. The block states are those that the features hold.
     ///
     /// # Errors
     ///
     /// Fails if a report is missing or has another shape.
     pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, LoadError> {
-        let states = StateRegistry::load(vanilla_dir)?;
+        let states = Arc::clone(&library_of(vanilla_dir, tags)?.shared.registry);
         let path = vanilla_dir.join("reports/behaviour.json");
         let bad = |reason: &str| LoadError::File {
             path: path.clone(),
