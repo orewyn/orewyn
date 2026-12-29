@@ -18,8 +18,8 @@ use std::path::{Path, PathBuf};
 use bucket::{MAX_REGION, Record};
 use layout::{CHUNKS, Layout};
 use orewyn_storage::region::{
-    Access, ChunkData, Compression, REGION_CHUNKS, RegionContainer, RegionError as AnvilError,
-    RegionFormat, region_key,
+    Access, ChunkData, Compression, PackedChunk, REGION_CHUNKS, RegionContainer,
+    RegionError as AnvilError, RegionFormat, region_key,
 };
 use unpacked::Unpacked;
 
@@ -37,6 +37,7 @@ impl LinearRegion {
     pub const FORMAT: RegionFormat = RegionFormat {
         extension: "linear",
         rewrites_whole: true,
+        takes_packed: false,
         open: open_region,
     };
 
@@ -158,10 +159,14 @@ impl RegionContainer for LinearRegion {
             .collect())
     }
 
-    fn read_chunk(&mut self, x: i32, z: i32) -> Result<Option<Vec<u8>>, AnvilError> {
+    fn read_packed(&mut self, x: i32, z: i32) -> Result<Option<PackedChunk>, AnvilError> {
         let (b, slot) = self.layout.place(table_index(x, z)?);
         let record = self.load(b)?.get(slot);
-        Ok(record.map(|r| r.nbt.clone()).filter(|n| !n.is_empty()))
+        let nbt = record.map(|r| r.nbt.clone()).filter(|n| !n.is_empty());
+        Ok(nbt.map(|data| PackedChunk {
+            compression: Compression::None,
+            data,
+        }))
     }
 
     fn write_chunks(
