@@ -67,8 +67,8 @@ impl State {
         let mut kept = BTreeMap::new();
         let format = self.player_settings.items.format.as_deref();
         let format = format.map(|f| -> &dyn AppearanceFormat { f });
-        for (world, chunks) in &self.chunks {
-            for (number, c) in chunks.carts.iter() {
+        for (world, chunks) in &mut self.chunks {
+            for (&number, c) in &mut chunks.carts.all {
                 let key = (world.clone(), number);
                 let id = self.tracking.carts.get(&key).copied();
                 let id = id.unwrap_or_else(|| self.store.reserve());
@@ -82,7 +82,7 @@ impl State {
                 if c.on_ground {
                     i.flags = i.flags | Flags::ON_GROUND;
                 }
-                if c.wobble.changed {
+                if std::mem::take(&mut c.redescribed) || c.wobble.changed {
                     i.flags = i.flags | Flags::METADATA;
                 }
                 let source =

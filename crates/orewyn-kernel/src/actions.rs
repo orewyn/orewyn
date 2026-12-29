@@ -136,6 +136,10 @@ impl State {
             }
             self.catch_up_before(&mut last, player, &a.action);
             a.action = self.sign_answer(player, a.action);
+            let Some(action) = self.command_set(player, a.action) else {
+                continue;
+            };
+            a.action = action;
             let tick = self.tick;
             self.actions.clicked(player, &a.action, tick);
             // The first of these that takes the action ends it.

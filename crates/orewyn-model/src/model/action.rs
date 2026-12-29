@@ -47,13 +47,15 @@ pub enum ClientAction {
         /// On the head or the neck of an ender dragon.
         head: bool,
     },
-    /// `orewyn:player/interact-entity`: a player used a player or an entity, by its stable
-    /// kernel ID.
+    /// `orewyn:player/interact-entity`: a player used a player or an entity.
     UseEntity {
-        /// What is used.
+        /// What is used, by its stable kernel ID.
         target: u64,
         /// With which hand.
         hand: Hand,
+        /// How far above the target's feet the click was.
+        #[serde(default)]
+        height: f32,
     },
     /// The client stopped using an item, such as lowering a shield. Not an event.
     ReleaseItem,
@@ -69,8 +71,7 @@ pub enum ClientAction {
     HeldSlot(u8),
     /// `orewyn:player/payload`.
     Payload(Payload),
-    /// The creative client put an item in a slot of its inventory, or emptied it.
-    /// Not an event: in creative mode the kernel keeps it, in any other it is refused.
+    /// A creative client filled or emptied a slot. Not an event; other modes refuse it.
     CreativeSlot {
         /// The slot of the player's inventory: 36 to 44 are the hotbar.
         slot: i16,
@@ -172,8 +173,7 @@ pub enum ClientAction {
     ContainerClosed(i32),
     /// The off hand key with no screen open. Not an event.
     SwapHands,
-    /// The drop key with no screen open: one item of the held stack, or all of it. The client
-    /// took it out on its own, so the kernel sends the inventory again. Not an event.
+    /// The drop key with no screen open. Not an event: the kernel sends the inventory again.
     Drop {
         /// Whether the whole stack goes.
         all: bool,
@@ -185,8 +185,7 @@ pub enum ClientAction {
         /// Whether a creative client asks for the block entity's data too.
         data: bool,
     },
-    /// `orewyn:player/command-suggest`: the kernel asks a plugin to complete an argument
-    /// of its command.
+    /// `orewyn:player/command-suggest`: a plugin completes an argument of its command.
     CommandSuggest(Box<CommandSuggest>),
     /// `orewyn:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
@@ -206,8 +205,7 @@ pub enum ClientAction {
     Chat(crate::model::ChatMessage),
     /// `orewyn:player/command`: a command line, without its `/`.
     Command(String),
-    /// `orewyn:player/command`: a plugin's command that a click on a sign runs. The
-    /// kernel raises it, not the client.
+    /// `orewyn:player/command` of a click on a sign, which the kernel raises.
     SignCommand(SignCommand),
     /// `orewyn:player/custom-click`: a `custom` click event of a sign, a dialog or a text.
     CustomClick(CustomClick),
@@ -225,11 +223,12 @@ pub enum ClientAction {
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
-    /// `orewyn:player/connection`: what the connection did since the last tick. The kernel
-    /// takes it from the edge's counts, once a tick.
+    /// `orewyn:player/connection`: what the connection did in the last tick, from the edge.
     Connection(crate::model::health::ConnectionHealth),
     /// `orewyn:player/sign-answer`: what was typed in a plugin's sign editor.
     SignAnswer(Box<crate::model::SignAnswer>),
+    /// `orewyn:player/set-command`: a command block's or command cart's screen.
+    SetCommand(Box<crate::model::CommandSet>),
 }
 
 // NaN and infinity never get in (see `new`), so equality is total.

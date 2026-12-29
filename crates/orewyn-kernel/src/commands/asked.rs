@@ -79,6 +79,9 @@ pub(crate) struct Runs {
     /// The plugin whose op or command line runs now, empty for the instance. Log lines
     /// that repeat its strings are cut and limited as its own.
     pub(crate) by: String,
+    /// The last thing that the source of the line that runs now was told, while its answer
+    /// is wanted.
+    pub(super) said: Option<String>,
 }
 
 impl Runs {
@@ -159,8 +162,10 @@ impl State {
         }
     }
 
-    /// Runs a line for its plugin and returns its result: 0 when it failed.
-    fn run_line(&mut self, by: &Source, ask: &Asked) -> i32 {
+    /// Runs a line for its plugin and returns its result, 0 when it failed, and the last
+    /// thing that it told its source.
+    fn run_line(&mut self, by: &Source, ask: &Asked) -> (i32, String) {
+        let outer = std::mem::replace(&mut self.asked.said, (ask.tag != 0).then(String::new));
         let before = self.functions.outcome.take();
         // The console's own command keeps what this one says.
         let keeps = by.player.is_none() && self.consoles.answer.is_none() && ask.console != 0;
@@ -187,7 +192,8 @@ impl State {
         let said = self.functions.outcome.take();
         let result = returned.or(said).unwrap_or(1);
         self.functions.outcome = before;
-        result
+        let told = std::mem::replace(&mut self.asked.said, outer);
+        (result, told.unwrap_or_default())
     }
 
     /// Runs one line that a plugin asked for, within the bounds.
@@ -217,10 +223,11 @@ impl State {
             let answer = self.resolve_words(&by, ask);
             self.answer_asked(ask, RESOLVED, answer);
         } else {
-            let result = self.run_line(&by, ask);
+            let (result, said) = self.run_line(&by, ask);
             if ask.tag != 0 {
                 let words = [ask.tag, result.cast_unsigned(), ask.console];
-                let payload = words.into_iter().flat_map(u32::to_le_bytes).collect();
+                let words = words.into_iter().flat_map(u32::to_le_bytes);
+                let payload = words.chain(said.into_bytes()).collect();
                 self.answer_asked(ask, FROM, payload);
             }
         }

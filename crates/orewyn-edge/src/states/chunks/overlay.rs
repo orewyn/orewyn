@@ -7,10 +7,11 @@ use orewyn_shared::world::ChunkPos;
 use crate::edge::context::EdgeContext;
 
 use super::ChunkOut;
+use crate::edge::chunk_wire::block_entity_whole;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::{fakes, sign};
-use crate::model::FakeBlocks;
+use crate::model::{BlockScreen, FakeBlocks};
 use crate::protocol::marker;
 
 impl ChunkOut {
@@ -32,6 +33,26 @@ impl ChunkOut {
             self.changed(io, ctx, &Arc::new(restored)).await?;
         }
         Ok(())
+    }
+
+    /// Shows a screen of a block.
+    pub(crate) async fn block_screen(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        screen: BlockScreen,
+    ) -> Result<(), EdgeError> {
+        match screen {
+            BlockScreen::SignEditor { pos, front } => self.editor(io, pos, front).await,
+            BlockScreen::CommandBlock { pos, data } => {
+                let reg = ctx.settings.blocks.as_deref();
+                let packet = reg.map(|reg| block_entity_whole(&data, pos, reg));
+                match packet.transpose()?.flatten() {
+                    Some(packet) => io.send(&packet).await,
+                    None => Ok(()),
+                }
+            }
+        }
     }
 
     /// Opens the sign editor, once the client has the chunk of a sign that only it has.

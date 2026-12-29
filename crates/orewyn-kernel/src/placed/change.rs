@@ -12,15 +12,22 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 
-/// What happens to a placed entity. A stand's slot is one of [`Stand::equipment`].
+/// What happens to a placed entity. A stand's slot is one of its equipment.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Change {
     Fill,
     Turn,
     Empty,
-    Dress(usize),
-    Undress(usize),
+    /// Swaps what the hand holds with what a slot of a stand holds.
+    Swap(usize),
+    /// A name tag names a stand.
+    Name,
+    /// A hand breaks what hangs.
     Break,
+    /// A hand hits a stand.
+    Hit,
+    /// A shot hits a stand, from anywhere.
+    Shot,
     /// A shot knocks the item out of a frame, from anywhere.
     Knock,
     /// A shot or a blast breaks what hangs with all that it holds, from anywhere.
@@ -41,7 +48,7 @@ impl State {
     /// Makes a change of a stand or of what hangs, or holds it back for the plugins.
     pub(crate) fn change_placed(&mut self, player: EntityId, change: &PlacedChange) {
         let event = match change.change {
-            Change::Break | Change::Destroy => BREAK_HANGING,
+            Change::Break | Change::Hit | Change::Shot | Change::Destroy => BREAK_HANGING,
             _ => EDIT_STAND,
         };
         let held = change.clone();
@@ -79,16 +86,17 @@ impl State {
         let named = |nbt: &[u8]| self.read_item(nbt).map(|s| s.kind.name.clone());
         let held = &change.held.item;
         let (action, item) = match (change.change, &placed.body) {
-            (Change::Break | Change::Destroy, _) => {
+            (Change::Break | Change::Hit | Change::Shot | Change::Destroy, _) => {
                 let player = self.handles.ensure(player);
                 return Some(EntityAct::BreakHanging { player, target });
             }
-            (Change::Fill | Change::Dress(_), _) => (StandAction::Put, held.clone()),
+            (Change::Fill | Change::Name, _) => (StandAction::Put, held.clone()),
+            (Change::Swap(_), _) if !held.is_empty() => (StandAction::Put, held.clone()),
             (Change::Turn, PlacedBody::Frame(f)) => (StandAction::Turn, named(&f.item)?),
             (Change::Empty | Change::Knock, PlacedBody::Frame(f)) => {
                 (StandAction::Take, named(&f.item)?)
             }
-            (Change::Undress(at), PlacedBody::Stand(s)) => {
+            (Change::Swap(at), PlacedBody::Stand(s)) => {
                 (StandAction::Take, named(s.equipment.get(at)?)?)
             }
             _ => return None,

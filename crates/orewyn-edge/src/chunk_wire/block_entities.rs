@@ -92,6 +92,37 @@ pub(crate) fn update(
     }))
 }
 
+/// The packet with all of a block entity, as vanilla sends it to who opens its screen; `None`
+/// for data that names no known type.
+pub(crate) fn whole(
+    nbt: &[u8],
+    [x, y, z]: [i32; 3],
+    reg: &BlockRegistry,
+) -> Result<Option<BlockEntityData>, EdgeError> {
+    let Ok(mut data) = NbtCompound::decode_stored(&mut &*nbt) else {
+        return Ok(None);
+    };
+    let kind = data.get("id").and_then(|id| match id {
+        Nbt::String(kind) => reg.block_entity_type(kind),
+        _ => None,
+    });
+    let Some(kind) = kind else {
+        return Ok(None);
+    };
+    let mut update = NbtCompound::new();
+    for key in NEVER {
+        data.remove(key);
+    }
+    for (key, value) in data.iter() {
+        update.insert(key, value.clone());
+    }
+    Ok(Some(BlockEntityData {
+        pos: Position::new(x, y, z).map_err(|e| EdgeError::Setup(e.to_string()))?,
+        block_entity_type: VarInt(kind),
+        data: update,
+    }))
+}
+
 /// The block entities of `chunk` that the client is told of.
 pub(super) fn list(chunk: &Chunk, reg: Option<&BlockRegistry>) -> Vec<ChunkBlockEntity> {
     let Some(reg) = reg else {

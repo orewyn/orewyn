@@ -4,6 +4,7 @@ use orewyn_shared::world::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, Sa
 
 use super::exposure;
 use crate::kernel::drops::{CONTENT, Content, Loose, block_of};
+use crate::kernel::entities::camel;
 use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -83,6 +84,7 @@ impl State {
             .metadata
             .iter()
             .filter(|(index, _)| e.loose.is_none() || *index != CONTENT)
+            .filter(|(index, _)| !camel::is_passing(e, *index))
             // A rocket is lit on a glider only until it is saved, as in vanilla.
             .filter(|(_, value)| !matches!(value, MetadataValue::AttachedTo(_)))
             .collect();

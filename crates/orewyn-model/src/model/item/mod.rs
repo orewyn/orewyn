@@ -28,7 +28,11 @@ mod data_format;
 #[cfg(feature = "instance")]
 mod entity;
 #[cfg(feature = "instance")]
-pub use entity::{CustomName, ItemEntity, SummonData, flag_nbt, has_flag};
+pub use entity::{CustomName, ItemEntity, SummonData};
+#[cfg(feature = "instance")]
+mod stored;
+#[cfg(feature = "instance")]
+pub use stored::{flag_nbt, has_flag, stored_int};
 mod gear;
 mod hive;
 mod kept;

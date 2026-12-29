@@ -23,7 +23,12 @@ impl Analog {
         };
         let signal = match name.strip_prefix("minecraft:").unwrap_or(name) {
             // A detector rail reads 0 unless the level finds a cart with slots on it.
-            "cauldron" | "detector_rail" => 0,
+            // A command block reads 0 unless the level knows that its command succeeded.
+            "cauldron"
+            | "detector_rail"
+            | "command_block"
+            | "chain_command_block"
+            | "repeating_command_block" => 0,
             "composter" | "water_cauldron" | "powder_snow_cauldron" => number("level"),
             "lava_cauldron" => 3,
             "cake" => 7_u8.saturating_sub(number("bites")).saturating_mul(2),

@@ -170,9 +170,7 @@ pub(super) fn incoming(
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
         }
-        Serverbound::PlayerInput(i) => {
-            ctx.link.client(me, ClientChange::Sneaking(i.input.shift));
-        }
+        Serverbound::PlayerInput(i) => vehicle::keys(ctx, me, &i.input),
         // The wire ID is one more than the entity's; 0 is a click at nothing.
         Serverbound::SpectatorAction(a) => {
             if let Some(target) = a.entity.0.checked_sub(1).and_then(|id| control.uuid_of(id)) {
@@ -183,7 +181,7 @@ pub(super) fn incoming(
             acted(ctx, profile, ClientAction::TeleportToEntity(t.target));
         }
         Serverbound::PlayerCommand(c) => {
-            if let Some(change) = client_info::command(c.action) {
+            if let Some(change) = client_info::command(c.action, c.data.0) {
                 ctx.link.client(me, change);
             }
         }
@@ -208,7 +206,8 @@ fn other(
         .or_else(|| testing::action(packet))
         .or_else(|| structure_block::action(packet))
         .or_else(|| jigsaw_block::action(packet))
-        .or_else(|| sign::action(packet));
+        .or_else(|| sign::action(packet))
+        .or_else(|| control.command_screen(packet));
     if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
         return (!acted(ctx, profile, action)).then_some(Refused::Invalid);
     }
