@@ -2,14 +2,15 @@
 
 use crate::common;
 
-use common::building::{joined, place, start, state, state_of, world};
+use crate::block_based_tests::run;
+use crate::block_based_tests::screen::{send, through};
+use crate::common::answers::until_client;
+use common::building::{joined, passes, place, seen_until_ack, start, state, state_of, world};
 use common::lists::Lists;
-use common::worlds::{message, seen};
+use common::worlds::message;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{
-    Rotation, TestBlockMode, TestInstanceAction, TestInstanceData, TestInstanceStatus, Vec3i,
-};
-use orewyn::tools::testclient::protocol::{Identifier, Nbt, VarInt};
+use orewyn::tools::testclient::protocol::Nbt;
+use orewyn::tools::testclient::protocol::generated::types::{TestBlockMode, TestInstanceAction};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// Where the block of a placement on `[x, 62, 2]` goes.
@@ -24,7 +25,7 @@ pub(crate) async fn placed(name: &str, block: &str) -> (Instance, TestClient) {
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, block, [1, 62, 2], 1).await;
-    seen(&mut ann, 600).await;
+    seen_until_ack(&mut ann, 1).await;
     (instance, ann)
 }
 
@@ -40,30 +41,6 @@ fn held(client: &TestClient, [x, y, z]: [i32; 3], path: &[&str]) -> Option<Strin
     nbt?.as_str().map(str::to_owned)
 }
 
-fn settings(test: Option<&str>) -> TestInstanceData {
-    let zero = VarInt(0);
-    TestInstanceData {
-        test: test.map(|t| Identifier::new(t).unwrap()),
-        size: Vec3i {
-            x: zero,
-            y: zero,
-            z: zero,
-        },
-        rotation: Rotation::None,
-        ignore_entities: false,
-        status: TestInstanceStatus::Cleared,
-        error_message: None,
-    }
-}
-
-async fn press(client: &mut TestClient, action: TestInstanceAction, test: &str) -> Vec<Seen> {
-    client
-        .test_instance_action(above(1), action, settings(Some(test)))
-        .await
-        .unwrap();
-    seen(client, 1000).await
-}
-
 #[tokio::test]
 async fn a_test_block_keeps_what_its_screen_sets() {
     let (instance, mut ann) = placed("test-block", "test_block").await;
@@ -73,7 +50,13 @@ async fn a_test_block_keeps_what_its_screen_sets() {
     ann.set_test_block(at, TestBlockMode::Log, "hello")
         .await
         .unwrap();
-    seen(&mut ann, 600).await;
+    let log = state_of("test_block[mode=log]");
+    until_client(&mut ann, |c| {
+        c.block_at(1, 63, 2) == log
+            && held(c, at, &["mode"]).as_deref() == Some("log")
+            && held(c, at, &["message"]).as_deref() == Some("hello")
+    })
+    .await;
     assert_eq!(ann.block_at(1, 63, 2), state_of("test_block[mode=log]"));
     assert_eq!(held(&ann, at, &["mode"]).as_deref(), Some("log"));
     assert_eq!(held(&ann, at, &["message"]).as_deref(), Some("hello"));
@@ -84,7 +67,9 @@ async fn a_test_block_keeps_what_its_screen_sets() {
 async fn always_pass_runs_and_reports() {
     let (instance, mut ann) = placed("game-test", "test_instance_block").await;
     let at = above(1);
-    let asked = press(&mut ann, TestInstanceAction::Query, "minecraft:always_pass").await;
+    let pass = "minecraft:always_pass";
+    send(&mut ann, TestInstanceAction::Query, pass, [0; 3]).await;
+    let asked = through(&mut ann, |s| matches!(s, Seen::TestStatus(..))).await;
     let [Seen::TestStatus(description, size)] = asked.as_slice() else {
         panic!("{asked:?}");
     };
@@ -94,19 +79,27 @@ async fn always_pass_runs_and_reports() {
     );
     assert_eq!(*size, Some([1, 1, 1]));
 
-    press(&mut ann, TestInstanceAction::Set, "minecraft:always_pass").await;
+    send(&mut ann, TestInstanceAction::Set, pass, [0; 3]).await;
+    until_client(&mut ann, |c| {
+        held(c, at, &["data", "test"]).as_deref() == Some(pass)
+    })
+    .await;
     let test = held(&ann, at, &["data", "test"]);
     assert_eq!(test.as_deref(), Some("minecraft:always_pass"));
 
-    let got = press(&mut ann, TestInstanceAction::Run, "minecraft:always_pass").await;
+    let got = run(&mut ann, pass).await;
     let passed = message("[green]minecraft:always_pass passed! (0ms / 0gameticks)");
     let starting = message("test_instance_block.starting(minecraft:always_pass)");
     assert_eq!(got, [starting, passed]);
+    let finished = |c: &TestClient| held(c, at, &["data", "status"]);
+    until_client(&mut ann, |c| finished(c).as_deref() == Some("finished")).await;
     let status = held(&ann, at, &["data", "status"]);
     assert_eq!(status.as_deref(), Some("finished"));
     // Barriers closed the structure in, and the pass took them away.
+    passes(&mut ann, [2, 64, 3], "air").await;
     assert_eq!(ann.block_at(2, 64, 3), state("air"));
-    press(&mut ann, TestInstanceAction::Reset, "minecraft:always_pass").await;
+    send(&mut ann, TestInstanceAction::Reset, pass, [0; 3]).await;
+    until_client(&mut ann, |c| finished(c).as_deref() == Some("cleared")).await;
     assert_eq!(ann.block_at(2, 64, 3), state("air"));
     let status = held(&ann, at, &["data", "status"]);
     assert_eq!(status.as_deref(), Some("cleared"));
@@ -116,7 +109,7 @@ async fn always_pass_runs_and_reports() {
 #[tokio::test]
 async fn an_unknown_test_does_not_run() {
     let (instance, mut ann) = placed("no-test", "test_instance_block").await;
-    let got = press(&mut ann, TestInstanceAction::Run, "minecraft:nothing").await;
+    let got = run(&mut ann, "minecraft:nothing").await;
     let error = message("test_instance_block.error.no_test(1,63,2)");
     assert_eq!(got, [error]);
     instance.shutdown().await;

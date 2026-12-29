@@ -6,9 +6,10 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use crate::common;
 
 use super::commands::ann_and_bob;
-use common::lists::{Lists, offline, run};
+use common::answers::{answered, seen_until, up_to_now};
+use common::lists::{Lists, offline};
 use common::rcon::{self, Rcon};
-use common::worlds::{TWO_WORLDS, message, seen};
+use common::worlds::{TWO_WORLDS, message};
 
 /// Ann, who is an operator, Bob, and the console over RCON.
 async fn started(name: &str) -> (Instance, TestClient, TestClient, Rcon, Lists) {
@@ -25,13 +26,13 @@ async fn tellraw_sends_a_component_with_what_its_parts_inherit() {
     let (instance, _ann, mut bob, mut console, _lists) = started("tellraw").await;
     let line = r#"tellraw Bob ["",{text:"Hi ",color:"red",bold:true},{text:"there",click_event:{action:"run_command",command:"/me x"}},7]"#;
     assert_eq!(console.run(line).await, "");
-    let got = format!("{:?}", seen(&mut bob, 800).await);
+    let got = format!("{:?}", up_to_now(&instance, &mut bob).await);
     assert!(got.contains("[red]*Hi *"), "{got}");
     assert!(got.contains("run_command"), "{got}");
     assert!(got.contains("there") && got.contains('7'), "{got}");
     // A JSON component is one too.
     console.run(r#"tellraw Bob {"text":"json"}"#).await;
-    assert_eq!(seen(&mut bob, 800).await, [message("json")]);
+    assert_eq!(up_to_now(&instance, &mut bob).await, [message("json")]);
     let bad = console.run("tellraw Bob {nbt:'x'}").await;
     assert_eq!(bad, "`nbt` components are not read yet");
     let bad = console.run("tellraw Bob {text:").await;
@@ -43,11 +44,11 @@ async fn tellraw_sends_a_component_with_what_its_parts_inherit() {
 #[tokio::test]
 async fn title_shows_each_part_as_vanilla_sends_it() {
     let (instance, mut ann, mut bob, _console, _lists) = started("title").await;
-    let said = run(&mut ann, "title Bob times 1s 40 5t").await;
+    let said = answered(&mut ann, "title Bob times 1s 40 5t").await;
     assert_eq!(said, [message("Changed title display times for Bob")]);
-    let said = run(&mut ann, "title Bob subtitle below").await;
+    let said = answered(&mut ann, "title Bob subtitle below").await;
     assert_eq!(said, [message("Showing new subtitle for Bob")]);
-    let said = run(&mut ann, r#"title @a title {text:"Big",color:"gold"}"#).await;
+    let said = answered(&mut ann, r#"title @a title {text:"Big",color:"gold"}"#).await;
     assert!(
         said.contains(&message("Showing new title for 2 players")),
         "{said:?}"
@@ -57,24 +58,15 @@ async fn title_shows_each_part_as_vanilla_sends_it() {
         subtitle: "below".to_owned(),
         times: (20, 40, 5),
     };
-    let got = seen(&mut bob, 800).await;
-    assert!(got.contains(&title), "{got:?}");
-    run(&mut ann, "title Bob actionbar low").await;
-    let got = seen(&mut bob, 800).await;
-    assert!(got.contains(&Seen::ActionBar("low".to_owned())), "{got:?}");
-    run(&mut ann, "title Bob clear").await;
-    assert!(
-        seen(&mut bob, 800)
-            .await
-            .contains(&Seen::TitlesCleared(false))
-    );
-    let said = run(&mut ann, "title Bob reset").await;
+    seen_until(&mut bob, |got| got.contains(&title)).await;
+    answered(&mut ann, "title Bob actionbar low").await;
+    let low = Seen::ActionBar("low".to_owned());
+    seen_until(&mut bob, |got| got.contains(&low)).await;
+    answered(&mut ann, "title Bob clear").await;
+    seen_until(&mut bob, |got| got.contains(&Seen::TitlesCleared(false))).await;
+    let said = answered(&mut ann, "title Bob reset").await;
     assert_eq!(said, [message("Reset title options for Bob")]);
-    assert!(
-        seen(&mut bob, 800)
-            .await
-            .contains(&Seen::TitlesCleared(true))
-    );
+    seen_until(&mut bob, |got| got.contains(&Seen::TitlesCleared(true))).await;
     instance.shutdown().await;
 }
 
@@ -89,18 +81,31 @@ fn played(got: &[Seen]) -> Vec<(String, (f64, f64, f64), f32)> {
     got.iter().filter_map(one).collect()
 }
 
+/// Waits for what `done` asks for, and returns it with what else has come by then.
+async fn all_of(
+    instance: &Instance,
+    client: &mut TestClient,
+    done: impl Fn(&[Seen]) -> bool,
+) -> Vec<Seen> {
+    let mut got = seen_until(client, done).await;
+    got.extend(up_to_now(instance, client).await);
+    got
+}
+
 #[tokio::test]
 async fn playsound_reaches_who_hears_it_and_stopsound_stops_it() {
     let (instance, _ann, mut bob, mut console, _lists) = started("sounds").await;
-    run(&mut bob, "me is here").await;
+    answered(&mut bob, "me is here").await;
     console.run("tp Bob 0.5 70 0.5").await;
-    seen(&mut bob, 800).await;
+    let moved = |s: &Seen| matches!(s, Seen::Teleport { .. });
+    seen_until(&mut bob, |got| got.iter().any(moved)).await;
     let pling = "block.note_block.pling";
     let said = console
         .run(&format!("playsound {pling} master Bob 0.5 70 5.5"))
         .await;
     assert_eq!(said, format!("Played sound minecraft:{pling} to Bob"));
-    let got = played(&seen(&mut bob, 800).await);
+    let sound = |got: &[Seen]| !played(got).is_empty();
+    let got = played(&all_of(&instance, &mut bob, sound).await);
     let name = format!("minecraft:{pling}");
     assert_eq!(got, [(name.clone(), (0.5, 70.0, 5.5), 1.0)]);
     let far = format!("playsound {pling} master Bob 100.5 70 0.5");
@@ -110,7 +115,7 @@ async fn playsound_reaches_who_hears_it_and_stopsound_stops_it() {
     );
     // With a least volume, the same sound comes from 2 blocks towards its place.
     console.run(&format!("{far} 1 1 0.25")).await;
-    let got = played(&seen(&mut bob, 800).await);
+    let got = played(&all_of(&instance, &mut bob, sound).await);
     assert_eq!(got, [(name.clone(), (2.5, 70.0, 0.5), 0.25)]);
     let said = console.run(&format!("stopsound Bob * {pling}")).await;
     assert_eq!(said, format!("Stopped sound '{name}'"));
@@ -118,7 +123,9 @@ async fn playsound_reaches_who_hears_it_and_stopsound_stops_it() {
         name: Some(name),
         category: None,
     };
-    assert_eq!(seen(&mut bob, 800).await, [stopped]);
+    let done = |got: &[Seen]| got.contains(&stopped);
+    let got = all_of(&instance, &mut bob, done).await;
+    assert_eq!(got, std::slice::from_ref(&stopped));
     let said = console.run("stopsound Bob music").await;
     assert_eq!(said, "Stopped all 'music' sounds");
     let bad = console.run("stopsound Bob loud").await;
