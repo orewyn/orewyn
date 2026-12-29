@@ -4,10 +4,11 @@
 use crate::common;
 
 use common::building::{
-    assert_blocks, dig, joined, place, seen_until_ack, start, start_plugins, state, state_of, world,
+    assert_blocks, dig, joined, place, seen_until_ack, sees, start, start_plugins, state, state_of,
+    world,
 };
 use common::clients::only;
-use common::worlds::seen;
+use common::worlds::seen_for_ticks;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 #[tokio::test]
@@ -24,7 +25,6 @@ async fn creative_building_is_seen_by_others_and_survives_a_restart() {
     place(&mut ann, "stone", [-3, 62, 0], 4).await;
     place(&mut ann, "torch", [-3, 63, 0], 5).await;
     seen_until_ack(&mut ann, 5).await;
-    seen(&mut bob, 800).await;
     let built = [
         ([2, 62, 0], state("air")),
         ([3, 63, 0], state("stone")),
@@ -32,8 +32,8 @@ async fn creative_building_is_seen_by_others_and_survives_a_restart() {
         ([0, 64, 3], state_of("oak_door[facing=south,half=upper]")),
         ([-3, 64, 0], state("torch")),
     ];
-    assert_blocks(&ann, &built);
-    assert_blocks(&bob, &built);
+    sees(&mut ann, &built).await;
+    sees(&mut bob, &built).await;
 
     // Without its support the torch breaks, and without one half the door does.
     dig(
@@ -45,14 +45,13 @@ async fn creative_building_is_seen_by_others_and_survives_a_restart() {
     .await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, [0, 64, 3], 7).await;
     seen_until_ack(&mut ann, 7).await;
-    seen(&mut bob, 800).await;
     let broken = [
         ([-3, 63, 0], state("air")),
         ([-3, 64, 0], state("air")),
         ([0, 63, 3], state("air")),
         ([0, 64, 3], state("air")),
     ];
-    assert_blocks(&bob, &broken);
+    sees(&mut bob, &broken).await;
     drop((ann, bob));
     instance.shutdown().await;
 
@@ -74,8 +73,9 @@ async fn survival_digging_takes_the_break_time() {
     assert_blocks(&ann, &[(at, state("dirt"))]);
 
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, at, 3).await;
-    // Dirt takes 15 ticks by hand, and a tick takes longer on a busy machine.
-    seen(&mut ann, 3_000).await;
+    seen_until_ack(&mut ann, 3).await;
+    // Dirt takes 15 ticks by hand.
+    seen_for_ticks(&instance, &mut ann, 20).await;
     dig(&mut ann, PlayerActionKind::StopDestroyBlock, at, 4).await;
     seen_until_ack(&mut ann, 4).await;
     assert_blocks(&ann, &[(at, state("air"))]);
