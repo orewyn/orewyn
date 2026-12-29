@@ -42,6 +42,8 @@ pub(crate) struct Body {
     pub stance: Stance,
     /// What the last move packet said.
     pub on_ground: bool,
+    /// The client holds the forward key.
+    pub pushing: bool,
 }
 
 /// What tracking keeps between ticks.

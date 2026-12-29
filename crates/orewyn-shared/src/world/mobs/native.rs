@@ -143,6 +143,9 @@ pub struct MobSenses<'a> {
     /// The players who ride it, the one who steers first. Only the mobs of a plugin are
     /// told.
     pub riders: &'a [u128],
+    /// The rider who steers holds the forward key, as to get a sitting camel up. Only the
+    /// mobs of a plugin are told.
+    pub pushed: bool,
     /// It has an owner. Only the mobs of a plugin are told, as the two below.
     pub tamed: bool,
     /// What it has of its own. `None` until its mind gives it some.

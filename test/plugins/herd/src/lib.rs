@@ -15,8 +15,9 @@
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
 //! hand and shows that it weathered: see [`Golem`]. An iron golem swings and offers a poppy: see
 //! [`Ironclad`]. A parrot flies: see [`Parrot`]. A strider walks over lava: see [`Strider`]. A
-//! dolphin swims and leaps: see [`Dolphin`]. Spiders and cave spiders run south, into any wall in
-//! the way: see [`Climber`]. An ender dragon hovers and flies: see [`Dragon`].
+//! dolphin swims and leaps: see [`Dolphin`]. A camel sits and stands: see [`Camel`]. Spiders and
+//! cave spiders run south, into any wall in the way: see [`Climber`]. An ender dragon hovers and
+//! flies: see [`Dragon`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -25,6 +26,7 @@ extern crate alloc;
 
 mod axolotl;
 mod bronco;
+mod camel;
 mod changeling;
 mod climber;
 mod cross;
@@ -60,6 +62,7 @@ use orewyn::world::host::types::handles::WorldHandle;
 
 use axolotl::Axolotl;
 use bronco::Bronco;
+use camel::Camel;
 use changeling::Changeling;
 use climber::Climber;
 use cross::{Mare, eats};
@@ -202,6 +205,12 @@ fn mount(kind: &str) -> Option<Mount> {
             chest: 5,
             ..Mount::default()
         }),
+        "camel" => Some(Mount {
+            speed: 0.09,
+            jump: 0.42,
+            dashes: true,
+            ..ridden(2, "minecraft:saddle")
+        }),
         "donkey" => Some(Mount {
             chest: 5,
             breaks_in: true,
@@ -283,6 +292,7 @@ impl Herd {
         let kinds = [
             "allay",
             "axolotl",
+            "camel",
             "cow",
             "dolphin",
             "sheep",
@@ -378,6 +388,7 @@ impl Herd {
             }
             Some(match kind {
                 "allay" => Box::new(Fetcher::default()),
+                "camel" => Box::new(Camel),
                 "axolotl" => Box::new(Axolotl),
                 "dolphin" => Box::new(Dolphin),
                 "ender_dragon" => Box::new(Dragon),

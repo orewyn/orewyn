@@ -136,6 +136,7 @@ fn a_type_round_trips() {
             flight: Some(0.05),
             wears: Vec::from([String::from("minecraft:red_carpet")]),
             chest: 5,
+            dashes: true,
             ..Mount::default()
         }),
         ..MobType::default()
