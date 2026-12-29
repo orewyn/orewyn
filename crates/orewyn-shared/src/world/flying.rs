@@ -14,6 +14,8 @@ pub struct SavedShot {
     /// The stack as network NBT, as `Item` of a thrown thing and `item` of an arrow. It is empty
     /// for none.
     pub item: Vec<u8>,
+    /// A wither skull is the blue one, as vanilla's `dangerous`.
+    pub dangerous: bool,
     /// What only arrows and tridents keep.
     pub arrow: Option<SavedArrow>,
     /// What only firework rockets keep.

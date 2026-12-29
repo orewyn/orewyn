@@ -16,13 +16,13 @@ use crate::minecarts::{open, others, removed, spawned};
 const AT_THE_WATER: (f32, f32) = (-90.0, 35.0);
 
 /// A stone shore west of x = 2 and a pool east of it, one block deep.
-async fn pool(instance: &Instance, client: &mut TestClient) {
+pub(super) async fn pool(instance: &Instance, client: &mut TestClient) {
     instance.command("fill 2 62 -4 14 62 4 minecraft:water");
     others(client, 500).await;
 }
 
 /// Puts `kind` on the water in front of the player and returns its entity ID and place.
-async fn set_on_water(ann: &mut TestClient, kind: &str) -> (i32, (f64, f64, f64)) {
+pub(super) async fn set_on_water(ann: &mut TestClient, kind: &str) -> (i32, (f64, f64, f64)) {
     ann.set_creative_slot(HOTBAR, item(kind)).await.unwrap();
     ann.use_item(InteractionHand::MainHand, AT_THE_WATER, 1)
         .await

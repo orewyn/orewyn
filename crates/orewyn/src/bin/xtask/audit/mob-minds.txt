@@ -3,7 +3,7 @@
 # entries | owner | state | note
 allay | Fallow | fallow#264 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
 armadillo | Fallow | done | Fallow `plugins/fallow-mobs/src/behaviour/curl.rs`, Fallow `plugins/fallow-mobs/src/behaviour/tests/curl.rs`
-axolotl | Fallow | fallow#269 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+axolotl | Fallow | done | Fallow `plugins/fallow-mobs/src/kinds.rs` and `crates/orewyn/tests/it/mobs_provider_looks/axolotl.rs`
 bat | Fallow | fallow#558 | Hangs and flies (Fallow `plugins/fallow-mobs/src/behaviour/flit.rs`), slower than in vanilla and with no sound as it takes off
 bee | Fallow | fallow#276 | Pollinates and uses hives; never stings and grows no crops; dispensers: fallow#410
 blaze | Fallow | fallow#254 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`

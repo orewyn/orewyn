@@ -1,16 +1,15 @@
-# Every block class of vanilla and what Orewyn does with it. A block is of the class of its first
-# entry in `reports/block_classes.json`. The test `coverage` fails when a class is missing here.
+# Every block class of vanilla with its family. A block is of the class of its first entry in
+# `reports/block_classes.json`. The test `coverage` fails when a class is missing here.
 #
-# class family [milestone what is still missing]
+# class family
 #
-# The family is the class that picks the rules (`src/families`), or `plain`. A line with no
-# milestone places, breaks and reacts to neighbours as vanilla does, within the limits of
-# docs/design/worlds.md. A line with a milestone places and breaks as its family says; the named
-# behaviour comes with that milestone.
+# The family is the class that picks the rules (`src/families`), or `plain`. What is missing of a
+# class, in Orewyn or in a plugin of Fallow, is in the table of the vanilla audit
+# (`src/bin/xtask/audit/blocks.txt`).
 AirBlock plain
 AmethystBlock plain
 AmethystClusterBlock AbstractCrystalClusterBlock
-AnvilBlock AnvilBlock 0.5.0 opening
+AnvilBlock AnvilBlock
 AttachedStemBlock plain
 AzaleaBlock plain
 BambooSaplingBlock BambooSaplingBlock
@@ -23,7 +22,7 @@ BaseCoralPlantBlock BaseCoralPlantTypeBlock
 BaseCoralWallFanBlock BaseCoralPlantTypeBlock
 BeaconBlock plain
 BedBlock AbstractBedBlock
-BeehiveBlock BeehiveBlock 0.5.2 smoke and angry bees (#810)
+BeehiveBlock BeehiveBlock
 BeetrootBlock CropBlock
 BellBlock BellBlock
 BigDripleafBlock BigDripleafBlock
@@ -33,7 +32,7 @@ Block plain
 BonemealableFeaturePlacerBlock plain
 BrewingStandBlock plain
 BrittleIceBlock plain
-BrushableBlock BrushableBlock 0.5.2 brushing
+BrushableBlock BrushableBlock
 BubbleColumnBlock BubbleColumnBlock
 BuddingAmethystBlock plain
 BushBlock plain
@@ -41,7 +40,7 @@ ButtonBlock FaceAttachedHorizontalDirectionalBlock
 CactusBlock plain
 CactusFlowerBlock plain
 CakeBlock CakeBlock
-CalibratedSculkSensorBlock plain 0.4.0 redstone output, with vibrations
+CalibratedSculkSensorBlock plain
 CampfireBlock CampfireBlock
 CandleBlock AbstractCandleBlock
 CandleCakeBlock CandleCakeBlock
@@ -60,11 +59,11 @@ ChorusFlowerBlock ChorusFlowerBlock
 ChorusPlantBlock ChorusPlantBlock
 CocoaBlock CocoaBlock
 ColoredFallingBlock FallingBlock
-CommandBlock plain 0.5.2 its own shapes and uses
+CommandBlock plain
 ComparatorBlock DiodeBlock
 ComposterBlock ComposterBlock
 ConcretePowderBlock ConcretePowderBlock
-ConduitBlock plain 0.5.2 attacking hostile mobs
+ConduitBlock plain
 CopperBulbBlock plain
 CopperChestBlock ChestBlock
 CopperGolemStatueBlock CopperGolemStatueBlock
@@ -74,21 +73,21 @@ CoralPlantBlock BaseCoralPlantTypeBlock
 CoralWallFanBlock BaseCoralPlantTypeBlock
 CrafterBlock CrafterBlock
 CraftingTableBlock plain
-CreakingHeartBlock CreakingHeartBlock 0.5.2 the creaking (#811)
+CreakingHeartBlock CreakingHeartBlock
 CropBlock CropBlock
 CryingObsidianBlock plain
-DaylightDetectorBlock plain 0.5.2 redstone signals, with the time of day
+DaylightDetectorBlock plain
 DecoratedPotBlock DecoratedPotBlock
 DetectorRailBlock BaseRailBlock
-DispenserBlock DispenserBlock 0.4.1 moving and powered parts
+DispenserBlock DispenserBlock
 DoorBlock DoorBlock
 DoublePlantBlock DoublePlantBlock
 DragonEggBlock DragonEggBlock
 DriedGhastBlock DriedGhastBlock
 DropExperienceBlock plain
-DropperBlock DispenserBlock 0.4.1 moving and powered parts
+DropperBlock DispenserBlock
 DryVegetationBlock plain
-EnchantingTableBlock plain 0.5.0 opening
+EnchantingTableBlock plain
 EndGatewayBlock plain
 EndPortalBlock plain
 EndPortalFrameBlock EndPortalFrameBlock
@@ -103,20 +102,20 @@ FireflyBushBlock plain
 FlowerBedBlock FlowerBedBlock
 FlowerBlock plain
 FlowerPotBlock FlowerPotBlock
-FrogspawnBlock plain 0.3.3 hatching into tadpoles
+FrogspawnBlock plain
 FrostedIceBlock plain
 FurnaceBlock AbstractFurnaceBlock
 GlazedTerracottaBlock plain
 GlowLichenBlock MultifaceBlock
 GrassBlock SnowyBlock
-GrindstoneBlock FaceAttachedHorizontalDirectionalBlock 0.5.0 opening
+GrindstoneBlock FaceAttachedHorizontalDirectionalBlock
 HalfTransparentBlock plain
 HangingMossBlock HangingMossBlock
 HangingRootsBlock HangingRootsBlock
 HayBlock RotatedPillarBlock
 HeavyCoreBlock plain
 HoneyBlock plain
-HopperBlock HopperBlock 0.4.1 moving and powered parts
+HopperBlock HopperBlock
 HugeMushroomBlock HugeMushroomBlock
 IceBlock plain
 IceCrystalBlock AbstractCrystalClusterBlock
@@ -125,7 +124,7 @@ InfestedBlock plain
 InfestedRotatedPillarBlock plain
 IronBarsBlock IronBarsBlock
 JigsawBlock JigsawBlock
-JukeboxBlock plain 0.5.2 its own shapes and uses
+JukeboxBlock plain
 KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
 LadderBlock LadderBlock
@@ -134,13 +133,13 @@ LavaCauldronBlock AbstractCauldronBlock
 LayeredCauldronBlock AbstractCauldronBlock
 LeafLitterBlock LeafLitterBlock
 LeavesBlock LeavesBlock
-LecternBlock plain 0.5.2 opening
+LecternBlock plain
 LeverBlock FaceAttachedHorizontalDirectionalBlock
 LightBlock plain
-LightningRodBlock RodBlock 0.5.2 redstone signals, with lightning
+LightningRodBlock RodBlock
 LilyPadBlock plain
 LiquidBlock LiquidBlock
-LoomBlock plain 0.5.0 opening
+LoomBlock plain
 MagmaBlock plain
 MangroveLeavesBlock LeavesBlock
 MangrovePropaguleBlock plain
@@ -182,16 +181,16 @@ RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock
 RedstoneWireBlock plain
 RepeaterBlock DiodeBlock
-RespawnAnchorBlock plain 0.5.2 its sounds
+RespawnAnchorBlock plain
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
 SandBlock FallingBlock
 SaplingBlock plain
 ScaffoldingBlock ScaffoldingBlock
-SculkBlock plain 0.3.1 spreading when a mob dies
-SculkCatalystBlock plain 0.3.1 spreading when a mob dies
-SculkSensorBlock plain 0.4.0 redstone output, with vibrations
-SculkShriekerBlock plain 0.4.0 redstone output, with vibrations
+SculkBlock plain
+SculkCatalystBlock plain
+SculkSensorBlock plain
+SculkShriekerBlock plain
 SculkVeinBlock MultifaceBlock
 SeaPickleBlock SeaPickleBlock
 SeagrassBlock plain
@@ -203,14 +202,14 @@ SkullBlock AbstractSkullBlock
 SlabBlock SlabBlock
 SlimeBlock plain
 SmallDripleafBlock SmallDripleafBlock
-SmithingTableBlock plain 0.5.0 opening
+SmithingTableBlock plain
 SmokerBlock AbstractFurnaceBlock
-SnifferEggBlock plain 0.3.3 hatching into sniffers
+SnifferEggBlock plain
 SnowLayerBlock SnowLayerBlock
 SnowyBlock SnowyBlock
 SoulFireBlock SoulFireBlock
 SoulSandBlock plain
-SpawnerBlock plain 0.5.2 its own shapes and uses
+SpawnerBlock plain
 SpongeBlock plain
 SporeBlossomBlock SporeBlossomBlock
 StainedGlassBlock plain
@@ -220,7 +219,7 @@ StandingSignBlock StandingSignBlock
 StemBlock StemBlock
 StonecutterBlock plain
 StrawBedBlock AbstractBedBlock
-StructureBlock plain 0.5.2 the kernel saves and loads; vanilla::redstone hears the signal
+StructureBlock plain
 StructureVoidBlock plain
 SugarCaneBlock plain
 SulfurSpikeBlock SpeleothemBlock
@@ -230,8 +229,8 @@ TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
 TallSeagrassBlock DoublePlantBlock
 TargetBlock plain
-TestBlock plain 0.5.2 redstone and block based tests
-TestInstanceBlock plain 0.5.2 data pack tests and saving structures
+TestBlock plain
+TestInstanceBlock plain
 TintedGlassBlock plain
 TintedParticleLeavesBlock LeavesBlock
 TntBlock plain
@@ -240,14 +239,14 @@ TorchflowerCropBlock CropBlock
 TransparentBlock plain
 TrapDoorBlock TrapDoorBlock
 TrappedChestBlock ChestBlock
-TrialSpawnerBlock plain 0.5.2 its own shapes and uses
+TrialSpawnerBlock plain
 TripWireBlock plain
 TripWireHookBlock TripWireHookBlock
-TurtleEggBlock TurtleEggBlock 0.3.3 hatching into turtles
+TurtleEggBlock TurtleEggBlock
 TwistingVinesBlock GrowingPlantBlock
 TwistingVinesPlantBlock GrowingPlantBlock
 UntintedParticleLeavesBlock LeavesBlock
-VaultBlock plain 0.5.2 its own shapes and uses
+VaultBlock plain
 VineBlock VineBlock
 WallBannerBlock AbstractBannerBlock
 WallBlock WallBlock
@@ -268,7 +267,7 @@ WeatheringCopperSlabBlock SlabBlock
 WeatheringCopperStairBlock StairBlock
 WeatheringCopperTrapDoorBlock TrapDoorBlock
 WeatheringLanternBlock LanternBlock
-WeatheringLightningRodBlock RodBlock 0.5.2 redstone signals, with lightning
+WeatheringLightningRodBlock RodBlock
 WebBlock plain
 WeepingVinesBlock GrowingPlantBlock
 WeepingVinesPlantBlock GrowingPlantBlock

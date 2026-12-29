@@ -21,7 +21,7 @@ const CREATIVE_ONLY: i8 = 2;
 
 const ROCKET: &str = "firework_rocket";
 const ARROWS: [&str; 3] = ["arrow", "spectral_arrow", "trident"];
-const THROWN: [&str; 9] = [
+const THROWN: [&str; 11] = [
     "snowball",
     "ice_ball",
     "egg",
@@ -31,6 +31,8 @@ const THROWN: [&str; 9] = [
     "experience_bottle",
     "wind_charge",
     "llama_spit",
+    "fireball",
+    "wither_skull",
 ];
 
 fn flag(c: &NbtCompound, key: &str) -> bool {
@@ -108,6 +110,7 @@ pub(super) fn read(id: &str, nbt: &NbtCompound) -> Option<SavedShot> {
         owner: owner(nbt),
         left_owner: flag(nbt, "LeftOwner"),
         item: stack(nbt, item_key(arrow, rocket)),
+        dangerous: flag(nbt, "dangerous"),
         arrow: arrow.then(|| read_arrow(nbt, ours)),
         rocket: rocket.then(|| SavedRocket {
             life: int(nbt, "Life"),
@@ -159,6 +162,9 @@ pub(super) fn write(
     out.insert("LeftOwner", bit(shot.left_owner));
     if let Some(uuid) = shot.owner {
         out.insert("Owner", uuid_ints(uuid));
+    }
+    if shot.dangerous {
+        out.insert("dangerous", bit(true));
     }
     let mut ours = NbtCompound::new();
     let key = item_key(shot.arrow.is_some(), shot.rocket.is_some());
@@ -218,5 +224,18 @@ mod tests {
         assert!(write(&shot, &mut out, &mut mark, "test").is_ok());
         assert_eq!(out.get("Fire"), Some(&Nbt::Short(0)));
         assert_eq!(out.get("weapon"), None);
+    }
+
+    #[test]
+    fn a_blue_wither_skull_stays_blue() {
+        let blue = SavedShot {
+            dangerous: true,
+            ..SavedShot::default()
+        };
+        let (mut out, mut mark) = (NbtCompound::new(), NbtCompound::new());
+        assert!(write(&blue, &mut out, &mut mark, "test").is_ok());
+        let nbt = out.with(MARK, Nbt::Compound(mark));
+        let read = read("minecraft:wither_skull", &nbt);
+        assert_eq!(read, Some(blue));
     }
 }
