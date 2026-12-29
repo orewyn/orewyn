@@ -98,5 +98,8 @@ fn what_the_packs_say_of_vanillas_names_holds_over_a_plugins() {
 
     // A reload that takes the pack away gives the plugin's back.
     book.replace(load());
-    assert_eq!(ids(&book), ["minecraft:mine", "minecraft:story/root", "test:mine"]);
+    assert_eq!(
+        ids(&book),
+        ["minecraft:mine", "minecraft:story/root", "test:mine"]
+    );
 }

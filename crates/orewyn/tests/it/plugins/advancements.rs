@@ -9,7 +9,7 @@ use common::folders::pack_meta;
 
 use common::plugins;
 use common::reload;
-use common::worlds::join;
+use common::worlds::{join, until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -133,6 +133,16 @@ async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
     running.shutdown().await;
 }
 
+/// What the client hears until the toast of `id` comes.
+async fn heard_toast(client: &mut TestClient, id: &str) -> Told {
+    let toasted = |seen: &[Seen]| {
+        seen.iter().any(
+            |s| matches!(s, Seen::Advancements { toasts, .. } if toasts.iter().any(|t| t == id)),
+        )
+    };
+    Told::of(until(client, TestClient::seen_in, toasted).await)
+}
+
 /// A pack's `minecraft:mine`, which an apple earns, holds over the plugin's, which a stick
 /// earns.
 #[tokio::test]
@@ -152,17 +162,17 @@ async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
     let extra = format!("{WORLD}storage = \"vanilla:anvil\"\npath = {path:?}\n");
     let running = reload::start_on(dir, &extra, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
-    heard(&mut ann, 1000).await;
 
     running.instance.command("give Ann stick");
-    let told = heard(&mut ann, 2000).await;
+    let told = heard_toast(&mut ann, "test:stick").await;
     assert!(told.earned(), "{told:?}");
+    // One stick earns both at once, so the toast of `minecraft:mine` would be here.
     assert!(
         !told.toasts.iter().any(|t| t == "minecraft:mine"),
         "{told:?}"
     );
     running.instance.command("give Ann apple");
-    let told = heard(&mut ann, 2000).await;
+    let told = heard_toast(&mut ann, "minecraft:mine").await;
     assert!(
         told.toasts.iter().any(|t| t == "minecraft:mine"),
         "{told:?}"
