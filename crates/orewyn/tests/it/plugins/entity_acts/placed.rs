@@ -1,6 +1,6 @@
 //! `place-hanging`, `edit-stand` and `break-hanging`, on an item frame on a wall.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -82,6 +82,7 @@ async fn use_frame(ann: &mut Player, frame: i32) {
 
 #[tokio::test]
 async fn a_frame_is_hung_filled_and_broken_and_each_is_heard() {
+    hurry();
     let (instance, mut ann, mut bob, _dir) = wall("test:entity-acts-see").await;
     let id = hung(&mut ann, &mut bob).await;
     told(&mut ann, &["place-hanging minecraft:item_frame"]).await;

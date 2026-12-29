@@ -23,8 +23,13 @@ tracing = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
 
 [dev-dependencies]
+criterion = { workspace = true, features = ["cargo_bench_support"] }
 proptest = { workspace = true }
 tempfile = { workspace = true }
+
+[[bench]]
+name = "threads"
+harness = false
 
 [lints]
 workspace = true

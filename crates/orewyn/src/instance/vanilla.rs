@@ -96,11 +96,12 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
 }
 
 mod added;
+mod plugins;
 mod statistics;
 mod tags;
 
 pub(crate) use statistics::statistic_keys;
-pub(crate) use tags::{loot, read, read_with};
+pub(crate) use tags::{check, loot, read, read_with};
 
 /// The ID of each map decoration type, which the markers of filled maps name.
 ///

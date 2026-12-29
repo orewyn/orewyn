@@ -4,6 +4,7 @@ use orewyn_shared::world::SavedEntity;
 
 use super::record::is_mob;
 use crate::kernel::drops::{CONTENT, Content, Loose};
+use crate::kernel::entities::wounds::read_air;
 use crate::kernel::entities::{Entity, Natural, living_size};
 use crate::model::{EffectInstance, MetadataValue};
 
@@ -38,6 +39,7 @@ pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Lo
         entity.tamed(tame);
     }
     entity.wounds.health = saved.health.filter(|h| *h > 0.0);
+    read_air(&saved.kind, &saved.nbt, &mut entity.wounds.exposure);
     for effect in saved.effects.iter().filter_map(EffectInstance::of_saved) {
         entity.wounds.effects.add(effect);
     }

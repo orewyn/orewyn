@@ -93,6 +93,7 @@ impl Front {
                     view_distance: config.worlds.view_distance,
                     simulation_distance: config.regions.simulation_distance_chunks,
                     tags: parts.registries.tags.clone(),
+                    added: cluster::protocol::added_entries(parts.registries),
                 };
                 let (addr, accept) = cluster::accept_proxies(
                     member,

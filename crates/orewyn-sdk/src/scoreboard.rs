@@ -20,6 +20,22 @@
 //! # let _ = kills;
 //! ```
 //!
+//! An objective counts nothing by itself: its criterion is kept for the plugin that does.
+//!
+//! ```
+//! use orewyn::prelude::*;
+//! use orewyn::scoreboard::{NumberFormat, Objective};
+//!
+//! fn deaths(ctx: &mut Ctx, player: &str) -> Result<(), Error> {
+//!     ctx.set_objective("deaths", &Objective::new("Deaths"))?;
+//!     ctx.set_objective_criterion("deaths", "deathCount")?;
+//!     let red = NumberFormat::Styled(Text::from("").color("red"));
+//!     ctx.set_objective_format("deaths", Some(&red))?;
+//!     ctx.set_score_name(player, "deaths", Some(&Text::from("You")))
+//! }
+//! # let _ = deaths;
+//! ```
+//!
 //! A team:
 //!
 //! ```
@@ -40,12 +56,14 @@ use alloc::string::String;
 use crate::text::Text;
 pub use orewyn_shared::world::Score;
 
+mod looks;
+pub use looks::{NumberFormat, ObjectiveDetails, ScoreLooks};
+
 mod team;
 pub use team::{Team, TeamInfo, Who};
 
 /// How an objective looks and who changes its scores.
 #[derive(Debug, Clone)]
-// twin type: the SDK's `Text` and the instance's are different types
 pub struct Objective {
     /// The line that a player sees above the scores.
     pub title: Text,
@@ -123,5 +141,7 @@ impl DisplaySlot {
 
 #[cfg(orewyn_worlds)]
 mod calls;
+#[cfg(orewyn_worlds)]
+mod look_calls;
 #[cfg(orewyn_worlds)]
 mod team_calls;

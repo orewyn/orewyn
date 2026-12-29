@@ -18,13 +18,12 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use crate::nbt::{self, Tag, gzip};
 use crate::world::BlockPos;
 
 mod entities;
 pub use entities::Entity;
 mod write;
-
-use crate::nbt::{self, Tag, gzip};
 
 /// The most bytes a schematic inflates to.
 pub const MAX_BYTES: usize = 64 << 20;
@@ -121,7 +120,10 @@ impl Schematic {
     /// [`Error`] names what is wrong.
     pub fn from_nbt(bytes: &[u8]) -> Result<Self, Error> {
         let root = nbt::read(bytes)?;
-        let s = root.get("Schematic").unwrap_or(&root);
+        let s = match root.get("Schematic") {
+            Some(Tag::Compound(inner)) => inner,
+            _ => &root,
+        };
         let dim = |name| {
             let v = s.get(name).and_then(Tag::int).ok_or(Error::Missing(name))?;
             // A short read as unsigned, as the specification says.
@@ -140,10 +142,8 @@ impl Schematic {
             None => (s.get("Palette"), s.get("BlockData")),
         };
         let palette = read_palette(palette.ok_or(Error::Missing("Palette"))?)?;
-        let Some(Tag::Bytes(data)) = data else {
-            return Err(Error::Missing("Data"));
-        };
-        let indices = varints(data, usize::try_from(volume).unwrap_or(0), palette.len())?;
+        let data = data.and_then(Tag::unsigned).ok_or(Error::Missing("Data"))?;
+        let indices = varints(&data, usize::try_from(volume).unwrap_or(0), palette.len())?;
         let block_entities = match s.get("Blocks").and_then(|b| b.get("BlockEntities")) {
             Some(list) => write::read_block_entities(list)?,
             None => Vec::new(),
@@ -153,7 +153,7 @@ impl Schematic {
             None => Vec::new(),
         };
         let offset = match s.get("Offset") {
-            Some(Tag::Ints(v)) if v.len() == 3 => BlockPos::new(v[0], v[1], v[2]),
+            Some(Tag::IntArray(v)) if v.len() == 3 => BlockPos::new(v[0], v[1], v[2]),
             _ => BlockPos::default(),
         };
         let data_version = s.get("DataVersion").and_then(Tag::int).unwrap_or(0);

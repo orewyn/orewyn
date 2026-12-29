@@ -48,10 +48,13 @@ impl WorldChunks {
             return Some(signal);
         }
         // A large chest answers for both halves at once.
-        // ponytail: a chest under a solid block still answers. Upgrade path: vanilla's blocked
-        // test with the chest screens.
         let (kind, halves) = resolve(self.registry()?, |at| self.state(at), pos)?;
         let (_, size) = kind.entity()?;
+        // ponytail: a sitting cat does not hold the signal back, as blocks alone are read
+        // here. Upgrade path: note the cats on chests as `live.touching` notes the carts.
+        if kind.is_chest() && halves.iter().any(|&at| self.roofed(at)) {
+            return Some(0);
+        }
         let data = self.live.items.as_ref()?;
         let Some(format) = &data.format else {
             return Some(0);
@@ -91,6 +94,12 @@ impl WorldChunks {
             items.iter().map(|(_, s)| s),
             usize::from(size) * halves.len(),
         ))
+    }
+
+    /// Whether the block over `pos` holds a lid below it shut.
+    pub(crate) fn roofed(&self, [x, y, z]: Pos) -> bool {
+        let above = self.state([x, y + 1, z]);
+        above.is_some_and(|s| self.traits(s).is_some_and(|t| t.conductor))
     }
 
     /// The signal of the cart with slots on the detector rail at `pos`.

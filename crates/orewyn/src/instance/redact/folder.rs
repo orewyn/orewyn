@@ -12,7 +12,7 @@ pub(crate) fn protect_settings(tree: &ConfigNode) {
 
 /// Hides protected secrets in the recording of an edit.
 pub(super) fn hide(change: &mut FolderChange) {
-    // Secrets of any TOML or JSON file, not only of the settings file.
+    // Secrets of any TOML, JSON or YAML file, not only of the settings file.
     for (path, bytes) in &change.files {
         if let Some(tree) = bytes.as_deref().and_then(|b| tree_of(path, b)) {
             protect_settings(&tree);
@@ -76,6 +76,10 @@ mod tests {
                     "escaped.json".to_owned(),
                     file("{\"password\": \"pass\\/word9\"}"),
                 ),
+                (
+                    "folded.yml".to_owned(),
+                    file("password: >-\n  correct\n  horse9\n"),
+                ),
                 ("tls/server.pem".to_owned(), file("PRIVATE")),
             ]
             .into(),
@@ -88,7 +92,14 @@ mod tests {
             .flatten()
             .map(|b| String::from_utf8_lossy(b).into_owned())
             .collect();
-        for secret in ["hunter22", "abcdef", "PRIVATE", "plain-token-1", "word9"] {
+        for secret in [
+            "hunter22",
+            "abcdef",
+            "PRIVATE",
+            "plain-token-1",
+            "word9",
+            "horse9",
+        ] {
             assert!(!text.contains(secret), "{text}");
         }
     }
