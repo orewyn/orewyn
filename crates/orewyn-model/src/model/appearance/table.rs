@@ -9,6 +9,7 @@ use orewyn_shared::world::tag::{Compound, Tag};
 use crate::model::{Metadata, MetadataValue, VariantRegistry};
 
 mod combat;
+mod moods;
 mod states;
 
 use super::names::{
@@ -39,6 +40,8 @@ pub enum Out {
     Int,
     /// A yes or no.
     Bool,
+    /// A yes or no of being angry, as the game time at which the anger ends.
+    AngerEnd,
     /// The state of an armadillo, an enum of its own on the wire.
     ArmadilloState,
     /// A side of a block, by the number vanilla gives it.
@@ -193,6 +196,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("armor_stand", "no_base_plate") => byte(15, Form::Flag(0x08)),
         _ => {
             return combat::row(kind, key)
+                .or_else(|| moods::row(kind, key))
                 .or_else(|| states::row(kind, key))
                 .or_else(|| colours(kind, key));
         }

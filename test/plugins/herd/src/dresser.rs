@@ -34,7 +34,12 @@ impl Dresser {
                 .name("variant", "siamese")
                 .name("collar_color", "blue")
                 .flag("tamed", true)
-                .flag("sitting", true),
+                .flag("sitting", true)
+                .flag("lying", true)
+                .flag("relaxed", true),
+            "bee" => looks.flag("angry", true).flag("stung", true),
+            "creaking" => looks.flag("active", true).flag("crumbling", true),
+            "warden" => looks.number("anger", 80),
             "creeper" => looks.flag("charged", true),
             "evoker" => looks.name("spell", "fangs").flag("celebrating", true),
             "piglin" => looks
@@ -53,6 +58,16 @@ impl Dresser {
             _ => return None,
         };
         let undressed = match kind {
+            "bee" => MobLooks::default()
+                .flag("angry", false)
+                .flag("stung", false),
+            "cat" => MobLooks::default()
+                .flag("lying", false)
+                .flag("relaxed", false),
+            "creaking" => MobLooks::default()
+                .flag("active", false)
+                .flag("crumbling", false),
+            "warden" => MobLooks::default().number("anger", 0),
             "panda" => panda(false),
             "shulker" => MobLooks::default().number("peek", 0),
             "sniffer" => MobLooks::default().name("state", "rising"),

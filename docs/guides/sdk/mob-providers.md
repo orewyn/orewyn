@@ -599,6 +599,13 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
 | `cold` | `flag` | `strider` |
+| `angry` | `flag` | `bee`: red eyes, until you set it to `false` |
+| `stung` | `flag` | `bee` that has lost its sting |
+| `lying` | `flag` | `cat`, stretched out as on a bed |
+| `relaxed` | `flag` | `cat`, with its head raised, as beside a sleeping player |
+| `active` | `flag` | `creaking` that has noticed a player |
+| `crumbling` | `flag` | `creaking` that falls apart |
+| `anger` | `number` | `warden`: 0 to 150. Its heart beats faster the angrier it is |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |

@@ -300,6 +300,8 @@ impl Herd {
             "dolphin",
             "sheep",
             "skeleton",
+            "bee",
+            "creaking",
             "wolf",
             "creeper",
             "fox",
