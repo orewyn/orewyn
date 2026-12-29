@@ -26,8 +26,8 @@
 
 use alloc::vec::Vec;
 
-use orewyn_shared::world::tag::binary;
-pub use orewyn_shared::world::tag::{Compound, Tag};
+pub use orewyn_nbt::file::{Compound, Tag};
+use orewyn_shared::nbt;
 
 use crate::Uuid;
 use crate::answer::Answer;
@@ -82,7 +82,7 @@ pub enum Edited {
 
 /// The value that the instance packs as `{v: value}`.
 fn value(bytes: &[u8]) -> Option<Tag> {
-    binary::read(bytes).ok()?.remove("v")
+    nbt::read_unnamed(bytes).ok()?.remove("v")
 }
 
 /// The matches of an answer, or why there are none.

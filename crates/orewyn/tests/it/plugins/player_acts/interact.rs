@@ -1,5 +1,6 @@
 //! `interact`: one call for each hand of a click, with what was hit; a cancel stops it.
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
@@ -12,6 +13,7 @@ const FLOOR: [i32; 3] = [2, 62, 0];
 
 #[tokio::test]
 async fn each_click_is_told_once_for_each_hand() {
+    hurry();
     let (instance, _dir) = start("test:interact", "survival", None).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();

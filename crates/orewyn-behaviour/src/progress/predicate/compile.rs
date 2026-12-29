@@ -90,24 +90,6 @@ impl Compiler<'_> {
         self.list(v)?.iter().map(|i| self.item(i)).collect()
     }
 
-    /// An item predicate: `items`, `count`; components are not modelled yet.
-    pub(crate) fn item(&mut self, v: &Value) -> Result<Pred, Error> {
-        self.members(v, |c, key, value| {
-            Ok(match key {
-                "items" => field(&["id"], Pred::Is(c.ids(value, TagKind::Item)?)),
-                "count" => field(&["count"], c.range(value)?),
-                "predicates" | "components" => {
-                    let names: Vec<String> = c.object(value)?.keys().cloned().collect();
-                    let parts = names
-                        .iter()
-                        .map(|n| c.unsupported(format!("item.{key}.{n}"), &value[n]));
-                    Pred::All(parts.collect())
-                }
-                _ => c.unsupported(format!("item.{key}"), value),
-            })
-        })
-    }
-
     /// One identifier, a `#tag`, or a list of them.
     pub(crate) fn ids(&mut self, v: &Value, kind: TagKind) -> Result<BTreeSet<Id>, Error> {
         let values = match v {

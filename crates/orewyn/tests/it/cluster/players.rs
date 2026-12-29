@@ -2,6 +2,7 @@
 //! share a service instance
 //! ([ADR-0458](../../../../docs/adr/ADR-0458-a-game-instance-holds-its-players.md)).
 
+use crate::common::clock::hurry;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
@@ -16,6 +17,7 @@ use super::service::{certify, service_at};
 use super::switch::{ask, switch};
 use crate::common::lists::{Lists, may, offline, run};
 use crate::common::logs;
+use crate::common::ports::reserved;
 
 pub(super) struct Cluster {
     service: Option<Service>,
@@ -87,8 +89,8 @@ pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
     // A switch that fails closes the connection, and only the log says why.
     logs::capture();
     certificates(dir);
-    let service = service_at(dir, "127.0.0.1:0").await;
-    let address = service.local_addr().to_string();
+    let address = reserved().to_string();
+    let service = service_at(dir, &address).await;
     let extra = offline(ops, "");
     let mut games = Vec::new();
     for name in ["game-1", "game-2"] {
@@ -134,6 +136,7 @@ async fn stands_at(ann: &mut TestClient, x: f64) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_player_keeps_their_inventory_and_position_on_a_switch() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("players-switch");
     let cluster = cluster(dir.path(), &ops).await;

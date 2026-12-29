@@ -2,6 +2,7 @@
 //! grid and the stations.
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use common::building::{item, joined};
 use common::inventory::{Player, some};
@@ -73,6 +74,7 @@ const ITEMS: [&str; 4] = ["oak_log", "dirt 8", "wooden_sword", "stick"];
 
 #[tokio::test]
 async fn a_plugin_adds_and_removes_recipes_and_its_removal_undoes_them() {
+    hurry();
     common::logs::capture();
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_recipes"]);
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);

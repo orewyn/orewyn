@@ -2,13 +2,14 @@
 
 use std::sync::Arc;
 
+use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::physics::{Aabb, Physics};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::super::launch::{RADIANS, unit};
 use super::super::step::{Blocks, facing};
 use super::plugins::Pending;
-use super::{Bobber, Phase, water};
+use super::{Bobber, Phase, border, water};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::combat::{cos, sin};
 use crate::kernel::drops::block_of;
@@ -83,6 +84,7 @@ impl State {
             return false;
         };
         let (mut position, mut velocity) = (e.position, e.velocity);
+        let bounds = self.border_of(world).bounds();
         let Some(chunks) = self.chunks.get(world) else {
             return true;
         };
@@ -97,7 +99,7 @@ impl State {
             }
             Phase::Flying => {
                 bobber.left_owner |= !self.in_reach_of_owner(player, world, position, velocity);
-                self.hook(player, world, bobber, &*physics, &mut velocity);
+                self.hook(player, world, bobber, (&*physics, &bounds), &mut velocity);
             }
             Phase::Hooked(target) => {
                 if let Some(at) = self.hang(world, target) {
@@ -121,7 +123,8 @@ impl State {
         if depth <= 0.0 && !bobber.on_ground {
             velocity[1] -= GRAVITY;
         }
-        collide(bobber, chunks, &*physics, &mut position, &mut velocity);
+        let around = (&*physics, &bounds);
+        collide(bobber, chunks, around, &mut position, &mut velocity);
         self.move_bobber(bobber, position, velocity.map(|v| v * DRAG));
         true
     }
@@ -138,16 +141,17 @@ impl State {
     }
 }
 
-/// Moves a bobber by its velocity as far as the blocks let it.
+/// Moves a bobber by its velocity as far as the blocks and the border let it.
 fn collide(
     bobber: &mut Bobber,
     chunks: &WorldChunks,
-    physics: &dyn Physics,
+    (physics, bounds): (&dyn Physics, &Bounds),
     position: &mut [f64; 3],
     velocity: &mut [f64; 3],
 ) {
     let body = Aabb::of_entity(*position, SIZE, SIZE);
     let moved = physics.collide(&Blocks(chunks), body, *velocity, 0.0, bobber.on_ground);
+    let moved = border::held(bounds, *position, SIZE, moved);
     let falling = velocity[1] < 0.0;
     let mut wall = false;
     bobber.on_ground = false;

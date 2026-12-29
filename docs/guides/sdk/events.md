@@ -65,6 +65,27 @@ fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 
 `ctx.add_forced_chunk(world, [x, z])` and `ctx.remove_forced_chunk` force load a chunk as `/forceload` does, and need `host:worlds/manage`. `ctx.forced_chunks(world)` lists them and needs `host:worlds/read`. A forced chunk is saved with the world, has no limit and stays when the plugin is turned off ([ADR-0812](../../adr/ADR-0812-plugins-force-load-chunks.md)).
 
+## The tick
+
+The tick is the event `orewyn:instance/tick`. `#[orewyn::tick]` subscribes to it and runs for it. There is nothing to decide. A plugin without the subscription is not called for the tick, even when its manifest has a query. Its queries are there in each call that it does get.
+
+`ctx.tick()` is the number of the tick. `ctx.elapsed_ticks()` is how many ticks the event stands for: 1, or more when the plugin was behind, for example after a [pause](../plugins.md#a-plugin-that-keeps-trapping). Missed ticks do not queue up, so a system that counts time adds `ctx.elapsed_ticks()` and not 1.
+
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Clock { ticks: u64 }
+# #[orewyn::handlers]
+# impl Clock {
+#[orewyn::tick]
+fn count(&mut self, ctx: &mut Ctx) {
+    self.ticks += u64::from(ctx.elapsed_ticks());
+}
+# }
+```
+
+The system runs after the other events of the tick, so it sees what your handlers kept in `self`.
+
 ## Timers
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.
@@ -90,7 +111,7 @@ fn run(name: &str) {
 
 `ticks` is at least 1, a name at most 256 bytes, and a plugin has at most 1024 pending timers.
 
-A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, unlike one with a `#[orewyn::tick]` system, which is called every tick. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
+A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, unlike one that hears [the tick](#the-tick), which is called every tick. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
 
 ## Views
 
@@ -303,7 +324,7 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
 
 - Health 0 kills. More than the maximum gives the maximum.
-- An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
+- An attribute that you set stays through a death and a change of world, and is saved with the player: it is there at the next join, until you reset it or remove the modifier. A server that keeps no player data forgets it.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
 
 The server acts on the `max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity` and `step_height` that you set. It keeps and reads back the other attributes, and tells the client of those that vanilla tells, but its own combat does not use them. To change damage or armour, react to the damage event.

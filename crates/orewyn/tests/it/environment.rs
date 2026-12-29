@@ -162,8 +162,9 @@ async fn powder_snow_freezes_a_player() {
 #[tokio::test]
 async fn the_void_takes_four() {
     let (instance, mut ann) = standing("survival").await;
-    teleported(&instance, &mut ann, -130.0).await;
-    assert_eq!(hurt(&mut ann, 2).await, [12.0, 8.0]);
+    // Not `teleported`: it drops what the client reads until it confirms, hits and all.
+    instance.command("tp Ann 0.5 -130 0.5");
+    assert_eq!(hurt(&mut ann, 2).await, [16.0, 12.0]);
     instance.shutdown().await;
 }
 

@@ -85,6 +85,7 @@ Permissions:
 | `host:instance/manage` | Setting the ticks of the instance: rate, freeze, step and sprint. A frozen or sprinting instance affects every player. |
 | `host:old-chunks/read` | Reading the chunks of an older version, for a generator that blends with them. |
 | `host:registry/read` | Reading properties of blocks and items, names and climates of biomes, and tags of blocks, items, fluids, biomes, enchantments and entity types. |
+| `host:registry/write` | Adding enchantments, biomes and other registry entries from the package ([Add registry entries](sdk/data.md#add-registry-entries)). A bad entry can keep every client out. |
 | `host:cache/use` | Sharing values between the copies of the plugin ([generators](sdk/generators.md#share-values-between-the-copies)). |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
 | `host:data-packs/read` | Reading the files of the data packs of the default world ([Data packs](sdk/data.md#data-packs)). |
@@ -141,7 +142,7 @@ plugins/
 
 The instance creates the folder of each plugin that runs and writes the default files that the plugin ships, when they are not there. It never overwrites a file. A file you add yourself is read too, so a plugin can take any number of files.
 
-`config.toml` or `config.json` holds the plugin's settings. This is TOML:
+`config.toml`, `config.json`, `config.yml` or `config.yaml` holds the plugin's settings. This is TOML:
 
 ```toml
 max-speed = 0.7
@@ -159,9 +160,29 @@ The same settings in `config.json`:
 }
 ```
 
-A folder has one of the two. With both, the instance does not start, and names them. To use the other format than the one that a plugin ships, write your file and delete the default; the instance does not write the default again.
+The same settings in `config.yml`:
+
+```yaml
+max-speed: 0.7
+alerts: true
+exempt-worlds: ["orewyn:lobby", "orewyn:arena"]
+```
+
+A folder has one of the four. With more than one, the instance does not start, and names them. To use the other format than the one that a plugin ships, write your file and delete the default; the instance does not write the default again.
 
 In JSON, the file is an object, `null` means that a key is not set, a key that is there twice is refused, and objects and arrays nest at most 64 deep. A plugin reads any other `.json` file of its folder the same way ([ADR-2814](../adr/ADR-2814-plugin-settings-can-be-json.md)).
+
+YAML is read as YAML 1.2, and a plugin reads any other `.yml` or `.yaml` file of its folder the same way ([ADR-2816](../adr/ADR-2816-plugin-settings-can-be-yaml.md)). The file is a table, and an empty file is an empty one. `null`, `~` and no value mean that a key is not set. Dates, `12:30` and `1_000` are text. A file from another server can use what Orewyn refuses, by its line:
+
+| In the file | Write instead |
+|---|---|
+| `yes`, `no`, `on`, `off` as a value | `true` or `false`, or quotes for text |
+| A whole number with a leading zero, such as `010` | The number without the zero, or quotes for text |
+| Anchors `&a`, aliases `*a`, `<<` | The values themselves |
+| Tags such as `!!str` | Quotes for text |
+| A second document after `---` | One document for each file |
+
+A key that is there twice, a key that is a list or a table, an empty key, a whole number over 64 bits and more than 100 lists and tables inside one another are refused too.
 
 Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A plugin reads nested tables and lists as a tree, with the line of each value, so its messages can point into your file. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR-0219](../adr/ADR-0219-a-folder-for-each-plugin.md)).
 

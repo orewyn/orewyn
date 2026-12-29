@@ -3,7 +3,7 @@
 mod outline;
 
 use crate::common;
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 
 use std::time::Duration;
 
@@ -166,6 +166,7 @@ fn told(names: &[&str]) -> (Vec<Seen>, Vec<Seen>) {
 
 #[tokio::test]
 async fn an_unlisted_player_is_not_named_to_the_viewer() {
+    hurry();
     let rcon = "\n[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
     // Each client waits while another one asks, longer than the worlds give it to
     // answer a keep-alive.

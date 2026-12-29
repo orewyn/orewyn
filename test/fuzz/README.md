@@ -43,6 +43,6 @@ The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `
 
 `processor_list` fuzzes the processor lists of data packs, `access_lists` the operator, allow and ban lists, and `management_client` the handshake, messages and parameters of a management client.
 
-`plugin_settings` fuzzes the readers of the JSON and TOML files of a plugin's folder.
+`plugin_settings` fuzzes the readers of the JSON, TOML and YAML files of a plugin's folder.
 
 `plugin_http` fuzzes the HTTP listener of the plugins (the bytes of a client and the response of a plugin), `fetched_answer` the answer to a request that a plugin sends, and `backup_restore` the manifest of a backup that is restored.

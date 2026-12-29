@@ -3,6 +3,7 @@
 //! a comparator reads what it wrote
 //! ([ADR-0820](../../../../../docs/adr/ADR-0820-plugins-run-block-entities.md)).
 
+use crate::common::clock::hurry;
 use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -166,6 +167,7 @@ async fn a_paused_plugin_leaves_the_world_of_its_blocks() {
 /// and a campfire.
 #[tokio::test]
 async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
+    hurry();
     let dir = stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]);
     let instance = start(&dir, &[]).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use crate::plugin::{Manifest, PluginId};
 
 use crate::plugin::host::boot::LoadReport;
+use crate::plugin::host::declared::native_manifest;
 use crate::plugin::host::error::BootError;
 use crate::plugin::host::load::Origin;
 use crate::plugin::host::native::NativePlugin;
@@ -14,6 +15,21 @@ type Collected = (
     BTreeMap<PluginId, Origin>,
     BTreeMap<PluginId, Box<dyn NativePlugin>>,
 );
+
+/// The manifests of the packages and of the native plugins.
+pub(crate) fn collect_manifests<'a>(
+    packages: &[crate::plugin::host::discover::Package],
+    natives: impl Iterator<Item = &'a dyn NativePlugin>,
+) -> Result<Vec<Manifest>, BootError> {
+    let mut manifests: Vec<Manifest> = packages
+        .iter()
+        .flat_map(|p| p.manifests.iter().cloned())
+        .collect();
+    for n in natives {
+        manifests.push(native_manifest(n)?);
+    }
+    Ok(manifests)
+}
 
 /// The manifests of the packages and of the native plugins, and where each comes from.
 pub(crate) fn collect(
@@ -30,10 +46,7 @@ pub(crate) fn collect(
     }
     let mut native_map: BTreeMap<PluginId, Box<dyn NativePlugin>> = BTreeMap::new();
     for n in natives {
-        let m = Manifest::parse(n.manifest()).map_err(|source| BootError::Manifest {
-            file: "a native plugin".to_owned(),
-            source,
-        })?;
+        let m = native_manifest(n.as_ref())?;
         origins.insert(m.id.clone(), Origin::Native);
         native_map.insert(m.id.clone(), n);
         manifests.push(m);

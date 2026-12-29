@@ -57,6 +57,9 @@ pub(crate) fn land(w: &World<'_>, pos: Pos, state: State) -> Landing {
     if holds {
         Landing::Place(vec![(pos, state)])
     } else {
-        Landing::Shatter(kind(w, state).landing)
+        Landing::Break {
+            state,
+            event: Some(kind(w, state).landing),
+        }
     }
 }

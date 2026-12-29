@@ -37,5 +37,6 @@ pub fn native(
         handler: Box::new(f),
         traps,
         signal: None,
+        ticks: false,
     }
 }

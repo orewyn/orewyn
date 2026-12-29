@@ -11,6 +11,7 @@ use orewyn::storage::backup;
 
 use super::modes::game_toml;
 use crate::common;
+use crate::common::ports::reserved;
 
 const WAIT: Duration = Duration::from_secs(30);
 
@@ -46,8 +47,8 @@ pub(crate) fn service_config(dir: &Path, listen: &str) -> Config {
 async fn a_game_instance_links_to_the_service_and_back_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = service_at(dir.path(), "127.0.0.1:0").await;
-    let address = service.local_addr().to_string();
+    let address = reserved().to_string();
+    let service = service_at(dir.path(), &address).await;
     let game = start_game(dir.path(), &address).await;
     let mut up = game.service_linked();
     let mut games = service.linked();

@@ -64,6 +64,7 @@ pub(super) fn read(c: &NbtCompound) -> SavedState {
             .get("attributes")
             .and_then(Nbt::as_compound)
             .and_then(read_attributes),
+        changed: bytes(c, "changed"),
     }
 }
 
@@ -149,6 +150,9 @@ pub(super) fn write(state: &SavedState, what: &str) -> Result<NbtCompound, Anvil
             .with("health", Nbt::Float(a.health))
             .with("strength", Nbt::Byte(a.strength.cast_signed()));
         out.insert("attributes", Nbt::Compound(attributes));
+    }
+    if !state.changed.is_empty() {
+        out.insert("changed", array(&state.changed));
     }
     if let Some(owner) = &state.owner {
         let components = owner.components.iter().map(|(name, version, row)| {

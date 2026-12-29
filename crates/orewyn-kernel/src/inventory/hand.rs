@@ -1,7 +1,7 @@
 //! The held item: what using it costs.
 
 use crate::model::item::ItemStack;
-use crate::model::{Deed, DeedItem, EquipmentSlot, Hand};
+use crate::model::{Deed, EquipmentSlot, Hand};
 
 use super::{HOTBAR, Inventory, OFF_HAND, click};
 use crate::kernel::projectiles::is_arrow;
@@ -147,10 +147,7 @@ impl State {
     fn spend_durability(&mut self, player: EntityId, at: usize, held: &ItemStack, cost: u32) {
         let damage = held.damage.saturating_add(cost);
         let left = held.kind.max_damage.saturating_sub(damage);
-        let item = DeedItem {
-            name: held.kind.name.clone(),
-            count: held.count,
-        };
+        let item = crate::kernel::advancements::item(held);
         let broke = self.inventory(player).wear(at, cost);
         self.count_broken(player, broke);
         let delta = i32::try_from(cost).map_or(i32::MIN, |c| -c);

@@ -1,6 +1,6 @@
 //! `fish`: the cast, the bite, the miss and the reel.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -41,6 +41,7 @@ fn splashed(seen: &[Seen]) -> bool {
 
 #[tokio::test]
 async fn a_line_is_heard_as_it_is_cast_bitten_missed_and_reeled_in() {
+    hurry();
     let (instance, mut ann, _bob, _dir) = pool("test:entity-acts-see").await;
     use_rod(&mut ann, EAST, 1).await;
     told(&mut ann, &["fish cast 0"]).await;
@@ -62,6 +63,7 @@ async fn a_stopped_cast_shows_no_bobber() {
 
 #[tokio::test]
 async fn a_stopped_bite_and_reel_leave_the_bobber_in_the_water() {
+    hurry();
     let (instance, mut ann, mut bob, _dir) = pool("test:entity-acts-slack").await;
     use_rod(&mut ann, EAST, 1).await;
     let cast = others_until(&mut bob, |o| bobber(o).is_some()).await;
@@ -77,6 +79,7 @@ async fn a_stopped_bite_and_reel_leave_the_bobber_in_the_water() {
 
 #[tokio::test]
 async fn a_plugin_changes_the_catch_and_its_experience() {
+    hurry();
     let (instance, mut ann, _bob, _dir) = pool("test:entity-acts-change").await;
     use_rod(&mut ann, EAST, 1).await;
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
@@ -90,6 +93,7 @@ async fn a_plugin_changes_the_catch_and_its_experience() {
 
 #[tokio::test]
 async fn a_watched_reel_still_brings_experience() {
+    hurry();
     let (instance, mut ann, _bob, _dir) = pool("test:entity-acts-see").await;
     use_rod(&mut ann, EAST, 1).await;
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
