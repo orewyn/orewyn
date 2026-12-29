@@ -90,6 +90,17 @@ interface tables {
   /// nothing in the world.
   modify: func(target: world-handle, modifier: string, stacks: list<u8>, context: context, seed: s64) -> result<list<u8>, string>;
 
+  /// The whole number that the number provider `provider` gives for what `context` says,
+  /// as `compute ... integer` does. `provider` is the ID of one of vanilla or a data pack,
+  /// such as `minecraft:cooking/time_coal`, or one that is written out as JSON or SNBT.
+  /// `holder` is the score holder of the entity of the context, for a `score` provider,
+  /// which reads the scoreboard. A condition that asks about a block reads it from
+  /// `target` around `context.at`. The seed is as for `roll-with`.
+  integer: func(target: world-handle, provider: string, context: context, holder: option<string>, seed: s64) -> result<s32, string>;
+
+  /// As `integer`, for a float, as `compute ... float` does.
+  float: func(target: world-handle, provider: string, context: context, holder: option<string>, seed: s64) -> result<f32, string>;
+
   /// One roll of `table` for a line in a world, as vanilla rolls a catch: `tool` is the rod,
   /// packed as for `host:inventory` with one entry or none, `luck` the luck, `open-water`
   /// whether the bobber is in open water and `x`, `y`, `z` its position. The answer is the

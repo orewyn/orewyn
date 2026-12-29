@@ -16,8 +16,8 @@ It lasts, because it is written to the ops file. As an operator you also have th
 
 | Command | Level | What it does |
 |---|---|---|
-| `help [command]` | 0 | Lists what you may run |
-| `list` | 0 | Lists the players online |
+| `help [<command and words>]` | 0 | Lists what you may run; `help whitelist add` shows that one way |
+| `list [uuids]` | 0 | Lists the players online, with `uuids` each with the UUID |
 | `me <action>` | 0 | Says what you do |
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message, also [across a cluster](clusters.md#private-messages) |
 | `say <message>` | 2 | Says something to everyone |
@@ -72,7 +72,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `save-off`, `save-on` | 4 | Stops and starts the [saving between ticks](worlds.md#back-up-and-restore). A stop, `save-all`, a backup and the unload of a chunk still save |
 | `stop` | 4 | Stops the instance |
 
-A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
+A player is named by name or by a [selector](#selectors), also for `op`, `deop`, `pardon` and `whitelist add` and `remove`, which change every player it finds. A selector in the reason of `kick`, `ban` or `ban-ip` becomes the names of what it finds. A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
 
 ## Item components
 
@@ -124,7 +124,7 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 | `@a` | Every player |
 | `@e` | Every entity |
 
-As in vanilla, `@e` and `@n` find no dead player, and the others do. They also find minecarts, boats, armour stands, item frames, paintings and end crystals. `tp` moves those inside their own world, and `tag=` and `name=` read what a map saved on them; `tag` does not change their tags. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` (a team that a plugin made, [teams](sdk/data.md#teams)) and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
+As in vanilla, `@e` and `@n` find no dead player, and the others do. They also find minecarts, boats, armour stands, item frames, paintings and end crystals. `tp` moves those inside their own world, `tag` changes their tags, and `tag=` and `name=` read what is saved on them. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` (a team that a plugin made, [teams](sdk/data.md#teams)) and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
 
 Where Orewyn differs:
 

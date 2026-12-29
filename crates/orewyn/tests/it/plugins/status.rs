@@ -134,7 +134,7 @@ async fn the_sample_lists_the_players_that_are_online() {
             "test:sample",
             &["sample"],
             &["host:players/read"],
-            "[queries.players]\nread = [\"host:player/profile\"]\n",
+            "[events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n",
         )],
     )]);
     // Without the names that the instance itself puts in the sample.

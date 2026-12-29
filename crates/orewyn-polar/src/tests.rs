@@ -141,6 +141,7 @@ fn what_polar_cannot_hold_is_reported_and_partial_chunks_are_left_out() {
         delay: 2,
         priority: orewyn_shared::world::ticks::TickPriority::Normal,
     }];
+    chunk.boats = Some(Vec::new());
     assert_eq!(polar.losses(chunk), ["scheduled ticks"]);
     chunk.placed = Some(vec![orewyn_shared::world::SavedPlaced {
         uuid: [1; 16],

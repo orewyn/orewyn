@@ -112,6 +112,30 @@ fn the_reasons_say_what_orewyn_does() {
 }
 
 #[test]
+fn the_management_protocol_is_not_opened_beyond_this_machine() {
+    for (host, noted) in [
+        ("0.0.0.0", true),
+        ("localhost", false),
+        ("127.0.0.1", false),
+    ] {
+        let text = format!(
+            "management-server-enabled=true\nmanagement-server-host={host}\n\
+             management-server-tls-enabled=false\nmanagement-server-port=25585\n\
+             management-server-secret=0123456789abcdef0123456789abcdef01234567\n"
+        );
+        let (config, not_carried) = config(&text);
+        let bind = config.management.unwrap().bind;
+        assert!(bind.ip().is_loopback(), "{host} became {bind}");
+        let expected: &[&str] = if noted {
+            &["management-server-host"]
+        } else {
+            &[]
+        };
+        assert_eq!(not_carried, expected, "{host}");
+    }
+}
+
+#[test]
 fn java_escapes_are_read() {
     let pairs = properties::parse("# c\n! c\na\\=b=c\\:d\ne : \\ud83d\\ude00\n");
     assert_eq!(pairs.get("a=b").map(String::as_str), Some("c:d"));

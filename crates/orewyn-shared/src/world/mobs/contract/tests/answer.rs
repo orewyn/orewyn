@@ -56,6 +56,7 @@ fn an_answer_round_trips() {
             attributes: Some(OWN),
             wants: Some(Vec::from([String::from("minecraft:emerald")])),
             duplicate: true,
+            level_event: Some(1025),
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));

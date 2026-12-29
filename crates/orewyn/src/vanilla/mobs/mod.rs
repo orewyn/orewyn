@@ -137,6 +137,11 @@ impl NativeMobs for VanillaMobs {
         tamed.map_or(animal.health, |f| Some(f.tamed_health))
     }
 
+    fn speed(&self, kind: &str) -> Option<f32> {
+        let hunts = self.hunter(kind).map(|h| h.speed);
+        hunts.or_else(|| Some(self.animal(kind)?.speed))
+    }
+
     fn bite(&self, kind: &str) -> Option<f32> {
         let hunts = self.hunter(kind).map(|h| h.damage);
         let animal = self.animal(kind);

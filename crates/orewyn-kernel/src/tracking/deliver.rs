@@ -173,8 +173,9 @@ impl State {
                 .or_else(|| self.entities.riding.vehicle_of(id))
                 .or_else(|| (!self.entities.riding.riders(id).is_empty()).then_some(id));
             let slots = self.slots_seen(id, source);
+            let spawn = Arc::new(spawn);
             for &client in report.appeared(entry) {
-                out.then(client, Tracked::Spawn(Box::new(spawn.clone())));
+                out.then(client, Tracked::Spawn(Arc::clone(&spawn)));
                 let states = self.mount_states(id);
                 if !states.is_empty() {
                     out.then(client, Tracked::Attributes(id.0, states));

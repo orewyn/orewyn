@@ -55,6 +55,7 @@ impl<'a> Query<'a> {
 #[derive(Debug)]
 pub struct Ctx {
     pub(crate) tick: u64,
+    pub(crate) elapsed: u32,
     pub(crate) queries: Vec<QueryData>,
     pub(crate) event_id: u64,
     pub(crate) event_world: String,
@@ -76,6 +77,7 @@ impl Ctx {
     pub(crate) const fn new() -> Self {
         Self {
             tick: 0,
+            elapsed: 0,
             queries: Vec::new(),
             event_id: 0,
             event_world: String::new(),
@@ -93,6 +95,13 @@ impl Ctx {
     #[must_use]
     pub const fn tick(&self) -> u64 {
         self.tick
+    }
+
+    /// In a `#[orewyn::tick]` system, the ticks that this tick event stands for: 1, or more
+    /// when the plugin was behind and missed some. 0 in every other handler.
+    #[must_use]
+    pub const fn elapsed_ticks(&self) -> u32 {
+        self.elapsed
     }
 
     /// The ID of the event that the handler is called for, in this tick.

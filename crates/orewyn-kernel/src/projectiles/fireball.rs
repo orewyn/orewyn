@@ -15,7 +15,7 @@ const DAMAGE: f32 = 5.0;
 const BURNS: f32 = 5.0;
 
 /// The face of the block that a flight with `velocity` met at `struck`.
-fn face(struck: Struck, velocity: [f64; 3]) -> Option<Side> {
+pub(super) fn face(struck: Struck, velocity: [f64; 3]) -> Option<Side> {
     let before = struck.before(velocity);
     let sides = [
         Side::Down,

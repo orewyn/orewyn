@@ -2,7 +2,7 @@
 //! one hits twice as far, griefing keeps or
 //! takes the blocks, and a cat drives one off.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -109,6 +109,7 @@ async fn dirt_stays(rules: &[&str]) -> bool {
 
 #[tokio::test]
 async fn a_creeper_takes_blocks_unless_mobs_may_not_grief() {
+    hurry();
     assert!(!dirt_stays(&[]).await);
     assert!(dirt_stays(&["mob_griefing false"]).await);
 }

@@ -22,6 +22,13 @@ pub enum Action {
     TypeInMenu(String),
     /// The player closes the menu it has open.
     CloseMenu,
+    /// The player presses a button (0 first) of the screen it has open, such as an offer of an
+    /// enchanting table.
+    ClickButton(i32),
+    /// The player chooses the primary and secondary power of the beacon it has open and confirms,
+    /// each named without `minecraft:`, such as `speed`. The instance refuses a power that the
+    /// pyramid does not allow and a choice without a payment in the beacon.
+    SetBeacon(String, Option<String>),
     /// The player presses a button (0 first) of the dialog that the instance showed. The player
     /// types these values in the inputs of those keys. The other inputs keep their values.
     ClickDialog(usize, Vec<(String, String)>),
@@ -122,6 +129,8 @@ pub struct Plan {
     pub(crate) settings: Vec<(String, String, String)>,
     /// Parts of vanilla survival that are off, such as `vanilla:fishing`.
     pub(crate) without: Vec<String>,
+    /// `(path, contents)` of the data pack of the default world.
+    pub(crate) data_pack: Vec<(String, Vec<u8>)>,
     pub(crate) steps: u64,
     pub(crate) script: Vec<(u64, Scripted)>,
     pub(crate) reload_at: Option<u64>,
@@ -159,6 +168,7 @@ impl Plan {
             personas: BTreeMap::new(),
             settings: Vec::new(),
             without: Vec::new(),
+            data_pack: Vec::new(),
             steps: 10,
             script: Vec::new(),
             reload_at: None,
