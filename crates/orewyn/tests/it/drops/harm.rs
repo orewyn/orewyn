@@ -1,7 +1,7 @@
 //! What destroys a dropped item (issue #2863): fire, lava, cactus and explosions, unless the
 //! item resists that one.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::common::building::{joined, start, world};
 use crate::common::clock::InGame as _;
@@ -39,6 +39,8 @@ impl Well {
             ann,
             gone: Vec::new(),
         };
+        // Out of the way, so that nothing that an explosion throws is picked up.
+        well.instance.command("tp Ann 0.5 63 12.5");
         well.set("4 62 0", floor).await;
         for wall in WALLS {
             well.set(wall, "stone").await;
@@ -84,10 +86,15 @@ impl Well {
         }
     }
 
-    /// Which of `ids` are gone after some seconds.
-    async fn destroyed(mut self, ids: &[i32]) -> Vec<bool> {
-        // Longer than the fuse of TNT.
-        self.wait(6000).await;
+    /// Which of `ids` are gone, once at least `count` of them are and a second more has
+    /// passed.
+    async fn destroyed(mut self, ids: &[i32], count: usize) -> Vec<bool> {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while ids.iter().filter(|id| self.gone.contains(id)).count() < count {
+            assert!(Instant::now() < deadline, "{ids:?} {:?}", self.gone);
+            self.wait(100).await;
+        }
+        self.wait(1000).await;
         self.instance.shutdown().await;
         ids.iter().map(|id| self.gone.contains(id)).collect()
     }
@@ -102,7 +109,7 @@ async fn fire_destroys_dropped_items_that_do_not_resist_it() {
         well.drop_in(FIREPROOF).await,
     ];
     well.set("4 63 0", "fire").await;
-    assert_eq!(well.destroyed(&ids).await, [true, false, false]);
+    assert_eq!(well.destroyed(&ids, 1).await, [true, false, false]);
 }
 
 #[tokio::test]
@@ -110,7 +117,7 @@ async fn lava_destroys_dirt_but_not_netherite() {
     let mut well = Well::new("stone").await;
     let ids = [well.drop_in(INGOT).await, well.drop_in(DIRT).await];
     well.set("4 63 0", "lava").await;
-    assert_eq!(well.destroyed(&ids).await, [false, true]);
+    assert_eq!(well.destroyed(&ids, 1).await, [false, true]);
 }
 
 #[tokio::test]
@@ -119,7 +126,7 @@ async fn a_cactus_destroys_dirt_and_netherite() {
     let ids = [well.drop_in(INGOT).await, well.drop_in(DIRT).await];
     well.open().await;
     well.set("4 63 0", "cactus").await;
-    assert_eq!(well.destroyed(&ids).await, [true, true]);
+    assert_eq!(well.destroyed(&ids, 2).await, [true, true]);
 }
 
 #[tokio::test]
@@ -133,5 +140,5 @@ async fn tnt_spares_a_nether_star_and_takes_netherite_and_dirt() {
     well.open().await;
     well.set("5 63 0", "tnt").await;
     well.set("6 63 0", "redstone_block").await;
-    assert_eq!(well.destroyed(&ids).await, [false, true, true]);
+    assert_eq!(well.destroyed(&ids, 2).await, [false, true, true]);
 }
