@@ -87,6 +87,16 @@ const FIREBALL: Numbers = Numbers {
     air: 0.95,
     ..THROWN
 };
+/// The fireball of a ghast is a small one of a whole block.
+const LARGE_FIREBALL: Numbers = Numbers {
+    size: 1.0,
+    ..FIREBALL
+};
+/// The blue skull of a wither is dragged much more, so it flies slower.
+const BLUE_SKULL: Numbers = Numbers {
+    air: 0.73,
+    ..FIREBALL
+};
 /// The spit of a llama moves as an arrow does, but sticks nowhere and water ends it.
 const SPIT: Numbers = Numbers {
     gravity: 0.06,
@@ -135,6 +145,24 @@ impl Flight {
     #[must_use]
     pub const fn fireball(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, FIREBALL)
+    }
+
+    /// The fireball that a ghast just shot.
+    #[must_use]
+    pub const fn large_fireball(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, LARGE_FIREBALL)
+    }
+
+    /// The skull that a wither just shot, which is as big and fast as a small fireball.
+    #[must_use]
+    pub const fn wither_skull(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, FIREBALL)
+    }
+
+    /// The blue skull that a wither just shot.
+    #[must_use]
+    pub const fn blue_wither_skull(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, BLUE_SKULL)
     }
 
     /// The spit that a llama just spat.

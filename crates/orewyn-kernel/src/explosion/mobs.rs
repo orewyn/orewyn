@@ -13,7 +13,7 @@ use crate::kernel::tick::State;
 pub(super) fn damage_type(blast: Blast) -> &'static str {
     if blast.respawn_point {
         "bad_respawn_point"
-    } else if blast.owner.is_some() {
+    } else if blast.owner.is_some() || (blast.mob.is_some() && blast.entity.is_some()) {
         "player_explosion"
     } else {
         "explosion"
@@ -49,7 +49,7 @@ impl State {
         };
         let blows: Vec<Blow> = near
             .into_iter()
-            .filter(|&id| blast.mob != Some(id))
+            .filter(|&id| blast.entity.is_some() || blast.mob != Some(id))
             .filter_map(|id| {
                 let e = self.entities.all.get(&id)?;
                 let (width, height) = mob_size(e)?;

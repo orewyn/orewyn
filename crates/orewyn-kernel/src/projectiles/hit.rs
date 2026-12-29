@@ -83,6 +83,9 @@ impl State {
             | Thrown::Rocket
             | Thrown::ExperienceBottle
             | Thrown::SmallFireball
+            | Thrown::LargeFireball
+            | Thrown::WitherSkull
+            | Thrown::BlueWitherSkull
             | Thrown::LlamaSpit => {}
         }
         self.remove_entity(id);

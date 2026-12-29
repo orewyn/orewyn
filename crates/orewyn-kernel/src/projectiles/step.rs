@@ -101,8 +101,7 @@ impl State {
         if shot.returns() && shot.owner.is_some() {
             return self.step_return(id, &world, shot);
         }
-        let driven = matches!(shot.kind, Thrown::WindCharge | Thrown::SmallFireball);
-        if driven && self.left_world(id, &world, &shot) {
+        if shot.kind.driven() && self.left_world(id, &world, &shot) {
             return;
         }
         if shot.flight.stuck {

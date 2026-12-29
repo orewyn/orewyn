@@ -11,6 +11,8 @@ mod mobs;
 mod rays;
 mod wind;
 
+use std::sync::Arc;
+
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -31,7 +33,7 @@ pub(crate) struct Blast {
     pub decay: bool,
     /// The player who caused it.
     pub owner: Option<EntityId>,
-    /// The mob that explodes, which its own explosion spares.
+    /// The mob that explodes, which its own explosion spares, or the one whose shot does.
     pub mob: Option<EntityId>,
     /// The type of the entity that explodes, unless it is the mob.
     pub entity: Option<&'static str>,
@@ -50,6 +52,8 @@ pub(crate) struct ToBlocks {
     pub sets_fire: bool,
     /// Hurts and pushes, and takes no block.
     pub keeps_blocks: bool,
+    /// Holds no block up to more than a blue wither skull does, but the wither immune ones.
+    pub withers: bool,
 }
 
 impl State {
@@ -72,7 +76,16 @@ impl State {
             return;
         };
         debug_assert!(reach(blast.radius).is_finite());
-        let exploded = taken(chunks, blast.center, blast.radius, blast.spares_rails);
+        let tags = Arc::clone(&self.commands.block_tags);
+        let immune = tags.get("minecraft:wither_immune");
+        let softens = immune.filter(|_| blast.to_blocks.withers);
+        let exploded = taken(
+            chunks,
+            blast.center,
+            blast.radius,
+            blast.spares_rails,
+            softens,
+        );
         let pushed = self.hurt_by(world, blast);
         self.show_explosion(world, blast, exploded.len(), &pushed);
         let from = block_of(blast.center);

@@ -75,6 +75,7 @@ impl State {
                     to_blocks: ToBlocks {
                         sets_fire: false,
                         keeps_blocks: !rules.bool(MOB_GRIEFING),
+                        withers: false,
                     },
                 };
                 self.explode(&world, blast);
