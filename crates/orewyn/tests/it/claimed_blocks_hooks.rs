@@ -148,7 +148,7 @@ async fn bone_meal_of_a_hand_reaches_the_plugin_that_claims_it() {
     set(&instance, AT, "sponge");
     passes(&mut ann, AT, "sponge").await;
     place(&mut ann, "bone_meal", AT, 1).await;
-    passes(&mut ann, ABOVE, "copper_block").await;
+    passes(&mut ann, ABOVE, "waxed_copper_block").await;
     instance.shutdown().await;
 }
 
@@ -160,7 +160,7 @@ async fn bone_meal_of_a_dispenser_reaches_the_plugin_that_claims_it() {
         "setblock 1 63 3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:1}]}",
     );
     set(&instance, [0, 63, 3], "redstone_block");
-    passes(&mut ann, ABOVE, "copper_block").await;
+    passes(&mut ann, ABOVE, "waxed_copper_block").await;
     instance.shutdown().await;
 }
 
@@ -170,7 +170,7 @@ async fn bone_meal_of_a_plugin_reaches_the_plugin_that_claims_it() {
     set(&instance, AT, "sponge");
     passes(&mut ann, AT, "sponge").await;
     place(&mut ann, "emerald", AT, 1).await;
-    passes(&mut ann, ABOVE, "copper_block").await;
+    passes(&mut ann, ABOVE, "waxed_copper_block").await;
     instance.shutdown().await;
 }
 
