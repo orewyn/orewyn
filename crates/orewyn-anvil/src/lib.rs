@@ -16,7 +16,6 @@ mod block_data;
 mod book;
 mod container;
 mod convert;
-pub mod coverage;
 pub mod crafting;
 mod effects;
 pub mod entity;
