@@ -1,4 +1,4 @@
-# ADR-0436. A conformance suite for world storages
+# ADR-2860. A conformance suite for world storages
 
 ## Context
 

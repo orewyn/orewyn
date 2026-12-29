@@ -5,7 +5,7 @@
 
 # orewyn-storage-conformance
 
-Purpose: one suite that shows that a world storage opens, loads, saves, closes, reads only, keeps unknown data and survives a crash during a save ([ADR-0436](../../docs/adr/ADR-0436-a-conformance-suite-for-world-storages.md)).
+Purpose: one suite that shows that a world storage opens, loads, saves, closes, reads only, keeps unknown data and survives a crash during a save ([ADR-2860](../../docs/adr/ADR-2860-a-conformance-suite-for-world-storages.md)).
 
 Public API:
 

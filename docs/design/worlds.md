@@ -247,7 +247,7 @@ Each world has one storage, built into the instance. The default is `vanilla:anv
 - The core chunk model is independent of format. Storages convert to and from it.
 - A separate world-upgrade step, `vanilla:upgrade`, upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
 
-Every storage passes one conformance suite, the crate [`orewyn-storage-conformance`](../../crates/orewyn-storage-conformance/README.md) ([ADR-0436](../adr/ADR-0436-a-conformance-suite-for-world-storages.md)). Each states what its format cannot hold:
+Every storage passes one conformance suite, the crate [`orewyn-storage-conformance`](../../crates/orewyn-storage-conformance/README.md) ([ADR-2860](../adr/ADR-2860-a-conformance-suite-for-world-storages.md)). Each states what its format cannot hold:
 
 | Storage | Cannot hold |
 |---|---|

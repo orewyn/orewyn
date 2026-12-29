@@ -1,6 +1,6 @@
 //! What every world storage has to do: open, load, save, close, read only, keep what it does
 //! not understand and survive a crash during a save
-//! ([ADR-0436](../../../docs/adr/ADR-0436-a-conformance-suite-for-world-storages.md)).
+//! ([ADR-2860](../../../docs/adr/ADR-2860-a-conformance-suite-for-world-storages.md)).
 //!
 //! A test of a provider describes it as a [`Subject`] and calls [`check`].
 #![forbid(unsafe_code)]
