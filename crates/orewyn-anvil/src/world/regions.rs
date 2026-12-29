@@ -83,6 +83,7 @@ impl Regions {
 
     /// How many region files are open now.
     #[must_use]
+    // test surface: tests see that the open files stay bounded.
     pub fn open_files(&self) -> usize {
         lock(&self.files).len()
     }

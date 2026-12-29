@@ -1,5 +1,6 @@
 //! One world whose blocks tick on demand, with no players, clients or plugins: for the tests
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
+//! test surface: tests drive one world tick by tick.
 
 mod explode;
 mod lectern;

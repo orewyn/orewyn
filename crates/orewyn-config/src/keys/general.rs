@@ -80,6 +80,14 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Packets a second that a client in play may send on average. A burst of up to 7 seconds of packets passes; a client that sends more is disconnected with `disconnect.spam`.",
     },
     Key {
+        name: "chat-spam-threshold-seconds",
+        doc: "How fast a player may chat before the instance disconnects them with `disconnect.spam`, as vanilla's property of the same name. Each message counts as one second, and the count falls in real time. A player whose count reaches this number is disconnected: with `10`, the tenth message sent at once. `0` is no limit. Operators are never disconnected.",
+    },
+    Key {
+        name: "command-spam-threshold-seconds",
+        doc: "The same limit for commands, which count apart from chat.",
+    },
+    Key {
         name: "services-discovery-url",
         doc: "URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests.",
     },

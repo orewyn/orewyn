@@ -3,12 +3,15 @@
 //! have, and a pufferfish puffs up. A panda takes its dress off again while a player holds a bone.
 //! A shulker sits on a wall and opens, and shuts for a bone.
 //! A shut shulker turns arrows away until it opens. For a clock it shuts and asks to turn a cow
-//! away, which is no projectile. A sniffer digs, and rises for a bone. An enderman carries a block, angry, and lets
-//! go of it for a bone. In love, it names another sniffer in love as its mate.
+//! away, which is no projectile. For a stick it shuts and throws arrows back. A sniffer digs,
+//! and rises for a bone. An enderman carries a block, angry, and lets go of it for a bone. In
+//! love, it names another sniffer in love as its mate.
 
 use alloc::vec::Vec;
 
-use orewyn::chunks::mobs::{MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld};
+use orewyn::chunks::mobs::{
+    MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld, ThrowBack,
+};
 use orewyn::chunks::physics::Drive;
 
 #[derive(Debug)]
@@ -97,6 +100,12 @@ impl MobMind for Dresser {
             } else if holds("minecraft:clock") {
                 action.looks = self.undressed.clone();
                 action.turns_away = Some(Vec::from(["arrow".into(), "cow".into()]));
+            } else if holds("minecraft:stick") {
+                action.looks = self.undressed.clone();
+                action.throws_back = Some(ThrowBack {
+                    projectiles: Vec::from(["arrow".into()]),
+                    sound: "entity.breeze.deflect".into(),
+                });
             }
         }
         action
