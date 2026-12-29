@@ -42,8 +42,10 @@ async fn a_player_waits_for_the_exit_that_a_plugin_sets_and_the_gateway_keeps_it
     ann.move_to(3.5, 63.0, 0.5).await.unwrap();
     let got = told(&mut ann, "a player in a gateway").await;
     assert!(teleports(&got).is_empty(), "{got:?}");
-    let mut got = run(&mut ann, "open").await;
-    got.extend(seen(&mut ann, 1500).await);
+    ann.command("open").await.unwrap();
+    // The plugin answers on its own time, which the fast clock does not shorten.
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut ann, read, |got| !teleports(got).is_empty()).await;
     assert_eq!(teleports(&got), [(20.5, 63.0, 20.5)], "{got:?}");
 
     // The exit is saved with the gateway, so the next visit asks nobody.
