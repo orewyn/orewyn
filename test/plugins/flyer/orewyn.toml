@@ -9,7 +9,6 @@ request = [
     "host:entities/read",
     "host:entities/write",
     "host:paths/find",
-    "host:players/message",
     "host:players/read",
     "host:worlds/read",
 ]

@@ -8,6 +8,7 @@ use orewyn_shared::world::behaviour::{BlockView, Effect, Flags, Pos, Side};
 
 use super::container::Kind;
 use crate::kernel::blocks::effects::Cue;
+use crate::kernel::blocks::horizontal_side_named;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -97,7 +98,11 @@ impl State {
         match self.container_at(&world, pos) {
             Some((Kind::Pot, _)) => self.use_pot(player, &world, used, hotbar),
             Some((kind @ (Kind::Bookshelf | Kind::Shelf), _)) => {
-                if self.property(&world, pos, "facing").and_then(side_named) != Some(face) {
+                if self
+                    .property(&world, pos, "facing")
+                    .and_then(horizontal_side_named)
+                    != Some(face)
+                {
                     return false;
                 }
                 let column = column(face, used.cursor);
@@ -151,14 +156,6 @@ impl State {
         self.block_sound(world, pos, &sound, 1.0);
     }
 
-    /// The value of a property of the block at `pos`.
-    pub(crate) fn property(&self, world: &str, pos: Pos, name: &str) -> Option<&str> {
-        let chunks = self.chunks.get(world)?;
-        let state = chunks.registry()?.state(chunks.state(pos)?)?;
-        let found = state.pairs().find(|p| p.0 == name);
-        found.map(|p| p.1)
-    }
-
     /// Plays a sound of the block at `pos` to everyone near.
     pub(crate) fn block_sound(&mut self, world: &str, pos: Pos, key: &str, pitch: f32) {
         let chunks = self.chunks.get(world);
@@ -171,16 +168,6 @@ impl State {
             changed.cues.push(Cue::new(pos, Effect::Sound(sound)));
         }
     }
-}
-
-fn side_named(name: &str) -> Option<Side> {
-    Some(match name {
-        "north" => Side::North,
-        "south" => Side::South,
-        "west" => Side::West,
-        "east" => Side::East,
-        _ => return None,
-    })
 }
 
 #[cfg(test)]

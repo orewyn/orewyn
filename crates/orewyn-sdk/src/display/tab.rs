@@ -91,10 +91,10 @@ mod calls {
         pub fn tab_header(
             &mut self,
             player: PlayerHandle,
-            header: &Text,
-            footer: &Text,
+            header: impl Into<Text>,
+            footer: impl Into<Text>,
         ) -> Result<(), Error> {
-            let (header, footer) = (header.to_wire(), footer.to_wire());
+            let (header, footer) = (header.into().to_wire(), footer.into().to_wire());
             Ok(write::tab_header(player.to_wit(), &header, &footer)?)
         }
 
@@ -104,8 +104,12 @@ mod calls {
         /// # Errors
         ///
         /// When a text is longer than 32767 bytes.
-        pub fn tab_header_all(&mut self, header: &Text, footer: &Text) -> Result<(), Error> {
-            let (header, footer) = (header.to_wire(), footer.to_wire());
+        pub fn tab_header_all(
+            &mut self,
+            header: impl Into<Text>,
+            footer: impl Into<Text>,
+        ) -> Result<(), Error> {
+            let (header, footer) = (header.into().to_wire(), footer.into().to_wire());
             Ok(write::tab_header_all(&header, &footer)?)
         }
 

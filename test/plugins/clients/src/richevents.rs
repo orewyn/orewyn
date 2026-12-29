@@ -41,7 +41,7 @@ impl RichEvents {
     fn said(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
         for value in r.values("format") {
             if let Value::Text(format) = value {
-                let _ = ctx.tell_styled(r.event.player, format);
+                let _ = ctx.tell(r.event.player, format);
             }
         }
     }

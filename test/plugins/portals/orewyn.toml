@@ -12,7 +12,6 @@ request = [
     "host:blocks/write",
     "host:display/write",
     "host:log/write",
-    "host:players/message",
     "host:worlds/manage",
     "host:worlds/read",
 ]

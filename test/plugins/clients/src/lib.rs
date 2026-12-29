@@ -380,7 +380,7 @@ impl Display {
         }
         let p = event.player;
         let hi = text!("Hi").color("gold").bold().then(Text::plain(" there"));
-        let _ = ctx.tell_styled(p, &hi);
+        let _ = ctx.tell(p, &hi);
         let _ = ctx.action_bar(p, &text!("{} online", 3));
         let title = text!("Welcome").color("gold");
         let _ = ctx.title(p, &title, &Text::plain("to the lobby"), [5, 40, 5]);

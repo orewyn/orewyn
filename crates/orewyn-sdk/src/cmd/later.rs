@@ -26,7 +26,7 @@ impl Later {
         let message = message.into();
         // The sender can have left between typing and now.
         let _ = match (self.sender, self.console) {
-            (Some(player), _) => ctx.tell_styled(player, &message),
+            (Some(player), _) => ctx.tell(player, &message),
             (None, Some(console)) => ctx.answer_console(console, &message),
             (None, None) => Ok(()),
         };

@@ -1654,7 +1654,7 @@ A frame holds at most 8192 dots and 64 different particles; `Frame::dropped` cou
 
 ## Formatted text
 
-`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
+`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`, and the calls of `Ctx` among them also a plain string. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
 
 ## Clicks, hovers, translations and fonts
 

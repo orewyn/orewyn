@@ -8,7 +8,6 @@ roles = ["game"]
 [plugin.permissions]
 request = [
   "host:display/write",
-  "host:players/message",
   "host:schedule/timers",
   "host:settings/read",
   "host:worlds/manage",
