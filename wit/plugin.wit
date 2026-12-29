@@ -1,4 +1,4 @@
-package orewyn:plugin@0.4.0;
+package orewyn:plugin@0.5.0;
 
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
@@ -31,22 +31,6 @@ interface types {
     query: string,
     component: string,
     data: list<u8>,
-  }
-
-  record log-line {
-    level: u8,
-    message: string,
-  }
-
-  record raise-event {
-    event: string,
-    payload: list<u8>,
-  }
-
-  /// The command buffer of a call.
-  variant command {
-    log(log-line),
-    raise(raise-event),
   }
 
   /// The entity of an entity event. `plugin` is the ID of the plugin that
@@ -301,10 +285,9 @@ interface types {
     messages: list<message>,
   }
 
-  /// In a decide call only `decided` counts: the host drops writes and commands.
+  /// What only the end of a call can say. All else goes out through `send` when the
+  /// handler makes it.
   record tick-output {
-    writes: list<write-column>,
-    commands: list<command>,
     decided: list<batch-decisions>,
     verdict: option<verdict>,
   }
@@ -318,6 +301,23 @@ interface types {
     /// tick, with or without queries.
     ticks: bool,
   }
+}
+
+/// What a plugin sends while a handler runs. It leaves the plugin at that call and is
+/// applied at the next point where the tick takes changes in. A handler that traps later
+/// has still sent it. `write` and `raise` work in the plugin's own `tick` only, and not in
+/// a decide call.
+interface send {
+  use types.{write-column};
+
+  /// New rows for one component of one query of this call.
+  write: func(column: write-column) -> result<_, string>;
+
+  /// Raises an event that the plugin defines.
+  raise: func(event: string, payload: list<u8>) -> result<_, string>;
+
+  /// A line for the instance log: 0 trace, 1 debug, 2 info, 3 warn, 4 error.
+  log: func(level: u8, message: string) -> result<_, string>;
 }
 
 /// The entry point of every plugin.
@@ -337,6 +337,7 @@ interface entry {
 }
 
 world plugin {
+  import send;
   export entry;
 }
 

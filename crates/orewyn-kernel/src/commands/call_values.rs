@@ -62,6 +62,41 @@ impl State {
         Ok(CommandValue::Entities(found))
     }
 
+    /// The names under which the scoreboard keeps the holders that a word means, as
+    /// vanilla's score holder argument: `*` is everyone with a score, and a word that
+    /// means no entity is the name itself.
+    fn command_holders(
+        &self,
+        by: &Source,
+        kind: &ArgKind,
+        word: &str,
+    ) -> Result<CommandValue, String> {
+        let names = if word == "*" {
+            // As vanilla, one holder is never everyone.
+            match kind {
+                ArgKind::ScoreHolders => self.worlds.scoreboard()?.holders(),
+                _ => Vec::new(),
+            }
+        } else if word.starts_with('#') {
+            vec![word.to_owned()]
+        } else {
+            let found = self.find(by, kind, word)?;
+            let found: Vec<_> = found
+                .into_iter()
+                .filter_map(|id| self.score_holder(id))
+                .collect();
+            match found.is_empty() {
+                true if word.starts_with('@') => return Err("No entity was found".to_owned()),
+                true => vec![word.to_owned()],
+                false => found,
+            }
+        };
+        if names.is_empty() {
+            return Err("No relevant score holders could be found".to_owned());
+        }
+        Ok(CommandValue::Holders(names))
+    }
+
     /// The player that a word names, online or not. An empty error says nothing: the
     /// line waits for the name and runs again.
     fn command_profile(&mut self, word: &str) -> Result<CommandValue, String> {
@@ -121,6 +156,7 @@ impl State {
             ArgKind::Duration => CommandValue::Duration(ticks(text)?),
             ArgKind::Entity | ArgKind::Entities => self.command_entities(by, kind, text)?,
             ArgKind::OfflinePlayer => self.command_profile(text)?,
+            ArgKind::ScoreHolder | ArgKind::ScoreHolders => self.command_holders(by, kind, text)?,
             ArgKind::Item => {
                 // The plugin reads the components; the instance knows the item.
                 let at = text.find('[').unwrap_or(text.len());

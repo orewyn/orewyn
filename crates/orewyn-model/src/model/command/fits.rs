@@ -93,6 +93,7 @@ pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
         ArgKind::Int { min, max } => word.parse::<i32>().is_ok_and(|v| v >= *min && v <= *max),
         ArgKind::Bool => word == "true" || word == "false",
         ArgKind::Player | ArgKind::Players | ArgKind::Entity | ArgKind::Entities => selector(word),
+        ArgKind::ScoreHolder | ArgKind::ScoreHolders => !word.starts_with('@') || selector(word),
         ArgKind::Position | ArgKind::Rotation | ArgKind::Angle | ArgKind::Vec2 => coordinate(word),
         ArgKind::Choice(c) => c.iter().any(|c| c == word),
         ArgKind::Decimal { .. } | ArgKind::Duration => why(kind, word).is_none(),
@@ -235,9 +236,12 @@ pub(super) fn spans(kind: &ArgKind, word: Option<&(usize, &str)>) -> bool {
         | ArgKind::ItemPredicate
         | ArgKind::Particle => true,
         ArgKind::Item => word.is_some_and(|(_, w)| w.contains('[')),
-        ArgKind::Player | ArgKind::Players | ArgKind::Entity | ArgKind::Entities => {
-            word.is_some_and(|(_, w)| w.starts_with('@'))
-        }
+        ArgKind::Player
+        | ArgKind::Players
+        | ArgKind::Entity
+        | ArgKind::Entities
+        | ArgKind::ScoreHolder
+        | ArgKind::ScoreHolders => word.is_some_and(|(_, w)| w.starts_with('@')),
         _ => false,
     }
 }

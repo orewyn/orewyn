@@ -37,6 +37,9 @@ fn push(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error>
         return Ok(());
     }
     level.show_event(at, resting, EXTEND, EAST)?;
+    let sound = Sound::new("block.piston.extend").category(SoundCategory::Block);
+    let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
+    ctx.play_sound_at(level.world(), &sound, centre)?;
     let carried = level.block_entity(arm)?;
     let holder = ctx.block_state("minecraft:moving_piston[facing=east,type=normal]")?;
     level.set_flagged(to, holder, TO_MOVING)?;

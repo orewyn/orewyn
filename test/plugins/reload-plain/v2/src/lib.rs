@@ -42,8 +42,6 @@ impl Guest for Plain {
             },
         );
         Ok(TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided,
             verdict: None,
         })

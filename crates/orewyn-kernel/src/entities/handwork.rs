@@ -28,13 +28,19 @@ impl State {
         queued: Option<u8>,
     ) -> Option<(usize, String)> {
         self.sync_held(player);
-        let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
-        let slot = match hand {
-            Hand::Main => 36 + usize::from(selected),
-            Hand::Off => 45,
-        };
+        let slot = self.hand_slot(player, hand, queued);
         let held = self.inventory(player).own.get(slot)?.as_ref()?;
         Some((slot, held.kind.name.clone()))
+    }
+
+    /// The window slot of a hand. `queued` is as in [`used_item`](Self::used_item).
+    pub(crate) fn hand_slot(&mut self, player: EntityId, hand: Hand, queued: Option<u8>) -> usize {
+        match hand {
+            Hand::Main => {
+                36 + usize::from(queued.unwrap_or_else(|| self.inventory(player).selected))
+            }
+            Hand::Off => 45,
+        }
     }
 
     /// Returns whether the item in the hand took something from the mob `target`.

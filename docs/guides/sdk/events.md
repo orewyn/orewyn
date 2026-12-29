@@ -94,7 +94,7 @@ A timer belongs to the plugin, so its name must say which world or player it is 
 
 ## Views
 
-All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
+All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write is sent at once and applied at the next point where the tick takes changes in, which is after the call for a call that the tick waits for. It does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
 
 With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.move_to_latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `move_to_latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The database of the plugin and the values that it stores on players are not part of a view: they are read as they are now.
 
@@ -1087,6 +1087,7 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:score_holder>`, `<x:score_holders>` (as vanilla: a name that need not be a player, a UUID or a [selector](../commands.md#selectors); `*` for everyone with a score, `score_holders` only) | `&str` or `String`; `&[String]` or `Vec<String>`. The names under which the [scoreboard](data.md#the-scoreboard) keeps them |
 | `<x:block_pos>` | `BlockPos` |
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
 | `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `Rotation`, `f64` |

@@ -150,6 +150,7 @@ impl State {
             health: _,
             tap: _,
             intake: _,
+            backlog: _,
         } = self;
         PlayerTables {
             players: players

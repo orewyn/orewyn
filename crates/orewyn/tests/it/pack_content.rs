@@ -1,6 +1,7 @@
 //! The tags and recipes of a data pack, as a client meets them.
 
 mod advancements;
+mod registry;
 mod rules;
 
 use std::path::Path;
@@ -63,7 +64,7 @@ pub(crate) fn tag<'a>(seen: &'a Configured, registry: &str, name: &str) -> &'a [
     &tags.iter().find(|(t, _)| t == name).unwrap().1
 }
 
-async fn join(instance: &Instance) -> (Player, Configured) {
+pub(crate) async fn join(instance: &Instance) -> (Player, Configured) {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     client.login("Ann", |_, _| {}).await.unwrap();
     let configured = client.configure(None).await.unwrap();
