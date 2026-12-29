@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Food, Tool};
+use super::{Food, Resists, Tool};
 
 /// Where an item can be worn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +69,9 @@ pub struct ItemKind {
     /// The default `attribute_modifiers` component.
     #[serde(default)]
     pub modifiers: Vec<super::ItemModifier>,
+    /// The default `damage_resistant` component.
+    #[serde(default)]
+    pub resists: Resists,
     /// What is left in the slot after it is used in crafting or as fuel.
     pub remainder: Option<String>,
 }
@@ -108,6 +111,7 @@ impl ItemKind {
             instrument: None,
             food: None,
             modifiers: Vec::new(),
+            resists: Resists::default(),
             remainder: None,
         }
     }

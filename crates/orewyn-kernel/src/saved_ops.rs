@@ -119,6 +119,7 @@ impl State {
         let info = WorldInfo {
             id: id.to_owned(),
             spawn: (x, y, z),
+            rotation: record.rotation,
         };
         self.load_world(&info, false);
         self.worlds.mark_saved(id);

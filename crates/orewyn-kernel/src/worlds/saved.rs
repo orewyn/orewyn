@@ -129,14 +129,16 @@ impl Worlds {
         {
             return Err(format!("no generator `{g}`"));
         }
-        let spawn = new
+        let (spawn, rotation) = new
             .spawn
-            .or_else(|| self.row(&self.default).map(|r| r.spawn))
-            .unwrap_or((0.5, 64.0, 0.5));
+            .map(|spawn| (spawn, [0.0; 2]))
+            .or_else(|| self.default_spawn())
+            .unwrap_or(((0.5, 64.0, 0.5), [0.0; 2]));
         self.reserve(&new.id)?;
         self.load_slot(&new.id)?;
         let record = Record {
             spawn: spawn.into(),
+            rotation,
             generator: new.generator,
             seed: new.seed.unwrap_or(0),
         };

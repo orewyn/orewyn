@@ -5,8 +5,9 @@ use crate::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
 
-use crate::tools::harness::client::{Pending, Shared};
+use crate::tools::harness::client::Shared;
 use crate::tools::harness::describe::ItemNames;
+use crate::tools::harness::look::{Look, Pending};
 use crate::tools::harness::scenario::Action;
 
 /// Does what one step of the script says. A block to observe waits until the player has it.
@@ -60,7 +61,11 @@ pub async fn act(
         // The player's task and the step loop do these.
         Action::Leave | Action::Join => Ok(()),
         Action::ObserveBlock(x, y, z) => {
-            pending.push((step, (x, y, z)));
+            pending.push((step, (x, y, z), Look::Block));
+            Ok(())
+        }
+        Action::ObserveBlockEntity(x, y, z) => {
+            pending.push((step, (x, y, z), Look::Entity));
             Ok(())
         }
     };
