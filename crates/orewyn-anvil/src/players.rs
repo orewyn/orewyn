@@ -7,8 +7,8 @@
 use crate::model::full_health;
 use crate::model::item::{ItemTable, RecipeBook};
 use crate::model::{
-    BlockPlace, EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems,
-    Shoulders, WaypointIcon,
+    BlockPlace, EffectInstance, Experience, RespawnPoint, SavedAttribute, SavedExposure, SavedFood,
+    SavedItems, Shoulders, WaypointIcon,
 };
 use crate::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
@@ -65,8 +65,11 @@ pub struct PlayerData {
     pub exposure: SavedExposure,
     /// What sits on the shoulders.
     pub shoulders: Shoulders,
+    /// The attributes that were changed.
+    pub attributes: Vec<SavedAttribute>,
 }
 
+mod attributes;
 mod bytes;
 mod from_saved;
 mod inventory;
@@ -143,6 +146,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         food: read_food(root),
         exposure: read_exposure(root),
         shoulders: shoulders::read(root),
+        attributes: attributes::read(root),
     })
 }
 
@@ -229,6 +233,7 @@ fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     shoulders::write(root, &data.shoulders);
     write_tags(root, &data.tags);
     post_effects::write(root, &data.post_effects);
+    attributes::write(root, &data.attributes);
 }
 
 #[cfg(test)]

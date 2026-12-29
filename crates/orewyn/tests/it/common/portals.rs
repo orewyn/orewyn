@@ -72,6 +72,7 @@ impl BlockBehaviour for Sticks {
             fluid: false,
             leaves: false,
             replaceable: false,
+            conductor: false,
         }
     }
 }

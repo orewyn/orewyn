@@ -1,7 +1,7 @@
 //! What the surroundings do to farm animals: a client sees a cow burn and leave cooked meat,
 //! and sees it hurt by a fall, by water over its head and by a block around its eyes.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -140,6 +140,7 @@ async fn a_cow_that_burned_shows_no_flames_after_a_restart() {
 
 #[tokio::test]
 async fn a_chicken_that_falls_far_is_not_hurt() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("summon chicken 1.5 75 0.5");

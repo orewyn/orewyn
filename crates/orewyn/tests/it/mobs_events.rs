@@ -70,7 +70,8 @@ async fn a_plugin_lowers_and_cancels_blows_on_animals() {
 #[tokio::test]
 async fn a_plugin_reads_and_changes_what_a_death_leaves() {
     let (_dir, instance, mut ann) = ranch().await;
-    let chicken = summon(&instance, &mut ann, "chicken", "").await;
+    // It stands still, so that what it leaves falls within reach of Ann.
+    let chicken = summon(&instance, &mut ann, "chicken", "{NoAI:1b}").await;
     instance.command("tp Ann @e[type=chicken,limit=1]");
     ann.others_in(Duration::from_millis(900)).await.unwrap();
     instance.command("tp Ann @e[type=chicken,limit=1]");

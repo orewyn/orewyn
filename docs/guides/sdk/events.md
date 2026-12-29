@@ -324,7 +324,7 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
 
 - Health 0 kills. More than the maximum gives the maximum.
-- An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
+- An attribute that you set stays through a death and a change of world, and is saved with the player: it is there at the next join, until you reset it or remove the modifier. A server that keeps no player data forgets it.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
 
 The server acts on the `max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity` and `step_height` that you set. It keeps and reads back the other attributes, and tells the client of those that vanilla tells, but its own combat does not use them. To change damage or armour, react to the damage event.

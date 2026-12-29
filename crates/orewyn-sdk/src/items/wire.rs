@@ -2,8 +2,9 @@
 
 use alloc::vec::Vec;
 
+use orewyn_shared::nbt;
 use orewyn_shared::world::item_stacks::{self, Entry, Stack};
-use orewyn_shared::world::tag::{Compound, binary};
+use orewyn_shared::world::tag::Compound;
 
 use super::Item;
 use crate::error::Error;
@@ -22,7 +23,7 @@ pub(crate) fn pack(out: &mut Vec<u8>, slot: u8, item: Option<&Item>) -> Result<(
     let components = if item.components.is_empty() {
         Vec::new()
     } else {
-        binary::write(&item.components)
+        nbt::write_unnamed(&item.components)
     };
     let stack = Stack {
         count: item.count,
@@ -69,7 +70,7 @@ fn item(stack: Stack<'_>) -> Result<Item, Error> {
     let components = if stack.components.is_empty() {
         Compound::new()
     } else {
-        binary::read(stack.components)
+        nbt::read_unnamed(stack.components)
             .map_err(|_| Error::new("an item's components do not read"))?
     };
     Ok(Item {

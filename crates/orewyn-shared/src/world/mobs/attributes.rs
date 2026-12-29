@@ -7,7 +7,7 @@ use super::mount::MOST_COLUMNS;
 use crate::world::db::Wire;
 
 /// The fastest `movement_speed` or `jump_strength`.
-pub(super) const FASTEST: f64 = 2.0;
+pub const FASTEST: f64 = 2.0;
 /// The most `max_health` that vanilla's attribute takes.
 const HEALTHIEST: f32 = 1_024.0;
 

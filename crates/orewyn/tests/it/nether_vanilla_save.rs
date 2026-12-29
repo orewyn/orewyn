@@ -85,7 +85,7 @@ impl Recorded {
             dimension: self.extent,
             data_version: i32::try_from(version["world_version"].as_i64().unwrap()).unwrap(),
         };
-        let mut regions = WorldFolder::new(save)
+        let regions = WorldFolder::new(save)
             .dimension(self.dimension_type, false)
             .unwrap();
         codec

@@ -186,8 +186,9 @@ impl State {
             row.post_effects.clone_from(&saved.post_effects);
         });
         self.entities.tags.load(entity, &saved.tags);
+        self.restore_attributes(entity, &saved.attributes);
         self.restore_effects(entity, &saved.effects, saved.absorption);
-        // After the effects, which may raise the maximum.
+        // After the attributes and the effects, which may raise the maximum.
         self.restore_health(entity, saved.health);
         self.rest
             .restore_point(entity, saved.respawn.as_deref().cloned());

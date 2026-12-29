@@ -157,8 +157,8 @@ interface change {
   /// Takes every status effect away.
   clear-effects: func(player: player-handle) -> result<_, string>;
 
-  /// Sets the base value of an attribute, until it is reset or the player
-  /// leaves. `name` is any attribute of vanilla, with or without `minecraft:`, and
+  /// Sets the base value of an attribute, until it is reset. It is saved with the
+  /// player. `name` is any attribute of vanilla, with or without `minecraft:`, and
   /// `value` is within its range. The client is told of the attributes that vanilla syncs.
   set-attribute: func(player: player-handle, name: string, value: f64) -> result<_, string>;
 
@@ -166,8 +166,8 @@ interface change {
   reset-attribute: func(player: player-handle, name: string) -> result<_, string>;
 
   /// Adds a modifier to an attribute, or replaces the one
-  /// with its `id`. It lasts as a base value does: until it is removed or the player
-  /// leaves. An attribute keeps 64 modifiers of plugins at most; a new one past that is
+  /// with its `id`. It lasts as a base value does: until it is removed, and is saved
+  /// with the player. An attribute keeps 64 modifiers of plugins at most; a new one past that is
   /// dropped. The value with the modifiers is held within the range of the attribute.
   add-attribute-modifier: func(player: player-handle, name: string, modifier: attribute-modifier) -> result<_, string>;
 

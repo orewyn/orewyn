@@ -13,7 +13,7 @@ use crate::model::Structure;
 use crate::wire::{Nbt, NbtCompound};
 
 /// One value as typed JSON, which keeps the tag types and which
-/// `orewyn_shared::world::Tag::from_json` reads: an object with the type name as its one key,
+/// `orewyn_shared::world::tag::from_json` reads: an object with the type name as its one key,
 /// such as `{"long": 5}`.
 fn typed(tag: &Nbt) -> Value {
     match tag {

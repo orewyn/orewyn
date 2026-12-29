@@ -81,6 +81,7 @@ impl Thrown {
             Self::Arrow,
             Self::Trident,
             Self::Snowball,
+            Self::IceBall,
             Self::Egg,
             Self::EnderPearl,
             Self::SplashPotion,

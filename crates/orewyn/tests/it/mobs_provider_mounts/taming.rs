@@ -2,7 +2,7 @@
 //! finds it its own again after a restart, sees and rides each at its own speed, and breeds a
 //! foal with values from both parents.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::path::Path;
 use std::time::Duration;
 
@@ -120,6 +120,7 @@ async fn saddle(ann: &mut TestClient, donkey: i32) {
 
 #[tokio::test]
 async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_restart() {
+    hurry();
     let dir = packages();
     let saved = tempfile::tempdir().unwrap();
     let world = saved.path().join("world");

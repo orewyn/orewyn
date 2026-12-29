@@ -16,8 +16,8 @@ It lasts, because it is written to the ops file. As an operator you also have th
 
 | Command | Level | What it does |
 |---|---|---|
-| `help [command]` | 0 | Lists what you may run |
-| `list` | 0 | Lists the players online |
+| `help [<command and words>]` | 0 | Lists what you may run; `help whitelist add` shows that one way |
+| `list [uuids]` | 0 | Lists the players online, with `uuids` each with the UUID |
 | `me <action>` | 0 | Says what you do |
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message, also [across a cluster](clusters.md#private-messages) |
 | `say <message>` | 2 | Says something to everyone |
@@ -72,7 +72,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `save-off`, `save-on` | 4 | Stops and starts the [saving between ticks](worlds.md#back-up-and-restore). A stop, `save-all`, a backup and the unload of a chunk still save |
 | `stop` | 4 | Stops the instance |
 
-A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
+A player is named by name or by a [selector](#selectors), also for `op`, `deop`, `pardon` and `whitelist add` and `remove`, which change every player it finds. A selector in the reason of `kick`, `ban` or `ban-ip` becomes the names of what it finds. A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
 
 ## Item components
 

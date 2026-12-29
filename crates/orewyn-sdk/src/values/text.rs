@@ -93,10 +93,6 @@ fn compound(
     depth: u8,
     out: &mut Vec<Span>,
 ) -> Result<Inherited, Error> {
-    // A plain item of a mixed list.
-    if let Some(value) = c.get("") {
-        return part(value, from, depth, out);
-    }
     let own = styled(c, from, depth)?;
     let (words, content) = content(c, depth)?;
     span(words, content, &own, out);

@@ -73,6 +73,9 @@ pub struct SavedPlayer {
     /// Where the player last died, where a recovery compass points.
     #[serde(default)]
     pub last_death: Option<Box<BlockPlace>>,
+    /// The attributes that plugins changed.
+    #[serde(default)]
+    pub attributes: Vec<super::SavedAttribute>,
 }
 
 /// A block of a world, as vanilla's `GlobalPos`.
