@@ -36,8 +36,9 @@ pub(crate) fn read_inputs(ctx: &Context, live: &Live) -> Result<Inputs, String> 
         Some(path) => {
             let text = std::fs::read_to_string(path)
                 .map_err(|e| format!("the config file cannot be read: {e}"))?;
-            let config = crate::config::Config::from_toml(&text)
-                .map_err(|e| format!("the config file is not valid: {e}"))?;
+            let config =
+                crate::config::Config::from_toml_over(&text, ctx.server_properties.as_ref())
+                    .map_err(|e| format!("the config file is not valid: {e}"))?;
             (config.plugins, config.events, Some(text))
         }
     };
@@ -88,8 +89,9 @@ pub(crate) fn inputs_from_record(
             live.config_text.clone(),
         ),
         Some(text) => {
-            let config = crate::config::Config::from_toml(text)
-                .map_err(|e| format!("the recorded config is not valid: {e}"))?;
+            let config =
+                crate::config::Config::from_toml_over(text, ctx.server_properties.as_ref())
+                    .map_err(|e| format!("the recorded config is not valid: {e}"))?;
             (config.plugins, config.events, Some(text.clone()))
         }
     };

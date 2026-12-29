@@ -20,6 +20,7 @@ pub struct RegionJob {
     format: RegionFormat,
     upgrade: Upgrade,
     current: i32,
+    compression: Compression,
 }
 
 /// What a [`RegionJob`] did.
@@ -36,6 +37,13 @@ impl RegionJob {
     #[must_use]
     pub fn file(&self) -> &Path {
         &self.file
+    }
+
+    /// Compresses the upgraded chunks with `compression`.
+    #[must_use]
+    pub(crate) const fn with_compression(mut self, compression: Compression) -> Self {
+        self.compression = compression;
+        self
     }
 
     /// One job for each region file of the world at `world`, in path order. The terrain is
@@ -58,6 +66,7 @@ impl RegionJob {
                 format,
                 upgrade: upgrade.clone(),
                 current,
+                compression: Compression::Zlib,
             })
             .collect())
     }
@@ -107,7 +116,7 @@ impl RegionJob {
             .iter()
             .map(|(x, z, bytes)| (*x, *z, bytes.as_slice()))
             .collect();
-        region.write_chunks(&chunks, Compression::Zlib, now)?;
+        region.write_chunks(&chunks, self.compression, now)?;
         report.upgraded = chunks.len();
         Ok(report)
     }

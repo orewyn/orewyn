@@ -117,6 +117,8 @@ pub struct Config {
     pub holds_secrets: bool,
     /// The file that the config was read from; `None` for text or defaults.
     pub source: Option<PathBuf>,
+    /// The `server.properties` that a start joined with the file.
+    pub server_properties: Option<crate::config::ServerProperties>,
     /// The version of the older file that was read; `None` for a current one,
     /// and for text or defaults.
     pub upgraded_from: Option<u32>,
@@ -148,6 +150,13 @@ fn mode(online: bool) -> Mode {
     if online { Mode::Online } else { Mode::Offline }
 }
 
+fn broadcast_to_ops(f: &ConfigFile) -> BroadcastToOps {
+    BroadcastToOps {
+        console: f.broadcast_console_to_ops,
+        rcon: f.broadcast_rcon_to_ops,
+    }
+}
+
 impl Config {
     /// Checks a parsed file.
     ///
@@ -155,6 +164,7 @@ impl Config {
     ///
     /// Fails on a bad value.
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
+        let broadcast_to_ops = broadcast_to_ops(&f);
         let bind = admin::address("bind", &f.bind, f.port)?;
         refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
@@ -203,10 +213,7 @@ impl Config {
             white_list: f.white_list,
             sessions,
             play,
-            broadcast_to_ops: BroadcastToOps {
-                console: f.broadcast_console_to_ops,
-                rcon: f.broadcast_rcon_to_ops,
-            },
+            broadcast_to_ops,
             commands: f.commands,
             function_permission_level: f.function_permission_level,
             log: crate::config::log::settings(f.log)?,
@@ -234,6 +241,7 @@ impl Config {
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,
+            server_properties: None,
             upgraded_from: None,
         })
     }

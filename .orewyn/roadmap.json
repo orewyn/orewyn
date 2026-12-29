@@ -20,6 +20,7 @@
       "summary": "Vanilla worlds load, save and upgrade.",
       "items": [
         { "title": "Anvil worlds load and save", "status": "built" },
+        { "title": "A choice of region file compression", "status": "built" },
         { "title": "Overworld, Nether and End", "status": "built" },
         { "title": "Light", "status": "built" },
         { "title": "Worlds from 1.18 and newer upgrade as they open", "status": "built" },
@@ -28,6 +29,7 @@
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
+        { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
@@ -124,6 +126,7 @@
         { "title": "Flying mobs for plugins: ghasts, phantoms, vexes, blazes, breezes and the Wither", "status": "built" },
         { "title": "Owners taking the armour of a tamed plugin mob off with shears", "status": "built" },
         { "title": "Gestures of the mobs that plugins run", "status": "built" },
+        { "title": "Angry bees, lying cats, active creakings and angry wardens of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
@@ -164,6 +167,7 @@
         { "title": "The command tree", "status": "built" },
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
+        { "title": "Starting from a vanilla server.properties", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
@@ -217,7 +221,7 @@
         { "title": "The tick as an event a plugin subscribes to", "status": "built" },
         { "title": "Tick handlers that never hold the tick", "status": "open" },
         { "title": "Loot tables, item modifiers and dialogs written out by a plugin", "status": "built" },
-        { "title": "Predicates written out by a plugin", "status": "open" }
+        { "title": "Predicates written out by a plugin", "status": "built" }
       ]
     }
   ]

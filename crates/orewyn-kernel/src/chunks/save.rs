@@ -105,6 +105,10 @@ impl WorldChunks {
         let Some(storage) = self.providers.storage.clone() else {
             return;
         };
+        if storage.saves_whole() {
+            self.hand_over(only);
+            return;
+        }
         let mut batches: Vec<Now> = self
             .batches(only)
             .into_iter()
@@ -116,8 +120,8 @@ impl WorldChunks {
         if batches.is_empty() {
             return;
         }
-        // A whole file must not be written by two saves at once.
-        if storage.saves_whole() || storage.rewrites_regions() {
+        // A region file must not be written by two saves at once.
+        if storage.rewrites_regions() {
             self.finish_writes();
         }
         let world = self.ctx.world.clone();
@@ -211,19 +215,6 @@ impl WorldChunks {
         self.template.is_some() || self.settings.read_only
     }
 
-    /// The saves that failed since the last call.
-    pub(crate) fn take_save_failures(&mut self) -> u64 {
-        std::mem::take(&mut self.save_failures)
-    }
-
-    /// How many changed chunks storage does not have, of those that it should.
-    pub(crate) fn unsaved(&self) -> usize {
-        if self.providers.storage.is_none() || self.never_saves() {
-            return 0;
-        }
-        self.entries.values().filter(|e| e.is_unsaved()).count()
-    }
-
     /// The space left where this world is saved; `None` for a world that is never saved.
     pub(crate) fn usable_space(&self) -> Option<u64> {
         let storage = self.providers.storage.as_ref()?;
@@ -244,6 +235,7 @@ impl WorldChunks {
         self.finish_writes();
         self.touch_waiting(&all);
         self.save(pool, None);
+        self.commit_now();
         started.elapsed()
     }
 }

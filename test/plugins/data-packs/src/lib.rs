@@ -4,7 +4,7 @@
 //! `/pack-packs` lists the packs, `/pack-reload` reads them again, `/pack-only <id>` switches on
 //! that pack alone, `/pack-none` switches all off, `/pack-recipe` adds a recipe of its own, and
 //! `/pack-loot`, `/pack-loot-with` and `/pack-grant` roll a loot table and grant an advancement.
-//! A table, modifier and dialog are each an ID or written out.
+//! A table, predicate, modifier and dialog are each an ID or written out.
 //! `/pack-saved <structure>` tells the size of a structure that a structure block saved.
 //! `/pack-game <line>` runs, resets, clears or stops a game test, and tells how a run ended.
 #![no_std]
