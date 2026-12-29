@@ -2,6 +2,7 @@
 
 mod advancements;
 mod clear;
+mod combat;
 mod number_providers;
 mod plugins;
 mod registry;

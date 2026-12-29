@@ -150,7 +150,8 @@
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
         { "title": "Particles of the potion death effects", "status": "open" },
-        { "title": "Enchantments and damage types that plugins add", "status": "built" }
+        { "title": "Enchantments and damage types that plugins add", "status": "built" },
+        { "title": "Looting and fortune that count for an added enchantment", "status": "open" }
       ]
     },
     {

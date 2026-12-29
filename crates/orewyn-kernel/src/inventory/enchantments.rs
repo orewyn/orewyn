@@ -48,11 +48,15 @@ impl State {
             return Vec::new();
         };
         let all = format.enchantments(&stack.components).into_iter();
-        all.filter_map(|(id, level)| Enchantment::named(&id, level))
-            .collect()
+        let data = self.player_settings.combat.as_ref();
+        all.filter_map(|(id, level)| match data {
+            Some(data) => data.enchantments.named(&id, level),
+            None => Enchantment::named(&id, level),
+        })
+        .collect()
     }
 
-    /// The enchantments of the item in one slot.
+    /// The enchantments of the item in one slot that work there.
     pub(crate) fn enchantments_in(
         &self,
         player: EntityId,
@@ -60,7 +64,30 @@ impl State {
     ) -> Vec<Enchantment> {
         let inventory = self.inventories.players.get(&player);
         let item = inventory.and_then(|i| i.shown(slot));
-        item.map(|i| self.enchantments_of(i)).unwrap_or_default()
+        let mut all = item.map(|i| self.enchantments_of(i)).unwrap_or_default();
+        let name = SLOTS
+            .iter()
+            .find(|(s, _)| *s == slot)
+            .map(|(_, name)| *name);
+        if let (Some(data), Some(name)) = (&self.player_settings.combat, name) {
+            all.retain(|&on| data.enchantments.works_on(on, name));
+        }
+        all
+    }
+
+    /// The ticks that `on` takes from the wait for a bite, and the luck that it adds.
+    pub(crate) fn fishing_gifts(&self, on: &[Enchantment]) -> (i32, i32) {
+        let Some(data) = &self.player_settings.combat else {
+            return (0, 0);
+        };
+        let lure: f32 = on.iter().map(|&e| data.enchantments.lure_seconds(e)).sum();
+        let luck: f32 = on.iter().map(|&e| data.enchantments.fishing_luck(e)).sum();
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "a level is at most 255, so both are small"
+        )]
+        let gifts = ((lure * 20.0) as i32, luck as i32);
+        gifts
     }
 
     /// The points of `cost` that wear a tool, of which Unbreaking spares some.

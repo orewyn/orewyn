@@ -231,6 +231,8 @@ This gives the plugin `acme:arena` the enchantment `acme:zap`.
 
 A plugin with a wrong file does not load, and the log names the file and the reason. Two plugins that add the same entry stop the start. A data pack with an entry of the same ID wins over the plugin's.
 
+An added enchantment or damage type [counts in a fight](../worlds.md#added-entries-in-a-fight) as one of vanilla's with the same data does.
+
 The entries hold until the instance stops, also when you turn the plugin off. A reload of new code with the same files works; a reload that changes an entry or a tag is refused, and needs a restart. The section of the files is at most 1 MiB and 1024 files.
 
 A native plugin returns the same files from `NativePlugin::data`.
