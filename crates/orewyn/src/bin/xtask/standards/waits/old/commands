@@ -26,4 +26,4 @@ crates/orewyn/tests/it/pack_plugin/reload.rs 12
 crates/orewyn/tests/it/scoreboard.rs 2
 crates/orewyn/tests/it/selectors.rs 3
 crates/orewyn/tests/it/teams.rs 3
-crates/orewyn/tests/it/test_command.rs 11
+crates/orewyn/tests/it/test_command.rs 9

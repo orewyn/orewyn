@@ -23,7 +23,6 @@ async fn a_dolphin_holds_its_breath_swims_and_leaps() {
     instance.command("summon dolphin -2.5 63 0.5");
     let mut seen = next(&mut ann, |s| spawned(s, "dolphin").len() == 1).await;
     let dry = spawned(&seen, "dolphin")[0];
-    // The mob shows that the chunks are there to be filled.
     pool(&instance, &mut ann).await;
     instance.command("summon dolphin 5.5 61 0.5");
     let before = seen.clone();
