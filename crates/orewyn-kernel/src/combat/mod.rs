@@ -41,6 +41,7 @@ pub(crate) use effect_tick::Modify;
 pub use effect_tick::{Attribute, EffectAction};
 pub use enchant::{Enchant, Enchantment, EnchantmentValues, Shooting, works_in};
 pub use experience::{death_experience, orb_values};
+pub(crate) use exposure::DROWNS_AT;
 pub use exposure::{Burst, Exposure, Harm, MAX_AIR, MAX_FROZEN, Surroundings};
 pub use food::{FoodData, Starve, Travel, peaceful_regeneration};
 pub use foods::{Food, FoodEffect, food};

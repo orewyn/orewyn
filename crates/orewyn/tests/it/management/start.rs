@@ -11,6 +11,7 @@ use orewyn::kernel::PluginInstance;
 use orewyn::plugin::host::{Idle, NativeContext, NativePlugin};
 
 use crate::common;
+use crate::common::ports::reserved;
 use crate::management::state::until;
 use crate::management::table;
 use common::management::{Client, connect};
@@ -42,11 +43,7 @@ async fn connect_soon(addr: SocketAddr) -> Client {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn before_the_start_only_the_status_and_discovery_answer() {
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
+    let port = reserved().port();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let management = table("").replace("port = 0", &format!("port = {port}"));
     let toml = format!(
