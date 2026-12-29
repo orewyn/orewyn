@@ -34,7 +34,7 @@ mod jigsaw_block;
 mod loot;
 mod nested;
 mod placed;
-mod potion;
+pub(crate) mod potion;
 mod reach;
 mod shoulder;
 mod sign;

@@ -4,14 +4,14 @@ use orewyn_shared::world::{ChunkPos, SavedEntity, SavedOwner};
 use uuid::Uuid;
 
 use super::record::is_mob;
+use super::restore::restore;
 use crate::kernel::chunks::chunk_of;
-use crate::kernel::drops::{CONTENT, Content, Loose};
-use crate::kernel::entities::{Entity, Natural, SPAWNED, living_size};
+use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{EffectInstance, MetadataValue, is_display_or_interaction};
+use crate::model::is_display_or_interaction;
 
 impl State {
     /// Adds a stored entity and its riders to a world. `at` is the chunk that stored it;
@@ -35,6 +35,7 @@ impl State {
         let known = saved.state.is_some()
             || saved.loose.is_some()
             || saved.shot.is_some()
+            || saved.cloud.is_some()
             || is_mob(&saved.kind)
             || is_display_or_interaction(&saved.kind);
         let Some(kind) = kind.filter(|_| known) else {
@@ -47,12 +48,8 @@ impl State {
             },
             None => None,
         };
-        let shot = match &saved.shot {
-            Some(_) => match self.revive_shot(&saved) {
-                Some(shot) => Some(shot),
-                None => return Err(Some(Box::new(saved))),
-            },
-            None => None,
+        let Ok(airborne) = self.revive_airborne(&saved) else {
+            return Err(Some(Box::new(saved)));
         };
         let owner = saved.state.as_ref().and_then(|s| s.owner.as_ref());
         let key = owner.map(|o| EntityKey {
@@ -79,11 +76,6 @@ impl State {
         self.show_stored(&mut entity, &saved);
         entity.fit_body();
         entity.gear = self.gear_of(&saved.kind, &saved.nbt);
-        if let Some((shot, told)) = shot {
-            entity.metadata.extend(told);
-            entity.velocity = shot.velocity();
-            entity.shot = Some(shot);
-        }
         let body = saved.state.as_ref().and_then(|s| s.owner.as_ref());
         entity.body = body.and_then(|o| o.body.clone()).map(Box::new);
         if let Some(key) = key {
@@ -101,6 +93,7 @@ impl State {
             }
         }
         self.entities.tags.load(id, &saved.tags);
+        self.take_flight(id, &mut entity, airborne, saved.state.is_none());
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         if let Some(fence) = saved.leash {
@@ -189,60 +182,4 @@ impl State {
         }
         uuid
     }
-}
-
-/// Gives a new entity what was stored.
-pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
-    entity.velocity = saved.motion;
-    entity.rotation = saved.rotation;
-    entity.on_ground = saved.on_ground;
-    entity.keep(saved.nbt.clone());
-    if let Some(state) = &saved.state {
-        entity.data = state.data;
-        entity.values.clone_from(&state.values);
-        entity.steered = state.steered;
-        entity.metadata = serde_json::from_slice(&state.synced).unwrap_or_default();
-        entity.attributes = state.attributes;
-        entity.load_changes(&state.changed);
-    }
-    if let Some(loose) = &loose {
-        let value = match &loose.content {
-            Content::Item(stack) => MetadataValue::Item(stack.clone()),
-            Content::Orb(value) => MetadataValue::Int(i32::try_from(*value).unwrap_or(i32::MAX)),
-        };
-        entity.metadata.push((CONTENT, value));
-    }
-    entity.loose = loose;
-    if saved.life.is_baby() {
-        // Its box and what clients see follow its age.
-        entity.grown_to(saved.life);
-    }
-    entity.life = saved.life;
-    if let Some(tame) = saved.tame {
-        entity.tamed(tame);
-    }
-    entity.wounds.health = saved.health.filter(|h| *h > 0.0);
-    for effect in saved.effects.iter().filter_map(EffectInstance::of_saved) {
-        entity.wounds.effects.add(effect);
-    }
-    entity.wounds.absorption = saved.absorption;
-    // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
-    entity.natural = match &saved.state {
-        Some(state) => state.natural.map(|n| Natural {
-            width: n.size[0],
-            height: n.size[1],
-            category: n.category,
-            age: n.age,
-            idle: n.idle,
-        }),
-        None => living_size(&saved.kind)
-            .filter(|_| !saved.persistent && is_mob(&saved.kind))
-            .map(|(width, height, _)| Natural {
-                width: width.into(),
-                height: height.into(),
-                category: None,
-                age: 0,
-                idle: 0,
-            }),
-    };
 }

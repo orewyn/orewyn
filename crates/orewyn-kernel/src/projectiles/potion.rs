@@ -58,7 +58,7 @@ impl State {
         if !potion.effects.is_empty() {
             if shot.kind == Thrown::LingeringPotion {
                 let under = target.and_then(|t| self.feet_of(t)).unwrap_or(at);
-                self.leave_cloud(world, under, shot.owner, potion);
+                self.leave_cloud(world, under, shot.owner, shot.thrower, potion);
             } else {
                 self.splash(world, shot, potion);
             }
