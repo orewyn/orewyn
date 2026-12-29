@@ -48,11 +48,11 @@ const WITHOUT: &[(&str, &str)] = &[
     ),
     (
         "chat-spam-threshold-seconds",
-        "`max-packets-per-second` is Orewyn's flood limit",
+        "the chat spam limit stays at vanilla's default of 10 seconds",
     ),
     (
         "command-spam-threshold-seconds",
-        "`max-packets-per-second` is Orewyn's flood limit",
+        "the command spam limit stays at vanilla's default of 10 seconds",
     ),
     (
         "enable-jmx-monitoring",
@@ -62,16 +62,25 @@ const WITHOUT: &[(&str, &str)] = &[
         "enable-legacy-status",
         "pings of clients before 1.7 are not answered",
     ),
-    ("function-permission-level", "Orewyn does not run functions"),
-    ("initial-disabled-packs", "Orewyn does not load data packs"),
-    ("initial-enabled-packs", "Orewyn does not load data packs"),
+    (
+        "function-permission-level",
+        "functions of data packs run at operator level 2, or at the higher level of who calls them",
+    ),
+    (
+        "initial-disabled-packs",
+        "`level.dat` of the world says which data packs are off",
+    ),
+    (
+        "initial-enabled-packs",
+        "`level.dat` of the world says which data packs are on; one that it does not name is loaded too",
+    ),
     (
         "key-rotation-period-seconds",
         "Orewyn has no key rotation setting",
     ),
     (
         "max-chained-neighbor-updates",
-        "Orewyn has no limit on chained neighbour updates",
+        "a chain of neighbour updates is always cut at vanilla's default of 1000000",
     ),
     ("max-world-size", "set the world border with `worldborder`"),
     (
@@ -80,7 +89,7 @@ const WITHOUT: &[(&str, &str)] = &[
     ),
     (
         "region-file-compression",
-        "chunks are written as Orewyn's Anvil storage writes them",
+        "Orewyn writes chunks with `deflate`, and reads every compression of vanilla",
     ),
     (
         "status-contact-details",
