@@ -126,13 +126,11 @@ fn what_cannot_be_carried_is_named() {
 #[test]
 fn the_reasons_say_what_orewyn_does() {
     let imported = import(Path::new("/srv/vanilla"), FRESH).unwrap();
-    for (name, says) in [("initial-enabled-packs", "`level.dat`")] {
-        let why = imported.not_carried.iter().find(|(n, _)| n == name);
-        assert!(
-            why.is_some_and(|(_, w)| w.contains(says)),
-            "{name}: {why:?}"
-        );
-    }
+    let why = (imported.not_carried.iter()).find(|(n, _)| n == "initial-enabled-packs");
+    assert!(
+        why.is_some_and(|(_, w)| w.contains("`level.dat`")),
+        "{why:?}"
+    );
     let (_, not_carried) = config("initial-disabled-packs=file/extra\n");
     assert_eq!(not_carried, ["initial-disabled-packs"]);
 }
