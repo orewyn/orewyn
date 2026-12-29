@@ -1,5 +1,6 @@
 //! Players throw and drink potions, and clients see their effects (issues #645 and #790).
 
+mod deaths;
 pub(crate) mod mobs;
 /// Water bottles and the mobs that water hurts.
 mod water;

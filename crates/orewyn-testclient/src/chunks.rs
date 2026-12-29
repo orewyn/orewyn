@@ -12,7 +12,7 @@ use std::time::Duration;
 use crate::protocol::PrefixedBytes;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{ChunkBatchReceived, CookieResponse};
-use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension, SectionLight};
+use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::commands::Sky;
@@ -64,6 +64,8 @@ pub(crate) struct View {
     /// The dimension type of the world that the client is in.
     pub dimension_type: String,
     pub batches: u32,
+    /// Whether the screen has post effects.
+    pub affected: bool,
 }
 
 impl View {
@@ -76,15 +78,6 @@ impl View {
             .unwrap_or_default();
         self.format.dimension = Dimension::vanilla(&name);
         self.dimension_type = name;
-    }
-}
-
-/// Takes the light sections that an update holds.
-fn merge(old: &mut [SectionLight], new: Vec<SectionLight>) {
-    for (old, new) in old.iter_mut().zip(new) {
-        if new != SectionLight::Unlit {
-            *old = new;
-        }
     }
 }
 
@@ -164,8 +157,8 @@ impl TestClient {
                 let pos = ChunkPos { x: p.x.0, z: p.z.0 };
                 if let Some(chunk) = self.view.chunks.get_mut(&pos) {
                     let new = decode::light(&p.light, chunk.sections.len(), false);
-                    merge(&mut chunk.light.sky, new.sky);
-                    merge(&mut chunk.light.block, new.block);
+                    decode::merge(&mut chunk.light.sky, new.sky);
+                    decode::merge(&mut chunk.light.block, new.block);
                 }
             }
             _ => self.view.update(packet),

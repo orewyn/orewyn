@@ -5,9 +5,11 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, ContainerInput, PlayerActionKind,
 };
+use orewyn::tools::testclient::{Seen, TestClient};
 
-use crate::common::building::{HOTBAR, dig, item, joined, start, state_of, world};
+use crate::common::building::{HOTBAR, dig, item, joined, registry_id, start, state_of, world};
 use crate::common::inventory::Player;
+use crate::common::worlds::until;
 
 mod book_text;
 pub(crate) mod books;
@@ -164,5 +166,30 @@ async fn a_hopper_shelves_books_and_an_arrow_shatters_a_pot() {
     instance.command("setblock 3 63 -1 redstone_block");
     ann.wait(2_000).await;
     assert_eq!(block(&ann, POT), state_of("air"));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_pot_wobbles_when_it_takes_an_item_and_when_it_does_not() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = ann(&instance).await;
+    instance.command("setblock 1 63 -1 decorated_pot");
+    hold(&instance, &mut ann, 0, "emerald", 3).await;
+    let pot = registry_id("block", "decorated_pot");
+    let wobble = |style| Seen::BlockEvent((POT[0], POT[1], POT[2]), 1, style, pot);
+    let click = async |ann: &mut Player, sequence, want: Seen| {
+        ann.client
+            .use_item_on(POT, BlockFace::Up, sequence)
+            .await
+            .unwrap();
+        let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+        let got = until(&mut ann.client, read, |got| got.contains(&want)).await;
+        assert!(got.contains(&want), "{got:?}");
+    };
+    // A stack goes in.
+    click(&mut ann, 1, wobble(0)).await;
+    // An empty hand does not.
+    ann.client.select_slot(1).await.unwrap();
+    click(&mut ann, 2, wobble(1)).await;
     instance.shutdown().await;
 }

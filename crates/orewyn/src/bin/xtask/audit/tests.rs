@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
-use super::{Entries, TABLES, reference, rows};
+use super::{Entries, State, TABLES, reference, rows};
 use crate::workspace_root;
 
 /// A report of the extracted vanilla data.
@@ -93,6 +93,29 @@ fn every_table_of_the_audit_covers_its_registry() {
         let gaps = gaps(table.text, &entries, &workspace_root()).unwrap();
         assert!(gaps.is_empty(), "{}: {gaps:#?}", table.title);
     }
+}
+
+#[test]
+fn an_item_points_at_the_row_of_the_block_it_is() {
+    let classes = report("block_classes.json");
+    let pointers = include_str!("items.txt")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.split_once(" | ="));
+    for (items, class) in pointers {
+        for item in items.split_whitespace() {
+            let chain = &classes[format!("minecraft:{item}")];
+            assert_eq!(chain[0].as_str(), Some(class), "{item}");
+        }
+    }
+}
+
+#[test]
+fn a_row_that_points_at_a_block_row_takes_its_owner_and_state() {
+    let found = rows("stone | =Block", &workspace_root()).unwrap();
+    assert_eq!(found[0].owner, "Orewyn");
+    assert!(matches!(found[0].state, State::Done));
+    assert!(rows("stone | =NoSuchBlock", &workspace_root()).is_err());
 }
 
 #[test]

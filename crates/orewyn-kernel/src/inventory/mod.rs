@@ -66,6 +66,7 @@ pub(crate) use brewing::{Stand, Stands};
 pub(crate) use container::{Kind, resolve};
 pub use crafter::craft_grid;
 pub(crate) use furnace::{Active, Furnaces};
+pub(crate) use give::Wanted;
 pub(crate) use held::Emptied;
 pub(crate) use layout::Open;
 pub(crate) use loot::unpack_loot;

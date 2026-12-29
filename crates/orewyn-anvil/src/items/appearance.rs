@@ -15,7 +15,7 @@ use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
 use crate::tag::bytes_or_none;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
-mod bucket;
+pub(super) mod bucket;
 mod interactive;
 mod mannequin;
 pub(super) mod name;
@@ -117,6 +117,12 @@ fn looks(kind: &str, c: &NbtCompound, out: &mut Packed) {
     }
     if let Some(size) = number(c, "size") {
         key("size", Tag::Int(size));
+    }
+    for (stored, look) in [("AttachFace", "attach_face"), ("Peek", "peek")] {
+        if let Some(n) = number(c, stored) {
+            let name = name_of(kind, look, n).map(string);
+            key(look, name.unwrap_or(Tag::Int(n)));
+        }
     }
     if let Some(state) = number(c, "PuffState") {
         key("puff_state", Tag::Int(state));

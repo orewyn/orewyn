@@ -26,7 +26,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `playsound <sound> [<source> [<players> [<x y z> [<volume> [<pitch> [<min volume>]]]]]]` | 2 | Plays a [sound](#sounds) |
 | `stopsound <players> [<source or *> [<sound>]]` | 2 | Stops [sounds](#sounds) |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet. The item may have [components](#item-components) |
-| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
+| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; `<item>` is a name or an item predicate as in vanilla, such as the tag `#minecraft:planks`. A count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |

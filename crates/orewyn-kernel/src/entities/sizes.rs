@@ -167,7 +167,7 @@ pub(crate) fn kind_size(kind: &str) -> Option<(f64, f64)> {
     let size = match kind {
         "end_crystal" => (2.0, 2.0),
         "tnt" | "falling_block" => (0.98, 0.98),
-        "fireball" => (1.0, 1.0),
+        "fireball" | "dragon_fireball" => (1.0, 1.0),
         "arrow" | "spectral_arrow" | "trident" => (0.5, 0.5),
         "small_fireball" | "shulker_bullet" | "wind_charge" | "breeze_wind_charge"
         | "wither_skull" => (0.3125, 0.3125),

@@ -5,9 +5,10 @@
 
 use super::death::{Dying, MOB_DEATH};
 use super::effects::show;
+use super::shape::mob_box;
 use super::{ATTACKED, CREDIT, PANIC, Wounds};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance};
-use crate::kernel::entities::{Cube, Entity};
+use crate::kernel::entities::Cube;
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::hunger::Exertion;
@@ -15,14 +16,6 @@ use crate::kernel::melee::{Blow, MOB_DAMAGE, Struck, decide, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hurt};
-use orewyn_shared::world::physics::Aabb;
-
-/// The width and height of a mob; a baby is half as big, and a cube as big as its size.
-pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
-    let (width, height) = e.posed_size()?;
-    let scale = f64::from(e.scale());
-    Some((f64::from(width) * scale, f64::from(height) * scale))
-}
 
 /// A mob that can be hit.
 pub(crate) struct Target {
@@ -48,13 +41,13 @@ impl State {
             return false;
         };
         let mode = self.mode_of(attacker);
-        let Some((width, height)) = self.entities.all.get(&target).and_then(mob_size) else {
+        let Some(body) = self.entities.all.get(&target).and_then(mob_box) else {
             return true;
         };
         let may = mode != GameMode::Spectator
             && !self.deaths.is_dead(attacker)
             && self.members.get(&attacker) == Some(&mob.world)
-            && self.attack_reaches(attacker, Aabb::of_entity(mob.position, width, height));
+            && self.attack_reaches(attacker, body);
         let Some(data) = self.player_settings.combat.clone().filter(|_| may) else {
             return true;
         };
@@ -89,7 +82,8 @@ impl State {
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
         living.equipment = self.mob_protection(e);
-        let own = monster.map_or(0.0, |m| m.armor) + Cube::of(e).map_or(0.0, Cube::armor);
+        let shell = e.shell_armor() + Cube::of(e).map_or(0.0, Cube::armor);
+        let own = monster.map_or(0.0, |m| m.armor) + shell;
         e.changes().protect(&mut living.equipment, own);
         Some(Target {
             world: e.world().clone(),
@@ -193,8 +187,9 @@ impl State {
             show(e, &mob.living);
         }
         e.disturbed();
+        let health = mob.living.health;
         let before = e.velocity;
-        if let Some(velocity) = velocity {
+        if let Some(velocity) = velocity.filter(|_| !e.is_anchored()) {
             (e.velocity, e.pushed) = (velocity, true);
         }
         let kind = data.damage_type(blow.source.kind);
@@ -216,6 +211,7 @@ impl State {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
         self.answer_blow(blow, dies, by_player.then_some(before));
+        self.infest(blow.target, &mob.living.effects, health);
         self.on_hit(blow);
         true
     }

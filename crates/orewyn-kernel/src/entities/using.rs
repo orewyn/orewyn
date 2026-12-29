@@ -1,10 +1,9 @@
 //! A use of a mob that the player can reach, and what they hold.
 
-use super::wounds::mob_size;
+use super::wounds::mob_box;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
-use orewyn_shared::world::physics::Aabb;
 
 /// A use of a mob that nothing outside steers.
 pub(super) struct Used {
@@ -34,9 +33,9 @@ impl State {
             return None;
         }
         let kind = e.kind.info()?.name;
-        let (width, height) = mob_size(e)?;
+        let body = mob_box(e)?;
         let world = e.world().clone();
-        self.use_reaches(player, Aabb::of_entity(e.position, width, height))
+        self.use_reaches(player, body)
             .then_some(Used { world, kind, held })
     }
 }

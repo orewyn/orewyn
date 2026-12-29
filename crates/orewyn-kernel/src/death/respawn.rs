@@ -43,9 +43,7 @@ impl State {
                 Found::At(at) => position = Some((at, row.rotation)),
             }
         }
-        self.deaths.dead.remove(&player);
-        self.deaths.returning.remove(&player);
-        self.deaths.revived.insert(player);
+        self.leave_body(player);
         self.melee.forget(player);
         self.portals.forget(player);
         self.bodies.remove(&player);
@@ -85,13 +83,7 @@ impl State {
         if let Some(anchor) = spot.depleted {
             self.hear_depleted(player, anchor);
         }
-        self.send_vitals(player);
-        self.show_difficulty(player);
-        let experience = self.experience(player);
-        self.send_command(player, PlayerCommand::Experience(experience));
-        let selected = self.inventory(player).selected;
-        self.send_command(player, PlayerCommand::HeldSlot(selected));
-        self.show_window(player);
+        self.tell_body_again(player);
         if moved {
             self.enter_game_mode(player);
         }
@@ -100,5 +92,17 @@ impl State {
             self.forget_world_mode(player);
             self.apply_client(player, ClientOp::GameMode(GameMode::Spectator));
         }
+    }
+
+    /// Tells the client of a revived player what it dropped with its old body.
+    fn tell_body_again(&mut self, player: EntityId) {
+        self.send_vitals(player);
+        self.send_post_effects(player);
+        self.show_difficulty(player);
+        let experience = self.experience(player);
+        self.send_command(player, PlayerCommand::Experience(experience));
+        let selected = self.inventory(player).selected;
+        self.send_command(player, PlayerCommand::HeldSlot(selected));
+        self.show_window(player);
     }
 }

@@ -54,6 +54,7 @@ pub(crate) mod saving;
 mod shear_yield;
 use shear_yield::fleece;
 mod shearing;
+mod shulker;
 pub mod sizes;
 mod snip;
 mod spawning;

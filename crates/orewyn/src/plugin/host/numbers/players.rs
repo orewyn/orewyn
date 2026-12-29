@@ -1,6 +1,6 @@
 //! The body of a player.
 
-use crate::kernel::ClientOp;
+use crate::kernel::{ClientOp, PostEffectChange};
 use crate::model::{BodyChange, FishingLine};
 use crate::plugin::contracts::ContractError;
 use wasmtime::component::{ComponentType, Lift, Lower};
@@ -10,7 +10,7 @@ use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_players::vitals::{self, Vital};
 use crate::plugin::host::host_players::{
-    attribute, damage, set_attribute, set_velocity, set_waypoint,
+    attribute, damage, post_effect, set_attribute, set_velocity, set_waypoint,
 };
 
 #[derive(ComponentType, Lift, Lower)]
@@ -103,6 +103,28 @@ fn waypoint(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "set-waypoint" => import.answer(|call, (p, color, style): (Id, Option<u32>, String)| {
             ask(call, p, set_waypoint(color, &style)?)
+        }),
+        _ => return post_effects(import),
+    })
+}
+
+/// The post effect calls of `host:players`; other names go on to the rest.
+fn post_effects(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    Some(match import.function {
+        "post-effects" => import.answer(|call, (p,): (Id,)| {
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| row.post_effects.clone())
+                .map_err(failed)
+        }),
+        "add-post-effect" => import.answer(|call, (p, effect): (Id, String)| {
+            ask(call, p, post_effect(effect, PostEffectChange::Add)?)
+        }),
+        "remove-post-effect" => import.answer(|call, (p, effect): (Id, String)| {
+            ask(call, p, post_effect(effect, PostEffectChange::Remove)?)
+        }),
+        "clear-post-effects" => import.answer(|call, (p,): (Id,)| {
+            ask(call, p, ClientOp::PostEffects(PostEffectChange::Clear))
         }),
         _ => return rest::players(import),
     })
