@@ -75,6 +75,7 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `minecraft.command.line` | string | A command with its arguments, as a data pack holds it. |
 | `minecraft.command.name` | string | A command without its arguments. |
 | `minecraft.config.key` | string | A key of a config file. |
+| `minecraft.config.reason` | string | Why a key of a config file is not used, or is used with a change. |
 | `minecraft.config.version` | int | The schema version of a config file. |
 | `minecraft.datapack.kinds` | string | The kinds of files of a data pack that are not read. |
 | `minecraft.entity.component` | string | A component of the entity store. |

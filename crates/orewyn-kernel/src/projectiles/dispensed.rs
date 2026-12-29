@@ -209,6 +209,7 @@ impl State {
             arrow,
             rocket,
             potion,
+            seek: None,
         };
         self.add_shot(world, (SALT, made), new)
     }

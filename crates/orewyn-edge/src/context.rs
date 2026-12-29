@@ -35,6 +35,10 @@ pub struct EdgeSettings {
     pub max_logins_per_address_per_minute: u32,
     /// The packets a second that a client in play may send on average.
     pub max_packets_per_second: u32,
+    /// Seconds of chat that a player may save up; 0 is no limit.
+    pub chat_spam_threshold_seconds: u32,
+    /// The same for commands.
+    pub command_spam_threshold_seconds: u32,
     /// Compress packets of at least this many bytes; `None` for no compression.
     pub compression: Option<u32>,
     /// The links of the pause menu, as label and URL.

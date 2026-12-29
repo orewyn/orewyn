@@ -226,12 +226,11 @@ impl State {
             seeded = LegacyRandom::new(loot.seed);
             &mut seeded
         };
-        // ponytail: the world finds no structures, so a treasure map stays blank.
-        // Upgrade path: give the roll the structure search of `locate`.
         let opener = player();
         let around = Surroundings {
             biome: loot.biome,
             blocks: &[],
+            explorer: loot.explorer,
         };
         let context = LootContext {
             luck: loot.luck,

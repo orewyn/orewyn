@@ -154,6 +154,7 @@ impl State {
             furnaces: std::mem::take(&mut self.inventories.furnaces),
             stands: std::mem::take(&mut self.inventories.stands),
             loot: loot.filter(|_| self.cfg.parts.on(Part::Loot)),
+            maps: self.inventories.maps.clone(),
             writes: !matches!(ask, Ask::Station { .. }),
             written: BTreeSet::new(),
             wild,

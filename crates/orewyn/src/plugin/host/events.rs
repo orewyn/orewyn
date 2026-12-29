@@ -46,6 +46,8 @@ pub struct PipelineSettings<'a> {
     pub reload: crate::config::ReloadSettings,
     /// The config file, which a reload reads again; `None` watches the plugin directory only.
     pub config_path: Option<std::path::PathBuf>,
+    /// The `server.properties` that the start joined with that file.
+    pub server_properties: Option<crate::config::ServerProperties>,
     /// Where to record the ticks, if anywhere.
     pub recording: Option<crate::kernel::replay::RecordingRequest>,
     /// The worlds that load chunks, with their providers.

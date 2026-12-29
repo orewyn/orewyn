@@ -10,7 +10,6 @@ use std::time::Duration;
 use common::clients::only;
 use common::plugins;
 use common::worlds::{join, message, seen};
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -24,8 +23,7 @@ const LOBBY: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\
     [worlds.\"orewyn:arena\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 100.0, 0.5]\n";
 
 async fn start(dir: &plugins::Dir) -> Instance {
-    let text = plugins::config_text(dir, LOBBY);
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plugins::config(dir, LOBBY);
     let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await

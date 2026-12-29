@@ -10,7 +10,6 @@ use std::time::Duration;
 use common::dimensions::{chunks, providers, start};
 use common::plugins::{self, stage, world};
 use common::worlds::join;
-use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
@@ -58,7 +57,7 @@ async fn vanilla_lighting_gives_a_nether_world_block_light_and_no_sky_light() {
 #[tokio::test]
 async fn a_plugin_moves_a_player_into_the_nether() {
     let dir = stage(&[("orewyn_test_worlds", &[world("test:world-mover-arena", "")])]);
-    let text = plugins::config_text(
+    let config = plugins::config(
         &dir,
         &format!(
             "gamemode = \"spectator\"\n\
@@ -67,7 +66,6 @@ async fn a_plugin_moves_a_player_into_the_nether() {
              [worlds.\"orewyn:arena\"]\ntype = \"{NETHER}\"\ngenerator = \"test:flat\"\nspawn = [0.5, 100.0, 0.5]\n"
         ),
     );
-    let config = Config::from_toml(&text).expect("test config");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers())
         .await
         .inspect(count_ticks)
@@ -91,13 +89,12 @@ async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
         "orewyn_test_worlds",
         &[world("test:world-placer-arena", "")],
     )]);
-    let text = plugins::config_text(
+    let config = plugins::config(
         &dir,
         "[worlds]\nview-distance = 2\ndefault = \"orewyn:lobby\"\n\
          [worlds.\"orewyn:lobby\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 64.0, 0.5]\n\
          [worlds.\"orewyn:arena\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 100.0, 0.5]\n",
     );
-    let config = Config::from_toml(&text).expect("test config");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers())
         .await
         .inspect(count_ticks)

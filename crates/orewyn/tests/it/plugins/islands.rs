@@ -9,7 +9,6 @@ use std::time::Duration;
 
 use common::plugins;
 use common::worlds::join;
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::WorldFolder;
@@ -21,14 +20,13 @@ const VIEW: i32 = 5;
 /// Starts an instance whose only world is made by the generator, and joins it.
 async fn play(world: &str) -> (Instance, TestClient, plugins::Dir) {
     let dir = plugins::package_of("orewyn_test_islands");
-    let text = plugins::config_text(
+    let config = plugins::config(
         &dir,
         &format!(
             "[worlds]\nview-distance = {VIEW}\n[worlds.\"orewyn:world\"]\n\
              generator = \"test:islands\"\nspawn = [0.5, 64.0, 0.5]\n{world}"
         ),
     );
-    let config = Config::from_toml(&text).expect("test config");
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)

@@ -79,7 +79,10 @@ pub(crate) async fn run(
     let start = Instant::now();
     let mut heard = start;
     let mut inbound = Inbound {
-        gate: ChatGate::new(),
+        gate: ChatGate::new(
+            s.chat_spam_threshold_seconds,
+            s.command_spam_threshold_seconds,
+        ),
         rate: PacketBudget::new(s.max_packets_per_second, start),
         idle: Idle::new(start),
         pending,

@@ -91,7 +91,7 @@ async fn a_toggle_of_a_native_foundation_is_not_applied_and_the_log_says_so() {
     let text = plugins::config_text(&dir, reload::FAST);
     let path = dir.path.join("orewyn.toml");
     std::fs::write(&path, &text).unwrap();
-    let config = orewyn::config::Config::load(&path).unwrap();
+    let config = plugins::load(&path);
     let instance = orewyn::instance::Instance::start_with(&config, natives)
         .await
         .inspect(count_ticks)

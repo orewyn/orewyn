@@ -2,6 +2,7 @@
 //! flags, collar and pose change, one that joins later sees them too, they are still there
 //! after a restart, and what a type does not have is refused.
 
+mod aviator;
 mod axolotl;
 mod bat;
 mod climber;
@@ -11,6 +12,7 @@ mod dragon;
 mod fireproof;
 mod fox;
 mod giant;
+mod moods;
 mod panda;
 mod parrot;
 mod shulker;

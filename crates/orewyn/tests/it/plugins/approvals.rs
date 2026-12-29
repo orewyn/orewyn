@@ -7,7 +7,6 @@ use std::process::Command;
 use crate::common;
 
 use common::plugins::{self, pings, stage};
-use orewyn::config::Config;
 use orewyn::instance::Instance;
 
 #[tokio::test]
@@ -42,7 +41,7 @@ async fn the_printed_lines_approve_a_refused_plugin() {
         "{printed}"
     );
 
-    let refused = Instance::start(&Config::from_toml(before).unwrap())
+    let refused = Instance::start(&plugins::parsed(before))
         .await
         .inspect(count_ticks)
         .unwrap();
@@ -50,7 +49,7 @@ async fn the_printed_lines_approve_a_refused_plugin() {
     refused.shutdown().await;
 
     let approved = format!("{before}\n{}\n", lines.join("\n"));
-    let instance = Instance::start(&Config::from_toml(&approved).unwrap())
+    let instance = Instance::start(&plugins::parsed(&approved))
         .await
         .inspect(count_ticks)
         .unwrap();

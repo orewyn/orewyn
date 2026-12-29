@@ -7,6 +7,7 @@ use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::preset::Preset;
 use orewyn_shared::world::provider::OldChunks;
 use orewyn_shared::world::{ChunkPos, DimensionType};
+use std::sync::Arc;
 
 /// What a storage knows about a world when it opens: the seed and the spawn point it kept.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -59,6 +60,22 @@ pub trait WorldStorage: OldChunks {
     /// Returns a message if a chunk cannot be read, for example one of another `DataVersion`.
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String>;
 
+    /// [`Self::load`] for a running world, which shares the chunks and copies one only when it
+    /// changes it. A storage that holds its chunks in memory hands out those that it holds; the
+    /// default wraps what `load` reads.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::load`].
+    fn load_shared(
+        &self,
+        world: &str,
+        chunks: &[ChunkPos],
+    ) -> Result<Vec<Option<Arc<Chunk>>>, String> {
+        let loaded = self.load(world, chunks)?;
+        Ok(loaded.into_iter().map(|c| c.map(Arc::new)).collect())
+    }
+
     /// The points of interest of stored chunks, from the storage's index of them. `None`
     /// when it keeps none: the caller then loads the chunks and looks at their blocks.
     fn points_of_interest(
@@ -85,6 +102,28 @@ pub trait WorldStorage: OldChunks {
     fn save_shared(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
         let whole: Vec<Chunk> = chunks.iter().map(Saving::whole).collect();
         self.save(world, &whole)
+    }
+
+    /// Takes chunks to write at the next [`Self::commit`]. A storage that rewrites one file
+    /// for all chunks ([`Self::saves_whole`]) only keeps them in memory, so that a tick can
+    /// call it; [`Self::load`] gives them from then on. The default saves them.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::save`].
+    fn keep(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
+        self.save_shared(world, chunks)
+    }
+
+    /// Writes what [`Self::keep`] took, if the file does not have it yet. The default has
+    /// nothing to write.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the world cannot be written. The chunks stay, and the next commit
+    /// writes them.
+    fn commit(&self, _world: &str) -> Result<(), String> {
+        Ok(())
     }
 
     /// Keeps a spawn point and its yaw and pitch that were set while the world runs. A storage

@@ -6,6 +6,7 @@
 //! than a block a tick skips the blocks in the middle of it. Upgrade path: each gets
 //! a recorded course when the instance has it.
 
+mod aloft;
 mod boosts;
 mod effects;
 mod fluids;

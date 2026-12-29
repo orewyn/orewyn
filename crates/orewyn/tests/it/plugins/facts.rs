@@ -8,15 +8,13 @@ use crate::common::clock::count_ticks;
 use common::folders::pack_meta;
 use common::plugins;
 use common::worlds::{join, seen};
-use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 
 /// What the test plugin tells a player who joins an instance with `extra` in its config.
 async fn told(extra: &str) -> Vec<String> {
     let dir = plugins::package_of("orewyn_test_facts");
-    let text = plugins::config_text(&dir, extra);
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plugins::config(&dir, extra);
     let instance = Instance::start(&config)
         .await
         .inspect(count_ticks)

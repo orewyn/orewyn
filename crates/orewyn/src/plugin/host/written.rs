@@ -1,6 +1,7 @@
-//! A loot table, item modifier, number provider or dialog that a plugin writes out where it
+//! A loot table, predicate, item modifier, number provider or dialog that a plugin writes out where it
 //! can also name one, as vanilla's arguments take an ID or the value itself
-//! ([ADR-2859](../../../docs/adr/ADR-2859-plugins-write-out-loot-data-and-dialogs.md)).
+//! ([ADR-2859](../../../docs/adr/ADR-2859-plugins-write-out-loot-data-and-dialogs.md),
+//! [ADR-3167](../../../docs/adr/ADR-3167-plugins-write-out-predicates.md)).
 
 use std::borrow::Cow;
 

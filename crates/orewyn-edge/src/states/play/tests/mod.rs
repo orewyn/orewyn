@@ -27,6 +27,8 @@ fn context() -> EdgeContext {
         pre_play_timeout: Duration::from_secs(5),
         max_logins_per_address_per_minute: 1,
         max_packets_per_second: 100,
+        chat_spam_threshold_seconds: 10,
+        command_spam_threshold_seconds: 10,
         compression: None,
         server_links: Vec::new(),
         code_of_conduct: None,

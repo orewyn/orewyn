@@ -4,11 +4,12 @@ use crate::kernel::claims::{Answer, ContainerChoice, Question};
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::loot::{ContainerLoot, LootBook};
+use orewyn_shared::world::loot::{ContainerLoot, Explore, LootBook};
 
 use orewyn_contracts::{BlockHook, Part};
 
 use super::container::Kind;
+use super::explore::Explorer;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ContainerFormat, ItemTable};
@@ -86,7 +87,9 @@ impl State {
         };
         let items = &self.inventories.data.table;
         let at = (world, pos, size);
-        let given = (choice, biome.as_deref());
+        let explorer = Explorer::new(chunks, self.inventories.maps.as_ref(), pos);
+        let explorer = explorer.as_ref().map(Explorer::lend);
+        let given = (choice, biome.as_deref(), explorer);
         let (table, data) = unpack_loot(chunks, &*format, &*book, items, at, given)?;
         self.write_container(world, pos, kind, &data);
         self.block_flow(world, pos, None, Cause::Loot);
@@ -126,7 +129,7 @@ pub(crate) fn unpack_loot(
     book: &dyn LootBook,
     items: &ItemTable,
     (world, pos, size): (&str, Pos, u8),
-    (choice, biome): (Option<&ContainerChoice>, Option<&str>),
+    (choice, biome, explorer): (Option<&ContainerChoice>, Option<&str>, Option<&dyn Explore>),
 ) -> Option<(String, ContainerData)> {
     let nbt = chunks.block_entity(pos);
     let own = nbt.and_then(|n| format.take_loot(n));
@@ -149,6 +152,7 @@ pub(crate) fn unpack_loot(
         seed: used.seed,
         luck: used.luck,
         biome,
+        explorer,
     };
     fill(book, format, items, loot, size, &mut data)?;
     if let Some(rest) = rest {
