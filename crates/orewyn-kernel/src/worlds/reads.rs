@@ -72,6 +72,13 @@ impl Worlds {
             .unwrap_or_default()
     }
 
+    /// The handles of every player who is online.
+    pub fn online(&self) -> Vec<Handle> {
+        let dir = self.dir.read().ok();
+        let players = dir.iter().flat_map(|d| d.player_client.iter());
+        players.map(|(e, _)| self.handles.ensure(*e)).collect()
+    }
+
     /// The row of a world by ID.
     #[must_use]
     pub fn row(&self, id: &str) -> Option<WorldRow> {

@@ -540,6 +540,12 @@ Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
 
+## `host:players/read`
+
+Version 0.3.0; implemented by the host.
+
+- `online() -> Vec<player-row>`
+
 ## `host:players/state`
 
 Version 0.3.0; implemented by the host.

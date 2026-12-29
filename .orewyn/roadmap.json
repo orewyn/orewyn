@@ -39,6 +39,7 @@
         { "title": "Saved player data", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Movement checks", "status": "built" },
+        { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" }
       ]
     },
