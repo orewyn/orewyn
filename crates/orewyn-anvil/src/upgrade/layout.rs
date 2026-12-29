@@ -6,7 +6,7 @@ use super::Backup;
 use super::backup::copy_tree;
 use crate::error::AnvilError;
 
-/// Old path to new path, as the vanilla server moves them. Data that orewyn does not read
+/// Old path to new path, as the vanilla server moves them. Data that Orewyn does not read
 /// moves unchanged.
 const MOVES: [(&str, &str); 18] = [
     ("region", "dimensions/minecraft/overworld/region"),

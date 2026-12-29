@@ -80,7 +80,7 @@ A plugin runs as WebAssembly or as native code:
 | Who may write it | Any developer | First party, or third party if the admin approves |
 | Update | Hot reload | Restart |
 
-An engine contract is a contract that the core defines and calls. It is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of orewyn; a plugin cannot define one ([ADR-0076](../adr/ADR-0076-the-engine-mark-in-wit.md)). Any developer can write a provider.
+An engine contract is a contract that the core defines and calls. It is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of Orewyn; a plugin cannot define one ([ADR-0076](../adr/ADR-0076-the-engine-mark-in-wit.md)). Any developer can write a provider.
 
 - A plugin can provide several engine contracts, and other contracts beside them.
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
@@ -123,6 +123,7 @@ The kernel simulates the active sections of each world. A plugin does not see th
 - Format: `namespace:name`. A name can nest with `/`.
 - A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
+- A package will add entries to the registries of the client, such as enchantments and damage types, as data that is read at the start; a change needs a restart (decided, not built: [ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 - A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)). The provider also gives the spawn lists ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
 - One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 

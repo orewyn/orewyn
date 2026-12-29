@@ -98,7 +98,7 @@ pub async fn view(instance: &Instance) -> View {
 ///
 /// One difference is known (ADR, "biomes of an upgraded chunk"): vanilla takes a few cells
 /// of `lush_caves` from the current generator. At most 1 position in 5000 may have vanilla's
-/// `lush_caves` where orewyn has the old biome.
+/// `lush_caves` where Orewyn has the old biome.
 pub fn differences(a: &View, b: &View, lush_caves: u32) -> String {
     let mut out = String::new();
     for (i, name) in ["block", "biome", "sky light", "block light"]

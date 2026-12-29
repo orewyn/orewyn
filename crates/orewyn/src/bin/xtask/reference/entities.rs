@@ -1,7 +1,7 @@
 //! `reference-chunks --entities`: entity and POI files written by the vanilla
 //! server, into `data/vanilla/<version>/reference-entities/`.
 //!
-//! It then rewrites every file of that world with orewyn's codecs and starts the
+//! It then rewrites every file of that world with Orewyn's codecs and starts the
 //! vanilla server on the result: the server must report nothing and save the
 //! same entity types and points of interest.
 
@@ -59,16 +59,16 @@ pub fn run(java: &str, jar: &Path, scratch: &Path, out: &Path) -> Result<()> {
     let problems = session(java, jar, scratch, &[])?;
     ensure!(
         problems.is_empty(),
-        "vanilla reported problems with the files orewyn rewrote:\n{}",
+        "vanilla reported problems with the files Orewyn rewrote:\n{}",
         problems.join("\n")
     );
     let reopened = contents(&folder, false)?;
     ensure!(
         recorded == reopened,
-        "vanilla saved other contents after orewyn rewrote the files:\n{recorded:?}\n{reopened:?}"
+        "vanilla saved other contents after Orewyn rewrote the files:\n{recorded:?}\n{reopened:?}"
     );
     eprintln!(
-        "wrote {}: {} entities, {} points of interest; vanilla reopened orewyn's rewrite",
+        "wrote {}: {} entities, {} points of interest; vanilla reopened Orewyn's rewrite",
         out.display(),
         recorded.0.len(),
         recorded.1.len()
@@ -95,7 +95,7 @@ fn session(java: &str, jar: &Path, dir: &Path, commands: &[&str]) -> Result<Vec<
     Ok(problems)
 }
 
-/// Reads every entity and POI chunk, and with `rewrite` writes each back through orewyn.
+/// Reads every entity and POI chunk, and with `rewrite` writes each back through Orewyn.
 fn contents(folder: &WorldFolder, rewrite: bool) -> Result<Contents> {
     let (mut types, mut points) = (Vec::new(), Vec::new());
     let mut entities = folder.entities(OVERWORLD, false)?;

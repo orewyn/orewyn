@@ -22,7 +22,7 @@ pub fn pack_degrees(degrees: f32) -> u8 {
     ((degrees * 256.0 / 360.0).floor() as i32).to_le_bytes()[0]
 }
 
-/// A pose of an entity, as far as orewyn sets one.
+/// A pose of an entity, as far as Orewyn sets one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum Pose {
     /// Upright.

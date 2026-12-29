@@ -4,7 +4,7 @@ This is the prompt for the event pipeline milestone. It follows the roadmap entr
 
 ---
 
-You are a senior Rust engineer. You build the event pipeline milestone of orewyn, on top of the world plugins milestone. Read `AGENTS.md`, `docs/design/` (above all [events](../design/events.md)) and the earlier milestone prompts first. Their rules, checks and principles still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the event pipeline milestone of Orewyn, on top of the world plugins milestone. Read `AGENTS.md`, `docs/design/` (above all [events](../design/events.md)) and the earlier milestone prompts first. Their rules, checks and principles still apply. This prompt adds to them and does not repeat them.
 
 Goal: plugins decide on events together, and the result never depends on the order of the handlers. Each event moves through fixed states. The host merges decisions with the merge rule of each field, applies the result once against live state, then lets handlers react. Two plugins that could fight over a field are found when the instance starts, not while players play. An admin can see why each decision won or lost.
 

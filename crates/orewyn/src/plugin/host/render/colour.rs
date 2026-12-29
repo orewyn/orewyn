@@ -1,4 +1,4 @@
-//! One colour for each block, chosen by its name. The colours are orewyn's own: no texture or
+//! One colour for each block, chosen by its name. The colours are Orewyn's own: no texture or
 //! colour table of Mojang's is used
 //! ([ADR-0011](../../../../docs/adr/ADR-0011-vanilla-data-not-committed.md)).
 
