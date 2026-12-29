@@ -6,9 +6,9 @@
 
 ## Decision
 
-- The recorder lives in the private repository orewyn/reeve, as `cargo xtask movement-record` there. It runs on what `cargo xtask extract-data` unpacked here.
+- The recorder lives in a private repository, as `cargo xtask movement-record` there. It runs on what `cargo xtask extract-data` unpacked here.
 - This repository gets the cases, their recordings and the tests that read them.
 
 ## Consequences
 
-- A new walk or ride needs access to orewyn/reeve. The tests of the recorded ones run for everyone.
+- A new walk or ride needs access to that repository. The tests of the recorded ones run for everyone.
