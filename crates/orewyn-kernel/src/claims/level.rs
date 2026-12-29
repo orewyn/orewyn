@@ -182,8 +182,8 @@ impl Level {
         Ok(())
     }
 
-    /// Breaks a block, which drops its loot and tells the neighbours, and gives the sections
-    /// whose copies are stale because of it.
+    /// Breaks a block, which drops its loot and what it held and tells the neighbours, and
+    /// gives the sections whose copies are stale because of it.
     ///
     /// # Errors
     ///
@@ -191,8 +191,10 @@ impl Level {
     pub fn destroy(&mut self, world: Handle, at: u64) -> Result<Vec<u64>, String> {
         self.check(world)?;
         self.count()?;
+        let pos = packed::block_at(at);
+        self.take_out(pos)?;
         self.journaled(None, |editor| {
-            editor.destroy(packed::block_at(at));
+            editor.destroy(pos);
             Ok(())
         })
     }
