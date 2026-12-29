@@ -121,6 +121,7 @@
         { "title": "Plugin mobs that turn projectiles away", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "open" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
+        { "title": "Flying mobs for plugins: ghasts, phantoms, vexes, blazes, breezes and the Wither", "status": "built" },
         { "title": "Owners taking the armour of a tamed plugin mob off with shears", "status": "built" },
         { "title": "Gestures of the mobs that plugins run", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
