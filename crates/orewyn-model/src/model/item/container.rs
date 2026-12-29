@@ -5,7 +5,7 @@ mod times;
 
 use super::{
     InstrumentRef, ItemModifier, ItemReach, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
-    PotionContents,
+    PotionContents, Resists,
 };
 use crate::model::text::Reader;
 pub use data::{BeaconData, ContainerData};
@@ -186,6 +186,10 @@ pub trait ContainerFormat:
 
     /// The `instrument` component of an item with these components, if it has its own.
     fn instrument(&self, components: &[u8]) -> Option<InstrumentRef>;
+
+    /// The `damage_resistant` component of an item with these components, if it sets or
+    /// removes its own.
+    fn resists(&self, components: &[u8]) -> Option<Resists>;
 
     /// Whether an item with these components carries a map: it has a `map_id`.
     fn mapped(&self, components: &[u8]) -> bool;

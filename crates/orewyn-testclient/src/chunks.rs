@@ -6,12 +6,13 @@ mod decode;
 mod heights;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::protocol::PrefixedBytes;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{ChunkBatchReceived, CookieResponse};
-use orewyn_shared::world::{Chunk, ChunkPos, Dimension, SectionLight};
+use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::commands::Sky;
@@ -56,6 +57,8 @@ pub(crate) struct View {
     /// The item groups that the instance put on cooldown, and for how many ticks.
     pub cooldowns: BTreeMap<String, i32>,
     pub chunks: BTreeMap<ChunkPos, Chunk>,
+    /// Names the blocks of states, to drop the block entity of a block that another replaced.
+    pub replaced: Option<Arc<BlockRegistry>>,
     /// The dimension type names of configuration, in registry ID order.
     pub dimension_types: Vec<String>,
     /// The dimension type of the world that the client is in.
@@ -75,15 +78,6 @@ impl View {
             .unwrap_or_default();
         self.format.dimension = Dimension::vanilla(&name);
         self.dimension_type = name;
-    }
-}
-
-/// Takes the light sections that an update holds.
-fn merge(old: &mut [SectionLight], new: Vec<SectionLight>) {
-    for (old, new) in old.iter_mut().zip(new) {
-        if new != SectionLight::Unlit {
-            *old = new;
-        }
     }
 }
 
@@ -163,13 +157,19 @@ impl TestClient {
                 let pos = ChunkPos { x: p.x.0, z: p.z.0 };
                 if let Some(chunk) = self.view.chunks.get_mut(&pos) {
                     let new = decode::light(&p.light, chunk.sections.len(), false);
-                    merge(&mut chunk.light.sky, new.sky);
-                    merge(&mut chunk.light.block, new.block);
+                    decode::merge(&mut chunk.light.sky, new.sky);
+                    decode::merge(&mut chunk.light.block, new.block);
                 }
             }
             _ => self.view.update(packet),
         }
         Ok(())
+    }
+
+    /// From now on the client drops a block entity when another block takes its place, as
+    /// the vanilla client does. A change of state of the same block keeps it.
+    pub fn follow_block_entities(&mut self, blocks: Arc<BlockRegistry>) {
+        self.view.replaced = Some(blocks);
     }
 
     /// Sets the chunks per tick that the client asks for after each chunk batch.
