@@ -107,6 +107,18 @@ fn chat_signing(draft: &mut Draft) {
     }
 }
 
+/// A negative number is no limit in vanilla, and Orewyn says that with 0. Vanilla's 0 runs no
+/// update at all: 1 is the nearest that Orewyn has.
+fn chained_updates(draft: &mut Draft) {
+    if let Some(n) = draft.number("max-chained-neighbor-updates", ANY) {
+        let n = match n {
+            0 => 1,
+            n => n.clamp(0, i64::from(u32::MAX)),
+        };
+        draft.set(&["worlds", "max-chained-neighbor-updates"], n);
+    }
+}
+
 /// Carries the plain properties, and names every property that is left.
 // complexity: 21, from before the limit (#1446)
 pub(super) fn apply(draft: &mut Draft) {
@@ -139,15 +151,7 @@ pub(super) fn apply(draft: &mut Draft) {
             draft.set(&[key], n.clamp(0, i64::from(u32::MAX)));
         }
     }
-    // A negative number is no limit in vanilla, and Orewyn says that with 0. Vanilla's 0 runs
-    // no update at all: 1 is the nearest that Orewyn has.
-    if let Some(n) = draft.number("max-chained-neighbor-updates", ANY) {
-        let n = match n {
-            0 => 1,
-            n => n.clamp(0, i64::from(u32::MAX)),
-        };
-        draft.set(&["worlds", "max-chained-neighbor-updates"], n);
-    }
+    chained_updates(draft);
     if let Some(n) = draft.number("network-compression-threshold", -1..=i64::from(i32::MAX)) {
         draft.set(&["compression-threshold"], n);
     }

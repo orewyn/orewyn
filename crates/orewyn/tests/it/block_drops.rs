@@ -8,9 +8,10 @@ mod left_behind;
 
 use crate::common;
 
-use common::building::{dig, item, joined, seen_until_ack, start, world};
+use common::building::{dig, item, joined, seen_until_ack, start, state, world};
 use common::logs;
-use common::worlds::seen;
+use common::portals::becomes;
+use common::worlds::{seen, stays};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
@@ -82,19 +83,24 @@ async fn a_torch_drops_when_the_block_under_it_goes() {
 async fn a_chain_of_neighbour_updates_is_cut_at_the_configured_limit() {
     hurry();
     // With 1 only the first neighbour hears of the change, so the torch above never does.
-    for (limit, want) in [(1, Vec::new()), (0, vec![item("torch")])] {
-        let extra = world("survival", 0.5, None).replacen(
+    for limit in [1, 0] {
+        let config = world("survival", 0.5, None).replacen(
             "[worlds]\n",
             &format!("[worlds]\nmax-chained-neighbor-updates = {limit}\n"),
             1,
         );
-        let instance = start(&extra, "stone").await;
+        let instance = start(&config, "stone").await;
         let mut ann = joined(&instance, "Ann").await;
         instance.command("setblock 2 63 0 dirt");
         instance.command("setblock 2 64 0 torch");
-        seen(&mut ann, 300).await;
+        becomes(&mut ann, [2, 64, 0], state("torch")).await;
         instance.command("setblock 2 63 0 air");
-        assert_eq!(dropped(&seen(&mut ann, 1_000).await), want, "{limit}");
+        becomes(&mut ann, AT, state("air")).await;
+        if limit == 0 {
+            becomes(&mut ann, [2, 64, 0], state("air")).await;
+        } else {
+            stays(&mut ann, 1_000, |c| c.block_at(2, 64, 0) == state("torch")).await;
+        }
         instance.shutdown().await;
     }
 }
