@@ -5,6 +5,7 @@ use orewyn_shared::world::loot::ContainerLoot;
 use uuid::Uuid;
 
 use super::container::Kind;
+use super::explore::Explorer;
 use super::loot::fill;
 use super::vehicle::Holding;
 use crate::kernel::boat::{Boat, Boats};
@@ -84,6 +85,8 @@ impl State {
             Holding::Mount(_) => return None,
         };
         let biome = self.biome_name(world, block_of(position));
+        let maps = self.inventories.maps.as_ref();
+        let explorer = Explorer::new(self.chunks.get(world)?, maps, block_of(position));
         let format = self.inventories.data.format.clone()?;
         let book = self.worlds.loot_book()?;
         let chunks = self.chunks.get_mut(world)?;
@@ -116,6 +119,7 @@ impl State {
             seed: used.seed,
             luck: used.luck,
             biome: biome.as_deref(),
+            explorer: explorer.as_ref().map(Explorer::lend),
         };
         fill(&*book, &*format, &items.table, loot, size, &mut data)?;
         let vehicle = match (held, unfilled) {

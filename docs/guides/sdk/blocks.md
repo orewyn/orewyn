@@ -399,7 +399,7 @@ Limits:
 
 - A plugin call cannot ask another plugin. `level.container` of a claimed container that is not filled yet answers it without the loot, and the claimant is asked right after the call.
 - `level.destroy` of such a container does not ask.
-- A treasure map in the loot stays blank.
+- A treasure or explorer map points to its structure, and the generator of the world searches for it in the tick ([ADR-3185](../../adr/ADR-3185-loot-searches-for-its-maps-in-the-tick.md)). No biome preview is drawn on it, and a map of `ctx.roll_loot` stays blank.
 
 ## Scheduled ticks
 
