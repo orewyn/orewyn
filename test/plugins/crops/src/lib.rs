@@ -4,7 +4,7 @@
 //! fall of 6 blocks or more breaks the block.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Level};
+use orewyn::blocks::{BlockUse, Cause, Level};
 use orewyn::events::HitTarget;
 use orewyn::prelude::*;
 
@@ -135,6 +135,32 @@ impl Crops {
         }
     }
 
+    /// Changes the block at `at` for `cause`.
+    fn change(ctx: &mut Ctx, level: &mut Level<'_>, cause: Cause, at: BlockPos, to: &str) {
+        let done = ctx
+            .block_state(to)
+            .and_then(|s| level.change(cause, at, &[(at, s)]));
+        match done {
+            Ok(applied) => ctx.info(format!("changed to {to} at once: {applied}")),
+            Err(e) => ctx.warn(format!("could not change to {to}: {e}")),
+        }
+    }
+
+    #[orewyn::bone_meal]
+    fn fed(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {
+        mark(ctx, level, at, "minecraft:copper_block");
+        true
+    }
+
+    /// Glowstone does not grow.
+    #[orewyn::on("orewyn:block/grow")]
+    fn refuse(&mut self, ctx: &mut Ctx, event: &BlockGrow) -> Decisions<BlockGrow> {
+        if ctx.block_state("minecraft:glowstone").ok() == Some(event.state) {
+            return Decisions::new().cancel();
+        }
+        Decisions::new()
+    }
+
     /// Honeycomb raises a block event, a stick breaks the block.
     #[orewyn::use_block]
     fn used(
@@ -150,6 +176,22 @@ impl Crops {
                 .effect(at, 3003, 0)
                 .and_then(|()| level.event(at, 1, used.face)),
             "minecraft:stick" => level.destroy(at),
+            "minecraft:feather" => {
+                let beside = BlockPos::new(at.x + 1, at.y, at.z);
+                Self::change(ctx, level, Cause::Grow, beside, "minecraft:glowstone");
+                Ok(())
+            }
+            "minecraft:paper" => {
+                let above = BlockPos::new(at.x, at.y + 1, at.z);
+                Self::change(ctx, level, Cause::Grow, above, "minecraft:sea_lantern");
+                Ok(())
+            }
+            "minecraft:brick" => {
+                let above = BlockPos::new(at.x, at.y + 1, at.z);
+                Self::change(ctx, level, Cause::Form, above, "minecraft:bricks");
+                Ok(())
+            }
+            "minecraft:emerald" => ctx.bone_meal(level.world(), [at.x, at.y, at.z]),
             _ => return false,
         };
         if let Err(e) = done {

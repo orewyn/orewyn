@@ -29,8 +29,16 @@ fn find(node: &Nbt) -> Option<CustomClickAction> {
 
 /// Keeps the click of a message, to send it later.
 pub(crate) fn keep(last: &mut Option<CustomClickAction>, packet: &Clientbound) {
-    if let Clientbound::SystemChat(m) = packet {
-        keep_of(last, &m.content);
+    match packet {
+        Clientbound::SystemChat(m) => keep_of(last, &m.content),
+        Clientbound::DisguisedChat(m) => keep_of(last, &m.message),
+        Clientbound::PlayerChat(m) => {
+            keep_of(last, &m.chat_type.name);
+            if let Some(target) = &m.chat_type.target_name {
+                keep_of(last, target);
+            }
+        }
+        _ => {}
     }
 }
 

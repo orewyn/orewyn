@@ -1,6 +1,7 @@
 //! What a plugin asks of `host:rays/query` and what comes back, with their byte forms: the
 //! first block or entity that a line meets.
 
+use crate::world::{BlockPos, Vec3};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -68,9 +69,9 @@ pub struct Entities {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ray {
     /// Where it starts.
-    pub from: [f64; 3],
+    pub from: Vec3,
     /// Where it ends.
-    pub to: [f64; 3],
+    pub to: Vec3,
     /// The blocks that stop it. `None` is to pass all blocks.
     pub blocks: Option<Blocks>,
     /// The entities that stop it. `None` is to pass all entities.
@@ -80,10 +81,10 @@ pub struct Ray {
 impl Ray {
     /// A ray that the outline shapes of blocks stop, and nothing else.
     #[must_use]
-    pub fn new(from: [f64; 3], to: [f64; 3]) -> Self {
+    pub fn new(from: impl Into<Vec3>, to: impl Into<Vec3>) -> Self {
         Self {
-            from,
-            to,
+            from: from.into(),
+            to: to.into(),
             blocks: Some(Blocks::default()),
             entities: None,
         }
@@ -101,11 +102,11 @@ impl Ray {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BlockHit {
     /// The position of the block.
-    pub pos: [i32; 3],
+    pub pos: BlockPos,
     /// The side that the ray enters by.
     pub face: Side,
     /// Where the ray meets it.
-    pub point: [f64; 3],
+    pub point: Vec3,
     /// The block state ID.
     pub state: u32,
 }
@@ -124,7 +125,7 @@ pub struct EntityHit {
     /// The side of its box that the ray enters by.
     pub face: Side,
     /// Where the ray meets its box.
-    pub point: [f64; 3],
+    pub point: Vec3,
 }
 
 /// What stops a ray.

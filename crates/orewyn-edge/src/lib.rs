@@ -39,7 +39,7 @@ mod throttle;
 pub use crate::model::RegistrySync;
 pub use chunk_wire::chunk_payload;
 pub use components::ComponentCodec;
-pub use context::{Auth, EdgeContext, EdgeSettings};
+pub use context::{Auth, ChatSigning, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
 pub use join::{CodeOfConduct, ResourcePack};

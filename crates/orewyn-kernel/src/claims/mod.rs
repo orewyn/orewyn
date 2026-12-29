@@ -5,10 +5,12 @@
 mod actions;
 mod calls;
 mod composter;
+mod change;
 mod container;
 mod entity_tick;
 mod lent;
 mod level;
+mod meal;
 mod moves;
 mod run;
 mod station;

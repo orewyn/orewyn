@@ -1,6 +1,6 @@
 //! What taking the result of an anvil uses up.
 
-use crate::model::item::ClickMode::{Pickup, Swap};
+use crate::model::item::ClickMode::{Pickup, Swap, Throw};
 use crate::model::item::{Forged, ItemStack};
 
 use super::super::{Anvil, Grid, Make, Rule};
@@ -54,4 +54,34 @@ fn another_use_takes_the_whole_second_input() {
 #[test]
 fn nothing_moves_without_the_levels() {
     assert_eq!(take(0, false, 2), (vec![(0, 1, 1), (1, 2, 5)], 0));
+}
+
+#[test]
+fn the_drop_key_pays_for_the_result_and_throws_it() {
+    let mut screen = Screen::new(&[(0, 1, 1), (1, 2, 5)], None);
+    let forge = Box::leak(Box::new(|input: &ItemStack, _: Option<&ItemStack>| {
+        Forged {
+            result: Some(input.clone()),
+            cost: 3,
+            materials: 2,
+            only_rename: false,
+        }
+    }));
+    screen.board.slots[2].rule = Rule::Result;
+    screen.board.grid = Some(Grid {
+        result: 2,
+        first: 0,
+        make: Make::Anvil,
+    });
+    screen.board.anvil = Some(Anvil::new(forge, 3));
+    screen.click(Throw, 2, 0);
+    let thrown: Vec<_> = screen
+        .board
+        .thrown
+        .iter()
+        .map(|s| (s.kind.id, s.count))
+        .collect();
+    assert_eq!(thrown, [(1, 1)]);
+    assert_eq!(screen.held(), [(1, 2, 3)]);
+    assert_eq!(screen.board.anvil.as_ref().map(|a| a.paid), Some(3));
 }

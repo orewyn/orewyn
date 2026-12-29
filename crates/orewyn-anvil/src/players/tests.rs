@@ -1,6 +1,7 @@
 use super::*;
 use crate::model::Effect;
 use crate::model::item::{BookSettings, ItemStack};
+use crate::wire::encode_to_vec;
 
 fn died() -> BlockPlace {
     BlockPlace {
@@ -17,6 +18,19 @@ fn home() -> RespawnPoint {
         pitch: -30.0,
         forced: false,
     }
+}
+
+/// Vanilla's keys, and none for an empty shoulder.
+fn assert_shoulders(raw: &NbtCompound) {
+    let parrot = Nbt::Compound(parrot());
+    assert_eq!(raw.get("ShoulderEntityRight"), Some(&parrot));
+    assert_eq!(raw.get("ShoulderEntityLeft"), None);
+}
+
+fn parrot() -> NbtCompound {
+    NbtCompound::new()
+        .with("id", Nbt::String("minecraft:parrot".to_owned()))
+        .with("Variant", Nbt::Int(2))
 }
 
 #[test]
@@ -79,6 +93,7 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             total: 34,
             enchantment_seed: -7,
         },
+        shoulders: [None, Some(encode_to_vec(&parrot()))],
     };
     world.write_player(uuid, &data, 1).unwrap();
     let path = world.player_dat(uuid);
@@ -96,4 +111,5 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
     assert_eq!(raw.get("XpLevel"), Some(&Nbt::Int(3)));
     assert_eq!(raw.get("XpP"), Some(&Nbt::Float(0.5)));
     assert_eq!(raw.get("XpTotal"), Some(&Nbt::Int(34)));
+    assert_shoulders(&raw);
 }

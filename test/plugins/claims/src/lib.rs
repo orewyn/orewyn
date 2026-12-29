@@ -24,7 +24,7 @@ impl Claims {
     ) -> Result<(), Error> {
         let player = cmd.player()?;
         let world = ctx.world_of(player)?;
-        let ticket = ctx.claim_point(world, &mob.uuid, at)?;
+        let ticket = ctx.claim_point(world, mob.uuid, at)?;
         self.open.push((ticket, player));
         Ok(())
     }
@@ -38,12 +38,12 @@ impl Claims {
         at: BlockPos,
     ) -> Result<(), Error> {
         let world = ctx.world_of(cmd.player()?)?;
-        ctx.release_point(world, &mob.uuid, at)
+        ctx.release_point(world, mob.uuid, at)
     }
 
     #[orewyn::command("slay <mob:entity>")]
     fn slay(&mut self, ctx: &mut Ctx, _: &Command, mob: Entity) -> Result<(), Error> {
-        ctx.kill_any(&mob.uuid)
+        ctx.kill_any(mob.uuid)
     }
 
     #[orewyn::point_claimed]

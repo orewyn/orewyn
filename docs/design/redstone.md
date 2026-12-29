@@ -274,7 +274,7 @@ other, and a piston moves at most twelve blocks
 ([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). Water stays behind
 when a waterlogged block is pushed. A block never moves into a chunk that is not loaded.
 
-Moving blocks push loose items and experience orbs, slime throws them and honey carries them.
+Moving blocks push mobs, loose items and experience orbs, slime throws them and honey carries them.
 Not yet: other entities, the world border for entities, and breaking a moving block by hand.
 
 ## Active sections

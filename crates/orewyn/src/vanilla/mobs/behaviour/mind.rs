@@ -1,6 +1,6 @@
 //! One animal from tick to tick: its goals, the path that it walks and where its head points.
 
-use orewyn_shared::ai::block_of;
+use super::block_of;
 use orewyn_shared::ai::goals::is_full_tick;
 use orewyn_shared::world::mobs::{MobAction, MobAttack, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
