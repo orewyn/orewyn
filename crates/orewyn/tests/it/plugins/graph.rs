@@ -166,7 +166,7 @@ async fn an_import_the_manifest_does_not_ask_for_fails_to_link() {
     assert_eq!(off.len(), 1, "{off:?}");
     assert!(off[0].1.contains("host:log/write"), "{off:?}");
     assert!(instance.load_report().loaded.is_empty());
-    assert_eq!(motd(&instance).await, "An orewyn server");
+    assert_eq!(motd(&instance).await, "An Orewyn server");
     instance.shutdown().await;
 }
 

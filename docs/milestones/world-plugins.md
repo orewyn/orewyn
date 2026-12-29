@@ -4,7 +4,7 @@ This is the prompt for the world plugins milestone. It follows the roadmap entry
 
 ---
 
-You are a senior Rust engineer. You build the world plugins milestone of orewyn, on top of the instance plugins milestone. Read `AGENTS.md`, `docs/design/` (above all [scopes](../design/plugins.md#parallelism) and [plugins](../design/plugins.md)), `docs/milestones/protocol-and-status.md` and `docs/milestones/instance-plugins.md` first. The rules, checks and principles of those milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the world plugins milestone of Orewyn, on top of the instance plugins milestone. Read `AGENTS.md`, `docs/design/` (above all [scopes](../design/plugins.md#parallelism) and [plugins](../design/plugins.md)), `docs/milestones/protocol-and-status.md` and `docs/milestones/instance-plugins.md` first. The rules, checks and principles of those milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: an instance runs several void worlds. A player joins the default world and plugins move players between worlds. An admin sets a world-safe plugin to world scope, and the host runs one copy of it in each world where it is enabled. Each copy sees only its own world: its events, its query rows and its contract calls. Copies of one plugin talk through the host message bus. A vanilla client sees each world change and each copy's output.
 

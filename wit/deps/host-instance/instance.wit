@@ -11,7 +11,7 @@ interface read {
   /// because the proxy checks the players.
   offline-mode: func() -> result<bool, string>;
 
-  /// The version of orewyn, such as `0.1.0`.
+  /// The version of Orewyn, such as `0.1.0`.
   orewyn-version: func() -> result<string, string>;
 
   /// The release of the game that the instance serves, such as `26.4.1`.

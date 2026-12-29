@@ -39,7 +39,7 @@ pub(super) struct Template {
     /// The variants of the blocks; most templates have one. Each is in vanilla's order: full
     /// blocks, other blocks, block entities; each by y, x, z.
     palettes: Vec<Vec<Block>>,
-    /// The entities that orewyn has in templates: armour stands.
+    /// The entities that Orewyn has in templates: armour stands.
     entities: Vec<placed_entities::Entity>,
 }
 
