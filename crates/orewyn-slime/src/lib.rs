@@ -70,17 +70,17 @@ impl Slime {
         codec
     }
 
-    /// The `DataVersion` of a file, if orewyn can read its chunks.
+    /// The `DataVersion` of a file, if Orewyn can read its chunks.
     fn check_version(&self, found: i32) -> Result<i32, String> {
         let current = self.codec.data_version;
         if found < OLDEST {
             return Err(format!(
-                "the world has DataVersion {found}, from before 1.18, which orewyn does not read"
+                "the world has DataVersion {found}, from before 1.18, which Orewyn does not read"
             ));
         }
         if found > current {
             return Err(format!(
-                "the world has DataVersion {found}, newer than {current}, which this orewyn reads"
+                "the world has DataVersion {found}, newer than {current}, which this Orewyn reads"
             ));
         }
         Ok(found)
@@ -102,7 +102,7 @@ impl WorldFile for Slime {
             13 => v13::read,
             _ => {
                 return Err(format!(
-                    "Slime version {version}: orewyn reads versions 9 to {NEWEST}"
+                    "Slime version {version}: Orewyn reads versions 9 to {NEWEST}"
                 ));
             }
         };

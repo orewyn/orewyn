@@ -2,7 +2,7 @@
 //! babies among the mobs of a herd, and the same after a restart.
 
 use crate::common::clock::InGame;
-use crate::common::clock::count_ticks;
+use crate::common::clock::{count_ticks, hurry};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -215,7 +215,9 @@ async fn sheep_have_the_colours_of_their_biome_and_keep_them_over_a_restart() {
 
 #[tokio::test]
 async fn a_herd_that_spawns_has_babies_among_it() {
-    // Rabbits and polar bears after the first of their group are always young.
+    // Rabbits and polar bears after the first of their group are always young. The wait for
+    // a herd is long and random.
+    hurry();
     let instance = land("snowy_plains", "grass_block", None).await;
     let mut ann = joined(&instance, "Ann").await;
     let young = |s: &[Other]| {

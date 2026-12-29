@@ -60,13 +60,13 @@ fn a_copied_tick_is_due_with_its_source() {
         .physics()
         .player("alice")
         .operator("alice", 2)
-        .steps(70)
+        .steps(30)
         .at(5, "alice", Action::Command("repeat".into()))
-        .at(15, "alice", Action::Command("copy".into()))
+        .at(8, "alice", Action::Command("copy".into()))
         // Both repeaters still wait, the copy as long as its source.
-        .at(25, "alice", Action::Command("repeaters".into()))
-        // The repeater was due 40 ticks after `repeat`, and stays on for 8.
-        .at(48, "alice", Action::Command("repeaters".into()))
+        .at(12, "alice", Action::Command("repeaters".into()))
+        // A step is 3 ticks. The repeater was due 40 ticks after `repeat`, and stays on for 8.
+        .at(20, "alice", Action::Command("repeaters".into()))
         .assert(|view| {
             let said = view.messages("alice");
             let waiting = ["2 ticks, same delay true", "powered false", "powered false"];

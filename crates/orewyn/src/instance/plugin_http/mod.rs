@@ -4,7 +4,7 @@
 //! A plugin never holds a socket.
 
 mod exchange;
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub(in crate::instance) mod fuzz;
 
 use crate::instance::admin::accept;

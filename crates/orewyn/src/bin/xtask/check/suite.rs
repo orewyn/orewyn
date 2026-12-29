@@ -17,7 +17,7 @@ pub(super) fn tools_installed(root: &Path) -> Result<()> {
     nextest_installed()
 }
 
-/// The steps that build and run: plugins, tests, templates and skill examples.
+/// The steps that build and run: plugins, tests and templates.
 /// No benchmark runs here: performance never fails a check
 /// ([ADR-0208](../../../docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
@@ -32,13 +32,6 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     }
     if scope.steps.contains(&Step::Templates) {
         cargo(root, "templates", &["xtask", "templates"])?;
-    }
-    if scope.steps.contains(&Step::SkillExamples) {
-        cargo(
-            root,
-            "skill examples and install",
-            &["xtask", "skills-examples"],
-        )?;
     }
     Ok(())
 }
@@ -88,7 +81,7 @@ fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
             let plugins = scope.spawn(crate::plugins::build_all);
             if !tests.filters.is_empty() {
                 let build = [&*args, &["--no-run"]].concat();
-                cargo(root, "build of the tests of the changed files", &build)?;
+                cargo(root, "build of the tests of the change", &build)?;
             }
             plugins
                 .join()
@@ -97,7 +90,7 @@ fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
     }
     if !tests.filters.is_empty() {
         args.extend(["--no-tests=pass", "-E", filter.as_str()]);
-        cargo(root, "tests of the changed files", &args)?;
+        cargo(root, "tests of the change", &args)?;
     }
     if !tests.docs.is_empty() {
         // One call for all, with the features of the tests: another set of features

@@ -30,7 +30,7 @@ impl Compiler<'_> {
                 let term = part("term")?;
                 Ok(Pred::Not(Box::new(self.condition(term)?)))
             }
-            // Only the entity the field names is known to orewyn.
+            // Only the entity the field names is known to Orewyn.
             "entity_properties" if map.get("entity").and_then(Value::as_str) == Some("this") => map
                 .get("predicate")
                 .map_or(Ok(Pred::All(Vec::new())), |p| self.entity(p)),

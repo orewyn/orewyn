@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Runs beside the overworld milestone. Done so far:
 
 ---
 
-You are a senior Rust engineer. You build the player control milestone of orewyn, on top of the agent skills milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the player control milestone of Orewyn, on top of the agent skills milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a plugin can act on a player's connection. It can kick a player with a reason, move a player back to a position (a setback), read and change the game mode and abilities, read what the client said about itself in configuration, read the connection's latency, and read its own settings from the instance config.
 
@@ -44,7 +44,6 @@ In scope:
 - The edge keeps what the client sent in configuration (the brand, the channels of `minecraft:register`, the client information packet) and updates the client information when the client sends it again in play.
 - The edge measures the round trip of each keep-alive and keeps the last one.
 - The SDK: methods on `Ctx` for each function, behind the world plugin feature, and the permissions in `cargo orewyn build`'s import check.
-- Skills: `orewyn-game-logic` teaches the new methods and permissions.
 
 Out of scope:
 
@@ -82,4 +81,4 @@ Integration tests assert what a client observes:
 - [x] `cargo xtask check` passes.
 - [x] Each function above works at instance, world and region scope.
 - [x] The tests above pass.
-- [x] Docs, skills and ADRs are updated as listed.
+- [x] Docs and ADRs are updated as listed.

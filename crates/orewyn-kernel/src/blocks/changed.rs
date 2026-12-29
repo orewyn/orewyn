@@ -9,6 +9,7 @@ use orewyn_shared::world::ticks::Released;
 use super::effects::Cue;
 use super::pistons::Push;
 use crate::kernel::explosion::Blast;
+use crate::kernel::inventory::Emptied;
 
 /// The changes of one tick in one world, waiting to be sent.
 #[derive(Debug, Default)]
@@ -26,6 +27,8 @@ pub(crate) struct Changed {
     pub cues: Vec<Cue>,
     /// Blocks that broke and have not dropped their loot: where, and the state they had.
     pub broken: Vec<(Pos, u32)>,
+    /// Containers that broke in a plugin's call and have not dropped what they held.
+    pub emptied: Vec<(Pos, Emptied)>,
     /// Mobs that blocks let appear and that are not there yet.
     pub spawns: Vec<(&'static str, [f64; 3], f32)>,
     /// Mobs that left a bucket and are not there yet.

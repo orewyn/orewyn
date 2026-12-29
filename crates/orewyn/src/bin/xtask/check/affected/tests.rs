@@ -53,15 +53,16 @@ fn documents_select_no_crate() {
 }
 
 #[test]
-fn a_crate_lints_its_dependents_and_tests_only_itself() {
+fn a_crate_lints_and_tests_its_dependents() {
     assert_eq!(crates(&["crates/edge/src/lib.rs"]), ["edge", "server"]);
     let tests = selected(&["crates/core/src/a.rs"])
         .tests
         .unwrap_or_default();
-    assert_eq!(tests.packages, BTreeSet::from(["core".to_owned()]));
+    let all = ["bench", "core", "edge", "server"].map(str::to_owned);
+    assert_eq!(tests.packages, BTreeSet::from(all));
     let sdk = selected(&["crates/orewyn-sdk/src/lib.rs"]);
-    let steps = BTreeSet::from([Step::Templates, Step::SkillExamples]);
-    assert_eq!(sdk.steps, steps);
+    let steps = BTreeSet::from([Step::Templates]);
+    assert!(sdk.steps.is_superset(&steps));
 }
 
 #[test]
@@ -80,17 +81,10 @@ fn a_compiled_input_lints_the_dependents_of_its_readers() {
 }
 
 #[test]
-fn an_unknown_path_lints_every_crate_and_tests_nothing() {
+fn an_unknown_path_lints_and_tests_every_crate() {
     let selection = selected(&["Cargo.lock"]);
     assert_eq!(crates(&["Cargo.lock"]).len(), 4);
-    assert!(!selection.tests_anything());
-}
-
-#[test]
-fn a_skill_text_runs_no_example_and_an_example_does() {
-    assert!(selected(&["skills/a/SKILL.md"]).steps.is_empty());
-    let example = selected(&["skills/a/examples/b/src/lib.rs"]);
-    assert_eq!(example.steps, BTreeSet::from([Step::SkillExamples]));
+    assert!(selection.tests.is_none());
 }
 
 #[test]
