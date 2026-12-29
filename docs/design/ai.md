@@ -130,7 +130,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee, the parrot, the fish and the axolotl, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the allay, the bee, the parrot, the fish and the axolotl, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
@@ -221,7 +221,7 @@ The provider also breeds mobs of two types. A mind names a mate of another type 
 
 The provider also turns a mob into one of another type in place, and the mob keeps its name, gear, age, vehicle, riders, lead, tags, plugin values and whether it despawns. Lightning and shears turn mobs through the same code. A mob that rides something is asked too, but only its looks and its new type are applied ([ADR-2112](../adr/ADR-2112-the-mind-of-a-mob-turns-it-into-another-type.md), [guide](../guides/sdk/mob-providers.md#turn-into-another-type)).
 
-The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)).
+The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)). A mind can hand items to and from a player, choose what its own mob looks for, hear note blocks and jukeboxes and duplicate its mob ([ADR-2518](../adr/ADR-2518-the-mind-of-a-mob-runs-allays.md)).
 
 | Part | Plugin | Core |
 |---|---|---|

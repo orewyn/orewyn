@@ -34,7 +34,7 @@ impl State {
             self.show_window(player);
         }
         self.set_disc(&world, pos, Some(disc));
-        self.custom(player, "minecraft:play_record", 1);
+        self.interacted(player, "play_record");
         Some(BlockDeed::ItemUsedOn)
     }
 }

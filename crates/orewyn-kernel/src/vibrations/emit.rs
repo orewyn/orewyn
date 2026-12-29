@@ -89,6 +89,11 @@ impl State {
         }
     }
 
+    /// Whether wool between the two keeps what happens at `from` from `to`.
+    pub(crate) fn muffled(&self, world: &str, from: [f64; 3], to: [f64; 3]) -> bool {
+        occluded(from, to, |at| self.tagged(world, at, OCCLUDES))
+    }
+
     /// Whether nothing is heard of what happens to a block of `state`.
     pub(crate) fn dampens(&self, world: &str, state: u32) -> bool {
         let chunks = self.chunks.get(world);

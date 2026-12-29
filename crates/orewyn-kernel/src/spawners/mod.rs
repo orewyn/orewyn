@@ -9,6 +9,7 @@
 //! whose chunk left keeps its entry. Upgrade path: keep the player range beside the delay,
 //! and drop the entry with the chunk, saving what is left in the block entity.
 
+use orewyn_contracts::Part;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 use orewyn_shared::world::game_rules::SPAWNER_BLOCKS_WORK;
@@ -20,9 +21,11 @@ use crate::model::GameMode;
 use crate::model::item::{SpawnEntry, SpawnerSettings};
 
 mod egg;
+mod rules;
 mod spawn;
 
 pub(crate) use egg::egg_of;
+pub(crate) use rules::{Surroundings, body_of, count_in, may_appear};
 
 const BLOCK: &str = "minecraft:spawner";
 const ENTITY: &str = "minecraft:mob_spawner";
@@ -66,7 +69,8 @@ impl State {
     /// One tick of every spawner with a player near.
     pub(crate) fn tick_spawners(&mut self) {
         // Which mob a spawner brings is content of `vanilla:mobs`.
-        if !self.cfg.parts.on(orewyn_contracts::Part::Mobs) {
+        let parts = self.cfg.parts;
+        if !parts.on(Part::Mobs) || !parts.on(Part::Spawners) {
             return;
         }
         let all: Vec<(String, Pos, Option<Counted>)> = self

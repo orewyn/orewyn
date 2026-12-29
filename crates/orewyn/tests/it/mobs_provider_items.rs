@@ -1,6 +1,7 @@
 //! The items of a plugin's mobs (`test:herd`): a client sees a goat spawn with the gear of its
 //! rules, take a loose item, hold it and throw it, and answer a click with an item.
 
+mod allay;
 mod golem;
 
 use crate::common::clock::InGame;

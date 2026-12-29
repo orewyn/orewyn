@@ -212,11 +212,11 @@ impl State {
         }
         let straw = self.name_of_block(world, head) == Some(STRAW);
         let slept = if straw {
-            "minecraft:sleep_in_straw_bed"
+            "sleep_in_straw_bed"
         } else {
-            "minecraft:sleep_in_bed"
+            "sleep_in_bed"
         };
-        self.custom(player, slept, 1);
+        self.interacted(player, slept);
         self.deed(player, || Deed::SleptInBed);
     }
 }

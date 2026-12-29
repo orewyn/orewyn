@@ -3,7 +3,6 @@
 use crate::kernel::vibrations::centre;
 use crate::model::BlockDeed;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::behaviour::{Held, Placed, Placement, Pos, Side};
 use orewyn_shared::world::vibrations::Vibration;
@@ -129,7 +128,7 @@ impl State {
             states,
         } = placing;
         self.put(player, states)?;
-        self.count(player, StatType::Used, &held.kind.name, 1);
+        self.used(player, &held.kind.name);
         if let Some(&(pos, state)) = states.first() {
             self.fill_placed(player, pos, state, held);
             self.open_placed_sign(player, pos);

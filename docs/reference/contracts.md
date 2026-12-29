@@ -192,6 +192,7 @@ Version 0.1.0; implemented by the host.
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
 - `particle-burst(player: Handle, kind: Vec<u8>, dx: f32, dy: f32, dz: f32, speed: f32, count: u32) -> ()`
 - `sound(player: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
+- `world-sound(target: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
 - `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `stop-sound(player: Handle, sound: String, category: String) -> ()`
@@ -599,6 +600,8 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `snbt(text: String) -> Vec<u8>`
+- `written-item(text: String) -> Vec<u8>`
+- `item-matches(predicate: String, item: Vec<u8>) -> bool`
 - `block(state: u32) -> String`
 - `item(name: String) -> String`
 - `tag(registry: String, tag: String) -> String`

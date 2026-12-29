@@ -252,6 +252,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-deeds"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-entities"
 version = "0.0.2"
 dependencies = [
@@ -624,6 +631,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-slots"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-spawner"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

@@ -91,6 +91,7 @@ orewyn-schematic = { path = "../orewyn-schematic" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-slime = { path = "../orewyn-slime" }
 orewyn-datapack = { path = "../orewyn-datapack" }
+orewyn-registry = { path = "../orewyn-registry" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 orewyn-codegen = { path = "../orewyn-codegen", optional = true }

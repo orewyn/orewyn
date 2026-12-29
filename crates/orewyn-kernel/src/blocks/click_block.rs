@@ -101,7 +101,7 @@ impl State {
         let block = chunks.and_then(|c| c.registry()?.block_name(c.state(pos)?));
         let potted = block.is_some_and(|name| name.starts_with("minecraft:potted_"));
         if potted && matches!(held, Held::UseOne) {
-            self.custom(player, "minecraft:pot_flower", 1);
+            self.interacted(player, "pot_flower");
         }
     }
 

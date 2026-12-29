@@ -9,7 +9,6 @@ use crate::kernel::melee::{OnHit, Projectile};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 
 /// The least ticks of a draw that throws, and the speed of the throw.
@@ -37,7 +36,7 @@ impl State {
         let shooting = self.shooting(&held);
         if shooting.riptide > 0 {
             if self.in_water_or_rain(player) {
-                self.count(player, StatType::Used, "minecraft:trident", 1);
+                self.used(player, "minecraft:trident");
                 // ponytail: a trident in the off hand does not wear, as with bows.
                 if !endless && draw.hand == Hand::Main {
                     self.wear_held(player, draw.hotbar, 1);
@@ -93,7 +92,7 @@ impl State {
         if watched && !endless && cost > 0 {
             self.hold_thrown_damage(player, flying, &item, cost);
         }
-        self.count(player, StatType::Used, "minecraft:trident", 1);
+        self.used(player, "minecraft:trident");
         if !endless {
             let _ = self.inventory(player).use_one_of(draw.hand, draw.hotbar);
             self.show_window(player);

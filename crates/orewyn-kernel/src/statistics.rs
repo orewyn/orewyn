@@ -6,12 +6,12 @@ use uuid::Uuid;
 use crate::kernel::Shared;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::ItemStack;
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{PlayerCommand, SavedPlayer};
 use orewyn_contracts::Part;
 
 mod damage;
+pub(crate) mod facts;
 mod mining;
 pub(crate) mod movement;
 mod screens;
@@ -46,21 +46,6 @@ impl State {
     /// Adds to one of vanilla's named counters.
     pub(crate) fn custom(&mut self, player: EntityId, key: &str, amount: i32) {
         self.count(player, StatType::Custom, key, amount);
-    }
-
-    /// The items of `stack` that the player threw away.
-    pub(crate) fn count_drop(&mut self, player: EntityId, stack: &ItemStack) {
-        let count = i32::from(stack.count);
-        self.count(player, StatType::Dropped, &stack.kind.name, count);
-        self.custom(player, "minecraft:drop", 1);
-    }
-
-    /// What a click took out of a crafting or other output slot.
-    pub(crate) fn count_crafted(&mut self, player: EntityId, made: Option<&ItemStack>, count: u32) {
-        if let Some(made) = made.filter(|_| count > 0) {
-            let count = i32::try_from(count).unwrap_or(i32::MAX);
-            self.count(player, StatType::Crafted, &made.kind.name, count);
-        }
     }
 
     /// Takes over what the store had, all of it new to the client that joined.

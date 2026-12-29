@@ -17,7 +17,6 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 use crate::model::{Hand, MetadataValue, SoundCategory, UseOnBlock};
 
 pub(super) const ROCKET: &str = "minecraft:firework_rocket";
@@ -95,7 +94,7 @@ impl State {
         let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made, 1]);
         let velocity = rising(&mut random);
         if self.spawn_rocket(&world, player, at, velocity, rocket, metadata) {
-            self.count(player, StatType::Used, ROCKET, 1);
+            self.used(player, ROCKET);
             if !creative {
                 self.inventory(player).use_one(hotbar);
                 self.show_window(player);

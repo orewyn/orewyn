@@ -155,7 +155,7 @@ impl State {
 
     /// Tells each client what changed about the other players and entities.
     pub(crate) fn track_entities(&mut self) {
-        self.update_swimming();
+        self.update_poses();
         let players = self.tracked_players();
         let scenes = self.scenes(&players);
         // After the scenes, which give new NPCs their entities, and before all that a

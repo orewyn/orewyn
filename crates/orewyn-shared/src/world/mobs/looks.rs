@@ -27,7 +27,7 @@ impl MobLooks {
     }
 
     /// Sets a key that is on or off: `sitting`, `sleeping`, `tamed`, `sheared`, `charged`,
-    /// `pumpkin`, `standing`, `resting` or `playing_dead`. A fox also has `crouching`,
+    /// `pumpkin`, `standing`, `resting`, `dancing` or `playing_dead`. A fox also has `crouching`,
     /// `interested`, `pouncing` and `faceplanted`. A panda also has `eating`, `rolling`,
     /// `sneezing` and `on_back`.
     #[must_use]

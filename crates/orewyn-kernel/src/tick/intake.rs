@@ -5,6 +5,7 @@
 use std::collections::VecDeque;
 
 use crate::kernel::events::chain::New;
+use crate::kernel::plugin::TickOutput;
 use crate::kernel::tick::State;
 use crate::model::{EdgeEvent, Input};
 
@@ -25,11 +26,12 @@ const HELD: usize = 1024;
 pub(crate) type Taken = (u32, Vec<Input>);
 
 impl State {
-    /// Takes in what waits, applies it and tells clients what it changed. Costs two reads
-    /// of a counter when nothing waits.
+    /// Takes in what waits, applies it and tells clients what it changed. Costs three reads
+    /// of a flag or counter when nothing waits.
     pub(crate) fn intake(&mut self) {
+        let asked = self.plugins_wait();
         let steps = self.batch();
-        if steps.is_empty() {
+        if steps.is_empty() && !asked {
             return;
         }
         let from = self.noted();
@@ -44,6 +46,10 @@ impl State {
         }
         self.taken_at(from, self.intake.point);
         self.post_raised();
+        if asked {
+            self.take_sent_in(BATCH);
+            self.apply_ops_up_to(BATCH);
+        }
         if self.blocks.waits_to_flush() {
             self.flush_blocks();
         }
@@ -99,7 +105,7 @@ impl State {
         if self.intake.script.is_some() {
             return self.scripted();
         }
-        if !self.can_take_now() {
+        if !self.edge_waits() {
             return Vec::new();
         }
         self.pull_events(HELD.saturating_sub(self.intake.waiting.len()));
@@ -135,8 +141,36 @@ impl State {
 
     /// Whether something waits that need not wait for the next tick.
     pub(crate) fn can_take_now(&self) -> bool {
+        self.edge_waits() || self.plugins_wait()
+    }
+
+    fn edge_waits(&self) -> bool {
         self.intake.waiting.len() < HELD
             && (self.events.has_actions() || self.events.has_presence())
+    }
+
+    fn plugins_wait(&self) -> bool {
+        !self.backlog.is_empty() || self.worlds.has_waiting()
+    }
+
+    /// Applies what handlers have sent and posts what they raised, at most `limit` things of
+    /// each plugin.
+    pub(crate) fn take_sent_in(&mut self, limit: usize) {
+        if !self.worlds.has_waiting() {
+            return;
+        }
+        let mut raised = Vec::new();
+        for (plugin, sent) in self.worlds.take_all_sent(limit) {
+            let Some(i) = self.routes.slot(&plugin) else {
+                continue;
+            };
+            let mut out = TickOutput::default();
+            for s in sent {
+                s.add_to(&mut out);
+            }
+            raised.extend(self.apply_output(i, out));
+        }
+        self.defer_raised(raised);
     }
 
     /// Posts to plugins what has been raised since the last post, and applies what they ask

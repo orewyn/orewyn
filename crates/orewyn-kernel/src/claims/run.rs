@@ -1,7 +1,7 @@
 //! Gives what happened to the claimed blocks of each world to their plugins, in one call for
 //! each plugin and hook, in the same tick.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use orewyn_contracts::logs::{self, Quote};
@@ -115,13 +115,16 @@ impl State {
         let handle = self.handles.ensure_world(world);
         // The hook reads what was applied so far, as the other calls of a phase do.
         self.worlds.publish_view();
+        let wild = self.lend_wild(world);
         let slot = self
             .slots
             .iter()
             .find(|s| !s.pause.is_paused() && *s.id() == id);
         // A paused plugin has no slot: the chunks stay where they are.
-        let slot = slot?;
-        let chunks = self.chunks.remove(world)?;
+        let Some((slot, chunks)) = slot.and_then(|s| Some((s, self.chunks.remove(world)?))) else {
+            self.take_back_wild(wild);
+            return None;
+        };
         let seed = TickRandom::new(&[
             chunks.seed().cast_unsigned(),
             SALT,
@@ -141,6 +144,10 @@ impl State {
             loot: loot.filter(|_| self.cfg.parts.on(Part::Loot)),
             writes: !matches!(ask, Ask::Station { .. }),
             written: BTreeSet::new(),
+            wild,
+            campfires: std::mem::take(&mut self.inventories.campfires),
+            discs: BTreeSet::new(),
+            fed: BTreeMap::new(),
         };
         let mut level = Box::new(Level::new(handle, chunks, changed, held, stock));
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
@@ -180,19 +187,28 @@ impl State {
             }
             Err(PluginFault::Trap(_)) => None,
         };
+        // Last: the slot is borrowed until here.
+        self.take_back(stock);
         for pos in written {
             self.block_entity_written(world, pos);
         }
-        // Last: the slot is borrowed until here.
-        self.take_back(stock);
         done
     }
 
     /// Takes back what was lent beside the chunks, and does what follows the writes of
-    /// containers: viewers see them, and furnaces and brewing stands go on with them.
+    /// containers: viewers see them, furnaces, brewing stands, campfires and jukeboxes go on
+    /// with them, and composters take their items.
     fn take_back(&mut self, stock: Stock) {
         self.inventories.furnaces = stock.furnaces;
         self.inventories.stands = stock.stands;
+        self.take_back_wild(stock.wild);
+        self.inventories.campfires = stock.campfires;
+        for pos in stock.discs {
+            self.play_disc(&stock.world, pos);
+        }
+        for (pos, stack) in stock.fed {
+            self.compost(&stock.world, pos, stack);
+        }
         for pos in stock.written {
             let chunk = ChunkPos::of_block(pos[0], pos[2]);
             self.blocks.stored.insert((stock.world.clone(), chunk));

@@ -3,6 +3,7 @@
 //! ([ADR-0719](../../../docs/adr/ADR-0719-the-instance-keeps-the-scoreboard.md)).
 
 mod apply;
+mod holders;
 mod slot;
 mod store;
 mod teams;
@@ -12,7 +13,6 @@ mod tests;
 use std::collections::BTreeMap;
 
 use crate::model::Text;
-use crate::model::selector::Range;
 
 pub use orewyn_shared::world::Score;
 pub use slot::Slot;
@@ -157,15 +157,6 @@ impl Scoreboard {
     #[must_use]
     pub fn shown(&self, slot: Slot) -> Option<&str> {
         self.slots.get(&slot).map(String::as_str)
-    }
-
-    /// Whether a holder has a score in every range of a selector's `scores=`.
-    #[must_use]
-    pub fn matches(&self, holder: &str, ranges: &[(String, Range)]) -> bool {
-        ranges.iter().all(|(objective, range)| {
-            self.score(holder, objective)
-                .is_some_and(|s| range.holds(f64::from(s.value)))
-        })
     }
 
     fn is_shown(&self, objective: &str) -> bool {

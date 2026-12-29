@@ -83,6 +83,10 @@ pub(crate) struct Entity {
     pub wounds: wounds::Wounds,
     /// Whom it is angry at.
     pub anger: Option<anger::Anger>,
+    /// The items that its mind has it look for, in place of those of its type.
+    ///
+    /// `ponytail:` not saved; the mind says them again.
+    pub wants: Option<Box<[String]>>,
     /// Breaks wooden doors in a hard world. `ponytail:` not saved; upgrade: `CanBreakDoors`.
     pub breaks_doors: bool,
     /// The player whose food made it fall in love.
@@ -159,6 +163,7 @@ impl Entity {
             wounds: wounds::Wounds::default(),
             lover: None,
             anger: None,
+            wants: None,
             breaks_doors: false,
             leash: None,
         }

@@ -222,11 +222,38 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 - **Advancements.** An `advancement` of a pack is new, or wins over the one with its name, vanilla's too. Its rewards are vanilla's: experience, loot, recipes and a [function](commands.md#functions). Progress of a pack's own advancement stays in the player's file while the pack is away, and counts again when it is back. As in vanilla, progress on a criterion that a replacement renames or drops is lost.
 - **Broken advancements.** An advancement is left out, with its name in the log, if a condition of it cannot be checked, its icon is no item or does not fit in a stack, or its title or description is more than `text` or `translate` with a colour, styles, `with` and `extra`. A vanilla advancement that it replaces does not come back, and what hangs below a missing one is left out too. An icon shows without its item components.
 - **Broken loot files.** A loot file that cannot be read, or uses a condition, function or key that Orewyn does not know, is named in the log with that word and left out. Nothing is under its name: a table gives no items, a predicate is never true and an item modifier changes nothing, also in the vanilla tables that name it. See [loot](../design/loot.md#conditions) for what Orewyn knows.
+- **Registry entries.** A pack can add entries to `banner_pattern`, `damage_type`, `enchantment`, `instrument`, `jukebox_song`, `painting_variant`, `trim_material`, `trim_pattern` and `worldgen/biome`, at the paths and in the form of vanilla. Clients get them after vanilla's, with their data, and tags can name them. See [added entries](#added-entries).
 - **Broken files.** A tag or recipe file that cannot be read is named in the log and left out, and the rest loads. A broken recipe file does not bring back the recipe that it replaces. A tag file that names a block, item or other entry that does not exist is left out too, unless the entry says `"required": false`.
-- **Kinds.** The core reads `advancement`, `recipe`, `tags`, `loot_table`, `predicate`, `item_modifier`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool` and `worldgen/processor_list`. The start warns once for each pack that holds other kinds, and names them.
+- **Kinds.** The core reads `advancement`, `recipe`, `tags`, `loot_table`, `predicate`, `item_modifier`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool`, `worldgen/processor_list` and the registries of [added entries](#added-entries). The start warns once for each pack that holds other kinds, and names them.
 - **Not yet.** A few rules of Orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack.
 - **Changes.** The packs and their `pack.mcmeta` are read at the start, so a new or removed pack needs a restart.
 - **Limits.** A tag, recipe, loot or advancement file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
+
+### Added entries
+
+For example, `<world>/datapacks/mine/data/mine/enchantment/zap.json` adds the enchantment `mine:zap`:
+
+```json
+{
+  "description": {"translate": "enchantment.mine.zap"},
+  "supported_items": "#minecraft:swords",
+  "weight": 1,
+  "max_level": 3,
+  "min_cost": {"base": 1, "per_level_above_first": 8},
+  "max_cost": {"base": 20, "per_level_above_first": 8},
+  "anvil_cost": 2,
+  "slots": ["mainhand"]
+}
+```
+
+`give <player> diamond_sword[enchantments={"mine:zap":1}]` gives an item with it.
+
+- **Checks.** A client disconnects on an entry that it cannot read, so Orewyn checks each entry and what it names. It knows the keys and variants that vanilla's own entries use, and some more. An entry with another is named in the log and left out, also when vanilla would read it.
+- **Left out.** An entry that has the ID of a vanilla one, or is of another registry, such as `wolf_variant`, is named in the log and left out. So is an entry that names a left out one.
+- **What works.** The client shows the entry, and items, worlds and player files store its name. What an added enchantment or damage type does in a fight is not built yet ([#2620](https://github.com/orewyn/orewyn/issues/2620)). Of a biome, the client gets the climate, colours and ambience; its features, carvers and spawns are not run.
+- **Proxies.** A game instance behind a [proxy](clusters.md) leaves added entries out, with a warning, until [#2619](https://github.com/orewyn/orewyn/issues/2619).
+- **Removing a pack.** A chunk with its biome does not load, and the log names the biome, so nothing overwrites it. An item keeps its enchantment in the saved form, and clients do not show it.
+- **Limits.** 1024 added entries in all, and 1 MiB of one registry as sent.
 
 ## Links inside a world
 
