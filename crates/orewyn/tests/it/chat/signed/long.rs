@@ -11,10 +11,12 @@ use crate::common;
 use crate::common::lists::Lists;
 use crate::common::movement::PATIENCE;
 
-/// An online instance where Ann and Bob are operators, whom no throttle stops.
+/// An online instance where all three are operators, whom no throttle stops:
+/// each says more lines in a row than the spam throttle allows others.
 async fn start(stub: &StubSessionService, lists: &Lists) -> orewyn::instance::Instance {
     let op = |id, name| format!(r#"{{"uuid":"{id}","name":"{name}","level":4}}"#);
-    let ops = format!("[{},{}]", op(ANN, "Ann"), op(BOB, "Bob"));
+    let all = [op(ANN, "Ann"), op(BOB, "Bob"), op(CAT, "Cat")];
+    let ops = format!("[{}]", all.join(","));
     lists.write("ops.json", &ops);
     let extra = "max-packets-per-second = 100000\n";
     let toml = format!("{}{}{extra}", online(stub), lists.toml());
