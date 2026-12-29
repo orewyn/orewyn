@@ -50,7 +50,7 @@ pub fn reload_failure(
     Some(format!(
         "the reload changed what players see: the save or restore hook of the plugin lost state.\n\
          first difference:\n  without the reload: {}\n  with the reload:    {}\n\
-         replays:\n  without: {}\n  with: {}\n\
+         replay them with:\n  cargo orewyn test --replay {}\n  cargo orewyn test --replay {}\n\
          Check the `#[orewyn::save]` and `#[orewyn::restore]` methods (docs/guides/sdk/reload.md).",
         show(&diff.left),
         show(&diff.right),

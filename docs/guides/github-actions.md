@@ -70,6 +70,10 @@ Lint, Build the tests, Build the test plugins, the tests that run cargo and the 
 
 GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It and `Stop a run that cannot merge` are the only jobs of the check that may write, and none runs code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0695](../adr/ADR-0695-a-build-is-saved-after-the-recordings-are-used.md)).
 
+## The seeds
+
+The shards run on seed 0. *Full sweep* also has one job for each of the seeds 1, 2 and 3, which runs the tests of the nextest profile `seeds` from the same build ([ADR-3262](../adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md)). The name of the job is its seed, and each failed test prints [how to run it again](../design/testing.md#a-failed-test).
+
 ## Before the repository is public
 
 These settings are what keeps others from starting a run. A pull request can change a workflow file, so the check in the workflow alone is not enough.

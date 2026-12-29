@@ -191,6 +191,7 @@ Which signal to use, names, levels, cost and privacy are in [telemetry.md](telem
 
 ## Tests
 
+- **check** (`seeded tests`): a module of `tests/it` with property tests is in the filter of the nextest profile `seeds`, so that the full sweep runs it on every seed ([ADR-3262](../adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md)).
 - **check** (`fuzz targets`): every target of `test/fuzz` builds. They are outside the workspace, so clippy does not see a signature that no longer matches ([ADR-0647](../adr/ADR-0647-the-check-builds-every-fuzz-target.md)).
 - A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (`cargo xtask commit-msg`).
 - **check** (`fixed waits in tests`): a test waits for what must happen, never for a fixed time: a busy machine answers later than any window ([ADR-3032](../adr/ADR-3032-the-check-refuses-fixed-waits-in-tests.md)). It refuses a fixed wait (`seen`, `Player::wait`, `others_in`, `sleep` and the like) that an assertion relies on. [What to write instead](testing.md#waiting) is in the testing guide. The old ones are in the lists of `crates/orewyn/src/bin/xtask/standards/waits/old/`, which only get shorter. Only a wait that main already has may be added to them ([ADR-3110](../adr/ADR-3110-a-list-of-fixed-waits-takes-what-main-has.md)).
