@@ -185,8 +185,7 @@ pub enum ClientAction {
         /// Whether a creative client asks for the block entity's data too.
         data: bool,
     },
-    /// `orewyn:player/command-suggest`: the kernel asks a plugin to complete an argument
-    /// of its command.
+    /// `orewyn:player/command-suggest`: a plugin completes an argument of its command.
     CommandSuggest(Box<CommandSuggest>),
     /// `orewyn:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
@@ -206,8 +205,7 @@ pub enum ClientAction {
     Chat(crate::model::ChatMessage),
     /// `orewyn:player/command`: a command line, without its `/`.
     Command(String),
-    /// `orewyn:player/command`: a plugin's command that a click on a sign runs. The
-    /// kernel raises it, not the client.
+    /// `orewyn:player/command` of a click on a sign, which the kernel raises.
     SignCommand(SignCommand),
     /// `orewyn:player/custom-click`: a `custom` click event of a sign, a dialog or a text.
     CustomClick(CustomClick),
@@ -230,6 +228,8 @@ pub enum ClientAction {
     Connection(crate::model::health::ConnectionHealth),
     /// `orewyn:player/sign-answer`: what was typed in a plugin's sign editor.
     SignAnswer(Box<crate::model::SignAnswer>),
+    /// `orewyn:player/set-command`: a command block's or command cart's screen.
+    SetCommand(Box<crate::model::CommandSet>),
 }
 
 // NaN and infinity never get in (see `new`), so equality is total.

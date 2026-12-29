@@ -217,6 +217,6 @@ impl State {
 fn only_plugins(action: &ClientAction) -> bool {
     matches!(
         action,
-        ClientAction::SignCommand(_) | ClientAction::CustomClick(_)
+        ClientAction::SignCommand(_) | ClientAction::CustomClick(_) | ClientAction::SetCommand(_)
     )
 }

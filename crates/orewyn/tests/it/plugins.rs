@@ -16,6 +16,7 @@ pub(crate) mod changes;
 mod chunked_acts;
 mod chunked_riders;
 mod clients;
+mod command_blocks;
 mod command_levels;
 mod command_owner;
 mod command_values;

@@ -3,6 +3,7 @@
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::container::{Kind, resolve};
+use crate::kernel::blocks::COMMAND_BLOCKS;
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemStack;
 use orewyn_shared::world::behaviour::DETECTOR;
@@ -45,6 +46,9 @@ impl WorldChunks {
     /// written. Upgrade path: read the active furnaces with the hoppers of milestone 0.4.1.
     pub(crate) fn container_signal(&self, pos: Pos) -> Option<u8> {
         if let Some(signal) = self.cart_signal(pos) {
+            return Some(signal);
+        }
+        if let Some(signal) = self.command_signal(pos) {
             return Some(signal);
         }
         // A large chest answers for both halves at once.
@@ -101,7 +105,20 @@ impl WorldChunks {
         above.is_some_and(|s| self.traits(s).is_some_and(|t| t.conductor))
     }
 
-    /// The signal of the cart with slots on the detector rail at `pos`.
+    /// The signal of the command block at `pos`.
+    fn command_signal(&self, pos: Pos) -> Option<u8> {
+        let name = self.registry()?.block_name(self.state(pos)?)?;
+        if !COMMAND_BLOCKS.contains(&name) {
+            return None;
+        }
+        let format = self.live.items.as_ref()?.format.as_ref()?;
+        Some(
+            self.block_entity(pos)
+                .map_or(0, |n| format.success_count(n)),
+        )
+    }
+
+    /// The signal of the cart with slots or a command on the detector rail at `pos`.
     fn cart_signal(&self, pos: Pos) -> Option<u8> {
         let state = self.state(pos)?;
         let registry = self.registry()?;

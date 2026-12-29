@@ -367,6 +367,18 @@ A plugin offers resource packs through `host:resource-packs/write` ([ADR-0341](.
 - **review**: the client downloads the pack from the host that the plugin names, which learns the player's address; the permission is its own for that reason. A status costs the client that sends it, under the limits on its packets.
 - **review**: nothing waits for a pack. A status of a pack that was not sent is dropped. It adds no listener, key or log line.
 
+### Command blocks
+
+A plugin runs what an operator sets on the screen of a command block or command block minecart ([ADR-1363](../adr/ADR-1363-plugins-run-command-blocks.md)). This adds two packet handlers. The [six questions](#before-you-merge-a-change):
+
+- **type**: a command is at most 32,767 characters, checked by the decoder before it is stored. The other fields are numbers and flags.
+- **review**: a player pays for their own packets through the packet budget. A packet from a player who is not an operator in creative mode gets one message back and changes nothing. A block must be loaded and be a command block, and a cart must be one that the client shows and be a command block minecart.
+- **review**: nothing waits on a peer.
+- **test**: the decoders are generated and fuzzed; the handlers index nothing.
+- **test** (`tests/it/plugins/command_blocks.rs`): without a plugin that watches, nothing opens with data and nothing is stored. No listener, queue or config key is added.
+- **review**: no log line holds a command. A replay recording holds it, as it holds the rest of what players send.
+- **review**: the command runs at level 2 with no executor, so a plugin that runs it cannot give it more. What a cart or block holds came from an operator, a plugin with `host:blocks/write` or `host:nbt/write`, or the world files, so a plugin that runs stored commands trusts those, as vanilla does.
+
 ### Fake blocks
 
 Plugins show a player blocks that are not there through `host:display/write` ([ADR-0365](../adr/ADR-0365-plugins-show-fake-blocks.md)). The [six questions](#before-you-merge-a-change):

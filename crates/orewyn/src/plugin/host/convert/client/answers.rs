@@ -1,7 +1,8 @@
 //! The events of what a player does on a plugin's menu, dialog or message.
 
 use crate::model::{
-    CustomClick, DialogAnswer, DialogValue, MenuId, MenuText, MenuTrade, MessageClick, SignAnswer,
+    CommandBlockMode, CommandHolder, CommandSet, CustomClick, DialogAnswer, DialogValue, MenuId,
+    MenuText, MenuTrade, MessageClick, SignAnswer,
 };
 
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -70,4 +71,31 @@ pub(super) fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
             .map(|(k, v)| (k.clone(), value(v)))
             .collect(),
     }
+}
+
+pub(super) fn set_command(set: &CommandSet) -> pe::ClientAction {
+    let holder = match set.holder {
+        CommandHolder::Block {
+            pos: [x, y, z],
+            mode,
+            conditional,
+            always_active,
+        } => pe::CommandHolder::Block(pe::CommandBlock {
+            position: pe::BlockPosition { x, y, z },
+            mode: match mode {
+                CommandBlockMode::Chain => pe::CommandBlockMode::Chain,
+                CommandBlockMode::Repeating => pe::CommandBlockMode::Repeating,
+                CommandBlockMode::Impulse => pe::CommandBlockMode::Impulse,
+            },
+            conditional,
+            always_active,
+        }),
+        CommandHolder::Cart { uuid, .. } => pe::CommandHolder::Cart(uuid.to_string()),
+    };
+    pe::ClientAction::SetCommand(pe::CommandSet {
+        holder,
+        world: set.world.clone(),
+        command: set.command.clone(),
+        track_output: set.track_output,
+    })
 }

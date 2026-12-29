@@ -61,13 +61,8 @@ pub enum PlayerCommand {
         /// The completions.
         found: crate::model::command::Suggestions,
     },
-    /// Open the sign editor on one face of a sign.
-    OpenSignEditor {
-        /// The sign.
-        pos: [i32; 3],
-        /// Whether it is the front face.
-        front: bool,
-    },
+    /// The screen of a block.
+    BlockScreen(crate::model::BlockScreen),
     /// What a test instance block's screen shows; `None` as the test for one that is not known.
     TestStatus {
         /// The test that is typed in.
