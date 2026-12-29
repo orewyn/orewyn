@@ -66,12 +66,14 @@ impl Wire for BodyArmor {
     fn put(&self, out: &mut Vec<u8>) {
         self.items.put(out);
         self.repairs.put(out);
+        self.shears_off.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
         Some(Self {
             items: Wire::take(input)?,
             repairs: Wire::take(input)?,
+            shears_off: Wire::take(input)?,
         })
     }
 }

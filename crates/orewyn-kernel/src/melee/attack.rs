@@ -35,7 +35,12 @@ impl State {
 
     /// The attack packet of a player. `since` is its cooldown at the packet, when the
     /// action waited for the plugins.
-    pub(crate) fn melee_attack(&mut self, attacker: EntityId, target: u64, seq: Option<u64>) {
+    pub(crate) fn melee_attack(
+        &mut self,
+        attacker: EntityId,
+        (target, head): (u64, bool),
+        seq: Option<u64>,
+    ) {
         let queued: Option<Option<u64>> = seq.and_then(|s| self.melee.swings.remove(&s));
         self.note_click(attacker, target, true);
         if self.deflect(attacker, EntityId(target)) {
@@ -56,7 +61,7 @@ impl State {
         if self.attack_crystal(attacker, EntityId(target))
             || self.attack_knot(attacker, EntityId(target))
             || self.attack_placed(attacker, EntityId(target))
-            || self.attack_mob(attacker, EntityId(target), queued)
+            || self.attack_mob(attacker, (EntityId(target), head), queued)
         {
             return;
         }

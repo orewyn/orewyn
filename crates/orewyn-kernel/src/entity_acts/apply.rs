@@ -90,6 +90,9 @@ impl State {
         if let Intent::Break(broken) = asking.intent {
             return self.apply_unprompted(world, broken);
         }
+        if let Intent::Blast(what) = asking.intent {
+            return self.apply_blasted(world, what);
+        }
         let player = asking.player.ok_or(GONE)?;
         let here = self.members.get(&player).is_some_and(|w| w == world);
         if !here || self.deaths.is_dead(player) {
@@ -170,6 +173,7 @@ impl State {
             Intent::Leash(_)
             | Intent::Placed(_)
             | Intent::Break(_)
+            | Intent::Blast(_)
             | Intent::Impact(_)
             | Intent::Bite
             | Intent::Hook

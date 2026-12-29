@@ -39,6 +39,7 @@ impl State {
                 Change::Knock => BreakLoss::Item,
                 _ => BreakLoss::All,
             },
+            player: None,
         };
         Some(Asking {
             player: None,

@@ -22,6 +22,7 @@ mod cubes;
 mod curling;
 mod deeds;
 mod dispensed;
+pub(crate) mod dragon;
 pub(crate) use dispensed::worn_slot;
 mod duplicating;
 mod eggs;

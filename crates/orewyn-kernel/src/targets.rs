@@ -51,7 +51,11 @@ impl State {
     }
 
     fn boat_target(&self, world: &str, target: u64) -> Option<TargetEntity> {
-        let number = self.tracking.boat_number(world, target)?;
+        self.boat_entity(world, self.tracking.boat_number(world, target)?)
+    }
+
+    /// The boat `number` of `world`, for plugins.
+    pub(crate) fn boat_entity(&self, world: &str, number: u64) -> Option<TargetEntity> {
         let boat = self.chunks.get(world)?.boats.get(number)?;
         Some(TargetEntity {
             uuid: Boats::uuid(world, number).as_u128(),
@@ -60,7 +64,11 @@ impl State {
     }
 
     fn cart_target(&self, world: &str, target: u64) -> Option<TargetEntity> {
-        let number = self.tracking.cart_number(world, target)?;
+        self.cart_entity(world, self.tracking.cart_number(world, target)?)
+    }
+
+    /// The cart `number` of `world`, for plugins.
+    pub(crate) fn cart_entity(&self, world: &str, number: u64) -> Option<TargetEntity> {
         let cart = self.chunks.get(world)?.carts.get(number)?;
         Some(vanilla(cart.kind.id(), cart.position))
     }

@@ -4,10 +4,11 @@
 //! A shorn sheep grows its wool back when it eats (`grazing`).
 //!
 //! Shears also take the block of a sulfur cube and the poppy of a copper golem, which each
-//! wears as gear.
+//! wears as gear. The owner of a pet takes its armour off (`pet_armor`).
 //!
 //! `ponytail:` a shorn bogged stays shorn, and only a poppy comes off a copper golem, also where
 //! a data pack adds to `#shearable_from_copper_golem`. Upgrade path: item tags in the kernel.
+//! The saddle and the armour of a mount stay on. Upgrade path: a rule of its provider.
 //! No burst of particles when a mooshroom turns into a cow. Upgrade path: a particle effect of
 //! the kernel.
 

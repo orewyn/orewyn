@@ -12,6 +12,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
 
+use super::dragon::DRAGON;
 use super::sizes::living_size;
 use super::walkers::{
     AMPHIBIANS, CLIMBERS, DIVERS, FLYERS, HOVERERS, LAVA_WALKERS, WADERS, WALKERS,
@@ -54,6 +55,7 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
         .any(|s| s.contains(&name));
     body.drifts = SQUIDS.contains(&name);
     body.strides = LAVA_WALKERS.contains(&name);
+    body.ghost = name == DRAGON;
     body.clings = CLIMBERS.contains(&name).then_some(false);
     Some(body)
 }

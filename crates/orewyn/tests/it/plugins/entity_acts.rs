@@ -1,6 +1,7 @@
 //! What a player does with entities and projectiles: plugins hear each act, stop it and change
 //! what comes of it (issue #1601).
 
+mod blasted;
 mod fish;
 mod mobs;
 mod placed;
