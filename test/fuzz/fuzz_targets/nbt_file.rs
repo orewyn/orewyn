@@ -8,8 +8,10 @@ use orewyn_shared::nbt::{self, gzip};
 fuzz_target!(|data: &[u8]| {
     let inflated = gzip::inflate(data, 1 << 20);
     if let Ok(root) = nbt::read(inflated.as_deref().unwrap_or(data)) {
-        let mut out = Vec::new();
-        nbt::write(&root, &mut out);
+        // What is written reads back, and is written again as the same bytes.
+        let out = nbt::write(&root);
+        let again = nbt::read(&out).map(|again| nbt::write(&again));
+        assert!(again.is_ok_and(|again| again == out));
     }
     let _ = nbt::read_unnamed(data);
 });

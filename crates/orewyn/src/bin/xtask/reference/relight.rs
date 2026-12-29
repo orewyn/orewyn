@@ -91,7 +91,7 @@ fn strip_light(chunk: &mut NbtCompound) -> Result<()> {
 }
 
 fn strip_world(world: &WorldFolder, dimension: Dimension) -> Result<()> {
-    let mut regions = world.dimension(dimension.id, false)?;
+    let regions = world.dimension(dimension.id, false)?;
     for (x, z) in regions.chunks()? {
         let mut chunk = regions.read_nbt(x, z)?.context("a listed chunk vanished")?;
         if is_full(&chunk) {
@@ -105,7 +105,7 @@ fn strip_world(world: &WorldFolder, dimension: Dimension) -> Result<()> {
 }
 
 fn all_lit(world: &WorldFolder, dimension: Dimension, targets: &[(i32, i32)]) -> Result<bool> {
-    let mut regions = world.dimension(dimension.id, false)?;
+    let regions = world.dimension(dimension.id, false)?;
     Ok(targets.iter().all(|&(x, z)| {
         // A region file that the server is writing may not read yet.
         regions.read_nbt(x, z).is_ok_and(|chunk| {

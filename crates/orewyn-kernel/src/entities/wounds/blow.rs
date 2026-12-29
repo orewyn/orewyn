@@ -145,6 +145,7 @@ impl State {
         if let Some((call, res)) = decided {
             decide(&mut hit, call, res);
         }
+        self.armor_takes(blow.target, data, blow, &mut hit);
         let outcome = mob.living.apply(data, &hit);
         if !outcome.success {
             return false;

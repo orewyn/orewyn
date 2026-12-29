@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use orewyn_shared::world::DimensionType;
 
 use super::old_regions::OldRegions;
-use super::{AnvilStorage, Open, World, lock};
+use super::{AnvilStorage, Open, lock};
 use crate::container::RegionFormat;
 use crate::error::AnvilError;
 use crate::read_only::open_session;
@@ -48,11 +48,7 @@ impl AnvilStorage {
         let (open, meta) = self
             .open_world(settings, dimension, read_only)
             .map_err(|e| e.to_string())?;
-        let entry = World {
-            old_regions: open.old_regions.clone(),
-            open: Arc::new(Mutex::new(open)),
-        };
-        lock(&self.worlds).insert(world.to_owned(), entry);
+        lock(&self.worlds).insert(world.to_owned(), Arc::new(open));
         Ok(meta)
     }
 
@@ -101,7 +97,8 @@ impl AnvilStorage {
                 codec,
                 overworld,
                 seed: info.seed,
-                blending: super::kept::KeptBlending::default(),
+                blending: Mutex::default(),
+                level: Mutex::default(),
                 lock: session,
             },
             meta,

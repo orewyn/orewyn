@@ -1,12 +1,14 @@
 //! What plugins draw on maps: what each client sees of it and what the save keeps.
 
+use std::time::Duration;
+
 use crate::common::clock::InGame;
 use orewyn::tools::testclient::protocol::generated::types::MapColorPatch;
 use orewyn::tools::testclient::{MapPicture, Seen, TestClient};
 
 use super::maps::{marked, saved_colors, saved_map, take_map, until};
 use crate::common;
-use common::building::{joined, registry_id, start_plugins, world};
+use common::building::{joined, registry_id, start, start_plugins, world};
 use common::plugins;
 
 /// The pixel in the north-west corner of the square that the plugin draws.
@@ -21,7 +23,7 @@ fn shows(color: u8) -> impl Fn(&MapPicture) -> bool {
 async fn patches(client: &mut TestClient, picture: &mut MapPicture, color: u8) -> Vec<(u8, u8)> {
     let mut sizes = Vec::new();
     for _ in 0..150 {
-        let wait = std::time::Duration::from_millis(200);
+        let wait = Duration::from_millis(200);
         for seen in client.seen_in(wait).await.unwrap() {
             let Seen::MapData(update) = seen else {
                 continue;
@@ -96,6 +98,37 @@ async fn a_canvas_joins_two_maps_into_one_picture() {
         until(&mut ann, &mut picture, |p| p.id == id).await;
         ann.command("picture 0 1").await.unwrap();
         until(&mut ann, &mut picture, |p| p.colors[edge] == 18).await;
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_map_that_a_player_put_away_sends_nothing_more() {
+    let dir = tempfile::tempdir().unwrap();
+    saved_map(dir.path(), 0, &vec![0; 16_384], Vec::new());
+    saved_map(dir.path(), 1, &vec![0; 16_384], Vec::new());
+    let config = world("creative", 0.5, Some(dir.path()));
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    take_map(&mut ann, 0).await;
+    until(&mut ann, &mut MapPicture::default(), |p| p.id == 0).await;
+    // The old map had a marker of Ann, which would go with a last update. Several swaps,
+    // since a swap falls anywhere between two looks at the item frames.
+    for id in [1, 0].repeat(5) {
+        take_map(&mut ann, id).await;
+        let seen = ann.seen_in(Duration::from_millis(600)).await.unwrap();
+        let ids: Vec<i32> = seen
+            .iter()
+            .filter_map(|s| match s {
+                Seen::MapData(update) => Some(update.map_id.0),
+                _ => None,
+            })
+            .collect();
+        let new = ids.iter().skip_while(|&&i| i != id);
+        assert!(
+            ids.contains(&id) && new.clone().all(|&i| i == id),
+            "{id}: {ids:?}"
+        );
     }
     instance.shutdown().await;
 }

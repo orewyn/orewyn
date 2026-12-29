@@ -202,7 +202,7 @@ async fn a_value_that_no_input_holds_is_found_at_its_first_tick() {
             "test:consumer",
             "[requires]\n\"test:greeter/api\" = \"^1\"\n[permissions]\n\
              request = [\"host:log/write\", \"host:players/read\"]\n\
-             [queries.players]\nread = [\"host:player/profile\"]\n\
+             [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n\
              [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n",
         )],
     );

@@ -28,6 +28,14 @@ An action of a client raises its events when it arrives: between two ticks, or b
 
 A plugin's writes, raised events and log lines leave it when its handler makes them, through `orewyn:plugin/send` ([ADR-1989](../adr/ADR-1989-plugins-send-changes-when-made.md)). The kernel takes what waits at the start of a tick, between two steps, before it sends its packets and between two ticks. An event that a handler raises while the tick no longer waits for it runs in the next tick.
 
+## The tick
+
+`orewyn:instance/tick` is the tick ([ADR-1990](../adr/ADR-1990-the-tick-is-an-event.md)). A plugin hears it only if it subscribes: `[events."orewyn:instance/tick"]` in the manifest, or a tick system in its code, which `#[orewyn::tick]` makes. A query subscribes to nothing. The queries of a plugin are in each call that it does get.
+
+The event has no field, so there is nothing to decide. It carries the number of the tick and how many ticks it stands for. It is not raised through the pipeline below. It has a fixed place: it is in the call that a plugin gets at the end of the tick, after the events of the tick have run and the worlds have stepped, and the plugin handles it after the world events, messages and held reactions of that call. So a tick system sees what the plugin's handlers of this tick kept.
+
+An inbox holds one tick event at most. A plugin that is paused, or whose late handler still runs, is behind: each later tick adds itself to the event that waits. When the plugin takes it, it gets one event with the number of the latest tick and the count of all the ticks since the last one that it heard.
+
 ## Event pipeline
 
 Handlers do not change events. Each handler returns decisions, and the host merges them. The result does not depend on handler order.

@@ -2,7 +2,8 @@
 //! (`host:commands/run.resolve`): selectors, positions and rotations
 //! ([ADR-0598](../../../../docs/adr/ADR-0598-a-plugin-resolves-words-of-its-own.md)).
 
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::{Asked, Source};
 use crate::kernel::events::wire::{CommandEntity, CommandValue};
@@ -108,6 +109,6 @@ impl State {
             Ok(values) => out.insert("values".to_owned(), list(values)),
             Err(why) => out.insert("error".to_owned(), Tag::String(why)),
         };
-        binary::write(&out)
+        nbt::write_unnamed(&out)
     }
 }

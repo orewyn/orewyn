@@ -41,15 +41,13 @@ fn file(key: &str, blocks: Vec<Tag>) -> Vec<u8> {
     } else {
         palette
     };
-    let root = compound(vec![
+    let root = [
         ("DataVersion", Tag::Int(4000)),
         ("size", ints([2, 1, 1])),
         (key, palette),
         ("blocks", Tag::List(blocks)),
-    ]);
-    let mut out = Vec::new();
-    nbt::write(&root, &mut out);
-    out
+    ];
+    nbt::write(&root.map(|(n, t)| (n.to_string(), t)).into())
 }
 
 #[test]
@@ -71,7 +69,7 @@ fn a_structure_gives_its_blocks_and_block_entities() {
         let block = &got.blocks[0];
         assert_eq!((block.pos, block.state), (BlockPos::new(1, 0, 0), 1));
         let entity = nbt::read_unnamed(block.entity.as_deref().unwrap()).unwrap();
-        assert_eq!(entity, chest);
+        assert_eq!(Tag::Compound(entity), chest);
     }
 }
 
