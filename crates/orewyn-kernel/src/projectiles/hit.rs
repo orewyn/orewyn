@@ -61,6 +61,7 @@ impl State {
             // A thrown thing does a cart no damage, but it wobbles. Spit does it some.
             self.harm_vehicle(&world, target, Harm::hit(amount, shot.owner));
             self.hit_crystal(&world, target, shot.owner);
+            self.hit_hanging(&world, target, shot.owner);
         }
         if shot.kind == Thrown::IceBall {
             self.shatter(&world, at, &mut random);

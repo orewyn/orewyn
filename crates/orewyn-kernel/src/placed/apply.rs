@@ -5,7 +5,6 @@ use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
 
 use super::{Change, PlacedChange};
 use crate::kernel::entity_acts::Held;
-use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -18,32 +17,31 @@ impl State {
         player: EntityId,
         change: &PlacedChange,
     ) -> Result<(), &'static str> {
-        let world = self.members.get(&player).ok_or("the player is nowhere")?;
-        let world = world.clone();
+        let world = change.world.clone();
+        // A hand does not reach into another world, as a shot or a blast does.
+        let afar = matches!(change.change, Change::Knock | Change::Destroy);
+        if !afar && self.members.get(&player) != Some(&world) {
+            return Err("the player is elsewhere");
+        }
+        let creative = self.mode_of(player) == GameMode::Creative;
         let placed = self.placed_by_uuid(&world, change.uuid);
         let mut placed = placed.ok_or("it is gone")?;
         match (change.change, &mut placed.body) {
             (Change::Break, PlacedBody::Frame(f)) if f.item.is_empty() => {
-                let name = if f.glowing {
-                    "glow_item_frame"
-                } else {
-                    "item_frame"
-                };
-                self.break_hanging(player, &world, &placed, name);
+                self.break_hanging(&world, &placed, creative);
                 Ok(())
             }
-            (Change::Break, PlacedBody::Painting { .. }) => {
-                self.break_hanging(player, &world, &placed, "painting");
+            (Change::Break, PlacedBody::Painting { .. }) | (Change::Destroy, _) => {
+                self.break_hanging(&world, &placed, creative);
                 Ok(())
             }
-            (Change::Fill | Change::Turn | Change::Empty, PlacedBody::Frame(frame)) => {
+            (Change::Fill | Change::Turn, PlacedBody::Frame(frame)) => {
                 let frame = self.change_frame(player, frame, change)?;
-                placed.nbt = self.frame_nbt(&placed.nbt, &frame)?;
-                let uuid = placed.uuid;
-                placed.body = PlacedBody::Frame(frame.clone());
-                self.keep_placed(&world, placed);
-                self.frame_changed(&world, uuid, &frame);
-                Ok(())
+                self.keep_frame(&world, placed, frame)
+            }
+            (Change::Empty | Change::Knock, PlacedBody::Frame(frame)) => {
+                let frame = frame.clone();
+                self.knock_out(&world, placed, frame, creative)
             }
             (Change::Dress(at) | Change::Undress(at), PlacedBody::Stand(stand)) => {
                 let stand = (**stand).clone();
@@ -51,6 +49,40 @@ impl State {
             }
             _ => Err("it changed"),
         }
+    }
+
+    /// Takes the item out of a frame and drops it, unless its taker is creative.
+    pub(super) fn knock_out(
+        &mut self,
+        world: &str,
+        placed: SavedPlaced,
+        mut frame: Frame,
+        creative: bool,
+    ) -> Result<(), &'static str> {
+        if frame.item.is_empty() {
+            return Err("it changed");
+        }
+        let stack = self.read_item(&frame.item).ok_or("the item is unknown")?;
+        if !creative && self.rules_of(world).bool(ENTITY_DROPS) {
+            self.drop_from_entity(world, placed.position, stack);
+        }
+        frame.item = Vec::new();
+        frame.turn = 0;
+        self.hanging_sound(world, placed.position, "item_frame.remove_item");
+        self.keep_frame(world, placed, frame)
+    }
+
+    fn keep_frame(
+        &mut self,
+        world: &str,
+        mut placed: SavedPlaced,
+        frame: Frame,
+    ) -> Result<(), &'static str> {
+        placed.nbt = self.frame_nbt(&placed.nbt, &frame)?;
+        self.frame_changed(world, placed.uuid, &frame);
+        placed.body = PlacedBody::Frame(frame);
+        self.keep_placed(world, placed);
+        Ok(())
     }
 
     pub(super) fn keep_placed(&mut self, world: &str, placed: SavedPlaced) {
@@ -92,29 +124,13 @@ impl State {
                 frame.turn = (frame.turn + 1) % 8;
                 "rotate_item"
             }
-            Change::Empty if !empty => {
-                let stack = self.read_item(&frame.item).ok_or("the item is unknown")?;
-                if self.mode_of(player) != GameMode::Creative {
-                    self.drop_at_frame(player, &frame, stack);
-                }
-                frame.item = Vec::new();
-                frame.turn = 0;
-                "remove_item"
-            }
             _ => return Err("it changed"),
         };
         let at = orewyn_shared::world::hanging_middle(frame.block, frame.facing, [1, 1]);
-        self.placed_sound(player, at, &format!("item_frame.{sound}"));
-        Ok(frame)
-    }
-
-    fn drop_at_frame(&mut self, player: EntityId, frame: &Frame, stack: ItemStack) {
-        let at = orewyn_shared::world::hanging_middle(frame.block, frame.facing, [1, 1]);
-        if let Some(world) = self.members.get(&player).cloned()
-            && self.rules_of(&world).bool(ENTITY_DROPS)
-        {
-            self.drop_from_entity(&world, at, stack);
+        if let Some(world) = self.members.get(&player).cloned() {
+            self.hanging_sound(&world, at, &format!("item_frame.{sound}"));
         }
+        Ok(frame)
     }
 
     /// A stack as a frame keeps it.
@@ -177,40 +193,5 @@ impl State {
         let by = SoundCategory::Player;
         self.sound_near(world, position, sound, by, (1.0, 1.0));
         Ok(())
-    }
-
-    fn break_hanging(&mut self, player: EntityId, world: &str, placed: &SavedPlaced, kind: &str) {
-        let at = placed.position;
-        let [x, z] = [at[0], at[2]].map(|v| {
-            #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
-            let block = v.floor() as i32;
-            block
-        });
-        if let Some(chunks) = self.chunks.get_mut(world) {
-            chunks.remove_placed(orewyn_shared::world::ChunkPos::of_block(x, z), placed.uuid);
-        }
-        let drops = self.rules_of(world).bool(ENTITY_DROPS);
-        // As in vanilla, a painting that leaves nothing also breaks without a sound.
-        if drops || kind != "painting" {
-            self.placed_sound(player, at, &format!("{kind}.break"));
-        }
-        let item = self
-            .inventories
-            .data
-            .table
-            .get(&format!("minecraft:{kind}"));
-        let stack = item.and_then(|kind| ItemStack::new(kind, 1));
-        let stack = stack.filter(|_| drops && self.mode_of(player) != GameMode::Creative);
-        if let Some(stack) = stack {
-            self.making(Cause::Loot, |st| st.drop_from_entity(world, at, stack));
-        }
-    }
-
-    fn placed_sound(&mut self, player: EntityId, at: [f64; 3], name: &str) {
-        if let Some(world) = self.members.get(&player).cloned() {
-            let name = format!("entity.{name}");
-            let by = SoundCategory::Neutral;
-            self.sound_near(&world, at, &name, by, (1.0, 1.0));
-        }
     }
 }
