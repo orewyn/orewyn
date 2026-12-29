@@ -329,6 +329,18 @@ Claimed beacons and conduits ([ADR-0669](../adr/ADR-0669-plugins-give-the-effect
 - **review**: a gift names a player of the question, an effect that exists and a duration of 1 to 12,000 ticks, and an instant effect acts once; another is dropped with a warning, and at most 4,096 of one answer are taken. So a claim gives effects only to players within 128 blocks of its blocks, which the admin approves with `host:blocks/behaviour`.
 - **review**: a claimed block asks once every 80 or 40 ticks under the deadline of a block hook. A player can choose who pays for that only by building blocks, which the vanilla rules bound. It adds no listener, key or config, and what a plugin learns of a player is the handle, the position and whether they are wet.
 
+### Signed chat
+
+Signed chat ([ADR-2622](../adr/ADR-2622-signed-chat-is-relayed.md)) adds a packet handler, a fetch of Mojang's public keys, two memories of each connection and the config key `chat-signing`. The [six questions](#before-you-merge-a-change):
+
+- **type**: the schema bounds a session key at 512 bytes, its signature at 4,096, a message at 256 characters and a signature at 256 bytes. The answer of the key service is read with the size limit of the session service, and holds 1 to 16 keys.
+- **test** (`tests/it/chat/signed/long.rs`): a client that leaves more than 4,096 signed messages unacknowledged is disconnected. A client's signature cache has 128 places. A connection pays for both.
+- **test** (`tests/it/chat/signed/refused.rs`): a key that Mojang did not sign, or an older one, disconnects. A wrong signature or an older time breaks the chain of its sender and costs no other player. A session update costs at most one RSA check, the packet budget bounds them, and a bad one ends the connection.
+- **review**: the key fetch has the timeout of the session service and runs beside the ticks. While it fails, `require` acts as `relay`, as in vanilla.
+- **test** (`orewyn::net::auth::chat`, fuzz target `session_answer`): the chain, the acknowledgements and the key answer refuse bad input without a panic.
+- **test** (`tests/it/chat/signed.rs`): the default `require` is the strictest value. It is not in the pinned table of weaker settings, because it is the vanilla default.
+- **review**: no log line holds a key or a signature.
+
 ### Moving blocks of plugins
 
 A plugin with a claim moves blocks over ticks ([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). The [six questions](#before-you-merge-a-change):

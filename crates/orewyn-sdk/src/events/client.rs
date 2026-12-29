@@ -99,7 +99,9 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
             player,
             seq: c.seq,
-            message,
+            message: message.text,
+            signed: message.signed,
+            id: message.id,
         }),
     }
 }

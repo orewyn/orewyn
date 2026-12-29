@@ -50,6 +50,7 @@ pub(crate) mod play;
 mod plugin_packs;
 mod position;
 mod recipe_book;
+mod relay;
 pub(crate) mod resource_pack;
 pub(crate) mod sign;
 mod sounds;

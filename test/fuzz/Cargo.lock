@@ -2157,6 +2157,7 @@ version = "0.0.1"
 dependencies = [
  "aes",
  "aws-lc-rs",
+ "base64 0.22.1",
  "bytes",
  "cfb8",
  "getrandom 0.4.4",

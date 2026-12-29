@@ -2445,6 +2445,7 @@ version = "0.0.1"
 dependencies = [
  "aes",
  "aws-lc-rs",
+ "base64 0.22.1",
  "bytes",
  "cfb8",
  "flate2",
@@ -2594,10 +2595,14 @@ dependencies = [
 name = "orewyn-testclient"
 version = "0.0.1"
 dependencies = [
+ "aws-lc-rs",
+ "base64 0.22.1",
+ "num-bigint",
  "orewyn-net",
  "orewyn-protocol",
  "orewyn-shared",
  "serde_json",
+ "sha1",
  "thiserror",
  "tokio",
  "uuid",

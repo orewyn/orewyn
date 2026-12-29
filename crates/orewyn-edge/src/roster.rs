@@ -7,6 +7,8 @@ use std::sync::{Mutex, PoisonError};
 use super::directory::{MAX_LISTED, fits};
 use crate::net::auth::session::Profile;
 use crate::protocol::Uuid;
+use crate::protocol::generated::types::ChatSessionData;
+use tokio::sync::watch;
 
 /// One player in play.
 #[derive(Debug, Clone)]
@@ -30,6 +32,9 @@ pub struct Roster {
     /// The players of other proxies that this one has been told of, each with
     /// the number of their stay. They are shown, but not counted or listed to pings.
     others: Mutex<BTreeMap<Uuid, (u64, Member)>>,
+    /// The chat session of each player that has one, checked here.
+    sessions: Mutex<BTreeMap<Uuid, ChatSessionData>>,
+    new_session: watch::Sender<()>,
 }
 
 impl Roster {
@@ -65,6 +70,8 @@ impl Roster {
     }
 
     pub(crate) fn add(&self, member: Member) {
+        // A new connection announces a new session.
+        self.sessions().remove(&member.profile.id);
         self.lock().insert(member.profile.id, member);
     }
 
@@ -72,6 +79,31 @@ impl Roster {
     pub fn get(&self, uuid: Uuid) -> Option<Member> {
         let own = self.lock().get(&uuid).cloned();
         own.or_else(|| self.others().get(&uuid).map(|(_, member)| member.clone()))
+    }
+
+    /// The chat session of `uuid`, to verify what they sign.
+    pub(crate) fn chat_session(&self, uuid: Uuid) -> Option<ChatSessionData> {
+        self.sessions().get(&uuid).cloned()
+    }
+
+    /// The players with a chat session.
+    pub(crate) fn chat_sessions(&self) -> Vec<(Uuid, ChatSessionData)> {
+        let sessions = self.sessions();
+        sessions.iter().map(|(u, s)| (*u, s.clone())).collect()
+    }
+
+    pub(crate) fn set_chat_session(&self, uuid: Uuid, session: ChatSessionData) {
+        self.sessions().insert(uuid, session);
+        self.new_session.send_replace(());
+    }
+
+    /// Changes when a player gets a chat session.
+    pub(crate) fn watch_chat_sessions(&self) -> watch::Receiver<()> {
+        self.new_session.subscribe()
+    }
+
+    fn sessions(&self) -> std::sync::MutexGuard<'_, BTreeMap<Uuid, ChatSessionData>> {
+        self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub(crate) fn set_listing(&self, uuid: Uuid, allows: bool) {
@@ -126,6 +158,7 @@ impl Roster {
         let mut members = self.lock();
         if members.get(&uuid).is_some_and(|m| m.entity_id == entity_id) {
             members.remove(&uuid);
+            self.sessions().remove(&uuid);
         }
     }
 }
