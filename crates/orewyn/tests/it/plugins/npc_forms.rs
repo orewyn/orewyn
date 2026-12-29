@@ -156,6 +156,16 @@ async fn a_villager_has_its_profession_and_pose_and_a_cow_its_variant() {
         "{told:?}"
     );
 
+    ann.command("act vex").await.unwrap();
+    let (id, told) = becomes(&mut ann, "vex", |s, id| value(s, id, 16).is_some()).await;
+    assert!(
+        matches!(
+            value(&told, id, 16),
+            Some(EntityDataValue::Byte { value: 1 })
+        ),
+        "it charges: {told:?}"
+    );
+
     ann.command("act apple").await.unwrap();
     let (id, told) = becomes(&mut ann, "item", |s, id| value(s, id, 8).is_some()).await;
     assert!(

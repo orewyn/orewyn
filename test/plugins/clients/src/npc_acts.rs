@@ -113,6 +113,11 @@ impl Actor {
         self.look(ctx, &NpcForm::new("cow").variant("warm"))
     }
 
+    #[orewyn::command("act vex")]
+    fn vex(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        self.look(ctx, &NpcForm::new("vex").charging())
+    }
+
     #[orewyn::command("act apple")]
     fn apple(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
         let stack = EntityData::new().item(Item::new("apple"));

@@ -286,6 +286,11 @@ impl Herd {
             "zombie",
             "copper_golem",
             "drowned",
+            "vindicator",
+            "pillager",
+            "evoker",
+            "witch",
+            "piglin",
         ];
         // With health, the fire immune types of vanilla can be hurt.
         let fire_immune = [
