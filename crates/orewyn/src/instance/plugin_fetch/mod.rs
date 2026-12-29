@@ -3,7 +3,7 @@
 //! plugin never holds a socket.
 
 mod address;
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub(in crate::instance) mod fuzz;
 mod send;
 

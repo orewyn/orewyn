@@ -17,7 +17,7 @@ use crate::storage::file::{MAX_WORLD, check_size, read_within, write_atomic};
 pub struct WorldImage {
     /// The chunks, by position.
     pub chunks: BTreeMap<ChunkPos, Chunk>,
-    /// Data of the whole world that orewyn does not understand, written back unchanged.
+    /// Data of the whole world that Orewyn does not understand, written back unchanged.
     pub user: Vec<u8>,
     /// The seed and spawn point, for a format that keeps them.
     pub meta: WorldMeta,

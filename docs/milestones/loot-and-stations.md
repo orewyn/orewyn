@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. The loot engine and the plugin edits are built ([
 
 ---
 
-You are a senior Rust engineer. You build the loot and stations milestone of orewyn, on top of the fast redstone milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the loot and stations milestone of Orewyn, on top of the fast redstone milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: chests, mobs, blocks and fishing give vanilla loot, and players enchant, repair, upgrade and brew.
 

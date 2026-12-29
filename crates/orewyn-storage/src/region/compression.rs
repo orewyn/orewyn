@@ -39,7 +39,7 @@ impl Compression {
         }
     }
 
-    /// The compression with this type byte, if orewyn implements it.
+    /// The compression with this type byte, if Orewyn implements it.
     #[must_use]
     pub const fn from_id(id: u8) -> Option<Self> {
         match id {

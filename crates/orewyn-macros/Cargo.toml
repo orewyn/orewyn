@@ -1,6 +1,6 @@
 [package]
 name = "orewyn-macros"
-description = "The attribute macros of the orewyn SDK (preview): #[orewyn::plugin], #[orewyn::handlers], #[orewyn::provides], orewyn::contract!."
+description = "The attribute macros of the Orewyn SDK (preview): #[orewyn::plugin], #[orewyn::handlers], #[orewyn::provides], orewyn::contract!."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
