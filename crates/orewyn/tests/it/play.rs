@@ -82,6 +82,16 @@ async fn no_keep_alive_arrives_right_after_the_join() {
     instance.shutdown().await;
 }
 
+/// Regression: a ping in play got no answer, so a client's ping chart stayed empty.
+#[tokio::test]
+async fn a_ping_in_play_is_answered_with_its_time() {
+    let instance = common::start("online-mode = false").await;
+    let mut client = in_play(&instance).await;
+    client.join().await.unwrap();
+    assert_eq!(client.ping_in_play(-7).await.unwrap(), Some(-7));
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_silent_client_times_out() {
     let instance = common::start(FAST_KEEP_ALIVE).await;
