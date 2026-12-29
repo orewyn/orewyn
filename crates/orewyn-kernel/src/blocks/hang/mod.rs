@@ -84,7 +84,7 @@ impl State {
         // An error resends the inventory, in which the client may have taken one.
         let mut planned = planned.ok_or("there is no room for it")?;
         if planned.entity.hangs().is_some() {
-            planned.entity.nbt = self.name_of_hanging(player, used.hand, hotbar);
+            planned.entity = self.hanging_of_item(player, (used.hand, hotbar), planned.entity);
         } else if matches!(planned.entity.body, PlacedBody::Stand(_)) {
             planned.entity = self.stand_of_item(player, (used.hand, hotbar), planned.entity);
         }
@@ -107,11 +107,21 @@ impl State {
         Ok(true)
     }
 
-    /// The entity NBT that names a frame or a painting as its item is named.
-    fn name_of_hanging(&mut self, player: EntityId, hand: Hand, hotbar: u8) -> Vec<u8> {
-        let stack = self.held_in(player, hand, hotbar);
-        let name = stack.and_then(|s| s.custom_name());
-        name.and_then(|n| n.on_entity(&[])).unwrap_or_default()
+    /// The frame or painting under the custom name of its item. A named one has its whole
+    /// compound, so that its `id` and `UUID` are saved with the name.
+    fn hanging_of_item(
+        &mut self,
+        player: EntityId,
+        (hand, hotbar): (Hand, u8),
+        entity: SavedPlaced,
+    ) -> SavedPlaced {
+        let held = self.held_in(player, hand, hotbar);
+        let name = held.and_then(|s| s.custom_name());
+        let data = name.and_then(|n| n.on_entity(&[]));
+        let format = self.player_settings.items.format.as_ref();
+        data.zip(format)
+            .and_then(|(data, format)| format.stand_with(&entity, &data))
+            .unwrap_or(entity)
     }
 
     fn add_entity(&mut self, player: EntityId, planned: Planned) -> Result<(), String> {
