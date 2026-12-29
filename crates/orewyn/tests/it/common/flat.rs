@@ -3,7 +3,7 @@
 
 use crate::common::clock::count_ticks;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use orewyn::config::Config;
@@ -69,11 +69,14 @@ pub struct Flat {
     pub glowstone: u32,
 }
 
-/// The block states of the vanilla report in `data/vanilla`.
+/// The block states of the vanilla report in `data/vanilla`, read once in a test.
 pub fn registry() -> BlockRegistry {
-    let path = super::vanilla::dir().join("reports/blocks.json");
-    let text = std::fs::read_to_string(path).expect("run `cargo xtask extract-data`");
-    BlockRegistry::from_report(&text).expect("the block report")
+    static REGISTRY: LazyLock<BlockRegistry> = LazyLock::new(|| {
+        let path = super::vanilla::dir().join("reports/blocks.json");
+        let text = std::fs::read_to_string(path).expect("run `cargo xtask extract-data`");
+        BlockRegistry::from_report(&text).expect("the block report")
+    });
+    REGISTRY.clone()
 }
 
 pub fn flat() -> Arc<Flat> {

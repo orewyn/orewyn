@@ -70,10 +70,9 @@ pub(super) fn load(
 ) -> anyhow::Result<Loaded> {
     let config = start.config;
     let (read, registry_data) = vanilla::read(config, &start.natives)?;
-    let (registries, packs, content) = (read.registries, read.packs, read.content);
     let items = Arc::new(vanilla::items(&config.data_dir)?);
-    let chunked =
-        world_providers::chunked(config, &registries, start.providers, None, &content.tags)?;
+    let chunked = world_providers::chunked(config, &read, start.providers, None)?;
+    let (registries, packs, content) = (read.registries, read.packs, read.content);
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
     let mut commands = commands::env(config, start.access, &packs, &content.tags);

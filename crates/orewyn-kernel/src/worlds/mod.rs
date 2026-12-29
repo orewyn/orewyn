@@ -184,7 +184,7 @@ pub(super) mod table;
 mod timers;
 pub(crate) mod vibrations;
 mod view;
-pub use copies::{Catalog, check_template_path};
+pub use copies::{Catalog, KeptSpawn, check_template_path};
 pub use dialogs::DialogIds;
 pub use op::*;
 pub use published::{Seen, SeenCart, SeenItem, SeenMob, Spot};

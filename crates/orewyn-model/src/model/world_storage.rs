@@ -9,12 +9,14 @@ use orewyn_shared::world::provider::OldChunks;
 use orewyn_shared::world::{ChunkPos, DimensionType};
 
 /// What a storage knows about a world when it opens: the seed and the spawn point it kept.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct WorldMeta {
     /// The seed that storage keeps (in `level.dat`), if it has one.
     pub seed: Option<i64>,
     /// The spawn point that storage keeps, if it has one.
     pub spawn: Option<(i32, i32, i32)>,
+    /// The yaw and pitch that storage keeps with the spawn point, else zeros.
+    pub spawn_rotation: [f32; 2],
 }
 
 /// Keeps the chunks of worlds between runs: what `vanilla:anvil`, `linear:storage`,
@@ -83,6 +85,21 @@ pub trait WorldStorage: OldChunks {
     fn save_shared(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
         let whole: Vec<Chunk> = chunks.iter().map(Saving::whole).collect();
         self.save(world, &whole)
+    }
+
+    /// Keeps a spawn point and its yaw and pitch that were set while the world runs. A storage
+    /// that keeps no spawn point does nothing, which is the default.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the world cannot keep it.
+    fn keep_spawn(
+        &self,
+        _world: &str,
+        _spawn: (i32, i32, i32),
+        _rotation: [f32; 2],
+    ) -> Result<(), String> {
+        Ok(())
     }
 
     /// Tells storage the seed and spawn point that the world runs with, after the config, storage

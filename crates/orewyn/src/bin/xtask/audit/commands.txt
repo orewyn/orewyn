@@ -2,7 +2,7 @@
 # entries | owner | state | note
 advancement | Fallow | fallow#222 |
 attribute | Fallow | fallow#215 |
-ban ban-ip kick | Orewyn | orewyn#2852 | A selector in the reason is not replaced
+ban ban-ip kick | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
 banlist | Orewyn | done | `crates/orewyn-kernel/src/commands/moderation.rs`
 bossbar | Fallow | done | Fallow `plugins/fallow-commands/tests/it/bossbar.rs`
 clear | Fallow | fallow#518 | Takes an item ID only, no item predicate
@@ -13,7 +13,7 @@ data | Fallow | fallow#216 |
 datapack | Fallow | fallow#227 | No command, `create` among the forms
 debug | Orewyn | none | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost
 defaultgamemode fillbiome | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs`
-deop op pardon whitelist | Orewyn | orewyn#2852 | Takes one name, not a selector
+deop op pardon whitelist | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
 dialog | Fallow | fallow#525 | Only Orewyn's own, which takes no written dialog
 difficulty gamemode gamerule seed stopsound tellraw weather worldborder | Fallow | done | Fallow `plugins/fallow-commands/tests/it/commands.rs`
 effect | Fallow | fallow#517 | Players only, and no effect tags
@@ -25,10 +25,10 @@ fill setblock | Fallow | fallow#519 | No block data; `fill replace` takes one bl
 forceload locate recipe return spectate tag waypoint | Fallow | fallow#22 | Only Orewyn's own command
 function | Fallow | fallow#228 | No `with block`, `with entity` or `with storage`
 give | Fallow | fallow#518 | Takes no item components
-help | Orewyn | orewyn#2852 | Takes one word, not a path such as `help whitelist add`
+help | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
 item loot | Fallow | fallow#525 | Takes no written item modifier or loot table
 jfr | Orewyn | none | Java Flight Recorder profiles a Java process
-list | Orewyn | orewyn#2852 | No `list uuids`
+list | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
 me msg say tell teammsg tm w | Fallow | orewyn#2623 | The message goes out without the player's signature
 particle | Fallow | fallow#219 |
 perf | Orewyn | none | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn

@@ -14,7 +14,7 @@ pub struct MobLooks(Compound);
 impl MobLooks {
     /// Sets a key that takes a name of vanilla, without `minecraft:`: `variant`, `color`,
     /// `markings`, `collar_color`, `pose`, `state`, `weather_state`, `profession` or
-    /// `villager_type`.
+    /// `villager_type`. An evoker or illusioner also has `spell`.
     ///
     /// The `state` of an armadillo is `idle`, `rolling`, `scared` or `unrolling`. That of a
     /// copper golem is `idle`, `getting_item`, `getting_no_item`, `dropping_item` or
@@ -29,7 +29,8 @@ impl MobLooks {
     /// Sets a key that is on or off: `sitting`, `sleeping`, `tamed`, `sheared`, `charged`,
     /// `pumpkin`, `standing`, `resting`, `dancing` or `playing_dead`. A fox also has `crouching`,
     /// `interested`, `pouncing` and `faceplanted`. A panda also has `eating`, `rolling`,
-    /// `sneezing` and `on_back`. A strider has `cold`.
+    /// `sneezing` and `on_back`. A strider has `cold`. Monsters have `aggressive`, `celebrating`,
+    /// `charging_crossbow`, `drinking` and `charging`.
     #[must_use]
     pub fn flag(mut self, key: &str, on: bool) -> Self {
         self.0.insert(key.into(), Tag::Byte(on.into()));
