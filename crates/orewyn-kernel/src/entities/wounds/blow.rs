@@ -5,10 +5,11 @@
 
 use super::death::{Dying, MOB_DEATH};
 use super::effects::show;
-use super::size::mob_box;
+use super::shape::mob_box;
 use super::{ATTACKED, CREDIT, PANIC, Wounds};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance};
 use crate::kernel::entities::Cube;
+use crate::kernel::entities::dragon::is_dragon;
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::hunger::Exertion;
@@ -151,8 +152,6 @@ impl State {
             resistance: mob.living.equipment.knockback_resistance,
         };
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
-        // Nothing knocks a dragon back.
-        let velocity = velocity.filter(|_| !self.hits_dragon(blow.target));
         let dies = mob.living.is_dead();
         let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
@@ -191,8 +190,9 @@ impl State {
             show(e, &mob.living);
         }
         e.disturbed();
+        let health = mob.living.health;
         let before = e.velocity;
-        if let Some(velocity) = velocity.filter(|_| !e.is_anchored()) {
+        if let Some(velocity) = velocity.filter(|_| !e.is_anchored() && !is_dragon(e)) {
             (e.velocity, e.pushed) = (velocity, true);
         }
         let kind = data.damage_type(blow.source.kind);
@@ -214,6 +214,7 @@ impl State {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
         self.answer_blow(blow, dies, by_player.then_some(before));
+        self.infest(blow.target, &mob.living.effects, health);
         self.on_hit(blow);
         true
     }

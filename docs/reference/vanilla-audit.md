@@ -275,7 +275,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 4 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 open in Fallow, 60 done in Orewyn, 3 open in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 open in Fallow, 63 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -330,7 +330,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 | `CraftingTableBlock`, `StonecutterBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/tests/it/grid.rs` |
 | `CreakingHeartBlock` | Fallow | open: [fallow#296](https://github.com/orewyn/fallow/issues/296) |  |
 | `DaylightDetectorBlock` | Fallow | done | `crates/orewyn/tests/it/vanilla/redstone/daylight.rs` |
-| `DecoratedPotBlock` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Holds, drops and shatters; does not wobble when used |
+| `DecoratedPotBlock` | Orewyn | done | `crates/orewyn/tests/it/displays.rs` |
 | `RailBlock`, `PoweredRailBlock`, `DetectorRailBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/rail_shapes.json` and `crates/orewyn/tests/vanilla/redstone/cases/powered_rails.json` and `crates/orewyn/tests/vanilla/redstone/cases/detector_rail.json` |
 | `DispenserBlock`, `DropperBlock` | Fallow | done | `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn/tests/vanilla/transfer/cases/droppers_and_dispensers.json` |
 | `DoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/doors.json` and `crates/orewyn/tests/vanilla/redstone/cases/doors_read_both_halves.json`; by hand and by signal |
@@ -363,7 +363,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 | `LayeredCauldronBlock` | Orewyn | done | Puts out who burns: `crates/orewyn/tests/it/environment/inside.rs` and `crates/orewyn/tests/vanilla/blocks/cases/cauldrons.json` |
 | `LeavesBlock`, `MangroveLeavesBlock`, `TintedParticleLeavesBlock`, `UntintedParticleLeavesBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/spread.rs` |
 | `LecternBlock` | Orewyn | done | `crates/orewyn/tests/it/displays/lecterns.rs` and `crates/orewyn/tests/vanilla/redstone/cases/lectern_pages.json` |
-| `LightBlock` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Placed and broken; an operator cannot yet cycle its light level by hand |
+| `LightBlock` | Orewyn | done | `crates/orewyn/tests/it/game_master_blocks.rs` |
 | `LightningRodBlock`, `WeatheringLightningRodBlock` | Fallow | done | `crates/orewyn/tests/vanilla/lightning/cases/targets.json` and `crates/orewyn/tests/it/storms.rs`; ageing: Fallow `plugins/fallow-copper` |
 | `LilyPadBlock` | Orewyn | done | A boat breaks it: `crates/orewyn/tests/it/vehicles/boats_blocks.rs` |
 | `LiquidBlock` | Orewyn | done | `crates/orewyn/tests/it/fluids.rs` and `crates/orewyn/tests/vanilla/blocks/cases/water.json` and `crates/orewyn/tests/vanilla/blocks/cases/lava.json` |
@@ -380,7 +380,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 | `PointedDripstoneBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/falling/mod.rs` |
 | `PotentSulfurBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/potent_sulfur.json` |
 | `PowderSnowBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fire.json` and `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fluids.json` |
-| `PumpkinBlock` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Shears do not carve it |
+| `PumpkinBlock` | Orewyn | done | `crates/orewyn/tests/it/block_hands.rs` |
 | `RedStoneOreBlock` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Lights for players, not for mobs that step on it |
 | `RedstoneTorchBlock`, `RedstoneWallTorchBlock`, `RepeaterBlock` | Fallow | done | Fallow `plugins/fallow-redstone/src/redstone` and `crates/orewyn/tests/vanilla/redstone/cases/torch_inverter.json` and `crates/orewyn/tests/vanilla/redstone/cases/repeater_delays.json` |
 | `RespawnAnchorBlock` | Fallow | done | Fallow `plugins/fallow-daylight/src/sleep/beds.rs` and `crates/orewyn/tests/it/respawn_points.rs` |
@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 147 done in Orewyn, 27 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 150 done in Orewyn, 24 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -461,7 +461,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 147 
 | `bone_meal` | Fallow | done | Grows plants by hand and dispenser: `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `fishing_rod` | Orewyn | done | Casts, hooks entities and flying projectiles, catches by Fallow `plugins/fallow-fishing`, burns as fuel: `crates/orewyn/tests/it/fishing.rs` and `crates/orewyn/tests/it/fishing/edges.rs` and `crates/orewyn/tests/it/fishing/scenery.rs` |
 | `brush` | Fallow | open: [fallow#307](https://github.com/orewyn/fallow/issues/307) | Takes armadillo scutes by hand and dispenser: `crates/orewyn/tests/it/dispensers/shears.rs`. Suspicious sand and gravel cannot be brushed |
-| `shears` | Orewyn | open: [orewyn#3148](https://github.com/orewyn/orewyn/issues/3148) | Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Missing: taking a saddle off a mob; also pumpkins (orewyn#2897), golem flower and sulfur cube (orewyn#2891), body armour (orewyn#3028), vine tips (fallow#546) |
+| `shears` | Orewyn | open: [orewyn#3148](https://github.com/orewyn/orewyn/issues/3148) | Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Carves pumpkins: `crates/orewyn/tests/it/block_hands.rs`. Missing: taking a saddle off a mob; also golem flower and sulfur cube (orewyn#2891), body armour (orewyn#3028), vine tips (fallow#546) |
 | `carrot_on_a_stick`, `warped_fungus_on_a_stick` | Fallow | open: [fallow#272](https://github.com/orewyn/fallow/issues/272) | Steers a saddled pig or strider (`crates/orewyn-kernel/src/riding/mounts.rs`). Using it gives no boost and wears nothing, and no vanilla mob is steered |
 | `shield` | Orewyn | done | Blocks, wears, is disabled by axes, takes banner patterns in crafting, dispensed onto wearers: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn-kernel/src/combat/shield.rs` and `crates/orewyn/src/instance/item_data/special.rs` |
 | `totem_of_undying` | Orewyn | open: [orewyn#3149](https://github.com/orewyn/orewyn/issues/3149) | Saves a player from death: `crates/orewyn/tests/it/totem.rs`. A mob that holds one dies |
@@ -545,7 +545,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 147 
 | `*_sign` | Orewyn | open: [orewyn#3140](https://github.com/orewyn/orewyn/issues/3140) | The item keeps sign text in `sign_text_front` and `sign_text_back`. Missing: a placed sign does not show them (`crates/orewyn-anvil/src/items/placed.rs`). Places `CeilingHangingSignBlock`, `StandingSignBlock` |
 | `chest` | Orewyn | done | Also put on a donkey or llama as its chest and filled from its `container` component: `crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs` and `crates/orewyn/tests/it/dispensers/gear.rs`. Places `ChestBlock` |
 | `*shulker_box` | Orewyn | open: [orewyn#3141](https://github.com/orewyn/orewyn/issues/3141) | Keeps its contents as an item, stays out of bundles, is washed and dyed (`crates/orewyn/tests/it/cauldrons.rs`). Missing: a destroyed dropped box loses its contents instead of spilling them (`crates/orewyn-kernel/src/drops/harm.rs`). Places `ShulkerBoxBlock` |
-| `decorated_pot` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Keeps its sherds and its stack as an item and places with them: `crates/orewyn-anvil/src/items/placed.rs` and `crates/orewyn-anvil/src/crafting/copies.rs`. Open in the row of its block. Places `DecoratedPotBlock` |
+| `decorated_pot` | Orewyn | done | Keeps its sherds and its stack as an item and places with them: `crates/orewyn-anvil/src/items/placed.rs` and `crates/orewyn-anvil/src/crafting/copies.rs`. Places `DecoratedPotBlock` |
 | `bee_nest`, `beehive` | Fallow | open: [fallow#276](https://github.com/orewyn/fallow/issues/276) | Keeps its bees and honey level as an item and places with them: `crates/orewyn/tests/it/mobs_hives.rs` and `crates/orewyn-anvil/src/items/placed.rs`. Open in the row of its block. Places `BeehiveBlock` |
 | `white_banner`, `orange_banner`, `magenta_banner`, `light_blue_banner`, `yellow_banner`, `lime_banner`, `pink_banner`, `gray_banner`, `light_gray_banner`, `cyan_banner`, `purple_banner`, `blue_banner`, `brown_banner`, `green_banner`, `red_banner`, `black_banner` | Orewyn | open: [orewyn#259](https://github.com/orewyn/orewyn/issues/259) | Patterns go on shields and copies (`crates/orewyn/src/instance/item_data/special.rs`) and wash off (`crates/orewyn/tests/it/cauldrons.rs`). Missing: a map does not mark or unmark a banner that it is used on (`crates/orewyn-kernel/src/maps/markers.rs`). Places `BannerBlock` |
 | `white_carpet`, `orange_carpet`, `magenta_carpet`, `light_blue_carpet`, `yellow_carpet`, `lime_carpet`, `pink_carpet`, `gray_carpet`, `light_gray_carpet`, `cyan_carpet`, `purple_carpet`, `blue_carpet`, `brown_carpet`, `green_carpet`, `red_carpet`, `black_carpet` | Orewyn | open: [orewyn#3028](https://github.com/orewyn/orewyn/issues/3028) | Put on a llama by hand or dispenser: `crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs` and `crates/orewyn/tests/it/dispensers/gear.rs`. Missing: shears do not take it off again. Places `WoolCarpetBlock` |
@@ -659,7 +659,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 147 
 | `spruce_leaves` | Fallow | done | Places its block: see the row of `LeavesBlock` |
 | `lectern` | Orewyn | done | Places its block: see the row of `LecternBlock` |
 | `lever` | Fallow | done | Places its block: see the row of `LeverBlock` |
-| `light` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Places its block: see the row of `LightBlock` |
+| `light` | Orewyn | done | Places its block: see the row of `LightBlock` |
 | `waxed_exposed_lightning_rod`, `waxed_lightning_rod`, `waxed_oxidized_lightning_rod`, `waxed_weathered_lightning_rod` | Fallow | done | Places its block: see the row of `LightningRodBlock` |
 | `lily_pad` | Orewyn | done | Places its block: see the row of `LilyPadBlock` |
 | `loom` | Fallow | done | Places its block: see the row of `LoomBlock` |
@@ -687,7 +687,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 147 
 | `redstone_block` | Fallow | done | Places its block: see the row of `PoweredBlock` |
 | `activator_rail`, `powered_rail` | Fallow | done | Places its block: see the row of `PoweredRailBlock` |
 | `acacia_pressure_plate`, `bamboo_pressure_plate`, `birch_pressure_plate`, `cherry_pressure_plate`, `crimson_pressure_plate`, `dark_oak_pressure_plate`, `jungle_pressure_plate`, `mangrove_pressure_plate`, `oak_pressure_plate`, `pale_oak_pressure_plate`, `polished_blackstone_pressure_plate`, `poplar_pressure_plate`, `spruce_pressure_plate`, `stone_pressure_plate`, `warped_pressure_plate` | Fallow | done | Places its block: see the row of `PressurePlateBlock` |
-| `pumpkin` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Places its block: see the row of `PumpkinBlock` |
+| `pumpkin` | Orewyn | done | Places its block: see the row of `PumpkinBlock` |
 | `rail` | Fallow | done | Places its block: see the row of `RailBlock` |
 | `deepslate_redstone_ore`, `redstone_ore` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Places its block: see the row of `RedStoneOreBlock` |
 | `redstone_lamp` | Fallow | done | Places its block: see the row of `RedstoneLampBlock` |

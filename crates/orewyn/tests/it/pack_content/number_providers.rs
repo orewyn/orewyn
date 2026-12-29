@@ -5,9 +5,10 @@ use std::sync::Arc;
 
 use orewyn::vanilla::loot::Book;
 use orewyn_datapack::{Content, Lists, Packs};
-use orewyn_shared::world::loot::{AskedLoot, AskedMob, AskedScores, NumberBook};
+use orewyn_shared::world::loot::{AskedEnvironment, AskedLoot, AskedMob, AskedReads, NumberBook};
 
 use super::put;
+mod reads;
 use crate::common;
 use common::folders::pack_meta;
 
@@ -109,10 +110,12 @@ fn asked(provider: &str) -> AskedLoot<'_> {
     }
 }
 
-fn scores() -> AskedScores<'static> {
-    AskedScores {
+fn scores() -> AskedReads<'static> {
+    AskedReads {
         holder: Some("Ann"),
-        read: &|holder, objective| (holder == "Ann" && objective == "points").then_some(41),
+        score: &|holder, objective| (holder == "Ann" && objective == "points").then_some(41),
+        storage: &|_, _| None,
+        environment: AskedEnvironment::default(),
     }
 }
 
@@ -169,9 +172,6 @@ fn a_score_is_read_and_a_provider_that_cannot_be_read_says_why() {
     assert_eq!(book.int(asked(score), scores()), Ok(41));
     let other = r#"{"type":"score","target":{"type":"fixed","name":"Bob"},"score":"points"}"#;
     assert_eq!(book.int(asked(other), scores()), Ok(0));
-    let storage = r#"{"type":"storage","storage":"t:s","path":"a"}"#;
-    for (provider, why) in [("t:none", "unknown"), (storage, "minecraft:storage")] {
-        let got = book.int(asked(provider), scores()).unwrap_err();
-        assert!(got.contains(why), "{got}");
-    }
+    let got = book.int(asked("t:none"), scores()).unwrap_err();
+    assert!(got.contains("unknown"), "{got}");
 }

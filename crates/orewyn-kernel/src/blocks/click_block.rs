@@ -19,6 +19,9 @@ impl State {
         clicked: &UseOnBlock,
         hotbar: u8,
     ) -> Result<bool, String> {
+        if self.click_light(player, clicked.block, hotbar) {
+            return Ok(true);
+        }
         let item = self.hotbar_item(player, hotbar);
         let at = self
             .activity

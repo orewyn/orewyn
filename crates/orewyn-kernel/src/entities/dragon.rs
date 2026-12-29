@@ -77,7 +77,7 @@ impl State {
         met.iter().any(|&part| self.attack_reaches(attacker, part))
     }
 
-    pub(super) fn hits_dragon(&self, id: EntityId) -> bool {
+    fn hits_dragon(&self, id: EntityId) -> bool {
         self.entities.all.get(&id).is_some_and(is_dragon)
     }
 

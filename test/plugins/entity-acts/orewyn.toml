@@ -70,6 +70,9 @@ react = true
 [plugin.events."orewyn:player/place-hanging"]
 react = true
 
+[plugin.events."orewyn:world/break-entity"]
+react = true
+
 [[plugin]]
 id = "test:entity-acts-change"
 version = "0.5.0"
@@ -117,3 +120,21 @@ sets = ["cancel"]
 
 [plugin.events."orewyn:player/break-hanging"]
 sets = ["cancel"]
+
+[[plugin]]
+id = "test:entity-acts-guard"
+version = "0.5.0"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:players/read"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+[plugin.events."orewyn:world/break-entity"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/place-hanging"]
+react = true

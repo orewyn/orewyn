@@ -12,6 +12,8 @@ physics = "vanilla:physics"
 mobs = "test:herd"
 ```
 
+Only a world of the config can name a provider. A [temporary world](../worlds.md#templates-and-copies) has none, so its mobs stand still.
+
 The manifest provides the contract and asks for the blocks and paths that the minds need:
 
 ```toml manifest
@@ -519,7 +521,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 
 ### Shulkers
 
-Nothing moves a shulker: no gravity, push or hit. Your mind places it with `teleport`, turns it with `attach_face` and opens it with `peek`. Its box reaches out of that side as far as it peeks, a shut one has 20 points of armour, and it sounds as it opens or shuts. When it opens and closes, and what it sits on, are your mind's to choose.
+Nothing moves a shulker: no gravity, push or hit. Your mind places it with `teleport`, turns it with `attach_face` and opens it with `peek`. Its box reaches out of that side as far as it peeks, a shut one has 20 points of armour, and it sounds as it opens or shuts. When it opens and closes, and what it sits on, are your mind's to choose. Arrows hurt a shut one too: a mind cannot turn them away yet ([#3189](https://github.com/orewyn/orewyn/issues/3189)).
 
 A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity data, and clients see them.
 
