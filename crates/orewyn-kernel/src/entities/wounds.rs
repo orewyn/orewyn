@@ -13,11 +13,12 @@ mod ink;
 mod kinds;
 mod landing;
 mod loot;
+mod shape;
 mod shown;
 mod strider;
 
-pub(crate) use blow::mob_size;
 pub(crate) use death::{Blaster, Dying, Fallen};
+pub(crate) use shape::{mob_box, mob_size};
 
 use crate::kernel::combat::{Exposure, MAX_AIR};
 use crate::kernel::store::EntityId;

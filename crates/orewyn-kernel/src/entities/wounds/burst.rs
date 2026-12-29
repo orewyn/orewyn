@@ -11,7 +11,7 @@ use orewyn_shared::world::game_rules::{MAX_ENTITY_CRAMMING, MOB_GRIEFING};
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::blow::mob_size;
+use super::shape::mob_size;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::entities::cubes::SIZE;
