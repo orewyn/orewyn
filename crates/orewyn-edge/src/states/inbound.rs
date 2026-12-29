@@ -1,9 +1,11 @@
 //! Packets from the client in the play state: the answers that cannot wait, and what the
 //! kernel is told.
 
+mod said;
 mod screen;
 mod vehicle;
 
+use said::Said;
 use screen::screen;
 use std::time::Instant;
 
@@ -12,9 +14,9 @@ use crate::model::Meter;
 use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, SCRIPT_BARRIER};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
-use crate::protocol::generated::play::clientbound::{PongResponse, SystemChat};
+use crate::protocol::generated::play::clientbound::PongResponse;
 use crate::protocol::generated::types::MoveFlags;
-use crate::protocol::{Nbt, NbtCompound, TextComponent, marker};
+use crate::protocol::marker;
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -47,16 +49,8 @@ pub(super) async fn answer(
     match gate.screen(packet, operator) {
         Some(Screened::Kick(key)) => return Ok(Some(key)),
         Some(Screened::Act(action)) => {
-            if let Serverbound::Chat(chat) = packet {
-                match control.relay.say(ctx, (profile, info), chat, &last_seen) {
-                    Ok(message) => {
-                        acted(ctx, profile, ClientAction::Chat(message));
-                    }
-                    Err(key) => refuse_chat(io, key).await?,
-                }
-            } else {
-                acted(ctx, profile, action);
-            }
+            let said = Said { packet, last_seen };
+            said.act(io, ctx, (profile, info), control, action).await?;
         }
         None => {}
     }
@@ -83,20 +77,6 @@ pub(super) async fn answer(
         io.send(&PongResponse { time: p.time }).await?;
     }
     Ok(None)
-}
-
-/// Tells the player why their message went nowhere.
-async fn refuse_chat(io: &mut Io<marker::Play>, key: &str) -> Result<(), EdgeError> {
-    let reason = NbtCompound::default()
-        .with("translate", Nbt::String(key.to_owned()))
-        .with("color", Nbt::String("red".to_owned()));
-    let content = TextComponent::from_nbt(Nbt::Compound(reason))
-        .map_err(|e| EdgeError::Setup(e.to_string()))?;
-    io.send(&SystemChat {
-        content,
-        overlay: false,
-    })
-    .await
 }
 
 /// Handles one packet from the client.

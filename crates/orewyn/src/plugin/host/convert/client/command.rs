@@ -44,6 +44,7 @@ fn command_event(
             pattern: c.pattern.clone(),
             args: c.args.iter().map(command_value).collect(),
             source: command_source(&c.source),
+            message: c.message.map(|id| id.to_string()),
         }),
         sign: sign.map(super::block),
     }

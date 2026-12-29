@@ -13,6 +13,7 @@ impl State {
                 let line = ChatLine {
                     line: line.clone(),
                     by: None,
+                    command: None,
                 };
                 self.deliver_chat(&self.everyone(), &line);
             }

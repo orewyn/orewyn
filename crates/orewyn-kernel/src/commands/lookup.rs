@@ -214,7 +214,7 @@ impl State {
                 // A plugin hears a command from its event, which the first run could
                 // not fill in: raise it again, now that the name is known.
                 if ran.is_ok() && is_plugin_command(&waiting.line) {
-                    let again = ClientAction::Command(waiting.line);
+                    let again = ClientAction::Command(waiting.line.into());
                     self.queue_watched(p, again);
                 }
                 self.actions.arrival = None;

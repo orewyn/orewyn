@@ -105,7 +105,7 @@ impl ChatGate {
                 (
                     &mut self.commands,
                     c.command.as_str(),
-                    ClientAction::Command(line),
+                    ClientAction::Command(line.into()),
                 )
             }
             Serverbound::ChatCommandSigned(c) => {
@@ -113,7 +113,7 @@ impl ChatGate {
                 (
                     &mut self.commands,
                     c.command.as_str(),
-                    ClientAction::Command(line),
+                    ClientAction::Command(line.into()),
                 )
             }
             // The client's game mode switcher (F3+F4) asks for the command it
@@ -128,7 +128,7 @@ impl ChatGate {
                 let line = format!("gamemode {mode}");
                 let kick = Self::check(&mut self.commands, &line, operator, Instant::now());
                 return Some(kick.map_or_else(
-                    || Screened::Act(ClientAction::Command(line)),
+                    || Screened::Act(ClientAction::Command(line.into())),
                     Screened::Kick,
                 ));
             }

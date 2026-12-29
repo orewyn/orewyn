@@ -166,7 +166,7 @@
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "built" },
         { "title": "Removing a signed chat message", "status": "open" },
-        { "title": "Signatures of /msg and its kin", "status": "open" }
+        { "title": "Signatures of /msg and its kin", "status": "built" }
       ]
     },
     {

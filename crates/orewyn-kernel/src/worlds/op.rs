@@ -1,7 +1,7 @@
 //! The changes that plugins ask for.
 
 use crate::kernel::{chunks::CopyRequest, store::EntityId, worlds::ClientOp};
-use crate::model::{GameMode, Text, WorldInfo, item::InventoryOp, item::SlotWrite};
+use crate::model::{GameMode, PlayerCommand, WorldInfo, item::InventoryOp, item::SlotWrite};
 mod fakes;
 mod fetch;
 pub use fakes::{FakeChange, FakeRequest};
@@ -169,12 +169,12 @@ pub enum Op {
         /// Where in it; `None` for the spawn point.
         at: Option<[f64; 3]>,
     },
-    /// A system message for a player.
-    Message {
-        /// The player.
+    /// A system message or a line of chat for a player.
+    Tell {
+        /// Who reads it.
         entity: EntityId,
-        /// The text.
-        text: Text,
+        /// What they read.
+        command: Box<PlayerCommand>,
     },
     /// A value to store on a chunk or a block, from `host:data/write`.
     Data(super::DataWrite),

@@ -8,7 +8,6 @@ use crate::protocol::{Either, IdOr};
 use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::packs::PackShown;
 use crate::tools::testclient::seen::Seen;
-use crate::tools::testclient::signed;
 
 mod board;
 
@@ -48,8 +47,6 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         }
         Clientbound::SystemChat(m) if m.overlay => Seen::ActionBar(markup(&m.content)),
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
-        Clientbound::PlayerChat(m) => Seen::Message(signed::render::player(m)),
-        Clientbound::DisguisedChat(m) => Seen::Message(signed::render::disguised(m)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
         Clientbound::ClearTitles(c) => Seen::TitlesCleared(c.reset_times),
         Clientbound::Disconnect(d) => Seen::Disconnected(

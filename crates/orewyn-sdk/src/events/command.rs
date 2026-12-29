@@ -61,6 +61,9 @@ pub struct CommandCall {
     pub args: Vec<Arg>,
     /// Who runs it, as whom and where.
     pub source: CommandSource,
+    /// Names the `<x:message>` argument of a line that a player typed, which
+    /// `Ctx::send_player_message` sends on with their signature.
+    pub message: Option<crate::uuid::Uuid>,
 }
 
 /// Who runs a command, as whom and where. `execute` and functions change it.

@@ -228,5 +228,6 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         source,
         pattern: call.pattern,
         args: call.args.into_iter().map(value).collect(),
+        message: call.message.as_deref().map(Uuid::sent),
     }
 }

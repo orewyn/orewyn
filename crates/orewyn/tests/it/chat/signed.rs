@@ -1,6 +1,7 @@
 //! Signed chat between clients (orewyn/orewyn#2622). The test client verifies
 //! every signature that it is sent, and fails on one that does not fit.
 
+mod commands;
 mod late;
 mod long;
 mod refused;

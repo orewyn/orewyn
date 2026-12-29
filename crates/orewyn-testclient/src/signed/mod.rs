@@ -46,8 +46,9 @@ pub struct ChatReceived {
 struct Session {
     id: Uuid,
     key: Vec<u8>,
-    /// The place in the chain of the last message that was verified.
-    last: Option<i32>,
+    /// The place in the chain and the signature of the last message that was
+    /// verified.
+    last: Option<(i32, crate::net::auth::chat::Signature)>,
 }
 
 /// The signed chat of one connection.
@@ -61,8 +62,8 @@ pub(crate) struct ChatState {
     sessions: BTreeMap<Uuid, Session>,
     /// The `global_index` that the next `player_chat` must have.
     expected: i32,
-    /// The ID of `minecraft:chat` in the chat type registry.
-    pub(crate) chat_type: Option<usize>,
+    /// The IDs of the chat type registry.
+    pub(crate) chat_types: Vec<String>,
     received: Vec<ChatReceived>,
     /// The client sends no `chat_ack` of its own.
     silent: bool,
