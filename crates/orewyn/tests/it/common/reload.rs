@@ -5,7 +5,6 @@ use crate::common::clock::count_ticks;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
@@ -48,11 +47,7 @@ pub async fn start_on(dir: Dir, extra: &str, ground: &str) -> Running {
     };
     let config = dir.path.join("orewyn.toml");
     std::fs::write(&config, plugins::config_text(&dir, &extra)).unwrap();
-    let mut config_file = Config::load(&config).expect("test config is valid");
-    if !extra.contains("hard-deadline-ms") {
-        // The hang deadline stays: the reload tests of a restore that is slow or never returns use it.
-        config_file.plugin_limits.hard_deadline = plugins::HARD_DEADLINE;
-    }
+    let config_file = plugins::load(&config);
     let instance = if ground.is_empty() {
         Instance::start(&config_file).await.inspect(count_ticks)
     } else {
