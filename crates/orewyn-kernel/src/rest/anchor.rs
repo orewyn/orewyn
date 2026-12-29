@@ -75,7 +75,7 @@ impl State {
     }
 
     pub(super) fn charges(&self, world: &str, pos: Pos) -> u8 {
-        self.property_at(world, pos, "charges")
+        self.property(world, pos, "charges")
             .and_then(|v| v.parse().ok())
             .unwrap_or(0)
     }

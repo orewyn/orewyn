@@ -22,6 +22,24 @@ pub(crate) const fn side(face: Face) -> Side {
     }
 }
 
+/// The side that a block property or a screen names.
+pub(crate) fn side_named(name: &str) -> Option<Side> {
+    Some(match name {
+        "down" => Side::Down,
+        "up" => Side::Up,
+        "north" => Side::North,
+        "south" => Side::South,
+        "west" => Side::West,
+        "east" => Side::East,
+        _ => return None,
+    })
+}
+
+/// [`side_named`] for a block that faces only sideways: nothing for `down` and `up`.
+pub(crate) fn horizontal_side_named(name: &str) -> Option<Side> {
+    side_named(name).filter(|side| !matches!(side, Side::Down | Side::Up))
+}
+
 impl State {
     /// A use of the held item on a block: opens the block's screen, or else places.
     pub(super) fn use_on_block(
