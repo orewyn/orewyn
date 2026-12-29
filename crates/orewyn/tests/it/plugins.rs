@@ -88,6 +88,7 @@ mod run_shoulders;
 mod screenless;
 mod sent;
 mod server_list;
+mod settings_json;
 mod sounds;
 mod status;
 mod tab_list;

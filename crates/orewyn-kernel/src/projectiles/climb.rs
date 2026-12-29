@@ -7,8 +7,8 @@ use super::flight::{Flight, add};
 use super::struck::{Hit, Struck};
 
 /// How much faster along the ground, and higher, each tick makes a rocket.
-const SPEED_UP: f64 = 1.15;
-const LIFT: f64 = 0.04;
+pub(super) const SPEED_UP: f64 = 1.15;
+pub(super) const LIFT: f64 = 0.04;
 
 impl Flight {
     pub(super) fn climb(

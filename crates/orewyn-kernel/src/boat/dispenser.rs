@@ -6,6 +6,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 use super::float::Sea;
 use super::{Boat, WIDTH};
 use crate::kernel::chunks::WorldChunks;
+use crate::model::item::CustomName;
 
 /// How far out of the middle of the dispenser the boat appears, but for half its width.
 const REACH: f64 = 0.5625;
@@ -20,6 +21,7 @@ impl WorldChunks {
         from: Pos,
         facing: Side,
         kind: BoatKind,
+        name: Option<&CustomName>,
         yaw: f32,
     ) -> bool {
         let front = facing.from(from);
@@ -49,7 +51,8 @@ impl WorldChunks {
                 _ => middle + step * (REACH + WIDTH / 2.0),
             }
         });
-        self.boats.add(Boat::at(kind, position, yaw));
+        self.boats
+            .add(Boat::at(kind, position, yaw).with_name(name));
         self.touch(crate::kernel::vehicle::chunk_at(position));
         true
     }

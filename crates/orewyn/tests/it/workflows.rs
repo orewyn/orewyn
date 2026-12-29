@@ -80,7 +80,7 @@ fn a_pull_request_runs_its_tests_and_the_full_sweep_every_test() {
         let file = workflow(file);
         let (_, result) = file.split_once("\n  result:\n    name: Result\n").unwrap();
         assert!(result.starts_with("    if: ${{ always() && "));
-        assert!(result.contains("needs: [gate, lint, build, plugins, test, examples]\n"));
+        assert!(result.contains("needs: [gate, lint, build, plugins, test, cargo, examples]\n"));
         assert!(result.contains("needs: ${{ toJSON(needs) }}\n"));
     }
     let result = action("result");
@@ -89,6 +89,7 @@ fn a_pull_request_runs_its_tests_and_the_full_sweep_every_test() {
         "$needs.lint == \"false\" or .lint == \"success\"",
         "$needs.tests == \"false\" or (.build == \"success\" and .plugins == \"success\"",
         ".test == \"success\" or $shards == \"[]\"",
+        "and .cargo == \"success\"",
         "$needs.examples == \"false\" or .examples == \"success\"",
     ] {
         assert!(result.contains(rule), "{rule}");
@@ -112,6 +113,18 @@ fn the_plugins_build_in_a_job_of_their_own() {
     }
 }
 
+/// No shard runs the tests that run cargo, so both workflows run them in a job,
+/// and main compiles for them what that job starts from.
+#[test]
+fn the_tests_that_run_cargo_run_in_a_job_of_their_own() {
+    let command = "run: cargo xtask shards --cargo-tests\n";
+    assert!(action("run-cargo-tests").contains(command));
+    assert!(workflow("main").contains(command));
+    for file in ["ci", "full-sweep"] {
+        assert!(workflow(file).contains("uses: $/.github/actions/run-cargo-tests\n"));
+    }
+}
+
 /// A stacked pull request goes to another branch. Each job that asks what changed
 /// compares with that branch, or it would judge the pull requests below too.
 #[test]
@@ -119,10 +132,17 @@ fn a_stacked_pull_request_is_checked_for_its_own_change() {
     assert!(!workflow("ci").contains("  pull_request:\n    branches:"));
     let base = "run: git update-ref refs/remotes/origin/main HEAD^1\n";
     assert!(action("prepare").contains(base));
-    for name in ["lint", "build-tests"] {
+    let histories = [
+        ("lint", "history: \"true\"\n"),
+        (
+            "build-tests",
+            "history: ${{ github.event_name == 'pull_request' }}\n",
+        ),
+    ];
+    for (name, history) in histories {
         let action = action(name);
         let (before, _) = action.split_once("--changed").unwrap();
-        assert!(before.contains("history: \"true\"\n"), "{name}");
+        assert!(before.contains(history), "{name}");
     }
 }
 
@@ -202,6 +222,8 @@ fn a_build_is_restored_with_the_paths_it_was_saved_with() {
                     .collect::<Vec<_>>()
                     .join("\n")
             })
+            // The other lists, such as that of the compiler, are not the build's.
+            .filter(|list| list.contains("target"))
             .collect()
     };
     let restored = paths(&action("prepare"));
