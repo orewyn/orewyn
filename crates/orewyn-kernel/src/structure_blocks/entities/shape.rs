@@ -19,8 +19,8 @@ pub(crate) fn placed_box(placed: &SavedPlaced, size: [u8; 2]) -> Aabb {
         0.0
     };
     Aabb {
-        min: [at.x - x / 2.0, at.y - below, at.z - z / 2.0],
-        max: [at.x + x / 2.0, at.y - below + y, at.z + z / 2.0],
+        min: [at.x - x / 2.0, at.y - below, at.z - z / 2.0].into(),
+        max: [at.x + x / 2.0, at.y - below + y, at.z + z / 2.0].into(),
     }
 }
 
@@ -59,7 +59,7 @@ fn placed_sides(placed: &SavedPlaced, [width, height]: [u8; 2]) -> [f64; 3] {
 pub(super) fn dormant_box(entity: &SavedEntity) -> Aabb {
     let size = living_size(&entity.kind);
     let (width, height) = size.map_or((0.0, 0.0), |s| (s.0.into(), s.1.into()));
-    Aabb::of_entity(entity.position.into(), width, height)
+    Aabb::of_entity(entity.position, width, height)
 }
 
 /// A point of a structure, from its corner, flipped and then turned with the blocks.

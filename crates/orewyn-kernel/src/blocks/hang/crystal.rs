@@ -34,8 +34,8 @@ impl State {
         }
         let min = above.map(f64::from);
         let space = Aabb {
-            min,
-            max: [min[0] + 1.0, min[1] + 2.0, min[2] + 1.0],
+            min: min.into(),
+            max: [min[0] + 1.0, min[1] + 2.0, min[2] + 1.0].into(),
         };
         if self.anyone_in(&world, above, &space) {
             return Ok(None);
@@ -67,12 +67,12 @@ impl State {
         let player = players.any(|&p| self.player_box(world, p).is_some_and(inside));
         let mob = self.entities.all.of(world).any(|(_, e)| {
             let size = mob_size(e);
-            size.is_some_and(|(w, h)| inside(Aabb::of_entity(e.position, w, h)))
+            size.is_some_and(|(w, h)| inside(Aabb::of_entity(e.position.into(), w, h)))
         });
         let carts = self.known_carts(world);
         let cart = carts
             .iter()
-            .any(|&(_, at)| inside(Aabb::of_entity(at, WIDTH, HEIGHT)));
+            .any(|&(_, at)| inside(Aabb::of_entity(at.into(), WIDTH, HEIGHT)));
         let placed = self.chunks.get(world).map(|c| c.placed_near(at));
         let placed = placed.unwrap_or_default().iter().any(|p| {
             let size = self.hanging_size(p);

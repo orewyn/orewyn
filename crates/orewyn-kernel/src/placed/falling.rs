@@ -107,8 +107,9 @@ fn fall(
         return (0.0, 0.0);
     }
     let [width, height] = placed_size(placed, [1, 1]);
-    let body = Aabb::of_entity(placed.position.into(), width, height);
-    let [_, way, _] = physics.collide(&Blocks(chunks), body, [0.0, speed, 0.0], 0.0, false);
+    let body = Aabb::of_entity(placed.position, width, height);
+    let motion = [0.0, speed, 0.0].into();
+    let [_, way, _] = <[f64; 3]>::from(physics.collide(&Blocks(chunks), body, motion, 0.0, false));
     let left = if (way - speed).abs() > BLOCKED {
         0.0
     } else {

@@ -88,8 +88,8 @@ impl State {
         let body = shot.flight.body();
         self.player_box(world, player).is_some_and(|own| {
             let grown = Aabb {
-                min: [0, 1, 2].map(|a| own.min[a] - REACH[a]),
-                max: [0, 1, 2].map(|a| own.max[a] + REACH[a]),
+                min: own.min - REACH.into(),
+                max: own.max + REACH.into(),
             };
             grown.intersects(&body)
         })

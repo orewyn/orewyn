@@ -97,7 +97,7 @@ impl State {
             chunks,
             physics: &*physics,
         };
-        let hit = physics.trace(&sea, eyes, end, &what)?;
+        let hit = physics.trace(&sea, eyes.into(), end.into(), &what)?;
         let claimed = &chunks.ticks.claimed;
         let owner = claimed.owner(hit.state, BlockHook::HeldUse)?;
         (self.claims.id(owner) == Some(&hold.plugin)).then_some(hit)

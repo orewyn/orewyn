@@ -41,7 +41,7 @@ impl State {
             && self.mode_of(player) != GameMode::Spectator
             && !self.deaths.is_dead(player)
             && size.is_some_and(|(width, height)| {
-                let body = Aabb::of_entity(position, width, height).shrunk(-PICK);
+                let body = Aabb::of_entity(position.into(), width, height).shrunk(-PICK);
                 self.attack_reaches(player, body)
             });
         let at = self.activity.positions.get(&player).copied();

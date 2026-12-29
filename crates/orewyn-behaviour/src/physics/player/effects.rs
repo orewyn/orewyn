@@ -22,7 +22,7 @@ impl Step<'_> {
     fn stick(&mut self, by: [f64; 3]) {
         if !self.body.flying {
             self.body.fall = 0.0;
-            self.body.stuck = Some(by);
+            self.body.stuck = Some(by.into());
         }
     }
 
@@ -30,8 +30,8 @@ impl Step<'_> {
     fn slide(&mut self, [x, y, z]: Cell) {
         let old = |v: f64| v / f64::from(0.98_f32) + 0.08;
         let new = |v: f64| (v - 0.08) * f64::from(0.98_f32);
-        let [px, py, pz] = self.body.pos;
-        let [vx, vy, vz] = self.body.velocity;
+        let [px, py, pz]: [f64; 3] = self.body.pos.into();
+        let [vx, vy, vz]: [f64; 3] = self.body.velocity.into();
         let fall = old(vy);
         if self.body.on_ground || py > f64::from(y) + 0.9375 - 1.0e-7 || fall >= -0.08 {
             return;
@@ -42,7 +42,7 @@ impl Step<'_> {
             return;
         }
         let keep = if fall < -0.13 { -0.05 / fall } else { 1.0 };
-        self.body.velocity = [vx * keep, new(-0.05), vz * keep];
+        self.body.velocity = [vx * keep, new(-0.05), vz * keep].into();
         self.body.fall = 0.0;
     }
 
@@ -59,7 +59,7 @@ impl Step<'_> {
         } else {
             (0.7, -0.3, 0.06)
         };
-        let vy = &mut self.body.velocity[1];
+        let vy = &mut self.body.velocity.y;
         *vy = if down {
             (*vy - 0.03).max(least)
         } else {
@@ -106,7 +106,8 @@ impl Step<'_> {
         let far = (0..3).map(|a| (to[a] - from[a]).powi(2)).sum::<f64>() > 0.999_99_f64.powi(2);
         for (step, feet) in [from, to].into_iter().enumerate() {
             let area = self.bounds_at(feet, self.body.pose).shrunk(1.0e-5);
-            let cells = |a: usize| floor(area.min[a])..=floor(area.max[a]);
+            let [low, high] = [area.min, area.max].map(<[f64; 3]>::from);
+            let cells = |a: usize| floor(low[a])..=floor(high[a]);
             for x in cells(0) {
                 for y in cells(1) {
                     for z in cells(2) {
@@ -121,13 +122,13 @@ impl Step<'_> {
                         seen.push([x, y, z]);
                         let min = [x, y, z].map(f64::from);
                         let block = Aabb {
-                            min,
-                            max: min.map(|v| v + 1.0),
+                            min: min.into(),
+                            max: min.map(|v| v + 1.0).into(),
                         };
                         // A long fall lands on powder snow: who stands on it
                         // is not in it.
                         let top = Aabb {
-                            max: [block.max[0], min[1] + f64::from(0.9_f32), block.max[2]],
+                            max: [block.max.x, min[1] + f64::from(0.9_f32), block.max.z].into(),
                             ..block
                         };
                         if traits.kind == Kind::PowderSnow
@@ -156,11 +157,11 @@ impl Step<'_> {
     fn step_on(&mut self) {
         let [x, y, z] = self.under(0.2);
         let under = self.physics.traits_of(self.blocks.block(x, y, z));
-        let rise = self.body.velocity[1].abs();
+        let rise = self.body.velocity.y.abs();
         if under.kind == Kind::Slime && rise < 0.1 && !self.body.keys.sneak {
             let keep = 0.4 + rise * 0.2;
-            self.body.velocity[0] *= keep;
-            self.body.velocity[2] *= keep;
+            self.body.velocity.x *= keep;
+            self.body.velocity.z *= keep;
         }
     }
 
@@ -171,7 +172,7 @@ impl Step<'_> {
         }
         let mut moves = std::mem::take(&mut self.moved);
         if moves.is_empty() {
-            moves.push((self.body.pos, self.body.pos, [0.0; 3]));
+            moves.push((self.body.pos.into(), self.body.pos.into(), [0.0; 3]));
         }
         let mut seen = Vec::new();
         for &(from, to, wanted) in &moves {

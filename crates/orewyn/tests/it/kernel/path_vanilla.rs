@@ -93,7 +93,13 @@ impl PathWorld for Flat<'_> {
     }
 
     fn collides(&self, min: [f64; 3], max: [f64; 3]) -> bool {
-        !self.data.physics.is_free(self, Aabb { min, max })
+        !self.data.physics.is_free(
+            self,
+            Aabb {
+                min: min.into(),
+                max: max.into(),
+            },
+        )
     }
 }
 

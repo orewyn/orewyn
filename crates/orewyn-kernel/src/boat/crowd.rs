@@ -54,7 +54,7 @@ fn mob(id: EntityId, e: &Entity) -> Option<Near> {
     Some(Near {
         id,
         position: e.position,
-        body: Aabb::of_entity(e.position, width, f64::from(build.heights[0])),
+        body: Aabb::of_entity(e.position.into(), width, f64::from(build.heights[0])),
         boards: e.vehicle.is_none() && width < WIDTH && !SWIMMERS.contains(&kind),
     })
 }
@@ -62,18 +62,10 @@ fn mob(id: EntityId, e: &Entity) -> Option<Near> {
 impl Boat {
     /// The box in which it meets others.
     fn reach(&self) -> Aabb {
-        let body = Aabb::of_entity(self.position, WIDTH, HEIGHT);
+        let body = Aabb::of_entity(self.position.into(), WIDTH, HEIGHT);
         Aabb {
-            min: [
-                body.min[0] - AROUND,
-                body.min[1] + LOWER,
-                body.min[2] - AROUND,
-            ],
-            max: [
-                body.max[0] + AROUND,
-                body.max[1] - LOWER,
-                body.max[2] + AROUND,
-            ],
+            min: [body.min.x - AROUND, body.min.y + LOWER, body.min.z - AROUND].into(),
+            max: [body.max.x + AROUND, body.max.y - LOWER, body.max.z + AROUND].into(),
         }
     }
 }
@@ -144,7 +136,7 @@ impl State {
         });
         players
             .filter_map(|p| Some(self.activity.positions.get(p)?.block()))
-            .filter(|&at| Aabb::of_entity(at, PLAYER[0], PLAYER[1]).intersects(area))
+            .filter(|&at| Aabb::of_entity(at.into(), PLAYER[0], PLAYER[1]).intersects(area))
             .collect()
     }
 
@@ -153,7 +145,7 @@ impl State {
             return Vec::new();
         };
         let near = chunks.boats.iter().filter(|&(n, b)| {
-            n != but && Aabb::of_entity(b.position, WIDTH, HEIGHT).intersects(area)
+            n != but && Aabb::of_entity(b.position.into(), WIDTH, HEIGHT).intersects(area)
         });
         near.map(|(_, b)| b.position).collect()
     }

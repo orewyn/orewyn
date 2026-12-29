@@ -173,7 +173,7 @@ impl State {
         let (width, height) = PLAYER;
         let mut bodies: Vec<Aabb> = players
             .iter()
-            .map(|&p| Aabb::of_entity(p, width, height))
+            .map(|&p| Aabb::of_entity(p.into(), width, height))
             .collect();
         for (_, e) in self.entities.all.of(world) {
             bodies.extend(crate::kernel::spawners::body_of(e));

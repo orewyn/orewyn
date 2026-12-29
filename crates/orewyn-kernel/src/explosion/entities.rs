@@ -32,8 +32,8 @@ impl Blast {
     pub(super) fn reach(self) -> Aabb {
         let far = f64::from(self.radius) * 2.0;
         Aabb {
-            min: self.center.map(|v| v - far),
-            max: self.center.map(|v| v + far),
+            min: self.center.map(|v| v - far).into(),
+            max: self.center.map(|v| v + far).into(),
         }
     }
 }
@@ -110,7 +110,7 @@ impl State {
         // The blocks in the air come out so that the blocks can be read meanwhile.
         let mut falls = std::mem::take(&mut chunks.falls);
         falls.push(|position, tnt| {
-            let body = Aabb::of_entity(position, 0.98, 0.98);
+            let body = Aabb::of_entity(position.into(), 0.98, 0.98);
             let eyes = if tnt { 0.0 } else { 0.98 * EYES };
             let hit = impact(blast, chunks, physics, position, eyes, body);
             hit.map(|i| i.push.map(|v| v * strength))
@@ -131,7 +131,7 @@ impl State {
                 // the entity types.
                 None => (PLAYER.0, PLAYER.1),
             };
-            let body = Aabb::of_entity(e.position, width, height);
+            let body = Aabb::of_entity(e.position.into(), width, height);
             let eyes = height * EYES;
             let Some(hit) = impact(blast, chunks, physics, e.position, eyes, body) else {
                 continue;
@@ -184,7 +184,7 @@ impl State {
                 continue;
             }
             let feet = at.block();
-            let body = Aabb::of_entity(feet, PLAYER.0, PLAYER.1);
+            let body = Aabb::of_entity(feet.into(), PLAYER.0, PLAYER.1);
             let Some(hit) = impact(blast, chunks, physics, feet, PLAYER.2, body) else {
                 continue;
             };

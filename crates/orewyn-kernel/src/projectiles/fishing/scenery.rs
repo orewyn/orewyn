@@ -28,7 +28,7 @@ impl State {
             });
         let falls = chunks.falls.iter().filter_map(|(number, f)| {
             let id = self.tracking.fall_id(world, number)?;
-            Some((id, Aabb::of_entity(f.position, FALL_SIZE, FALL_SIZE)))
+            Some((id, Aabb::of_entity(f.position.into(), FALL_SIZE, FALL_SIZE)))
         });
         placed.chain(falls).collect()
     }

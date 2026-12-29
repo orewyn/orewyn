@@ -69,7 +69,7 @@ impl State {
         let (world, position) = (e.world().clone(), e.position);
         if !self.use_reaches(
             player,
-            Aabb::of_entity(position, width.into(), height.into()),
+            Aabb::of_entity(position.into(), width.into(), height.into()),
         ) {
             // The client has filled its bucket already.
             self.show_window(player);

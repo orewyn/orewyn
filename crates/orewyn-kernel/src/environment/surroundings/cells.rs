@@ -73,7 +73,7 @@ impl Cells<'_> {
     /// What a body with its feet at a point is in; the eyes and what lies over it are
     /// left out.
     pub(crate) fn around(&self, feet: [f64; 3], width: f64, height: f64) -> Surroundings {
-        let body = Aabb::of_entity(feet, width, height).shrunk(DEFLATE);
+        let body = Aabb::of_entity(feet.into(), width, height).shrunk(DEFLATE);
         let mut at = Surroundings {
             below_world: feet[1] < f64::from(self.chunks.layers().0) - VOID_DEPTH,
             ..Surroundings::default()
@@ -85,10 +85,10 @@ impl Cells<'_> {
             match name {
                 "minecraft:lava" => {
                     let top = f64::from(pos[1]) + self.height(pos, state);
-                    at.lava |= body.min[1] < top;
+                    at.lava |= body.min.y < top;
                 }
                 // Its lava stands at 15 pixels.
-                "minecraft:lava_cauldron" => at.lava |= body.min[1] < f64::from(pos[1]) + 0.9375,
+                "minecraft:lava_cauldron" => at.lava |= body.min.y < f64::from(pos[1]) + 0.9375,
                 "minecraft:fire" => at.fire = at.fire.or(Some(1.0)),
                 "minecraft:soul_fire" => at.fire = Some(2.0),
                 "minecraft:campfire" | "minecraft:soul_campfire" => {
@@ -107,11 +107,11 @@ impl Cells<'_> {
                 "minecraft:water_cauldron" | "minecraft:powder_snow_cauldron" => {
                     // The content stands at 6 pixels, and 3 more for each level.
                     let pixels = 6 + 3 * self.level(state).unwrap_or(1);
-                    if body.min[1] < f64::from(pos[1]) + f64::from(pixels) / 16.0 {
+                    if body.min.y < f64::from(pos[1]) + f64::from(pixels) / 16.0 {
                         at.cauldron = Some(pos);
                     }
                 }
-                _ => at.water |= self.wet(pos, body.min[1]),
+                _ => at.water |= self.wet(pos, body.min.y),
             }
         }
         at
@@ -127,8 +127,8 @@ impl Cells<'_> {
         at.eyes_in_water = !bubbles && self.wet(eye_cell, eye);
         let half = width * 0.8 / 2.0;
         let eyes = Aabb {
-            min: [x - half, eye - 5.0e-7, z - half],
-            max: [x + half, eye + 5.0e-7, z + half],
+            min: [x - half, eye - 5.0e-7, z - half].into(),
+            max: [x + half, eye + 5.0e-7, z + half].into(),
         };
         at.suffocating = cells(eyes).any(|pos| self.suffocates(pos, eyes));
         let body = [y, y + height];
@@ -179,6 +179,12 @@ fn full_cube(physics: &dyn Physics, alone: &Alone) -> bool {
             at.get(axis).copied().unwrap_or_default() + offset
         });
         let max = min.map(|v| v + 0.001);
-        !physics.is_free(alone, Aabb { min, max })
+        !physics.is_free(
+            alone,
+            Aabb {
+                min: min.into(),
+                max: max.into(),
+            },
+        )
     })
 }

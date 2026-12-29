@@ -28,7 +28,7 @@ impl State {
     pub(crate) fn crystal_boxes(&self, world: &str) -> impl Iterator<Item = (EntityId, Aabb)> {
         self.crystals(world).filter_map(|c| {
             let id = self.placed_number(world, c.uuid)?;
-            Some((id, Aabb::of_entity(c.position.into(), SIZE, SIZE)))
+            Some((id, Aabb::of_entity(c.position, SIZE, SIZE)))
         })
     }
 
@@ -84,7 +84,7 @@ impl State {
         };
         if self.mode_of(player) != GameMode::Spectator
             && !self.deaths.is_dead(player)
-            && self.attack_reaches(player, Aabb::of_entity(crystal.position.into(), SIZE, SIZE))
+            && self.attack_reaches(player, Aabb::of_entity(crystal.position, SIZE, SIZE))
         {
             self.hit_crystal(&world, target, Some(player));
         }

@@ -14,5 +14,5 @@ pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
 /// The box in which a mob that can be hit is.
 pub(crate) fn mob_box(e: &Entity) -> Option<Aabb> {
     let (width, height) = mob_size(e)?;
-    Some(e.opened(Aabb::of_entity(e.position, width, height)))
+    Some(e.opened(Aabb::of_entity(e.position.into(), width, height)))
 }

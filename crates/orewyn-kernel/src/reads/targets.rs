@@ -55,7 +55,7 @@ fn put(
     }
     take(places, crowds, id);
     if let Some((world, target)) = now {
-        places.insert(id, (world.to_owned(), target.body.min[0]));
+        places.insert(id, (world.to_owned(), target.body.min.x));
         crowds
             .entry(world.to_owned())
             .or_default()
@@ -72,7 +72,7 @@ fn of_entity(entity: &Entity) -> Option<(&str, Target)> {
         kind,
         owner: entity.owner.clone(),
         player: None,
-        body: entity.opened(Aabb::of_entity(entity.position, width, height)),
+        body: entity.opened(Aabb::of_entity(entity.position.into(), width, height)),
     };
     Some((entity.world(), target))
 }

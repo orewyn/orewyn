@@ -19,7 +19,7 @@ impl Run<'_> {
     }
 
     pub(super) fn fresh_overlaps(&self, kind: &Kind, feet: [f64; 3]) -> bool {
-        let body = Aabb::of_entity(feet, kind.width, kind.height);
+        let body = Aabb::of_entity(feet.into(), kind.width, kind.height);
         self.fresh.iter().any(|b| b.intersects(&body))
     }
 
@@ -35,7 +35,7 @@ impl Run<'_> {
         let rule = entry.rule.and_then(|r| self.cycle.rules.get(r).copied());
         let category = rule.map_or(kind.category, |r| r.category);
         self.fresh
-            .push(Aabb::of_entity(feet, kind.width, kind.height));
+            .push(Aabb::of_entity(feet.into(), kind.width, kind.height));
         self.tally.add(category, cost, feet);
         let looks = entry.rule.is_none().then(|| {
             let roll = roll(self.cycle, feet);

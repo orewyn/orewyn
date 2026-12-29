@@ -37,7 +37,7 @@ impl State {
         } else {
             (WIDTH, self.player_height(player), eye_height(stance))
         };
-        Some((at, Aabb::of_entity(at.block(), width, height), eye))
+        Some((at, Aabb::of_entity(at.block().into(), width, height), eye))
     }
 
     pub(super) fn in_reach(&self, attacker: EntityId, target: EntityId) -> bool {

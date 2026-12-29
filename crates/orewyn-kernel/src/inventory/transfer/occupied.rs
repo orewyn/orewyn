@@ -16,9 +16,9 @@ pub(super) const STAND: (f64, f64) = (0.5, 1.975);
 impl State {
     /// Whether a player who is no spectator, a mob or an armour stand is in the block at `pos`.
     pub(super) fn body_in(&self, world: &str, pos: Pos) -> bool {
-        let block = Aabb::of_block(pos);
+        let block = Aabb::of_block(pos.into());
         let hits = |at: [f64; 3], (width, height): (f64, f64)| {
-            Aabb::of_entity(at, width, height).intersects(&block)
+            Aabb::of_entity(at.into(), width, height).intersects(&block)
         };
         let players = self.players.values().any(|p| {
             let there = self.members.get(p).is_some_and(|w| w == world);
@@ -48,7 +48,7 @@ impl State {
         let Some(slot) = stack.kind.equip.map(EquipmentSlot::from) else {
             return false;
         };
-        let block = Aabb::of_block(pos);
+        let block = Aabb::of_block(pos.into());
         let mut players: Vec<_> = self.players.values().copied().collect();
         players.sort_unstable();
         let found = players.into_iter().find_map(|p| {
@@ -63,7 +63,7 @@ impl State {
             (here
                 && self.mode_of(p) != GameMode::Spectator
                 && !self.deaths.is_dead(p)
-                && Aabb::of_entity(at, width, height).intersects(&block)
+                && Aabb::of_entity(at.into(), width, height).intersects(&block)
                 && self.inventories.players.get(&p).is_none_or(free))
             .then_some((p, at))
         });

@@ -33,7 +33,8 @@ impl State {
     fn hit_players(&mut self, world: &str, struck: &Struck) {
         let under = |&player: &EntityId| {
             let p = self.activity.positions.get(&player);
-            let body = p.map(|p| Aabb::of_entity([p.x, p.y, p.z], 0.6, self.player_height(player)));
+            let body =
+                p.map(|p| Aabb::of_entity([p.x, p.y, p.z].into(), 0.6, self.player_height(player)));
             self.members
                 .get(&player)
                 .is_some_and(|w| w.as_str() == world)
@@ -57,7 +58,7 @@ impl State {
             let e = self.entities.all.get(&id);
             e.is_some_and(|e| {
                 mob_size(e).is_some_and(|(width, height)| {
-                    Aabb::of_entity(e.position, width, height).intersects(&struck.at)
+                    Aabb::of_entity(e.position.into(), width, height).intersects(&struck.at)
                 })
             })
         });

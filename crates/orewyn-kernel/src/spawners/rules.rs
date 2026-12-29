@@ -33,7 +33,7 @@ pub(crate) fn body_of(e: &crate::kernel::entities::table::Entity) -> Option<Aabb
         let body = e.living.as_ref()?;
         Some((body.build.width.into(), body.build.heights[0].into()))
     });
-    size.map(|(width, height)| Aabb::of_entity(e.position, width, height))
+    size.map(|(width, height)| Aabb::of_entity(e.position.into(), width, height))
 }
 
 impl State {
@@ -96,7 +96,9 @@ pub(crate) fn may_appear(
     } = around;
     let bodies = bodies.get_or_insert_with(|| {
         let (width, height) = (0.6, 1.8);
-        let players = players.iter().map(|&p| Aabb::of_entity(p, width, height));
+        let players = players
+            .iter()
+            .map(|&p| Aabb::of_entity(p.into(), width, height));
         let others = entities.of(world).filter_map(|(_, e)| body_of(e));
         players.chain(others).collect()
     });
@@ -130,7 +132,7 @@ pub(crate) fn count_in(
     let [width, height] = size.unwrap_or_default();
     let found = entities.of(world).filter(|(_, e)| {
         e.kind.info().is_some_and(|i| i.name == kind)
-            && area.intersects(&Aabb::of_entity(e.position, width, height))
+            && area.intersects(&Aabb::of_entity(e.position.into(), width, height))
     });
     i32::try_from(found.count()).unwrap_or(i32::MAX)
 }

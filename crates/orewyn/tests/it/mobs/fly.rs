@@ -124,23 +124,23 @@ async fn runs_as_native(case: Case) {
         // The animal may have lived a tick or more, still, before the plugin first saw it:
         // which tick runs first after the spawn is not fixed.
         for _ in 0..if std::mem::take(&mut first) { 5 } else { 0 } {
-            if body.pos.map(f64::to_bits) != position.map(f64::to_bits) {
+            if <[f64; 3]>::from(body.pos).map(f64::to_bits) != position.map(f64::to_bits) {
                 physics.live(&blocks, &mut body, case.still);
             }
         }
         assert_eq!(
-            body.pos.map(f64::to_bits),
+            <[f64; 3]>::from(body.pos).map(f64::to_bits),
             position.map(f64::to_bits),
             "{said:?}"
         );
         assert!((cow - 63.0).abs() < 1.0e-6, "the cow flew: {cow}");
-        let step = walk.as_mut().and_then(|w| (case.step)(w, body.pos));
+        let step = walk.as_mut().and_then(|w| (case.step)(w, body.pos.into()));
         body.yaw = sent.0;
         physics.live(&blocks, &mut body, sent.1);
         sent = step.unwrap_or((yaw, case.still));
     }
     let far: f64 = (0..3)
-        .map(|i| (body.pos[i] - case.end[i]).abs())
+        .map(|i| (<[f64; 3]>::from(body.pos)[i] - case.end[i]).abs())
         .fold(0.0, f64::max);
     assert!(far < 1.5, "{:?}", body.pos);
     instance.shutdown().await;

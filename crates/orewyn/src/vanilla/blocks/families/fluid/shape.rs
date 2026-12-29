@@ -31,8 +31,11 @@ fn faces_close(side: Side, from: &[Aabb], to: &[Aabb]) -> bool {
     let (low, high) = if positive { (from, to) } else { (to, from) };
     let touching: Vec<&Aabb> = low
         .iter()
-        .filter(|b| (b.max[axis] - 1.0).abs() < 1.0e-7)
-        .chain(high.iter().filter(|b| b.min[axis].abs() < 1.0e-7))
+        .filter(|b| (<[f64; 3]>::from(b.max)[axis] - 1.0).abs() < 1.0e-7)
+        .chain(
+            high.iter()
+                .filter(|b| <[f64; 3]>::from(b.min)[axis].abs() < 1.0e-7),
+        )
         .collect();
     covers(&touching, (axis + 1) % 3, (axis + 2) % 3)
 }
@@ -42,7 +45,7 @@ fn covers(boxes: &[&Aabb], u: usize, v: usize) -> bool {
     let cells = |axis: usize| {
         let mut edges: Vec<f64> = boxes
             .iter()
-            .flat_map(|b| [b.min[axis], b.max[axis]])
+            .flat_map(|b| [<[f64; 3]>::from(b.min)[axis], <[f64; 3]>::from(b.max)[axis]])
             .chain([0.0, 1.0])
             .map(|e| e.clamp(0.0, 1.0))
             .collect();
@@ -53,7 +56,9 @@ fn covers(boxes: &[&Aabb], u: usize, v: usize) -> bool {
             .map(|w| f64::midpoint(w[0], w[1]))
             .collect::<Vec<_>>()
     };
-    let inside = |b: &Aabb, axis: usize, at: f64| b.min[axis] <= at && at <= b.max[axis];
+    let inside = |b: &Aabb, axis: usize, at: f64| {
+        <[f64; 3]>::from(b.min)[axis] <= at && at <= <[f64; 3]>::from(b.max)[axis]
+    };
     let across = cells(v);
     cells(u).into_iter().all(|x| {
         across

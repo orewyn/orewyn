@@ -53,7 +53,7 @@ pub(super) fn shove(bodies: &[Body]) -> Vec<Shove> {
         near.dedup();
         for &b in &near {
             let other: &Body = &bodies[b];
-            if a == b || !other.solid || !overlap(&one.bounds, &other.bounds) {
+            if a == b || !other.solid || !one.bounds.intersects(&other.bounds) {
                 continue;
             }
             shoves[a].crowd += usize::from(other.vehicle.is_none());
@@ -92,10 +92,6 @@ fn between(one: &Body, other: &Body) -> Option<[f64; 2]> {
     Some([x * scale, z * scale])
 }
 
-fn overlap(a: &Aabb, b: &Aabb) -> bool {
-    (0..3).all(|i| a.min[i] < b.max[i] && b.min[i] < a.max[i])
-}
-
 /// The bodies of each cell that any of them covers.
 fn lookup(bodies: &[Body]) -> BTreeMap<[i64; 3], Vec<usize>> {
     let mut cells: BTreeMap<[i64; 3], Vec<usize>> = BTreeMap::new();
@@ -114,7 +110,7 @@ fn lookup(bodies: &[Body]) -> BTreeMap<[i64; 3], Vec<usize>> {
 fn covered(bounds: &Aabb) -> impl Iterator<Item = [i64; 3]> + use<> {
     #[expect(clippy::cast_possible_truncation, reason = "a cell of a world")]
     let cell = |v: f64| (v / CELL).floor() as i64;
-    let (min, max) = (bounds.min.map(cell), bounds.max.map(cell));
+    let [min, max] = [bounds.min, bounds.max].map(|v| <[f64; 3]>::from(v).map(cell));
     (min[0]..=max[0]).flat_map(move |x| {
         (min[1]..=max[1]).flat_map(move |y| (min[2]..=max[2]).map(move |z| [x, y, z]))
     })

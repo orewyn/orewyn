@@ -70,8 +70,8 @@ fn enters(
         .flatten()
         .filter(|f| f.source)
         .map(|_| Aabb {
-            min: [0.0; 3],
-            max: [1.0, SOURCE_HEIGHT, 1.0],
+            min: [0.0; 3].into(),
+            max: [1.0, SOURCE_HEIGHT, 1.0].into(),
         });
     // The outline of air and of a fluid is empty.
     w.data
@@ -88,15 +88,16 @@ fn enters(
 /// How far along the ray it enters the box, and by which side.
 fn clip(b: &Aabb, from: [f64; 3], along: [f64; 3]) -> Option<(f64, Side)> {
     let (mut enter, mut leave, mut side) = (f64::NEG_INFINITY, f64::INFINITY, Side::Up);
+    let [min, max] = [b.min, b.max].map(<[f64; 3]>::from);
     for axis in 0..3 {
         if along[axis] == 0.0 {
-            if from[axis] < b.min[axis] || from[axis] > b.max[axis] {
+            if from[axis] < min[axis] || from[axis] > max[axis] {
                 return None;
             }
             continue;
         }
-        let low = (b.min[axis] - from[axis]) / along[axis];
-        let high = (b.max[axis] - from[axis]) / along[axis];
+        let low = (min[axis] - from[axis]) / along[axis];
+        let high = (max[axis] - from[axis]) / along[axis];
         if low.min(high) > enter {
             enter = low.min(high);
             side = toward(axis, along[axis] < 0.0);
