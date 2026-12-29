@@ -21,14 +21,12 @@ mod step;
 mod tnt;
 mod use_cart;
 
-use std::sync::OnceLock;
-
 use orewyn_shared::world::CartKind;
 
 use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
 
-use crate::kernel::vehicle::{Fleet, Wobble};
+use crate::kernel::vehicle::{Fleet, ShownName, Wobble};
 pub(crate) use crate::kernel::vehicle::{block_of, chunk_at};
 use crate::model::{AppearanceFormat, Metadata, MetadataValue, Text};
 
@@ -37,8 +35,6 @@ use crate::model::{AppearanceFormat, Metadata, MetadataValue, Text};
 pub(crate) const WIDTH: f64 = 0.98_f32 as f64;
 pub(crate) const HEIGHT: f64 = 0.7_f32 as f64;
 
-/// The metadata indices of a custom name and of whether it always shows.
-const NAMES: std::ops::RangeInclusive<u8> = 2..=3;
 /// Whether a furnace cart burns, after the two display fields of a cart.
 const HAS_FUEL: u8 = 13;
 
@@ -71,9 +67,7 @@ pub(crate) struct Cart {
     owner: Option<EntityId>,
     /// What the saved entity had that the kernel does not read.
     nbt: Vec<u8>,
-    /// Its custom name as clients are told it, read from `nbt` once. Nothing names a cart
-    /// after it appears.
-    name: OnceLock<Vec<Metadata>>,
+    name: ShownName,
 }
 
 impl Cart {
@@ -92,24 +86,13 @@ impl Cart {
             impact: Impact::default(),
             owner: None,
             nbt: Vec::new(),
-            name: OnceLock::new(),
+            name: ShownName::default(),
         }
-    }
-
-    fn named(&self, format: Option<&dyn AppearanceFormat>) -> Vec<Metadata> {
-        let kind = self.kind.id().trim_start_matches("minecraft:");
-        let mut shown = format.map_or_else(Vec::new, |f| f.appearance(kind, &self.nbt));
-        shown.retain(|(index, _)| NAMES.contains(index));
-        shown
     }
 
     /// The custom name that it shows, if it has one.
     pub(crate) fn shown_name(&self, format: Option<&dyn AppearanceFormat>) -> Option<Text> {
-        let name = self.name.get_or_init(|| self.named(format));
-        name.iter().find_map(|(_, value)| match value {
-            MetadataValue::OptionalText(text) => Some(text.clone()),
-            _ => None,
-        })
+        self.name.text(format, self.kind.id(), &self.nbt)
     }
 
     /// What a save keeps of the cart that a tick can change.
@@ -123,7 +106,7 @@ impl Cart {
     /// The values of its synchronised data.
     pub(crate) fn metadata(&self, format: Option<&dyn AppearanceFormat>) -> Vec<Metadata> {
         let mut data = self.wobble.metadata().to_vec();
-        data.extend_from_slice(self.name.get_or_init(|| self.named(format)));
+        data.extend_from_slice(self.name.metadata(format, self.kind.id(), &self.nbt));
         if let CartKind::Furnace { fuel, .. } = self.kind {
             data.push((HAS_FUEL, MetadataValue::Bool(fuel > 0)));
         }
