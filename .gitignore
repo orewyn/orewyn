@@ -25,3 +25,4 @@
 # Leftovers of a merge.
 *.orig
 *.rej
+/data/vectors/
