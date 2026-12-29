@@ -12,7 +12,7 @@ use crate::common::building::{HOTBAR, item};
 use crate::common::worlds::{entity_kind, others_until};
 
 /// Where `seen` puts the entity, in the order told.
-fn path(seen: &[Other], entity: i32) -> Vec<(f64, f64, f64)> {
+pub(super) fn path(seen: &[Other], entity: i32) -> Vec<(f64, f64, f64)> {
     seen.iter()
         .filter_map(|o| match o {
             Other::Spawned { id, position, .. } | Other::Moved { id, position, .. }
@@ -26,7 +26,7 @@ fn path(seen: &[Other], entity: i32) -> Vec<(f64, f64, f64)> {
 }
 
 /// Whether `seen` holds a bobber that hangs on the entity.
-fn hangs_on(seen: &[Other], entity: i32) -> bool {
+pub(super) fn hangs_on(seen: &[Other], entity: i32) -> bool {
     seen.iter().any(|o| {
         matches!(o, Other::Described { values, .. }
             if values.iter().any(|(i, v)| *i == 8
@@ -35,7 +35,7 @@ fn hangs_on(seen: &[Other], entity: i32) -> bool {
 }
 
 /// The entity ID of the spawned entity of the kind `name`, once `client` sees it.
-async fn spawn_of(client: &mut TestClient, name: &str) -> i32 {
+pub(super) async fn spawn_of(client: &mut TestClient, name: &str) -> i32 {
     let kind = entity_kind(name);
     let found = |o: &[Other]| {
         o.iter().find_map(|o| match o {
