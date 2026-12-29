@@ -61,8 +61,8 @@
         { "title": "Plugins build mobs of blocks", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava", "status": "built" },
-        { "title": "238 of 271 block classes behave as in vanilla", "status": "built" },
-        { "title": "One behaviour each of the other 33 block classes", "status": "open" }
+        { "title": "232 of 271 block classes behave as in vanilla", "status": "built" },
+        { "title": "Missing behaviour of the other 39 block classes", "status": "open" }
       ]
     },
     {

@@ -28,7 +28,7 @@ Public API:
 - `VanillaBlocks::family_of(block)`: the family that `src/blocks/coverage.txt` names.
 - `Data`, `LoadError`.
 
-Adding a family: implement `family::Family` in a module under `src/blocks/families/`, add its Java class to `families::TABLE`, and update the rows of `src/blocks/coverage.txt`.
+Adding a family: implement `family::Family` in a module under `src/blocks/families/`, add its Java class to `families::TABLE`, and update the rows of `src/blocks/coverage.txt` and of the block table of the vanilla audit.
 
 Blocks that fall (`families/falling.rs`) fall, land, turn into concrete and crack as in vanilla. A block that breaks on landing drops nothing yet, and scaffolding is not extended by placing against it.
 
