@@ -38,6 +38,7 @@ mod nested;
 mod placed;
 mod potion;
 mod reach;
+mod shoulder;
 mod sign;
 mod slots;
 mod spawner;

@@ -58,7 +58,7 @@ fn a_structure_gives_its_blocks_and_block_entities() {
     for key in ["palette", "palettes"] {
         let bytes = file(key, vec![block_tag([1, 0, 0], 1, Some(chest.clone()))]);
         let got = Structure::read(&gzip::deflate(&bytes)).unwrap();
-        assert_eq!((got.size, got.data_version), ([2, 1, 1], 4000));
+        assert_eq!((got.size, got.data_version), (BlockPos::new(2, 1, 1), 4000));
         assert_eq!(
             got.palette,
             [
@@ -69,7 +69,7 @@ fn a_structure_gives_its_blocks_and_block_entities() {
         // The position that the file leaves out is not listed.
         assert_eq!(got.blocks.len(), 1);
         let block = &got.blocks[0];
-        assert_eq!((block.pos, block.state), ([1, 0, 0], 1));
+        assert_eq!((block.pos, block.state), (BlockPos::new(1, 0, 0), 1));
         let entity = nbt::read_unnamed(block.entity.as_deref().unwrap()).unwrap();
         assert_eq!(entity, chest);
     }
@@ -99,10 +99,10 @@ fn a_bad_structure_fails() {
 #[test]
 fn a_file_that_vanilla_saved_is_read() {
     let got = Structure::read(include_bytes!("chest_corner.nbt")).unwrap();
-    assert_eq!(got.size, [3, 2, 1]);
+    assert_eq!(got.size, BlockPos::new(3, 2, 1));
     assert_eq!(got.blocks.len(), 5);
     let state = |pos| {
-        let block = got.blocks.iter().find(|b| b.pos == pos)?;
+        let block = got.blocks.iter().find(|b| b.pos == BlockPos::from(pos))?;
         Some(got.palette[block.state].as_str())
     };
     assert_eq!(state([0, 0, 0]), Some("minecraft:stone"));

@@ -101,9 +101,9 @@ impl VanillaPhysics {
             .flatten()
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(t, face)| BlockHit {
-                pos,
+                pos: pos.into(),
                 face,
-                point: point(from, to, t),
+                point: point(from, to, t).into(),
                 state,
             })
         })

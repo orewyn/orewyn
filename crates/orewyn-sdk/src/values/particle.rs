@@ -7,12 +7,12 @@ use alloc::vec::Vec;
 use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::split::{bracketed, namespaced};
+use crate::Vec3;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::items::Item;
 use crate::particles::{Data, Destination, Particle};
 use crate::text::Rgb;
-use crate::vec3::Vec3;
 use crate::{BlockPos, Uuid};
 
 fn bad(text: &str) -> Error {

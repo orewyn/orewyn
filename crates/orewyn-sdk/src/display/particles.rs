@@ -3,10 +3,10 @@
 
 use alloc::vec::Vec;
 
+use crate::Vec3;
 use crate::items::{Item, pack};
 use crate::particles::{Data, Destination, Dot, Frame, Particle};
 use crate::text::Rgb;
-use crate::vec3::Vec3;
 
 /// The most particles one host call takes.
 const CALL: usize = 2048;

@@ -58,6 +58,7 @@ pub trait ContainerFormat:
     + super::GearFormat
     + super::TradeFormat
     + super::HiveFormat
+    + super::ShoulderFormat
     + super::SpawnerFormat
     + crate::model::GatewayFormat
     + super::AnvilFormat

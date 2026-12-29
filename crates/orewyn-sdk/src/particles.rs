@@ -22,9 +22,9 @@ pub use frame::{Dot, Frame, MAX_DOTS, MAX_STYLES};
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
 
+use crate::Vec3;
 use crate::items::Item;
 use crate::text::Rgb;
-use crate::vec3::Vec3;
 use crate::{BlockPos, Uuid};
 
 /// Where a `vibration` particle flies.

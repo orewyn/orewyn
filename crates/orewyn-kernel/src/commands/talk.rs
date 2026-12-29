@@ -1,7 +1,7 @@
 //! `say`, `me` and `msg`.
 
 use crate::model::command::Invocation;
-use crate::model::{ClusterSaid, PlayerCommand, Text, Whisper};
+use crate::model::{ChatLine, ClusterSaid, PlayerCommand, Text, Whisper};
 
 use super::Source;
 use crate::kernel::cluster::whisper_line;
@@ -11,7 +11,11 @@ use crate::model::command::ArgKind;
 
 fn everyone(st: &mut State, line: String) {
     let all: Vec<EntityId> = st.players.values().copied().collect();
-    st.deliver_chat(&all, &Text::plain(line));
+    let line = ChatLine {
+        line: Text::plain(line),
+        by: None,
+    };
+    st.deliver_chat(&all, &line);
 }
 
 pub(super) fn say(st: &mut State, by: &Source, i: &Invocation) {

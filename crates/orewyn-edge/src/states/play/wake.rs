@@ -57,7 +57,8 @@ impl Inbound {
             let kick = if moves.lost() {
                 None
             } else {
-                inbound::answer(io, ctx, profile, gate, control, &packet).await?
+                let chat = (&mut *control, &connection.client);
+                inbound::answer(io, ctx, profile, gate, chat, &packet).await?
             };
             if let Some(key) = kick {
                 disconnect(io, key).await;

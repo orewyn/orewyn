@@ -86,6 +86,8 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
         death.is_some_and(|l| l.contains("minecraft:chicken") && l.contains("true")),
         "{lines:?}"
     );
+    // A player is no mob that killed.
+    assert!(!logs::has_line(&["slain chicken"]), "{lines:?}");
     instance.command("clear Ann diamond 0");
     ann.seen_in(Duration::from_secs(1)).await.unwrap();
     let lines = logs::lines();
@@ -103,6 +105,31 @@ async fn a_plugin_cancels_a_death() {
     let seen = hit(&instance, &mut ann, "sheep", sheep).await;
     assert!(logs::has_line(&["death sheep"]));
     assert_eq!(health(&seen, sheep).last(), Some(&8.0), "{seen:?}");
+}
+
+#[tokio::test]
+async fn a_plugin_turns_a_villager_that_a_zombie_killed() {
+    let (_dir, instance, mut ann) = ranch().await;
+    let data = "{NoAI:1b,VillagerData:{profession:\"minecraft:librarian\",level:3,type:\"minecraft:snow\"}}";
+    let villager = summon(&instance, &mut ann, "villager", data).await;
+    let _ = summon(&instance, &mut ann, "zombie", "{NoAI:1b}").await;
+    instance.command("bite @e[type=villager] @e[type=zombie]");
+    let mut seen = next(&mut ann, |s| !spawned(s, "zombie_villager").is_empty()).await;
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
+    let removed = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&villager));
+    assert!(seen.iter().any(removed), "{seen:?}");
+    assert!(
+        logs::has_line(&["slain villager by zombie "]),
+        "{:?}",
+        logs::lines()
+    );
+    instance.command("looks @e[type=zombie_villager]");
+    ann.others_in(Duration::from_secs(1)).await.unwrap();
+    assert!(
+        logs::has_line(&["looks", "minecraft:librarian", "minecraft:snow"]),
+        "{:?}",
+        logs::lines()
+    );
 }
 
 #[tokio::test]

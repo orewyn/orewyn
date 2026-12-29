@@ -34,9 +34,10 @@ interface read {
   /// `food-always-eat`.
   item: func(name: string) -> result<string, string>;
 
-  /// The members of a tag, one on each line, as the world's data packs merged it. `registry`
-  /// is `block`, `item`, `fluid`, `biome`, `enchantment` or `entity_type`, and `tag` is
-  /// written as `minecraft:logs` or `logs`.
+  /// The members of a tag, one on each line, as the world's data packs merged it. They
+  /// are in vanilla's order: that of the tag files, pack after pack, a nested tag in its
+  /// place, each once. `registry` is `block`, `item`, `fluid`, `biome`, `enchantment` or
+  /// `entity_type`, and `tag` is written as `minecraft:logs` or `logs`.
   tag: func(registry: string, tag: string) -> result<string, string>;
 
   /// Whether an entry of a registry, such as a block or a biome, is in a tag. A block may be

@@ -34,7 +34,8 @@ fn read(bytes: &[u8]) -> Result<Vec<Ray>, String> {
     }
     let mut crossed = 0.0;
     for ray in &rays {
-        if !ray.from.iter().chain(&ray.to).all(|v| v.is_finite()) {
+        let (from, to) = (<[f64; 3]>::from(ray.from), <[f64; 3]>::from(ray.to));
+        if !from.iter().chain(&to).all(|v| v.is_finite()) {
             return Err("a ray needs finite points".to_owned());
         }
         if let Some(entities) = &ray.entities
@@ -53,7 +54,7 @@ fn read(bytes: &[u8]) -> Result<Vec<Ray>, String> {
             ));
         }
         if ray.blocks.is_some() {
-            let way = ray.from.iter().zip(ray.to).map(|(a, b)| (b - a).abs());
+            let way = from.iter().zip(to).map(|(a, b)| (b - a).abs());
             crossed += way.sum::<f64>() + 3.0;
         }
     }
@@ -111,8 +112,8 @@ impl Worlds {
                         .as_ref()
                         .ok_or_else(|| format!("world `{world}` has no physics"))?;
                     physics
-                        .trace(&blocks, ray.from, ray.to, what)
-                        .map(|hit| (share(ray, hit.point), RayHit::Block(hit)))
+                        .trace(&blocks, ray.from.into(), ray.to.into(), what)
+                        .map(|hit| (share(ray, hit.point.into()), RayHit::Block(hit)))
                 }
                 None => None,
             };

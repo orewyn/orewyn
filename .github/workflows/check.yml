@@ -287,6 +287,8 @@ jobs:
       # The numbers of the shards, as JSON. There are none when the tests ran here.
       shards: ${{ steps.split.outputs.shards }}
     env:
+      # As in the shards, for the tests that run here.
+      NEXTEST_TEST_THREADS: "8"
       CARGO_PROFILE_DEV_DEBUG: "0"
       # The tests run three times as fast on optimised libraries. The `orewyn` crate
       # stays as it is (Cargo.toml, ADR-2704).
@@ -466,6 +468,8 @@ jobs:
           # recordings between the two, and the prefix then matches the data alone.
           RECORDED: ${{ needs.gate.outputs.recorded == 'true' && steps.data.outputs.cache-matched-key == needs.gate.outputs.data }}
           SHARD: ${{ matrix.shard }}
+          # Two for each processor, as most of a test is waiting (ADR-2713).
+          NEXTEST_TEST_THREADS: "8"
         run: |
           # A test whose recording is missing then fails instead of passing.
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
