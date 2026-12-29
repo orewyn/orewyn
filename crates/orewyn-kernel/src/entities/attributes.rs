@@ -59,11 +59,13 @@ fn set_build(e: &mut Entity, name: &str) {
 impl State {
     /// The `max_health` of a mob without its modifiers: its own, else that of its type.
     pub(crate) fn base_max_health(&self, e: &Entity) -> Option<f32> {
-        e.own_max_health().or_else(|| {
-            let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
-            let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
-            Some(Cube::of(e).map_or(of_type, Cube::health))
-        })
+        e.own_max_health()
+            .or_else(|| e.mannequin_health())
+            .or_else(|| {
+                let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
+                let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
+                Some(Cube::of(e).map_or(of_type, Cube::health))
+            })
     }
 
     /// The base values that a mob has and its modifiers, for plugins to read. A base is

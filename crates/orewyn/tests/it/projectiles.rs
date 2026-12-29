@@ -7,6 +7,8 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
+mod thrown_damage;
+
 use crate::common;
 use common::building::{joined, start, state, world};
 use common::worlds::{seen, until};

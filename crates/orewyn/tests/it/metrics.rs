@@ -4,6 +4,7 @@ mod cluster_traces;
 mod collector;
 mod of_plugins;
 mod otlp;
+mod tick_steps;
 mod traces;
 
 use crate::common;

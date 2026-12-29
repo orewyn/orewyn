@@ -84,7 +84,7 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
         &[
             world(
                 "test:world-sampler",
-                "[queries.players]\nread = [\"host:player/world\"]\n[events.\"orewyn:status/ping\"]\nsets = [\"sample\"]",
+                "[events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/world\"]\n[events.\"orewyn:status/ping\"]\nsets = [\"sample\"]",
             ),
             world("test:world-mover2-arena", ""),
         ],

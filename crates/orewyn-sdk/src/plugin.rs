@@ -29,9 +29,9 @@ pub use stations::StationHandlers;
     label = "add `#[orewyn::handlers]` to an impl block of this plugin (it can be empty)"
 )]
 pub trait Handlers: BlockHandlers {
-    /// Whether the host calls the plugin every tick for [`Handlers::tick`].
-    /// `#[orewyn::handlers]` sets it for a `#[orewyn::tick]` system. A plugin
-    /// with queries is called every tick in any case.
+    /// Whether the plugin subscribes to `orewyn:instance/tick` for [`Handlers::tick`].
+    /// `#[orewyn::handlers]` sets it for a `#[orewyn::tick]` system. A plugin without the
+    /// subscription is not called for the tick, whatever its queries.
     const TICKS: bool = false;
 
     /// Called once for each copy, before any other call.
@@ -149,7 +149,8 @@ pub trait Handlers: BlockHandlers {
     ) {
     }
 
-    /// Runs once a tick without decide work, for systems on queries and columns. The host
-    /// ticks a copy only if it has a query, or a message or a due timer waits for it.
+    /// Runs when `orewyn:instance/tick` reaches the plugin, for systems on queries and
+    /// columns: after the other events and the messages of that call. [`Ctx::tick`] is the
+    /// number of the tick and [`Ctx::elapsed_ticks`] the ticks that the event stands for.
     fn tick(&mut self, _ctx: &mut Ctx) {}
 }

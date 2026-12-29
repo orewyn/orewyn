@@ -28,7 +28,7 @@ pub(super) fn write(e: &Entity) -> Result<Tag, Error> {
             Tag::List(<[f64; 3]>::from(e.pos).map(Tag::Double).into()),
         ),
         ("Id", Tag::String(e.id.clone())),
-        ("Data", nbt::read_unnamed(&e.data)?),
+        ("Data", Tag::Compound(nbt::read_unnamed(&e.data)?)),
     ]))
 }
 
@@ -52,18 +52,17 @@ fn one(item: &Tag) -> Result<Entity, Error> {
         return Err(Error::Missing("Id"));
     };
     let data = match (item.get("Data"), item) {
-        (Some(data @ Tag::Compound(_)), _) => data.clone(),
+        (Some(Tag::Compound(data)), _) => data.clone(),
         (_, Tag::Compound(entries)) => {
-            let kept = |(name, _): &&(String, Tag)| !["Pos", "Id"].contains(&name.as_str());
-            Tag::Compound(entries.iter().filter(kept).cloned().collect())
+            let mut rest = entries.clone();
+            rest.retain(|name, _| !["Pos", "Id"].contains(&name.as_str()));
+            rest
         }
         _ => return Err(Error::Missing("Data")),
     };
-    let mut bytes = alloc::vec![10];
-    nbt::write_payload(&data, &mut bytes);
     Ok(Entity {
         pos: Vec3::new(*x, *y, *z),
         id: id.clone(),
-        data: bytes,
+        data: nbt::write_unnamed(&data),
     })
 }

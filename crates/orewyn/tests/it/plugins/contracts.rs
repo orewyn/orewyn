@@ -9,7 +9,7 @@ use common::status::wait_for;
 use common::worlds::join;
 
 const CONSUMER: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
-    [queries.players]\nread = [\"host:player/profile\"]\n\
+    [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n\
     [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
 
 fn consumer(link: &str) -> String {

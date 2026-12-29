@@ -21,6 +21,9 @@ pub use orewyn_shared::world::provider::ENTITIES_KEY;
 pub const POI_KEY: &str = "orewyn:poi";
 
 /// The entity and POI regions of one dimension.
+///
+/// An entry is read, changed and written with its file free in between, so two threads must
+/// not save the same chunk at once. The kernel never does.
 pub(crate) struct Sidecars {
     entities: Regions,
     poi: Regions,
@@ -49,7 +52,7 @@ impl Sidecars {
     /// `upgrade`, after their region file went to the backup, as vanilla does when it loads
     /// them. An entry that is still of another `DataVersion` is left alone on disk.
     pub(crate) fn join(
-        &mut self,
+        &self,
         pos: ChunkPos,
         data_version: i32,
         chunk: &mut NbtCompound,
@@ -60,7 +63,8 @@ impl Sidecars {
             let older = upgrade::data_version(&entry)
                 .filter(|v| (UPGRADE_OLDEST..data_version).contains(v));
             if let (Some(from), Some((upgrade, world))) = (older, upgrade) {
-                Backup::new(world, from).keep(&self.entities.file_path(pos.x, pos.z))?;
+                self.entities
+                    .keep(pos.x, pos.z, &Backup::new(world, from))?;
                 let what = format!("entity chunk ({}, {})", pos.x, pos.z);
                 entry = upgrade.apply(&what, UPGRADE_ENTITIES, from, &entry)?;
             }
@@ -76,7 +80,7 @@ impl Sidecars {
     /// points of interest that its blocks are. An entry that would not change is not written,
     /// so its bytes stay as they are.
     pub(crate) fn split(
-        &mut self,
+        &self,
         pos: ChunkPos,
         data_version: i32,
         chunk: &mut NbtCompound,
@@ -101,7 +105,7 @@ impl Sidecars {
             Some(nbt) => match PoiChunk::decode(nbt, "poi") {
                 Ok(held) if held.data_version == Some(data_version) => held,
                 // What Orewyn cannot read, or of another version, is kept as it is.
-                _ => return write_changed(&mut self.poi, pos, disk.as_ref(), nbt, now),
+                _ => return write_changed(&self.poi, pos, disk.as_ref(), nbt, now),
             },
             None => PoiChunk {
                 data_version: Some(data_version),
@@ -114,7 +118,7 @@ impl Sidecars {
             stored
         };
         match new {
-            Some(new) => write_changed(&mut self.poi, pos, disk.as_ref(), &new, now),
+            Some(new) => write_changed(&self.poi, pos, disk.as_ref(), &new, now),
             None => Ok(()),
         }
     }
@@ -122,7 +126,7 @@ impl Sidecars {
     /// Stores the entity list of a chunk. A chunk with none is removed, as vanilla does. An
     /// entry of a version that `join` cannot give to the chunk is left alone.
     fn split_entities(
-        &mut self,
+        &self,
         pos: ChunkPos,
         data_version: i32,
         value: Nbt,
@@ -144,12 +148,12 @@ impl Sidecars {
         }
         let mut new = entry(disk.as_ref(), data_version, "Entities", value);
         new.insert("Position", Nbt::IntArray(vec![pos.x, pos.z]));
-        write_changed(&mut self.entities, pos, disk.as_ref(), &new, now)
+        write_changed(&self.entities, pos, disk.as_ref(), &new, now)
     }
 
     /// The points of interest of a chunk.
     pub(crate) fn points(
-        &mut self,
+        &self,
         pos: ChunkPos,
         data_version: i32,
     ) -> Result<Vec<Point>, AnvilError> {
@@ -186,7 +190,7 @@ fn entry(disk: Option<&NbtCompound>, data_version: i32, key: &str, value: Nbt) -
 }
 
 fn write_changed(
-    regions: &mut Regions,
+    regions: &Regions,
     pos: ChunkPos,
     disk: Option<&NbtCompound>,
     new: &NbtCompound,

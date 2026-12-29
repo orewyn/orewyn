@@ -30,7 +30,7 @@ async fn act(
     next(ann, done).await;
 }
 
-fn health(of: &[Other], entity: i32, wanted: f32) -> bool {
+pub(crate) fn health(of: &[Other], entity: i32, wanted: f32) -> bool {
     of.iter().any(|o| {
         matches!(o, Other::Described { id, values } if *id == entity && values.iter().any(|v| {
             matches!(v, (HEALTH, EntityDataValue::Float { value }) if value.to_bits() == wanted.to_bits())

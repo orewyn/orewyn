@@ -130,5 +130,6 @@ pub(crate) fn live_of(
         hashes,
         graph: start.graph,
         providers: start.providers,
+        registry_data: pipeline.registry_data.clone(),
     }
 }
