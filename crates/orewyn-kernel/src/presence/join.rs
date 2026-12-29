@@ -62,6 +62,7 @@ impl State {
         if self.play.distance_changed {
             self.owe(entity, Held::SimulationDistance);
         }
+        self.join_tags(entity);
         self.join_inventory(entity, saved.as_ref());
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));
         self.show_difficulty(entity);

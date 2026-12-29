@@ -118,6 +118,13 @@ Version 0.1.0; implemented by the host.
 - `count(path: String) -> u32`
 - `read(path: String, copy: u32, offset: u64) -> Vec<u8>`
 
+## `host:data-packs/manage`
+
+Version 0.1.0; implemented by the host.
+
+- `list() -> String`
+- `reload(enabled: Option<Vec<String>>) -> u64`
+
 ## `host:data/read`
 
 Version 0.1.0; implemented by the host.

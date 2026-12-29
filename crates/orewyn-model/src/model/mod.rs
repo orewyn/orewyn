@@ -71,6 +71,7 @@ pub use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
 mod jigsaw_block;
+mod live_tags;
 mod png;
 pub mod pregen;
 mod profile;
@@ -161,6 +162,7 @@ pub use link::COMMAND_QUEUE;
 pub use link::Meter;
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
+pub use live_tags::{LiveTags, Tags};
 pub use login::{LoginDecision, LoginRequest};
 pub use look::{EntityLook, Hooked};
 pub use management::{

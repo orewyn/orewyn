@@ -70,7 +70,7 @@ mod lifecycle;
 mod lightning;
 mod links;
 mod packs;
-pub use packs::PackChange;
+pub use packs::{CommandTags, DataSet, PACKS_SENDER, PackChange, Swap};
 mod liveness;
 mod management;
 mod maps;

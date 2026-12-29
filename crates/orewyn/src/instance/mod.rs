@@ -32,6 +32,7 @@ mod management;
 pub mod metrics;
 mod mobs;
 pub mod otlp;
+mod pack_reload;
 mod player_store;
 mod plugin_fetch;
 mod plugin_http;

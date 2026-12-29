@@ -140,18 +140,14 @@ impl Instance {
             worlds,
             blocks,
             spawns,
+            tags,
             registries,
             players,
         } = off_the_runtime(|| load::load(start, &link, events))?;
         log_disabled(&host);
         metrics.of_worlds(&host.stats());
         let console = link.clone();
-        tasks.spawn(folder_watch::start(
-            &config.plugins.dir,
-            host.worlds(),
-            link.clone(),
-            shutdown.clone(),
-        ));
+        tasks.spawn(watch(config, &host, link.clone(), shutdown.clone()));
         let drain = cluster::Drain::default();
         let parts = Parts {
             link,
@@ -159,6 +155,7 @@ impl Instance {
             blocks,
             access,
             spawns,
+            tags,
             registries: &registries,
             players: players.clone(),
         };
@@ -192,4 +189,14 @@ impl Instance {
             console,
         })
     }
+}
+
+/// Watches the plugin folder for what a save writes there.
+fn watch(
+    config: &Config,
+    host: &Host,
+    link: EdgeLink,
+    stop: CancellationToken,
+) -> impl Future<Output = ()> + Send + use<> {
+    folder_watch::start(&config.plugins.dir, host.worlds(), link, stop)
 }

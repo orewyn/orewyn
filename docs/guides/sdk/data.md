@@ -125,6 +125,36 @@ Dialogs of packs may lead back to each other, such as a menu and a submenu with 
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
+### Switch and reload packs
+
+With the permission `host:data-packs/manage` (a `world-plugin` or `stateful-world-plugin` crate), a plugin does what vanilla's `/datapack` and `/reload` do ([ADR-2267](../../adr/ADR-2267-plugins-reload-the-data-packs.md)):
+
+| Call | Does |
+|---|---|
+| `data_packs::packs()` | every pack of the folder with its ID, such as `file/acme`, and whether it is on; those that are on come first, the lowest first |
+| `ctx.reload_data_packs(None)` | reads the packs again |
+| `ctx.reload_data_packs(Some(&ids))` | switches on exactly these packs, the lowest first, and reads again; `level.dat` keeps the choice |
+
+A reload reads beside the ticks, and the new content holds from the end of one tick, for players who are online too. It reads tags, recipes, loot tables, predicates, item modifiers, advancements and functions, and runs `minecraft:load` again. The edits that plugins made to recipes, loot tables and advancements stay on top. A recipe or an advancement of a plugin that names a tag that is gone is left out until the tag is back.
+
+The answer arrives in a later tick at `#[orewyn::data_packs_reloaded]`, at the plugin that asked. An error says why, and the old content stays. One reload runs at a time.
+
+```rust
+# use orewyn::prelude::*;
+use orewyn::data_packs;
+
+fn switch_off(ctx: &mut Ctx, id: &str) -> Result<(), Error> {
+    let all = data_packs::packs()?;
+    let kept = all.iter().filter(|p| p.enabled && p.id != id);
+    let ids: Vec<&str> = kept.map(|p| p.id.as_str()).collect();
+    ctx.reload_data_packs(Some(&ids))?;
+    Ok(())
+}
+# let _ = switch_off;
+```
+
+Some things keep the tags of the start until a restart: the built-in block behaviour, mob spawning and world generation. A replay does not read the packs again.
+
 ## Saved structures
 
 With the permission `host:structures/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the structures that structure blocks saved ([ADR-0766](../adr/ADR-0766-plugins-read-the-saved-structures.md)). `structures::saved("acme:house")` is the bytes of the structure file, or `None` if no block saved that ID. A save by redstone counts too, though it writes no file. Read the bytes with `structure_file::Structure::read` and [place them](#large-builds-and-structure-files) with `ctx.place`.

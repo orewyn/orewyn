@@ -24,7 +24,8 @@ use crate::storage::anvil::{
 use anyhow::Context as _;
 
 pub(crate) mod vanilla_data;
-use vanilla_data::{block_entities, ordered_tags, tags};
+use vanilla_data::block_entities;
+pub(crate) use vanilla_data::command_tags;
 
 /// Reads the access lists of the config.
 ///
@@ -210,6 +211,7 @@ pub(crate) fn env(
     if !parts.on(Part::Commands) {
         disabled.extend(crate::kernel::game_commands());
     }
+    let read = command_tags(tags_of);
     CommandEnv {
         functions: Arc::new(crate::instance::functions::of(packs, parts)),
         disabled,
@@ -224,11 +226,11 @@ pub(crate) fn env(
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),
         ))),
-        dialog_tags: Arc::new(ordered_tags(tags_of, "dialog")),
-        block_tags: Arc::new(tags(tags_of, "block")),
-        entity_tags: Arc::new(tags(tags_of, "entity_type")),
-        biome_tags: Arc::new(tags(tags_of, "worldgen/biome")),
-        poi_tags: Arc::new(tags(tags_of, "point_of_interest_type")),
+        dialog_tags: Arc::new(read.dialog),
+        block_tags: Arc::new(read.block),
+        entity_tags: Arc::new(read.entity),
+        biome_tags: Arc::new(read.biome),
+        poi_tags: Arc::new(read.poi),
         block_entities: Arc::new(block_entities(&config.data_dir)),
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,

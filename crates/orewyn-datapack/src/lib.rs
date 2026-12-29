@@ -3,8 +3,8 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 pub use changes::{Changes, Loot};
 pub use content::{Content, Document};
@@ -42,18 +42,38 @@ pub struct Lists {
     pub disabled: Vec<String>,
 }
 
-/// The packs that are read, the lowest first. A later one wins over an earlier one.
-#[derive(Debug)]
+/// The packs that are read. [`Packs::replace`] switches them for every holder.
+#[derive(Debug, Default)]
 pub struct Packs {
+    set: RwLock<Arc<Set>>,
+}
+
+/// One selection of packs, the lowest first. A later one wins over an earlier one.
+#[derive(Debug)]
+struct Set {
     ordered: Vec<Pack>,
     /// The bytes that [`Packs::each`] may still read.
     left: AtomicU64,
     index: OnceLock<index::Index>,
 }
 
-impl Default for Packs {
+impl Default for Set {
     fn default() -> Self {
         Self::of(Vec::new())
+    }
+}
+
+impl Set {
+    fn of(packs: Vec<Pack>) -> Self {
+        Self {
+            ordered: packs,
+            left: AtomicU64::new(MAX_TOTAL),
+            index: OnceLock::new(),
+        }
+    }
+
+    fn hides(&self, path: &str) -> bool {
+        self.ordered.iter().any(|p| p.hides(path))
     }
 }
 
@@ -102,12 +122,21 @@ fn kind(file: &str) -> Option<String> {
 }
 
 impl Packs {
-    fn of(packs: Vec<Pack>) -> Self {
-        Self {
-            ordered: packs,
-            left: AtomicU64::new(MAX_TOTAL),
-            index: OnceLock::new(),
-        }
+    /// The selection that holds now. A reader takes it once, so that a switch does not
+    /// change it under its feet.
+    fn set(&self) -> Arc<Set> {
+        Arc::clone(&self.set.read().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    /// Switches to the selection of `new`, for every holder of these packs.
+    pub fn replace(&self, new: &Self) {
+        *self.set.write().unwrap_or_else(PoisonError::into_inner) = new.set();
+    }
+
+    /// The ID of every pack of the folder `root`, read or not, by name.
+    #[must_use]
+    pub fn available(root: &Path) -> Vec<String> {
+        found(root).into_iter().map(|(id, _)| id).collect()
     }
 
     /// The packs of the folder `root`, as `lists` orders them, for a game whose data pack
@@ -116,14 +145,17 @@ impl Packs {
     pub fn open(root: &Path, lists: &Lists, format: (u32, u32)) -> Self {
         let paths = ordered(found(root), lists).into_iter();
         let sources = paths.filter_map(Source::at);
-        Self::of(sources.filter_map(|s| Pack::open(s, format)).collect())
+        let set = Set::of(sources.filter_map(|s| Pack::open(s, format)).collect());
+        Self {
+            set: RwLock::new(Arc::new(set)),
+        }
     }
 
     /// The file `path`, such as `data/acme/recipe/a.json`, of the highest pack that has it.
     /// `None` if no pack has it, or a filter hides it.
     #[must_use]
     pub fn find(&self, path: &str, max: u64) -> Option<Found> {
-        for pack in self.ordered.iter().rev() {
+        for pack in self.set().ordered.iter().rev() {
             if let Some(found) = pack.read(path, max) {
                 return Some(found);
             }
@@ -138,17 +170,18 @@ impl Packs {
     /// the vanilla data too.
     #[must_use]
     pub fn hides(&self, path: &str) -> bool {
-        self.ordered.iter().any(|p| p.hides(path))
+        self.set().hides(path)
     }
 
     /// Reads each file that is `wanted` and that no filter hides, of every pack, the lowest
     /// pack first. A file is at most `max` bytes, and all files of all calls together are at
     /// most [`MAX_TOTAL`].
     pub fn each(&self, wanted: impl Fn(&str) -> bool, max: u64, mut take: impl FnMut(&str, Found)) {
-        for (at, pack) in self.ordered.iter().enumerate() {
-            let above = self.ordered.get(at + 1..).unwrap_or_default();
+        let set = self.set();
+        for (at, pack) in set.ordered.iter().enumerate() {
+            let above = set.ordered.get(at + 1..).unwrap_or_default();
             let read = |file: &str| wanted(file) && !above.iter().any(|p| p.hides(file));
-            let limit = || max.min(self.left.load(Ordering::Relaxed));
+            let limit = || max.min(set.left.load(Ordering::Relaxed));
             pack.read_each(read, limit(), |file, found| {
                 // A file that fails to read may have been inflated up to its limit, so it
                 // counts (CWE-409).
@@ -156,8 +189,8 @@ impl Packs {
                     |_| limit(),
                     |bytes| u64::try_from(bytes.len()).unwrap_or(u64::MAX),
                 );
-                let left = self.left.load(Ordering::Relaxed).saturating_sub(used);
-                self.left.store(left, Ordering::Relaxed);
+                let left = set.left.load(Ordering::Relaxed).saturating_sub(used);
+                set.left.store(left, Ordering::Relaxed);
                 take(file, found);
                 limit()
             });
@@ -167,7 +200,7 @@ impl Packs {
     /// Warns once for each pack that holds a kind of file that is not in `read`. A kind of
     /// `read` that ends in `/` stands for every kind under it.
     pub fn warn_unread(&self, read: &[&str]) {
-        for pack in &self.ordered {
+        for pack in &self.set().ordered {
             let files = pack.files();
             let kinds: BTreeSet<String> = files
                 .keys()

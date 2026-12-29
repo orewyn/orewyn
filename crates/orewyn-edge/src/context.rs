@@ -62,6 +62,8 @@ pub struct EdgeSettings {
     pub access: Arc<crate::model::access::Access>,
     /// Spawn points that `setworldspawn` moved.
     pub spawns: crate::model::Spawns,
+    /// The tags of the last reload of the data packs.
+    pub tags: crate::model::LiveTags,
     /// The ID of `minecraft:player` in the entity type registry.
     pub player_type: i32,
     /// The registry IDs of the statistics.
