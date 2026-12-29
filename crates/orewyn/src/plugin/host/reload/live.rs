@@ -25,6 +25,8 @@ pub(crate) struct Live {
     pub(crate) hashes: BTreeMap<PluginId, u64>,
     /// The graph of the plugins that run.
     pub(crate) graph: Resolved,
+    /// The registry entries of the start, which stay until the instance stops.
+    pub(crate) registry_data: crate::plugin::host::RegistryData,
     /// How to register the contracts of each WebAssembly plugin.
     pub(crate) providers: BTreeMap<PluginId, Provider>,
 }

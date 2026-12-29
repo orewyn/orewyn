@@ -285,7 +285,7 @@ A mob of a type that vanilla makes fire immune takes nothing from what burns, be
 
 **Drowned** have a body that walks, also on the floor of water, and swims as a fish's does while their drive has a flight. They have no mind in `vanilla:mobs`: a provider runs them ([ADR-2750](../adr/ADR-2750-a-provider-can-run-drowned.md)). They never drown, and show the swimming pose while they swim under water.
 
-**Dolphins** have a body that swims as a fish's does but breathes air, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0776](../adr/ADR-0776-a-provider-can-run-dolphins.md)). They never flop.
+**Dolphins** have a body that swims as a fish's does but breathes air, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0776](../adr/ADR-0776-a-provider-can-run-dolphins.md)). They never flop. A dolphin holds its breath for 4,800 ticks, takes all its air at once at the surface, and its air is saved as vanilla's `Air`.
 
 **Parrots** have a body that walks and flies, with no mind in `vanilla:mobs`: a provider runs them. A parrot that nothing flies sinks slowly and takes no fall damage.
 
@@ -301,7 +301,7 @@ A mob with `NoAI` neither thinks nor moves by itself, as in vanilla: it does not
 
 The surroundings hurt them as they hurt players, by the same code ([ADR-0493](../adr/ADR-0493-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
-Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR-0516](../adr/ADR-0516-plugins-hear-the-damage-of-mobs.md)).
+Not yet as in vanilla: fire and falls are not saved with a mob, nor is air but that of a dolphin, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR-0516](../adr/ADR-0516-plugins-hear-the-damage-of-mobs.md)).
 
 ### Potions and effects
 

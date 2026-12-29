@@ -68,6 +68,7 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         blocks: Arc::new(read_blocks(&config.data_dir)?),
         items: Arc::new(read_registry(&config.data_dir, "minecraft:item")?),
         kinds: Arc::new(read_registry(&config.data_dir, "minecraft:entity_type")?),
+        effects: Arc::new(read_registry(&config.data_dir, "minecraft:mob_effect")?),
         persona: Persona::default(),
     };
     let script = plan.script.iter();

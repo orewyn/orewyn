@@ -167,7 +167,7 @@ fn build_with_wit(dir: &Path, root: &Path, name: &str, out: &Path) -> Result<()>
     eprintln!("plugin: {name}");
     let cargo_orewyn = cargo_orewyn::path(&workspace_root());
     let target = root.join("target/with-wit").join(name);
-    let status = with_bindings(&workspace_root(), &mut Command::new(cargo_orewyn), name)
+    let status = with_bindings(&workspace_root(), &mut Command::new(cargo_orewyn))
         .current_dir(dir)
         .env("CARGO_TARGET_DIR", &target)
         .args(["orewyn", "build", "--release"])
