@@ -1,4 +1,4 @@
-# ADR-0000. A change that many clients get is encoded once
+# ADR-2940. A change that many clients get is encoded once
 
 ## Context
 

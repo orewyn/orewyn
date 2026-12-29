@@ -1,5 +1,5 @@
 //! Packets framed once, for every client that gets the same bytes
-//! ([ADR-0000](../../../../docs/adr/ADR-0000-a-change-is-encoded-once.md)).
+//! ([ADR-2940](../../../../docs/adr/ADR-2940-a-change-is-encoded-once.md)).
 
 use crate::protocol::{Encode, Packet, marker};
 
