@@ -1,15 +1,27 @@
 # Security policy
 
-Orewyn is a Minecraft server platform. It is before its first release: use the latest commit of `main`, and expect no security fixes for older commits.
+Orewyn is a Minecraft server platform.
+
+## Supported versions
+
+| Version | Security fixes |
+|---|---|
+| The latest release | Yes, in a new release |
+| An older release | No: upgrade to the latest release |
+| A build of `main` | Only on the latest commit |
+
+Orewyn has no release yet. Until the first one, use the latest commit of `main`.
 
 ## Report a flaw
 
 Do not open a public issue for a flaw that an attacker could use. Report it in private:
 
 1. On GitHub, open the repository's **Security** tab and choose **Report a vulnerability**.
-2. Say what an attacker can do, how to reproduce it (a config, a packet capture, a plugin or a world file helps), and which commit you tested.
+2. Say what an attacker can do, how to reproduce it (a config, a packet capture, a plugin or a world file helps), and which release or commit you tested.
 
-You get an answer within 7 days. A confirmed flaw gets a regression test and a fix ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)), and the report is credited unless you ask otherwise. Public text does not describe a flaw before its fix is on `main`.
+If you cannot use GitHub, write to [hello@orewyn.com](mailto:hello@orewyn.com). Do not put the details of the flaw in that first message: ask for a private way to send them.
+
+You get an answer within 7 days. A confirmed flaw gets a regression test and a fix ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)), and the report is credited unless you ask otherwise. Public text does not describe a flaw before its fix is in a release, or on `main` while there is no release.
 
 ## What counts
 
