@@ -22,6 +22,13 @@ pub enum Action {
     TypeInMenu(String),
     /// The player closes the menu it has open.
     CloseMenu,
+    /// The player presses a button (0 first) of the screen it has open, such as an offer of an
+    /// enchanting table.
+    ClickButton(i32),
+    /// The player chooses the primary and secondary power of the beacon it has open and confirms,
+    /// each named without `minecraft:`, such as `speed`. The instance refuses a power that the
+    /// pyramid does not allow and a choice without a payment in the beacon.
+    SetBeacon(String, Option<String>),
     /// The player presses a button (0 first) of the dialog that the instance showed. The player
     /// types these values in the inputs of those keys. The other inputs keep their values.
     ClickDialog(usize, Vec<(String, String)>),

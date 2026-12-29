@@ -118,7 +118,9 @@ pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts,
 };
-pub use attribute::{ATTRIBUTES, AttributeKind, AttributesRead};
+pub use attribute::{
+    ATTRIBUTES, AttributeKind, AttributesRead, SavedAttribute, loaded_attributes, saved_attributes,
+};
 pub use body::{BodyChange, MAX_VELOCITY, Modifiers, Vitals};
 pub use chat::{
     ChatForm, ChatKind, ChatLine, ChatMessage, ChatSender, CommandLine, CommandMessage, SignedChat,

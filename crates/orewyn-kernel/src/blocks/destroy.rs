@@ -53,11 +53,12 @@ impl Editor<'_> {
         }
     }
 
-    /// Drops what a falling block of `state` is worth where it breaks at `pos`.
-    pub(crate) fn shatter(&mut self, pos: Pos, state: u32, event: i32) {
-        let effect = Effect::Level { event, data: 0 };
-        self.changed.cues.push(Cue::new(pos, effect));
-        self.changed.broken.push((pos, state));
+    /// The level event at `pos`, if there is one.
+    pub(crate) fn level_event(&mut self, pos: Pos, event: Option<i32>) {
+        if let Some(event) = event {
+            let effect = Effect::Level { event, data: 0 };
+            self.changed.cues.push(Cue::new(pos, effect));
+        }
     }
 
     /// The fluid that the block of a state is or holds.

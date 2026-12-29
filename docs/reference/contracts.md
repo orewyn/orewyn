@@ -666,6 +666,8 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `objectives() -> Vec<u8>`
+- `objective(name: String) -> Vec<u8>`
+- `score-looks(holder: String, objective: String) -> Vec<u8>`
 - `score(holder: String, objective: String) -> Vec<u8>`
 - `scores(objective: String) -> Vec<u8>`
 - `display(slot: String) -> String`
@@ -679,6 +681,11 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `set-objective(name: String, title: Vec<u8>, hearts: bool, trigger: bool) -> ()`
+- `set-criterion(objective: String, criterion: String) -> ()`
+- `set-objective-format(objective: String, format: Vec<u8>) -> ()`
+- `set-auto-update(objective: String, on: bool) -> ()`
+- `set-score-name(holder: String, objective: String, name: Vec<u8>) -> ()`
+- `set-score-format(holder: String, objective: String, format: Vec<u8>) -> ()`
 - `remove-objective(name: String) -> ()`
 - `set-score(holder: String, objective: String, value: i32, add: bool) -> ()`
 - `remove-score(holder: String, objective: String) -> ()`

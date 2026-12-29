@@ -1,5 +1,6 @@
 //! Boats and minecarts.
 
+mod boat_rides;
 mod boats;
 mod boats_named;
 mod boats_world;

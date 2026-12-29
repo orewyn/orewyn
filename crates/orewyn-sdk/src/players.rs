@@ -174,8 +174,8 @@ impl Ctx {
         Ok(state::attribute(player.to_wit(), name)?)
     }
 
-    /// Sets the base value of an attribute until it is reset or the player
-    /// leaves.
+    /// Sets the base value of an attribute until it is reset. It is saved with the
+    /// player.
     ///
     /// # Errors
     ///

@@ -1,6 +1,6 @@
 //! NBT, the binary named tags of Java Edition, in one crate. The root holds [`Nbt`], the value
 //! of the network and of the world formats, with NBT paths and the text form. [`file`] holds
-//! the small file form that plugins use, with its gzip wrapper. The crate also holds the decode
+//! [`file::Tag`], the value that plugins and contracts use, with the gzip wrapper of its files. The crate also holds the decode
 //! error of the wire and the byte primitives that NBT shares with the other codecs.
 //!
 //! It is `no_std`, so a plugin that uses it has no WASI imports.
@@ -27,7 +27,6 @@ pub mod path;
 mod read;
 pub mod snbt;
 mod write;
-mod writer;
 
 pub use bytes::{reserve_for, take, take_array, write_length};
 pub use mutf8::{decode_string, write_string};

@@ -84,7 +84,7 @@ fn files(root: &Path) -> Vec<PathBuf> {
 }
 
 /// The entries of the region files of one part of the world, by chunk.
-fn entries(mut regions: Regions) -> BTreeMap<(i32, i32), Vec<u8>> {
+fn entries(regions: &Regions) -> BTreeMap<(i32, i32), Vec<u8>> {
     let found = regions.chunks().unwrap();
     found
         .into_iter()
@@ -116,7 +116,7 @@ fn content(format: RegionFormat, path: &Path) -> Content {
     Content {
         files: files(path),
         chunks,
-        sidecars: sidecars.map(|r| entries(r.unwrap())),
+        sidecars: sidecars.map(|r| entries(&r.unwrap())),
     }
 }
 
