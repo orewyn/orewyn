@@ -6,12 +6,14 @@
 //! `/setup` shows Ann's kills in the sidebar, `/report` says what the plugin reads, `/own`
 //! and `/back` give one player a sidebar of its own and take it away, and `/use` enables a
 //! trigger and uses it twice. `/mark <entities>` scores each of them and
-//! puts it on a team.
+//! puts it on a team. `/holders` and `/holder` answer with the score holders that they are
+//! given.
 #![no_std]
 
 extern crate alloc;
 
 use alloc::format;
+use alloc::string::String;
 
 use orewyn::display;
 use orewyn::prelude::*;
@@ -68,6 +70,16 @@ impl Scores {
         ctx.take_trigger_add("Ann", "vote", 5)?;
         ctx.take_trigger_add("Ann", "vote", 5)?;
         Ok(())
+    }
+
+    #[orewyn::command("holders <who:score_holders>")]
+    fn holders(&mut self, _ctx: &mut Ctx, _cmd: &Command, who: &[String]) -> String {
+        format!("{who:?}")
+    }
+
+    #[orewyn::command("holder <who:score_holder>")]
+    fn holder(&mut self, _ctx: &mut Ctx, _cmd: &Command, who: &str) -> String {
+        who.into()
     }
 
     #[orewyn::command("mark <who:entities>")]

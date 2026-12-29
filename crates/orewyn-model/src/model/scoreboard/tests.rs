@@ -1,5 +1,6 @@
 use super::*;
 use crate::model::board::TeamRules;
+use crate::model::selector::Range;
 
 fn objective(trigger: bool) -> Objective {
     Objective {
