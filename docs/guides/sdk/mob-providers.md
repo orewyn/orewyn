@@ -46,7 +46,7 @@ let sheep = MobType {
     kind: "sheep".into(),
     eats: vec!["minecraft:wheat".into()],
     rules: MobRules {
-        breeding: Some(Breeding { love: 600, rest: 6_000, growth: 24_000, experience: [1, 7] }),
+        breeding: Some(Breeding { love: 600, rest: 6_000, growth: 24_000, experience: [1, 7], item: None }),
         shearing: Some(Shearing { table: "minecraft:shearing/sheep".into(), becomes: None }),
         grazing: Some(Grazing { plants: true, turf: true, growth: 60, regrows: true }),
         ..MobRules::default()
@@ -57,7 +57,7 @@ let sheep = MobType {
 
 | Rule | What it says | What your mind does |
 |---|---|---|
-| `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the [`mate`](#breeding) |
+| `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience, and an [item instead of a baby](#breeding) | Name the [`mate`](#breeding) |
 | `taming` | The items, one use in how many tames, and whether it only [trusts](#cats-and-ocelots) | |
 | `healing` | The items that [heal](#food-of-a-tamed-mob) a tamed one, and the health that each gives back | |
 | `tamed_food` | Only a tamed one takes [food](#food-of-a-tamed-mob) | |
@@ -127,6 +127,8 @@ let action = MobAction {
 ```
 
 The `breeding` rule of the mob that names the mate counts for both parents and the baby. A baby of a third type, such as a mule, takes no looks from its parents.
+
+Set `item` in the rule to drop one of that item instead of a baby, as a sniffer drops its egg. Both parents rest, and the breeding gives its experience and counts for the player as with a baby.
 
 ## Turn into another type
 
@@ -238,7 +240,7 @@ A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fl
 
 ## Striders
 
-A strider walks on land and on the surface of lava, by the same drive. In lava it rises to the surface. Nothing that burns hurts it, and water and rain do. `looks.flag("cold", true)` shows it shaking and purple. When it is cold, how much it slows and what it follows are yours. A path does not lead over lava, so drive it there yourself.
+A strider walks on land and on the surface of lava, by the same drive. In lava it rises to the surface. Nothing that burns hurts it, and water and rain do. `looks.flag("cold", true)` shows it shaking and purple. When it is cold, how much it slows and what it follows are yours. For a path over lava, set `can_walk_on_lava` on the `PathQuery`: lava then costs nothing, and a strider in lava starts at its surface. The other costs of vanilla's strider are yours to set: `("fire", 0.0)`, `("fire_in_neighbor", 0.0)` and `("water", -1.0)`. As in vanilla, no path leads from a lake two or more blocks deep up onto a shore level with its surface, so drive the last step yourself.
 
 ## Axolotls
 
@@ -505,5 +507,7 @@ orewyn::mob_provider::spawns(&[husks])
 ## Minds
 
 A `MobMind` gets the `MobSenses` of its mob and a `MobWorld` for blocks and paths, and returns a `MobAction`. The minds are in your plugin's memory. After a trap the new copy makes them again from the type and seed of each mob, and the mobs stay where they are.
+
+`MobWorld` answers from the chunks as published, which can be a tick behind what `MobSenses` shows. Blocks also change under a mob. Do not keep a path for as long as the mob walks: find it again now and then, as the strider of `test/plugins/herd` does.
 
 A mind that traps every time is left out: the instance finds it by asking in smaller groups, tries it again after growing waits of up to a minute, and logs an alert. The other mobs go on.

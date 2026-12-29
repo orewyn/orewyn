@@ -100,8 +100,8 @@ impl Watch {
     }
 }
 
-/// What differs. A `config.toml` that is not valid is left out, so the plugin
-/// keeps what it had.
+/// What differs. A settings file that is not valid, or a folder with two of
+/// them, is left out, so the plugin keeps what it had.
 fn change(plugin: &str, before: &Files, now: &Files) -> FolderChange {
     let mut files: BTreeMap<String, Option<Vec<u8>>> = now
         .iter()
@@ -115,16 +115,27 @@ fn change(plugin: &str, before: &Files, now: &Files) -> FolderChange {
         )
         .collect();
     let mut values = None;
-    if let Some(config) = files.get(crate::plugin::host::folders::CONFIG) {
-        match values_of(config.as_deref().unwrap_or_default()) {
-            Ok(read) => values = Some(read),
+    let settings = crate::config::SETTINGS_FILES;
+    if settings.iter().any(|name| files.contains_key(*name)) {
+        match values_of(now) {
+            Ok(read) => {
+                values = Some(read);
+                // Both, so that a file that was left out before is there now.
+                for name in settings {
+                    if before.contains_key(name) || now.contains_key(name) {
+                        files.insert(name.to_owned(), now.get(name).cloned());
+                    }
+                }
+            }
             Err(e) => {
                 tracing::warn!(
                     plugin.id = %plugin,
                     exception.message = %e,
-                    "config.toml is not valid and was not applied"
+                    "the settings file is not valid and was not applied"
                 );
-                files.remove(crate::plugin::host::folders::CONFIG);
+                for name in settings {
+                    files.remove(name);
+                }
             }
         }
     }
@@ -135,10 +146,17 @@ fn change(plugin: &str, before: &Files, now: &Files) -> FolderChange {
     }
 }
 
-fn values_of(bytes: &[u8]) -> Result<BTreeMap<String, String>, String> {
-    let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
-    let values = crate::config::plugin_values(text)?;
-    crate::instance::redact::protect_settings(&crate::config::plugin_tree(text)?);
+/// The values of the settings file of `files`; none without one.
+fn values_of(files: &Files) -> Result<BTreeMap<String, String>, String> {
+    let name = crate::config::settings_file(|name| files.contains_key(name))?;
+    let Some((name, bytes)) = name.and_then(|name| files.get_key_value(name)) else {
+        return Ok(BTreeMap::new());
+    };
+    let told = |e: String| format!("{name}: {e}");
+    let text = std::str::from_utf8(bytes).map_err(|e| told(e.to_string()))?;
+    let values = crate::config::plugin_values(name, text).map_err(told)?;
+    let tree = crate::config::plugin_tree(name, text).map_err(told)?;
+    crate::instance::redact::protect_settings(&tree);
     Ok(values)
 }
 
@@ -166,6 +184,11 @@ fn replace(folder: &Path, path: &Path, write: &FolderWrite) -> Result<(), String
         .any(|p| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_symlink()));
     if linked {
         return Err("a symbolic link is on the way".to_owned());
+    }
+    // The admin can have written the settings in the other format since.
+    let settings = crate::config::SETTINGS_FILES;
+    if settings.contains(&write.path.as_str()) {
+        crate::config::settings_file(|name| name == write.path || folder.join(name).is_file())?;
     }
     let (old, permissions) = match std::fs::symlink_metadata(path) {
         Ok(meta) if !meta.is_file() => return Err("not a plain file".to_owned()),
