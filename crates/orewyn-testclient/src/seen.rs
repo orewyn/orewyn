@@ -209,8 +209,8 @@ pub enum Seen {
     RegistryDialog(i32),
     /// The instance closed the dialog.
     DialogCleared,
-    /// A container screen opened: its window and its ID in the menu registry.
-    ScreenOpened(i32, i32),
+    /// A container screen opened: its window, menu registry ID and title as markup.
+    ScreenOpened(i32, i32, String),
     /// The screen of a mount opened: its window, the columns of its chest and the mount.
     MountScreenOpened(i32, i32, i32),
     /// The contents of the inventory or of a container.

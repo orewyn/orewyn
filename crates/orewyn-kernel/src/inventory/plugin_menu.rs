@@ -12,6 +12,7 @@ use super::container::Kind;
 use super::layout::{self, Open};
 use super::shop;
 use super::vehicle::FIRST_WINDOW;
+use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -179,6 +180,9 @@ impl State {
             ),
             (Some(open), _) => {
                 let (name, mut title) = layout::menu(open);
+                if let Some(Holding::Cart(number)) = open.vehicle {
+                    title = self.cart_name(&open.world, number).unwrap_or(title);
+                }
                 let mut id = None;
                 if let Kind::Merchant(villager) = open.kind {
                     let shop = inventory.and_then(|i| i.shop.as_ref());

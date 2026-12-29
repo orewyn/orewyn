@@ -11,7 +11,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
 use crate::model::statistics::StatType;
-use crate::model::{GameMode, Hand};
+use crate::model::{AppearanceFormat, GameMode, Hand, Text};
 
 impl State {
     /// The item of a cart of `kind` on the block at `pos`. Returns whether it appeared.
@@ -42,6 +42,17 @@ impl State {
         let world = self.members.get(&player)?;
         let number = self.tracking.cart_number(world, target)?;
         Some((world.clone(), number))
+    }
+
+    /// The custom name of the cart `number` of `world`, if it has one.
+    pub(crate) fn cart_name(&self, world: &str, number: u64) -> Option<Text> {
+        let format = self.player_settings.items.format.as_deref();
+        let format = format.map(|f| -> &dyn AppearanceFormat { f });
+        self.chunks
+            .get(world)?
+            .carts
+            .get(number)?
+            .shown_name(format)
     }
 
     /// A player uses a cart with `hand`: its screen opens, or a furnace cart takes fuel. `queued`

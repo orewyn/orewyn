@@ -11,6 +11,7 @@ use crate::protocol::{PrefixedVec, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
+use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::seen::Seen;
 
 /// The container IDs from here up are real containers; those below are plugin menus.
@@ -106,7 +107,7 @@ pub enum Dropped {
 pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::OpenScreen(s) if s.container_id.0 >= FIRST_CONTAINER => {
-            Seen::ScreenOpened(s.container_id.0, s.menu.0)
+            Seen::ScreenOpened(s.container_id.0, s.menu.0, markup(&s.title))
         }
         Clientbound::MountScreenOpen(s) => {
             Seen::MountScreenOpened(s.container_id.0, s.inventory_columns.0, s.entity_id)

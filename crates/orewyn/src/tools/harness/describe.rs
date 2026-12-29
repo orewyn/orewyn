@@ -59,7 +59,7 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::RegistryDialog(id) => ("dialog", id.to_string()),
         Seen::DialogCleared => ("dialog-cleared", String::new()),
         Seen::WrittenBook(pages) => ("book", pages.join("\n")),
-        Seen::ScreenOpened(window, menu) => ("screen", format!("{window} {menu}")),
+        Seen::ScreenOpened(window, menu, _) => ("screen", format!("{window} {menu}")),
         Seen::Screen(s) => ("inventory", format!("{} {:?}", s.window, s.slots)),
         Seen::ScreenData(property, value) => ("screen-data", format!("{property} {value}")),
         Seen::HeldSlot(slot) => ("held-slot", slot.to_string()),

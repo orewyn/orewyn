@@ -17,6 +17,8 @@ pub struct Player {
     pub own: Screen,
     pub open: Option<Screen>,
     pub opened: Option<(i32, i32)>,
+    /// The title of the last screen that opened, as markup.
+    pub title: String,
     /// The columns of chest and the mount of the last mount screen that opened.
     pub mounted: Option<(i32, i32)>,
     pub data: std::collections::BTreeMap<i16, i16>,
@@ -55,6 +57,7 @@ impl Player {
             own: empty(),
             open: None,
             opened: None,
+            title: String::new(),
             mounted: None,
             data: std::collections::BTreeMap::new(),
             experience: None,
@@ -84,7 +87,8 @@ impl Player {
             match event {
                 Seen::Screen(s) if s.window == 0 => self.own = s,
                 Seen::Screen(s) => self.open = Some(s),
-                Seen::ScreenOpened(window, menu) => {
+                Seen::ScreenOpened(window, menu, title) => {
+                    self.title = title;
                     self.opened = Some((window, menu));
                     self.open = None;
                 }

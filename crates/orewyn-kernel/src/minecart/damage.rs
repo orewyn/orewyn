@@ -9,7 +9,7 @@ use crate::kernel::inventory::Holding;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Blow, Harm, hazards};
 use crate::model::GameMode;
-use crate::model::item::ItemStack;
+use crate::model::item::{CustomName, ItemStack};
 
 impl Editor<'_> {
     fn harm_cart(&mut self, number: u64, cart: &mut Cart, harm: Harm, creative: bool) -> Blow {
@@ -94,6 +94,7 @@ impl State {
             chunk_at(cart.position),
             cart.kind.id(),
         );
+        let name = CustomName::of_entity(&cart.nbt);
         let drops = chunks.game_rules().bool(ENTITY_DROPS);
         if drops {
             self.drop_contents(world, number, at);
@@ -103,7 +104,7 @@ impl State {
             chunks.touch(chunk);
         }
         if drops && item {
-            self.drop_cart(world, at, id);
+            self.drop_cart(world, at, id, name.as_ref());
         }
     }
 
@@ -120,9 +121,12 @@ impl State {
         }
     }
 
-    fn drop_cart(&mut self, world: &str, at: Pos, item: &str) {
+    fn drop_cart(&mut self, world: &str, at: Pos, item: &str, name: Option<&CustomName>) {
         let kind = self.inventories.data.table.get(item);
-        if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
+        if let Some(mut stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
+            if let Some(name) = name {
+                stack = stack.with_custom_name(name);
+            }
             self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
             self.drop_from_block(world, at, stack);
         }
