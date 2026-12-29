@@ -128,7 +128,7 @@ impl State {
     }
 
     /// The name under which the scoreboard keeps an entity: a player's name, or a UUID.
-    fn score_holder(&self, id: EntityId) -> Option<String> {
+    pub(in crate::commands) fn score_holder(&self, id: EntityId) -> Option<String> {
         match self.entities.all.get(&id) {
             Some(entity) => Some(entity.uuid.to_string()),
             None => match self.chunked(id) {

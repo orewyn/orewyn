@@ -6,10 +6,10 @@ use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, NearMobRow, db};
 use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
 use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds};
-use crate::model::item::{ItemStack, SummonData};
+use crate::model::item::ItemStack;
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::{living_kind, placed};
+use crate::plugin::host::host_entities::{living_kind, placed, summon_data};
 use crate::plugin::host::host_items;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players::velocity;
@@ -36,30 +36,14 @@ fn stack(worlds: &Worlds, item: &[u8]) -> Result<Box<ItemStack>, ContractError> 
         .ok_or_else(|| failed("one item is needed"))
 }
 
-/// The most bytes of NBT that one `summon` takes.
-const MOST_DATA: usize = 64 * 1024;
-
-/// What the network NBT of a plugin says of a mob; `None` for no bytes.
-fn summon_data(bytes: &[u8]) -> Result<Option<Box<SummonData>>, ContractError> {
-    if bytes.is_empty() {
-        return Ok(None);
-    }
-    if bytes.len() > MOST_DATA {
-        return Err(failed(format!("the data is over {MOST_DATA} bytes")));
-    }
-    let data = SummonData::decode(bytes);
-    let data = data.ok_or_else(|| failed("the data is no network NBT compound"))?;
-    Ok(Some(Box::new(data)))
-}
-
 /// The entity of the player who is to blame.
 fn blamed(call: &Call<'_>, by: Option<Id>) -> Result<Option<EntityId>, ContractError> {
-    let (worlds, _) = call.by();
-    by.map(|player| {
-        let entity = worlds.handles().resolve(handle(player));
-        entity.ok_or_else(|| failed("not a live player handle"))
-    })
-    .transpose()
+    by.map(|player| the_player(call, player)).transpose()
+}
+
+pub(super) fn the_player(call: &Call<'_>, player: Id) -> Result<EntityId, ContractError> {
+    let entity = call.by().0.handles().resolve(handle(player));
+    entity.ok_or_else(|| failed("not a live player handle"))
 }
 
 /// Those of one kind within `radius` of a point.
@@ -178,15 +162,7 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, w, EntityDeed::FallingBlock { pos, state })
             })
         }
-        "spawn-minecart" => {
-            import.answer(|call, (w, name, x, y, z): (Id, String, f64, f64, f64)| {
-                let id = format!("minecraft:{}", name.trim_start_matches("minecraft:"));
-                let kind = CartKind::of(&id)
-                    .ok_or_else(|| failed(format!("`{name}` is not a minecart")))?;
-                let at = point([x, y, z])?;
-                ask(call, w, EntityDeed::Cart { at, kind })
-            })
-        }
+        "spawn-minecart" | "spawn-minecart-from" => return carts_made(import),
         "summon" => {
             type Summon = (Id, String, f64, f64, f64, f32, Vec<u8>);
             import.answer(|call, (w, kind, x, y, z, yaw, data): Summon| {
@@ -200,6 +176,32 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, w, deed)
             })
         }
+        _ => return None,
+    })
+}
+
+/// The calls that make a minecart.
+fn carts_made(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    type From = (Id, Vec<u8>, f64, f64, f64);
+    Some(match import.function {
+        "spawn-minecart" => {
+            import.answer(|call, (w, name, x, y, z): (Id, String, f64, f64, f64)| {
+                let id = format!("minecraft:{}", name.trim_start_matches("minecraft:"));
+                let kind = CartKind::of(&id)
+                    .ok_or_else(|| failed(format!("`{name}` is not a minecart")))?;
+                let at = point([x, y, z])?;
+                let data = None;
+                ask(call, w, EntityDeed::Cart { at, kind, data })
+            })
+        }
+        "spawn-minecart-from" => import.answer(|call, (w, item, x, y, z): From| {
+            let item = stack(call.by().0, &item)?;
+            let kind = CartKind::of(&item.kind.name)
+                .ok_or_else(|| failed(format!("`{}` is not a minecart", item.kind.name)))?;
+            let at = point([x, y, z])?;
+            let data = item.data_for(kind.id());
+            ask(call, w, EntityDeed::Cart { at, kind, data })
+        }),
         _ => return None,
     })
 }

@@ -29,6 +29,8 @@ const FRAME_TURN: u8 = 10;
 const VARIANT: u8 = 9;
 const CUSTOM_NAME: u8 = 2;
 const NAME_VISIBLE: u8 = 3;
+/// The entity data index of the colour of a cushion.
+const COLOR: u8 = 8;
 /// The entity data indices of an end crystal.
 const BEAM: u8 = 8;
 const SHOW_BOTTOM: u8 = 9;
@@ -149,6 +151,7 @@ impl State {
                 (VARIANT, MetadataValue::Painting(variant.as_str().into())),
             ],
             PlacedBody::Crystal { show_bottom, beam } => crystal_data(*show_bottom, *beam),
+            PlacedBody::Cushion { color } => vec![(COLOR, MetadataValue::Dye(*color))],
         }
     }
 

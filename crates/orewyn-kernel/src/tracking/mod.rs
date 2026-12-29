@@ -119,6 +119,15 @@ impl Tracking {
         world_of(&self.boats, id)
     }
 
+    /// The world and UUID of the placed entity that clients know as `id`.
+    ///
+    /// `ponytail:` a scan of the placed entities that are tracked, for each ridden one in each
+    /// tick; keep a reverse map once a profile shows it.
+    pub(crate) fn placed_of(&self, id: EntityId) -> Option<(&str, [u8; 16])> {
+        let (key, _) = self.placed.iter().find(|(_, known)| **known == id)?;
+        Some((&key.0, key.1))
+    }
+
     /// The world and number of the minecart that clients know as `id`.
     pub(crate) fn cart_world(&self, id: EntityId) -> Option<(String, u64)> {
         world_of(&self.carts, id)
@@ -147,7 +156,7 @@ impl State {
 
     /// Tells each client what changed about the other players and entities.
     pub(crate) fn track_entities(&mut self) {
-        self.update_swimming();
+        self.update_poses();
         let players = self.tracked_players();
         let scenes = self.scenes(&players);
         // After the scenes, which give new NPCs their entities, and before all that a

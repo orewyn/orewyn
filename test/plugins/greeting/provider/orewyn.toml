@@ -1,0 +1,7 @@
+[[plugin]]
+id = "example:greeting-provider"
+version = "0.1.0"
+
+# The contract this plugin implements, and its version.
+[plugin.provides]
+"example:greeting/greeter" = "1.0"

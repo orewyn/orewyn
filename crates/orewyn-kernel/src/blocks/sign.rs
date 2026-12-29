@@ -10,7 +10,6 @@ use self::face::{WALL_OFFSET, applies, faces_front};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::{
     BlockDeed, ClientAction, Face, Hand, PlayerCommand, SignEdit, SignState, SignSubmit, UseOnBlock,
 };
@@ -189,7 +188,7 @@ impl State {
         (item, hotbar): (&str, u8),
         edit: &SignEdit,
     ) {
-        self.count(player, StatType::Used, item, 1);
+        self.used(player, item);
         if self.game_mode(player) != crate::model::GameMode::Creative {
             self.inventory(player).use_one_of(Hand::Main, hotbar);
             self.show_window(player);

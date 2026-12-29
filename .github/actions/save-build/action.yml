@@ -1,0 +1,47 @@
+name: Save the build of main
+description: Keeps a build of main for the runs that start from it
+
+inputs:
+  build:
+    description: 'The name of the build, "lint" or "tests"'
+    required: true
+  recordings:
+    description: The key of the cache with the recordings
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Look for this build
+      id: built
+      uses: actions/cache/restore@v6.1.0
+      with:
+        key: ${{ inputs.build }}-${{ github.sha }}
+        # The same list as below and in prepare: the paths are part of a cache's name.
+        path: |
+          ~/.cargo/registry/cache
+          ~/.cargo/registry/index
+          ~/.cargo/git/db
+          target
+          test/plugins/target
+        lookup-only: true
+    # GitHub drops the least recently used cache when over 10 GB, and the old
+    # and new builds of main are over it together. So the recordings are used
+    # last: an older build goes first.
+    - name: Use the recordings, so that an older build is dropped first
+      if: steps.built.outputs.cache-hit != 'true'
+      uses: actions/cache/restore@v6.1.0
+      with:
+        key: ${{ inputs.recordings }}
+        path: data/vanilla
+    - name: Keep the build for the other runs
+      if: steps.built.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6.1.0
+      with:
+        key: ${{ inputs.build }}-${{ github.sha }}
+        path: |
+          ~/.cargo/registry/cache
+          ~/.cargo/registry/index
+          ~/.cargo/git/db
+          target
+          test/plugins/target

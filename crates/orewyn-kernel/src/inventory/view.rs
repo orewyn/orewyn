@@ -1,6 +1,6 @@
 //! The slots of a screen: read from where they are kept, written back and shown.
 
-use crate::model::item::{ContainerData, ItemStack};
+use crate::model::item::{ContainerData, CookingSlot, ItemStack};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::click::{Rule, Slot};
@@ -150,6 +150,13 @@ impl State {
 /// Puts the new content of each changed slot into `data`, in slot order.
 pub(crate) fn change_slots(data: &mut ContainerData, changes: &[(usize, Option<ItemStack>)]) {
     for (i, stack) in changes {
+        // Other food on a campfire cooks from the beginning.
+        let held = data.items.iter().find(|s| usize::from(s.0) == *i);
+        if held.map(|s| s.1.kind.id) != stack.as_ref().map(|s| s.kind.id)
+            && let Some(place) = data.campfire.get_mut(*i)
+        {
+            *place = CookingSlot::default();
+        }
         data.items.retain(|s| usize::from(s.0) != *i);
         if let (Ok(i), Some(stack)) = (u8::try_from(*i), stack) {
             data.items.push((i, stack.clone()));

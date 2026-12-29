@@ -79,7 +79,9 @@ impl State {
                 match &mut placed.body {
                     PlacedBody::Frame(frame) => frame.block = block_of(position),
                     PlacedBody::Painting { block, .. } => *block = block_of(position),
-                    PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => {}
+                    PlacedBody::Stand(_)
+                    | PlacedBody::Crystal { .. }
+                    | PlacedBody::Cushion { .. } => {}
                 }
                 if from == to {
                     chunks.update_placed(placed);

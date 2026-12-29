@@ -42,19 +42,16 @@ impl State {
             .entry(world.to_owned())
             .or_default()
             .insert(pos);
-        // A furnace or brewing stand that ran goes on with the new contents, not the old.
-        if let Some((kind @ (Kind::Furnace(_) | Kind::Brewing), _)) = self.container_at(world, pos)
+        // A furnace, brewing stand or campfire that ran goes on with the new contents, not
+        // the old.
+        if let Some((kind @ (Kind::Furnace(_) | Kind::Brewing | Kind::Campfire), _)) =
+            self.container_at(world, pos)
         {
             self.inventories.furnaces.forget(world, pos);
             self.inventories.stands.forget(world, pos);
-            let data = self.read_container(world, pos);
-            self.put_contents(world, pos, kind, &data);
-        }
-        // So does a campfire.
-        if matches!(self.container_at(world, pos), Some((Kind::Campfire, _))) {
             self.inventories.campfires.remove(&(world.to_owned(), pos));
             let data = self.read_container(world, pos);
-            self.wake_campfire(world, pos, data);
+            self.put_contents(world, pos, kind, &data);
         }
         if matches!(self.container_at(world, pos), Some((Kind::Lectern, _))) {
             self.resolve_lectern_book(world, pos);

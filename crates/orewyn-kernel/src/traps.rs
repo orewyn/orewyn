@@ -133,10 +133,8 @@ impl State {
                 input.react = reactions;
                 input.events = events;
             });
-            if let Ok(out) = result {
-                let raised = self.accept(i, out);
-                self.defer_raised(raised);
-            }
+            let raised = self.accept(i, result.unwrap_or_default());
+            self.defer_raised(raised);
         }
     }
 

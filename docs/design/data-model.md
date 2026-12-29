@@ -20,8 +20,8 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 2. Before the plugin call, the host packs matching rows of the published view into columns of fixed-layout data. Each column is one `list<u8>`, copied with one memcpy.
 3. Rows arrive in stable entity-ID order.
 4. The guest SDK gives typed, zero-copy slices over the columns.
-5. The plugin returns write columns and a command buffer (spawn, despawn, events).
-6. The host checks write grants and applies writes once, in plugin-ID order.
+5. The plugin sends write columns and events when its handler makes them ([ADR-1989](../adr/ADR-1989-plugins-send-changes-when-made.md)).
+6. The host checks write grants and applies the writes of a phase once, in plugin-ID order.
 
 - The host copies a changed column only to plugins whose query matches it.
 - Pathfinding, collision and block queries are native host services. They work on batches.

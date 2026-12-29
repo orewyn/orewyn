@@ -17,7 +17,8 @@ use orewyn_shared::guest::world_plugin::host::log::log as host_log;
 use orewyn_shared::guest::world_plugin::host::players::message;
 use orewyn_shared::guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
 use orewyn_shared::guest::world_plugin::host::worlds::{manage, read};
-use orewyn_shared::guest::world_plugin::orewyn::plugin::types::{Command, LogLine, WorldEvent};
+use orewyn_shared::guest::world_plugin::orewyn::plugin::send;
+use orewyn_shared::guest::world_plugin::orewyn::plugin::types::{Verdict, WorldEvent};
 use orewyn_shared::guest::world_plugin::orewyn::status::ping::SampleEntry;
 
 const ENTERED: &str = "orewyn:world/player-entered";
@@ -104,8 +105,6 @@ fn joins(input: &TickInput) -> impl Iterator<Item = &WorldEvent> {
 impl State {
     fn run(&mut self, input: &TickInput) -> Result<TickOutput, String> {
         let mut out = TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided: Vec::new(),
             verdict: None,
         };
@@ -115,7 +114,9 @@ impl State {
             "test:world-sampler" => self.sampler(input, &mut out),
             "test:world-matchmaker" => self.matchmaker(input),
             other => {
-                if let Some(target) = other.strip_prefix("test:world-mover-") {
+                if other == "test:world-sleeper" {
+                    self.sleeper(input, &mut out)?;
+                } else if let Some(target) = other.strip_prefix("test:world-mover-") {
                     self.mover(input, target, false);
                 } else if let Some(target) = other.strip_prefix("test:world-placer-") {
                     place_at(input, target);
@@ -124,11 +125,28 @@ impl State {
                 }
             }
         }
-        out.commands.push(Command::Log(LogLine {
-            level: 0,
-            message: format!("{id} ran at tick {}", input.tick),
-        }));
+        let _ = send::log(0, &format!("{id} ran at tick {}", input.tick));
         Ok(out)
+    }
+
+    /// Raises an event of its own for a player who joined. Its apply hook, which the tick
+    /// gives up, tells the player only then and never returns.
+    fn sleeper(&mut self, input: &TickInput, out: &mut TickOutput) -> Result<(), String> {
+        if input.apply.is_some() {
+            out.verdict = Some(Verdict { failed_check: None });
+            for turn in 0..100_000_000_u32 {
+                core::hint::black_box(turn);
+            }
+            self.waiting.drain(..).for_each(|p| tell(p, "still asleep"));
+            loop {
+                core::hint::spin_loop();
+            }
+        }
+        for e in joins(input) {
+            self.waiting.push(e.player);
+            send::raise("test:world-sleeper/step", &[])?;
+        }
+        Ok(())
     }
 
     /// "N players have entered W" for each player that enters. One copy serves every

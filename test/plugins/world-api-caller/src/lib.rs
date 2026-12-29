@@ -60,8 +60,6 @@ impl Entry for Caller {
             let _ = message::send(e.player, &text);
         }
         Ok(TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided: ping_batch(&input, |_| refusals()),
             verdict: None,
         })

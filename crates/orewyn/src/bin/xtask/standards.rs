@@ -24,6 +24,7 @@ mod skips;
 mod sources;
 mod telemetry;
 mod test_layout;
+mod twin_types;
 mod twins;
 mod unused;
 
@@ -43,7 +44,7 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
-         complexity, copied code, twin functions, unused code, repeated allows, unreached files, long \
+         complexity, copied code, twin functions, twin types, unused code, repeated allows, unreached files, long \
          forms, test layout, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
          the oldest link version, conflict markers)"
     );
@@ -76,6 +77,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     complexity::check(&sources, &mut problems)?;
     allows::check(&sources, &mut problems);
     orphans::check(&sources, &mut problems);
+    twin_types::check(&sources, &mut problems)?;
     idioms::check(&sources, &mut problems);
     rustdoc::check(&sources, &mut problems);
     sdk::check(root, &sources, &mut problems)?;

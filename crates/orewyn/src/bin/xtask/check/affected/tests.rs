@@ -61,7 +61,7 @@ fn a_crate_lints_and_tests_its_dependents() {
     let all = ["bench", "core", "edge", "server"].map(str::to_owned);
     assert_eq!(tests.packages, BTreeSet::from(all));
     let sdk = selected(&["crates/orewyn-sdk/src/lib.rs"]);
-    let steps = BTreeSet::from([Step::Templates]);
+    let steps = BTreeSet::from([Step::Examples]);
     assert!(sdk.steps.is_superset(&steps));
 }
 

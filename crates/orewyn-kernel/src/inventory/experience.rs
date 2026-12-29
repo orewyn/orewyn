@@ -1,7 +1,6 @@
 //! The experience of players, and what furnaces owe for what they cooked.
 
 use crate::model::item::{ContainerData, ItemStack};
-use crate::model::statistics::StatType;
 use crate::model::{Experience, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
@@ -58,8 +57,8 @@ impl State {
         if let Some((_, stack)) = output {
             let left = changes.iter().find(|c| c.0 == OUTPUT);
             let left = left.and_then(|c| c.1.as_ref()).map_or(0, |s| s.count);
-            let amount = i32::from(stack.count.saturating_sub(left));
-            self.count(player, StatType::Crafted, &stack.kind.name, amount);
+            let amount = u32::from(stack.count.saturating_sub(left));
+            self.count_crafted(player, Some(stack), amount);
         }
         let used = std::mem::take(&mut data.recipes_used);
         self.award_recipes(player, used.iter().map(|u| u.0.as_str()));

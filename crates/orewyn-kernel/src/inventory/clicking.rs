@@ -8,11 +8,10 @@ use orewyn_shared::world::behaviour::Pos;
 
 use self::around::{resume_drag, save_maps};
 use super::WORN;
-use super::allowed::{Allowed, Ask};
+use super::allowed::Allowed;
 use super::click::{Anvil, Board, Bundles, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
-use crate::kernel::item_events::{DROP, DropFrom};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -189,26 +188,6 @@ impl State {
         self.give_back(player, spill, thrown);
         self.show_window(player);
         self.after_click(player, open, blocks);
-    }
-
-    /// `None` if the click counts now. A craft or a drag may wait for the plugins
-    /// (`false`) or be refused (`true`), and the client is shown the screen again.
-    fn held_back(
-        &mut self,
-        player: EntityId,
-        click: SlotClick,
-        allowed: &Allowed<'_>,
-        board: &Board<'_>,
-    ) -> Option<bool> {
-        match allowed.ask(click, board)? {
-            Ask::Plugins(action) => self.raise_screen(player, action).then_some(false),
-            Ask::Drop(item, count) if self.watched(DROP) => {
-                self.hold_drop(player, &item, count, DropFrom::Click(click));
-                Some(false)
-            }
-            Ask::Drop(..) => None,
-            Ask::Refuse => Some(true),
-        }
     }
 
     /// Shows the containers that a click changed to their other viewers.

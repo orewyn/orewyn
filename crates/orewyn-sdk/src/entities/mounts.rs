@@ -1,8 +1,8 @@
 //! Who rides what (`host:entities/any`).
 
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
-use crate::uuid::Uuid;
 use crate::world::host::entities::any;
 use alloc::borrow::ToOwned;
 use alloc::string::{String, ToString};
@@ -22,25 +22,25 @@ impl Ctx {
     /// use orewyn::prelude::*;
     ///
     /// fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
-    ///     ctx.mount_any(&rider.uuid, &vehicle.uuid)
+    ///     ctx.mount_any(rider.uuid, vehicle.uuid)
     /// }
     /// # let _ = carry;
     /// ```
     ///
     /// # Errors
     ///
-    /// When `rider` or `vehicle` is no UUID.
-    pub fn mount_any(&mut self, rider: &str, vehicle: &str) -> Result<(), Error> {
-        Ok(any::mount(rider, vehicle)?)
+    /// When the instance refuses the call.
+    pub fn mount_any(&mut self, rider: Uuid, vehicle: Uuid) -> Result<(), Error> {
+        Ok(any::mount(&rider.to_string(), &vehicle.to_string())?)
     }
 
     /// Takes a player or an entity off what it rides. Nothing happens when it rides nothing.
     ///
     /// # Errors
     ///
-    /// When `rider` is no UUID.
-    pub fn dismount_any(&mut self, rider: &str) -> Result<(), Error> {
-        Ok(any::dismount(rider)?)
+    /// When the instance refuses the call.
+    pub fn dismount_any(&mut self, rider: Uuid) -> Result<(), Error> {
+        Ok(any::dismount(&rider.to_string())?)
     }
 
     /// The world of a player or an entity, what it rides and who rides it, from the last
@@ -52,7 +52,7 @@ impl Ctx {
     /// use orewyn::prelude::*;
     ///
     /// fn is_riding(ctx: &mut Ctx, who: &Entity) -> Result<bool, Error> {
-    ///     Ok(ctx.riding_any(who.uuid.parse()?)?.is_some_and(|s| s.vehicle.is_some()))
+    ///     Ok(ctx.riding_any(who.uuid)?.is_some_and(|s| s.vehicle.is_some()))
     /// }
     /// # let _ = is_riding;
     /// ```
@@ -95,8 +95,7 @@ impl Seating {
 
 #[cfg(test)]
 mod tests {
-    use super::Seating;
-    use crate::uuid::Uuid;
+    use super::{Seating, Uuid};
 
     #[test]
     fn the_text_of_the_host_reads_as_a_seating() {

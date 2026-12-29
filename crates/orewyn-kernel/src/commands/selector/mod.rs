@@ -55,7 +55,11 @@ impl State {
             return Err("Selector not allowed".to_owned());
         }
         let s = selector::parse(word)?;
-        if matches!(kind, ArgKind::Player | ArgKind::Entity) && s.many() {
+        let one = matches!(
+            kind,
+            ArgKind::Player | ArgKind::Entity | ArgKind::ScoreHolder
+        );
+        if one && s.many() {
             let what = if *kind == ArgKind::Player {
                 "player"
             } else {

@@ -1,5 +1,5 @@
 # Test code holds keys and passwords on purpose, and ships in no build
-# (ADR-0832). Code that ships stays in the scan, `vendor/` too.
+# (ADR-0832). Code that ships stays in the scan.
 paths-ignore:
   - "**/tests/**"
   - "**/tests.rs"

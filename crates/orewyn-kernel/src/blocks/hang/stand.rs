@@ -81,12 +81,15 @@ fn occupied(chunks: &WorldChunks, [x, y, z]: [f64; 3], cells: [Pos; 2]) -> bool 
             return face < 2 && cells.contains(&block);
         }
         let [px, py, pz] = p.position;
-        // How near the middles of a stand and of the other may be.
-        let near = if matches!(p.body, PlacedBody::Crystal { .. }) {
-            f64::midpoint(crate::kernel::crystal::SIZE, 0.5)
-        } else {
-            0.5
+        // How near the middles of a stand and of the other may be, and how high the other is.
+        let (near, height) = match p.body {
+            PlacedBody::Crystal { .. } => {
+                let size = crate::kernel::crystal::SIZE;
+                (f64::midpoint(size, 0.5), HEIGHT)
+            }
+            PlacedBody::Cushion { .. } => (0.75, 0.25),
+            _ => (0.5, HEIGHT),
         };
-        (px - x).abs() < near && (pz - z).abs() < near && (py - y).abs() < HEIGHT
+        (px - x).abs() < near && (pz - z).abs() < near && py - y < HEIGHT && y - py < height
     })
 }
