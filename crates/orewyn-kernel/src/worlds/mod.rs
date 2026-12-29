@@ -228,7 +228,7 @@ mod scene;
 mod sender;
 mod sounds;
 mod structures;
-pub use clients::{ClientOp, ClientRow, Shared, SoundSource};
+pub use clients::{ClientOp, ClientRow, PostEffectChange, Shared, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::{Awaited, Job};
 pub use npcs::{NpcChange, NpcGesture, NpcKey};
