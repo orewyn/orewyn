@@ -138,8 +138,14 @@ fn assert_reads(said: &str, stored: &str) {
 
 #[tokio::test]
 async fn a_plugin_computes_what_command_storage_and_the_world_hold() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("world");
+    pack_meta(&path, "p");
+    // A pack cannot replace a biome of vanilla, so its attributes are not read either.
+    let plains = r#"{"attributes": {"minecraft:visual/water_fog_end_distance": 5.0}}"#;
+    put(&path, "minecraft/worldgen/biome/plains.json", plains);
     let dir = plugins::package_of("orewyn_test_loot");
-    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
+    let instance = start_plugins(&dir, &world("creative", 0.5, Some(&path))).await;
     let mut ann = joined(&instance, "Ann").await;
 
     // Nothing is stored yet, so the fallback answers.

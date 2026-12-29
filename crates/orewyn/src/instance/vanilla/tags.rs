@@ -180,6 +180,10 @@ fn content(
         plugins.tag_refused(at, why);
     }
     let mut biomes = biome_files(&candidates);
+    // A file that would replace one of these is refused, and must not be read either.
+    if let Some(ids) = vanilla.get("worldgen/biome") {
+        biomes.retain(|id, _| !ids.contains_key(id.as_str()));
+    }
     for r in added::add(candidates, sync, &vanilla, &content, blocks)? {
         if !plugins.entry_refused(&r.registry, &r.id, &r.why) {
             added::left_out(&r.registry, &r.id, &r.why);
