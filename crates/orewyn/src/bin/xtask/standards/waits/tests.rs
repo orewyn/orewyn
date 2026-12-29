@@ -2,7 +2,7 @@ use super::*;
 
 /// The lines of the refused waits in the body of a test, which starts at line 1.
 fn refused(body: &str) -> Vec<usize> {
-    functions::fixed_waits(&format!("async fn a_test() {{ {body}\n}}")).unwrap()
+    functions::fixed_waits("a.rs", &format!("async fn a_test() {{ {body}\n}}")).unwrap()
 }
 
 #[test]
@@ -55,14 +55,24 @@ fn a_helper_of_the_file_that_ends_in_a_fixed_wait_is_one() {
     let helper = "async fn put(ann: &mut Player) {\nann.click().await;\nann.wait(400).await;\n}\n";
     let test = "async fn a_test() {\nput(&mut ann).await;\nassert!(ann.has());\n}\n";
     assert_eq!(
-        functions::fixed_waits(&format!("{helper}{test}")).unwrap(),
+        functions::fixed_waits("a.rs", &format!("{helper}{test}")).unwrap(),
         [6],
         "the call, not the helper"
     );
     // A name of the file is not the one of the shared helpers.
     let own = "async fn others(c: &mut C, done: D) {\nc.until(done).await;\n}\n\
                async fn a_test() {\nothers(&mut ann, done).await;\nassert!(ann.has());\n}\n";
-    assert!(functions::fixed_waits(own).unwrap().is_empty());
+    assert!(functions::fixed_waits("a.rs", own).unwrap().is_empty());
+}
+
+#[test]
+fn only_the_shared_window_helpers_may_assert_after_a_fixed_wait() {
+    let helper = "async fn stays(c: &mut C) {\nc.wait(400).await;\nassert!(c.holds());\n}\n";
+    let waits = |path: &str, text: &str| functions::fixed_waits(path, text).unwrap();
+    let shared = "crates/orewyn/tests/it/common/worlds.rs";
+    assert!(waits(shared, helper).is_empty());
+    assert_eq!(waits("crates/orewyn/tests/it/chat.rs", helper), [2]);
+    assert_eq!(waits(shared, &helper.replace("stays", "lasts")), [2]);
 }
 
 fn counts(all: &[(&str, usize)]) -> Counts {

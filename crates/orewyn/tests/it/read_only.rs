@@ -2,8 +2,9 @@
 
 use crate::common;
 
-use common::building::{acked, assert_blocks, dig, joined, place, start, state, world};
+use common::building::{assert_blocks, dig, joined, place, seen_until_ack, start, state, world};
 use common::worlds::files;
+use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 #[tokio::test]
@@ -22,7 +23,8 @@ async fn a_read_only_world_takes_changes_and_writes_none() {
     let mut ann = joined(&instance, "Ann").await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, [2, 62, 0], 1).await;
     place(&mut ann, "stone", [3, 62, 0], 2).await;
-    assert_eq!(acked(&mut ann, 800).await, Some(2));
+    let got = seen_until_ack(&mut ann, 2).await;
+    assert!(got.contains(&Seen::BlockAck(2)), "{got:?}");
     assert_blocks(
         &ann,
         &[([2, 62, 0], state("air")), ([3, 63, 0], state("stone"))],

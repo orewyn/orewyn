@@ -78,9 +78,13 @@ async fn the_instance_ticks_and_answers_while_the_generator_is_blocked() {
     generator.set(true);
     ann.move_to(160.5, 130.0, 0.5).await.unwrap();
     let before = instance.kernel_stats().ticks();
-    ann.seen_for(Duration::from_secs(2)).await.unwrap();
-    let ticks = instance.kernel_stats().ticks() - before;
-    assert!(ticks >= 30, "{ticks} ticks in two seconds of 20 a second");
+    let started = std::time::Instant::now();
+    while instance.kernel_stats().ticks() - before < 30 {
+        let ticks = instance.kernel_stats().ticks() - before;
+        let late = started.elapsed() >= Duration::from_secs(2);
+        assert!(!late, "{ticks} ticks in two seconds of 20 a second");
+        ann.seen_for(Duration::from_millis(50)).await.unwrap();
+    }
     let near = |at: &(i32, i32)| at.0 >= 8;
     assert!(!ann.chunk_positions().iter().any(near), "it is blocked");
     // A second player is let in by a tick.

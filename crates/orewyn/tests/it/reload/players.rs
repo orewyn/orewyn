@@ -6,10 +6,11 @@ use crate::common;
 
 use std::time::{Duration, Instant};
 
+use common::movement::PATIENCE;
 use common::plugins::{pings, stage};
 use common::reload;
 use common::sets::join;
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{KeptAlive, TestClient};
 
 const V1: &str = "0-orewyn_test_reload_counter_v1.wasm";
 
@@ -56,8 +57,16 @@ async fn a_joined_player_stays_connected_through_a_reload() {
     }
     assert!(applied, "every try of the reload was rolled back");
     // Keep-alives still flow, and the list still counts Ann.
-    let seen = ann.seen_for(Duration::from_millis(500)).await;
-    assert!(seen.is_ok(), "the connection is alive: {seen:?}");
+    let mut kept = 0;
+    let deadline = Instant::now() + PATIENCE;
+    while kept < 5 {
+        assert!(Instant::now() < deadline, "{kept} keep-alives");
+        let got = ann.keep_alive_for(Duration::from_millis(100), true).await;
+        let Ok(KeptAlive::Open(n)) = got else {
+            panic!("the connection is alive: {got:?}")
+        };
+        kept += n;
+    }
     let mut list = TestClient::connect(run.instance.local_addr())
         .await
         .unwrap();

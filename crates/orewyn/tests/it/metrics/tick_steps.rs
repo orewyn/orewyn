@@ -6,9 +6,11 @@ use crate::common;
 use crate::common::clock::count_ticks;
 
 use common::building::{joined, providers, world};
+use common::movement::PATIENCE;
 use common::worlds::seen;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
+use std::time::Instant;
 
 /// Steps that every tick of an instance with a player in a world runs.
 const STEPS: [&str; 13] = [
@@ -42,8 +44,12 @@ async fn each_step_of_a_tick_is_timed() {
     let mut ann = joined(&instance, "Ann").await;
     let stats = instance.kernel_stats();
     let _ = stats.steps().take();
-    seen(&mut ann, 500).await;
-    let steps = stats.steps().take();
+    let deadline = Instant::now() + PATIENCE;
+    let mut steps = stats.steps().take();
+    while !STEPS.iter().all(|s| steps.contains_key(s)) && Instant::now() < deadline {
+        seen(&mut ann, 100).await;
+        steps.extend(stats.steps().take());
+    }
     for step in STEPS {
         assert!(steps.contains_key(step), "no time of `{step}` in {steps:?}");
     }

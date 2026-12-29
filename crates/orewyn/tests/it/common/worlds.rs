@@ -63,6 +63,23 @@ pub async fn until<T>(
     got
 }
 
+/// What the client sees until something of it says `words`.
+pub async fn heard(client: &mut TestClient, words: &str) -> Vec<Seen> {
+    let says = |got: &[Seen]| got.iter().any(|s| format!("{s:?}").contains(words));
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let mut got = until(client, read, says).await;
+    assert!(says(&got), "no `{words}`: {got:?}");
+    got.retain(shows);
+    got
+}
+
+/// What [`seen`] gathers of the client until `done` holds for all of it, or [`PATIENCE`]
+/// runs out.
+pub async fn seen_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
+    let read = async |c: &mut TestClient, _| Ok(seen(c, 100).await);
+    until(client, read, done).await
+}
+
 /// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
 /// that is `wrong`. There is nothing to wait for, so this wait is a fixed one.
 pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
@@ -115,13 +132,15 @@ pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     // Every other player shows on the locator bar; `locator_bar` reads those itself.
     // Advancements and the recipes they reward follow from what a test gives a player or
     // does with it; the tests of those read them themselves.
-    got.retain(|s| {
-        !matches!(
-            s,
-            Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
-        )
-    });
+    got.retain(shows);
     got
+}
+
+fn shows(seen: &Seen) -> bool {
+    !matches!(
+        seen,
+        Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
+    )
 }
 
 pub fn message(text: &str) -> Seen {

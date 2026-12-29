@@ -5,8 +5,9 @@
 
 use crate::common;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use common::movement::PATIENCE;
 use common::plugins::{pings, stage};
 use common::reload::{self, Running};
 
@@ -150,8 +151,11 @@ async fn a_restore_that_traps_counts_toward_the_pause_limit() {
     pings_of(&run, 5).await;
     tokio::time::sleep(Duration::from_millis(400)).await;
     run.motd().await; // ping 6 traps; the restore of the save of 5 traps too
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    let off = run.instance.kernel_stats().pauses();
-    assert!(off.iter().any(|(p, _)| p == id), "{off:?}");
+    let stats = run.instance.kernel_stats();
+    let deadline = Instant::now() + PATIENCE;
+    while !stats.pauses().iter().any(|(p, _)| p == id) {
+        assert!(Instant::now() < deadline, "{:?}", stats.pauses());
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     run.shutdown().await;
 }

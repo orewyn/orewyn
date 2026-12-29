@@ -38,7 +38,7 @@ A test waits until what it expects is there, and gives up only after a long limi
 | That something does not come | `worlds::nothing_for` |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
-To expect that something does not come, first wait for the last thing that does, then call `nothing_for` or `stays`. Never make a fixed wait longer to make a test pass.
+The check lets `nothing_for` and `stays` of that folder assert after a fixed wait, because that wait is what they are for ([ADR-3042](../adr/ADR-3042-the-shared-window-helpers-may-assert-after-a-fixed-wait.md)). `seen_until_ack`, `Player::use_side`, `Player::until_acked` and `Player::close` also end in a short fixed wait, which promises nothing: after one of them, wait for what you assert with a helper of this table.\n\nTo expect that something does not come, first wait for the last thing that does, then call `nothing_for` or `stays`. Never make a fixed wait longer to make a test pass.
 
 When you change a test in a file that a list in `crates/orewyn/src/bin/xtask/standards/waits/old/` names, lower its count there.
 

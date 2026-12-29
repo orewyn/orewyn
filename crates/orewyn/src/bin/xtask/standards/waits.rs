@@ -37,7 +37,8 @@ pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>)
     let tests = |s: &&Source| s.path.starts_with("crates/") && s.path.contains("/tests/");
     let mut found = BTreeMap::new();
     for Source { path, text } in sources.iter().filter(tests) {
-        let lines = functions::fixed_waits(text).with_context(|| format!("parsing {path}"))?;
+        let lines =
+            functions::fixed_waits(path, text).with_context(|| format!("parsing {path}"))?;
         if !lines.is_empty() {
             found.insert(path.clone(), lines);
         }
@@ -115,7 +116,7 @@ fn with_code_of_main(root: &Path, base: &str, mut main: Counts, listed: &Counts)
         let Some(text) = super::git_text(root, &["show", &format!("{base}:{path}")])? else {
             continue;
         };
-        let there = functions::fixed_waits(&text)
+        let there = functions::fixed_waits(path, &text)
             .with_context(|| format!("parsing {path} of main"))?
             .len();
         if there > before {

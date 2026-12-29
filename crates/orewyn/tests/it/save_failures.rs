@@ -12,7 +12,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
 
 use crate::common::building::{plain, providers};
 use crate::common::lists::Lists;
-use crate::common::worlds::{join, seen};
+use crate::common::worlds::{join, nothing_for, seen};
 
 /// A storage that stores nothing, and refuses writes or runs out of space when told to.
 pub(crate) struct Broken {
@@ -91,7 +91,7 @@ async fn failing_saves_warn_operators_are_counted_and_are_reported_at_the_stop()
     let (mut ann, _) = join(&instance, "Ann").await;
 
     assert!(warned(&mut ann).await, "the operator was not warned");
-    assert!(!seen(&mut bob, 500).await.contains(&Seen::LowDiskSpace));
+    nothing_for(&mut bob, 500, |s| *s == Seen::LowDiskSpace).await;
     let stats = instance.kernel_stats();
     assert!(stats.saves().failures() > 0);
     assert_eq!(stats.saves().usable_space(), Some(PLENTY));
