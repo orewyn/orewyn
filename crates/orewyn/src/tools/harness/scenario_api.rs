@@ -153,6 +153,13 @@ impl Scenario {
         self.at(step, player, Action::ObserveBlock(x, y, z))
     }
 
+    /// A player reads the block entity at a position, as its client holds it, at the start of
+    /// a step. The log gets its type and the data that the client was told. Read it with [`View::block_entities`](crate::tools::harness::View::block_entities).
+    #[must_use]
+    pub fn observe_block_entity(self, step: u64, player: &str, x: i32, y: i32, z: i32) -> Self {
+        self.at(step, player, Action::ObserveBlockEntity(x, y, z))
+    }
+
     /// A simulated player that joins when the run starts.
     #[must_use]
     pub fn player(mut self, name: &str) -> Self {
@@ -160,7 +167,16 @@ impl Scenario {
         self
     }
 
-    /// The length of the run, in steps. A step lasts three server ticks.
+    /// Each step lasts one server tick, not three, so that a test can act and look on every
+    /// tick. A player who joins at a step acts again from the second step after it.
+    #[must_use]
+    pub const fn every_tick(mut self) -> Self {
+        self.plan.step_ticks = 1;
+        self
+    }
+
+    /// The length of the run, in steps. A step lasts three server ticks, or one with
+    /// [`Scenario::every_tick`].
     #[must_use]
     pub const fn steps(mut self, steps: u64) -> Self {
         self.plan.steps = steps;

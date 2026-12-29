@@ -3,6 +3,8 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use crate::tools::harness::clock::STEP_TICKS;
+
 use crate::tools::testclient::protocol::generated::types::BlockFace as Face;
 
 /// What a scripted player does.
@@ -15,6 +17,11 @@ pub enum Action {
     /// received that chunk. Use
     /// [`Scenario::observe_block`](crate::tools::harness::Scenario::observe_block).
     ObserveBlock(i32, i32, i32),
+    /// The player reads the block entity at a position, as its client holds it: what a chunk
+    /// or an update told it. The log gets a `block-entity` observation,
+    /// `x,y,z type data` (the type without `minecraft:`), `x,y,z none` when the player was told of none, or `unloaded`. Use
+    /// [`Scenario::observe_block_entity`](crate::tools::harness::Scenario::observe_block_entity).
+    ObserveBlockEntity(i32, i32, i32),
     /// The player left-clicks a slot of the screen it has open: a menu, a container or a
     /// trade screen.
     ClickMenu(i16),
@@ -132,6 +139,8 @@ pub struct Plan {
     /// `(path, contents)` of the data pack of the default world.
     pub(crate) data_pack: Vec<(String, Vec<u8>)>,
     pub(crate) steps: u64,
+    /// Server ticks that one step lasts.
+    pub(crate) step_ticks: u64,
     pub(crate) script: Vec<(u64, Scripted)>,
     pub(crate) reload_at: Option<u64>,
     pub(crate) name: String,
@@ -170,6 +179,7 @@ impl Plan {
             without: Vec::new(),
             data_pack: Vec::new(),
             steps: 10,
+            step_ticks: STEP_TICKS,
             script: Vec::new(),
             reload_at: None,
             name: name.to_owned(),
