@@ -6,24 +6,21 @@ use std::time::Duration;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
 use super::entry::Entry;
+use super::offtick::Now;
 use super::world::{Report, WorldChunks};
+use super::writer::Batch;
 use crate::kernel::tick::pool::Pool;
 use crate::model::saving::{Held, Saving};
 
 /// Chunks that one storage call saves.
 const SAVE_BATCH: usize = 32;
 
-struct Batch {
-    chunks: Vec<Saving>,
-    versions: Vec<(ChunkPos, u64)>,
-    result: Option<Result<(), String>>,
-}
-
 impl WorldChunks {
+    /// The changed chunks that no write holds: a chunk has one write under way at most.
     fn dirty(&self, only: Option<&[ChunkPos]>) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
         let changed = |(p, e): (&ChunkPos, &Entry)| {
             let chunk = e.chunk.as_ref()?;
-            (!e.failed && e.version != e.saved).then(|| (*p, e.version, Arc::clone(chunk)))
+            (e.is_unsaved() && !e.saving).then(|| (*p, e.version, Arc::clone(chunk)))
         };
         match only {
             None => self.entries.iter().filter_map(changed).collect(),
@@ -56,7 +53,7 @@ impl WorldChunks {
     }
 
     /// Marks the chunks whose ticks wait as changed: their delays count from the save.
-    fn touch_waiting(&mut self, chunks: &[ChunkPos]) {
+    pub(super) fn touch_waiting(&mut self, chunks: &[ChunkPos]) {
         // A copy keeps a changed chunk in memory, which the time alone is no reason for.
         if !self.never_saves() {
             self.touch_inhabited(chunks);
@@ -71,14 +68,13 @@ impl WorldChunks {
         }
     }
 
-    /// Writes these chunks (or every changed one) as pool jobs on a snapshot, and records what
-    /// was saved. A save that fails is logged; the chunk stays changed and is tried again.
-    fn save(&mut self, pool: &Pool, only: Option<&[ChunkPos]>) {
-        let Some(storage) = self.providers.storage.clone() else {
-            return;
+    /// The changed ones of these chunks (or of all), in the batches that storage takes.
+    pub(super) fn batches(&self, only: Option<&[ChunkPos]>) -> Vec<Batch> {
+        let Some(storage) = &self.providers.storage else {
+            return Vec::new();
         };
         if self.settings.read_only || self.backing_up {
-            return;
+            return Vec::new();
         }
         let snapshot = self.dirty(only);
         // A format that rewrites whole files takes them all at once.
@@ -87,7 +83,7 @@ impl WorldChunks {
         } else {
             SAVE_BATCH
         };
-        let mut batches: Vec<Batch> = snapshot
+        snapshot
             .chunks(size)
             .map(|part| Batch {
                 chunks: part
@@ -98,32 +94,38 @@ impl WorldChunks {
                     })
                     .collect(),
                 versions: part.iter().map(|(p, v, _)| (*p, *v)).collect(),
+            })
+            .collect()
+    }
+
+    /// Writes these chunks (or every changed one) as pool jobs on a snapshot, waits for them
+    /// and records what was saved. A save that fails is logged; the chunk stays changed and is
+    /// tried again.
+    pub(super) fn save(&mut self, pool: &Pool, only: Option<&[ChunkPos]>) {
+        let Some(storage) = self.providers.storage.clone() else {
+            return;
+        };
+        let mut batches: Vec<Now> = self
+            .batches(only)
+            .into_iter()
+            .map(|batch| Now {
+                batch,
                 result: None,
             })
             .collect();
+        if batches.is_empty() {
+            return;
+        }
+        // A whole file must not be written by two saves at once.
+        if storage.saves_whole() || storage.rewrites_regions() {
+            self.finish_writes();
+        }
         let world = self.ctx.world.clone();
         pool.map(&mut batches, |b| {
-            b.result = Some(storage.save_shared(&world, &b.chunks));
+            b.result = Some(storage.save_shared(&world, &b.batch.chunks));
         });
-        for b in batches {
-            match b.result {
-                Some(Ok(())) => {
-                    for (pos, version) in b.versions {
-                        if let Some(e) = self.entries.get_mut(&pos) {
-                            e.saved = version;
-                        }
-                    }
-                }
-                Some(Err(why)) => {
-                    self.save_failures += 1;
-                    tracing::error!(
-                        minecraft.world.id = %self.ctx.world,
-                        exception.message = %why,
-                        "a save failed, trying again later"
-                    );
-                }
-                None => {}
-            }
+        for done in batches.into_iter().filter_map(Now::done) {
+            self.written(done.versions, done.result);
         }
     }
 
@@ -154,13 +156,12 @@ impl WorldChunks {
     ) {
         let s = &self.settings;
         if self.autosave && s.save_interval > 0 && self.tick.is_multiple_of(s.save_interval) {
-            self.save(pool, None);
+            self.save_beside(pool, None);
         }
         if gone.is_empty() {
             return;
         }
-        self.touch_waiting(&gone);
-        self.save(pool, Some(&gone));
+        self.save_leaving(pool, &gone);
         for pos in gone {
             // A copy or a read-only world keeps what was written since the chunk was due.
             if self.never_saves() && self.entries.get(&pos).is_some_and(|e| e.written) {
@@ -169,9 +170,9 @@ impl WorldChunks {
             let clean = self
                 .entries
                 .get(&pos)
-                .is_some_and(|e| self.never_saves() || e.failed || e.version == e.saved);
+                .is_some_and(|e| self.never_saves() || !e.is_unsaved());
             if !clean {
-                // The save failed: it is tried again in the next tick.
+                // Storage has not confirmed it: it is looked at again in the next tick.
                 self.leaving.insert((self.tick, pos));
             } else if let Some(e) = self.entries.remove(&pos) {
                 self.close_ticks(pos);
@@ -205,7 +206,7 @@ impl WorldChunks {
         if self.providers.storage.is_none() || self.never_saves() {
             return 0;
         }
-        self.dirty(None).len()
+        self.entries.values().filter(|e| e.is_unsaved()).count()
     }
 
     /// The space left where this world is saved; `None` for a world that is never saved.
@@ -217,7 +218,7 @@ impl WorldChunks {
         storage.usable_space(&self.ctx.world)
     }
 
-    /// Saves every changed chunk, at shutdown. Returns how long it took.
+    /// Saves every changed chunk and waits until storage has each one. Returns how long it took.
     pub fn flush(&mut self, pool: &Pool) -> Duration {
         let started = crate::kernel::replay::clock::now();
         // What waits to be lit again would keep its old light.
@@ -225,6 +226,7 @@ impl WorldChunks {
             self.relight(pool);
         }
         let all: Vec<ChunkPos> = self.entries.keys().copied().collect();
+        self.finish_writes();
         self.touch_waiting(&all);
         self.save(pool, None);
         started.elapsed()

@@ -51,13 +51,17 @@ pub struct ChunkJobs {
     /// The finished steps whose results the tick applied.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub taken_in: Vec<(i32, i32)>,
+    /// The batches of chunks whose writes the tick took back
+    /// ([ADR-PRNUM](../../../../docs/adr/ADR-PRNUM-chunks-are-saved-beside-the-ticks.md)).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub written: u32,
 }
 
 impl ChunkJobs {
-    /// Whether the tick did neither.
+    /// Whether the tick did none of these.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.handed_out.is_empty() && self.taken_in.is_empty()
+        self.handed_out.is_empty() && self.taken_in.is_empty() && self.written == 0
     }
 }
 
