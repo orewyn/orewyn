@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::config::{Compression, Config, Forwarding, Mode};
+use crate::config::{Compression, Config, Forwarding, Mode, ProxyConnections};
 use crate::edge::{Auth, ChatSigning, EdgeSettings};
 use crate::net::Limits;
 use crate::net::auth::session::{ServiceKeys, SessionService};
@@ -87,7 +87,10 @@ pub(super) fn auth(config: &Config, instruments: Instruments) -> anyhow::Result<
         Mode::Online => {
             let url = &config.services_discovery_url;
             let service = SessionService::new(url, config.session_timeout)?;
-            Auth::Online(Arc::new(service.measured(instruments)))
+            let service = service
+                .checking_addresses(config.proxy_connections == ProxyConnections::Prevented)
+                .measured(instruments);
+            Auth::Online(Arc::new(service))
         }
         Mode::Offline => {
             tracing::warn!("offline mode: players are not checked; use it only for development");

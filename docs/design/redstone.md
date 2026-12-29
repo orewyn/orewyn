@@ -204,7 +204,7 @@ engine relies on:
 - `set_state` runs the hooks, then the updates, before it returns.
 - Neighbour updates run depth first, in the order they were made, as vanilla's
   `CollectingNeighborUpdater` does. A chain stops after `max-chained-neighbor-updates`
-  (1,000,000). The queue and the limit are the host's, shared with every other block
+  (1,000,000 by default, `worlds.max-chained-neighbor-updates`). The queue and the limit are the host's, shared with every other block
   behaviour: the engine has no update queue of its own.
 - Scheduled ticks run in order of time, priority and scheduling. A second tick for the same
   position and block is ignored. The game time advances before the ticks run.
