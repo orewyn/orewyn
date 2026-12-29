@@ -80,18 +80,35 @@ fn a_pull_request_runs_its_tests_and_the_full_sweep_every_test() {
         let file = workflow(file);
         let (_, result) = file.split_once("\n  result:\n    name: Result\n").unwrap();
         assert!(result.starts_with("    if: ${{ always() && "));
-        assert!(result.contains("needs: [gate, lint, build, test, examples]\n"));
+        assert!(result.contains("needs: [gate, lint, build, plugins, test, examples]\n"));
         assert!(result.contains("needs: ${{ toJSON(needs) }}\n"));
     }
     let result = action("result");
     for rule in [
         ".gate == \"success\"\n",
         "$needs.lint == \"false\" or .lint == \"success\"",
-        "$needs.tests == \"false\" or (.build == \"success\"",
+        "$needs.tests == \"false\" or (.build == \"success\" and .plugins == \"success\"",
         ".test == \"success\" or $shards == \"[]\"",
         "$needs.examples == \"false\" or .examples == \"success\"",
     ] {
         assert!(result.contains(rule), "{rule}");
+    }
+}
+
+/// Beside the build of the tests the plugins take half its processors, so they
+/// build in a job of their own, and a shard waits for both.
+#[test]
+fn the_plugins_build_in_a_job_of_their_own() {
+    assert!(action("build-tests").contains("--plugins-elsewhere"));
+    assert!(action("build-plugins").contains("run: cargo xtask plugins\n"));
+    let shard = action("run-shard");
+    for artifact in ["tests", "plugins"] {
+        assert!(shard.contains(&format!("name: {artifact}\n")));
+    }
+    for file in ["ci", "full-sweep"] {
+        let file = workflow(file);
+        assert!(file.contains("uses: $/.github/actions/build-plugins\n"));
+        assert!(file.contains("needs: [gate, build, plugins]\n"));
     }
 }
 

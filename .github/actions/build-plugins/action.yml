@@ -1,0 +1,25 @@
+# A runner of its own: beside the build of the tests, the plugins took about half
+# of its processors (ADR-2793).
+name: Build the test plugins
+description: Builds the plugins that the tests load, for the shards
+
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/prepare
+      with:
+        build: tests
+    - name: Build the plugins
+      shell: bash
+      run: cargo xtask plugins
+    - uses: actions/upload-artifact@v7.0.2
+      with:
+        name: plugins
+        # The file at the root keeps the folders of the others in the artifact.
+        path: |
+          rust-toolchain.toml
+          test/plugins/target/packages
+          test/plugins/target/wasm32-wasip2/release/*.wasm
+        retention-days: 1
+        compression-level: 0
+        if-no-files-found: error

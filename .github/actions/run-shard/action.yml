@@ -23,6 +23,9 @@ runs:
     - uses: actions/download-artifact@v8.0.2
       with:
         name: tests
+    - uses: actions/download-artifact@v8.0.2
+      with:
+        name: plugins
     - name: Run the shard
       shell: bash
       env:

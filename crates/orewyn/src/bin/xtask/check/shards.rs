@@ -20,14 +20,16 @@ use times::Times;
 mod plan;
 pub(crate) mod times;
 
-const USAGE: &str = "usage: cargo xtask shards [--changed] --out <folder>";
+const USAGE: &str = "usage: cargo xtask shards [--changed] [--plugins-elsewhere] --out <folder>";
 
 /// It calls the compiler, so it has a job of its own.
 const ELSEWHERE: &str = "binary(compile_fail)";
 
-/// `cargo xtask shards [--changed] --out <folder>`: writes `matrix`, the numbers
-/// of the shards as JSON, and for each a file with its filter. A few quick tests
-/// run here instead, and the matrix is empty.
+/// `cargo xtask shards [--changed] [--plugins-elsewhere] --out <folder>`: writes
+/// `matrix`, the numbers of the shards as JSON, and for each a file with its
+/// filter. A few quick tests run here instead, and the matrix is empty. With
+/// `--plugins-elsewhere` another job builds the plugins for the shards
+/// ([ADR-2793](../../docs/adr/ADR-2793-the-test-plugins-build-in-a-job-of-their-own.md)).
 pub(crate) fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let out = PathBuf::from(flag_value(args, "--out").context(USAGE)?);
@@ -40,8 +42,10 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     let shards = match selected(&scope) {
         Some((targets, filter)) => {
             suite::tools_installed(&root)?;
-            build(&root, &targets, scope.steps.contains(&Step::Plugins))?;
-            split(&root, &targets, &filter, planned, &out)?
+            let plugins = scope.steps.contains(&Step::Plugins);
+            let elsewhere = args.iter().any(|a| a == "--plugins-elsewhere");
+            build(&root, &targets, plugins && !elsewhere)?;
+            split(&root, &targets, &filter, planned, plugins && elsewhere, &out)?
         }
         None => 0,
     };
@@ -85,12 +89,24 @@ fn build(root: &Path, targets: &[String], with_plugins: bool) -> Result<()> {
 }
 
 /// Plans the shards and writes them, or runs the tests if they are quick. Says
-/// how many shards there are.
-fn split(root: &Path, targets: &[String], filter: &str, scope: Scope, out: &Path) -> Result<usize> {
+/// how many shards there are. Quick tests run here, so plugins that another job
+/// builds for the shards are built here too (`missing_plugins`).
+fn split(
+    root: &Path,
+    targets: &[String],
+    filter: &str,
+    scope: Scope,
+    missing_plugins: bool,
+    out: &Path,
+) -> Result<usize> {
     let listed = list(root, targets, filter)?;
     let tests = tests(&listed, &Times::read(root)?)?;
     let shards = plan::shards(tests, scope);
     if shards.is_empty() {
+        if missing_plugins {
+            crate::cargo_orewyn::build(root)?;
+            crate::plugins::build_all()?;
+        }
         let run = nextest(&["run", "--no-tests=pass"], targets, &["-E", filter]);
         cargo(root, "tests of the change", &run)?;
         return Ok(0);
