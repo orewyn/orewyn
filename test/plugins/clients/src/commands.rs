@@ -146,17 +146,17 @@ impl Commands {
         names::census(ctx, cmd)
     }
 
-    #[orewyn::command("find <who:word>")]
+    #[orewyn::command("whereis <who:word>")]
     fn find(&mut self, ctx: &mut Ctx, _cmd: &Command, who: &str) -> Result<String, Error> {
         names::find(ctx, who)
     }
 
-    #[orewyn::command("shout [radius:int]")]
+    #[orewyn::command("hail [radius:int]")]
     fn shout(&mut self, ctx: &mut Ctx, cmd: &Command, radius: Option<i32>) -> Result<(), Error> {
         names::shout(ctx, cmd, radius)
     }
 
-    #[orewyn::command("send <who:player> <world:world>")]
+    #[orewyn::command("relocate <who:player> <world:world>")]
     fn send(
         &mut self,
         ctx: &mut Ctx,

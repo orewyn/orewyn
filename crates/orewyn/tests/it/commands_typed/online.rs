@@ -24,9 +24,9 @@ async fn a_plugin_finds_a_player_by_name_and_uuid_with_their_place() {
     seen(&mut ann, 200).await;
     let uuid = offline_uuid("Bob");
     let expected = [message(&format!("Bob {uuid} at 10.5 70.0 10.5 90 45 true"))];
-    assert_eq!(run(&mut ann, "find bOB").await, expected);
-    assert_eq!(run(&mut ann, &format!("find {uuid}")).await, expected);
-    assert_eq!(run(&mut ann, "find Zed").await, [message("no Zed")]);
+    assert_eq!(run(&mut ann, "whereis bOB").await, expected);
+    assert_eq!(run(&mut ann, &format!("whereis {uuid}")).await, expected);
+    assert_eq!(run(&mut ann, "whereis Zed").await, [message("no Zed")]);
     instance.shutdown().await;
 }
 
@@ -37,22 +37,22 @@ async fn a_broadcast_reaches_all_a_world_or_those_near() {
     ann.command("tp Bob 20 64 0").await.unwrap();
     seen(&mut bob, 800).await;
     seen(&mut ann, 200).await;
-    ann.command("shout 5").await.unwrap();
+    ann.command("hail 5").await.unwrap();
     assert_eq!(
         heard(&mut ann, &mut bob, "to the near").await,
         (true, false)
     );
-    ann.command("shout 30").await.unwrap();
+    ann.command("hail 30").await.unwrap();
     assert_eq!(heard(&mut ann, &mut bob, "to the near").await, (true, true));
-    ann.command("send Bob orewyn:arena").await.unwrap();
+    ann.command("relocate Bob orewyn:arena").await.unwrap();
     seen(&mut bob, 1500).await;
     seen(&mut ann, 200).await;
-    ann.command("shout 0").await.unwrap();
+    ann.command("hail 0").await.unwrap();
     assert_eq!(
         heard(&mut ann, &mut bob, "to the world").await,
         (true, false)
     );
-    ann.command("shout").await.unwrap();
+    ann.command("hail").await.unwrap();
     assert_eq!(heard(&mut ann, &mut bob, "to all").await, (true, true));
     instance.shutdown().await;
 }
