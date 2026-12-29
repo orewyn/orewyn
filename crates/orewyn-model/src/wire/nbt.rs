@@ -1,8 +1,9 @@
 //! Network NBT: binary named tags, with a nameless root. The types are those of
 //! [`orewyn_nbt`]; this module gives them the codec traits of the wire.
 
+use orewyn_nbt::read_network;
 pub use orewyn_nbt::{MAX_DEPTH, MixedListError, Nbt, NbtCompound, NbtList, path, snbt};
-use orewyn_nbt::{read_network, tag};
+pub use orewyn_nbt::{tag, write_length, write_string};
 
 use crate::wire::codec::{Decode, Encode};
 use crate::wire::error::{DecodeError, DecodeResult};
