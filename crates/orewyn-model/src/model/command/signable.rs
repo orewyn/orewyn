@@ -1,11 +1,14 @@
 //! The argument of a line that a client signs: its `minecraft:message`
 //! ([ADR-2623](../../../../../docs/adr/ADR-2623-command-messages-are-signed.md)).
 
-use super::{ArgKind, Node, NodeKind, Part, Redirect, matching, words};
+use super::{ArgKind, Node, NodeKind, Part, Redirect, matching};
 
 /// How many steps of the tree a line is tried against, so that no line takes
 /// long: far more than an `execute` chain that a player types.
 const STEPS: usize = 4096;
+/// How many bytes of a line its arguments are read from, in all: reading one
+/// takes what is left of the line.
+const BYTES: usize = 1 << 20;
 
 /// The name and the text of the message argument of `line`, if the tree of the
 /// sender, `roots`, has one for it. A message takes the rest of its line, so
@@ -14,14 +17,15 @@ const STEPS: usize = 4096;
 pub fn message_argument<'t, 'l>(roots: &'t [Node], line: &'l str) -> Option<(&'t str, &'l str)> {
     // The nodes that may follow, those of the `execute` passed, and what is left.
     let mut open = vec![(roots, roots, line)];
+    let mut left = BYTES;
     for _ in 0..STEPS {
         let (nodes, execute, rest) = open.pop()?;
+        let rest = rest.trim_start_matches(' ');
+        let Some(word) = rest.split(' ').next().filter(|w| !w.is_empty()) else {
+            continue;
+        };
         // Pushed last to first, so that the first node is tried first.
         for node in nodes.iter().rev() {
-            let Some(&(start, word)) = words(rest).first() else {
-                continue;
-            };
-            let rest = rest.get(start..).unwrap_or_default();
             let used = match &node.kind {
                 NodeKind::Literal(literal) => (literal == word).then_some(word.len()),
                 NodeKind::Arg { name, kind, .. } if *kind == ArgKind::Message => {
@@ -33,6 +37,7 @@ pub fn message_argument<'t, 'l>(roots: &'t [Node], line: &'l str) -> Option<(&'t
                         kind: kind.clone(),
                         asks: *asks,
                     };
+                    left = left.checked_sub(rest.len())?;
                     matching::prefix(&vec![part], rest).map(|(_, used)| used)
                 }
             };
@@ -85,6 +90,9 @@ mod tests {
             found("execute as @a at @s run say hi"),
             Some(("message", "hi"))
         );
+        // A line that costs too much to read is left unsigned.
+        let long = format!("execute {}run say hi", "at @s ".repeat(3000));
+        assert_eq!(found(&long), None);
         assert_eq!(found("note hi"), None);
         assert_eq!(found("msg Bob"), None);
         assert_eq!(found("nothing hi"), None);
