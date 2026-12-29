@@ -63,6 +63,9 @@ pub enum BootError {
     /// Wasmtime refused the engine configuration.
     #[error("the plugin engine: {0}")]
     Engine(String),
+    /// The plugin cache could not be filled.
+    #[error("the plugin cache: {0}")]
+    Cache(String),
     /// The kernel thread could not start.
     #[error("the kernel thread: {0}")]
     Kernel(String),
