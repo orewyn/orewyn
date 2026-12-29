@@ -1019,12 +1019,12 @@ use orewyn::prelude::*;
 fn invite(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     // Click 1 with the data "duel:Bob": once, within 30 seconds.
     let accept = Text::plain("[Accept]").on_click(1, "duel:Bob", 1, Duration::from_secs(30));
-    ctx.tell_styled(player, &accept)
+    ctx.tell(player, &accept)
 }
 # let _ = invite;
 ```
 
-React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell_styled` and the pages of a [book](#books-and-sign-editors) offer them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
+React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell` and the pages of a [book](#books-and-sign-editors) offer them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
 
 ### Books and sign editors
 

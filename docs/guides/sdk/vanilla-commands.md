@@ -66,7 +66,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
 | `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message`; `deathMessageVisibility` is `Team::death_messages` ([teams](data.md#teams)) | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
-| `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
+| `tellraw`, `title` | `ctx.tell`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
 | `test` | `ctx.run_test`, `rerun_test`, `reset_test`, `clear_test`, `stop_tests` ([game tests](data.md#run-game-tests)); the block for `run` and the closest block with `ctx.height` and `ctx.block_entities` | |
 | `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
 | `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time`, `set_world_clock_rate`, `set_world_clock_paused` | |
