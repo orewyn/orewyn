@@ -152,4 +152,4 @@ impl Entities {
     }
 }
 pub(crate) use plugins::event_entity;
-pub(crate) use wounds::Fallen;
+pub(crate) use wounds::{Blaster, Dying, Fallen};
