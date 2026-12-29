@@ -7,6 +7,7 @@ use orewyn::tools::testclient::protocol::{IdOr, PrefixedVec};
 
 use crate::common::building::{HOTBAR, hold_in_survival, item, joined, start, state_of, world};
 use crate::common::inventory::Player;
+use crate::common::setups::caught_up;
 
 /// The floor block under the cauldron, and the cauldron.
 const CAULDRON: [i32; 3] = [2, 63, 0];
@@ -23,7 +24,8 @@ async fn ann(
     hold_in_survival(instance, &mut ann, name, count, components).await;
     instance.command("setblock 2 63 0 water_cauldron[level=3]");
     ann.client.select_slot(0).await.unwrap();
-    ann.wait(400).await;
+    let full = state_of("water_cauldron[level=3]");
+    ann.until(|ann| level(ann) == full).await;
     ann
 }
 
@@ -31,11 +33,6 @@ async fn ann(
 fn carried(ann: &Player) -> Vec<(usize, i32, i32)> {
     let slots = ann.own.slots.iter();
     slots.map(|(at, s)| (*at, s.item, s.count)).collect()
-}
-
-async fn click(ann: &mut Player) {
-    ann.use_on(CAULDRON).await;
-    ann.wait(400).await;
 }
 
 fn level(ann: &Player) -> Option<u32> {
@@ -47,16 +44,17 @@ fn level(ann: &Player) -> Option<u32> {
 async fn a_bottle_takes_water_and_leaves_the_other_bottles() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance, "glass_bottle", 3, Vec::new()).await;
-    click(&mut ann).await;
-    assert_eq!(level(&ann), state_of("water_cauldron[level=2]"));
+    ann.use_on(CAULDRON).await;
     let slot = usize::try_from(HOTBAR).unwrap();
-    assert_eq!(
-        carried(&ann)[..2],
-        [
-            (slot, item("glass_bottle"), 2),
-            (slot + 1, item("potion"), 1)
-        ]
-    );
+    let want = [
+        (slot, item("glass_bottle"), 2),
+        (slot + 1, item("potion"), 1),
+    ];
+    let less = state_of("water_cauldron[level=2]");
+    ann.until(|ann| level(ann) == less && carried(ann).starts_with(&want))
+        .await;
+    assert_eq!(level(&ann), less);
+    assert_eq!(carried(&ann)[..2], want);
     instance.shutdown().await;
 }
 
@@ -67,14 +65,18 @@ async fn washing_takes_off_the_dye_and_the_top_pattern() {
         value: 0x00B0_2E26_u32.cast_signed(),
     };
     let mut ann = ann(&instance, "leather_helmet", 1, vec![red]).await;
-    click(&mut ann).await;
-    assert_eq!(level(&ann), state_of("water_cauldron[level=2]"));
+    ann.use_on(CAULDRON).await;
     let slot = usize::try_from(HOTBAR).unwrap();
-    assert_eq!(carried(&ann), [(slot, item("leather_helmet"), 1)]);
+    let clean = [(slot, item("leather_helmet"), 1)];
+    let less = state_of("water_cauldron[level=2]");
+    ann.until(|ann| level(ann) == less && carried(ann) == clean && ann.own.components.is_empty())
+        .await;
+    assert_eq!(level(&ann), less);
+    assert_eq!(carried(&ann), clean);
     assert_eq!(ann.own.components, Vec::new());
     // A clean helmet washes nothing, and the water stays.
-    click(&mut ann).await;
-    assert_eq!(level(&ann), state_of("water_cauldron[level=2]"));
+    ann.use_on(CAULDRON).await;
+    ann.stays(400, |ann| level(ann) == less).await;
 
     let layer = |pattern| BannerLayer {
         pattern: IdOr::Id(pattern),
@@ -85,12 +87,18 @@ async fn washing_takes_off_the_dye_and_the_top_pattern() {
         value: PrefixedVec::new(patterns).unwrap(),
     };
     hold_in_survival(&instance, &mut ann, "white_banner", 1, vec![banner]).await;
-    ann.wait(400).await;
-    click(&mut ann).await;
-    assert_eq!(level(&ann), state_of("water_cauldron[level=1]"));
+    caught_up(&instance, &mut ann, "Ann").await;
+    ann.use_on(CAULDRON).await;
+    let low = state_of("water_cauldron[level=1]");
+    ann.until(|ann| level(ann) == low && ann.own.components.len() == 1)
+        .await;
+    assert_eq!(level(&ann), low);
     assert_eq!(ann.own.components.len(), 1, "{:?}", ann.own);
-    click(&mut ann).await;
-    assert_eq!(level(&ann), state_of("cauldron"));
+    ann.use_on(CAULDRON).await;
+    let empty = state_of("cauldron");
+    ann.until(|ann| level(ann) == empty && ann.own.components.is_empty())
+        .await;
+    assert_eq!(level(&ann), empty);
     assert_eq!(ann.own.components, Vec::new());
     instance.shutdown().await;
 }
@@ -99,8 +107,10 @@ async fn washing_takes_off_the_dye_and_the_top_pattern() {
 async fn a_dyed_shulker_box_becomes_a_plain_one() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance, "red_shulker_box", 1, Vec::new()).await;
-    click(&mut ann).await;
+    ann.use_on(CAULDRON).await;
     let slot = usize::try_from(HOTBAR).unwrap();
-    assert_eq!(carried(&ann), [(slot, item("shulker_box"), 1)]);
+    let plain = [(slot, item("shulker_box"), 1)];
+    ann.until(|ann| carried(ann) == plain).await;
+    assert_eq!(carried(&ann), plain);
     instance.shutdown().await;
 }

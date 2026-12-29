@@ -7,15 +7,17 @@ use crate::common::clock::count_ticks;
 use std::sync::Arc;
 
 use super::block_ticks::{SOFT, becomes};
-use common::building::{assert_blocks, inventory, joined, plain, providers, state, world};
+use common::building::{
+    assert_blocks, inventory, joined, plain, providers, seen_until_ack, state, world,
+};
 use common::clients::only;
 use common::logs;
 use common::plugins;
-use common::worlds::seen;
+use common::worlds::{seen_until, stays};
 use orewyn::config::Config;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Stamps,
     Traits, Used,
@@ -122,7 +124,7 @@ async fn start(config: &Config) -> Instance {
 
 async fn pour(client: &mut TestClient) {
     common::building::place(client, "sponge", [0, 62, 3], 1).await;
-    becomes(client, [0, 63, 3], state("sponge"), 10).await;
+    becomes(client, [0, 63, 3], state("sponge")).await;
 }
 
 #[tokio::test]
@@ -138,8 +140,8 @@ async fn a_fluid_tick_flows_also_after_a_restart() {
 
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
-    becomes(&mut ann, [1, 63, 3], state("gold_block"), 10).await;
-    becomes(&mut ann, [-1, 63, 3], state("gold_block"), 10).await;
+    becomes(&mut ann, [1, 63, 3], state("gold_block")).await;
+    becomes(&mut ann, [-1, 63, 3], state("gold_block")).await;
     instance.shutdown().await;
 }
 
@@ -152,9 +154,9 @@ async fn a_plugin_cancels_one_flow_and_the_other_happens() {
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
     pour(&mut ann).await;
-    becomes(&mut ann, [1, 63, 3], state("gold_block"), 10).await;
-    seen(&mut ann, 500).await;
-    assert_blocks(&ann, &[([-1, 63, 3], state("air"))]);
+    becomes(&mut ann, [1, 63, 3], state("gold_block")).await;
+    let kept = |c: &TestClient| c.block_at(-1, 63, 3) == state("air");
+    stays(&mut ann, 500, kept).await;
     instance.shutdown().await;
 }
 
@@ -174,20 +176,26 @@ async fn use_bucket(client: &mut TestClient, pitch: f32) {
 async fn a_bucket_changes_the_world_and_in_survival_the_item() {
     let instance = start(&plain(&world("creative", 0.5, None))).await;
     let mut ann = joined(&instance, "Ann").await;
-    ann.set_creative_slot(common::building::HOTBAR, common::building::item("bucket"))
-        .await
-        .unwrap();
-    seen(&mut ann, 300).await;
     instance.command("gamemode survival Ann");
-    seen(&mut ann, 300).await;
+    instance.command("give Ann bucket");
+    let bucket = common::building::item("bucket");
+    seen_until(&mut ann, |_, got| {
+        let held = inventory(got).and_then(|s| s.at(36));
+        got.contains(&Seen::GameMode(0)) && held.is_some_and(|s| s.item == bucket)
+    })
+    .await;
     ann.use_item(InteractionHand::MainHand, (0.0, 30.0), 5)
         .await
         .unwrap();
-    let got = seen(&mut ann, 800).await;
     let water_bucket = common::building::item("water_bucket");
+    let got = seen_until(&mut ann, |_, got| {
+        let held = inventory(got).and_then(|s| s.at(36));
+        held.is_some_and(|s| s.item == water_bucket)
+    })
+    .await;
     let slot = inventory(&got).and_then(|s| s.at(36));
     assert_eq!(slot.map(|s| s.item), Some(water_bucket), "{got:?}");
-    becomes(&mut ann, POURED, state("gold_block"), 10).await;
+    becomes(&mut ann, POURED, state("gold_block")).await;
     instance.shutdown().await;
 }
 
@@ -200,10 +208,11 @@ async fn a_plugin_cancels_a_bucket_and_nothing_is_poured() {
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
     use_bucket(&mut ann, -90.0).await;
-    seen(&mut ann, 800).await;
-    assert_blocks(&ann, &[(POURED, state("air"))]);
+    seen_until_ack(&mut ann, 5).await;
+    let [x, y, z] = POURED;
+    stays(&mut ann, 800, |c| c.block_at(x, y, z) == state("air")).await;
     use_bucket(&mut ann, 30.0).await;
-    becomes(&mut ann, POURED, state("gold_block"), 10).await;
+    becomes(&mut ann, POURED, state("gold_block")).await;
     instance.shutdown().await;
 }
 
@@ -212,10 +221,10 @@ async fn a_click_on_a_block_reaches_its_provider_before_placing() {
     let instance = start(&plain(&world("creative", 0.5, None))).await;
     let mut ann = joined(&instance, "Ann").await;
     common::building::place(&mut ann, "emerald_block", [0, 62, 3], 1).await;
-    becomes(&mut ann, [0, 63, 3], state("emerald_block"), 10).await;
+    becomes(&mut ann, [0, 63, 3], state("emerald_block")).await;
     // The held block is not placed: the clicked one answers.
     common::building::place(&mut ann, "stone", [0, 63, 3], 2).await;
-    becomes(&mut ann, [0, 63, 3], state("gold_block"), 10).await;
+    becomes(&mut ann, [0, 63, 3], state("gold_block")).await;
     assert_blocks(&ann, &[([0, 64, 3], state("air"))]);
     instance.shutdown().await;
 }
