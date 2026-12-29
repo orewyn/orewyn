@@ -4,8 +4,9 @@ use orewyn::prelude::*;
 
 /// Hides messages that say `secret`, shouts those that start with `shout `,
 /// and shows every message in a format of its own to everyone but Cat. A
-/// message that starts with `only ` decides the message alone, and `mumble`
-/// takes its sender out of the recipients.
+/// message that starts with `only ` decides the message alone, `mumble` takes
+/// its sender out of the recipients, and `crash` traps, so that the call gives
+/// no decision.
 #[orewyn::plugin(id = "test:chat")]
 #[derive(Default)]
 pub(crate) struct Chat {
@@ -28,6 +29,10 @@ impl Chat {
         }
         if let Some(rest) = ev.message.strip_prefix("only ") {
             return Decisions::new().set_message(rest);
+        }
+        #[allow(clippy::panic, reason = "a test of a call that fails")]
+        if ev.message == "crash" {
+            panic!("a trap in the chat")
         }
         if ev.message == "mumble" {
             return Decisions::new().remove_recipient(ev.player);
