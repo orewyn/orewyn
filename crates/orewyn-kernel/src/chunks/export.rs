@@ -86,6 +86,8 @@ pub struct ExportJob {
     pub preset: Preset,
     /// The spawn point of the world.
     pub spawn: (i32, i32, i32),
+    /// The yaw and pitch at that point.
+    pub spawn_rotation: [f32; 2],
 }
 
 /// Writes exports. The server implements it with its storage providers.

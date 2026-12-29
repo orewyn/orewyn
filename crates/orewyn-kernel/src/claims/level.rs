@@ -9,6 +9,7 @@ use orewyn_shared::world::loot::LootBook;
 use orewyn_shared::world::palette::PalettedContainer;
 use orewyn_shared::world::{ChunkPos, packed};
 
+use super::build::KeepOut;
 use super::spawns::Wild;
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
@@ -54,6 +55,8 @@ pub(crate) struct Stock {
     pub(crate) discs: BTreeSet<Pos>,
     /// The item that each composter of the call takes.
     pub(crate) fed: BTreeMap<Pos, ItemStack>,
+    /// What the player of a `build` call may not change.
+    pub(crate) keep_out: Option<KeepOut>,
 }
 
 /// The blocks of one world while a plugin is called.

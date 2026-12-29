@@ -8,6 +8,7 @@ use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::model::{Metadata, MetadataValue, VariantRegistry};
 
+mod combat;
 mod states;
 
 use super::names::{
@@ -183,7 +184,11 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("armor_stand", "small") => byte(15, Form::Flag(0x01)),
         ("armor_stand", "arms") => byte(15, Form::Flag(0x04)),
         ("armor_stand", "no_base_plate") => byte(15, Form::Flag(0x08)),
-        _ => return states::row(kind, key).or_else(|| colours(kind, key)),
+        _ => {
+            return combat::row(kind, key)
+                .or_else(|| states::row(kind, key))
+                .or_else(|| colours(kind, key));
+        }
     })
 }
 

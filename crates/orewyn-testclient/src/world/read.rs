@@ -51,15 +51,16 @@ impl TestClient {
                     self.accept_position(&p).await?;
                     let pos = &p.change.position;
                     if let Some(w) = pending.as_mut() {
-                        w.1 = Some((pos.x, pos.y, pos.z));
+                        let turned = (p.change.y_rot, p.change.x_rot);
+                        w.1 = Some(((pos.x, pos.y, pos.z), turned));
                     }
                 }
                 Clientbound::GameEvent(e) if e.event == 13 && pending.is_some() => {
-                    if let Some((dimension, Some(position), _)) = pending.take() {
+                    if let Some((dimension, Some((position, rotation)), _)) = pending.take() {
                         return Ok(Some(Seen::Respawn {
                             dimension,
                             position,
-                            chunks_load_start: true,
+                            rotation,
                         }));
                     }
                 }

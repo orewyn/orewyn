@@ -1,5 +1,7 @@
 //! What entity an NPC appears as.
 
+mod combat;
+
 use alloc::string::String;
 
 use orewyn_shared::world::tag::{Compound, Tag};

@@ -57,7 +57,9 @@ impl State {
             .chunks
             .get(world)
             .ok_or_else(|| format!("`{world}` has no chunks"))?;
-        let spawn = self.worlds.row(world).map_or((0.5, 64.0, 0.5), |r| r.spawn);
+        let row = self.worlds.row(world);
+        let spawn_rotation = row.as_ref().map_or([0.0; 2], |r| r.rotation);
+        let spawn = row.map_or((0.5, 64.0, 0.5), |r| r.spawn);
         #[allow(clippy::cast_possible_truncation, reason = "a spawn point is in range")]
         let block = |v: f64| v.floor() as i32;
         let job = ExportJob {
@@ -69,6 +71,7 @@ impl State {
             seed: chunks.seed(),
             preset: chunks.preset().clone(),
             spawn: (block(spawn.0), block(spawn.1), block(spawn.2)),
+            spawn_rotation,
         };
         Ok((exporter, job))
     }

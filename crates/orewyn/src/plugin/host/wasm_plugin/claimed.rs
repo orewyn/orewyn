@@ -25,6 +25,17 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.bone_meal(level, seed, at)
     }
 
+    fn block_build(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+        head: u32,
+        player: Option<crate::plugin::contracts::Handle>,
+    ) -> Result<bool, PluginFault> {
+        self.locked()?.block_build(level, seed, at, head, player)
+    }
+
     fn block_steps(
         &mut self,
         level: &crate::kernel::Lent,
