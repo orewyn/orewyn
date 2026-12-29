@@ -471,6 +471,34 @@ let rules = MobRules {
 
 Mobs of the spawn cycle, new chunks, spawn eggs and spawners get it, and mobs of `/summon` without data. Mobs that a plugin owns do not. The gear drops with the usual chance of 8.5% and is saved.
 
+## Gestures
+
+A gesture is what a client plays once, such as the swing of an attack. It is not a [look](#looks): set `gesture` in the `MobAction` of the tick in which it happens, and leave it `None` after.
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, MobGesture};
+
+// An iron golem swings its arm as it hits.
+let action = MobAction {
+    gesture: hits.then_some(MobGesture::Attack),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+| `MobGesture` | Types | What clients show |
+|---|---|---|
+| `Attack` | `iron_golem`, `hoglin`, `zoglin`, `ravager`, `warden` | The swing of an attack and its sound |
+| `OfferFlower` | `iron_golem` | A poppy in its hand, for up to 20 seconds |
+| `TakeBackFlower` | `iron_golem` | The poppy put away |
+| `Stun` | `ravager` | Stunned for 2 seconds |
+| `Roar` | `ravager` | A roar. Clients near push their own players away |
+| `ShakeTendrils` | `warden` | Shaking tendrils |
+| `SonicBoom` | `warden` | A sonic boom |
+
+- A gesture changes nothing in the world. The hit, the damage and the push of other mobs are your mind's to do.
+- A client that sees the mob later does not get it.
+- A type that does not have the gesture shows nothing, and the instance logs it.
+
 ## Looks
 
 `looks` of a `MobAction` changes what clients see of the mob. Set only what changes: a key that you leave out keeps its value. A client that joins later sees the same, and the looks are saved with the mob. A new mob has vanilla's looks for its place until your mind changes them.
@@ -521,7 +549,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 
 ### Shulkers
 
-Nothing moves a shulker: no gravity, push or hit. Your mind places it with `teleport`, turns it with `attach_face` and opens it with `peek`. Its box reaches out of that side as far as it peeks, a shut one has 20 points of armour, and it sounds as it opens or shuts. When it opens and closes, and what it sits on, are your mind's to choose.
+Nothing moves a shulker: no gravity, push or hit. Your mind places it with `teleport`, turns it with `attach_face` and opens it with `peek`. Its box reaches out of that side as far as it peeks, a shut one has 20 points of armour, and it sounds as it opens or shuts. When it opens and closes, and what it sits on, are your mind's to choose. Arrows hurt a shut one too: a mind cannot turn them away yet ([#3189](https://github.com/orewyn/orewyn/issues/3189)).
 
 A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity data, and clients see them.
 

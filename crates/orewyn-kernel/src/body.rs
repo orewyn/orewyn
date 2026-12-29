@@ -60,7 +60,12 @@ impl State {
         }
     }
 
-    fn set_experience(&mut self, player: EntityId, level: Option<u32>, progress: Option<f32>) {
+    pub(crate) fn set_experience(
+        &mut self,
+        player: EntityId,
+        level: Option<u32>,
+        progress: Option<f32>,
+    ) {
         let experience = &mut self.inventory(player).experience;
         experience.level = level.unwrap_or(experience.level);
         experience.progress = progress.unwrap_or(experience.progress);

@@ -43,9 +43,7 @@ impl State {
                 Found::At(at) => position = Some((at, row.rotation)),
             }
         }
-        self.deaths.dead.remove(&player);
-        self.deaths.returning.remove(&player);
-        self.deaths.revived.insert(player);
+        self.leave_body(player);
         self.melee.forget(player);
         self.portals.forget(player);
         self.bodies.remove(&player);

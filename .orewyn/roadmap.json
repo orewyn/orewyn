@@ -29,6 +29,7 @@
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
+        { "title": "Plugins take over portal travel", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -108,7 +109,9 @@
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
+        { "title": "Plugin mobs that turn projectiles away or throw them back", "status": "open" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
+        { "title": "Gestures of the mobs that plugins run", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
@@ -126,10 +129,14 @@
         { "title": "Death and respawn", "status": "built" },
         { "title": "Projectiles", "status": "built" },
         { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
+        { "title": "Hits that turn a wind charge", "status": "built" },
         { "title": "Ghast fireballs and wither skulls", "status": "built" },
         { "title": "Dragon fireballs and their clouds of breath", "status": "built" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
+        { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
+        { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
+        { "title": "Particles of the potion death effects", "status": "open" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }
       ]
     },
@@ -142,9 +149,10 @@
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },
+        { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
-        { "title": "The game version of an instance, from /version", "status": "built" },
+        { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
@@ -189,7 +197,9 @@
       "summary": "What plugin code is told, and when.",
       "items": [
         { "title": "The tick as an event a plugin subscribes to", "status": "built" },
-        { "title": "Tick handlers that never hold the tick", "status": "open" }
+        { "title": "Tick handlers that never hold the tick", "status": "open" },
+        { "title": "Loot tables, item modifiers and dialogs written out by a plugin", "status": "built" },
+        { "title": "Predicates written out by a plugin", "status": "open" }
       ]
     }
   ]

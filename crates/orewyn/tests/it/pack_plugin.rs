@@ -18,6 +18,7 @@ use orewyn::tools::testclient::protocol::generated::types::{StructureMode, Struc
 
 mod game_tests;
 mod reload;
+mod written;
 
 fn put(world: &Path, file: &str, text: &str) {
     let path = world.join("datapacks").join(file);

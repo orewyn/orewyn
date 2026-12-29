@@ -1,6 +1,6 @@
 //! What a mob does with what its mind chose.
 
-use orewyn_shared::world::mobs::{Jet, MobAction};
+use orewyn_shared::world::mobs::{Jet, MobAction, MobGesture};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -69,6 +69,9 @@ impl State {
         if let Some(event) = action.level_event {
             self.cue_at_mob(id, event);
         }
+        if let Some(gesture) = action.gesture {
+            self.gesture(id, gesture);
+        }
         self.choose_target(id, action.target);
         self.act_with_items(id, &mut action);
         if !action.looks.is_empty() {
@@ -113,6 +116,29 @@ impl State {
         if let Some(e) = self.entities.all.get(&id) {
             let (world, at) = (e.world().clone(), block_of(e.position));
             self.level_event(&world, at, event, 0);
+        }
+    }
+
+    /// Has those who see the mob play the gesture, if its type has it.
+    fn gesture(&mut self, id: EntityId, gesture: MobGesture) {
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
+        let Some(kind) = e.kind.info().map(|k| k.name) else {
+            return;
+        };
+        let world = e.world().clone();
+        if let Some(event) = gesture.entity_event(kind) {
+            self.tracking.status(world, id, event);
+            return;
+        }
+        let why = format!("a `{kind}` has no gesture `{gesture:?}`");
+        if let Some((plugin, why)) = self.mob_refusal(&world, why) {
+            tracing::warn!(
+                plugin.id = %plugin,
+                exception.message = %why,
+                "the gesture of a mob refused"
+            );
         }
     }
 

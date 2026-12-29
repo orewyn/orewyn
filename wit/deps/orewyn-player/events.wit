@@ -1132,6 +1132,7 @@ interface events {
     plugin,
     enchanting,
     anvil,
+    command,
   }
 
   /// A player gains or loses experience.
