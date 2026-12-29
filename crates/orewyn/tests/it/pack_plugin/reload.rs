@@ -5,9 +5,9 @@ use std::path::Path;
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::{BookSeen, Seen, TestClient};
 
-use crate::common::building::item;
+use crate::common::building::{item, place, state};
 use crate::common::folders::pack_meta;
-use crate::common::worlds::message;
+use crate::common::worlds::{message, seen};
 
 use super::{put, started};
 
@@ -131,5 +131,36 @@ async fn a_plugin_switches_a_pack_off_and_on_while_players_are_online() {
         heard.contains(&message("loot minecraft:emerald")),
         "{heard:?}"
     );
+    instance.shutdown().await;
+}
+
+/// A pack that lets flowers stand on stone, which block behaviour reads.
+fn soil(world: &Path) {
+    pack_meta(world, "soil");
+    let tag = r#"{"values": ["minecraft:stone"]}"#;
+    put(
+        world,
+        "soil/data/minecraft/tags/block/supports_vegetation.json",
+        tag,
+    );
+}
+
+/// Whether a poppy that Ann puts on the ground at `x` stays there.
+async fn plants(ann: &mut TestClient, x: i32, sequence: i32) -> bool {
+    place(ann, "poppy", [x, 62, 2], sequence).await;
+    seen(ann, 600).await;
+    ann.block_at(x, 63, 2) == state("poppy")
+}
+
+#[tokio::test]
+async fn block_behaviour_reads_the_block_tags_of_a_reload() {
+    let (instance, mut ann, _folders) = started("pack-reload-behaviour", soil).await;
+    assert!(plants(&mut ann, -1, 1).await);
+
+    reloaded(&mut ann, "pack-none").await;
+    assert!(!plants(&mut ann, 0, 2).await);
+
+    reloaded(&mut ann, "pack-only file/soil").await;
+    assert!(plants(&mut ann, 1, 3).await);
     instance.shutdown().await;
 }

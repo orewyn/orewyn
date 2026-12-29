@@ -3,12 +3,13 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use orewyn_datapack::{Content, Lists, Packs};
-use orewyn_shared::world::BlockRegistry;
+use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
 
 use crate::config::Config;
+use crate::instance::tagged::Tagged;
 use crate::instance::{advancements, commands, data_packs, facts, functions, item_data, vanilla};
 use crate::kernel::DataSet;
 use crate::kernel::combat::CombatData;
@@ -30,6 +31,9 @@ pub(super) struct Parts {
     pub(super) advancements: Option<advancements::Reload>,
     pub(super) files: Arc<PackFiles>,
     pub(super) blocks: Arc<BlockRegistry>,
+    pub(super) biomes: BiomeRegistry,
+    /// The providers that read tags, as the last reload left them.
+    pub(super) tagged: Arc<Mutex<Tagged>>,
 }
 
 pub(super) struct Reload(Parts);
@@ -102,12 +106,16 @@ impl Reload {
             .map(|a| a.prepare(config, &content))
             .transpose()
             .map_err(anyhow::Error::msg)?;
+        let tagged = self.tagged().clone();
+        let (tagged, providers) =
+            tagged.again(config, &self.0.blocks, &self.0.biomes, &content.tags)?;
         let commit = self.commit(Commit {
             keep: keep.map(|world| (world, lists)),
             packs: Arc::clone(&packs),
             content: Arc::clone(&content),
             loot: Box::new(loot),
             advancements: advancements.map(|a| -> Box<dyn FnOnce() + Send> { Box::new(a) }),
+            tagged,
         });
         Ok(Box::new(DataSet {
             tags: registries.tags,
@@ -117,8 +125,13 @@ impl Reload {
             paths: self.paths(&version, &content),
             items,
             facts,
+            providers,
             commit,
         }))
+    }
+
+    fn tagged(&self) -> std::sync::MutexGuard<'_, Tagged> {
+        self.0.tagged.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn paths(&self, version: &Path, content: &Content) -> Option<Arc<PathStates>> {
@@ -130,6 +143,7 @@ impl Reload {
     fn commit(&self, commit: Commit) -> Box<dyn FnOnce() -> Result<(), String> + Send> {
         let live = Arc::clone(&self.0.packs);
         let files = Arc::clone(&self.0.files);
+        let tagged = Arc::clone(&self.0.tagged);
         let editor = self.0.items.edits.clone();
         Box::new(move || {
             // First, because it is the only step that can fail.
@@ -137,6 +151,7 @@ impl Reload {
                 let written = WorldFolder::new(world).write_data_packs(lists);
                 written.map_err(|e| format!("level.dat is not written: {e}"))?;
             }
+            *tagged.lock().unwrap_or_else(PoisonError::into_inner) = commit.tagged;
             live.replace(&commit.packs);
             files.forget();
             (commit.loot)();
@@ -159,6 +174,7 @@ struct Commit {
     content: Arc<Content>,
     loot: Box<dyn FnOnce() + Send>,
     advancements: Option<Box<dyn FnOnce() + Send>>,
+    tagged: Tagged,
 }
 
 impl PackReload for Reload {

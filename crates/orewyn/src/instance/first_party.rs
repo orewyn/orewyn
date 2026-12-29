@@ -9,8 +9,11 @@ use crate::config::{Config, FLAT_GENERATOR};
 use crate::flat::FlatGenerator;
 use crate::storage::anvil::{LinearRegion, RegionFile, RegionFormat};
 use anyhow::Context as _;
+use orewyn_shared::world::behaviour::BlockBehaviour;
+use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Dimension};
 
+use crate::instance::tagged::Tagged;
 use crate::instance::world_providers::WorldProviders;
 
 mod block_behaviour;
@@ -29,12 +32,18 @@ pub(crate) fn add(
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
     tags: &orewyn_datapack::Tags,
+    tagged: &mut Tagged,
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     storages(p, config, blocks, biomes)?;
-    let behaviour = block_behaviour::vanilla(config, blocks, biomes, tags)?;
-    p.blocks.push(Arc::new(behaviour));
-    physics(p, config, blocks, tags)?;
+    let behaviour = behaviour(config, blocks, biomes, tags)?;
+    tagged.blocks = Some(Arc::clone(&behaviour));
+    p.blocks.push(behaviour);
+    if !p.physics.contains_key(PHYSICS) {
+        let physics = vanilla_physics(config, blocks, tags)?;
+        tagged.physics = Some(Arc::clone(&physics));
+        p.physics.insert(PHYSICS.to_owned(), physics);
+    }
     worldgen(p, blocks, biomes);
     let wants = config
         .worlds
@@ -177,16 +186,23 @@ fn chunk_codec(
     }
 }
 
+/// `vanilla:blocks`, with what `[plugins]` leaves of it.
+pub(super) fn behaviour(
+    config: &Config,
+    blocks: &Arc<BlockRegistry>,
+    biomes: &BiomeRegistry,
+    tags: &orewyn_datapack::Tags,
+) -> anyhow::Result<Arc<dyn BlockBehaviour>> {
+    let behaviour = block_behaviour::vanilla(config, blocks, biomes, tags)?;
+    Ok(Arc::new(behaviour))
+}
+
 /// `vanilla:physics`: what worlds name in `physics`, and what stops falling blocks.
-fn physics(
-    p: &mut WorldProviders,
+pub(super) fn vanilla_physics(
     config: &Config,
     blocks: &BlockRegistry,
     tags: &orewyn_datapack::Tags,
-) -> anyhow::Result<()> {
-    if p.physics.contains_key(PHYSICS) {
-        return Ok(());
-    }
+) -> anyhow::Result<Arc<dyn Physics>> {
     let path = config
         .data_dir
         .join(crate::version::VERSION_NAME)
@@ -195,9 +211,7 @@ fn physics(
     let physics = crate::vanilla::physics::VanillaPhysics::from_report(&text, blocks)
         .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
     let climbable = tags.members("block", "climbable").unwrap_or_default();
-    let physics = physics.with_climbable(blocks, climbable);
-    p.physics.insert(PHYSICS.to_owned(), Arc::new(physics));
-    Ok(())
+    Ok(Arc::new(physics.with_climbable(blocks, climbable)))
 }
 
 /// The `DataVersion` of the release that the vanilla data is of.

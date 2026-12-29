@@ -46,6 +46,7 @@ mod secret_files;
 mod seed;
 mod settings;
 mod spawning;
+mod tagged;
 mod templates;
 mod upgrade;
 mod vanilla;

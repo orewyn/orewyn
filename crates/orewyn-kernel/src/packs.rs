@@ -11,6 +11,7 @@ use crate::kernel::worlds::Op;
 use crate::model::{PackCommand, PackOffer, PlayerCommand};
 
 mod data_swap;
+pub use crate::kernel::chunks::{Replaced, Reprovided};
 pub use data_swap::{CommandTags, DataSet, PACKS_SENDER, Swap};
 
 /// A change that a plugin asked for.
