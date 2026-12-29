@@ -57,10 +57,27 @@ impl StopActs {
     }
 }
 
+/// What `break-entity` says about one ask: the cause, the loss and the type.
+fn broken(e: &BreakEntity) -> String {
+    let cause = match e.cause {
+        BreakCause::Explosion => "explosion",
+        BreakCause::Projectile => "projectile",
+        BreakCause::Support => "support",
+    };
+    let loss = match e.loss {
+        BreakLoss::All => "all",
+        BreakLoss::Item => "item",
+    };
+    format!("{cause} {loss} {}", e.target.kind)
+}
+
 /// Says what it hears, and lets it all happen.
 #[orewyn::plugin(id = "test:entity-acts-see")]
 #[derive(Default)]
-struct SeeActs;
+struct SeeActs {
+    /// Who hung something last, and hears what no player breaks.
+    hanger: Option<PlayerHandle>,
+}
 
 #[orewyn::handlers(id = "test:entity-acts-see")]
 impl SeeActs {
@@ -131,8 +148,16 @@ impl SeeActs {
         let _ = ctx.tell(r.event.player, "break-hanging");
     }
 
+    #[orewyn::react("orewyn:world/break-entity")]
+    fn unprompted(&mut self, ctx: &mut Ctx, r: &Reaction<BreakEntity>) {
+        if let Some(player) = self.hanger {
+            let _ = ctx.tell(player, &format!("break-entity {}", broken(&r.event)));
+        }
+    }
+
     #[orewyn::react("orewyn:player/place-hanging")]
     fn hung(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPlaceHanging>) {
+        self.hanger = Some(r.event.player);
         let text = format!("place-hanging {}", r.event.item);
         let _ = ctx.tell(r.event.player, &text);
     }
@@ -220,4 +245,48 @@ impl KeepActs {
     }
 }
 
-orewyn::export!(StopActs, SeeActs, ChangeActs, NoBites, KeepActs);
+/// Keeps what no player breaks, and says so. What lost its support it keeps once.
+#[orewyn::plugin(id = "test:entity-acts-guard")]
+#[derive(Default)]
+struct GuardActs {
+    /// Who hung something last, and hears what was kept.
+    hanger: Option<PlayerHandle>,
+    /// What it has yet to say, as a decision tells nobody anything.
+    said: Vec<String>,
+    /// The hanging entities that it kept from a fall.
+    fallen: Vec<orewyn::Uuid>,
+}
+
+#[orewyn::handlers(id = "test:entity-acts-guard")]
+impl GuardActs {
+    #[orewyn::react("orewyn:player/place-hanging")]
+    fn hung(&mut self, _: &mut Ctx, r: &Reaction<PlayerPlaceHanging>) {
+        self.hanger = Some(r.event.player);
+    }
+
+    #[orewyn::tick]
+    fn say(&mut self, ctx: &mut Ctx) {
+        for line in core::mem::take(&mut self.said) {
+            if let Some(player) = self.hanger {
+                let _ = ctx.tell(player, &line);
+            }
+        }
+    }
+
+    #[orewyn::on("orewyn:world/break-entity")]
+    fn unprompted(&mut self, _: &mut Ctx, e: &BreakEntity) -> Decisions<BreakEntity> {
+        let fall = e.cause == BreakCause::Support;
+        if fall && self.fallen.contains(&e.target.uuid) {
+            return Decisions::new();
+        }
+        if fall {
+            self.fallen.push(e.target.uuid);
+        }
+        self.said.push(format!("kept {}", broken(e)));
+        Decisions::new().cancel()
+    }
+}
+
+orewyn::export!(
+    StopActs, SeeActs, ChangeActs, NoBites, KeepActs, GuardActs
+);

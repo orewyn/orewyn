@@ -805,6 +805,14 @@ Raised with a world: no.
 | `sample` | entries | set-ops | add, remove | open: the field keeps its default |
 | `version-name` | string | value | override, set | open: the field keeps its default |
 
+## `orewyn:world/break-entity`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:world/chunk-generated`
 
 Raised with a world: yes.

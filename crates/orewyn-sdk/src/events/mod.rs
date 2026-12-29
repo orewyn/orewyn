@@ -114,9 +114,9 @@ pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use drops::{Droppable, Experienced};
 pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
 pub use entity_acts::{
-    FishState, Impact, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity,
-    PlayerPlaceHanging, PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
-    StandAction,
+    BreakCause, BreakEntity, BreakLoss, FishState, Impact, PlayerBreakHanging, PlayerEditStand,
+    PlayerFish, PlayerLeashEntity, PlayerPlaceHanging, PlayerShearEntity, PlayerShoot,
+    PlayerUnleashEntity, ProjectileHit, StandAction,
 };
 pub use exertion::PlayerExertion;
 pub use facts::{

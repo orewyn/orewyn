@@ -72,7 +72,7 @@ fn of_entity(entity: &Entity) -> Option<(&str, Target)> {
         kind,
         owner: entity.owner.clone(),
         player: None,
-        body: Aabb::of_entity(entity.position, width, height),
+        body: entity.opened(Aabb::of_entity(entity.position, width, height)),
     };
     Some((entity.world(), target))
 }

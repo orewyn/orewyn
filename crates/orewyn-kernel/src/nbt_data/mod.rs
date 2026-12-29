@@ -13,7 +13,7 @@ use crate::kernel::tick::State;
 use crate::model::{Applied, DataAction, HostReply, NbtPath};
 use orewyn_contracts::logs::{self, Quote};
 
-pub(crate) use storage::{CommandStorages, Storages};
+pub(crate) use storage::SharedStorages;
 
 use crate::kernel::worlds::{Op, Sender, Worlds};
 

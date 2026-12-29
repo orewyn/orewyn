@@ -51,7 +51,7 @@ impl State {
         let ClientAction::SetCommand(mut set) = action else {
             return Some(action);
         };
-        if !self.may_use_command_screen(player) {
+        if !self.is_game_master_player(player) {
             self.send_command(player, translated("advMode.notAllowed", Vec::new()));
             return None;
         }

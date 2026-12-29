@@ -24,6 +24,12 @@ pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
     Some((f64::from(width) * scale, f64::from(height) * scale))
 }
 
+/// The box in which a mob that can be hit is.
+pub(crate) fn mob_box(e: &Entity) -> Option<Aabb> {
+    let (width, height) = mob_size(e)?;
+    Some(e.opened(Aabb::of_entity(e.position, width, height)))
+}
+
 /// A mob that can be hit.
 pub(crate) struct Target {
     pub(crate) world: String,
@@ -48,13 +54,13 @@ impl State {
             return false;
         };
         let mode = self.mode_of(attacker);
-        let Some((width, height)) = self.entities.all.get(&target).and_then(mob_size) else {
+        let Some(body) = self.entities.all.get(&target).and_then(mob_box) else {
             return true;
         };
         let may = mode != GameMode::Spectator
             && !self.deaths.is_dead(attacker)
             && self.members.get(&attacker) == Some(&mob.world)
-            && self.attack_reaches(attacker, Aabb::of_entity(mob.position, width, height));
+            && self.attack_reaches(attacker, body);
         let Some(data) = self.player_settings.combat.clone().filter(|_| may) else {
             return true;
         };
@@ -89,7 +95,8 @@ impl State {
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
         living.equipment = self.mob_protection(e);
-        let own = monster.map_or(0.0, |m| m.armor) + Cube::of(e).map_or(0.0, Cube::armor);
+        let shell = e.shell_armor() + Cube::of(e).map_or(0.0, Cube::armor);
+        let own = monster.map_or(0.0, |m| m.armor) + shell;
         e.changes().protect(&mut living.equipment, own);
         Some(Target {
             world: e.world().clone(),
@@ -194,7 +201,7 @@ impl State {
         }
         e.disturbed();
         let before = e.velocity;
-        if let Some(velocity) = velocity {
+        if let Some(velocity) = velocity.filter(|_| !e.is_anchored()) {
             (e.velocity, e.pushed) = (velocity, true);
         }
         let kind = data.damage_type(blow.source.kind);
