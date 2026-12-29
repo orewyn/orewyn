@@ -15,13 +15,14 @@ use common::worlds::entity_kind;
 /// How long a sprint may show no new tick.
 const STILL: Duration = Duration::from_secs(30);
 
-/// A hard world saved in `dir`, with `test:ticks` to sprint to the next phantoms.
-async fn start(dir: &Path) -> Instance {
+/// A hard world saved in `dir`, with `ticks`, the plugin `test:ticks`, to sprint to the next
+/// phantoms.
+async fn start(dir: &Path, ticks: &plugins::Dir) -> Instance {
     let extra = format!(
         "{}difficulty = \"hard\"\nmobs = \"vanilla:mobs\"\n",
         world("creative", 0.5, Some(dir))
     );
-    let config = plugins::config(&plugins::package_of("orewyn_test_ticks"), &extra);
+    let config = plugins::config(ticks, &extra);
     Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .unwrap()
@@ -62,12 +63,14 @@ async fn sprint(ann: &mut TestClient, ticks: i64) -> bool {
 #[tokio::test]
 async fn phantoms_come_to_the_tired_only_while_the_rule_holds() {
     let dir = tempfile::tempdir().unwrap();
-    let instance = start(dir.path()).await;
+    // Dropping it removes the plugin.
+    let ticks = plugins::package_of("orewyn_test_ticks");
+    let instance = start(dir.path(), &ticks).await;
     drop(joined(&instance, "Ann").await);
     instance.shutdown().await;
     tire(dir.path());
 
-    let instance = start(dir.path()).await;
+    let instance = start(dir.path(), &ticks).await;
     instance.command("gamerule advance_time false");
     instance.command("time set midnight");
     instance.command("gamerule spawn_phantoms false");
