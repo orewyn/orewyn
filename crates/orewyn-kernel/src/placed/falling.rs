@@ -69,11 +69,18 @@ impl State {
         }
     }
 
-    /// Keeps a stand that moved, unless it left the world far below.
+    /// Keeps a stand that moved, unless it left the world far below. One that rides is held by
+    /// what it rides.
     fn keep_or_lose(&mut self, world: &str, placed: SavedPlaced) {
+        let id = self.placed_number(world, placed.uuid);
+        let rides = id.is_some_and(|id| self.entities.riding.vehicle_of(id).is_some());
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
+        if rides {
+            chunks.stands.remove(&placed.uuid);
+            return;
+        }
         let [x, y, z] = placed.position;
         if y < f64::from(chunks.min_y() - VOID) {
             chunks.remove_placed(crate::kernel::chunks::chunk_of(x, z), placed.uuid);
