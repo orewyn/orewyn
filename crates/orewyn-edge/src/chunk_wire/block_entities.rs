@@ -28,13 +28,17 @@ fn sent(kind: &str, key: &str) -> bool {
         | "end_gateway"
         | "hanging_sign"
         | "jigsaw"
-        | "piston"
         | "sign"
         | "skull"
         | "structure_block"
         | "test_block"
         | "test_instance_block" => true,
         "mob_spawner" => key != "SpawnPotentials",
+        // Not `orewyn:carried`: the block entity that travels with the block, and its loot.
+        "piston" => matches!(
+            key,
+            "blockState" | "facing" | "progress" | "extending" | "source"
+        ),
         "campfire" => key == "Items",
         "shelf" => key == "Items" || key == "align_items_to_bottom",
         "brushable_block" => key == "hit_direction" || key == "item",

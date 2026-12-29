@@ -47,7 +47,7 @@ tasks:
   shards [--changed] --out <folder>
                           build the tests (--changed: those that a change can break) and split them over runners, for GitHub Actions
   test-times <run id>     write .config/test-times.toml, which balances the shards, from a run of every test
-  merge <number>          merge a pull request through the merge queue, once its checks pass
+  merge <number>          squash merge a pull request, once its checks pass
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
@@ -60,7 +60,7 @@ tasks:
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
-      --accept-eula       accept the Minecraft EULA (required)
+      --accept-eula       accept the Minecraft EULA (or eula=true in ./eula.txt)
       --dimension <name>  overworld (default) or nether
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
@@ -69,18 +69,18 @@ tasks:
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/
-      --accept-eula       accept the Minecraft EULA (required)
+      --accept-eula       accept the Minecraft EULA (or eula=true in ./eula.txt)
       --version <id>      one old version instead of the fixed list
       --java <path>       a Java to try before the ones found on this machine
   locate-record [options]    ask the vanilla server `locate poi` on the blocks of the locate cases
   query-record [options]     ask the vanilla server what the Query cases send
   selector-record [options]  ask the vanilla server what the selector cases mean
       --accept-eula, --version <id>, --java <path>  as for capture
-      --accept-eula       accept the Minecraft EULA (required)
+      --accept-eula       accept the Minecraft EULA (or eula=true in ./eula.txt)
       --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
-      --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
+      --accept-eula       accept the Minecraft EULA, which the vanilla server needs (or eula=true in ./eula.txt)
       --seconds <n>       seconds of play to record (default: 10)
       --java <path>       the java binary (default: $JAVA or java)";
 

@@ -5,8 +5,8 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::building::{dig, joined, passes, registry_id, start_plugins, state_of, world};
 use crate::common::clients::only_in;
@@ -14,15 +14,20 @@ use crate::common::inventory::{Player, some};
 use crate::common::logs;
 use crate::common::plugins::{Dir, packages_of, stage};
 use crate::common::worlds::seen;
+use crate::plugin_world_settings::read_until;
 use crate::redstone::item_at;
 
-async fn start() -> (Dir, Instance, Player) {
-    logs::capture();
-    let manifest = "id = \"test:pistons\"\nversion = \"1.0.0\"\n\
+fn manifest_of_pistons() -> String {
+    "id = \"test:pistons\"\nversion = \"1.0.0\"\n\
         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:display/write\", \"host:log/write\", \"host:worlds/read\"]\n\
         [blocks]\n\"minecraft:piston\" = [\"neighbour-change\", \"block-event\"]\n\
         \"minecraft:moving_piston\" = [\"moving-tick\"]\n"
-        .to_owned();
+        .to_owned()
+}
+
+async fn start() -> (Dir, Instance, Player) {
+    logs::capture();
+    let manifest = manifest_of_pistons();
     let dir = stage(&[("orewyn_test_pistons", &[manifest])]);
     let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
     let ann = Player::new(joined(&instance, "Ann").await);
@@ -89,6 +94,44 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     ann.use_on([4, 63, 0]).await;
     assert_eq!(ann.screen().at(0), some("diamond", 3));
     instance.shutdown().await;
+}
+
+/// The chest's items travel with the moving block, and stay on the server: a player who is
+/// sent the chunk while the block moves is not told of them.
+#[tokio::test]
+async fn a_client_is_not_told_what_a_moving_block_carries() {
+    logs::capture();
+    let pistons = manifest_of_pistons();
+    let ticks = "id = \"test:ticks\"\nversion = \"1.0.0\"\n[permissions]\nrequest = \
+        [\"host:instance/read\", \"host:instance/manage\", \"host:worlds/read\", \"host:display/write\"]\n"
+        .to_owned();
+    let dir = stage(&[
+        ("orewyn_test_pistons", &[pistons]),
+        ("orewyn_test_ticks", &[ticks]),
+    ]);
+    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 2 63 0 piston[facing=east]");
+    instance.command("setblock 3 63 0 chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:3}]}");
+    ann.command("hold").await.unwrap();
+    read_until(&mut ann, |c| c.ticking().is_some_and(|(_, frozen)| frozen)).await;
+    instance.command("setblock 1 63 0 redstone_block");
+    // One tick: the piston starts, and the chest is on its way while the game stands still.
+    ann.command("walk 1").await.unwrap();
+    read_until(&mut ann, |c| c.step() == Some(1)).await;
+    seen(&mut ann, 1_000).await;
+    let mut bob = joined(&instance, "Bob").await;
+    read_until(&mut bob, |c| told(c).is_some()).await;
+    let data = told(&bob).expect("the moving block");
+    assert!(data.contains("blockState"), "{data}");
+    assert!(!data.contains("orewyn:carried"), "{data}");
+    instance.shutdown().await;
+}
+
+/// What `client` was told of the data of the block that moves to (4, 63, 0).
+fn told(client: &TestClient) -> Option<String> {
+    let (_, data) = client.block_entity_at(4, 63, 0)?;
+    data.map(|data| format!("{data:?}"))
 }
 
 /// `test:hands` cancels `orewyn:block/piston` for a move that reaches west of x = 0.
