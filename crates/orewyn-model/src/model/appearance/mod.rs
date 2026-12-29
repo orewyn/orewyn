@@ -54,6 +54,13 @@ pub trait AppearanceFormat {
     /// The new minecart `cart` with what `data`, entity NBT from an item, says of it. `None`
     /// if the two make no cart.
     fn cart_with(&self, cart: &SavedCart, data: &[u8]) -> Option<SavedCart>;
+
+    /// The saved compound of a minecart as network NBT. `None` for a cart that cannot be
+    /// written.
+    fn cart_data(&self, cart: &SavedCart) -> Option<Vec<u8>>;
+
+    /// The minecart that a whole saved compound describes. `None` if it names none.
+    fn cart_of_data(&self, data: &[u8]) -> Option<SavedCart>;
 }
 
 /// The name that the number `n` stands for in a key of a kind.

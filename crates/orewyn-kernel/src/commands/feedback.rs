@@ -29,16 +29,19 @@ impl State {
     pub(crate) fn reply(&mut self, to: &Source, message: &str) {
         self.functions.outcome.get_or_insert(0);
         // A chain that forked fails quietly, as vanilla's does.
-        if to.heard == Heard::All {
+        if to.heard != Heard::NoFailures {
             self.say_to(to, message);
         }
     }
 
     pub(super) fn say_to(&mut self, to: &Source, message: &str) {
         if to.heard == Heard::Nothing {
+            // Nobody hears it, but the plugin that ran the line still learns it.
+            self.keep_said(message);
             return;
         }
         if let Some(p) = to.player {
+            self.keep_said(message);
             self.send_command(p, PlayerCommand::Message(Text::plain(message)));
         } else {
             self.add_answer(message);
@@ -50,11 +53,18 @@ impl State {
 
     /// Adds a line to the answer that a console waits for.
     pub(super) fn add_answer(&mut self, message: &str) {
+        self.keep_said(message);
         if let Some(answer) = &mut self.consoles.answer {
             if !answer.is_empty() {
                 answer.push('\n');
             }
             answer.push_str(message);
+        }
+    }
+
+    fn keep_said(&mut self, message: &str) {
+        if let Some(said) = &mut self.asked.said {
+            message.clone_into(said);
         }
     }
 

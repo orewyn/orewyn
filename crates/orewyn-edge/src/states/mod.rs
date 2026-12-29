@@ -28,6 +28,7 @@ pub(crate) mod environment;
 mod explosion;
 pub(crate) mod external;
 pub(crate) mod fakes;
+mod command_screen;
 mod frames;
 mod gestures;
 pub(crate) mod handshake;

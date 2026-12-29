@@ -69,7 +69,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Respawn(_)
         | C::Revive { .. }
         | C::Suggestions { .. }
-        | C::OpenSignEditor { .. }
+        | C::BlockScreen(_)
         | C::TestStatus { .. }
         | C::ResourcePack(_)
         | C::Kick(_)

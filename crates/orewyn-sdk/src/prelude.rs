@@ -48,7 +48,7 @@ pub use crate::events::{
     PlayerMenuText, PlayerMenuTrade, PlayerMessageClick, PlayerMined, PlayerMount, PlayerMove,
     PlayerPayload, PlayerPickedUp, PlayerPickupItem, PlayerPlaceBlock, PlayerPlaceHanging,
     PlayerPong, PlayerPortal, PlayerPush, PlayerQuit, PlayerResourcePack, PlayerRespawn,
-    PlayerRespawnPoint, PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer,
+    PlayerRespawnPoint, PlayerSetCommand, PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer,
     PlayerSleep, PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerTakeLecternBook,
     PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
     PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerUsed,

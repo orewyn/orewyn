@@ -28,3 +28,22 @@ pub struct SignAnswer {
     /// The four lines, top first.
     pub lines: SignLines,
 }
+
+/// What the kernel shows of the screen of a block.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum BlockScreen {
+    /// Opens the sign editor on one face of a sign.
+    SignEditor {
+        /// The sign.
+        pos: [i32; 3],
+        /// Whether it is the front face.
+        front: bool,
+    },
+    /// The whole block entity of a command block, which its screen waits for.
+    CommandBlock {
+        /// The block.
+        pos: [i32; 3],
+        /// Its block entity, as network NBT.
+        data: Vec<u8>,
+    },
+}

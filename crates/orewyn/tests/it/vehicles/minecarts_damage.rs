@@ -140,6 +140,18 @@ async fn an_arrow_breaks_a_cart() {
 }
 
 #[tokio::test]
+async fn a_broken_command_block_cart_leaves_a_plain_minecart() {
+    hurry();
+    let (instance, mut ann, id) = cart("command_block_minecart").await;
+    let got = explode_at(&instance, &mut ann, [4, 63, 2]).await;
+    assert!(removed(&got, id), "{got:?}");
+    let got = dropped(&got);
+    assert!(got.contains(&item("minecart")), "{got:?}");
+    assert!(!got.contains(&item("command_block_minecart")), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn the_entity_drops_rule_decides_whether_a_broken_cart_leaves_its_item() {
     hurry();
     for drops in [false, true] {

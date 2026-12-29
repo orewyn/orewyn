@@ -21,6 +21,7 @@ mod client;
 mod client_info;
 mod cluster_said;
 mod combat;
+mod command_block;
 pub mod command;
 mod criteria;
 mod dialog;
@@ -193,7 +194,8 @@ pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use ride::{DismountReason, Ride, VehicleMove};
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
-pub use screens::{BOOK_PAGES, BookView, SignAnswer};
+pub use screens::{BOOK_PAGES, BlockScreen, BookView, SignAnswer};
+pub use command_block::{CommandBlockMode, CommandHolder, CommandSet};
 pub use setting::{Setting, SettingName};
 pub use sign::{
     SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit,

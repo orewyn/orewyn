@@ -1,4 +1,5 @@
-//! The custom name of a vehicle as clients are told it.
+//! What clients are told of a vehicle from its saved entity: its custom name, and the command
+//! and last output of a command block minecart.
 
 use std::sync::OnceLock;
 
@@ -7,12 +8,15 @@ use crate::model::{AppearanceFormat, Metadata, MetadataValue, Text};
 /// The metadata indices of a custom name and of whether it always shows.
 const NAMES: std::ops::RangeInclusive<u8> = 2..=3;
 
-/// Read from the saved entity once: nothing names a vehicle after it appears.
+/// The indices of the command and the last output of a command block minecart.
+const SCREEN: &[u8] = &[13, 14];
+
+/// Read from the saved entity once: what changes a vehicle's data starts a new one.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ShownName(OnceLock<Vec<Metadata>>);
 
 impl ShownName {
-    /// The values of the synchronised data that name the entity `nbt` of the type `kind`.
+    /// The values of the synchronised data that come from the saved entity `nbt` of the type `kind`.
     pub(crate) fn metadata(
         &self,
         format: Option<&dyn AppearanceFormat>,
@@ -22,7 +26,8 @@ impl ShownName {
         self.0.get_or_init(|| {
             let kind = kind.trim_start_matches("minecraft:");
             let mut shown = format.map_or_else(Vec::new, |f| f.appearance(kind, nbt));
-            shown.retain(|(index, _)| NAMES.contains(index));
+            let screen = if kind == "command_block_minecart" { SCREEN } else { &[] };
+            shown.retain(|(index, _)| NAMES.contains(index) || screen.contains(index));
             shown
         })
     }

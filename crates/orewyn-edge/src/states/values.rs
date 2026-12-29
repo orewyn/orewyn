@@ -144,6 +144,9 @@ pub(super) fn value(
         MetadataValue::Text(ref text) => EntityDataValue::Component {
             value: component(text)?,
         },
+        MetadataValue::String(ref text) => EntityDataValue::String {
+            value: crate::protocol::BoundedString::truncated(text),
+        },
         MetadataValue::BlockState(state) => EntityDataValue::BlockState {
             value: VarInt(state),
         },

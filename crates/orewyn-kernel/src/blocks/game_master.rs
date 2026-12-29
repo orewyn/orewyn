@@ -62,6 +62,12 @@ impl State {
         Ok(())
     }
 
+    /// Whether the player is one whom vanilla lets use the screen of a command block: an
+    /// operator in creative mode.
+    pub(crate) fn may_use_command_screen(&mut self, player: EntityId) -> bool {
+        self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2
+    }
+
     /// The world of the block named `name` at `pos`, if the player may use the screen of a
     /// game master block.
     pub(crate) fn game_master_editor(
@@ -71,8 +77,7 @@ impl State {
         name: &str,
     ) -> Option<String> {
         let world = self.members.get(&player)?.clone();
-        let may = self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2;
-        (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
+        (self.may_use_command_screen(player) && self.name_of_block(&world, pos) == Some(name)).then_some(world)
     }
 
     /// The format of the items and block entities of a world.

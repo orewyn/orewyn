@@ -104,6 +104,10 @@ impl ContainerFormat for VanillaContainers {
         display::sherds(&decode(nbt))
     }
 
+    fn success_count(&self, nbt: &[u8]) -> u8 {
+        comparator::success_count(&decode(nbt))
+    }
+
     fn comparator_output(&self, nbt: &[u8]) -> u8 {
         comparator::output(&decode(nbt))
     }

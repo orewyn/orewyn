@@ -216,6 +216,9 @@ world = true
 [event."orewyn:player/sign-answer"]
 world = true
 
+[event."orewyn:player/set-command"]
+world = true
+
 [event."orewyn:player/message-click"]
 world = true
 

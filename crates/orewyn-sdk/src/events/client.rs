@@ -18,6 +18,7 @@ use super::message_click;
 use super::player::PlayerPong;
 use super::resource_pack;
 use super::screen;
+use super::set_command::{CommandBlockMode, CommandHolder, PlayerSetCommand};
 use super::sign_answer::PlayerSignAnswer;
 use crate::Uuid;
 use crate::cmd::{Arg, Entity, Profile, Range};
@@ -91,6 +92,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuTrade(_)) => menu::raised(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
         pe::ClientAction::SignAnswer(a) => sign(player, c.seq, a),
+        pe::ClientAction::SetCommand(a) => set_command(player, c.seq, a),
         pe::ClientAction::MessageClick(a) => message_click::raised(player, c.seq, a),
         pe::ClientAction::CustomClick(a) => custom_click::raised(player, c.seq, a),
         pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
@@ -138,6 +140,30 @@ fn sign(player: PlayerHandle, seq: u64, a: pe::SignAnswer) -> Raised {
         plugin: a.plugin,
         editor: a.editor,
         lines: core::array::from_fn(|_| lines.next().unwrap_or_default()),
+    })
+}
+
+fn set_command(player: PlayerHandle, seq: u64, a: pe::CommandSet) -> Raised {
+    let holder = match a.holder {
+        pe::CommandHolder::Block(b) => CommandHolder::Block {
+            pos: [b.position.x, b.position.y, b.position.z].into(),
+            mode: match b.mode {
+                pe::CommandBlockMode::Chain => CommandBlockMode::Chain,
+                pe::CommandBlockMode::Repeating => CommandBlockMode::Repeating,
+                pe::CommandBlockMode::Impulse => CommandBlockMode::Impulse,
+            },
+            conditional: b.conditional,
+            always_active: b.always_active,
+        },
+        pe::CommandHolder::Cart(uuid) => CommandHolder::Cart(Uuid::sent(&uuid)),
+    };
+    Raised::PlayerSetCommand(PlayerSetCommand {
+        player,
+        seq,
+        holder,
+        world: a.world,
+        command: a.command,
+        track_output: a.track_output,
     })
 }
 
