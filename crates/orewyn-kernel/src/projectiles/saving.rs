@@ -8,6 +8,7 @@ use super::ammo::Ammo;
 use super::bow::{CRITICAL, FLAGS};
 use super::gateway::Passage;
 use super::launch::narrow;
+use super::volley::DANGEROUS;
 use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -51,6 +52,7 @@ impl Shot {
             None => shown,
         };
         SavedShot {
+            dangerous: self.kind == Thrown::BlueWitherSkull,
             owner: self.thrower.map(Uuid::into_bytes),
             left_owner: self.left_owner,
             item: held.map(ItemStack::to_bytes).unwrap_or_default(),
@@ -90,6 +92,8 @@ impl Thrown {
             Self::WindCharge,
             Self::SmallFireball,
             Self::LlamaSpit,
+            Self::LargeFireball,
+            Self::WitherSkull,
         ]
         .into_iter()
         .find(|k| k.entity() == name || (*k == Self::Arrow && name == "spectral_arrow"))
@@ -106,7 +110,10 @@ impl State {
     /// wrote.
     pub(crate) fn revive_shot(&self, saved: &SavedEntity) -> Option<(Box<Shot>, Vec<Metadata>)> {
         let shot = saved.shot.as_deref()?;
-        let kind = Thrown::of_entity(&saved.kind)?;
+        let kind = match Thrown::of_entity(&saved.kind)? {
+            Thrown::WitherSkull if shot.dangerous => Thrown::BlueWitherSkull,
+            kind => kind,
+        };
         if matches!(kind, Thrown::Arrow | Thrown::Trident) != shot.arrow.is_some() {
             return None;
         }
@@ -129,6 +136,9 @@ impl State {
             && kind != Thrown::WindCharge
         {
             told = vec![(ITEM, MetadataValue::Item(item.clone()))];
+        }
+        if kind == Thrown::BlueWitherSkull {
+            told.push((DANGEROUS, MetadataValue::Bool(true)));
         }
         let potion = match kind {
             Thrown::SplashPotion | Thrown::LingeringPotion => {
