@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use orewyn_datapack::Content;
 use orewyn_shared::world::loot::{
-    AskedLoot, BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot, LootBook,
-    LootStack, Named, Refused,
+    AskedLoot, AskedScores, BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot,
+    LootBook, LootStack, Named, NumberBook, Refused,
 };
 use serde_json::Value;
 
@@ -132,6 +132,18 @@ impl Book {
             }
             result
         })
+    }
+}
+
+impl NumberBook for Book {
+    fn int(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<i32, Refused> {
+        self.with(|state| state.number(&loot, scores))
+    }
+
+    fn float(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<f32, Refused> {
+        let value: f32 = self.with(|state| state.number(&loot, scores))?;
+        let invalid = || format!("Invalid value: {value}");
+        value.is_finite().then_some(value).ok_or_else(invalid)
     }
 }
 

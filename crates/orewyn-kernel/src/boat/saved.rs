@@ -21,6 +21,10 @@ impl Vehicle for Boat {
         &self.nbt
     }
 
+    fn nbt_mut(&mut self) -> &mut Vec<u8> {
+        &mut self.nbt
+    }
+
     fn saved(&self) -> SavedBoat {
         SavedBoat {
             kind: self.kind,

@@ -4,6 +4,7 @@
 use crate::config::Config;
 use crate::kernel::replay::Header;
 use crate::model::access::Access;
+use crate::model::saving::Saving;
 use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -99,6 +100,10 @@ impl WorldStorage for DetachedWorlds {
     }
 
     fn save(&self, _world: &str, _chunks: &[Chunk]) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn save_shared(&self, _world: &str, _chunks: &[Saving]) -> Result<(), String> {
         Ok(())
     }
 
