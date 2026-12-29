@@ -55,6 +55,7 @@ impl State {
             owner: new.owner,
             thrower: new.thrower,
             left_owner: new.left_owner,
+            calm: new.kind.calm(),
             gateway: Passage::default(),
             arrow: new.arrow,
             rocket: new.rocket,
