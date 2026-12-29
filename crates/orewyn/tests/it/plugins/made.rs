@@ -150,3 +150,53 @@ async fn a_summoned_mob_has_its_name_and_gear_also_after_a_restart() {
     guard_in(&mut ann).await;
     instance.shutdown().await;
 }
+
+/// Reads what `client` is shown until there is a chest minecart with a name that shows.
+async fn named_cart_in(client: &mut TestClient) {
+    let cart = entity_kind("chest_minecart");
+    let mut seen = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let found = seen.iter().find_map(|o| match o {
+            Other::Spawned { id, kind, .. } if *kind == cart => Some(*id),
+            _ => None,
+        });
+        let told = |wanted: u8| {
+            seen.iter().any(|o| {
+                matches!(o, Other::Described { id, values }
+                    if Some(*id) == found && values.iter().any(|(index, _)| *index == wanted))
+            })
+        };
+        // The custom name, and that it shows.
+        if told(2) && told(3) {
+            return;
+        }
+        let more = client.others_for(Duration::from_millis(300)).await.unwrap();
+        assert!(
+            Instant::now() < deadline,
+            "no named cart: {seen:?} {more:?} {:#?}",
+            common::logs::lines()
+        );
+        seen.extend(more);
+    }
+}
+
+#[tokio::test]
+async fn a_minecart_from_an_item_has_its_name_also_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let extra = world("creative", 0.5, Some(&dir.path().join("world")));
+    let plugins_dir = plugins::package_of("orewyn_test_entities");
+
+    common::logs::capture();
+    let instance = start_plugins(&plugins_dir, &extra).await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.command("made named").await.unwrap();
+    named_cart_in(&mut ann).await;
+    instance.shutdown().await;
+
+    let instance = start_plugins(&plugins_dir, &extra).await;
+    // Waiting for the chunks would drop the cart, which comes with them.
+    let (mut ann, _) = join(&instance, "Ann").await;
+    named_cart_in(&mut ann).await;
+    instance.shutdown().await;
+}

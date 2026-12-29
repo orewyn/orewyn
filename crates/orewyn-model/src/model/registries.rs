@@ -3,6 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::wire::Nbt;
+
 /// One tag: its name and the IDs of its entries.
 pub type Tag = (String, Vec<i32>);
 
@@ -20,4 +22,7 @@ pub struct RegistrySync {
     pub tags: Vec<(String, Vec<Tag>)>,
     /// Each block with the names of its properties. Item components name them.
     pub block_properties: BTreeMap<String, BTreeSet<String>>,
+    /// The data of the entries that packs add, by registry and ID. Vanilla's have none, as
+    /// the client knows them.
+    pub data: BTreeMap<(String, String), Nbt>,
 }

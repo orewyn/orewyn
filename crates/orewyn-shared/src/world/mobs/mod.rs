@@ -24,8 +24,8 @@ mod wire;
 pub use action::MobAction;
 pub use attributes::MobAttributes;
 pub use combat::{
-    MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MOBS_NEAR, MobAttack, MobHit,
-    MobNear, MobProjectile, MobShot, MobTarget,
+    MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MIN_SHOT_DAMAGE, MOBS_NEAR,
+    MobAttack, MobHit, MobNear, MobProjectile, MobShot, MobTarget,
 };
 pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;

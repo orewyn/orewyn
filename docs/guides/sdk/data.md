@@ -863,7 +863,7 @@ fn shop(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `interaction` | `size` (what a player can click), `response` |
 | Every entity | `glowing` |
 
-A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. Clicks on an interaction entity do not reach plugins yet.
+A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. A use of an interaction entity raises `orewyn:player/interact-entity` and a hit raises `orewyn:player/attack`, each with your plugin ID and the number of the entity ([fights](events.md#fights)).
 
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is saved with its chunk, with its type, place, what `describe_entity` set and its components, and is there again after the chunk loads or the instance restarts, with the same number. A plugin has at most 1024.
 
@@ -914,7 +914,7 @@ fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     let mut data = vec![10];
     nbt::write_payload(&color, &mut data);
     let cushion = Entity {
-        pos: [0.5, 0.0, 0.5],
+        pos: [0.5, 0.0, 0.5].into(),
         id: "minecraft:cushion".into(),
         data,
     };
@@ -948,6 +948,19 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 `spawn_experience(world, position, points)` drops the orbs that vanilla splits the points into, at most 32767 points a call. They scatter and go to the players near them, who raise `orewyn:player/experience` when they take them. `give_experience` gives points to one player without orbs, and `add_experience` adds or takes points or whole levels.
 
 `spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
+
+`spawn_minecart_from(world, &item, position)` puts down the minecart that the item is, with the item's custom name and `entity_data`, as vanilla places one. As in vanilla, the `entity_data` counts only when its `id` is the type of the cart, and then its `CustomName` wins over the name of the item. Players see the name, and it is saved with the cart.
+
+```rust
+use orewyn::nbt_data::Tag;
+use orewyn::prelude::*;
+
+fn post(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let name = Tag::String("Post".into());
+    let cart = Item::new("chest_minecart").component("minecraft:custom_name", name);
+    ctx.spawn_minecart_from(world, &cart, [0.5, 64.0, 0.5])
+}
+```
 
 `summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The call counts with the 256 changes above.
 

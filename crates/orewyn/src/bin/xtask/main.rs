@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
 
+mod audit;
 mod capture;
 mod cargo_orewyn;
 mod check;
