@@ -32,10 +32,10 @@ const PLAYER_WIDTH: f64 = 0.6;
 /// The width and height of a player in a bed.
 const SLEEPER: f64 = 0.2;
 
-/// Whether an entity of the type `name` takes part, with a body: armour stands and bats
-/// push nothing and nothing pushes them.
+/// Whether an entity of the type `name` takes part, with a body: armour stands, bats and
+/// ender dragons push nothing and nothing pushes them.
 pub(crate) fn crowds(name: &str) -> bool {
-    !matches!(name, "armor_stand" | "bat") && living_size(name).is_some()
+    !matches!(name, "armor_stand" | "bat" | "ender_dragon") && living_size(name).is_some()
 }
 
 impl State {
