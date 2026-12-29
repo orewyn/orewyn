@@ -5,19 +5,17 @@
 //! ([ADR-0320](../../../../docs/adr/ADR-0320-anvil-locks-each-region-file.md)).
 
 pub(crate) mod open;
+mod read;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
-
-use crate::wire::NbtCompound;
 
 use crate::compression::Compression;
 use crate::container::RegionFormat;
 use crate::error::AnvilError;
 use crate::region::RegionFile;
 use crate::region::{ChunkData, REGION_CHUNKS};
-use crate::upgrade::Backup;
 use open::{OpenFiles, lock};
 use orewyn_storage::region::REGION_EXTENSIONS;
 
@@ -89,59 +87,8 @@ impl Regions {
         lock(&self.files).len()
     }
 
-    /// The region file of a chunk, for a test to hold as a thread that uses it does.
-    #[cfg(test)]
-    pub(crate) fn hold(&self, cx: i32, cz: i32) -> open::Shared {
-        let (key, ..) = split(cx, cz);
-        std::fs::create_dir_all(&self.dir).expect("the folder is made");
-        self.file(key, true)
-            .expect("the file opens")
-            .expect("the folder can be written")
-    }
-
-    /// The region file that holds, or would hold, a chunk.
-    #[must_use]
-    pub fn file_path(&self, cx: i32, cz: i32) -> PathBuf {
-        let (key, ..) = split(cx, cz);
-        self.path(key)
-    }
-
     fn path(&self, key: (i32, i32)) -> PathBuf {
         self.dir.join(self.format.file_name(key))
-    }
-
-    /// The chunk's NBT, or `None` if it is not stored.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the region file or the chunk is invalid.
-    pub fn read_nbt(&self, cx: i32, cz: i32) -> Result<Option<NbtCompound>, AnvilError> {
-        let (key, x, z) = split(cx, cz);
-        let Some(file) = self.file(key, false)? else {
-            return Ok(None);
-        };
-        let (packed, what) = {
-            let mut file = lock(&file);
-            let Some(packed) = file.read_packed(x, z)? else {
-                return Ok(None);
-            };
-            (packed, file.chunk_name(x, z))
-        };
-        let bytes = packed.unpack(&what)?;
-        NbtCompound::decode_named(&mut bytes.as_slice())
-            .map(|(_, nbt)| Some(nbt))
-            .map_err(|e| AnvilError::Nbt {
-                what,
-                reason: e.to_string(),
-            })
-    }
-
-    /// Copies the region file of a chunk to `backup`, while no thread writes it.
-    pub(crate) fn keep(&self, cx: i32, cz: i32, backup: &Backup) -> Result<(), AnvilError> {
-        let (key, ..) = split(cx, cz);
-        let file = self.file(key, false)?;
-        let _held = file.as_deref().map(lock);
-        backup.keep(&self.path(key))
     }
 
     /// Writes a chunk: `nbt` is uncompressed named-root NBT.
