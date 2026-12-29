@@ -10,7 +10,6 @@ use crate::common;
 use crate::common::clock::InGame;
 use crate::common::plugins;
 use crate::mobs_hurt::{config, next, spawned};
-use crate::mobs_shot::lane;
 use crate::plugins::any_entity::health;
 use common::building::{joined, start_plugins};
 
@@ -41,7 +40,6 @@ async fn a_snowball_lowers_the_health_of_a_blaze() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann snowball");
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    lane(&instance);
     instance.command("summon blaze 3.5 63 0.5 {NoAI:1b}");
     let seen = next(&mut ann, |s| !spawned(s, "blaze").is_empty()).await;
     let blaze = spawned(&seen, "blaze")[0];
