@@ -52,6 +52,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "The level, 0 to 4, that `op` and the management protocol give a new operator who names none. The management method `serversettings/operator_user_permission_level/set` changes it until the instance stops.",
     },
     Key {
+        name: "function-permission-level",
+        doc: "The operator level, 0 to 4, of the functions of data packs, as vanilla's property of that name. A function may hold the commands of this level and no higher ones, else it is left out. Tick, load and reward functions, and every function that is called, run at this level or 2, whichever is higher. At 3 or 4 a pack can change who is an operator, ban players and stop the instance, also when a level 2 operator calls it.",
+    },
+    Key {
         name: "broadcast-console-to-ops",
         doc: "Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too.",
     },

@@ -27,6 +27,11 @@ const NUMBERS: &[(&str, &[&str], std::ops::RangeInclusive<i64>)] = &[
         &["entity-broadcast-range-percentage"],
         10..=1000,
     ),
+    (
+        "function-permission-level",
+        &["function-permission-level"],
+        0..=4,
+    ),
     ("max-players", &["max-players"], COUNT),
     ("op-permission-level", &["op-permission-level"], 0..=4),
     ("player-idle-timeout", &["player-idle-timeout"], COUNT),
@@ -47,24 +52,12 @@ const WITHOUT: &[(&str, &str)] = &[
         "Orewyn has no list of connection IDs",
     ),
     (
-        "chat-spam-threshold-seconds",
-        "the chat spam limit stays at vanilla's default of 10 seconds",
-    ),
-    (
-        "command-spam-threshold-seconds",
-        "the command spam limit stays at vanilla's default of 10 seconds",
-    ),
-    (
         "enable-jmx-monitoring",
         "there is no Java; see the `[metrics]` table",
     ),
     (
         "enable-legacy-status",
         "pings of clients before 1.7 are not answered",
-    ),
-    (
-        "function-permission-level",
-        "functions of data packs run at operator level 2, or at the higher level of who calls them",
     ),
     (
         "initial-disabled-packs",
@@ -138,6 +131,11 @@ pub(super) fn apply(draft: &mut Draft) {
     for (name, key) in [
         ("max-tick-time", "max-tick-time-ms"),
         ("pause-when-empty-seconds", "pause-when-empty-seconds"),
+        ("chat-spam-threshold-seconds", "chat-spam-threshold-seconds"),
+        (
+            "command-spam-threshold-seconds",
+            "command-spam-threshold-seconds",
+        ),
     ] {
         if let Some(n) = draft.number(name, ANY) {
             draft.set(&[key], n.clamp(0, i64::from(u32::MAX)));

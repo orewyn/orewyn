@@ -52,7 +52,7 @@ pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>)
             api.push(source);
         }
     }
-    reexports::check(&api, sources, problems)?;
+    reexports::check(&api, sources, &mut found, problems)?;
     let text =
         fs::read_to_string(root.join(PENDING)).with_context(|| format!("reading {PENDING}"))?;
     let pending: Pending = toml::from_str(&text).with_context(|| format!("parsing {PENDING}"))?;
