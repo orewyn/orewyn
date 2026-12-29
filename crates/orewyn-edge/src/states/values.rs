@@ -170,6 +170,9 @@ pub(super) fn value(
         },
         MetadataValue::Dye(color) => dye(color),
         MetadataValue::Tint(color) => tint(color),
+        MetadataValue::DragonBreath => EntityDataValue::Particle {
+            value: crate::protocol::generated::types::Particle::DragonBreath { power: 1.0 },
+        },
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),
         },
