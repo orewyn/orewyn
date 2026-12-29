@@ -101,8 +101,11 @@ interface types {
     entity: entity-info,
     /// The player who dealt the last blow, if one did.
     killer: option<player-handle>,
-    /// The mob that dealt the last blow, if no player did: it bit, hit or shot it.
+    /// The mob that dealt the last blow, if no player did: it bit, hit or shot it, or blew
+    /// up, and then this is the mob as it was when it did.
     killer-mob: option<entity-info>,
+    /// Whether `killer-mob` blew up charged, as a creeper that lightning struck.
+    killer-charged: bool,
     /// The damage type, such as `minecraft:player_attack`.
     kind: string,
     /// What the mob drops, one entry for each kind of item.
@@ -364,6 +367,7 @@ world world-plugin {
   include logging-plugin;
   import host:worlds/read@0.5.0;
   import host:worlds/manage@0.5.0;
+  import host:players/read@0.3.0;
   import host:players/message@0.3.0;
   import host:chat/moderate@0.1.0;
   import host:players/state@0.3.0;

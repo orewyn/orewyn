@@ -53,6 +53,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (TELEMETRY, "host:telemetry/write"),
     ("host:worlds/read", "host:worlds/read"),
     ("host:worlds/manage", "host:worlds/manage"),
+    ("host:players/read", "host:players/read"),
     ("host:players/message", "host:players/message"),
     ("host:chat/moderate", "host:chat/moderate"),
     ("host:players/state", "host:players/state"),
@@ -149,7 +150,14 @@ pub fn read_only(contract: &str, function: &str) -> bool {
     if contract == "host:loot/tables" {
         return matches!(
             function,
-            "vanilla" | "roll" | "roll-with" | "roll-fishing" | "test" | "modify"
+            "vanilla"
+                | "roll"
+                | "roll-with"
+                | "roll-fishing"
+                | "test"
+                | "modify"
+                | "integer"
+                | "float"
         );
     }
     matches!(
@@ -157,6 +165,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         "host:log/log"
             | "host:worlds/read"
             | "host:clients/read"
+            | "host:players/read"
             | "host:players/state"
             | "host:progress/read"
             | "host:settings/read"

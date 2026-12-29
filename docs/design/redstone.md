@@ -236,7 +236,7 @@ who has it open, up to 15, and closes the screen of one who leaves its reach. Th
 sound ([`Noise`](../../crates/orewyn/src/vanilla/redstone/host.rs)); the running world turns it into
 the effect ([ADR-0283](../adr/ADR-0283-the-engine-names-its-sounds.md)).
 
-Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
+A projectile rings a bell as a click on the face and at the height that it met. Not built: explosions that ring a bell, the glow of raiders near a ringing bell, the
 sound of a custom head on a note block, and the game events that sculk sensors hear.
 
 ## Lecterns

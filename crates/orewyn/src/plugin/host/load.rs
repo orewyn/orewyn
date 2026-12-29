@@ -147,7 +147,7 @@ pub(crate) fn compile(
     pkg: &Package,
     urgency: Urgency,
 ) -> Result<Component, String> {
-    let before = engine.cache_dir().map(crate::plugin::host::cache::entries);
+    let before = engine.cache_hits();
     let dir = engine
         .cache_dir()
         .map_or_else(String::new, |d| d.display().to_string());
@@ -155,11 +155,10 @@ pub(crate) fn compile(
     let c = compile_threads::run(urgency, || Component::new(engine.engine(), &pkg.bytes))?
         .map_err(|e| format!("{}: {e:#}", pkg.file))?;
     let took = started.elapsed();
-    match (
-        before,
-        engine.cache_dir().map(crate::plugin::host::cache::entries),
-    ) {
-        (Some(a), Some(b)) if a == b => {
+    // What the cache answered, not what its directory holds: Wasmtime's worker thread writes
+    // there at any moment.
+    match (before, engine.cache_hits()) {
+        (Some(a), Some(b)) if b > a => {
             tracing::info!(
                 plugin.package = %pkg.file,
                 file.path = %dir,

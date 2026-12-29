@@ -115,6 +115,8 @@ impl Reading {
             Kind::Table => &mut self.loot.tables,
             Kind::Predicate => &mut self.loot.predicates,
             Kind::Modifier => &mut self.loot.modifiers,
+            Kind::IntProvider => &mut self.loot.int_providers,
+            Kind::FloatProvider => &mut self.loot.float_providers,
             Kind::Advancement => &mut self.advancements,
         }
     }

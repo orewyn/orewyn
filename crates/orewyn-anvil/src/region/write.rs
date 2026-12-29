@@ -109,7 +109,8 @@ impl RegionFile {
     ) -> Result<Staged, AnvilError> {
         let sectors = (payload.len() + 5).div_ceil(SECTOR_BYTES);
         let external = sectors >= MAX_INLINE_SECTORS;
-        let mut buffer = Vec::new();
+        let mut buffer = std::mem::take(&mut self.buffer);
+        buffer.clear();
         if external {
             buffer.extend_from_slice(&1u32.to_be_bytes());
             buffer.push(compression.id() | EXTERNAL);
@@ -130,7 +131,9 @@ impl RegionFile {
         buffer.resize(count * SECTOR_BYTES, 0);
         let old = self.valid_entry(index);
         let offset = self.sectors.allocate(count);
-        self.write_at(offset * SECTOR_BYTES, &buffer)?;
+        let written = self.write_at(offset * SECTOR_BYTES, &buffer);
+        self.buffer = buffer;
+        written?;
         let location = u32::try_from(offset << 8 | count).map_err(|_| {
             AnvilError::corrupt(self.chunk_name(x, z), "the region file is too large")
         })?;

@@ -404,6 +404,8 @@ Version 0.1.0; implemented by the host.
 - `roll-with(target: Handle, table: String, context: context, seed: i64) -> Vec<u8>`
 - `test(target: Handle, predicate: String, context: context, seed: i64) -> bool`
 - `modify(target: Handle, modifier: String, stacks: Vec<u8>, context: context, seed: i64) -> Vec<u8>`
+- `integer(target: Handle, provider: String, context: context, holder: Option<String>, seed: i64) -> i32`
+- `float(target: Handle, provider: String, context: context, holder: Option<String>, seed: i64) -> f32`
 - `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
 - `fill(target: Handle, x: i32, y: i32, z: i32, loot: Option<container-loot>, opener: Option<Handle>) -> ()`
 - `fill-entity(target: Handle, uuid: String, loot: Option<container-loot>, opener: Option<Handle>) -> ()`
@@ -546,6 +548,12 @@ Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
 - `relay(player: Handle, message: String, kind: u8, name: Vec<u8>, target: Vec<u8>, text: String) -> ()`
+
+## `host:players/read`
+
+Version 0.3.0; implemented by the host.
+
+- `online() -> Vec<player-row>`
 
 ## `host:players/state`
 

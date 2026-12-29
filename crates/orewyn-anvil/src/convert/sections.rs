@@ -1,7 +1,7 @@
 //! The `sections` list: block states, biomes and light for each chunk section.
 
-use crate::wire::{Nbt, NbtCompound, NbtList};
-use orewyn_shared::world::{Chunk, ChunkLight, ChunkSection, SectionLight};
+use crate::wire::Nbt;
+use orewyn_shared::world::{ChunkLight, ChunkSection, SectionLight};
 
 use super::{ChunkCodec, bad, container, light, noise_biomes};
 use crate::error::AnvilError;
@@ -122,43 +122,4 @@ fn fill_missing(
             *s = SectionLight::Uniform(0);
         }
     }
-}
-
-pub fn write(codec: &ChunkCodec, chunk: &Chunk, what: &str) -> Result<Nbt, AnvilError> {
-    let reg = &codec.registries;
-    let min = codec.dimension.min_y >> 4;
-    let mut items = Vec::new();
-    for slot in 0..chunk.sections.len() + 2 {
-        let y = i8::try_from(min + i32::try_from(slot).unwrap_or(0) - 1)
-            .map_err(|_| bad(what, "a chunk section is outside the byte range"))?;
-        let mut c = NbtCompound::new().with("Y", Nbt::Byte(y));
-        let section = slot.checked_sub(1).and_then(|i| chunk.sections.get(i));
-        if let Some(section) = section {
-            c.insert(
-                "block_states",
-                Nbt::Compound(container::write(&section.blocks, reg)?),
-            );
-            c.insert(
-                "biomes",
-                Nbt::Compound(container::write(&section.biomes, reg)?),
-            );
-        }
-        let sky = chunk.light.sky.get(slot);
-        if let Some(a) = sky
-            .filter(|_| codec.dimension.sky_light)
-            .and_then(light::write)
-        {
-            c.insert("SkyLight", a);
-        }
-        if let Some(a) = chunk.light.block.get(slot).and_then(light::write) {
-            c.insert("BlockLight", a);
-        }
-        // A light-only chunk section is listed only when it has light.
-        if section.is_some() || c.len() > 1 {
-            items.push(Nbt::Compound(c));
-        }
-    }
-    NbtList::new(items)
-        .map(Nbt::List)
-        .map_err(|e| bad(what, e.to_string()))
 }

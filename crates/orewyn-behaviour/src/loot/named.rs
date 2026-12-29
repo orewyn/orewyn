@@ -19,13 +19,17 @@ const MAX_DEPTH: usize = 32;
 pub(crate) enum What {
     Predicate,
     Modifier,
+    IntProvider,
+    FloatProvider,
 }
 
 impl What {
-    fn folder(self) -> &'static str {
+    pub(crate) fn folder(self) -> &'static str {
         match self {
             Self::Predicate => "predicate",
             Self::Modifier => "item_modifier",
+            Self::IntProvider => "context_int_provider",
+            Self::FloatProvider => "context_float_provider",
         }
     }
 }

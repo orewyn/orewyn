@@ -1,6 +1,10 @@
 //! Changes of the fake blocks, over the chunks that the client holds.
 
-use orewyn_shared::world::{BlockRegistry, ChunkPos};
+use std::sync::Arc;
+
+use orewyn_shared::world::ChunkPos;
+
+use crate::edge::context::EdgeContext;
 
 use super::ChunkOut;
 use crate::edge::error::EdgeError;
@@ -15,7 +19,7 @@ impl ChunkOut {
     pub(super) async fn fake(
         &mut self,
         io: &mut Io<marker::Play>,
-        reg: Option<&BlockRegistry>,
+        ctx: &EdgeContext,
         change: FakeBlocks,
     ) -> Result<(), EdgeError> {
         self.fakes.remove(&change.cleared);
@@ -23,9 +27,9 @@ impl ChunkOut {
         let has =
             |at: ChunkPos| held.contains(&(at.x, at.z)) && !outbox.iter().any(|c| c.pos == at);
         let now = self.fakes.insert(change.shown, has);
-        fakes::show(io, reg, &now).await?;
-        for restored in &change.restored {
-            self.changed(io, restored, reg).await?;
+        fakes::show(io, ctx.settings.blocks.as_deref(), &now).await?;
+        for restored in change.restored {
+            self.changed(io, ctx, &Arc::new(restored)).await?;
         }
         Ok(())
     }

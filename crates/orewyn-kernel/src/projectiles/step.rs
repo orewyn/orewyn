@@ -165,7 +165,7 @@ impl State {
     }
 
     /// What the block that a shot hit does, and counts for who shot it.
-    pub(super) fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
+    pub(super) fn hit_block(&mut self, world: &str, id: EntityId, struck: Struck, shot: &Shot) {
         self.shatter_pot(world, struck.block);
         if shot.arrow.as_ref().is_some_and(|a| a.enchanted.channeling) {
             self.channel_block(world, struck, shot.owner);
@@ -173,6 +173,7 @@ impl State {
         if shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning) {
             self.light_campfire(world, struck.block);
         }
+        self.answer_hit(world, id, struck, shot);
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };

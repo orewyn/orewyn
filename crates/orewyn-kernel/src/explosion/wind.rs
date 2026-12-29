@@ -62,7 +62,8 @@ impl State {
                 let feet = self.activity.positions.get(&player)?.block();
                 let body = Aabb::of_entity(feet, PLAYER.0, PLAYER.1);
                 let hit = impact(blast, chunks, physics.as_ref(), feet, PLAYER.2, body)?;
-                Some((player, hit.push.map(|v| v * multiplier)))
+                let share = multiplier * self.player_push_share(player);
+                Some((player, hit.push.map(|v| v * share)))
             })
             .collect();
         for (player, push) in pushed {

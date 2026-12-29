@@ -13,6 +13,7 @@
 mod affect;
 mod ammo;
 mod arrow;
+mod blocks;
 mod bottle;
 mod bow;
 mod channeling;
