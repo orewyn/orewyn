@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::SavedEntity;
 
-use super::revive::restore;
+use super::restore::restore;
 use crate::kernel::combat::Effects;
 use crate::kernel::entities::Natural;
 use crate::kernel::store::EntityId;

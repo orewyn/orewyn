@@ -14,7 +14,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | Movement | `ctx.drive_mobs` | `host:entities/write` |
 | What it chooses | `orewyn::mobs::goals` or `orewyn::mobs::brain` | none: they run in the plugin |
 
-A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the allay, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl and the drowned, which swim and walk, the strider, which also walks on lava, the dolphin, which swims and leaps, and the ghast, happy ghast, phantom, vex, blaze, breeze and Wither, which go through the air [in their own way](#other-fliers). Other types that swim, and the ender dragon, stay where they are put.
+A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the allay, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl and the drowned, which swim and walk, the strider, which also walks on lava, the dolphin, which swims and leaps, and the ghast, happy ghast, phantom, vex, blaze, breeze and Wither, which go through the air [in their own way](#other-fliers). Other types that swim, and the ender dragon, stay where they are put. A spider and a cave spider also climb any wall that their drive runs them into, and clients see them climb. Cobwebs do not slow them.
 
 ## A body
 

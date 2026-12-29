@@ -14,8 +14,9 @@
 //! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
 //! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
-//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. Ghasts, phantoms,
-//! vexes, blazes, breezes and the Wither fly: see [`Aviator`].
+//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. Spiders and cave
+//! spiders run south, into any wall in the way: see [`Climber`]. Ghasts, phantoms, vexes, blazes,
+//! breezes and the Wither fly: see [`Aviator`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -26,6 +27,7 @@ mod aviator;
 mod axolotl;
 mod bronco;
 mod changeling;
+mod climber;
 mod cross;
 mod dolphin;
 mod dresser;
@@ -60,6 +62,7 @@ use aviator::Aviator;
 use axolotl::Axolotl;
 use bronco::Bronco;
 use changeling::Changeling;
+use climber::Climber;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
 use dresser::Dresser;
@@ -312,6 +315,8 @@ impl Herd {
             "evoker",
             "witch",
             "piglin",
+            "spider",
+            "cave_spider",
         ];
         // With health, the fire immune types of vanilla can be hurt.
         let fire_immune = [
@@ -391,6 +396,7 @@ impl Herd {
                 "copper_golem" => Box::new(Golem),
                 "parrot" => Box::new(Parrot::default()),
                 "strider" => Box::<Strider>::default(),
+                "spider" | "cave_spider" => Box::new(Climber),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",

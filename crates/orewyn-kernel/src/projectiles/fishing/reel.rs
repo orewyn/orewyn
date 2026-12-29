@@ -104,6 +104,10 @@ impl State {
                 mob.velocity = [0, 1, 2].map(|a| mob.velocity[a] + way[a]);
             }
             e.velocity = [0, 1, 2].map(|a| e.velocity[a] + way[a]);
+            // A thing in flight moves by the speed of its flight.
+            if let Some(shot) = e.shot.as_mut() {
+                shot.flight.velocity = e.velocity;
+            }
             e.pushed = true;
             item = e.loose.as_ref().and_then(Loose::item).map(deed_item);
         }
