@@ -24,6 +24,8 @@ pub use data::EntityData;
 #[cfg(orewyn_worlds)]
 mod any;
 #[cfg(orewyn_worlds)]
+pub use any::SwingAnimation;
+#[cfg(orewyn_worlds)]
 mod choices;
 #[cfg(orewyn_worlds)]
 mod data;

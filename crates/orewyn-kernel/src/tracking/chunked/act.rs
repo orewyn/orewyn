@@ -7,8 +7,9 @@ use crate::kernel::placed::PlacedEdit;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Fleet, Vehicle, chunk_at};
-use crate::model::BodyChange;
+use crate::model::{BodyChange, Hand, SwingAnimation};
 use crate::model::item::index_of;
+use orewyn_shared::world::PlacedBody;
 
 impl State {
     /// An act that only a player or a mob can take does nothing.
@@ -43,11 +44,23 @@ impl State {
             }
             Act::Mount(vehicle) => self.mount_any(id, vehicle),
             Act::Dismount => self.unmount(id),
+            Act::Swing { hand, animation } => self.swing_stand(id, hand, animation),
             Act::Tag { tag, add } => {
                 self.tag_chunked(id, &tag, add);
             }
             // What has health, effects or attributes.
             Act::Body(_) | Act::Strike { .. } => {}
+        }
+    }
+
+    /// Armour stands are the only living things among them.
+    fn swing_stand(&mut self, id: EntityId, hand: Hand, animation: SwingAnimation) {
+        let Some((world, Home::Placed(uuid))) = self.home(id) else {
+            return;
+        };
+        let stand = self.placed_by_uuid(&world, uuid);
+        if stand.is_some_and(|s| matches!(s.body, PlacedBody::Stand(_))) {
+            self.show_swing(id, hand, animation);
         }
     }
 

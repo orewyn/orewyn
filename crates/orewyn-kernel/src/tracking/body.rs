@@ -12,7 +12,7 @@ use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{GEAR_SLOTS, ItemStack};
-use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, Tracked};
+use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, SwingAnimation, Tracked};
 use orewyn_shared::world::behaviour::Pos;
 
 /// What a player holds and wears, in the order of [`GEAR_SLOTS`].
@@ -52,6 +52,8 @@ pub(super) struct Bodies {
     /// The arms that swung since the last tick: one swing for each, however many the client
     /// sent.
     pub(super) swings: BTreeSet<(EntityId, bool)>,
+    /// The swings that plugins asked for, which a player also sees of itself.
+    pub(super) asked: Vec<(EntityId, Hand, SwingAnimation)>,
     cracks: BTreeMap<EntityId, Crack>,
     /// The hurts since the last tick.
     pub(super) hurts: Vec<(EntityId, Hurt)>,
@@ -96,8 +98,24 @@ impl Bodies {
         }
         for &(id, off) in &self.swings {
             let hand = if off { Hand::Off } else { Hand::Main };
-            out.watched(scene, tracker, id, || Tracked::Swing { id: id.0, hand });
+            let animation = SwingAnimation::default();
+            out.watched(scene, tracker, id, || swung(Some(id.0), hand, animation));
         }
+        for &(id, hand, animation) in &self.asked {
+            out.watched(scene, tracker, id, || swung(Some(id.0), hand, animation));
+            let own = scene.sources.get(&id);
+            if matches!(own, Some(Source::Player(..))) {
+                out.then(id, swung(None, hand, animation));
+            }
+        }
+    }
+}
+
+fn swung(id: Option<u64>, hand: Hand, animation: SwingAnimation) -> Tracked {
+    Tracked::Swing {
+        id,
+        hand,
+        animation,
     }
 }
 
@@ -129,6 +147,11 @@ impl State {
         let off = hand == Hand::Off;
         self.tracking.bodies.swings.insert((player, off));
         self.melee_swung(player);
+    }
+
+    /// Plays a swing that a plugin asked for on a living entity or a player.
+    pub(crate) fn show_swing(&mut self, id: EntityId, hand: Hand, animation: SwingAnimation) {
+        self.tracking.bodies.asked.push((id, hand, animation));
     }
 
     /// Finds the slots that changed since the last tick.

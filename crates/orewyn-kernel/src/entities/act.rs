@@ -11,7 +11,7 @@ use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::{BodyChange, EquipmentSlot, PlayerCommand};
+use crate::model::{BodyChange, EquipmentSlot, Hand, PlayerCommand, SwingAnimation};
 
 /// The damage of a kill, more than any health.
 const KILL: f32 = 1.0e9;
@@ -51,6 +51,13 @@ pub enum Act {
     Mount(Uuid),
     /// Take it off what it rides.
     Dismount,
+    /// Swing an arm of a player or a living entity.
+    Swing {
+        /// Which arm.
+        hand: Hand,
+        /// How it moves.
+        animation: SwingAnimation,
+    },
     /// Give it a tag, or take one away.
     Tag {
         /// The tag, one word.
@@ -118,6 +125,10 @@ impl State {
             Act::Equip(slots) => self.equip_mob(id, slots),
             Act::Mount(vehicle) => self.mount_any(id, vehicle),
             Act::Dismount => self.unmount(id),
+            Act::Swing { hand, animation } if player.is_some() || self.is_living(id) => {
+                self.show_swing(id, hand, animation);
+            }
+            Act::Swing { .. } => {}
             Act::Tag { tag, add: true } => {
                 self.entities.tags.add(id, &tag);
             }

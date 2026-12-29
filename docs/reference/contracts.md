@@ -249,6 +249,7 @@ Version 0.1.0; implemented by the host.
 - `remove-attribute-modifier(uuid: String, name: String, modifier: String) -> ()`
 - `equip(uuid: String, items: Vec<u8>) -> ()`
 - `mount(uuid: String, vehicle: String) -> ()`
+- `swing(uuid: String, off_hand: bool, animation: String, duration: u32) -> ()`
 - `dismount(uuid: String) -> ()`
 - `riding(uuid: String) -> String`
 - `add-tag(uuid: String, tag: String) -> ()`
