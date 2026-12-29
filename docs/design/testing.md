@@ -58,6 +58,20 @@ The seed is 0 unless `PROPTEST_RNG_SEED` says otherwise. The full sweep also run
 PROPTEST_RNG_SEED=2 cargo nextest run --profile seeds --workspace --all-features
 ```
 
+## Published test vectors
+
+The cryptography of the login and of the link is also tested against vectors that others publish. No file of them is edited by hand.
+
+| Vectors | From | Tests | Code under test |
+|---|---|---|---|
+| X25519, RSA signatures, HKDF, HMAC | [Wycheproof](https://github.com/C2SP/wycheproof), at a pinned commit | `orewyn-net/tests/it/vectors`, `orewyn-edge/tests/it/forwarding_vectors.rs` | The login key exchange, chat signatures, Velocity forwarding |
+| Certificate chains | [x509-limbo](https://github.com/C2SP/x509-limbo), at a pinned commit | `orewyn-net/tests/it/link/limbo.rs` | The verification of cluster certificates (`orewyn_net::link::Trust`) |
+| AES-128/CFB8 | NIST's [validation vectors](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program), copied into `orewyn-net/tests/vectors/nist-cfb8` | `orewyn-net/tests/it/vectors/aes_cfb8.rs` | The packet cipher |
+
+The first two are not in git. [`test-vectors.sh`](../../.github/scripts/test-vectors.sh) fetches them into `data/vectors/`: run it once before these tests. CI and the full check run it. To update them, change the commit in the script, run it and run the tests. A test that skips a case states why. A new x509-limbo case that the link accepts fails the test until it is refused or listed with its reason in `link/limbo/skips.rs`.
+
+The files of NIST never change. To replace them, copy the `CFB8*128.rsp` files out of `KAT_AES.zip` and `aesmmt.zip` as they are.
+
 ## Kinds of test
 
 - **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests it wrote ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). The instances of the `orewyn` tests tick 20 times a second. A test that only waits for timers of the game calls `common::clock::hurry`: its instances tick five times as fast, the ticks of a wait run back to back, and ticks too slow for 20 a second fail it ([ADR-2652](../adr/ADR-2652-a-test-asks-for-the-fast-clock.md)).

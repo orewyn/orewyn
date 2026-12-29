@@ -72,6 +72,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | Lock files outside the workspace | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
 | Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
+| Fetch the published test vectors | `.github/scripts/test-vectors.sh` (needs network; once before the tests of the login and link cryptography) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |
 | Record vanilla selector and `execute` answers | `cargo xtask selector-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/selectors/cases.json`) |

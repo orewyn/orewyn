@@ -46,6 +46,8 @@ A merge without code starts no job on main but Gate of *Build of main*.
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
+Each shard fetches the [published test vectors](../design/testing.md#published-test-vectors) before its tests.
+
 The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): eight tests at once on each runner ([ADR-2713](../adr/ADR-2713-a-runner-runs-two-tests-for-each-processor.md)), about two minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
