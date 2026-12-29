@@ -98,3 +98,13 @@ fn a_stored_copper_golem_shows_its_weathering() {
         [(16, MetadataValue::WeatheringCopperState(3))]
     );
 }
+
+#[test]
+fn a_saved_shulker_stays_on_its_wall_and_open() {
+    let shulker = NbtCompound::new()
+        .with("AttachFace", Nbt::Byte(2))
+        .with("Peek", Nbt::Byte(30));
+    let got = shown("shulker", &shulker);
+    assert!(got.contains(&(16, MetadataValue::Direction(2))), "{got:?}");
+    assert!(got.contains(&(17, MetadataValue::Byte(30))), "{got:?}");
+}

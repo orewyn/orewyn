@@ -3,7 +3,7 @@
 use orewyn_shared::world::loot::EntityLoot;
 
 use super::Entity;
-use super::shearing::{BOGGED_SHORN, PUMPKIN, SHORN, byte};
+use super::shearing::{BOGGED_SHORN, PUMPKIN, SHORN, byte, sheared_slot};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
@@ -65,7 +65,13 @@ impl State {
         if e.life.is_baby() || is_shorn(e) {
             return None;
         }
-        let rules = self.mob_rules(e.world(), e.kind.info()?.name).shearing?;
+        let kind = e.kind.info()?.name;
+        if let Some(slot) = sheared_slot(kind) {
+            let worn = e.gear.as_deref()?.get(slot)?;
+            let taken = kind != "copper_golem" || worn.kind.name == "minecraft:poppy";
+            return taken.then(|| vec![worn.clone()]);
+        }
+        let rules = self.mob_rules(e.world(), kind).shearing?;
         Some(self.roll_for(id, &rules.table))
     }
 

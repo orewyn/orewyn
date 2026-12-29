@@ -1,5 +1,6 @@
 //! `give` and `clear`.
 
+use crate::kernel::inventory::Wanted;
 use crate::kernel::item_flow::Cause;
 use crate::model::command::Invocation;
 
@@ -38,12 +39,10 @@ pub fn give(st: &mut State, by: &Source, i: &Invocation) {
 }
 
 pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
-    let item = match i.args.get("item") {
-        Some(name) => match st.inventories.data.table.get(name) {
-            Some(kind) => Some(kind.id),
-            None => return st.reply(by, &format!("Unknown item '{name}'")),
-        },
-        None => None,
+    let written = i.args.get("item");
+    let wanted = match written.map_or(Ok(Wanted::Any), |w| st.wanted(w)) {
+        Ok(wanted) => wanted,
+        Err(error) => return st.reply(by, &error),
     };
     let most = i.arg("count").parse::<u32>().unwrap_or(u32::MAX);
     let players = st.targets_or_self(by, i);
@@ -58,10 +57,10 @@ pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
     let mut total: u64 = 0;
     for player in players {
         total += u64::from(if most == 0 {
-            st.count_items(player, item)
+            st.count_items(player, &wanted)
         } else {
             st.player_flow(player, None, Cause::Command);
-            let taken = st.take_items(player, item, most);
+            let taken = st.take_items(player, &wanted, most);
             st.show_window(player);
             taken
         });
