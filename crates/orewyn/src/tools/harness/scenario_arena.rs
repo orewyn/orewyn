@@ -1,4 +1,6 @@
 //! The parts of a [`Scenario`] that test a mob: the arena, the console and what to watch.
+//!
+//! test surface: what a plugin author writes in a test.
 
 use crate::tools::harness::scenario::Scripted;
 use crate::tools::harness::scenario_api::Scenario;

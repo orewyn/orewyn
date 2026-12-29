@@ -26,7 +26,12 @@ async fn sixty_four_idle_players_join_and_stay_for_200_ticks() {
     let s = load("idle", RAMP, 200, 1);
     let seen = Swarm::run(instance.local_addr(), &s, 64).await.unwrap();
     assert_eq!(seen.reached_play, 64, "{seen:?}");
-    assert_eq!(seen.disconnected_count(), 0, "{:?}", seen.disconnected);
+    assert_eq!(
+        seen.disconnected.values().sum::<usize>(),
+        0,
+        "{:?}",
+        seen.disconnected
+    );
     assert!(seen.refused.is_empty() && seen.failed_players == 0);
     assert!(seen.keep_alives > 64, "keep-alives were answered");
     instance.shutdown().await;

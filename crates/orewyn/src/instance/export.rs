@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::config::WorldSettings;
 use crate::kernel::{ExportFormat, ExportJob, Exporter};
 use crate::storage::write_atomic;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
@@ -18,6 +19,8 @@ pub(crate) struct FileExporter {
     pub data_dir: PathBuf,
     pub blocks: Arc<BlockRegistry>,
     pub biomes: BiomeRegistry,
+    /// The `[worlds]` settings, for how an Anvil export is compressed.
+    pub worlds: WorldSettings,
 }
 
 impl Exporter for FileExporter {
@@ -37,13 +40,16 @@ impl Exporter for FileExporter {
 
 impl FileExporter {
     fn convert(&self, job: &ExportJob, provider: &str) -> Result<(), String> {
+        // An export is a new world: nothing to back up and no link to allow.
+        let mut worlds = self.worlds.clone();
+        worlds.keep_upgrade_backup = false;
+        worlds.allowed_links.clear();
         let target = storage(
             provider,
             &self.data_dir,
             &self.blocks,
             &self.biomes,
-            false,
-            &[],
+            &worlds,
         )
         .map_err(|e| e.to_string())?;
         target.open(KEY, &job.path, &job.dimension)?;

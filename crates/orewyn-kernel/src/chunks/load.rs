@@ -9,8 +9,7 @@ use super::template::Template;
 use super::world::WorldChunks;
 use crate::kernel::tick::pool::Pool;
 
-type Loaded = Result<Vec<Option<Chunk>>, String>;
-type Shared = Result<Vec<Option<Arc<Chunk>>>, String>;
+type Loaded = Result<Vec<Option<Arc<Chunk>>>, String>;
 
 /// Positions that one storage call loads.
 const LOAD_BATCH: usize = 16;
@@ -40,14 +39,14 @@ impl WorldChunks {
             .map(|c| (c.to_vec(), None))
             .collect();
         pool.map(&mut batches, |(positions, out)| {
-            *out = Some(storage.load(&world, positions));
+            *out = Some(storage.load_shared(&world, positions));
         });
         for (positions, out) in batches {
             match out {
                 Some(Ok(chunks)) if chunks.len() == positions.len() => {
                     for (pos, chunk) in positions.into_iter().zip(chunks) {
-                        let chunk = chunk.unwrap_or_else(|| self.empty_chunk(pos));
-                        self.set_loaded(pos, Some(chunk));
+                        let chunk = chunk.unwrap_or_else(|| Arc::new(self.empty_chunk(pos)));
+                        self.set_shared(pos, Some(chunk));
                     }
                 }
                 other => {
@@ -71,7 +70,7 @@ impl WorldChunks {
     /// The chunks of a copy: the template's, shared, or else empty ones for the generator to
     /// make; with no generator they are void, and finished.
     fn load_copy(&mut self, pool: &Pool, template: &Template, pending: &[ChunkPos]) {
-        let mut batches: Vec<(&[ChunkPos], Option<Shared>)> =
+        let mut batches: Vec<(&[ChunkPos], Option<Loaded>)> =
             pending.chunks(LOAD_BATCH).map(|c| (c, None)).collect();
         pool.map(&mut batches, |(positions, out)| {
             *out = Some(template.chunks(positions));

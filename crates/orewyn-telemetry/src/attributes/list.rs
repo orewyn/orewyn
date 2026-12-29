@@ -41,6 +41,10 @@ pub const ALL: &[Attribute] = &[
     ),
     text("minecraft.command.name", "A command without its arguments."),
     text("minecraft.config.key", "A key of a config file."),
+    text(
+        "minecraft.config.reason",
+        "Why a key of a config file is not used, or is used with a change.",
+    ),
     int(
         "minecraft.config.version",
         "The schema version of a config file.",
