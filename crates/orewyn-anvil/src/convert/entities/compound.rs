@@ -4,7 +4,7 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::{SavedEntity, SavedLoose};
 
-use super::{MARK, effects, shot, state, tame};
+use super::{MARK, cloud, effects, shot, state, tame};
 use crate::convert::bad;
 use crate::entity::{Entity, ExperienceOrb, Family, Item};
 use crate::error::AnvilError;
@@ -78,6 +78,7 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
         absorption: effects::absorption(nbt),
         loose,
         shot: shot::read(id, nbt).map(Box::new),
+        cloud: cloud::read(id, nbt).map(Box::new),
         state: nbt
             .get(MARK)
             .and_then(Nbt::as_compound)
@@ -145,6 +146,7 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
         out.insert(HURT, Nbt::Float(health));
     }
     effects::write(&mut out, saved);
+    cloud::write(saved.cloud.as_deref(), &mut out);
     // A leash to another entity has another form, which is written back as it was.
     if let Some(pos) = saved.leash {
         out.insert(LEASH, Nbt::IntArray(pos.to_vec()));
