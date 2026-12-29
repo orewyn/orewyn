@@ -2238,7 +2238,6 @@ dependencies = [
  "tracing-subscriber",
  "ureq",
  "uuid",
- "wasmparser",
  "wasmtime",
  "wat",
  "xxhash-rust",
@@ -2327,6 +2326,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "wasmparser",
+ "wat",
 ]
 
 [[package]]
@@ -2599,6 +2599,20 @@ dependencies = [
  "thiserror",
  "xxhash-rust",
  "zstd",
+]
+
+[[package]]
+name = "orewyn-storage-conformance"
+version = "0.0.1"
+dependencies = [
+ "orewyn-anvil",
+ "orewyn-linear",
+ "orewyn-model",
+ "orewyn-polar",
+ "orewyn-shared",
+ "orewyn-slime",
+ "orewyn-storage",
+ "tempfile",
 ]
 
 [[package]]
