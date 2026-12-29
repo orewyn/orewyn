@@ -202,6 +202,8 @@ async fn told(client: &mut TestClient) -> Vec<String> {
 
 /// Kills the wolf, and waits for Bob to see it die.
 async fn kill_wolf(instance: &Instance, bob: &mut TestClient, wolf: i32) {
+    // Ann stands where the wolf strolled to, which the lava can reach.
+    instance.command("tp Ann -12.5 63 -12.5");
     instance.command("tp @e[type=wolf,limit=1] 5.5 63 5.5");
     instance.command("setblock 5 63 5 lava");
     let died = Other::Signalled(wolf, DIES);

@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
+use super::{Record, SavedWorlds};
+
 /// The file that records how a saved world is made. Only a folder with it is listed, copied
 /// or deleted.
 pub(super) const RECORD: &str = "orewyn-world.toml";
@@ -70,4 +72,34 @@ pub(super) fn copy_files(from: &Path, to: &Path) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+impl SavedWorlds {
+    /// Records the spawn point of a saved world; any other world is left alone.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be written.
+    pub(crate) fn set_spawn(
+        &mut self,
+        id: &str,
+        spawn: [f64; 3],
+        rotation: [f32; 2],
+    ) -> Result<(), String> {
+        let Some(mut record) = self.worlds.get(id).cloned() else {
+            return Ok(());
+        };
+        record.spawn = spawn;
+        record.rotation = rotation;
+        self.add(id, record)
+    }
+
+    pub(super) fn write(&self, id: &str, record: &Record) -> Result<(), String> {
+        if !self.writes {
+            return Ok(());
+        }
+        let path = self.dir(id)?.join(RECORD);
+        let text = toml::to_string(record).map_err(|e| e.to_string())?;
+        std::fs::write(&path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))
+    }
 }

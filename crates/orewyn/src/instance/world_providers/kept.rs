@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use orewyn_shared::world::Preset;
+use orewyn_shared::world::provider::WorldCtx;
 
 use crate::config::{Config, FALLOW_GENERATOR, WorldDef};
 use crate::kernel::Providers;
@@ -59,6 +60,29 @@ pub(super) fn check_stored(
         w.path,
         w.id
     );
+}
+
+/// The spawn point that storage or else the generator found, for a world whose config names
+/// none: its block, and where players appear with their yaw and pitch.
+pub(super) fn found_spawn(
+    w: &WorldDef,
+    meta: &WorldMeta,
+    providers: &Providers,
+    ctx: &WorldCtx,
+) -> (Option<(i32, i32, i32)>, super::Spawn) {
+    if w.spawn_set {
+        return (None, None);
+    }
+    let found = meta
+        .spawn
+        .or_else(|| providers.generator.as_ref().and_then(|g| g.spawn(ctx)));
+    // Only a spawn point of storage has a yaw and pitch of its own.
+    let rotation = meta.spawn.map_or([0.0; 2], |_| meta.spawn_rotation);
+    let spawn = found.map(|(x, y, z)| {
+        let at = (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5);
+        (at, rotation)
+    });
+    (found, spawn)
 }
 
 /// The instance saves clocks, weather and more into the folder of a world with any storage.

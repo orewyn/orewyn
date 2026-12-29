@@ -3,6 +3,7 @@
 //! plugin holds each block state, and the calls that give it its ticks.
 
 mod actions;
+mod build;
 mod calls;
 mod change;
 mod choice;
@@ -23,6 +24,7 @@ mod table;
 mod updates;
 mod uses;
 
+pub use build::KeepOut;
 pub use calls::ClaimedBlocks;
 pub use choice::ContainerChoice;
 pub use hold::HeldCall;

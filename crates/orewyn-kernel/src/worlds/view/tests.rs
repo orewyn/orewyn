@@ -18,7 +18,7 @@ fn worlds() -> Worlds {
             entities: 4,
         },
     );
-    worlds.add_world("w", (0.0, 0.0, 0.0), true);
+    worlds.add_world("w", (0.0, 0.0, 0.0), [0.0; 2], true);
     worlds
 }
 

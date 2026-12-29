@@ -141,7 +141,9 @@ fn boss(op: &BossEventOperation) -> Option<Seen> {
     })
 }
 /// A respawn being read: the world, the position once seen, and the spawn flag.
-pub(crate) type Pending = (String, Option<(f64, f64, f64)>, bool);
+pub(crate) type Pending = (String, Option<Landed>, bool);
+/// A position, and the yaw and pitch there.
+pub(crate) type Landed = ((f64, f64, f64), (f32, f32));
 
 /// What a packet of a sound plays or stops.
 fn sound(packet: &Clientbound) -> Option<Seen> {
