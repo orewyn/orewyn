@@ -1,0 +1,133 @@
+{
+  "product": "orewyn",
+  "milestones": [
+    {
+      "title": "Protocol",
+      "summary": "The latest Java version joins, in online or offline mode.",
+      "items": [
+        { "title": "Server list entry", "status": "built" },
+        { "title": "Login with compression and encryption", "status": "built" },
+        { "title": "Online and offline mode", "status": "built" },
+        { "title": "Every packet encoded and decoded", "status": "built" },
+        { "title": "Resource packs and forms", "status": "built" },
+        { "title": "Answering a ping during play", "status": "open" }
+      ]
+    },
+    {
+      "title": "Worlds",
+      "summary": "Vanilla worlds load, save and upgrade.",
+      "items": [
+        { "title": "Anvil worlds load and save", "status": "built" },
+        { "title": "Overworld, Nether and End", "status": "built" },
+        { "title": "Light", "status": "built" },
+        { "title": "Worlds from 1.18 and newer upgrade as they open", "status": "built" },
+        { "title": "Temporary worlds from templates", "status": "built" },
+        { "title": "Polar, Slime and Linear formats", "status": "built" },
+        { "title": "Worlds from before 1.18", "status": "open" }
+      ]
+    },
+    {
+      "title": "Players",
+      "summary": "Moving through the world as in vanilla.",
+      "items": [
+        { "title": "Walking, sneaking and sprinting", "status": "built" },
+        { "title": "Swimming and climbing", "status": "built" },
+        { "title": "Elytra and creative flight", "status": "built" },
+        { "title": "Game modes", "status": "built" },
+        { "title": "Saved player data", "status": "built" },
+        { "title": "Movement checks", "status": "built" },
+        { "title": "Riding mounts, boats and minecarts", "status": "open" }
+      ]
+    },
+    {
+      "title": "Blocks",
+      "summary": "Breaking, placing and the updates that follow.",
+      "items": [
+        { "title": "Breaking and placing", "status": "built" },
+        { "title": "Neighbour and shape updates", "status": "built" },
+        { "title": "Light updates", "status": "built" },
+        { "title": "Scheduled and random ticks", "status": "built" },
+        { "title": "Falling blocks", "status": "built" },
+        { "title": "Water and lava", "status": "built" },
+        { "title": "238 of 271 block classes behave as in vanilla", "status": "built" },
+        { "title": "One behaviour each of the other 33 block classes", "status": "open" }
+      ]
+    },
+    {
+      "title": "Items",
+      "summary": "Inventories, containers and tools.",
+      "items": [
+        { "title": "Every click type", "status": "built" },
+        { "title": "Chests, barrels and shulker boxes", "status": "built" },
+        { "title": "The crafting grid", "status": "built" },
+        { "title": "Tool speed and wear", "status": "built" },
+        { "title": "Bundles", "status": "built" },
+        { "title": "Item entities and experience orbs", "status": "built" },
+        { "title": "Extending maps", "status": "open" },
+        { "title": "Armour trims", "status": "open" }
+      ]
+    },
+    {
+      "title": "Entities",
+      "summary": "What every mob and object stands on.",
+      "items": [
+        { "title": "Tracking and the spatial grid", "status": "built" },
+        { "title": "Armour stands, item frames and paintings", "status": "built" },
+        { "title": "Display entities", "status": "built" },
+        { "title": "Paths for mobs", "status": "built" },
+        { "title": "The spawn cycle and its caps", "status": "built" },
+        { "title": "Plugin entities", "status": "built" },
+        { "title": "Names kept on boats and minecarts", "status": "open" }
+      ]
+    },
+    {
+      "title": "Combat",
+      "summary": "Fighting with vanilla numbers.",
+      "items": [
+        { "title": "Melee between players", "status": "built" },
+        { "title": "Damage from the environment", "status": "built" },
+        { "title": "Death and respawn", "status": "built" },
+        { "title": "Projectiles", "status": "built" },
+        { "title": "Potions and effects", "status": "built" },
+        { "title": "Enchantments and damage types that plugins add", "status": "open" }
+      ]
+    },
+    {
+      "title": "Chat and commands",
+      "summary": "Talking, and running commands.",
+      "items": [
+        { "title": "Chat", "status": "built" },
+        { "title": "The command tree", "status": "built" },
+        { "title": "Operator levels and permissions", "status": "built" },
+        { "title": "Access lists and bans", "status": "built" },
+        { "title": "Plugin commands", "status": "built" },
+        { "title": "Removing a signed chat message", "status": "open" },
+        { "title": "Signatures of /msg and its kin", "status": "open" }
+      ]
+    },
+    {
+      "title": "Proxy",
+      "summary": "One cluster, many instances.",
+      "items": [
+        { "title": "Joining through the proxy", "status": "built" },
+        { "title": "Switching instances without a reconnect", "status": "built" },
+        { "title": "Paper and vanilla instances behind the proxy", "status": "built" },
+        { "title": "Shared player data", "status": "built" },
+        { "title": "One player list and chat", "status": "built" },
+        { "title": "Draining an instance and rolling upgrades", "status": "built" },
+        { "title": "Restart guidance for service managers", "status": "open" }
+      ]
+    },
+    {
+      "title": "Server tools",
+      "summary": "What an admin expects from a server.",
+      "items": [
+        { "title": "Console and RCON", "status": "built" },
+        { "title": "Query and management protocols", "status": "built" },
+        { "title": "Backups", "status": "built" },
+        { "title": "Metrics, logs and traces", "status": "built" },
+        { "title": "Crash reports", "status": "built" }
+      ]
+    }
+  ]
+}
