@@ -19,8 +19,7 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     copy_crate(&root.join("test/plugins/engines"), &copy)?;
     let orewyn = |dir: &Path, target: &Path, args: &[&str]| -> Result<()> {
         let mut command = Command::new(crate::cargo_orewyn::path(root));
-        let plugin = dir.file_name().unwrap_or_default().to_string_lossy();
-        let status = with_bindings(root, nested(root, &mut command), &plugin)
+        let status = with_bindings(root, nested(root, &mut command))
             .env("CARGO_TARGET_DIR", target)
             .current_dir(dir)
             .arg("orewyn")

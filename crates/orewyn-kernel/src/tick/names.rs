@@ -10,3 +10,5 @@ pub const JOIN: &str = "orewyn:player/join";
 pub const LOOT_LOAD: &str = "orewyn:loot/load";
 /// Raised when the recipes are ready for edits.
 pub const RECIPE_LOAD: &str = "orewyn:recipe/load";
+/// The tick, as an event that plugins subscribe to.
+pub const TICK: &str = "orewyn:instance/tick";

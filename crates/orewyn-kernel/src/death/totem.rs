@@ -45,6 +45,7 @@ impl State {
             Deed::UsedTotem(DeedItem {
                 name: TOTEM.to_owned(),
                 count: 1,
+                ..DeedItem::default()
             })
         });
         self.living(player).health = 1.0;

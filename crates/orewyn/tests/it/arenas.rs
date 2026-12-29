@@ -1,18 +1,15 @@
 //! The arenas of glibc that the binary starts with.
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
 
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use crate::common::ports::reserved;
+use std::net::{SocketAddr, TcpStream};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// What `MALLOC_ARENA_MAX` is in an instance started with it set to `operators`.
 fn arenas(operators: Option<&str>) -> String {
     let dir = tempfile::tempdir().unwrap();
-    let port = TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
+    let port = reserved().port();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!(
         "bind = \"127.0.0.1\"\nport = {port}\nonline-mode = false\ndata-dir = \"{data}\"\n"

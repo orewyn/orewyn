@@ -5,7 +5,7 @@ mod credit;
 mod crowding;
 mod name_tags;
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -103,6 +103,7 @@ pub(crate) async fn hunt(
 
 #[tokio::test]
 async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
+    hurry();
     let (instance, mut ann, cow) = ranch(&config(None)).await;
     let start_at = {
         let mut seen = hit(&instance, &mut ann, cow).await;
@@ -138,6 +139,7 @@ async fn a_cow_drops_nothing_while_mob_drops_are_off() {
 
 #[tokio::test]
 async fn a_hurt_cow_is_still_hurt_after_a_restart() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
     let (instance, mut ann, cow) = ranch(&config).await;

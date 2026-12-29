@@ -3,21 +3,21 @@
 use orewyn_shared::world::provider::OldChunk;
 use orewyn_shared::world::{ChunkPos, Dimension, Status};
 
-use super::Open;
+use super::{Open, lock};
 use crate::error::AnvilError;
 use crate::upgrade::{Source, Upgrade};
 use crate::wire::{Nbt, NbtCompound};
 
 impl Open {
     /// What a load needs of the world.
-    pub(super) fn source<'a>(&'a mut self, upgrade: Option<&'a Upgrade>) -> Source<'a> {
+    pub(super) fn source<'a>(&'a self, upgrade: Option<&'a Upgrade>) -> Source<'a> {
         Source {
             codec: &self.codec,
             // A read-only world is not upgraded: an older chunk is an error.
             upgrade: upgrade.filter(|_| self.lock.is_some()),
             folder: &self.folder,
-            regions: &mut self.regions,
-            sidecars: &mut self.sidecars,
+            regions: &self.regions,
+            sidecars: &self.sidecars,
             seed: self.seed,
         }
     }
@@ -25,11 +25,11 @@ impl Open {
     /// The chunk at `pos` if it holds `blending_data` once it is upgraded, as every chunk
     /// that an older version generated does, and has terrain, with or without features.
     pub(super) fn old_chunk(
-        &mut self,
+        &self,
         upgrade: Option<&Upgrade>,
         pos: ChunkPos,
     ) -> Result<Option<OldChunk>, AnvilError> {
-        let mut source = self.source(upgrade);
+        let source = self.source(upgrade);
         let Some(data) = source.blending_data(pos)? else {
             return Ok(None);
         };
@@ -43,7 +43,7 @@ impl Open {
         // Generation replaces what storage does not model of a half-made chunk, so the
         // save puts the blending data back.
         if chunk.status < Status::Features {
-            self.blending.keep_data(pos, data.clone());
+            lock(&self.blending).keep_data(pos, data.clone());
         }
         Ok(Some(OldChunk {
             chunk,

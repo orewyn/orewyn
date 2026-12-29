@@ -36,6 +36,8 @@ tags! {
     BypassesResistance => "bypasses_resistance",
     /// A shield does not block it.
     BypassesShield => "bypasses_shield",
+    /// The armour of a tamed mob does not take it.
+    BypassesBodyArmor => "bypasses_wolf_armor",
     /// Fire resistance prevents it.
     IsFire => "is_fire",
     /// Fall damage.

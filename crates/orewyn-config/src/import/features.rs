@@ -113,8 +113,12 @@ fn management(draft: &mut Draft) {
     }
     draft.set(&["management", "enabled"], true);
     draft.set(&["management", "tls"], false);
-    if let Some(host) = host.filter(|h| h != "localhost") {
-        draft.set(&["management", "bind"], host);
+    if host.is_some_and(|h| h != "localhost" && h != "127.0.0.1") {
+        draft.note(
+            "management-server-host",
+            "without TLS the management protocol listens on localhost only; \
+             set `management.bind` to open it",
+        );
     }
     if let Some(secret) = secret {
         draft.set(&["management", "secret"], secret);

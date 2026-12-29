@@ -67,6 +67,8 @@ pub struct Shared {
     pub items: Arc<ItemNames>,
     /// The entity type names.
     pub kinds: Arc<ItemNames>,
+    /// The mob effect names.
+    pub effects: Arc<ItemNames>,
 }
 
 /// Makes the client say what the persona says about itself.
@@ -118,7 +120,7 @@ async fn perform(
     if action == Action::Leave {
         return Ok(true);
     }
-    act(client, step, action, pending, &shared.kinds)
+    act(client, step, action, pending, shared)
         .await
         .map_err(|e| format!("{name}: {e}"))?;
     client

@@ -1,11 +1,12 @@
-//! Writing chunks into the region files of an open world.
+//! Writing chunks into the region files of an open world. Threads save at the same time:
+//! only the reads and writes of each region file take turns.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::points_in;
 
-use super::Open;
+use super::{Open, lock};
 use crate::compression::Compression;
 use crate::container::RegionFormat;
 use crate::region::ChunkData;
@@ -15,7 +16,7 @@ const SAVE_BATCH: usize = 64;
 
 impl Open {
     /// Writes `chunks` into region files of `format`.
-    pub(super) fn save(&mut self, format: RegionFormat, chunks: &[Chunk]) -> Result<(), String> {
+    pub(super) fn save(&self, format: RegionFormat, chunks: &[Chunk]) -> Result<(), String> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
@@ -35,7 +36,7 @@ impl Open {
             let mut encoded = Vec::with_capacity(batch.len());
             for chunk in batch {
                 let mut nbt = self.codec.encode(chunk).map_err(|e| e.to_string())?;
-                self.blending.add_to(chunk.pos, &mut nbt);
+                lock(&self.blending).add_to(chunk.pos, &mut nbt);
                 if nbt.get("blending_data").is_some() {
                     self.old_regions.add(chunk.pos);
                 }

@@ -1,7 +1,7 @@
 //! Bees and their hives: a bee gathers nectar and goes in, comes out later and leaves honey,
 //! waits out the night, is saved inside, and flies out of a broken hive.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -56,6 +56,7 @@ async fn meadow(extra: &str) -> (Instance, TestClient) {
 
 #[tokio::test]
 async fn a_bee_gathers_nectar_at_a_flower_and_takes_it_into_a_hive() {
+    hurry();
     let (instance, mut ann) = meadow(&config(None)).await;
     instance.command("setblock 4 63 4 poppy");
     instance.command("setblock 4 64 -2 beehive[facing=south]");
@@ -70,6 +71,25 @@ async fn a_bee_gathers_nectar_at_a_flower_and_takes_it_into_a_hive() {
         seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
     assert!(has_nectar(&seen, bee), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+/// A path to a flower may end a block short of it. A bee that waited there gave the flower
+/// up after 30 seconds, and often flew out of sight.
+#[tokio::test]
+async fn a_bee_just_above_a_flower_flies_down_to_it() {
+    let (instance, mut ann) = meadow(&config(None)).await;
+    instance.command("setblock 4 63 4 poppy");
+    instance.command("summon bee 4.18 64.58 4.63");
+    let seen = next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
+    let bee = spawned(&seen, "bee")[0];
+
+    let deadline = Instant::now() + Duration::from_secs(50);
+    let mut seen = Vec::new();
+    while !has_nectar(&seen, bee) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
+    }
     instance.shutdown().await;
 }
 

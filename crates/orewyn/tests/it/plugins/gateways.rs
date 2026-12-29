@@ -1,7 +1,7 @@
 //! A plugin gives an end gateway without an exit its exit: it hears of what entered, and that
 //! comes out there (issue #2115).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -37,6 +37,7 @@ async fn told(ann: &mut TestClient, say: &str) -> Vec<Seen> {
 
 #[tokio::test]
 async fn a_player_waits_for_the_exit_that_a_plugin_sets_and_the_gateway_keeps_it() {
+    hurry();
     let (_dir, instance, mut ann) = gateway("3 63 0").await;
     ann.move_to(3.5, 63.0, 0.5).await.unwrap();
     let got = told(&mut ann, "a player in a gateway").await;
@@ -91,6 +92,7 @@ async fn an_entity_waits_for_the_exit_that_a_plugin_sets() {
 
 #[tokio::test]
 async fn an_ender_pearl_waits_for_the_exit_that_a_plugin_sets() {
+    hurry();
     let (_dir, instance, mut ann) = gateway("0 64 -3").await;
     instance.command("give Ann ender_pearl 1");
     seen(&mut ann, 500).await;

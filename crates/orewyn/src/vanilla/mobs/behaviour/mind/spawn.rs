@@ -68,6 +68,7 @@ impl Mind {
             goals,
             body: Body::new(random),
             path: None,
+            straight: None,
             lay: None,
             curling: None,
             hop: None,

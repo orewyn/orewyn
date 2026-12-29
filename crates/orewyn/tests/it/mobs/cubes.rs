@@ -1,7 +1,7 @@
 //! Slimes and magma cubes: a client sees them jump at it and is hurt by their touch, sees a
 //! dying one split, and gets slime balls of the smallest.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -65,6 +65,7 @@ fn named(seen: &[Other], mob: i32) -> bool {
 
 #[tokio::test]
 async fn a_slime_jumps_at_a_player_and_hurts_by_its_size() {
+    hurry();
     for (data, health) in [("{Size:1}", 18.0), ("{Size:3}", 16.0)] {
         let (instance, mut ann) = pit("").await;
         summon(&instance, &mut ann, "slime", "7.5 63 0.5", data).await;
@@ -83,6 +84,7 @@ async fn a_magma_cube_of_the_smallest_size_hurts() {
 
 #[tokio::test]
 async fn the_smallest_slime_touches_without_harm() {
+    hurry();
     let (instance, mut ann) = pit("").await;
     summon(&instance, &mut ann, "slime", "1.5 63 0.5", "{Size:0}").await;
     let seen = ann.fought_in(Duration::from_secs(5)).await.unwrap();
@@ -142,6 +144,7 @@ async fn the_smallest_slimes_leave_slime_balls_and_do_not_split() {
 
 #[tokio::test]
 async fn a_new_slime_has_one_of_the_three_sizes() {
+    hurry();
     let (instance, mut ann) = pit("").await;
     instance.command("gamemode creative Ann");
     let mut sizes = std::collections::BTreeSet::new();

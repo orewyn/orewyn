@@ -2,16 +2,24 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
-use super::{TABLES, reference, rows};
+use super::{Entries, TABLES, reference, rows};
 use crate::workspace_root;
 
-/// The entries of a registry of the extracted vanilla data, without `minecraft:`.
-fn registry(name: &str) -> Vec<String> {
-    let data: PathBuf = workspace_root().join("data/vanilla/26.4.1/reports/registries.json");
-    let report = std::fs::read_to_string(data).expect("run `cargo xtask extract-data`");
-    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
-    let entries = report[name]["entries"].as_object().unwrap();
-    entries
+/// A report of the extracted vanilla data.
+fn report(name: &str) -> serde_json::Value {
+    let data: PathBuf = workspace_root().join("data/vanilla/26.4.1/reports");
+    let report = std::fs::read_to_string(data.join(name)).expect("run `cargo xtask extract-data`");
+    serde_json::from_str(&report).unwrap()
+}
+
+/// The names that `entries` stands for, without `minecraft:`.
+fn names(entries: &Entries) -> Vec<String> {
+    let (report, pointer) = match entries {
+        Entries::Registry(name) => (report("registries.json"), format!("/{name}/entries")),
+        Entries::Commands => (report("commands.json"), "/children".to_owned()),
+    };
+    let object = report.pointer(&pointer).unwrap().as_object().unwrap();
+    object
         .keys()
         .map(|k| k.strip_prefix("minecraft:").unwrap_or(k).to_owned())
         .collect()
@@ -50,7 +58,7 @@ fn gaps(table: &str, registry: &[&str], root: &Path) -> Result<Vec<String>> {
 #[test]
 fn every_table_of_the_audit_covers_its_registry() {
     for table in TABLES {
-        let entries = registry(table.registry);
+        let entries = names(&table.entries);
         let entries: Vec<&str> = entries.iter().map(String::as_str).collect();
         let gaps = gaps(table.text, &entries, &workspace_root()).unwrap();
         assert!(gaps.is_empty(), "{}: {gaps:#?}", table.title);

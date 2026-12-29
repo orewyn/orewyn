@@ -47,10 +47,18 @@ impl Mind {
         if !flies && !senses.on_ground && !in_water {
             return;
         }
-        let (targets, speed, follows) = match self.body.wanted.take() {
+        let wanted = self.body.wanted.take();
+        if wanted.is_some() {
+            self.straight = None;
+        }
+        let (targets, speed, follows) = match wanted {
             None => return,
             // A jump is taken before this.
             Some(Wanted::Stay | Wanted::Teleport(_)) => return self.path = None,
+            Some(Wanted::Straight(to, speed)) => {
+                (self.path, self.straight) = (None, Some((to, speed)));
+                return;
+            }
             Some(Wanted::Stroll(targets, speed)) => {
                 let stands = targets.into_iter().find_map(|t| ground::standing(world, t));
                 (stands, speed, false)
@@ -90,11 +98,14 @@ impl Mind {
             return None;
         };
         let to = ground::landing(world, places)?;
-        (self.body.wanted, self.path) = (None, None);
+        (self.body.wanted, self.path, self.straight) = (None, None, None);
         Some(to)
     }
 
     pub(super) fn walk(&mut self, senses: &MobSenses<'_>) -> Option<(f32, Drive)> {
+        if let Some((to, speed)) = self.straight {
+            return Some(self.straight_to(senses, to, speed));
+        }
         let path = self.path.as_mut()?;
         path.age += 1;
         // The flying speed in the air, the walking speed on the ground.
@@ -109,5 +120,25 @@ impl Mind {
             self.path = None;
         }
         step
+    }
+
+    /// The inputs that take a mob that flies straight to `to`.
+    fn straight_to(&self, senses: &MobSenses<'_>, to: [f64; 3], speed: f32) -> (f32, Drive) {
+        let [x, y, z] = std::array::from_fn(|i| to[i] - senses.feet[i]);
+        #[allow(clippy::cast_possible_truncation, reason = "an angle and a part of 1")]
+        let (yaw, climb) = (
+            z.atan2(x).to_degrees() as f32 - 90.0,
+            (y * 10.0).clamp(-1.0, 1.0) as f32,
+        );
+        let speed = self.flight.unwrap_or(self.speed) * speed;
+        let drive = Drive {
+            side: 0.0,
+            ahead: speed,
+            speed,
+            jump: false,
+            floats: true,
+            flight: None,
+        };
+        (yaw, drive.flying(climb))
     }
 }

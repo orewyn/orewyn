@@ -29,7 +29,7 @@ fn sidecars(path: &str) -> Vec<Option<NbtCompound>> {
     [folder.entities(id, false), folder.poi(id, false)]
         .into_iter()
         .flat_map(|regions| {
-            let mut regions: Regions = regions.unwrap();
+            let regions: Regions = regions.unwrap();
             CHUNKS.map(|(x, z)| regions.read_nbt(x, z).unwrap())
         })
         .collect()
@@ -55,7 +55,7 @@ pub(super) fn write_sidecars(path: &Path, at: &[(i32, i32)]) {
         (folder.poi(id, true), "Sections", Nbt::Compound(section)),
     ];
     for (regions, key, value) in parts {
-        let mut regions = regions.unwrap();
+        let regions = regions.unwrap();
         for &(x, z) in at {
             let mut entry = NbtCompound::new()
                 .with("DataVersion", Nbt::Int(VERSION))

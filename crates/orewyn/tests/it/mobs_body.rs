@@ -2,7 +2,7 @@
 //! and drops, a lead holds it, a player rides it, the plugin hears and changes each, and it
 //! is the same after its chunk unloads and after a restart.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use crate::common::mobs::health_of;
 use std::time::Duration;
 
@@ -65,6 +65,7 @@ fn led(seen: &[Other], mob: i32) -> bool {
 
 #[tokio::test]
 async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
+    hurry();
     logs::capture();
     let dir = plugins::package_of("orewyn_test_mob_body");
     let (instance, mut ann) = start(&dir, &config(None)).await;
@@ -177,6 +178,7 @@ async fn a_lead_holds_it_and_a_player_rides_it_unless_the_plugin_says_no() {
 
 #[tokio::test]
 async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_mob_body");
     let world_dir = tempfile::tempdir().unwrap();
     let config = config(Some(&world_dir.path().join("world")));

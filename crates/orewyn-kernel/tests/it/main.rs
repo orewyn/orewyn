@@ -40,6 +40,7 @@ mod path_move;
 mod path_service;
 mod path_walk;
 mod replay;
+mod tick_event;
 mod tracking;
 mod tracking_common;
 mod tracking_scale;
