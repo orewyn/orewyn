@@ -92,6 +92,28 @@ pub(crate) fn lock(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.tell(player, "locked")
 }
 
+/// Places a stand with a custom name and the tag `marked`, as a map of vanilla holds one.
+pub(crate) fn mark(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    // Network NBT: a compound with no name that holds a list of strings and a string.
+    let mut data = Vec::from([10, 9, 0, 4]);
+    data.extend(b"Tags");
+    data.extend([8, 0, 0, 0, 1, 0, 6]);
+    data.extend(b"marked");
+    data.extend([8, 0, 10]);
+    data.extend(b"CustomName");
+    data.extend([0, 4]);
+    data.extend(b"Post");
+    data.push(0);
+    let stand = Entity {
+        pos: [2.5, 0.0, -2.5],
+        id: "minecraft:armor_stand".into(),
+        data,
+    };
+    ctx.restore_entities(world, [0, 63, 0], &[stand])?;
+    ctx.tell(player, "marked")
+}
+
 pub(crate) fn strip(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let (world, all) = near(ctx)?;
     for p in &all {

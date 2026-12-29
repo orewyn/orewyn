@@ -83,7 +83,9 @@ impl State {
 
     pub(crate) fn feet_of(&self, target: EntityId) -> Option<[f64; 3]> {
         let player = self.activity.positions.get(&target).map(Position::block);
-        player.or_else(|| self.entities.all.get(&target).map(|e| e.position))
+        player
+            .or_else(|| self.entities.all.get(&target).map(|e| e.position))
+            .or_else(|| self.chunked(target).map(|c| c.position))
     }
 
     /// The players and mobs whose box is within reach of the potion, with it.

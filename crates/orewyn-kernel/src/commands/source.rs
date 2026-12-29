@@ -111,6 +111,9 @@ impl State {
             // Vanilla's default: 85 % of the height.
             return super::selector::size(e.kind)[1] * 0.85;
         }
+        if let Some(chunked) = self.chunked(entity) {
+            return chunked.size[1] * 0.85;
+        }
         let body = self.bodies.get(&entity);
         let sneaking = body.is_some_and(|b| b.stance.sneaking);
         if sneaking { EYES.1 } else { EYES.0 }

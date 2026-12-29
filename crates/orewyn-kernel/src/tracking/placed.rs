@@ -159,6 +159,12 @@ impl State {
         Some(uuid)
     }
 
+    /// The world and UUID of the placed entity that clients know as `id`.
+    pub(crate) fn placed_world(&self, id: EntityId) -> Option<(String, [u8; 16])> {
+        let found = self.tracking.placed.iter().find(|(_, known)| **known == id);
+        found.map(|(key, _)| key.clone())
+    }
+
     /// The number that clients know the placed entity `uuid` of `world` by.
     pub(crate) fn placed_number(&self, world: &str, uuid: [u8; 16]) -> Option<EntityId> {
         self.tracking.placed.get(&(world.to_owned(), uuid)).copied()

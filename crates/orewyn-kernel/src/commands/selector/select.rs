@@ -5,6 +5,7 @@ use crate::model::selector::{Base, Check, Filter, Selector, Sort};
 
 use super::super::Source;
 use super::super::source::wrap;
+use super::seen::Seen;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -23,16 +24,6 @@ pub(in crate::commands) fn size(kind: EntityKind) -> [f64; 2] {
     }
 }
 
-/// What a selector reads of one entity.
-struct Seen {
-    id: EntityId,
-    kind: EntityKind,
-    world: String,
-    position: [f64; 3],
-    /// `[yaw, pitch]`.
-    rotation: [f32; 2],
-}
-
 /// The distance squared between two points.
 fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum()
@@ -43,7 +34,7 @@ fn in_box(seen: &Seen, origin: [f64; 3], delta: [Option<f64>; 3]) -> bool {
     if delta.iter().all(Option::is_none) {
         return true;
     }
-    let [width, height] = size(seen.kind);
+    let [width, height] = seen.size;
     let half = [width / 2.0, 0.0, width / 2.0];
     let extent = [width, height, width];
     (0..3).all(|i| {
@@ -55,36 +46,6 @@ fn in_box(seen: &Seen, origin: [f64; 3], delta: [Option<f64>; 3]) -> bool {
 }
 
 impl State {
-    /// Every player in the order in which they joined, then every other entity.
-    fn seen(&self) -> Vec<Seen> {
-        let player = EntityKind::by_name("player");
-        let mut players: Vec<EntityId> = self.players.values().copied().collect();
-        players.sort_unstable();
-        let players = players.into_iter().filter_map(|id| {
-            let p = self.activity.positions.get(&id)?;
-            Some(Seen {
-                id,
-                kind: player?,
-                world: self.members.get(&id)?.clone(),
-                position: p.block(),
-                rotation: [p.yaw, p.pitch],
-            })
-        });
-        // `ponytail:` falling blocks and the NPCs of plugins are not in the entity list, so
-        // no selector finds them. Upgrade path: one list of every entity.
-        let others = self.entities.all.iter().map(|(&id, e)| Seen {
-            id,
-            kind: e.kind,
-            world: e.world().clone(),
-            position: e.position,
-            rotation: e.rotation,
-        });
-        // Selectors keep the order of the IDs, over all worlds.
-        let mut others: Vec<Seen> = others.collect();
-        others.sort_unstable_by_key(|seen| seen.id);
-        players.chain(others).collect()
-    }
-
     /// The name of an entity, as chat and `name=` have it.
     pub(crate) fn entity_name(&self, id: EntityId) -> String {
         let named = self
@@ -97,7 +58,12 @@ impl State {
             // a `Text` in the death message and the command feedback.
             return name.to_plain();
         }
-        match self.entities.all.get(&id).and_then(|e| e.kind.info()) {
+        let chunked = self.chunked(id);
+        if let Some(name) = chunked.as_ref().and_then(|_| self.chunked_name(id)) {
+            return name;
+        }
+        let stored = self.entities.all.get(&id).and_then(|e| e.kind.info());
+        match stored.map(|k| k.name).or_else(|| chunked.map(|c| c.kind)) {
             // `ponytail:` the ID in words, not the translated name of the item or the mob.
             // Upgrade path: a translatable span.
             Some(kind) => {
@@ -106,7 +72,7 @@ impl State {
                     c.next()
                         .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
                 };
-                kind.name.split('_').map(word).collect::<Vec<_>>().join(" ")
+                kind.split('_').map(word).collect::<Vec<_>>().join(" ")
             }
             None => self.player_name(id),
         }
@@ -148,8 +114,8 @@ impl State {
             }
             Filter::Pitch(range) => range.holds_angle(f64::from(wrap(f64::from(seen.rotation[1])))),
             Filter::Yaw(range) => range.holds_angle(f64::from(wrap(f64::from(seen.rotation[0])))),
-            Filter::Tag(tag) if tag.is_empty() => self.entities.tags.of(seen.id).next().is_none(),
-            Filter::Tag(tag) => self.entities.tags.has(seen.id, tag),
+            Filter::Tag(tag) if tag.is_empty() => self.tags_of(seen.id).is_empty(),
+            Filter::Tag(tag) => self.tags_of(seen.id).contains(tag),
             Filter::Scores(ranges) => {
                 let holder = self.score_holder(seen.id);
                 holder.is_some_and(|h| self.worlds.has_scores(&h, ranges))
@@ -165,7 +131,10 @@ impl State {
     fn score_holder(&self, id: EntityId) -> Option<String> {
         match self.entities.all.get(&id) {
             Some(entity) => Some(entity.uuid.to_string()),
-            None => Some(self.player_name(id)).filter(|name| !name.is_empty()),
+            None => match self.chunked(id) {
+                Some(chunked) => Some(chunked.uuid.to_string()),
+                None => Some(self.player_name(id)).filter(|name| !name.is_empty()),
+            },
         }
     }
 

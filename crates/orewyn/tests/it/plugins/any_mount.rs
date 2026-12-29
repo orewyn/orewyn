@@ -50,7 +50,7 @@ pub(crate) async fn carries(
 
 /// Asks `line` until the answer that `who` hears has every part of `parts`: a read sees the
 /// last tick, and the command that seats may still be queued.
-async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
+pub(crate) async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut last = String::new();
     loop {
@@ -163,7 +163,7 @@ async fn a_plugin_reads_who_rides_what_and_in_which_world() {
     instance.command("any dismount @e[type=pig]");
     reads(&instance, &mut ann, all, &alone).await;
 
-    // A boat is in no selector, so it is `?`. Ann places one and gets in by hand.
+    // Ann places a boat and gets in by hand. A mob may board it too.
     instance.command("gamemode creative Ann");
     instance.command("fill 0 63 -4 8 63 4 stone");
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
@@ -177,7 +177,7 @@ async fn a_plugin_reads_who_rides_what_and_in_which_world() {
     ann.use_entity(boat, InteractionHand::MainHand)
         .await
         .unwrap();
-    let boated = ["Ann in orewyn:world on ? with []"];
-    reads(&instance, &mut ann, "riding Ann", &boated).await;
+    let boated = ["Ann in orewyn:world on oak_boat with []"];
+    reads(&instance, &mut ann, all, &boated).await;
     instance.shutdown().await;
 }

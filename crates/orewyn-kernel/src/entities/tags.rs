@@ -33,10 +33,6 @@ impl Tags {
         self.held.get(&id).into_iter().flatten()
     }
 
-    pub(crate) fn has(&self, id: EntityId, tag: &str) -> bool {
-        self.held.get(&id).is_some_and(|t| t.contains(tag))
-    }
-
     /// The tags of one as they are saved.
     pub(crate) fn saved(&self, id: EntityId) -> Vec<String> {
         self.of(id).cloned().collect()

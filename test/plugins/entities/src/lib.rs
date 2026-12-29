@@ -252,6 +252,11 @@ impl Stand {
         placed::lock(ctx, cmd.player()?)
     }
 
+    #[orewyn::command("stand mark")]
+    fn mark(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        placed::mark(ctx, cmd.player()?)
+    }
+
     #[orewyn::command("stand strip")]
     fn strip(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         placed::strip(ctx, cmd.player()?)

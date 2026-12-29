@@ -9,10 +9,10 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 impl Ctx {
-    /// Puts the player or entity `rider` on the player, entity, minecart or boat `vehicle` at
-    /// the end of the tick, and clients draw it there. What rides something else gets off that
-    /// first. A minecart or boat is named by its [`Placed::uuid`](super::Placed::uuid), written
-    /// as 32 hex digits.
+    /// Puts `rider` on `vehicle` at the end of the tick, and clients draw it there. Each is a
+    /// player or an entity, also a minecart, a boat or a placed entity such as an armour stand.
+    /// What rides something else gets off that first. A selector gives the UUID of each, and
+    /// [`Placed::uuid`](super::Placed::uuid) written as 32 hex digits is one too.
     ///
     /// Nothing happens when nothing has one of the UUIDs, or the two are in different worlds. Nor
     /// when the vehicle is the rider or rides it, or one of them is dead or a spectator.

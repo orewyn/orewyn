@@ -126,7 +126,7 @@ impl Boat {
     }
 
     /// What a save keeps of the boat that a tick can change.
-    fn saved_bits(&self) -> ([u64; 6], u32) {
+    pub(crate) fn saved_bits(&self) -> ([u64; 6], u32) {
         let [x, y, z] = self.position;
         let [vx, vy, vz] = self.velocity;
         ([x, y, z, vx, vy, vz].map(f64::to_bits), self.yaw.to_bits())
