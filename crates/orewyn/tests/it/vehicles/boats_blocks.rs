@@ -7,7 +7,7 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use super::boats::{pool, riders, set_on_water};
 use crate::common::building::{joined, passes, start, world};
 use crate::common::worlds::others_until;
-use crate::minecarts::{others, removed, spawned};
+use crate::minecarts::{removed, spawned};
 
 /// Half the width of a boat.
 const HALF: f64 = 0.6875;
@@ -51,18 +51,10 @@ async fn a_boat_breaks_the_lily_pads_that_it_reaches_into() {
 
 #[tokio::test]
 async fn neither_a_boat_nor_its_rider_is_harmed_by_a_fall() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     pool(&instance, &mut ann).await;
-    instance.command("give Ann minecraft:oak_boat");
-    others(&mut ann, 300).await;
-    let (boat, at) = {
-        ann.use_item(InteractionHand::MainHand, (-90.0, 35.0), 1)
-            .await
-            .unwrap();
-        let got = others_until(&mut ann, |got| !spawned(got).is_empty()).await;
-        spawned(&got)[0]
-    };
+    let (boat, at) = set_on_water(&mut ann, "oak_boat").await;
     instance.command(&format!("summon pig {} 63 {} {{NoAI:1b}}", at.0, at.2));
     let got = others_until(&mut ann, |got| riders(got, boat).is_some()).await;
     let pig = riders(&got, boat).unwrap()[0];
@@ -74,9 +66,13 @@ async fn neither_a_boat_nor_its_rider_is_harmed_by_a_fall() {
         )
     };
     let mut got = others_until(&mut ann, landed).await;
-    got.extend(others(&mut ann, 1000).await);
     assert!(landed(&got), "{got:?}");
+    // What the landing did comes before what a later command does.
+    instance.command("summon pig -2.5 63 3.5 {NoAI:1b}");
+    got.extend(others_until(&mut ann, |got| !spawned(got).is_empty()).await);
+    let harmed = |o: &Other| matches!(o, Other::Damaged(id) if *id == boat || *id == pig);
+    assert!(!got.iter().any(harmed), "{got:?}");
     assert!(!removed(&got, boat) && !removed(&got, pig), "{got:?}");
-    assert!(spawned(&got).is_empty(), "nothing dropped: {got:?}");
+    assert_eq!(spawned(&got).len(), 1, "nothing dropped: {got:?}");
     instance.shutdown().await;
 }
