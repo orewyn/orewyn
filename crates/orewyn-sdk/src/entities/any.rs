@@ -187,8 +187,9 @@ impl Ctx {
     }
 
     /// Sets the base value of an attribute, as [`Self::set_attribute`] does, until it is
-    /// reset or the entity unloads. A mob heeds `max_health`, `jump_strength` and
-    /// `step_height`.
+    /// reset. It is saved with the entity. A mob heeds `max_health`, `movement_speed`,
+    /// `jump_strength`, `step_height`, `gravity`, `safe_fall_distance` and
+    /// `fall_damage_multiplier`.
     ///
     /// # Errors
     ///

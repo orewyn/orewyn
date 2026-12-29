@@ -350,16 +350,17 @@ interface any {
   attribute-modifiers: func(uuid: string, name: string) -> result<list<attribute-modifier>, string>;
 
   /// Sets the base value of an attribute, with the names and ranges of
-  /// `host:players/change.set-attribute`, until it is reset or the entity
-  /// unloads. A mob heeds `max_health`, `jump_strength` and `step_height`.
+  /// `host:players/change.set-attribute`, until it is reset. It is saved
+  /// with the entity. A mob heeds `max_health`, `movement_speed`, `jump_strength`,
+  /// `step_height`, `gravity`, `safe_fall_distance` and `fall_damage_multiplier`.
   set-attribute: func(uuid: string, name: string, value: f64) -> result<_, string>;
 
   /// Gives an attribute its vanilla base value again.
   reset-attribute: func(uuid: string, name: string) -> result<_, string>;
 
   /// Adds or replaces a modifier, as `host:players/change.add-attribute-modifier`. It
-  /// lasts until it is removed or the entity unloads. A mob heeds those of `max_health`,
-  /// `jump_strength` and `step_height`.
+  /// lasts until it is removed, and is saved with the entity. A mob heeds the modifiers of
+  /// the attributes that it heeds a base of.
   add-attribute-modifier: func(uuid: string, name: string, modifier: attribute-modifier) -> result<_, string>;
 
   /// Takes the modifier whose ID is `modifier` off an attribute. Does nothing when there is none.

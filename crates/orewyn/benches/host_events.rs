@@ -73,6 +73,7 @@ fn main() {
         events,
         Duration::from_millis(50),
         PipelineSettings {
+            registry_data: orewyn::plugin::host::RegistryData::default(),
             regions: orewyn::config::RegionSettings {
                 workers: 1,
                 ..Default::default()

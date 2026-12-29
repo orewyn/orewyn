@@ -4,7 +4,7 @@
 //! the block's shape leaves free, and the shapes of plants and torches are whole cubes (the
 //! `ponytail:` note of the ray).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -53,6 +53,7 @@ async fn a_torch_and_a_crop_drop_under_water_from_a_bucket_but_not_under_lava() 
 
 #[tokio::test]
 async fn grass_drops_seeds_now_and_then_under_water_from_a_bucket() {
+    hurry();
     // A fixed seed, so that the same pour gives the seeds on every run.
     let config = world("survival", 0.5, None) + "seed = \"1\"\n";
     let instance = start(&config, "stone").await;

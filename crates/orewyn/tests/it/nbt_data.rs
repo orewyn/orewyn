@@ -162,6 +162,7 @@ async fn a_plugin_uses_paths_on_a_compound_that_it_holds() {
         ("tag-set none[0].a 1", "NothingFound"),
         ("tag-get list", "[]"),
         ("tag-show", "{deep: {a: 1b, b: 2b}}"),
+        ("tag-deep", "true true"),
     ] {
         assert_eq!(admin.run(line).await, told, "{line}");
     }

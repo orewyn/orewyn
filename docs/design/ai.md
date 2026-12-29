@@ -211,11 +211,17 @@ A villager with a profession other than `none` and `nitwit` trades ([ADR-0507](.
 
 Not as in vanilla: trades that run a loot function (enchanted books and gear, dyed leather, maps, potions on arrows, stews) are not offered ([#251](https://github.com/orewyn/orewyn/issues/251)); nothing restocks an offer or raises demand, so demand is what a save holds ([#1326](https://github.com/orewyn/orewyn/issues/1326)); gossip and the hero effect change no price ([#1327](https://github.com/orewyn/orewyn/issues/1327)); a new level gives no regeneration; and the villager stands where it is.
 
+## Mannequins
+
+A mannequin is a body with no mind, so the core runs it ([ADR-2870](../adr/ADR-2870-the-core-runs-mannequins.md)). It shows what its data says (`profile`, `hidden_layers`, `main_hand`, `pose`, `immovable`, `description`, `hide_description` and the name keys). The client looks up the skin of a `profile` that has no textures. It has 20 health, its box follows its pose, and it falls and is pushed unless it is `immovable`. It never despawns and leaves no drops or experience.
+
+Not as in vanilla: the pose changes the box that hits reach, not the box that falls and collides with blocks, and it does not move the eyes.
+
 ## Mobs of a world
 
 A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
-Its minds can also give each mob its own speed, jump strength and health, and tame one that a player rides ([ADR-0750](../adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md), [guide](../guides/sdk/mob-providers.md#attributes-of-one-mob)). The provider also gives the rules of their bodies: how each type breeds, is tamed, healed and sheared, grazes and lays ([ADR-0730](../adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md), [guide](../guides/sdk/mob-providers.md#rules-of-the-body)). Elsewhere the rules are vanilla's. The numbers of [vanilla mobs](#vanilla-mobs) below are those rules.
+Its minds can also give each mob its own speed, jump strength and health, and tame one that a player rides ([ADR-0750](../adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md), [guide](../guides/sdk/mob-providers.md#attributes-of-one-mob)). The provider also gives the rules of their bodies: how each type breeds, is tamed, healed and sheared, grazes and lays, and what [armour](../guides/sdk/mob-providers.md#armour-of-a-tamed-mob) its owner puts on it ([ADR-2593](../adr/ADR-2593-the-armour-of-a-pet-is-a-rule.md), [ADR-0730](../adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md), [guide](../guides/sdk/mob-providers.md#rules-of-the-body)). Elsewhere the rules are vanilla's. The numbers of [vanilla mobs](#vanilla-mobs) below are those rules.
 
 The provider also breeds mobs of two types. A mind names a mate of another type and the type of the baby, and without that type the pair has none ([ADR-0744](../adr/ADR-0744-the-mind-that-names-a-mate-chooses-the-type-of-the-baby.md), [guide](../guides/sdk/mob-providers.md#breeding)). A rule can name an item that a breeding drops instead of a baby, as a sniffer drops its egg ([ADR-2597](../adr/ADR-2597-a-breeding-rule-can-drop-an-item.md)).
 
@@ -271,7 +277,7 @@ Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee hol
 
 ### Hits
 
-The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn-kernel/src/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. An animal that is hurt flashes, is knocked back, leaves love and panics; a wolf that a player hurts gets [angry](#anger) and does not run. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
+The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn-kernel/src/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. An animal that is hurt flashes, is knocked back, leaves love and panics; a wolf that a player hurts gets [angry](#anger) and does not run. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`. A projectile meets a mob that walks in the box of its body, and one that does not walk, such as a blaze, in the box of its type; an armor stand is still flown past. A snowball does 3 damage to a blaze and none to others. An ice ball does its speed times 1.3, rounded up.
 
 A mob of a type that vanilla makes fire immune takes nothing from what burns, be it fire, lava, a magma block, a campfire or a fireball, and shows no flames: the blaze, the ender dragon, the ghast, the magma cube, the shulker, the strider, the vex, the warden, the wither, the wither skeleton, the zoglin and the zombified piglin.
 
@@ -279,7 +285,9 @@ A mob of a type that vanilla makes fire immune takes nothing from what burns, be
 
 **Drowned** have a body that walks, also on the floor of water, and swims as a fish's does while their drive has a flight. They have no mind in `vanilla:mobs`: a provider runs them ([ADR-2750](../adr/ADR-2750-a-provider-can-run-drowned.md)). They never drown, and show the swimming pose while they swim under water.
 
-**Dolphins** have a body that swims as a fish's does but breathes air, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0776](../adr/ADR-0776-a-provider-can-run-dolphins.md)). They never flop.
+**Dolphins** have a body that swims as a fish's does but breathes air, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0776](../adr/ADR-0776-a-provider-can-run-dolphins.md)). They never flop. A dolphin holds its breath for 4,800 ticks, takes all its air at once at the surface, and its air is saved as vanilla's `Air`.
+
+**Giants** and **frostbites** have a body that walks, with no mind in `vanilla:mobs`: a provider runs them.
 
 **Parrots** have a body that walks and flies, with no mind in `vanilla:mobs`: a provider runs them. A parrot that nothing flies sinks slowly and takes no fall damage.
 
@@ -295,7 +303,7 @@ A mob with `NoAI` neither thinks nor moves by itself, as in vanilla: it does not
 
 The surroundings hurt them as they hurt players, by the same code ([ADR-0493](../adr/ADR-0493-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
-Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR-0516](../adr/ADR-0516-plugins-hear-the-damage-of-mobs.md)).
+Not yet as in vanilla: fire and falls are not saved with a mob, nor is air but that of a dolphin, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR-0516](../adr/ADR-0516-plugins-hear-the-damage-of-mobs.md)).
 
 ### Potions and effects
 

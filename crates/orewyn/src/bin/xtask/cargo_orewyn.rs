@@ -51,18 +51,12 @@ pub fn nested<'a>(root: &Path, command: &'a mut Command) -> &'a mut Command {
         .env("CARGO_INCREMENTAL", "0")
 }
 
-/// Points the build of `plugin`, which has bindings of its own, at one build folder
-/// for all such plugins, so that the tools and dependencies of the SDK are compiled
-/// once. The bindings are an input of the SDK, so cargo would compile it again for
-/// each plugin on every run: the flag, which names the plugin, gives each its own.
-/// Like [`deny_warnings`], it makes a warning fail the build.
-pub fn with_bindings<'a>(root: &Path, command: &'a mut Command, plugin: &str) -> &'a mut Command {
-    deny_warnings(command)
-        .env(
-            "RUSTFLAGS",
-            format!("-D warnings --cfg=bindings_of=\"{plugin}\""),
-        )
-        .env("CARGO_BUILD_BUILD_DIR", target_dir(root).join("with-wit"))
+/// Points the build of a plugin with bindings of its own at one build folder for all
+/// such plugins, so that the tools and dependencies of the SDK are compiled once.
+/// `cargo orewyn` gives each plugin its own build of the SDK there. Like
+/// [`deny_warnings`], it makes a warning fail the build.
+pub fn with_bindings<'a>(root: &Path, command: &'a mut Command) -> &'a mut Command {
+    deny_warnings(command).env("CARGO_BUILD_BUILD_DIR", target_dir(root).join("with-wit"))
 }
 
 /// Copies the crate in `from` to `to`, without what a build left there.

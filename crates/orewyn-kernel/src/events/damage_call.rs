@@ -45,6 +45,8 @@ pub struct MobDeathCall {
     pub killer: Option<Handle>,
     /// The mob that did, if no player did.
     pub killer_mob: Option<EventEntity>,
+    /// Whether it blew up charged.
+    pub killer_charged: bool,
     /// The damage type, such as `minecraft:fall`.
     pub kind: String,
     /// What it drops: each item and how many.

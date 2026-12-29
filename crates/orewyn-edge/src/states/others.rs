@@ -4,19 +4,20 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::model::{EntityLook, EntitySpawn, EntityUpdate, GameMode, TabListing, Tracked};
+use crate::model::{EntityUpdate, GameMode, TabListing, Tracked};
 use crate::protocol::generated::play::clientbound::RemoveEntities;
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
 use super::board::Board;
-use super::entity::{Added, add, add_player, data, object_id, update_frames};
+use super::entity::{data, update_frames};
 use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 mod gesture;
 mod list;
 mod outline;
+mod spawn;
 
 /// The client that is told about the others.
 pub(crate) struct Viewer<'a> {
@@ -80,7 +81,7 @@ impl Others {
             match change {
                 Tracked::List(entry) => self.list(io, ctx, *entry).await?,
                 Tracked::Unlist(uuid) => self.unlist(io, ctx, uuid).await?,
-                Tracked::Spawn(spawn) => self.spawn(io, ctx, *spawn, &mut viewer).await?,
+                Tracked::Spawn(spawn) => self.spawn(io, ctx, &spawn, &mut viewer).await?,
                 Tracked::Update(update) => self.update(io, ctx, &update).await?,
                 Tracked::Waypoint(change) => waypoint::send(io, *change).await?,
                 Tracked::Passengers { vehicle, riders } => {
@@ -137,75 +138,6 @@ impl Others {
             }
         }
         Ok(())
-    }
-
-    async fn spawn(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-        spawn: EntitySpawn,
-        viewer: &mut Viewer<'_>,
-    ) -> Result<(), EdgeError> {
-        let mut added = Added {
-            id: object_id(spawn.id),
-            uuid: spawn.uuid,
-            kind: 0,
-            data: 0,
-            position: spawn.position,
-            velocity: spawn.velocity,
-            angles: [spawn.yaw, spawn.pitch, spawn.head_yaw],
-        };
-        let values;
-        let id = match spawn.look {
-            EntityLook::Player(stance) => {
-                // A player that left again has no profile to show.
-                let Some(member) = ctx.roster.get(spawn.uuid) else {
-                    return Ok(());
-                };
-                added.id = member.entity_id;
-                add_player(io, ctx, added, member.skin_parts, stance.metadata()).await?;
-                values = stance.metadata();
-                member.entity_id
-            }
-            EntityLook::Npc(look, stance) => {
-                values = look.metadata(stance.sneaking);
-                let id = added.id;
-                self.add_npc(io, ctx, added, &look, &values, viewer).await?;
-                id
-            }
-            EntityLook::Owned {
-                kind,
-                owner,
-                metadata,
-            } => {
-                // The client drops a bobber whose owner it does not know.
-                let Some(member) = ctx.roster.get(owner) else {
-                    return Ok(());
-                };
-                (added.kind, added.data) = (i32::from(kind), member.entity_id);
-                let id = added.id;
-                add(io, added).await?;
-                io.send(&data(ctx, id, &metadata)?).await?;
-                values = metadata;
-                id
-            }
-            EntityLook::Object {
-                kind,
-                data: number,
-                metadata,
-            } => {
-                (added.kind, added.data) = (i32::from(kind), number);
-                let id = added.id;
-                add(io, added).await?;
-                if !metadata.is_empty() {
-                    io.send(&data(ctx, id, &metadata)?).await?;
-                }
-                values = metadata;
-                id
-            }
-        };
-        self.shown.insert(spawn.id, (id, spawn.uuid));
-        self.outline_spawned(io, ctx, spawn.id, &values).await
     }
 
     /// Every client that shows the entity gets the same frames, built once.

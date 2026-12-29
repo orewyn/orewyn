@@ -67,6 +67,33 @@ ctx.step_ticks(5)?;
 
 Each change applies during the tick and shows in `ctx.ticking()` from the next one. None is saved: a restarted instance ticks 20 times a second ([ADR-0646](../../adr/ADR-0646-plugins-control-the-ticks.md)).
 
+## Who is online
+
+`ctx.players()` lists every player who is online, in any world, ordered by name. Each entry has the `handle`, `name`, `uuid`, `world`, `position`, `yaw` and `pitch`, as the last tick left them. It needs `host:players/read` and a `world-plugin` or `stateful-world-plugin` crate. No query in the manifest is needed.
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &mut Ctx, arena: WorldHandle) -> Result<(), Error> {
+if let Some(player) = ctx.player_named("Alex")? {
+    ctx.send_nearby_message(player.world, player.position, 30.0, "Alex is here")?;
+}
+ctx.send_world_message(arena, "The match starts")?;
+ctx.send_message_for_all("A new match is open")?;
+# Ok(())
+# }
+```
+
+| Call | What it does |
+|---|---|
+| `ctx.player_named(name)` | The player with this name, whatever its capitals |
+| `ctx.player_by_uuid(uuid)` | The player with this UUID |
+| `ctx.players_near(world, point, radius)` | The players of a world at most `radius` blocks from a point |
+| `ctx.send_message_for_all(text)` | A system message to everyone |
+| `ctx.send_world_message(world, text)` | A system message to the players of a world |
+| `ctx.send_nearby_message(world, point, radius, text)` | A system message to the players near a point |
+
+The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
@@ -117,13 +144,76 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 |---|---|---|
 | `ctx.test_predicate(world, id, &context)` | whether the predicate holds | `host:loot/write` |
 | `ctx.modify_item(world, id, &item, &context)` | what the item modifier makes of the item, or `None` | `host:loot/write` |
+| `ctx.compute_int(world, provider, &context, holder)`, `compute_float` | the value of a [number provider](#number-providers) | `host:loot/write` |
 | `ctx.show_named_dialog(player, id)` | shows the dialog | `host:dialogs/write` |
 
-The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. Neither call changes the world.
+The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. None of these calls changes the world.
+
+#### Number providers
+
+A number provider is the number that `/compute` gives. `provider` is the ID of one of vanilla or a data pack, such as `minecraft:cooking/time_coal`, or one that is written out as JSON or SNBT, such as `{type:'minecraft:add',inputs:[1,2]}`. The call fails where vanilla's command fails, such as for a division by 0.
+
+| For | Set in the context |
+|---|---|
+| the default context | nothing, or `at` |
+| a block | `block`, and `at` for conditions on the blocks around it |
+| an entity | `mob` with what you know of it, and `holder` with its score holder |
+
+A `score` provider reads the scoreboard. `minecraft:storage` and `minecraft:environment_attribute` providers are not computed yet.
 
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
+
+## Add registry entries
+
+A plugin adds enchantments, biomes and the like as JSON files, in the form and at the paths of a data pack. No code adds an entry: the instance reads the files before any plugin runs, and each client gets the entries when it joins ([ADR-2615](../../adr/ADR-2615-plugins-add-registry-entries-as-data.md)). The registries are `banner_pattern`, `damage_type`, `enchantment`, `instrument`, `jukebox_song`, `painting_variant`, `trim_material`, `trim_pattern` and `worldgen/biome`.
+
+This gives the plugin `acme:arena` the enchantment `acme:zap`.
+
+1. Ask for the permission in `orewyn.toml`:
+
+   ```toml
+   [plugin.permissions]
+   request = ["host:registry/write"]
+   ```
+
+2. Write the entry to `data/acme/enchantment/zap.json`, beside `Cargo.toml`. An entry is in the namespace of the plugin's ID, here `acme`.
+
+   ```json
+   {
+     "description": {"text": "Zap"},
+     "supported_items": "#minecraft:swords",
+     "weight": 1,
+     "max_level": 3,
+     "min_cost": {"base": 1, "per_level_above_first": 8},
+     "max_cost": {"base": 20, "per_level_above_first": 8},
+     "anvil_cost": 2,
+     "slots": ["mainhand"],
+     "effects": {
+       "minecraft:damage": [{"effect": {"type": "minecraft:add", "value": 2.0}}]
+     }
+   }
+   ```
+
+3. To offer it at the enchanting table, add it to vanilla's tag in `data/minecraft/tags/enchantment/in_enchanting_table.json`. A tag file adds to a tag and cannot replace one.
+
+   ```json
+   {"values": ["acme:zap"]}
+   ```
+
+4. Build with `cargo orewyn build`. It puts the `data` folder into the package and refuses a file that an instance would refuse. It checks against the vanilla data of the Orewyn checkout, or of `OREWYN_DATA_DIR`.
+5. Restart the instance with the package and approve the permission. This command gives a sword with the enchantment, from the console or from the plugin with `ctx.run_command`:
+
+   ```text
+   give Ann minecraft:diamond_sword[enchantments={"acme:zap":1}]
+   ```
+
+A plugin with a wrong file does not load, and the log names the file and the reason. Two plugins that add the same entry stop the start. A data pack with an entry of the same ID wins over the plugin's.
+
+The entries hold until the instance stops, also when you turn the plugin off. A reload of new code with the same files works; a reload that changes an entry or a tag is refused, and needs a restart. The section of the files is at most 1 MiB and 1024 files.
+
+A native plugin returns the same files from `NativePlugin::data`.
 
 ### Switch and reload packs
 
@@ -163,9 +253,9 @@ The function needs no `ctx`, so a world generator and a job call it too, and dec
 
 ## Settings
 
-With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` or `config.json` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists, and `ctx.config_tree("kits/pvp.json")` does the same for a JSON file; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
+With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml`, `config.json`, `config.yml` or `config.yaml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists, and `ctx.config_tree("kits/pvp.json")` does the same for a JSON file, or a `.yml` or `.yaml` one; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
 
-With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. It writes TOML only: while the admin has `config.json`, a key of `config.toml` that the JSON file does not set is an error, so read a setting with a default. The key is there from the next tick, when `settings_changed` runs.
+With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. It writes TOML only: while the admin has `config.json` or a YAML file, a key of `config.toml` that their file does not set is an error, so read a setting with a default. The key is there from the next tick, when `settings_changed` runs.
 
 A change on disk runs `#[orewyn::settings_changed]`, and every read then gives the new values.
 
@@ -491,6 +581,20 @@ A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` f
 
 A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
 
+An objective has a criterion, and can have a number format and display auto-update. A score can have a display name and a number format of its own, which wins over the objective's:
+
+```rust,ignore
+// test/plugins/scoreboard/src/lib.rs
+ctx.set_objective_criterion("kills", "playerKillCount")?;
+ctx.set_objective_format("kills", Some(&NumberFormat::Blank))?;
+ctx.set_objective_auto_update("kills", true)?;
+ctx.set_score_name("Ann", "kills", Some(&Text::from("Queen Ann")))?;
+let fixed = NumberFormat::Fixed(Text::from("many").color("gold"));
+ctx.set_score_format("Ann", "kills", Some(&fixed))?;
+```
+
+Players see the formats and names, and the saved scoreboard keeps them. `ctx.objective` and `ctx.score_looks` read them. The instance counts no criterion: a plugin adds to the scores of a `deathCount` objective when a player dies. It also sets no name for display auto-update: the plugin that changes such a score sets its display name. `set_objective` keeps the number format, the auto-update and the criterion, except that `.trigger()` sets the criterion to `trigger`.
+
 `ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is saved in `data/minecraft/scoreboard.dat` of the default world, as vanilla's is. A restart keeps it, so add a score only when the event happens, not at each start. A read-only default world keeps no change, and one without a folder keeps nothing.
 
 ### Teams
@@ -627,7 +731,9 @@ To take them away again, as an undo does, place them with `ctx.restore_entities_
 
 ## Another NBT format
 
-`orewyn::nbt` is what both readers are built on, for a plugin or a library that reads or writes a format of its own: `nbt::gzip::inflate(bytes, limit)` unwraps a gzip file up to `limit` bytes, `nbt::read` gives the root compound as a `nbt::Tag`, and `nbt::write` with `nbt::gzip::deflate` goes back. `nbt::read_unnamed` reads the network form that block entity data has.
+`orewyn::nbt` is what both readers are built on, for a plugin or a library that reads or writes a format of its own: `nbt::gzip::inflate(bytes, limit)` unwraps a gzip file up to `limit` bytes, `nbt::read` gives the root as a `nbt::Compound`, and `nbt::write` with `nbt::gzip::deflate` goes back. `nbt::read_unnamed` and `nbt::write_unnamed` take the network form that block entity data has.
+
+Its `nbt::Tag` is the same type as `orewyn::nbt_data::Tag`. It reads and writes strings as vanilla does, takes 512 nested lists and compounds, and a list may hold values of different types. `Tag::from_unsigned` and `Tag::unsigned` take a byte array as `u8`, as block data is. A compound is sorted by name, so the order of the names in a file is not kept ([ADR-0798](../../adr/ADR-0798-plugins-have-one-nbt-value-type.md)).
 
 ```rust
 use orewyn::nbt::{self, Tag, gzip};
@@ -940,9 +1046,8 @@ use orewyn::schematic::Entity;
 
 fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     // Network NBT: the type of a compound, then what it holds, with no name.
-    let color = Tag::Compound([("color".into(), Tag::String("red".into()))].into());
-    let mut data = vec![10];
-    nbt::write_payload(&color, &mut data);
+    let color = [("color".into(), Tag::String("red".into()))].into();
+    let data = nbt::write_unnamed(&color);
     let cushion = Entity {
         pos: [0.5, 0.0, 0.5].into(),
         id: "minecraft:cushion".into(),
@@ -1162,22 +1267,22 @@ A value that you hold, such as the NBT of a block entity, takes the same paths a
 
 `TagEdit::Insert(-1, &value)` appends to a list and `TagEdit::Insert(0, &value)` prepends. Unless `write_tag` answers `Edited::Changed` with a number over 0, the value stays as it was.
 
-Read the NBT of a block entity with `orewyn::chunks::tag::binary::read`, and write it back with `binary::write` and `set_block_entities`.
+Read the NBT of a block entity with `orewyn::nbt::read_unnamed`, and write it back with `write_unnamed` and `set_block_entities`.
 
 ```rust
 use orewyn::nbt_data::{Edited, TagEdit, Tag};
-use orewyn::chunks::tag::binary;
+use orewyn::nbt;
 use orewyn::prelude::*;
 
-/// Renames every item of the block entity whose NBT is `nbt`.
-fn rename(ctx: &mut Ctx, nbt: &mut Vec<u8>) -> Result<(), Error> {
-    let mut held = binary::read(nbt).map_err(|_| Error::new("bad NBT"))?;
+/// Renames every item of the block entity whose NBT is `data`.
+fn rename(ctx: &mut Ctx, data: &mut Vec<u8>) -> Result<(), Error> {
+    let mut held = nbt::read_unnamed(data).map_err(|_| Error::new("bad NBT"))?;
     let name = Tag::String("Loot".into());
     let path = "Items[].components.\"minecraft:custom_name\"";
     if ctx.write_tag(&mut held, path, TagEdit::Set(&name))? == Edited::Changed(0) {
         return Ok(());
     }
-    *nbt = binary::write(&held);
+    *data = nbt::write_unnamed(&held);
     Ok(())
 }
 # let _ = rename;
@@ -1207,8 +1312,8 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `damage_any_at` | Hurts it from a point, which the knockback pushes it away from. |
 | `damage_any_by` | Hurts it by an entity, from whom it is pushed away, and caused by a second one, such as the shooter of an arrow, whom the death message names. |
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
-| `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
-| `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
+| `set_attribute_any`, `reset_attribute_any` | Sets a base value, which is saved with the mob or player. A mob heeds [some of them](#what-a-mob-heeds). |
+| `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID, saved in the same way. |
 | `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
@@ -1303,7 +1408,15 @@ fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
 }
 ```
 
-The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave neither it nor its type one, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+
+### What a mob heeds
+
+The server moves and hurts a mob by these attributes: `max_health`, `movement_speed`, `jump_strength`, `step_height`, `gravity`, `safe_fall_distance` and `fall_damage_multiplier`. It keeps and reads back the others.
+
+- A mob's `movement_speed` changes the pace that its mind chooses by the same part: twice the base is twice as fast.
+- `movement_speed` and `jump_strength` count up to 2.
+- What you set is saved with the mob's chunk, and is there after it loads again and after a restart ([ADR-2535](../../adr/ADR-2535-changed-attributes-are-saved.md)).
 
 
 ## Player NPCs

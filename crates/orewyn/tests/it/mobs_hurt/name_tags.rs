@@ -1,7 +1,7 @@
 //! A renamed name tag names a mob: clients see the name, the tag is used up, the mob stays
 //! and keeps its name over a restart, and the death message of a player that it kills says it.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -128,6 +128,7 @@ async fn a_named_monster_never_despawns() {
 
 #[tokio::test]
 async fn the_death_message_names_the_named_wolf() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let wolf = summon(&instance, &mut ann, "wolf", "1.5 63 0.5").await;

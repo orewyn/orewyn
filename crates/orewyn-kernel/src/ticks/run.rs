@@ -2,6 +2,7 @@
 //! ticks.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::BlockView;
@@ -10,6 +11,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::queue::{Due, MAX_PER_TICK};
 use crate::kernel::blocks::react::Reactor;
+use crate::kernel::step_times::StepTimes;
 use crate::kernel::tick::State;
 use orewyn_contracts::BlockHook;
 
@@ -62,7 +64,7 @@ impl State {
         let mut ticking = Vec::new();
         let mut stormy: Vec<(String, BTreeSet<ChunkPos>)> = Vec::new();
         for (world, chunks) in &mut self.chunks {
-            chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
+            chunks.live.items = Some(Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));
             let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
             chunks.set_rules(rules);
@@ -88,9 +90,11 @@ impl State {
             }
             ticking.push((world.clone(), active, random, speed.unsigned_abs()));
         }
+        let stats = Arc::clone(&self.stats);
+        let times = stats.steps();
         for (world, active, random, speed) in &ticking {
             self.in_world(world, &watched, |reactor| {
-                reactor.ticks(active, random.as_ref().unwrap_or(active), *speed);
+                reactor.ticks(active, random.as_ref().unwrap_or(active), *speed, times);
                 if reactor.editor.chunks.thunders() {
                     stormy.push((
                         world.clone(),
@@ -103,7 +107,7 @@ impl State {
         self.run_claimed();
         self.run_block_phase(&ticking, &watched);
         for (world, active, ..) in &ticking {
-            self.in_world(world, &watched, |reactor| reactor.moves(active));
+            self.in_world(world, &watched, |reactor| reactor.moves(active, times));
         }
         self.run_claimed();
         for (world, ticking) in stormy {
@@ -130,17 +134,20 @@ impl Reactor<'_> {
         active: &BTreeSet<ChunkPos>,
         random: &BTreeSet<ChunkPos>,
         random_tick_speed: u32,
+        times: &StepTimes,
     ) {
         self.editor.chunks.live.pistons.in_tick = true;
-        self.scheduled(Queue::Blocks, active);
-        self.scheduled(Queue::Fluids, active);
-        self.random(random, random_tick_speed);
+        times.time("blocks.scheduled", || {
+            self.scheduled(Queue::Blocks, active);
+        });
+        times.time("blocks.fluids", || self.scheduled(Queue::Fluids, active));
+        times.time("blocks.random", || self.random(random, random_tick_speed));
         self.weather(random, random_tick_speed);
     }
 
     /// What follows the block events: falling blocks, minecarts and moving blocks.
-    fn moves(&mut self, active: &BTreeSet<ChunkPos>) {
-        self.editor.step_falls(active);
+    fn moves(&mut self, active: &BTreeSet<ChunkPos>, times: &StepTimes) {
+        times.time("blocks.falling", || self.editor.step_falls(active));
         self.editor.step_carts(active);
         self.editor.tick_moving(active);
         self.editor.chunks.live.pistons.in_tick = false;
@@ -153,9 +160,10 @@ impl Reactor<'_> {
         random: &BTreeSet<ChunkPos>,
         random_tick_speed: u32,
     ) {
-        self.ticks(active, random, random_tick_speed);
+        let untimed = StepTimes::default();
+        self.ticks(active, random, random_tick_speed, &untimed);
         self.editor.run_block_events(active);
-        self.moves(active);
+        self.moves(active, &untimed);
     }
 
     fn scheduled(&mut self, queue: Queue, active: &BTreeSet<ChunkPos>) {

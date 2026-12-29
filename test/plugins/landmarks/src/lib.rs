@@ -12,17 +12,16 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
+use orewyn::chunks::Preset;
 use orewyn::chunks::behaviour::Built;
 use orewyn::chunks::codec::{
     decode_chunk, decode_chunks, decode_world, encode_area, encode_built, encode_chunk,
     encode_found, encode_spawn,
 };
 use orewyn::chunks::provider::Found;
-use orewyn::chunks::Preset;
-use orewyn::chunks::tag::{Compound, Tag, binary};
-use orewyn::chunks::{
-    BlockEntity, BlockPos, ChunkPos, HeightmapKind, Status, StatusPlan,
-};
+use orewyn::chunks::tag::{Compound, Tag};
+use orewyn::chunks::{BlockEntity, BlockPos, ChunkPos, HeightmapKind, Status, StatusPlan};
+use orewyn::nbt;
 use orewyn::old_chunks;
 use orewyn::world::host::blocks::read;
 use orewyn::world::host::types::handles::WorldHandle;
@@ -123,7 +122,7 @@ impl Landmarks {
             };
             chunk.set_block(pos.x, pos.y, pos.z, chest);
             let data = entry("id", Tag::String("minecraft:chest".into()));
-            let nbt = binary::write(&data);
+            let nbt = nbt::write_unnamed(&data);
             chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
             let stand = standing("minecraft:armor_stand", 8.5, 10.5);
             chunk.add_entity(stand).map_err(|e| e.to_string())?;
