@@ -224,6 +224,10 @@ name = "bystanders"
 harness = false
 
 [[bench]]
+name = "entity_boxes"
+harness = false
+
+[[bench]]
 name = "dispatch"
 harness = false
 
