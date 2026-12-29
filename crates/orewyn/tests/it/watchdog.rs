@@ -11,7 +11,7 @@ use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput, TrapSig
 use orewyn::plugin::host::{NativeContext, NativePlugin};
 use orewyn::tools::testclient::TestClient;
 
-use crate::crash::{ALONE, reports, run_alone, write_config};
+use crate::crash::{ALONE, WAITED_FOR, reports, run_alone, write_config};
 
 #[derive(Clone, Copy)]
 enum Fail {
@@ -48,9 +48,10 @@ impl PluginInstance for Broken {
         Ok(TickOutput::default())
     }
 
-    /// A hanging call is one that the tick waits for, however long it takes.
+    /// The tick waits for the call however long it takes: a hang has to hold the tick, and a
+    /// late call would never run, so the one ping of the test would be lost.
     fn deadline(&self) -> Option<Duration> {
-        matches!(self.0, Fail::Hang).then_some(Duration::from_secs(3600))
+        Some(WAITED_FOR)
     }
 
     fn take_traps(&mut self) -> u32 {
