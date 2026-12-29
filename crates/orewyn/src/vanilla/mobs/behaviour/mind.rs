@@ -27,6 +27,8 @@ pub struct Mind {
     goals: Goals,
     pub(super) body: Body,
     pub(super) path: Option<Path>,
+    /// Where it flies in a straight line, and how much faster than it flies.
+    pub(super) straight: Option<([f64; 3], f32)>,
     /// The wait for the next egg of one that lays.
     pub(super) lay: Option<Lay>,
     /// The shell of one that rolls up.
@@ -127,7 +129,8 @@ impl MobMind for Mind {
             let pace = self.path.as_ref().map_or(0.0, |p| p.speed);
             hop.step(senses.on_ground, walks, pace, &mut drive)
         });
-        if self.flight.is_some() {
+        // One that flies straight already heads up or down.
+        if self.flight.is_some() && self.straight.is_none() {
             let climb = self
                 .path
                 .as_ref()

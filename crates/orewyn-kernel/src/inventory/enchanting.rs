@@ -158,10 +158,7 @@ impl State {
             .result
             .or_else(|| self.enchanted_stack(open, &item, seed, button, offer.needs))
             .ok_or("nothing to enchant it with")?;
-        let enchanted = crate::model::DeedItem {
-            name: done.kind.name.clone(),
-            count: done.count,
-        };
+        let enchanted = crate::kernel::advancements::item(&done);
         let next = new_seed(&[self.tick, u64::from(seed.cast_unsigned())]);
         let inventory = self.inventory(player);
         inventory.table[ITEM] = Some(done);

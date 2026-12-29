@@ -1,0 +1,7 @@
+# What the instance does by itself.
+# Format: docs/adr/ADR-0035-the-sidecar-event-file.md
+
+# The tick. It has no field to decide. A plugin that is behind gets one for the ticks that it
+# missed, with their count (ADR-1990).
+[event."orewyn:instance/tick"]
+world = false

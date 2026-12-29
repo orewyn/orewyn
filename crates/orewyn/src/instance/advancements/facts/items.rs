@@ -3,17 +3,22 @@
 
 use super::{id, item};
 use crate::model::Deed;
+use crate::model::item::ItemData;
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
 
 /// The events of a deed with an item.
-pub(super) fn events(event: &impl Fn(Trigger) -> TriggerEvent, deed: &Deed) -> Vec<TriggerEvent> {
+pub(super) fn events(
+    data: &ItemData,
+    event: &impl Fn(Trigger) -> TriggerEvent,
+    deed: &Deed,
+) -> Vec<TriggerEvent> {
     let one = |trigger, key, fact| vec![event(trigger).with(key, fact)];
     match deed {
-        Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(stack)),
+        Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(data, stack)),
         Deed::Fished { rod, item: caught } => {
-            let hooked = event(Trigger::FishingRodHooked).with("rod", item(rod));
+            let hooked = event(Trigger::FishingRodHooked).with("rod", item(data, rod));
             vec![match caught {
-                Some(caught) => hooked.with("item", item(caught)),
+                Some(caught) => hooked.with("item", item(data, caught)),
                 None => hooked,
             }]
         }
@@ -23,7 +28,7 @@ pub(super) fn events(event: &impl Fn(Trigger) -> TriggerEvent, deed: &Deed) -> V
             delta,
         } => vec![
             event(Trigger::ItemDurabilityChanged)
-                .with("item", item(tool))
+                .with("item", item(data, tool))
                 .with("durability", Fact::Number((*left).into()))
                 .with("delta", Fact::Number((*delta).into())),
         ],
@@ -46,7 +51,7 @@ pub(super) fn events(event: &impl Fn(Trigger) -> TriggerEvent, deed: &Deed) -> V
             vec![
                 event(Trigger::VillagerTrade)
                     .with("villager", villager)
-                    .with("item", item(stack)),
+                    .with("item", item(data, stack)),
             ]
         }
         Deed::Unlocked(recipe) => one(Trigger::RecipeUnlocked, "recipe", id(recipe)),

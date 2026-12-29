@@ -9,6 +9,7 @@ use crate::plugin::{Manifest, PluginId, Resolved};
 
 use super::{Context, Live};
 use crate::plugin::host::collect::collect;
+use crate::plugin::host::declared;
 use crate::plugin::host::discover::{Package, discover};
 use crate::plugin::host::plan::{initial_off, plan};
 use crate::plugin::host::required::UNAPPROVED;
@@ -135,6 +136,7 @@ pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Ca
         off.insert(id, "turned off: its package was removed".to_owned());
     }
     super::keep::running(ctx, live, &manifests, &settings, &mut off).map_err(|e| e.to_string())?;
+    declared::keep_refused(&live.registry_data, &settings, &manifests, &mut off);
     let (graph, report) = plan(&manifests, &off, &settings, &events).map_err(|e| e.to_string())?;
     for w in &report.warnings {
         tracing::warn!("{w}");
@@ -144,6 +146,7 @@ pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Ca
     }
     unapproved(live, &packages, &off)?;
     unexpected(live, &graph, &manifests, &off)?;
+    declared::unchanged(&live.registry_data, &settings, &graph, &manifests)?;
     super::schema::check(live, &manifests, &graph.enabled.iter().cloned().collect())?;
     Ok(Candidate {
         inputs: Inputs {
