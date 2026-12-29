@@ -18,7 +18,7 @@ fn cache_dir() -> PathBuf {
     std::env::temp_dir().join(format!("orewyn-cache-{}-{n}", std::process::id()))
 }
 
-fn motd_dir(cache: &Path) -> Dir {
+pub(super) fn motd_dir(cache: &Path) -> Dir {
     stage(&[(
         "orewyn_test_behaviors",
         &[pings("test:fields/motd", &["motd"], &[], "")],
@@ -31,7 +31,7 @@ async fn motd_text(instance: &orewyn::instance::Instance) -> String {
     client.status().await.unwrap()["description"].to_string()
 }
 
-fn lines_for(cache: &Path, what: &str) -> usize {
+pub(super) fn lines_for(cache: &Path, what: &str) -> usize {
     let dir = cache.display().to_string();
     common::logs::lines()
         .iter()

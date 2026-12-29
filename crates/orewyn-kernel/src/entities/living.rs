@@ -13,11 +13,13 @@ use std::sync::Arc;
 use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
 
 use super::sizes::living_size;
-use super::walkers::{AMPHIBIANS, DIVERS, FLYERS, HOVERERS, LAVA_WALKERS, WADERS, WALKERS};
+use super::walkers::{
+    AMPHIBIANS, CLIMBERS, DIVERS, FLYERS, HOVERERS, LAVA_WALKERS, WADERS, WALKERS,
+};
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Effect, Effects};
+use crate::model::{Effect, Effects, MetadataValue};
 
 /// The walkers that swim, as `AbstractFish` of 26.4.1: they flop and suffocate out of
 /// water.
@@ -25,6 +27,9 @@ const FISH: [&str; 4] = ["cod", "pufferfish", "salmon", "tropical_fish"];
 
 /// The walkers that move by jets and suffocate out of water, as `Squid` of 26.4.1.
 pub(super) const SQUIDS: [&str; 2] = ["glow_squid", "squid"];
+
+/// The metadata index of a spider's flags, whose first bit says that it climbs.
+const SPIDER_FLAGS: u8 = 16;
 
 /// The body of a new mob at `position`, if `name`, without `minecraft:`, is a type that walks.
 #[must_use]
@@ -49,6 +54,7 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
         .any(|s| s.contains(&name));
     body.drifts = SQUIDS.contains(&name);
     body.strides = LAVA_WALKERS.contains(&name);
+    body.clings = CLIMBERS.contains(&name).then_some(false);
     Some(body)
 }
 
@@ -63,6 +69,15 @@ fn move_effects(effects: &Effects) -> MoveEffects {
         slow_falling: level(Effect::SlowFalling) > 0,
         dolphins_grace: level(Effect::DolphinsGrace) > 0,
         weaving: level(Effect::Weaving) > 0,
+    }
+}
+
+/// Shows the clients of a spider whether it climbs, where they see something else.
+fn show_climbing(e: &mut Entity, clings: bool) {
+    let flags = MetadataValue::Byte(i8::from(clings));
+    let shown = e.metadata.iter().find(|(i, _)| *i == SPIDER_FLAGS);
+    if shown.map_or(&MetadataValue::Byte(0), |(_, v)| v) != &flags {
+        e.describe(vec![(SPIDER_FLAGS, flags)]);
     }
 }
 
@@ -170,6 +185,9 @@ impl State {
         (e.position, e.velocity) = (body.pos, body.velocity);
         e.on_ground = body.on_ground;
         let drop = from - e.position[1];
+        if let Some(clings) = body.clings {
+            show_climbing(e, clings);
+        }
         if let Some(own) = &mut e.living {
             **own = body;
         }
