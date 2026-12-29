@@ -1,6 +1,6 @@
 //! Neutral methods for scripted behaviours: join, pump, send and ping.
-//! The benchmark tool drives simulated players with these and never names a
-//! packet type.
+//! The swarm of the tests drives simulated players with these and never names
+//! a packet type.
 
 use std::time::{Duration, Instant};
 

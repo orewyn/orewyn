@@ -11,7 +11,7 @@ use crate::kernel::tick::State;
 
 /// The width and height that a box of `dx`, `dy` and `dz` meets.
 ///
-/// `ponytail:` the sizes of the few types that orewyn holds today; every other type counts
+/// `ponytail:` the sizes of the few types that Orewyn holds today; every other type counts
 /// as a point. Upgrade path: the entity sizes of the registry, with the mobs of 0.3.0.
 pub(in crate::commands) fn size(kind: EntityKind) -> [f64; 2] {
     match kind.info().map(|k| k.name) {

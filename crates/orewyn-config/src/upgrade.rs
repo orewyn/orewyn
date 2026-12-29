@@ -8,13 +8,17 @@ use crate::config::{ConfigError, ConfigFile};
 
 /// The schema that this build reads. Raise it when a key is renamed, removed or
 /// changes its meaning or default, and add the step from the version before.
-pub const CONFIG_VERSION: u32 = 2;
+pub const CONFIG_VERSION: u32 = 3;
 
 const KEY: &str = "config-version";
 
 /// `STEPS[n]` turns a file of version `n` into one of version `n + 1`; the
 /// array length makes a new version without its step a compile error.
-const STEPS: [fn(&mut Table); CONFIG_VERSION as usize] = [unversioned, chunks_left_the_tick];
+const STEPS: [fn(&mut Table); CONFIG_VERSION as usize] = [
+    unversioned,
+    chunks_left_the_tick,
+    chat_signing_replaced_a_flag,
+];
 
 /// Version 0 is a file without the version key. Every key added since was
 /// optional, so nothing changes.
@@ -26,6 +30,19 @@ fn chunks_left_the_tick(file: &mut Table) {
     if let Some(Value::Table(worlds)) = file.get_mut("worlds") {
         worlds.remove("job-share");
     }
+}
+
+/// `enforce-secure-chat` became `chat-signing`
+/// ([ADR-2622](../../../docs/adr/ADR-2622-signed-chat-is-relayed.md)). A value
+/// that is no flag stays, so that it is refused.
+fn chat_signing_replaced_a_flag(file: &mut Table) {
+    const OLD: &str = "enforce-secure-chat";
+    let Some(required) = file.get(OLD).and_then(Value::as_bool) else {
+        return;
+    };
+    file.remove(OLD);
+    let signing = if required { "require" } else { "relay" };
+    file.entry("chat-signing").or_insert(signing.into());
 }
 
 /// Parses the text of a config file of any version up to this one. Also returns
@@ -61,7 +78,7 @@ fn version(written: Option<&Value>) -> Result<u32, ConfigError> {
             value(
                 KEY,
                 format!(
-                    "{written} is not a version that this orewyn reads; \
+                    "{written} is not a version that this Orewyn reads; \
                      the newest is {CONFIG_VERSION}"
                 ),
             )
@@ -73,7 +90,7 @@ mod tests {
     #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
     use super::*;
-    use crate::config::Config;
+    use crate::config::{ChatSigning, Config};
 
     #[test]
     fn a_file_without_a_version_is_older_and_a_current_one_is_not() {
@@ -95,6 +112,23 @@ mod tests {
         let (file, from) = read(text).unwrap();
         assert_eq!((file.worlds.unload_delay, from), (7, Some(0)));
         let current = format!("config-version = {CONFIG_VERSION}\n{text}");
+        assert!(read(&current).is_err());
+    }
+
+    #[test]
+    fn the_old_secure_chat_flag_becomes_chat_signing() {
+        for (old, signing) in [
+            ("true", ChatSigning::Require),
+            ("false", ChatSigning::Relay),
+        ] {
+            let text = format!("config-version = 2\nenforce-secure-chat = {old}");
+            let (file, from) = read(&text).unwrap();
+            assert_eq!((file.chat_signing, from), (signing, Some(2)));
+        }
+        let both = "enforce-secure-chat = false\nchat-signing = \"off\"";
+        assert_eq!(read(both).unwrap().0.chat_signing, ChatSigning::Off);
+        assert!(read("enforce-secure-chat = 1").is_err());
+        let current = format!("config-version = {CONFIG_VERSION}\nenforce-secure-chat = false");
         assert!(read(&current).is_err());
     }
 

@@ -94,12 +94,6 @@ pub(crate) fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
     if f.commands.permissions.values().any(|l| *l > 4) {
         return Err(value("commands.permissions", "a level is 0 to 4"));
     }
-    if f.enforce_secure_chat {
-        return Err(value(
-            "enforce-secure-chat",
-            "orewyn sends chat as unsigned messages and cannot require signed chat",
-        ));
-    }
     Ok(())
 }
 

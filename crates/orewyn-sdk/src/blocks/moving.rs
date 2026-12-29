@@ -2,6 +2,7 @@
 
 use alloc::vec::Vec;
 
+pub use orewyn_shared::world::behaviour::Side;
 use orewyn_shared::world::packed;
 
 use super::BlockState;
@@ -9,35 +10,6 @@ use super::level::{Level, words_of};
 use crate::BlockPos;
 use crate::error::Error;
 use crate::world::host::blocks::level as host;
-
-/// A side of a block, as vanilla numbers them.
-// closed: a block has six sides
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Side {
-    /// Down.
-    Down,
-    /// Up.
-    Up,
-    /// North.
-    North,
-    /// South.
-    South,
-    /// West.
-    West,
-    /// East.
-    East,
-}
-
-impl Side {
-    const ALL: [Self; 6] = [
-        Self::Down,
-        Self::Up,
-        Self::North,
-        Self::South,
-        Self::West,
-        Self::East,
-    ];
-}
 
 /// A block on its way: what a `minecraft:moving_piston` holds. Clients draw it sliding.
 #[derive(Debug, Clone, PartialEq)]
@@ -163,7 +135,7 @@ impl Level<'_> {
     }
 
     /// Pushes what the moving block meets on its way from its progress to `progress`, at the
-    /// end of the tick. Loose items and experience orbs move here. Clients move their players.
+    /// end of the tick. Mobs, loose items and experience orbs move here. Clients move their players.
     ///
     /// # Errors
     ///

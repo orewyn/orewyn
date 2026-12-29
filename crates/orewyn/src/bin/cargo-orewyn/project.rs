@@ -23,10 +23,10 @@ pub struct Crate {
     pub stateful: bool,
 }
 
-/// The checkout of orewyn that built this binary.
+/// The checkout of Orewyn that built this binary.
 pub fn own_checkout() -> PathBuf {
     let krate = Path::new(env!("CARGO_MANIFEST_DIR"));
-    // Without `..`, because `cargo orewyn new` writes this path into the new crate.
+    // Without `..`, so that a path that is printed reads well.
     krate.ancestors().nth(2).unwrap_or(krate).to_path_buf()
 }
 

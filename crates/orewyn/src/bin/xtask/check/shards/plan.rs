@@ -4,12 +4,12 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-/// Tests that a runner runs at once: one for each of its processors.
-const WORKERS: u64 = 4;
+/// Tests that a runner runs at once, `NEXTEST_TEST_THREADS` of the check workflow:
+/// two for each of its processors, as most of a test is waiting (ADR-2713).
+const WORKERS: u64 = 8;
 /// How long the tests of a shard should take, in milliseconds. A runner needs
-/// about two minutes before its first test, so a shorter shard wastes more than
-/// it saves.
-const SHARD: u64 = 5 * 60 * 1000;
+/// about half a minute before its first test.
+const SHARD: u64 = 2 * 60 * 1000;
 /// Tests that take less run on the runner that built them: another one would
 /// still be starting.
 const HERE: u64 = 2 * 60 * 1000;
@@ -19,7 +19,7 @@ const MOST: u64 = 20;
 const MOST_OF_A_CHANGE: u64 = 4;
 /// These run alone on their runner (`.config/nextest.toml`), so they cost the
 /// time of every worker.
-const ALONE: [&str; 2] = ["gate::", "kernel::real_clock::"];
+const ALONE: [&str; 1] = ["kernel::real_clock::"];
 
 /// One test, and the milliseconds that it is expected to take.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -123,9 +123,9 @@ mod tests {
     }
 
     #[test]
-    fn a_shard_takes_five_minutes_until_there_are_too_many() {
-        assert_eq!(shards(many(60, 10), Scope::Changed).len(), 1);
-        assert_eq!(shards(many(300, 10), Scope::Changed).len(), 3);
+    fn a_shard_takes_two_minutes_until_there_are_too_many() {
+        assert_eq!(shards(many(96, 10), Scope::Changed).len(), 1);
+        assert_eq!(shards(many(200, 10), Scope::Changed).len(), 3);
         assert_eq!(shards(many(2400, 10), Scope::Changed).len(), 4);
         assert_eq!(shards(many(3000, 10), Scope::Every).len(), 20);
     }
@@ -158,13 +158,22 @@ mod tests {
 
     #[test]
     fn a_test_that_runs_alone_costs_every_worker() {
-        assert_eq!(test("gate::a", 5).load(), 20_000);
+        assert_eq!(test("kernel::real_clock::a", 5).load(), 40_000);
         let config = std::fs::read_to_string(crate::workspace_root().join(".config/nextest.toml"));
         let config = config.unwrap();
         for module in ALONE {
             assert!(config.contains(&format!("test(/^{module}/)")), "{module}");
         }
         assert_eq!(config.matches("test(/").count(), ALONE.len());
+    }
+
+    #[test]
+    fn the_workflow_runs_as_many_tests_at_once_as_planned() {
+        let path = crate::workspace_root().join(".github/workflows/check.yml");
+        let workflow = std::fs::read_to_string(path).unwrap();
+        let set = workflow.matches("NEXTEST_TEST_THREADS:").count();
+        let planned = format!("NEXTEST_TEST_THREADS: \"{WORKERS}\"");
+        assert_eq!((set, workflow.matches(&planned).count()), (2, 2));
     }
 
     #[test]

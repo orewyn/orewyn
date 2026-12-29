@@ -1,7 +1,7 @@
 //! The metrics of an instance: OpenTelemetry instruments, which the endpoint
 //! serves in the Prometheus text format and the `otlp` module pushes
 //! ([ADR-0542](../../../../docs/adr/ADR-0542-metrics-are-opentelemetry-instruments.md)).
-//! `--metrics-out` writes the same counters as JSON lines, for the benchmarks.
+//! `--metrics-out` writes the same counters as JSON lines.
 
 mod file;
 mod http;

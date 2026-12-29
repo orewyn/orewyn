@@ -1,14 +1,14 @@
 //! `players/data/<uuid>.dat`: the data of one player in the vanilla format
 //! ([ADR-0152](../../../docs/adr/ADR-0152-player-data-in-the-vanilla-format.md)).
 //!
-//! orewyn writes only the keys it owns and leaves every other key of an
+//! Orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
 use crate::model::full_health;
 use crate::model::item::{ItemTable, RecipeBook};
 use crate::model::{
     BlockPlace, EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems,
-    WaypointIcon,
+    Shoulders, WaypointIcon,
 };
 use crate::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
@@ -24,7 +24,7 @@ use crate::locator_icon::{read_icon, write_icon};
 use crate::tag::list;
 use crate::world::{WorldFolder, read_gzip_nbt};
 
-/// What orewyn keeps of a player.
+/// What Orewyn keeps of a player.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerData {
     /// The dimension that the player is in.
@@ -61,6 +61,8 @@ pub struct PlayerData {
     pub food: SavedFood,
     /// The fire, air and cold of the player.
     pub exposure: SavedExposure,
+    /// What sits on the shoulders.
+    pub shoulders: Shoulders,
 }
 
 mod bytes;
@@ -69,6 +71,7 @@ mod inventory;
 mod last_death;
 mod plugin_data;
 mod respawn;
+mod shoulders;
 mod tags;
 
 pub use bytes::{
@@ -135,6 +138,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         absorption,
         food: read_food(root),
         exposure: read_exposure(root),
+        shoulders: shoulders::read(root),
     })
 }
 
@@ -144,7 +148,7 @@ impl WorldFolder {
     }
 
     /// The saved data of a player, or `None` if the world has none, or a
-    /// file without the keys that orewyn reads.
+    /// file without the keys that Orewyn reads.
     ///
     /// # Errors
     ///
@@ -194,7 +198,7 @@ impl PlayerData {
     }
 }
 
-/// Puts what orewyn owns into `root` and leaves every other key.
+/// Puts what Orewyn owns into `root` and leaves every other key.
 fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     let mut abilities = root
         .get("abilities")
@@ -218,6 +222,7 @@ fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     write_effects(root, &data.effects, data.absorption);
     write_food(root, data.food);
     write_exposure(root, data.exposure);
+    shoulders::write(root, &data.shoulders);
     write_tags(root, &data.tags);
 }
 

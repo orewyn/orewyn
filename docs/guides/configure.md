@@ -4,7 +4,7 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 
 ## The version of the file
 
-`config-version` names the version of the config schema that the file is written for. A new file has it. A file without it is version 0: the instance upgrades it while it reads it, warns at start and leaves the file as it is. To end the warning, set `config-version = 2` and take out `worlds.job-share`, which version 2 does not have (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads). A file of a newer version than the build reads is refused.
+`config-version` names the version of the config schema that the file is written for. A new file has it. A file without it is version 0: the instance upgrades it while it reads it, warns at start and leaves the file as it is. To end the warning, set `config-version = 3`, take out `worlds.job-share` (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads) and replace `enforce-secure-chat` with [`chat-signing`](#signed-chat): `false` is read as `"relay"`, `true` as `"require"`. A file of a newer version than the build reads is refused.
 
 ## Start from a vanilla server
 
@@ -17,7 +17,7 @@ The command reads the folder of a vanilla server and writes a config (`orewyn.to
 - The values of `server.properties` become keys. The command prints each property that it did not carry over, or carried with a change, and why.
 - `ops.json`, `whitelist.json`, `banned-players.json` and `banned-ips.json` are copied next to the config.
 - The overworld, the Nether and the End become the worlds `orewyn:world`, `orewyn:world_nether` and `orewyn:world_the_end`. They stay in the vanilla folder, and the instance saves into them: copy the server folder first to keep it for vanilla, and import the copy.
-- RCON and Query listen on localhost only, also where vanilla listened on every address. The management protocol is carried only with TLS off, since orewyn reads PEM files and not a Java keystore.
+- RCON and Query listen on localhost only, also where vanilla listened on every address. The management protocol is carried only with TLS off, since Orewyn reads PEM files and not a Java keystore.
 
 The command changes nothing in the vanilla folder and overwrites no file.
 
@@ -32,6 +32,18 @@ The command changes nothing in the vanilla folder and overwrites no file.
 | `proxy-protocol-trusted` | The load balancers in front of the game port, so that players keep their own address ([clusters](clusters.md#a-load-balancer)). |
 
 Operators, bans and the whitelist are vanilla's four JSON files ([commands](commands.md#operators-bans-and-the-whitelist)).
+
+## Signed chat
+
+`chat-signing` says what the instance does with the signatures of chat.
+
+| Value | What it does |
+|---|---|
+| `"require"`, the default | A player without a valid key cannot chat, while the instance is in online mode and Mojang's public keys can be read. Otherwise it acts as `"relay"`. |
+| `"relay"` | Signatures are relayed, and players without a key can chat. |
+| `"off"` | Every line is sent unsigned, as a system message. |
+
+`orewyn import` reads vanilla's `enforce-secure-profile`: `true` becomes `"require"`, `false` becomes `"relay"`.
 
 ## The server list and idle players
 

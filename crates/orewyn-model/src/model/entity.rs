@@ -22,7 +22,7 @@ pub fn pack_degrees(degrees: f32) -> u8 {
     ((degrees * 256.0 / 360.0).floor() as i32).to_le_bytes()[0]
 }
 
-/// A pose of an entity, as far as orewyn sets one.
+/// A pose of an entity, as far as Orewyn sets one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum Pose {
     /// Upright.
@@ -122,8 +122,12 @@ pub enum MetadataValue {
     Direction(u8),
     /// A painting variant by name.
     Painting(Arc<str>),
+    /// A dye colour by its number, such as that of a cushion.
+    Dye(u8),
     /// The player that a firework rocket pushes, by UUID.
     AttachedTo(Uuid),
+    /// A number or none, such as the variant of a parrot on a shoulder.
+    OptionalNumber(Option<u32>),
     /// The coloured particles of an area effect cloud, as `0xAARRGGBB`.
     Tint(u32),
     /// The particles of status effects, as [`crate::model::Effect::bit`]s.

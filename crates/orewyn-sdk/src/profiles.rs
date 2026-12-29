@@ -23,6 +23,7 @@ use alloc::string::String;
 
 use orewyn_shared::world::profiles::{Answer as Lookup, decode};
 
+use crate::Uuid;
 use crate::answer::Answer;
 use crate::error::Error;
 use crate::npcs::Skin;
@@ -33,8 +34,8 @@ pub(crate) const SENDER: &str = "host:profiles";
 /// A player's profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
-    /// The UUID, with hyphens.
-    pub id: String,
+    /// The UUID.
+    pub id: Uuid,
     /// The name as the profile writes it.
     pub name: String,
     /// The signed skin, ready for [`Npc`](crate::npcs::Npc). It is `None`
@@ -45,7 +46,7 @@ pub struct Profile {
 pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Option<Profile>> {
     let result = match decode(bytes) {
         Some(Lookup::Found(f)) => Ok(Some(Profile {
-            id: f.id,
+            id: Uuid::sent(&f.id),
             name: f.name,
             skin: f.skin.map(|(value, signature)| Skin { value, signature }),
         })),
@@ -58,6 +59,9 @@ pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Option<Profile>> {
 
 #[cfg(orewyn_worlds)]
 mod calls {
+    use alloc::string::ToString;
+
+    use crate::Uuid;
     use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
@@ -74,13 +78,13 @@ mod calls {
             Ok(Ticket(lookup::by_name(name)?))
         }
 
-        /// Asks for the profile of the player with this UUID, with or without hyphens.
+        /// Asks for the profile of the player with this UUID.
         ///
         /// # Errors
         ///
-        /// As [`Ctx::look_up_profile`], for a text that is no UUID.
-        pub fn look_up_profile_by_id(&mut self, id: &str) -> Result<Ticket, Error> {
-            Ok(Ticket(lookup::by_uuid(id)?))
+        /// As [`Ctx::look_up_profile`].
+        pub fn look_up_profile_by_id(&mut self, id: Uuid) -> Result<Ticket, Error> {
+            Ok(Ticket(lookup::by_uuid(&id.to_string())?))
         }
     }
 }

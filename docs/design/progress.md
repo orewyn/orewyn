@@ -43,7 +43,7 @@ Counted:
 - Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 - Fish caught with a fishing rod.
 
-Not counted, because orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
+Not counted, because Orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
 
 ## Triggers
 
@@ -55,7 +55,7 @@ Not checked yet: the item component predicates in `crates/orewyn-behaviour/tests
 
 | Trigger | Fed by, or what it waits for |
 |---|---|
-| `tick`, `location` | Once a second for each player. A location's biome and dimension are known; structures and `stepping_on` are not yet |
+| `tick`, `location` | Once a second for each player. A location's biome, dimension and the structures with a piece there are known. The structures are read through the world's spawning provider, so a world without one has none. `stepping_on` is the block under the middle of the feet of a player on the ground |
 | `inventory_changed` | A slot of the player's inventory that changed since the last tick |
 | `placed_block` | Placing a block |
 | `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Whether a campfire's smoke reaches the block, up to five blocks above a lit one, is told with it. Binding a compass to a lodestone is one of these uses |
@@ -68,18 +68,21 @@ Not checked yet: the item component predicates in `crates/orewyn-behaviour/tests
 | `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
 | `crafter_recipe_crafted` | The crafter block |
 | `consume_item`, `using_item` | Eating and using an item over time. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
-| `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
-| `player_killed_entity` | A player killing a farm animal or another player. The blow is not known, so a condition on it is undecided |
-| `entity_killed_player` | A player killed by another player |
+| `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player, by a swing, a projectile or anything else, told to the player and to a player who struck. With it: the damage type, the direct entity and the one behind it. Whether a shield blocked it is not known. A player's blow on a mob is not told |
+| `player_killed_entity` | A player killing a mob or another player, with the killing blow |
+| `entity_killed_player` | A player killed by another player, with the killing blow |
 | `used_ender_eye` | A plugin that throws an eye of ender and tells of it |
 | `villager_trade` | A trade on a villager's screen, and a trade that a plugin runs and tells of. A condition on more than the type of the villager and the ID and count of the item is undecided |
 | `used_totem` | A [totem of undying](../adr/ADR-0488-the-totem-of-undying.md) saving a player |
-| `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `levitation` | Telling advancements of projectiles' kills, effects and mobs |
+| `killed_by_arrow` | An arrow of a player's bow or crossbow killing. One that pierces tells all that it has killed |
+| `levitation` | Each tick of a player with levitation, with the way and the time since it started |
+| `kill_mob_near_sculk_catalyst`, `spear_mobs` | Telling advancements of mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
-| `target_hit`, `avoid_vibration` | Projectiles and vibrations |
+| `target_hit` | A player's projectile hitting a target block, with the signal of the hit and the way from the player |
+| `avoid_vibration` | Vibrations |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
 | `tame_animal`, `cured_zombie_villager`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither |
@@ -107,4 +110,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The triggers that wait in the table above, item components in toasts' icons, and a `triggers` scenario in `orewyn-bench`.
+The triggers that wait in the table above, item components in toasts' icons.

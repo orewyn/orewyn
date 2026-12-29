@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # Context
