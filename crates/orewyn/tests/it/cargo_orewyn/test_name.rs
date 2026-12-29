@@ -23,7 +23,7 @@ fn a_name_runs_only_the_tests_that_match() {
             .output()
             .unwrap()
     };
-    let out = cargo_orewyn(&work, &["orewyn", "new", "demo", "--no-skills"]);
+    let out = cargo_orewyn(&work, &["orewyn", "new", "demo"]);
     assert!(out.status.success(), "{out:?}");
     // Plain tests, without the harness: the other one fails if it runs.
     let manifest = fs::read_to_string(krate.join("Cargo.toml")).unwrap();

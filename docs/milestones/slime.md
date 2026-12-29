@@ -6,7 +6,7 @@ Status: built on 2026-12-22; "Slime maps from current tools load and save" was v
 
 ---
 
-You are a senior Rust engineer. You build the Slime milestone of Orewyn, on top of the Polar milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the Slime milestone of Orewyn, on top of the Polar milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: a world or template is stored in the Slime format, so minigame maps from Paper servers work.
 
@@ -62,7 +62,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/worlds.md`, `docs/guides/worlds.md`.
-- Skills: none.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -70,7 +69,7 @@ Integration tests assert what a client observes.
 
 - [ ] `cargo xtask check` passes.
 - [ ] Slime maps from current tools load and save.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

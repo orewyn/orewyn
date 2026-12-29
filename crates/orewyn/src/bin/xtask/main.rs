@@ -15,7 +15,6 @@ mod extract_data;
 mod files;
 mod fuzz;
 mod guides;
-mod hooks;
 mod instance_files;
 mod layering;
 mod locate;
@@ -27,7 +26,6 @@ mod query;
 pub(crate) mod reference;
 mod replay;
 mod selector;
-mod skills;
 mod standards;
 mod templates;
 mod upgrades;
@@ -43,8 +41,8 @@ const USAGE: &str = "usage: cargo xtask <task>
 
 tasks:
   check [--changed] [--fast | --tests]
-                          every check (--changed: only what differs from origin/main, as the git hooks do;
-                          --fast: no tests; --tests: only the tests); installs the git hooks
+                          every check (--changed: only what differs from origin/main;
+                          --fast: no tests; --tests: only the tests)
   shards [--changed] --out <folder>
                           build the tests (--changed: those that a change can break) and split them over runners, for GitHub Actions
   test-times <run id>     write .config/test-times.toml, which balances the shards, from a run of every test
@@ -52,14 +50,9 @@ tasks:
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
-  commit-msg <file>       check a commit message (the commit-msg hook)
-  install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
+  commit-msg <file>       check a commit message (CI runs it on the title of a pull request)
   codegen                 check schema/java/; the build generates the codecs from it
   plugins                 build the test and first-party plugins (wasm32-wasip2) into test/plugins/target/
-  skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
-  skills-examples         build and test each skill example, and check that cargo orewyn new installs the skills
-  skill-eval <list | setup <task> <dir> | check <task> <dir>>
-                          the manual skill evaluation: make the project and prompt of a task, score what an agent did
   docs [--check]          generate docs/reference/
   sync-locks              resolve the lock files outside the workspace again from Cargo.lock
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
@@ -101,7 +94,6 @@ fn main() -> Result<()> {
         "test-times" => check::shards::times::record(rest),
         "merge" => merge::run(rest),
         "commit-msg" => commit_msg::run(rest),
-        "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),
         "fuzz" => fuzz::run(rest),
         "plugins" => plugins::run(rest),
@@ -115,9 +107,6 @@ fn main() -> Result<()> {
         "reference-upgrades" => upgrades::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),
-        "skills" => skills::run(rest),
-        "skill-eval" => skills::eval::run(rest),
-        "skills-examples" => skills::examples::run(),
         "sync-locks" => standards::sync_locks(&workspace_root()),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }

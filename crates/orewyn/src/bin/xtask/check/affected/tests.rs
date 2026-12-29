@@ -61,7 +61,7 @@ fn a_crate_lints_and_tests_its_dependents() {
     let all = ["bench", "core", "edge", "server"].map(str::to_owned);
     assert_eq!(tests.packages, BTreeSet::from(all));
     let sdk = selected(&["crates/orewyn-sdk/src/lib.rs"]);
-    let steps = BTreeSet::from([Step::Templates, Step::SkillExamples]);
+    let steps = BTreeSet::from([Step::Templates]);
     assert!(sdk.steps.is_superset(&steps));
 }
 
@@ -85,13 +85,6 @@ fn an_unknown_path_lints_and_tests_every_crate() {
     let selection = selected(&["Cargo.lock"]);
     assert_eq!(crates(&["Cargo.lock"]).len(), 4);
     assert!(selection.tests.is_none());
-}
-
-#[test]
-fn a_skill_text_runs_no_example_and_an_example_does() {
-    assert!(selected(&["skills/a/SKILL.md"]).steps.is_empty());
-    let example = selected(&["skills/a/examples/b/src/lib.rs"]);
-    assert_eq!(example.steps, BTreeSet::from([Step::SkillExamples]));
 }
 
 #[test]
