@@ -8,6 +8,7 @@ mod border;
 mod flight;
 mod plugins;
 mod reel;
+mod scenery;
 mod targets;
 mod water;
 

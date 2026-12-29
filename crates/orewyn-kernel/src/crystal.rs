@@ -32,7 +32,7 @@ impl State {
         })
     }
 
-    pub(crate) fn crystal(&self, world: &str, target: EntityId) -> Option<SavedPlaced> {
+    fn crystal(&self, world: &str, target: EntityId) -> Option<SavedPlaced> {
         let uuid = self.placed_uuid(world, target)?;
         self.crystals(world).find(|c| c.uuid == uuid)
     }
