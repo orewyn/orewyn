@@ -150,6 +150,13 @@ fn mode(online: bool) -> Mode {
     if online { Mode::Online } else { Mode::Offline }
 }
 
+fn broadcast_to_ops(f: &ConfigFile) -> BroadcastToOps {
+    BroadcastToOps {
+        console: f.broadcast_console_to_ops,
+        rcon: f.broadcast_rcon_to_ops,
+    }
+}
+
 impl Config {
     /// Checks a parsed file.
     ///
@@ -205,10 +212,7 @@ impl Config {
             white_list: f.white_list,
             sessions,
             play,
-            broadcast_to_ops: BroadcastToOps {
-                console: f.broadcast_console_to_ops,
-                rcon: f.broadcast_rcon_to_ops,
-            },
+            broadcast_to_ops: broadcast_to_ops(&f),
             commands: f.commands,
             function_permission_level: f.function_permission_level,
             log: crate::config::log::settings(f.log)?,
