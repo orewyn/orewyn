@@ -29,15 +29,22 @@ pub(super) fn free(chunks: &WorldChunks, at: Pos) -> bool {
     traits.is_some_and(|t| !t.blocks_motion)
 }
 
+/// Whether the block behind a cell of this face holds what hangs there, as vanilla: what is
+/// solid does, and on a wall a repeater or a comparator too. `None` is for no loaded chunk.
+pub(super) fn supports(chunks: &WorldChunks, cell: Pos, face: u8) -> Option<bool> {
+    let behind = step(cell, face, -1);
+    chunks.state(behind)?;
+    // Vanilla's solid blocks, two of which do not block motion.
+    let name = chunks.block_name_at(behind);
+    let soft = matches!(name, Some("minecraft:cobweb" | "minecraft:bamboo_sapling"));
+    let diode = matches!(name, Some("minecraft:repeater" | "minecraft:comparator"));
+    Some(!free(chunks, behind) || soft || face >= 2 && diode)
+}
+
 /// Whether the cells are empty and the blocks behind them hold what hangs there. Leash knots
 /// need the same check for their fence.
-///
-/// `ponytail:` whole cubes by `blocks_motion`, and no repeater or comparator holds. Upgrade
-/// path: the collision shapes, when hanging entities pop off (milestone 0.3.1).
 pub(super) fn holds(chunks: &WorldChunks, cells: &[Pos], face: u8) -> bool {
-    cells.iter().all(|&cell| {
-        let behind = step(cell, face, -1);
-        let solid = chunks.state(behind).is_some() && !free(chunks, behind);
-        free(chunks, cell) && solid
-    })
+    cells
+        .iter()
+        .all(|&cell| free(chunks, cell) && supports(chunks, cell, face) == Some(true))
 }

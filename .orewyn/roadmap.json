@@ -87,6 +87,7 @@
         { "title": "Tracking and the spatial grid", "status": "built" },
         { "title": "Finding what is near without reading every entity", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },
+        { "title": "Frames and paintings break when their support goes, and by shots and explosions", "status": "built" },
         { "title": "Display entities", "status": "built" },
         { "title": "Mannequins", "status": "built" },
         { "title": "Paths for mobs", "status": "built" },
@@ -112,6 +113,7 @@
         { "title": "Death and respawn", "status": "built" },
         { "title": "Projectiles", "status": "built" },
         { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
+        { "title": "Ghast fireballs and wither skulls", "status": "built" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }
