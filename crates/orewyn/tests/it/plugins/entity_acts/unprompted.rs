@@ -2,7 +2,7 @@
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Other;
-use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 
 use super::{instance_with, player, told};
 use crate::common;
@@ -139,6 +139,27 @@ async fn a_kept_frame_and_painting_outlast_the_shots_of_a_dispenser() {
     told(&mut s.ann, &["kept projectile all painting"]).await;
     let got = watch(&mut s, |_| true).await;
     kept(&got, &s);
+    s.instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_kept_stand_outlasts_the_arrow_of_a_dispenser() {
+    let mut s = scene("test:entity-acts-guard").await;
+    s.instance.command("give Ann armor_stand");
+    s.ann.until(|a| a.own.total(item("armor_stand")) == 1).await;
+    s.ann
+        .client
+        .use_item_on([3, 62, 2], BlockFace::Up, 2)
+        .await
+        .unwrap();
+    s.ann.until(|a| a.own.total(item("armor_stand")) == 0).await;
+    s.instance.command(
+        "setblock 3 63 0 dispenser[facing=south]{Items:[{Slot:0b,id:\"minecraft:arrow\",count:1}]}",
+    );
+    s.instance.command("setblock 3 63 -1 redstone_block");
+    told(&mut s.ann, &["kept projectile all armor_stand"]).await;
+    let got = watch(&mut s, |_| true).await;
+    assert!(!dropped(&got).contains(&item("armor_stand")), "{got:?}");
     s.instance.shutdown().await;
 }
 

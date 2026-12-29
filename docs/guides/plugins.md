@@ -331,9 +331,9 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `orewyn:player/fish` | none | A line is about to be cast, get a bite, lose it or be reeled in (`state`). Cancel it, or change the `catch` and the `experience` |
 | `orewyn:player/shoot` | none | A player is about to shoot or throw. Cancel it and nothing leaves; `speed` changes how fast |
 | `orewyn:world/projectile-hit` | none | A projectile is about to hit a block or an entity. Cancel it and the hit has no effects |
-| `orewyn:player/edit-stand` | none | A player is about to put an item on an armour stand or item frame, take one or turn it. Cancel it and both stay as they were |
-| `orewyn:player/break-hanging`, `place-hanging` | none | A player is about to break or hang a frame or painting. Cancel it and nothing changes |
-| `orewyn:world/break-entity` | none | A frame or painting is about to break, or a frame to lose its item, and no online player caused it; or an explosion is about to harm a boat, minecart or end crystal (`cause`, `loss`, `player`). Cancel it and it stays |
+| `orewyn:player/edit-stand` | none | A player is about to put an item on an armour stand or item frame, take one or turn it, or to name a stand. Cancel it and both stay as they were |
+| `orewyn:player/break-hanging`, `place-hanging` | none | A player is about to break a frame, painting or armour stand, or to hang a frame or painting. Cancel it and nothing changes |
+| `orewyn:world/break-entity` | none | A frame, painting or armour stand is about to break, or a frame to lose its item, and no online player caused it; or an explosion is about to harm a boat, minecart or end crystal (`cause`, `loss`, `player`). Cancel it and it stays |
 | `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
 | `orewyn:player/pickup-item` | none | A player is about to pick up an item, an arrow or a trident. Cancel it and it stays where it is |
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |

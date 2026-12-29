@@ -1,7 +1,5 @@
-//! Name tags, and the names that mobs carry, as in vanilla 26.4.1.
-//!
-//! `ponytail:` an armour stand that a world holds as a placed entity takes no name. Upgrade
-//! path: a change of the placed entity.
+//! Name tags, and the names that mobs carry, as in vanilla 26.4.1. A name tag on a placed
+//! armour stand is a change of the [placed entity](crate::kernel::placed).
 
 use crate::kernel::entities::{Entity, Kept};
 use crate::kernel::store::EntityId;

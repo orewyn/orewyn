@@ -8,15 +8,15 @@ use super::{Planned, geometry, sound, uuid};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Face, SoundCategory, UseOnBlock};
+use crate::model::{Face, Hand, SoundCategory, UseOnBlock};
 
 /// The height of a stand.
 const HEIGHT: f64 = 1.975;
 
 impl State {
-    /// `ponytail:` the stand is put on the floor of its block and stays there: it does not
-    /// rest on a slab or fall, and loose items do not keep it out. Upgrade path: physics for
-    /// stands (milestone 0.3.1).
+    /// The stand is put on the floor of its block, and falls from there onto what is below.
+    ///
+    /// `ponytail:` loose items do not keep it out. Upgrade path: ask the loose entities.
     pub(super) fn plan_stand(
         &self,
         player: EntityId,
@@ -71,6 +71,21 @@ impl State {
             sound: Some(sound),
             from: at,
         }))
+    }
+
+    /// The stand with the `entity_data` and the custom name of its item.
+    pub(super) fn stand_of_item(
+        &mut self,
+        player: EntityId,
+        (hand, hotbar): (Hand, u8),
+        stand: SavedPlaced,
+    ) -> SavedPlaced {
+        let held = self.held_in(player, hand, hotbar);
+        let data = held.and_then(|s| s.entity_data());
+        let format = self.player_settings.items.format.as_ref();
+        data.zip(format)
+            .and_then(|(data, format)| format.stand_with(&stand, &data.nbt))
+            .unwrap_or(stand)
     }
 }
 

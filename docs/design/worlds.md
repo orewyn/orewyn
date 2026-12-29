@@ -146,7 +146,7 @@ TNT is primed by a redstone signal, flint and steel, a fire charge, fire that bu
 
 Dropped items and experience orbs have 5 health, as in vanilla. An explosion takes its damage from it, lava 4 each tick (a filled lava cauldron too), fire 1, soul fire 2 and a cactus 1. An item is spared what its `damage_resistant` component names: netherite and ancient debris survive fire and lava but not an explosion or a cactus, and a nether star survives explosions. What survives lava floats in it. The component of a stack itself counts over that of its item; a data pack's own damage type tags do not, an item that leaves a fire does not stay alight, and a saved item loads with full health.
 
-An arrow that burns, or a small fireball, primes the TNT that it hits, and it belongs to who shot. Not built: destroying armour stands, and pistons that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
+An arrow that burns, or a small fireball, primes the TNT that it hits, and it belongs to who shot. Not built: armour stands that burn, and pistons that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ### End crystals
 
@@ -229,13 +229,15 @@ A player places them as in vanilla: on the same faces, with the same need for su
 
 A frame or a painting breaks as in vanilla ([ADR-2869](../adr/ADR-2869-hanging-entities-break-as-in-vanilla.md)). Every 100 ticks it drops if a block is in its box or what is behind it no longer holds it. An arrow, a trident, a small fireball, a wind charge, llama spit or a thrown snowball, egg or ender pearl that meets it knocks the item out of a filled frame, and breaks an empty one or a painting. An explosion breaks it with all that it holds. It drops its own item under its custom name, and a frame the item in it, unless a creative player caused it or `entity_drops` is off. A frame with `Fixed` stays, and `mob_griefing` off keeps a mob from all of them. What a player caused asks `break-hanging` or `edit-stand` first, as their hand does. Everything else asks `orewyn:world/break-entity` ([ADR-3136](../adr/ADR-3136-plugins-keep-hanging-entities-that-no-player-breaks.md)). An explosion asks it about each boat, minecart and end crystal that it would harm too, whoever caused it, and pushes the vehicles at once ([ADR-3137](../adr/ADR-3137-plugins-keep-vehicles-and-crystals-from-explosions.md)).
 
+An armour stand falls onto what is below it, onto a slab as onto a block, sinks slowly in water and is gone far below the world ([ADR-2868](../adr/ADR-2868-armour-stands-break-and-fall.md)). Two hits by hand within five ticks break it into its item, under its custom name, and what it wears; an arrow, a trident, a fireball or a wind charge breaks it at once, and an explosion leaves only what it wore. A creative player breaks it at once and leaves nothing, an adventure player not at all, and an invisible stand and a marker are not broken. What it leaves depends on `block_drops`. A use swaps what the hand holds with the slot that the item is worn in, an empty hand takes the piece that the click points at, and a name tag names it. A placed stand takes the `entity_data` and the custom name of its item. A player who breaks one asks `break-hanging` first, and who swaps or names asks `edit-stand`; a shot or blast with no online player behind it asks `break-entity`.
+
 Not yet as in vanilla:
 
 - A new hanging entity needs whole cubes in front of it to be empty, where vanilla looks at the collision shapes.
-- An armour stand does not fall, and does not rest on slabs.
+- Fire, cactus and `/kill` do not harm a stand, and pistons and flowing water do not push one.
 - Two hanging entities that overlap, which placement refuses, both stay.
-- A stand is not broken, gives up its pieces from the head down and not by the height of the click, and does not swap one piece for another. A player can put an item in a frame, turn and take it, dress an empty slot of a stand and empty it, and break frames and paintings ([ADR-0581](../adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
-- The `entity_data` component of the item is not applied, and the `custom_name` only to a frame or a painting.
+- A player can put an item in a frame, turn and take it, dress and undress a stand, and break what is placed but crystals and cushions, which have their own rules ([ADR-0581](../adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
+- Frames and paintings do not take the `entity_data` component of their item.
 - A plugin lists them, with the minecarts and boats, by place (`host:entities/read.placed`), turns and dresses a stand and changes the item of a frame, each named by its UUID ([ADR-0518](../adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). It cannot change a painting, an end crystal, a cart or a boat. It can store values on one of the placed entities by its UUID ([ADR-0471](../adr/ADR-0471-entities-are-named-by-uuid-for-stored-data.md)).
 - Leash knots come with leashing ([ADR-0394](../adr/ADR-0394-leash-knots-come-with-leashing.md)).
 

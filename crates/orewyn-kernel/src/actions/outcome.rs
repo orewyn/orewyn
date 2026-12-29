@@ -129,9 +129,13 @@ impl State {
             ClientAction::Attack { target, head } => {
                 self.melee_attack(player, (*target, *head), Some(e.seq));
             }
-            ClientAction::UseEntity { target, hand } => {
+            &ClientAction::UseEntity {
+                target,
+                hand,
+                height,
+            } => {
                 let slot = self.take_queued_slot(e.seq);
-                self.use_entity(player, *target, *hand, slot);
+                self.use_entity(player, target, (hand, height), slot);
             }
             ClientAction::UseItem(u) => {
                 if e.click.as_ref().is_some_and(|c| c.after_click)

@@ -97,6 +97,8 @@
         { "title": "Finding what is near without reading every entity", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },
         { "title": "Frames and paintings break when their support goes, and by shots and explosions", "status": "built" },
+        { "title": "Armour stands fall, break and swap their pieces", "status": "built" },
+        { "title": "Armour stands burn, and pistons and water push them", "status": "open" },
         { "title": "Plugins keep frames and paintings that no player breaks", "status": "built" },
         { "title": "Plugins keep boats, minecarts and end crystals from explosions", "status": "built" },
         { "title": "Display entities", "status": "built" },

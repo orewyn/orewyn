@@ -221,6 +221,11 @@ impl Tracking {
         self.builds.push((world, id));
     }
 
+    /// Tells those who see an entity, at the next pass, this data of it.
+    pub(crate) fn redescribe(&mut self, id: EntityId, data: Vec<crate::model::Metadata>) {
+        self.bodies.redescribed.push(id, data);
+    }
+
     /// Shows the others, at the next pass, that an entity was hurt.
     pub(crate) fn hurt(&mut self, id: EntityId, hurt: crate::model::Hurt) {
         self.bodies.hurts.push((id, hurt));

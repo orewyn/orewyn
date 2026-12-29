@@ -703,7 +703,7 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
-# A player is about to break an item frame or a painting.
+# A player is about to break an item frame, a painting or an armour stand.
 [event."orewyn:player/break-hanging"]
 world = true
 

@@ -97,6 +97,8 @@ pub struct WorldChunks {
     pub(crate) boats: Boats,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
+    /// What is remembered of armour stands between ticks, by UUID.
+    pub(crate) stands: BTreeMap<[u8; 16], crate::kernel::placed::StandState>,
     /// The chunks whose stored entities the kernel has still to take up.
     pub(super) arrived: Vec<ChunkPos>,
     /// The chunks whose entity list the kernel writes, each with the stored ones that it
@@ -167,6 +169,7 @@ impl WorldChunks {
             carts: Carts::default(),
             boats: Boats::default(),
             placed: BTreeSet::new(),
+            stands: BTreeMap::new(),
             arrived: Vec::new(),
             populated: BTreeMap::new(),
             blasts: orewyn_random::LegacyRandom::new(seed),

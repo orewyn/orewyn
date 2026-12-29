@@ -99,7 +99,7 @@ impl State {
             self.projectile_hit(target, &blow);
             self.harm_vehicle(&world, target, Harm::hit(DAMAGE, shot.owner));
             self.hit_crystal(&world, target, shot.owner);
-            self.hit_hanging(&world, target, shot.owner);
+            self.hit_hanging(&world, target, shot.owner, true);
         }
         if let Hit::Block(struck) = hit
             && let Some(chunks) = self.chunks.get(&world)
