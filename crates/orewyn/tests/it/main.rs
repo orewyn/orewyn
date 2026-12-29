@@ -248,4 +248,3 @@ mod world_changes;
 mod world_events;
 mod world_settings;
 mod world_settings_ticks;
-mod worn_by_hand;

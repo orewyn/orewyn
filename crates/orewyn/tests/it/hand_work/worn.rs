@@ -1,13 +1,10 @@
 //! What a player takes off a mob that wears it: the block of a sulfur cube, with shears or with
 //! the whole cube in a bucket, and the poppy of a copper golem.
 
-use std::time::Duration;
-
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::Other;
 
 use crate::common;
-use crate::common::clock::InGame;
 use common::building::{HOTBAR, item};
 use common::farm::{Farm, Used, farm_with, has};
 use common::mobs::dropped;
@@ -55,7 +52,7 @@ async fn shears_take_the_poppy_of_a_copper_golem_once() {
 }
 
 /// Lets the cube of Ann's bucket out above her head; its ID and size.
-async fn let_out(farm: &mut Farm) -> (i32, Option<i32>) {
+async fn let_out(farm: &mut Farm) -> (i32, i32) {
     farm.instance.command("setblock 0 66 0 stone");
     farm.ann.look(0.0, -75.0).await.unwrap();
     farm.ann
@@ -67,23 +64,21 @@ async fn let_out(farm: &mut Farm) -> (i32, Option<i32>) {
         Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
         _ => None,
     };
-    let got = others_until(&mut farm.ann, |got| got.iter().any(|o| new(o).is_some())).await;
-    let id = got.iter().find_map(new).unwrap();
-    let mut all = got;
-    all.extend(
-        farm.ann
-            .others_in(Duration::from_millis(500))
-            .await
-            .unwrap(),
-    );
-    let size = all.iter().find_map(|o| match o {
-        Other::Described { id: of, values } if *of == id => values.iter().find_map(|v| match v {
-            (SIZE, EntityDataValue::Int { value }) => Some(value.0),
+    let size = |got: &[Other]| {
+        let id = got.iter().find_map(new)?;
+        let value = got.iter().find_map(|o| match o {
+            Other::Described { id: of, values } if *of == id => {
+                values.iter().find_map(|v| match v {
+                    (SIZE, EntityDataValue::Int { value }) => Some(value.0),
+                    _ => None,
+                })
+            }
             _ => None,
-        }),
-        _ => None,
-    });
-    (id, size)
+        })?;
+        Some((id, value))
+    };
+    let got = others_until(&mut farm.ann, |got| size(got).is_some()).await;
+    size(&got).unwrap()
 }
 
 #[tokio::test]
@@ -102,11 +97,10 @@ async fn an_empty_bucket_takes_a_sulfur_cube_up_with_its_block() {
     let fill = "Neutral minecraft:item.bucket.fill_sulfur_cube";
     assert!(has(&used.heard, fill), "{used:?}");
 
-    let (cube, size) = let_out(&mut farm).await;
-    assert_eq!(size, Some(2));
+    // Ann holds the bucket still; the shears go into the next slot.
     farm.instance.command("give Ann shears");
-    farm.ann.seen_in(Duration::from_millis(500)).await.unwrap();
-    // Ann holds the empty bucket still; the shears went into the next slot.
+    let (cube, size) = let_out(&mut farm).await;
+    assert_eq!(size, 2);
     farm.ann.select_slot(1).await.unwrap();
     farm.mob = cube;
     let used = farm.click().await;
