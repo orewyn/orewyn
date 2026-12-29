@@ -2,6 +2,7 @@
 //! one connection
 //! ([ADR-0298](../../../../docs/adr/ADR-0298-switching-to-external-instances.md)).
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::Seen;
 
 use super::external::{at, external, proxy};
@@ -17,6 +18,7 @@ use crate::common::worlds::seen;
 /// connection.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_player_switches_to_an_external_instance_and_back() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("external-switch");
     let lobby = external(&offline(&ops, "")).await;

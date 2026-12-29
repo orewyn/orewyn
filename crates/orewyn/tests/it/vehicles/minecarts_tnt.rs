@@ -1,5 +1,6 @@
 //! What sets a TNT minecart off, as a client sees it (issue #722).
 
+use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Other;
 
@@ -30,6 +31,7 @@ fn activate(instance: &Instance) {
 
 #[tokio::test]
 async fn a_powered_activator_rail_lights_it_and_its_explosion_leaves_the_rail() {
+    hurry();
     let (instance, mut ann, id) = cart("tnt_minecart").await;
     activate(&instance);
     let got = others(&mut ann, 2000).await;
@@ -56,6 +58,7 @@ async fn lava_lights_it_with_a_short_fuse() {
 
 #[tokio::test]
 async fn it_stays_where_tnt_may_not_explode() {
+    hurry();
     let (instance, mut ann, id) = cart("tnt_minecart").await;
     instance.command("gamerule tnt_explodes false");
     activate(&instance);
@@ -67,6 +70,7 @@ async fn it_stays_where_tnt_may_not_explode() {
 
 #[tokio::test]
 async fn a_lit_cart_burns_on_after_a_restart() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;

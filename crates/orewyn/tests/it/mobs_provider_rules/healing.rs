@@ -7,7 +7,7 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use crate::common::mobs::herd_world;
 use crate::common::worlds::{entity_kind, others_until};
 use crate::mobs_taming;
@@ -75,6 +75,7 @@ pub(super) async fn hit(
 
 #[tokio::test]
 async fn beef_heals_a_hurt_tamed_wolf_and_then_has_it_fall_in_love() {
+    hurry();
     let (instance, mut ann) = herd_world().await;
     let wolf = mobs_taming::tame(&instance, &mut ann, "").await;
     instance.command("clear Ann");
