@@ -38,7 +38,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | `ctx.biome_id`, `set_biomes` with each block of the box; `replace` with `ctx.biomes` | |
 | `forceload` | `ctx.add_forced_chunk`, `remove_forced_chunk`, `forced_chunks` | |
-| `function`, `return`, `schedule` | `cmd.run_function` and `ctx.run_function`, also while a plugin holds `function`; `ctx.return_value` for `return <value>` and `return fail`, `cmd.return_run` for `return run` ([running a command](events.md#commands)); `ctx.after` | The files and what a function returns: `data_packs` and `#[orewyn::command_ran]` ([data packs](data.md#data-packs)) |
+| `function`, `return`, `schedule` | `cmd.run_function` and `ctx.run_function`, also while a plugin holds `function`; `ctx.end_function` for `return <value>` and `return fail`, `cmd.return_run` for `return run` ([running a command](events.md#commands)); `ctx.after` | The files and what a function returns: `data_packs` and `#[orewyn::command_ran]` ([data packs](data.md#data-packs)) |
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
 | `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |

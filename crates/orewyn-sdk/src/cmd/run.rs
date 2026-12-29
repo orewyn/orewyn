@@ -7,6 +7,9 @@ use crate::error::Error;
 #[cfg(orewyn_worlds)]
 use crate::events::CommandSource;
 
+#[cfg(orewyn_worlds)]
+mod returns;
+
 /// The answer of a command line that a plugin ran with a tag, for `#[orewyn::command_ran]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ran {
@@ -43,6 +46,60 @@ impl Ran {
             console: (console != 0).then_some(console),
             output: alloc::string::String::from_utf8_lossy(output).into_owned(),
         })
+    }
+}
+
+#[cfg(orewyn_worlds)]
+impl super::Command<'_> {
+    /// Runs `line` as part of this command: what it says goes where this command's does.
+    /// Its result reaches `#[orewyn::command_ran]` when `tag` is not 0. Needs
+    /// `host:commands/run`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn run(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        line: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        ctx.run_line(source, line, self.console.unwrap_or(0), tag)
+    }
+
+    /// Runs a function or a function tag as part of this command, as the built-in
+    /// `function` does ([`Ctx::run_function`]). A command that waits for a result, and has
+    /// none, gets what the function returns, or 0.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn run_function(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        function: &str,
+        arguments: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        let console = self.console.unwrap_or(0);
+        ctx.run_function_for(source, function, arguments, console, tag)
+    }
+
+    /// Runs `line` and ends the function that runs this command, with the result of the
+    /// line, as `return run <line>` does. Outside a function it runs the line.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn return_run(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        line: &str,
+    ) -> Result<(), Error> {
+        ctx.return_line(source, line, self.console.unwrap_or(0))
     }
 }
 
@@ -111,44 +168,6 @@ impl Ctx {
             source.heard as u8,
             console,
             tag,
-        )?)
-    }
-
-    /// Ends the function that runs the plugin's command with `value`, as `return <value>`
-    /// does; `return fail` is 0. Outside a function nothing happens.
-    ///
-    /// # Errors
-    ///
-    /// The permission is missing.
-    #[allow(
-        clippy::unused_self,
-        reason = "a call to the host goes through the context"
-    )]
-    pub fn return_value(&mut self, value: i32) -> Result<(), Error> {
-        Ok(crate::world::host::commands::run::return_value(value)?)
-    }
-
-    #[allow(
-        clippy::unused_self,
-        reason = "a call to the host goes through the context"
-    )]
-    pub(crate) fn return_line(
-        &mut self,
-        source: &CommandSource,
-        line: &str,
-        console: u32,
-    ) -> Result<(), Error> {
-        let [sender, executor] = uuids(source);
-        let place = place(source);
-        Ok(crate::world::host::commands::run::return_run(
-            line,
-            &sender,
-            &executor,
-            &source.world,
-            &place,
-            source.level,
-            source.heard as u8,
-            console,
         )?)
     }
 

@@ -72,59 +72,13 @@ fn asked(
     })
 }
 
-/// Answers `host:commands/run`.
-pub(crate) fn call(
-    worlds: &Worlds,
+/// What `function`, `return-run` and `return-value` ask.
+fn function_or_return(
     by: &Sender<'_>,
     function: &str,
     args: &[Value],
-) -> Result<Value, ContractError> {
-    let ask = match (function, args) {
-        (
-            "run",
-            [
-                Value::Str(line),
-                Value::Str(sender),
-                Value::Str(executor),
-                Value::Str(world),
-                Value::Bytes(at),
-                Value::U8(level),
-                Value::U8(heard),
-                Value::U32(console),
-                Value::U32(tag),
-            ],
-        ) => Asked {
-            heard: heard_of(*heard),
-            ..asked(
-                by,
-                [line, sender, executor, world],
-                at,
-                [*console, *tag],
-                *level,
-            )?
-        },
-        (
-            "resolve",
-            [
-                Value::Str(text),
-                Value::Str(sender),
-                Value::Str(executor),
-                Value::Str(world),
-                Value::Bytes(at),
-                Value::U8(level),
-                Value::U32(console),
-                Value::U32(tag),
-            ],
-        ) => Asked {
-            kind: AskKind::Resolve,
-            ..asked(
-                by,
-                [text, sender, executor, world],
-                at,
-                [*console, *tag],
-                *level,
-            )?
-        },
+) -> Result<Asked, ContractError> {
+    Ok(match (function, args) {
         (
             "function",
             [
@@ -187,6 +141,63 @@ pub(crate) fn call(
             }
         }
         _ => return Err(bad(function)),
+    })
+}
+
+/// Answers `host:commands/run`.
+pub(crate) fn call(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ask = match (function, args) {
+        (
+            "run",
+            [
+                Value::Str(line),
+                Value::Str(sender),
+                Value::Str(executor),
+                Value::Str(world),
+                Value::Bytes(at),
+                Value::U8(level),
+                Value::U8(heard),
+                Value::U32(console),
+                Value::U32(tag),
+            ],
+        ) => Asked {
+            heard: heard_of(*heard),
+            ..asked(
+                by,
+                [line, sender, executor, world],
+                at,
+                [*console, *tag],
+                *level,
+            )?
+        },
+        (
+            "resolve",
+            [
+                Value::Str(text),
+                Value::Str(sender),
+                Value::Str(executor),
+                Value::Str(world),
+                Value::Bytes(at),
+                Value::U8(level),
+                Value::U32(console),
+                Value::U32(tag),
+            ],
+        ) => Asked {
+            kind: AskKind::Resolve,
+            ..asked(
+                by,
+                [text, sender, executor, world],
+                at,
+                [*console, *tag],
+                *level,
+            )?
+        },
+        _ => function_or_return(by, function, args)?,
     };
     done(worlds.run_command(by, ask))
 }

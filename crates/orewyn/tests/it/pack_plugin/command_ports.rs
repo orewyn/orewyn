@@ -9,11 +9,15 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use super::{put, started_with};
 use crate::block_based_tests::{pack, wired};
 use crate::common::folders::pack_meta;
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::{message, until};
 
-async fn says(client: &mut TestClient, line: &str) -> Vec<Seen> {
+/// Runs `line` and gathers what the client sees until `wanted` is among it.
+async fn says(client: &mut TestClient, line: &str, wanted: &Seen) -> Vec<Seen> {
     client.command(line).await.unwrap();
-    seen(client, 600).await
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let heard = until(client, read, |got| got.contains(wanted)).await;
+    assert!(heard.contains(wanted), "{line}: {heard:?}");
+    heard
 }
 
 fn packs(world: &Path) {
@@ -48,25 +52,22 @@ async fn ports(name: &str) -> (Instance, TestClient, impl Sized) {
 #[tokio::test]
 async fn a_plugin_that_takes_function_and_return_runs_functions_and_ends_them() {
     let (instance, mut ann, _folders) = ports("ports-function").await;
+    let chat = |text: &str| message(&format!("[Ann] {text}"));
+
     for (line, told) in [
         ("function t:value", "ran 7"),
         ("function t:stop", "ran 3"),
         ("function t:none", "ran 0"),
     ] {
-        let heard = says(&mut ann, &format!("port-run {line}")).await;
-        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+        says(&mut ann, &format!("port-run {line}"), &message(told)).await;
     }
-    for (name, said, unsaid) in [("stop", None, "after"), ("chain", Some("last"), "after")] {
-        let heard = says(&mut ann, &format!("function t:{name}")).await;
-        let chat = |text: &str| message(&format!("[Ann] {text}"));
-        assert!(!heard.contains(&chat(unsaid)), "{name}: {heard:?}");
-        if let Some(said) = said {
-            assert!(heard.contains(&chat(said)), "{name}: {heard:?}");
-        }
-    }
+    let heard = says(&mut ann, "function t:chain", &chat("last")).await;
     // A `return` in a function that another calls ends the called one alone.
-    let heard = says(&mut ann, "function t:outer").await;
-    assert!(heard.contains(&message("[Ann] next")), "{heard:?}");
+    let next = says(&mut ann, "function t:outer", &chat("next")).await;
+    let ended = says(&mut ann, "port-run function t:stop", &message("ran 3")).await;
+    for got in [heard, next, ended] {
+        assert!(!got.contains(&chat("after")), "{got:?}");
+    }
     instance.shutdown().await;
 }
 
@@ -74,17 +75,14 @@ async fn a_plugin_that_takes_function_and_return_runs_functions_and_ends_them() 
 async fn a_plugin_sends_title_parts_counts_recipes_and_closes_dialogs() {
     let (instance, mut ann, _folders) = ports("ports-screens").await;
 
-    let heard = says(&mut ann, "port-title parts").await;
     let title = Seen::Title {
         title: "Big".to_owned(),
         subtitle: "below".to_owned(),
         times: (20, 40, 5),
     };
-    assert!(heard.contains(&title), "{heard:?}");
-    let heard = says(&mut ann, "port-title hide").await;
-    assert!(heard.contains(&Seen::TitlesCleared(false)), "{heard:?}");
-    let heard = says(&mut ann, "port-title reset").await;
-    assert!(heard.contains(&Seen::TitlesCleared(true)), "{heard:?}");
+    says(&mut ann, "port-title parts", &title).await;
+    says(&mut ann, "port-title hide", &Seen::TitlesCleared(false)).await;
+    says(&mut ann, "port-title reset", &Seen::TitlesCleared(true)).await;
 
     for (line, told) in [
         ("give minecraft:chest", "give 1"),
@@ -92,13 +90,12 @@ async fn a_plugin_sends_title_parts_counts_recipes_and_closes_dialogs() {
         ("take minecraft:chest", "take 1"),
         ("take minecraft:chest", "take 0"),
     ] {
-        let heard = says(&mut ann, &format!("port-recipe {line}")).await;
-        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+        says(&mut ann, &format!("port-recipe {line}"), &message(told)).await;
     }
 
-    says(&mut ann, "dialog show Ann minecraft:server_links").await;
-    let heard = says(&mut ann, "port-dialog").await;
-    assert!(heard.contains(&Seen::DialogCleared), "{heard:?}");
+    let shown = message("Displayed dialog to Ann");
+    says(&mut ann, "dialog show Ann minecraft:server_links", &shown).await;
+    says(&mut ann, "port-dialog", &Seen::DialogCleared).await;
     instance.shutdown().await;
 }
 
@@ -110,11 +107,9 @@ async fn a_plugin_learns_why_a_test_would_not_start() {
         ("acme:pass", "test false would start"),
         ("acme:none", "test false Test acme:none could not be found"),
     ] {
-        let heard = says(&mut ann, &format!("port-test {test}")).await;
-        assert!(heard.contains(&message(told)), "{test}: {heard:?}");
+        says(&mut ann, &format!("port-test {test}"), &message(told)).await;
     }
-    let heard = says(&mut ann, "test run acme:asks").await;
     let told = message("test true A test environment function cannot run or stop tests");
-    assert!(heard.contains(&told), "{heard:?}");
+    says(&mut ann, "test run acme:asks", &told).await;
     instance.shutdown().await;
 }

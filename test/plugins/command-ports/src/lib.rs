@@ -34,7 +34,7 @@ impl Ports {
 
     #[orewyn::command("return <value:int>")]
     fn end(&mut self, ctx: &mut Ctx, _cmd: &Command, value: i32) -> Result<(), Error> {
-        ctx.return_value(value)
+        ctx.end_function(value)
     }
 
     #[orewyn::command("return run <command:text>")]
@@ -50,8 +50,8 @@ impl Ports {
             // Each on its own, in the order in which a client needs them.
             "parts" => {
                 ctx.set_title_times(player, [20, 40, 5])?;
-                ctx.set_subtitle(player, &Text::from("below"))?;
-                ctx.set_title(player, &Text::from("Big"))
+                ctx.set_subtitle(player, "below")?;
+                ctx.set_title(player, "Big")
             }
             "hide" => ctx.hide_title(player),
             _ => ctx.clear_title(player),
