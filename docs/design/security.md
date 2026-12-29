@@ -429,6 +429,14 @@ A plugin puts a parrot on a player's shoulder and takes it off ([ADR-2508](../ad
 - **review**: there is no config key.
 - **review**: nothing about a player is logged.
 
+### The players who are online
+
+A plugin with `host:players/read` lists who is online ([ADR-2898](../adr/ADR-2898-plugins-list-the-players-who-are-online.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: it takes no argument, and the answer has one row for each player of the instance, which the player limit bounds.
+- **review**: the permission is the one that the `host:player/*` components need, so the list gives no plugin what a query of it cannot read. The owner approves it.
+- **review**: it reads the published rows, waits on no peer, adds no listener, queue, file reader or config key, and logs nothing.
+
 ### Loot rolled with a context
 
 A plugin with `host:loot/write` rolls a table with the facts that it gives ([ADR-0721](../adr/ADR-0721-a-plugin-gives-the-facts-of-a-loot-roll.md)). The [six questions](#before-you-merge-a-change):

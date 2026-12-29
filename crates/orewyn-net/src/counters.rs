@@ -56,8 +56,15 @@ pub(crate) fn frame_in() {
     add(|l| &l.packets_in, 1);
 }
 
-pub(crate) fn frame_out() {
-    add(|l| &l.packets_out, 1);
+/// Counts the frames of `queued`, which holds them one after another, before encryption.
+pub(crate) fn frames_out(mut queued: &[u8]) {
+    let mut frames = 0;
+    while let crate::net::varint::Read::Done(length, prefix) = crate::net::varint::read(queued, 5) {
+        let end = prefix.saturating_add(usize::try_from(length).unwrap_or(usize::MAX));
+        queued = queued.get(end..).unwrap_or_default();
+        frames += 1;
+    }
+    add(|l| &l.packets_out, frames);
 }
 
 pub(crate) fn written(bytes: usize) {

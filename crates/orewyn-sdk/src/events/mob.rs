@@ -46,9 +46,12 @@ pub struct EntityDeath {
     pub entity: EventEntity,
     /// The player who dealt the last blow, if one did.
     pub killer: Option<PlayerHandle>,
-    /// The mob that dealt the last blow, if no player did: it bit, hit or shot it. None if
-    /// it is gone when the event is raised.
+    /// The mob that dealt the last blow, if no player did. It bit, hit, shot or blew up the
+    /// victim. A mob that blew up is named as it was then. Another one that is gone when the
+    /// event is raised is not named.
     pub killer_mob: Option<EventEntity>,
+    /// Whether `killer_mob` blew up charged, as a creeper that lightning struck.
+    pub killer_charged: bool,
     /// The damage type, such as `minecraft:fall`.
     pub kind: String,
     /// What it drops.
@@ -86,6 +89,7 @@ pub(super) fn death(r: t::EntityDeathRequest) -> Raised {
         entity: event_entity(r.entity),
         killer: r.killer.map(PlayerHandle::from_wit),
         killer_mob: r.killer_mob.map(event_entity),
+        killer_charged: r.killer_charged,
         kind: r.kind,
         drops: drops(r.drops),
         experience: r.experience,

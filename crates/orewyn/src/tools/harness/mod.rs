@@ -46,6 +46,7 @@ mod run;
 mod scenario;
 mod scenario_api;
 mod scenario_arena;
+mod scenario_packs;
 mod scenario_people;
 mod script;
 mod sighting;
