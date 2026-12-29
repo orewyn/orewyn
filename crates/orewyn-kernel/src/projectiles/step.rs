@@ -94,6 +94,7 @@ impl State {
             return;
         }
         self.find_owner(id, &mut shot);
+        shot.calm = shot.calm.saturating_sub(1);
         if shot.rocket.is_some() {
             return self.step_rocket(id, &world, shot);
         }
