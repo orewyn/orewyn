@@ -96,6 +96,7 @@
         { "title": "Finding what is near without reading every entity", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },
         { "title": "Frames and paintings break when their support goes, and by shots and explosions", "status": "built" },
+        { "title": "Plugins keep frames and paintings that no player breaks", "status": "built" },
         { "title": "Display entities", "status": "built" },
         { "title": "Mannequins", "status": "built" },
         { "title": "Paths for mobs", "status": "built" },

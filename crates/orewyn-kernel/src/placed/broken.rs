@@ -5,7 +5,8 @@ use orewyn_shared::world::game_rules::{ENTITY_DROPS, MOB_GRIEFING};
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
-use super::{Change, PlacedChange};
+use super::{Change, PlacedChange, Unprompted};
+use crate::kernel::events::wire::BreakCause;
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use crate::kernel::structure_blocks::placed_box;
@@ -58,7 +59,13 @@ impl State {
         } else {
             Change::Destroy
         };
-        self.harm_hanging(world, &placed, owner, change);
+        let shot = Unprompted {
+            uuid: placed.uuid,
+            change,
+            cause: BreakCause::Projectile,
+            mob,
+        };
+        self.harm_hanging(world, &placed, owner, shot);
         true
     }
 
@@ -79,28 +86,25 @@ impl State {
         (!shielded || creative) && (!mob || self.rules_of(world).bool(MOB_GRIEFING))
     }
 
-    /// Does `change`, which is a [`Change::Knock`] or a [`Change::Destroy`]. Plugins decide
-    /// about what a player caused, as about their hand.
+    /// Does `harm`. Plugins decide about what a player caused, as about their hand, and
+    /// about the rest as `orewyn:world/break-entity`.
     pub(crate) fn harm_hanging(
         &mut self,
         world: &str,
         placed: &SavedPlaced,
         by: Option<EntityId>,
-        change: Change,
+        harm: Unprompted,
     ) {
         if let Some(player) = by.filter(|o| self.members.contains_key(o)) {
             let change = PlacedChange {
                 world: world.to_owned(),
                 uuid: placed.uuid,
-                change,
+                change: harm.change,
                 held: self.held_as(player, Hand::Main, 0),
             };
             self.change_placed(player, &change);
-        } else if let (Change::Knock, PlacedBody::Frame(frame)) = (change, &placed.body) {
-            // A frame whose item cannot be read keeps it.
-            let _ = self.knock_out(world, placed.clone(), frame.clone(), false);
         } else {
-            self.break_hanging(world, placed, false);
+            self.break_unprompted(world, placed, harm);
         }
     }
 

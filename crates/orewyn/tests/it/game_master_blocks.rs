@@ -3,9 +3,9 @@
 
 use crate::common;
 
-use common::building::{joined, place, start, world};
+use common::building::{joined, passes, place, start, world};
 use common::lists::Lists;
-use common::worlds::seen;
+use common::worlds::{seen, stays};
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 
@@ -58,5 +58,34 @@ async fn only_an_operator_places_and_breaks_game_master_blocks() {
         dig(&mut ann, above(x), 10 + x).await;
         assert!(is_air(&ann, above(x)), "Ann could not break a {name}");
     }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn only_an_operator_cycles_the_level_of_a_light_block() {
+    let lists = Lists::new("light-level");
+    let extra = lists.toml() + &world("creative", 0.5, None);
+    let instance = start(&extra, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    let at = above(1);
+    instance.command("setblock 1 63 2 light");
+    passes(&mut ann, at, "light[level=15]").await;
+    passes(&mut bob, at, "light[level=15]").await;
+
+    // Bob holds a light block, as who aims at one must, and changes and places nothing.
+    place(&mut bob, "light", at, 1).await;
+    let light = common::building::state_of("light[level=15]");
+    let air = common::building::state_of("air");
+    stays(&mut bob, 600, |c| {
+        c.block_at(at[0], at[1], at[2]) == light && c.block_at(at[0], at[1] + 1, at[2]) == air
+    })
+    .await;
+
+    // Ann's click turns 15 to 0, and the next one gives 1.
+    place(&mut ann, "light", at, 1).await;
+    passes(&mut ann, at, "light[level=0]").await;
+    place(&mut ann, "light", at, 2).await;
+    passes(&mut ann, at, "light[level=1]").await;
     instance.shutdown().await;
 }

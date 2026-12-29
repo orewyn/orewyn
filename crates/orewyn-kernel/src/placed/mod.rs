@@ -1,5 +1,5 @@
 //! What a player does by hand with an armour stand, an item frame or a painting: put an item on it,
-//! turn it or take it, and break what hangs; and what a shot or a blast breaks of it
+//! turn it or take it, and break what hangs; and what a shot, a blast or a lost support breaks of it
 //! ([ADR-2869](../../../../docs/adr/ADR-2869-hanging-entities-break-as-in-vanilla.md)).
 //!
 //! `ponytail:` a stand gives up its pieces from the head down, not by the height of the
@@ -10,6 +10,7 @@ mod apply;
 mod broken;
 mod change;
 mod plugins;
+mod unprompted;
 
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand};
@@ -22,6 +23,7 @@ use crate::model::{GameMode, Hand};
 
 pub(crate) use change::{Change, PlacedChange};
 pub use plugins::PlacedEdit;
+pub(crate) use unprompted::Unprompted;
 
 /// The slot of the main hand in [`Stand::equipment`], and the order in which a stand is
 /// undressed.
