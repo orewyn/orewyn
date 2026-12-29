@@ -47,7 +47,11 @@ pub fn manifests_from_wasm(bytes: &[u8]) -> Result<Vec<Manifest>, ManifestError>
                 sections.push(s.data().to_vec());
             }
             Payload::CustomSection(s) if depth == 0 && s.name() == DATA_SECTION => {
-                data.extend(files_from_section(s.data())?);
+                // One section only, or its limits would not limit a package.
+                if !data.is_empty() {
+                    return Err(ManifestError::Data("there are two of them".into()));
+                }
+                data = files_from_section(s.data())?;
             }
             Payload::CustomSection(s) if s.name() == COMMANDS_SECTION => {
                 commands.extend_from_slice(s.data());
