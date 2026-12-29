@@ -4,6 +4,7 @@
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::packed;
 
+use super::ContainerChoice;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
 use crate::model::item::MapChange;
@@ -96,17 +97,6 @@ pub enum Question {
         /// Its own table and seed, with the opener's luck.
         asked: ContainerChoice,
     },
-}
-
-/// The table, seed and luck that a container is filled with.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ContainerChoice {
-    /// The loot table.
-    pub table: String,
-    /// The loot seed.
-    pub seed: i64,
-    /// The looter's luck.
-    pub luck: f32,
 }
 
 /// A player near a beacon or conduit.

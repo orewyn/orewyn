@@ -2,9 +2,10 @@
 
 use wasmtime::component::{ComponentType, Lift};
 
+mod loot;
+
 use crate::kernel::{
-    Answer, Brewed, Charted, ContainerChoice, Lent, Offered, PluginFault, Question, Reforged,
-    Reground, Smelted,
+    Answer, Brewed, Charted, Lent, Offered, PluginFault, Question, Reforged, Reground, Smelted,
 };
 use crate::model::item::MapChange;
 use crate::plugin::BlockHook;
@@ -64,15 +65,6 @@ enum WitCharted {
     Scale,
     #[component(name = "lock")]
     Lock,
-}
-
-/// The record `container-loot`, which goes both ways.
-#[derive(ComponentType, Lift, wasmtime::component::Lower)]
-#[component(record)]
-struct WitContainerLoot {
-    table: String,
-    seed: i64,
-    luck: f32,
 }
 
 pub(super) type Answered<T> = (Result<T, String>,);
@@ -162,34 +154,7 @@ impl Cell {
             Question::Beacon { .. } | Question::Conduit { .. } => {
                 self.giving(level, seed, at, question)
             }
-            Question::FillLoot {
-                vehicle,
-                opener,
-                asked,
-            } => self.claim_call(|copy| {
-                let params = |world: WitWorld| {
-                    let opener: Option<WitWorld> = (*opener).map(Into::into);
-                    let asked = WitContainerLoot {
-                        table: asked.table.clone(),
-                        seed: asked.seed,
-                        luck: asked.luck,
-                    };
-                    (world, seed, at, vehicle.as_deref(), opener, asked)
-                };
-                let name = BlockHook::Loot.export();
-                copy.with_level::<_, Answered<Option<WitContainerLoot>>>(
-                    level, STATIONS, name, params,
-                )
-                .map(|(r,)| {
-                    r.map(|l| {
-                        Answer::Loot(l.map(|l| ContainerChoice {
-                            table: l.table,
-                            seed: l.seed,
-                            luck: if l.luck.is_finite() { l.luck } else { 0.0 },
-                        }))
-                    })
-                })
-            }),
+            Question::FillLoot { .. } => self.fill_loot(level, seed, at, question),
         }
     }
 }

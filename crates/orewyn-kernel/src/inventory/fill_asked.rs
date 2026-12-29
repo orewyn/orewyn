@@ -3,13 +3,14 @@
 use uuid::Uuid;
 
 use super::vehicle::Holding;
-use crate::kernel::claims::ContainerChoice;
+use crate::kernel::claims::{ContainerChoice, Start};
 use crate::kernel::item_slots::Owner;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{Op, Sender, Worlds};
 use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::packed;
 
 /// The container of a fill.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +61,16 @@ impl Worlds {
 }
 
 impl State {
+    /// Fills the containers that a plugin's call met while they still had their loot table.
+    pub(crate) fn fill_waiting(&mut self, world: &str, starts: &[Start]) {
+        for start in starts {
+            let pos = packed::block_at(start.at);
+            if let Some((kind, _)) = self.container_at(world, pos) {
+                self.unpack_loot(world, pos, kind, None);
+            }
+        }
+    }
+
     /// Fills what a plugin asked for. A container that is gone by now is left alone.
     pub(crate) fn fill_asked(&mut self, fill: Fill) {
         let Fill {

@@ -88,11 +88,10 @@ mod calls {
     }
 
     impl Ctx {
-        /// Fills the container block at `at` as vanilla does, at the end of the tick: the
-        /// loot spreads over the free slots and the block loses its loot table. `None` takes
-        /// the table and seed of the container itself, both halves of a large chest. With an
-        /// `opener` their luck counts and they get the advancement trigger for container
-        /// loot.
+        /// Fills the container block at `at` as vanilla does, at the end of the tick. The loot
+        /// spreads over the free slots, and the block loses its loot table. `None` takes the
+        /// table and seed of the container itself, both halves of a large chest. With an
+        /// `opener` their luck counts, and they get the advancement trigger for container loot.
         ///
         /// # Errors
         ///

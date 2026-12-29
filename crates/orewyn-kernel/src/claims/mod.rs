@@ -4,6 +4,7 @@
 
 mod actions;
 mod calls;
+mod choice;
 mod container;
 mod entity_tick;
 mod lent;
@@ -16,13 +17,13 @@ mod table;
 mod updates;
 
 pub use calls::ClaimedBlocks;
+pub use choice::ContainerChoice;
 pub use lent::Lent;
 pub use level::Level;
 pub use moves::Travelling;
 pub use station::{
-    Answer, Brewed, Charted, ContainerChoice, Gift, Nearby, Offered, Question, Reforged, Reground,
-    Smelted,
+    Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };
 pub use steps::Footstep;
-pub(crate) use table::{Claimed, Claims};
+pub(crate) use table::{Claimed, Claims, Start};
 pub use updates::side_of;

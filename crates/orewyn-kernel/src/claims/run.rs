@@ -85,16 +85,6 @@ impl State {
         self.lend(world, owner, ask);
     }
 
-    /// Fills the containers that a plugin's call met while they had still their loot table.
-    fn fill_waiting(&mut self, world: &str, starts: &[Start]) {
-        for start in starts {
-            let pos = packed::block_at(start.at);
-            if let Some((kind, _)) = self.container_at(world, pos) {
-                self.unpack_loot(world, pos, kind, None);
-            }
-        }
-    }
-
     fn call_steps(&mut self, world: &str, steps: &[Step]) {
         let Some(&Step { owner, hook, .. }) = steps.first() else {
             return;

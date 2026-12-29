@@ -121,7 +121,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
             // Carts and boats are no blocks, and only the loot hook takes them.
             let vehicle = block.ends_with("_minecart") || block.contains("_chest_");
             let only_loot = hooks.iter().all(|h| *h == BlockHook::Loot);
-            if !registry.block_names().contains(block) && !(vehicle && only_loot) {
+            if !(registry.block_names().contains(block) || vehicle && only_loot) {
                 tracing::warn!(plugin.id = %c.id, "the plugin claims `{block}`, which is no block");
             }
         }
@@ -152,7 +152,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
 pub(crate) struct Start {
     pub(super) owner: u16,
     pub(super) hook: BlockHook,
-    pub(super) at: u64,
+    pub(crate) at: u64,
     /// The second word of the hooks that have one.
     pub(super) data: Option<u64>,
 }
