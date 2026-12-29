@@ -26,7 +26,7 @@ pub(super) const DANGEROUS: u8 = 8;
 /// How loud vanilla shoots it.
 const fn volume(kind: Thrown) -> f32 {
     match kind {
-        Thrown::LargeFireball => 10.0,
+        Thrown::LargeFireball | Thrown::DragonFireball => 10.0,
         Thrown::WitherSkull | Thrown::BlueWitherSkull => 2.0,
         _ => 1.0,
     }
@@ -71,6 +71,7 @@ impl State {
             MobProjectile::LargeFireball => Thrown::LargeFireball,
             MobProjectile::WitherSkull => Thrown::WitherSkull,
             MobProjectile::BlueWitherSkull => Thrown::BlueWitherSkull,
+            MobProjectile::DragonFireball => Thrown::DragonFireball,
         };
         let Some(entity) = EntityKind::by_name(kind.entity()) else {
             return;
