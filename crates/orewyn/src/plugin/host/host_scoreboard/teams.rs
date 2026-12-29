@@ -2,6 +2,7 @@
 //! ([ADR-0742](../../../../docs/adr/ADR-0742-the-instance-keeps-the-teams.md)).
 
 use crate::kernel::Worlds;
+use crate::model::board::Who;
 use crate::model::scoreboard::{self, Scoreboard, Team, TeamChange, Teams};
 use crate::model::{Text, team_color_index};
 use crate::plugin::contracts::{ContractError, Value};
@@ -22,6 +23,11 @@ pub(super) fn read(
         ("teams", []) => list(teams, |t| t.to_plain().into_bytes()),
         ("styled-teams", []) => list(teams, Text::to_wire),
         ("team-of", [Value::Str(who)]) => Value::Str(teams.of(who).unwrap_or_default().to_owned()),
+        ("death-messages", [Value::Str(team)]) => {
+            let found = teams.all().find(|(name, _)| *name == team);
+            let who = found.map_or("", |(_, t)| t.death_messages.name());
+            Value::Str(who.to_owned())
+        }
         ("team-members", [Value::Str(team)]) => {
             let mut out = Vec::new();
             for member in teams.members(team) {
@@ -89,8 +95,14 @@ pub(super) fn change(
                 color: color.clone(),
                 friendly_fire: *friendly_fire,
                 rules: rules(name_tags, collision, *see_invisible)?,
+                // A team that is there keeps its own.
+                death_messages: Who::default(),
             };
             TeamChange::Set(named(name)?, Box::new(team))
+        }
+        ("set-death-messages", [Value::Str(name), Value::Str(rule)]) => {
+            let who = Who::parse(rule).ok_or_else(|| failed(format!("no rule `{rule}`")))?;
+            TeamChange::DeathMessages(named(name)?, who)
         }
         ("remove-team", [Value::Str(name)]) => TeamChange::Remove(named(name)?),
         ("join-team", [Value::Str(team), Value::Str(who)]) => TeamChange::Join {

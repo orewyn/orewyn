@@ -70,6 +70,12 @@ impl Worlds {
             .is_ok_and(|s| s.teams().spares(attacker, target))
     }
 
+    /// Whether the team of a player that died lets another player read of it.
+    pub(crate) fn tells_death(&self, dead: &str, other: &str) -> bool {
+        self.scoreboard()
+            .is_ok_and(|s| s.teams().tells_death(dead, other))
+    }
+
     /// Whether a holder has a score in every range.
     pub(crate) fn has_scores(&self, holder: &str, ranges: &[(String, Range)]) -> bool {
         self.scoreboard().is_ok_and(|s| s.matches(holder, ranges))

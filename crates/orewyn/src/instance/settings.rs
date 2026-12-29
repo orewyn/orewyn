@@ -20,6 +20,7 @@ pub(crate) fn world_set(config: &Config) -> crate::model::WorldSet {
             .map(|w| crate::model::WorldInfo {
                 id: w.id.clone(),
                 spawn: w.spawn,
+                rotation: [0.0; 2],
             })
             .collect(),
         // Filled by `hardcore::mark`, which also reads the saves.
@@ -101,8 +102,9 @@ pub(crate) fn with_spawns(
     found: &crate::instance::world_providers::Chunked,
 ) -> crate::model::WorldSet {
     for w in &mut set.worlds {
-        if let Some(spawn) = found.spawns.get(&w.id) {
-            w.spawn = *spawn;
+        if let Some(&(spawn, rotation)) = found.spawns.get(&w.id) {
+            w.spawn = spawn;
+            w.rotation = rotation;
         }
     }
     set

@@ -164,6 +164,7 @@ impl Fight {
         AttackState {
             attacker: &self.attacker,
             base_damage: if self.mob { 3.0 } else { 1.0 },
+            changes: &[],
             base_knockback: 0.0,
             weapon: self.weapon.as_ref(),
             enchantments: &self.enchantments,

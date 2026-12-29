@@ -108,6 +108,7 @@ pub(crate) fn the_seed_and_the_spawn_are_kept(subject: &Subject<'_>) {
     let kept = WorldMeta {
         seed: Some(424_242),
         spawn,
+        spawn_rotation: [0.0; 2],
     };
     let want = if subject.cannot.contains(&Part::Seed) {
         WorldMeta::default()

@@ -1,6 +1,7 @@
 use super::*;
+use crate::model::item::{ContainerData, ContainerFormat as _, ItemStack, ItemTable};
 use crate::model::item::{FurnaceTimes, ItemKind};
-use crate::wire::{Encode, Nbt};
+use crate::wire::{Encode, Nbt, NbtCompound};
 
 #[test]
 fn a_block_entity_round_trips_and_keeps_unknown_keys() {

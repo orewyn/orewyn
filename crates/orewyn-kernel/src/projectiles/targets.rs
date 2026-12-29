@@ -27,6 +27,12 @@ impl State {
             .then(|| Aabb::of_entity(at, PLAYER, height))
     }
 
+    /// The boats that a thing can hit, with their boxes.
+    pub(super) fn boat_boxes(&self, world: &str) -> impl Iterator<Item = (EntityId, Aabb)> {
+        let boats = self.known_boats(world).into_iter();
+        boats.map(|(id, at)| (id, Aabb::of_entity(at, boat::WIDTH, boat::HEIGHT)))
+    }
+
     /// Whether the thrower is still in the way that the thing is about to fly.
     pub(super) fn near_owner(&self, world: &str, shot: &Shot) -> bool {
         let owner = shot.owner.and_then(|o| {
@@ -69,10 +75,8 @@ impl State {
         // Nobody shoots what they sit in.
         let own = shot.owner.and_then(|o| self.entities.riding.vehicle_of(o));
         let boats = self
-            .known_boats(world)
-            .into_iter()
-            .filter(|&(id, _)| !shot.has_passed(id) && own != Some(id))
-            .map(|(id, at)| (id, Aabb::of_entity(at, boat::WIDTH, boat::HEIGHT)));
+            .boat_boxes(world)
+            .filter(|&(id, _)| !shot.has_passed(id) && own != Some(id));
         let crystals = self
             .crystal_boxes(world)
             .filter(|&(id, _)| !shot.has_passed(id));

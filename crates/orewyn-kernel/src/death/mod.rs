@@ -153,8 +153,11 @@ impl State {
         );
         let shown = rules.bool(SHOW_DEATH_MESSAGES);
         if shown {
-            let everyone: Vec<EntityId> = self.players.values().copied().collect();
-            for other in everyone {
+            let dead = self.player_name(player);
+            let told: Vec<EntityId> = (self.players.values().copied())
+                .filter(|&other| self.worlds.tells_death(&dead, &self.player_name(other)))
+                .collect();
+            for other in told {
                 let told = CombatCommand::Announce(message.clone());
                 self.send_command(other, PlayerCommand::Combat(told));
             }

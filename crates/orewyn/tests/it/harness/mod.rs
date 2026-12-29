@@ -8,6 +8,7 @@ mod common;
 mod data_packs;
 mod database;
 mod dimensions;
+mod every_tick;
 mod faults;
 mod images;
 mod maps;

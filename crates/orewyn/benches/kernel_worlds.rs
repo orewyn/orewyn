@@ -35,6 +35,7 @@ fn worlds(n: usize) -> WorldSet {
         .map(|i| WorldInfo {
             id: format!("t:w{i}"),
             spawn: (0.5, 64.0, 0.5),
+            rotation: [0.0; 2],
         })
         .collect();
     WorldSet {
