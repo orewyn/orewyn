@@ -16,6 +16,7 @@ impl Wire for Breeding {
         ] {
             v.put(out);
         }
+        self.item.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -24,6 +25,7 @@ impl Wire for Breeding {
             rest: u32::take(input)?,
             growth: u32::take(input)?,
             experience: [u32::take(input)?, u32::take(input)?],
+            item: Wire::take(input)?,
         })
     }
 }

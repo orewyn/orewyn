@@ -24,6 +24,7 @@ mod files;
 mod graph;
 pub mod host_contracts;
 mod id;
+mod imports;
 #[cfg(feature = "instance")]
 pub mod logs;
 mod manifest;
@@ -46,6 +47,7 @@ pub use events::{
 pub use files::{FILE_PATH_RULE, valid_file_path};
 pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
 pub use id::PluginId;
+pub use imports::import_problems;
 pub use manifest::{
     BlockHook, CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest,
     ENGINE_CONTRACTS, EventSub, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest, Permissions, Query,
