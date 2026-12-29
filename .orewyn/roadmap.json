@@ -165,6 +165,7 @@
         { "title": "The command tree", "status": "built" },
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
+        { "title": "Starting from a vanilla server.properties", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },

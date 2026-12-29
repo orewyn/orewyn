@@ -31,6 +31,7 @@ pub(crate) struct Context {
     pub(crate) limits: PluginLimits,
     pub(crate) settings: ReloadSettings,
     pub(crate) config_path: Option<PathBuf>,
+    pub(crate) server_properties: Option<crate::config::ServerProperties>,
     pub(crate) events: crate::config::EventSettings,
     pub(crate) tx: ReloadSender,
     pub(crate) services: Arc<crate::plugin::host::HostServices>,
