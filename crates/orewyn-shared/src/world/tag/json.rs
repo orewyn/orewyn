@@ -2,6 +2,8 @@
 
 use serde_json::Value;
 
+use orewyn_nbt::file::unwrapped;
+
 use super::{Compound, Tag};
 use crate::world::prelude::{ToOwned, Vec};
 
@@ -25,7 +27,8 @@ pub fn from_json(json: &Value) -> Option<Tag> {
         "byte_array" => Tag::ByteArray(array(value, integer)?),
         "int_array" => Tag::IntArray(array(value, integer)?),
         "long_array" => Tag::LongArray(array(value, Value::as_i64)?),
-        "list" => Tag::List(array(value, from_json)?),
+        // Typed JSON of stored NBT keeps the wrappers of a mixed list.
+        "list" => Tag::List(array(value, |item| from_json(item).map(unwrapped))?),
         "compound" => Tag::Compound(compound(value)?),
         _ => return None,
     })
@@ -68,6 +71,14 @@ mod tests {
         assert_eq!(c["a"], Tag::Byte(-1));
         assert_eq!(c["d"], Tag::Long(4));
         assert_eq!(c["k"], Tag::List(vec![Tag::Int(1)]));
+    }
+
+    #[test]
+    fn a_mixed_list_loses_its_wrappers() {
+        let item = json!({"compound": {"": {"string": "b"}}});
+        let list = json!({"list": [item, {"compound": {}}]});
+        let want = vec![Tag::String("b".into()), Tag::Compound(Compound::new())];
+        assert_eq!(from_json(&list), Some(Tag::List(want)));
     }
 
     #[test]

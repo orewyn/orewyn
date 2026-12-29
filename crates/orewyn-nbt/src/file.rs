@@ -23,7 +23,7 @@ pub mod gzip;
 mod read;
 mod write;
 
-pub use read::{read, read_unnamed};
+pub use read::{read, read_unnamed, unwrapped};
 pub use write::{element_type, is_wrapped, write, write_unnamed};
 
 #[cfg(test)]

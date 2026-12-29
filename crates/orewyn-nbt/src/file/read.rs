@@ -86,8 +86,10 @@ impl Open {
     }
 }
 
-/// The value of a compound that holds one value under an empty name, or the value itself.
-fn unwrapped(value: Tag) -> Tag {
+/// What an item of a list stands for, as in vanilla. It is the value of a compound that holds
+/// one value under an empty name, or the item itself.
+#[must_use]
+pub fn unwrapped(value: Tag) -> Tag {
     match value {
         Tag::Compound(mut c) if c.len() == 1 && c.contains_key("") => {
             c.remove("").unwrap_or(Tag::Compound(c))
