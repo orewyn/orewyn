@@ -81,7 +81,7 @@ The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
-Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
+Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot and what it held. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
 
 A block that makes a sound plays it with `ctx.play_sound_at`, which every player near hears: closer than 16 blocks, or 16 times a volume above 1. It needs `host:display/write`, and a plugin plays at most 256 sounds a tick this way.
 
