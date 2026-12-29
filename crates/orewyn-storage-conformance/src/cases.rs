@@ -172,7 +172,7 @@ pub(crate) fn a_part_is_kept_or_reported(subject: &Subject<'_>, part: Part) {
             "{part:?} is lost, and `losses` does not say so"
         );
     } else {
-        assert!(kept, "{part:?} is lost: {:?}", loaded_as);
+        assert!(kept, "{part:?} is lost: {loaded_as:?}");
         assert!(
             reported.is_empty(),
             "{part:?} is kept, and `losses` says {reported:?}"

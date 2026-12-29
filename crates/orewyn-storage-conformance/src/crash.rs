@@ -28,14 +28,23 @@ fn positions() -> Vec<ChunkPos> {
         .collect()
 }
 
+/// The `at`th changing block of the chunk, from height 0 up.
+fn block_at(pos: ChunkPos, at: i32) -> BlockPos {
+    BlockPos {
+        x: pos.x * 16 + at % 16,
+        y: at / 256,
+        z: pos.z * 16 + at / 16 % 16,
+    }
+}
+
 /// The chunks of one save. Every chunk of a save holds one of the two blocks and one ballast
 /// throughout, and its size differs from save to save, so that a format has to move it.
 fn round(subject: &Subject<'_>, n: usize) -> Vec<Chunk> {
     let chunks = positions().into_iter().enumerate().map(|(i, pos)| {
         let mut c = chunk(subject, pos);
         for at in 0..CHANGING {
-            let (x, y, z) = (at % 16, at / 256, at / 16 % 16);
-            c.set_block(pos.x * 16 + x, y, pos.z * 16 + z, subject.blocks[n % 2]);
+            let block = block_at(pos, at);
+            c.set_block(block.x, block.y, block.z, subject.blocks[n % 2]);
         }
         let len = BALLAST + (n * 7 + i) % 9 * 4096;
         c.block_entities = ballast(pos, n % 2, len);
@@ -142,9 +151,9 @@ fn assert_whole(subject: &Subject<'_>, folder: &Folder) {
             "a torn chunk {pos:?}"
         );
         for at in 0..CHANGING {
-            let (x, y, z) = (at % 16, at / 256, at / 16 % 16);
-            let block = got.block(pos.x * 16 + x, y, pos.z * 16 + z);
-            assert_eq!(block, first, "the crash tore the chunk {pos:?}");
+            let block = block_at(pos, at);
+            let held = got.block(block.x, block.y, block.z);
+            assert_eq!(held, first, "the crash tore the chunk {pos:?}");
         }
     }
     storage.close(WORLD).unwrap();

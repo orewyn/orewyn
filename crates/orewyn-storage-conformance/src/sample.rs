@@ -126,7 +126,7 @@ fn levels(layer: Option<&SectionLight>) -> Option<Vec<u8>> {
 fn block_entities(chunk: &Chunk) -> Vec<(BlockPos, Vec<(String, Nbt)>)> {
     let sorted = |nbt: &[u8]| {
         let data = NbtCompound::decode(&mut &*nbt).unwrap();
-        let mut entries: Vec<(String, Nbt)> = data.into_entries().into_iter().collect();
+        let mut entries: Vec<(String, Nbt)> = data.into_entries().collect();
         entries.sort_by(|a, b| a.0.cmp(&b.0));
         entries
     };
