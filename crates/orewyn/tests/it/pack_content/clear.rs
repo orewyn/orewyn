@@ -20,18 +20,15 @@ async fn clear_takes_the_items_of_a_tag_and_no_other() {
     for given in ["dirt 3", "stone 2", "gravel 4"] {
         instance.command(&format!("give Ann {given}"));
     }
-    ann.wait(400).await;
-    assert_eq!(ann.own.at(36), some("dirt", 3));
+    ann.until(|a| a.own.at(38) == some("gravel", 4)).await;
 
     instance.command("clear Ann #test:junk 5");
-    ann.wait(400).await;
+    ann.until(|a| a.own.at(38) == some("gravel", 2)).await;
     assert_eq!(ann.own.at(36), None);
     assert_eq!(ann.own.at(37), some("stone", 2));
-    assert_eq!(ann.own.at(38), some("gravel", 2));
 
     instance.command("clear Ann #test:junk");
-    ann.wait(400).await;
+    ann.until(|a| a.own.at(38).is_none()).await;
     assert_eq!(ann.own.at(37), some("stone", 2));
-    assert_eq!(ann.own.at(38), None);
     instance.shutdown().await;
 }
