@@ -111,6 +111,8 @@ pub struct EdgeContext {
     /// The framed chunk packets that clients share.
     pub(crate) frames: FrameCache,
     pub(crate) updates: FrameCache<crate::model::EntityUpdate>,
+    pub(crate) spawns: FrameCache<crate::model::EntitySpawn>,
+    pub(crate) changes: FrameCache<crate::model::ChunkChange>,
     /// The players in play, for the others that see them.
     pub roster: crate::edge::roster::Roster,
     /// What the edges of one proxy have in common.
@@ -156,6 +158,8 @@ impl EdgeContext {
             session_id,
             frames: FrameCache::default(),
             updates: FrameCache::default(),
+            spawns: FrameCache::default(),
+            changes: FrameCache::default(),
             roster: crate::edge::roster::Roster::default(),
             shutdown,
         })
