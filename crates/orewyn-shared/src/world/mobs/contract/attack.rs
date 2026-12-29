@@ -7,7 +7,7 @@ use crate::world::StatusEffect;
 use crate::world::db::Wire;
 use crate::world::mobs::{MobAttack, MobHit, MobNear, MobProjectile, MobShot, MobTarget};
 
-const PROJECTILES: [MobProjectile; 8] = [
+const PROJECTILES: [MobProjectile; 9] = [
     MobProjectile::Arrow,
     MobProjectile::Snowball,
     MobProjectile::SmallFireball,
@@ -16,6 +16,7 @@ const PROJECTILES: [MobProjectile; 8] = [
     MobProjectile::LargeFireball,
     MobProjectile::WitherSkull,
     MobProjectile::BlueWitherSkull,
+    MobProjectile::DragonFireball,
 ];
 
 records! {

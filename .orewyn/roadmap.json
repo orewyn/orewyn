@@ -41,6 +41,7 @@
         { "title": "Elytra and creative flight", "status": "built" },
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
+        { "title": "Post effects on a player's screen", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Saved clouds and firework rockets", "status": "built" },
         { "title": "Combat by the attributes that plugins set", "status": "built" },
@@ -79,6 +80,10 @@
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
         { "title": "Water carries dropped items and experience orbs", "status": "built" },
+        { "title": "Using an ominous bottle, a debug stick and a chorus fruit", "status": "open" },
+        { "title": "Elytra wear, turtle helmets and totems on mobs", "status": "open" },
+        { "title": "Sweep attacks, mace smashes and spear charges against mobs", "status": "open" },
+        { "title": "Leads between entities and shearing gear off mobs", "status": "open" },
         { "title": "Extending maps", "status": "open" },
         { "title": "Armour trims", "status": "open" }
       ]
@@ -105,7 +110,8 @@
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },
-        { "title": "Boats that break lily pads", "status": "built" }
+        { "title": "Boats that break lily pads", "status": "built" },
+        { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" }
       ]
     },
     {
@@ -118,6 +124,7 @@
         { "title": "Projectiles", "status": "built" },
         { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
         { "title": "Ghast fireballs and wither skulls", "status": "built" },
+        { "title": "Dragon fireballs and their clouds of breath", "status": "built" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }
@@ -133,6 +140,7 @@
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
+        { "title": "The game version of an instance, from /version", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
