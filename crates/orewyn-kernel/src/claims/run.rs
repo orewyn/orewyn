@@ -26,7 +26,7 @@ const ROUNDS: u32 = 64;
 
 /// The most starts that one call gets. What is left goes to further calls of the same tick,
 /// so that a long tick does not pass the deadline of one call
-/// ([ADR-1533](../../../../docs/adr/ADR-1533-a-long-batch-is-cut-by-count.md)).
+/// ([ADR-2934](../../../../docs/adr/ADR-2934-a-long-batch-is-cut-by-count.md)).
 const BATCH: usize = 256;
 
 /// What waits for the plugins in one world.

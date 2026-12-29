@@ -1,5 +1,5 @@
 //! Many starts in one tick are cut into several calls, with the same result
-//! ([ADR-1533](../../../../../docs/adr/ADR-1533-a-long-batch-is-cut-by-count.md)): observer
+//! ([ADR-2934](../../../../../docs/adr/ADR-2934-a-long-batch-is-cut-by-count.md)): observer
 //! clocks of `test:crops` all pulse, and a plugin that only notes its calls sees each start
 //! once, in calls of one tick.
 
