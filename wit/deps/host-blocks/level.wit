@@ -122,6 +122,11 @@ interface level {
   /// answers `true`.
   can-move: func(target: world-handle, at: u64, id: u8, param: u8, to: u64) -> result<bool, string>;
 
+  /// Whether the player of the call may change the block at `at`, which the world border and
+  /// spawn protection decide. True for a call of a dispenser. Only `build` of
+  /// `orewyn:block/behaviour` answers it; it fails in other calls.
+  can-change: func(target: world-handle, at: u64) -> result<bool, string>;
+
   /// The moving block at `at`.
   get-moving: func(target: world-handle, at: u64) -> result<option<moving>, string>;
 

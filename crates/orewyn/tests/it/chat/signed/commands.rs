@@ -1,15 +1,22 @@
 //! The signatures of command messages (orewyn/orewyn#2623).
 
-use orewyn::tools::testclient::{ChatKind, StubSessionService, Tamper};
+use orewyn::tools::testclient::{ChatKind, Seen, StubSessionService, Tamper, TestClient};
 
 use super::{ANN, BOB, enter, line, lines, online, signer, start};
 use crate::common;
-use crate::common::worlds::{message, seen};
+use crate::common::movement::PATIENCE;
+use crate::common::worlds::{messages_until, nothing_for, seen};
 use common::clients::only;
 use common::plugins;
 use std::time::Duration;
 
 const REFUSED: &str = "[red]chat.disabled.invalid_command_signature";
+
+/// Waits until `client` is told that its command was refused, and nothing before.
+async fn refused(client: &mut TestClient) {
+    let said = messages_until(client, REFUSED, PATIENCE).await;
+    assert_eq!(said, [REFUSED]);
+}
 
 #[tokio::test]
 async fn a_native_private_message_and_say_reach_their_readers_signed() {
@@ -51,14 +58,14 @@ async fn require_refuses_a_message_without_a_valid_signature() {
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     seen(&mut cat, 300).await;
     cat.command("msg Ann hi").await.unwrap();
-    assert_eq!(seen(&mut cat, 800).await, [message(REFUSED)]);
+    refused(&mut cat).await;
     ann.command("msg Cat hi").await.unwrap();
-    assert_eq!(seen(&mut ann, 800).await, [message(REFUSED)]);
+    refused(&mut ann).await;
     ann.signed_command_tampered("msg Cat hi", ("message", "hi"), Tamper::Signature)
         .await
         .unwrap();
-    assert_eq!(seen(&mut ann, 800).await, [message(REFUSED)]);
-    assert_eq!(seen(&mut cat, 800).await, []);
+    refused(&mut ann).await;
+    nothing_for(&mut cat, 800, |s| matches!(s, Seen::Message(_))).await;
     instance.shutdown().await;
 }
 

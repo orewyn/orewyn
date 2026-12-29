@@ -11,8 +11,9 @@ use crate::wire::{Nbt, NbtCompound, NbtList};
 use super::{component, compounds, text, title, to_nbt};
 use crate::saved::byte;
 
-/// Vanilla's names of the name tag rules. A name says whom a tag hides from.
-const NAME_TAGS: [(&str, Who); 4] = [
+/// Vanilla's names of who sees name tags and death messages. A name says whom they are
+/// hidden from.
+const VISIBILITIES: [(&str, Who); 4] = [
     ("always", Who::Everyone),
     ("never", Who::Nobody),
     ("hideForOtherTeams", Who::OwnTeam),
@@ -51,10 +52,11 @@ fn read(saved: &NbtCompound, name: &str) -> Team {
         color: color.unwrap_or_default().to_owned(),
         friendly_fire: flag(saved, "AllowFriendlyFire"),
         rules: TeamRules {
-            name_tags: rule(saved, "NameTagVisibility", &NAME_TAGS),
+            name_tags: rule(saved, "NameTagVisibility", &VISIBILITIES),
             collision: rule(saved, "CollisionRule", &COLLISIONS),
             see_invisible: flag(saved, "SeeFriendlyInvisibles"),
         },
+        death_messages: rule(saved, "DeathMessageVisibility", &VISIBILITIES),
     }
 }
 
@@ -79,7 +81,11 @@ pub(super) fn changes(data: &NbtCompound) -> Result<Vec<ScoreChange>, String> {
         };
         scoreboard::team_name(name)?;
         let team = Box::new(read(saved, name));
+        let death_messages = team.death_messages;
         changes.push(ScoreChange::Team(TeamChange::Set(name.to_owned(), team)));
+        // A name that the file holds twice keeps the last of it, as for the rest of a team.
+        let change = TeamChange::DeathMessages(name.to_owned(), death_messages);
+        changes.push(ScoreChange::Team(change));
         for holder in players(saved) {
             scoreboard::holder_name(holder)?;
             let (team, holder) = (name.to_owned(), holder.to_owned());
@@ -118,12 +124,16 @@ fn over(name: &str, now: &Team, mut saved: NbtCompound) -> NbtCompound {
         saved.insert("SeeFriendlyInvisibles", byte(now.rules.see_invisible));
     }
     if held.rules.name_tags != now.rules.name_tags {
-        let name = rule_name(now.rules.name_tags, &NAME_TAGS);
+        let name = rule_name(now.rules.name_tags, &VISIBILITIES);
         saved.insert("NameTagVisibility", name);
     }
     if held.rules.collision != now.rules.collision {
         let name = rule_name(now.rules.collision, &COLLISIONS);
         saved.insert("CollisionRule", name);
+    }
+    if held.death_messages != now.death_messages {
+        let name = rule_name(now.death_messages, &VISIBILITIES);
+        saved.insert("DeathMessageVisibility", name);
     }
     saved
 }

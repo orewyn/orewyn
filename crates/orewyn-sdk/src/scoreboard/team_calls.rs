@@ -31,7 +31,8 @@ impl Ctx {
             team.friendly_fire,
             team.see_invisible,
         )
-        .map_err(Error::new)
+        .map_err(Error::new)?;
+        write::set_death_messages(name, team.death_messages.wire()).map_err(Error::new)
     }
 
     /// Removes a team of the instance.
@@ -70,7 +71,13 @@ impl Ctx {
     pub fn instance_teams(&self) -> Result<Vec<TeamInfo>, Error> {
         let packed = read::styled_teams().map_err(Error::new)?;
         let mut list = packed.as_slice();
-        Ok(core::iter::from_fn(|| team(&mut list)).collect())
+        core::iter::from_fn(|| team(&mut list))
+            .map(|mut team| {
+                let who = read::death_messages(&team.name).map_err(Error::new)?;
+                team.death_messages = Who::from_wire(&who);
+                Ok(team)
+            })
+            .collect()
     }
 
     /// The team of a holder, `None` when it is in none.
@@ -134,6 +141,8 @@ fn team(list: &mut &[u8]) -> Option<TeamInfo> {
         see_invisible: flags & 2 != 0,
         name_tags: Who::from_wire(&name_tags),
         collision: Who::from_wire(&collision),
+        // Read apart: the packed list does not hold it.
+        death_messages: Who::Everyone,
     })
 }
 

@@ -57,7 +57,8 @@ impl FileExporter {
                         "the format does not hold everything"
                     );
                 }
-                target.world_ready(KEY, job.seed, Some(job.spawn), &job.preset)
+                target.world_ready(KEY, job.seed, Some(job.spawn), &job.preset)?;
+                target.keep_spawn(KEY, job.spawn, job.spawn_rotation)
             });
         // Close also after a failed write.
         let closed = target.close(KEY);

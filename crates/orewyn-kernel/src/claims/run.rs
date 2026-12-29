@@ -160,6 +160,7 @@ impl State {
             campfires: std::mem::take(&mut self.inventories.campfires),
             discs: BTreeSet::new(),
             fed: BTreeMap::new(),
+            keep_out: ask.keep_out(),
         };
         let mut level = Box::new(Level::new(handle, chunks, changed, held, stock));
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);

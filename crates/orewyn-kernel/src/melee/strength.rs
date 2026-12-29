@@ -3,7 +3,7 @@
 use crate::kernel::combat;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::EquipmentSlot;
+use crate::model::{AttributeModifier, EquipmentSlot};
 
 /// The attack speed of a bare hand, per second.
 const HAND_SPEED: f32 = 4.0;
@@ -22,6 +22,20 @@ impl State {
         let charge = since.map_or(1.0, |t| ((t as f32 + 0.5) / cooldown).clamp(0.0, 1.0));
         let tick = self.tick;
         self.fighter(player).reset = Some(tick);
-        (1.0 + damage) * (0.2 + charge * charge * 0.8)
+        let (base, _) = self.attack_damage(player);
+        let full = base + f64::from(damage);
+        let changed = self.player_changes(player);
+        let full = changed.map_or(full, |c| c.modified("attack_damage", full));
+        #[expect(clippy::cast_possible_truncation, reason = "0 to 2048")]
+        let full = full as f32;
+        full * (0.2 + charge * charge * 0.8)
+    }
+
+    /// The base of the `attack_damage` of a player, and what plugins added to it.
+    pub(super) fn attack_damage(&self, player: EntityId) -> (f64, Vec<AttributeModifier>) {
+        let changed = self.player_changes(player);
+        let base = changed.map_or(1.0, |c| c.base("attack_damage", 1.0));
+        let added = changed.map(|c| c.modifiers("attack_damage").to_vec());
+        (base, added.unwrap_or_default())
     }
 }

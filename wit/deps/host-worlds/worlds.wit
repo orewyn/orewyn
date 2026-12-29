@@ -1,4 +1,4 @@
-package host:worlds@0.5.0;
+package host:worlds@0.6.0;
 
 /// Reads worlds. Needs the permission `host:worlds/read`.
 ///
@@ -175,8 +175,9 @@ interface manage {
   /// when a player is warned, in blocks and in ticks.
   set-border-harm: func(target: world-handle, damage-per-block: f64, safe-zone: f64, warning-blocks: u32, warning-ticks: u32) -> result<_, string>;
 
-  /// Moves the spawn point to `x`, `y` and `z`.
-  set-spawn: func(target: world-handle, x: f64, y: f64, z: f64) -> result<_, string>;
+  /// Moves the spawn point to `x`, `y` and `z`. A player who appears there looks to `yaw`
+  /// and `pitch`, in degrees. The world keeps both over a restart.
+  set-spawn: func(target: world-handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
 
   /// Moves a player to a world. The client shows it after this tick.
   move-player: func(player: player-handle, target: world-handle) -> result<_, string>;

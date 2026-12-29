@@ -1,0 +1,85 @@
+//! A head that a plugin claims for `build`: `test:movers` makes an allay of a carved pumpkin on
+//! two blocks of snow, set by a player or a dispenser, and leaves every other pattern to the
+//! core ([ADR-3055](../../../../../docs/adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
+
+use crate::common;
+use crate::golems::{appeared, set};
+use common::building::{assert_blocks, joined, place, providers, state_of, world};
+use common::plugins::{Dir, config, stage};
+use common::worlds::entity_kind;
+
+const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
+     [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:entities/write\",\n\
+     \"host:inventory/read\", \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\"]\n\
+     [blocks]\n\"minecraft:carved_pumpkin\" = [\"build\"]\n";
+
+async fn start() -> (Dir, Instance, TestClient) {
+    common::logs::capture();
+    let dir = stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]);
+    let config = config(&dir, &world("creative", 0.5, None));
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .expect("instance starts");
+    let ann = joined(&instance, "Ann").await;
+    (dir, instance, ann)
+}
+
+#[tokio::test]
+async fn a_plugin_builds_its_pattern_in_place_of_the_golem_of_the_core() {
+    let (_dir, instance, mut ann) = start().await;
+    let [gold, air] = ["gold_block", "air"].map(state_of);
+    set(&instance, [2, 63, 0], "snow_block");
+    set(&instance, [2, 64, 0], "snow_block");
+    appeared(&mut ann).await;
+    place(&mut ann, "carved_pumpkin", [2, 64, 0], 1).await;
+    assert_eq!(appeared(&mut ann).await, [entity_kind("allay")]);
+    assert_blocks(
+        &ann,
+        &[([2, 63, 0], gold), ([2, 64, 0], air), ([2, 65, 0], air)],
+    );
+
+    // A dispenser's head is not in the world when the plugin is asked.
+    set(&instance, [2, 63, 3], "snow_block");
+    set(&instance, [2, 64, 3], "snow_block");
+    set(
+        &instance,
+        [3, 65, 3],
+        "dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:carved_pumpkin\",count:1}]}",
+    );
+    appeared(&mut ann).await;
+    set(&instance, [4, 65, 3], "redstone_block");
+    assert_eq!(appeared(&mut ann).await, [entity_kind("allay")]);
+    assert_blocks(
+        &ann,
+        &[([2, 63, 3], gold), ([2, 64, 3], air), ([2, 65, 3], air)],
+    );
+
+    // A pattern that the plugin leaves is built as without it.
+    set(&instance, [2, 63, -3], "iron_block");
+    for z in -4..=-2 {
+        set(&instance, [2, 64, z], "iron_block");
+    }
+    appeared(&mut ann).await;
+    place(&mut ann, "carved_pumpkin", [2, 64, -3], 1).await;
+    assert_eq!(appeared(&mut ann).await, [entity_kind("iron_golem")]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_learns_what_the_player_may_not_change() {
+    let (_dir, instance, mut ann) = start().await;
+    // The border runs between the head and the far end of its row of snow.
+    instance.command("worldborder center 0 0");
+    instance.command("worldborder set 7");
+    set(&instance, [3, 63, 0], "snow_block");
+    set(&instance, [4, 63, 0], "snow_block");
+    appeared(&mut ann).await;
+    place(&mut ann, "carved_pumpkin", [2, 62, 0], 1).await;
+    assert_eq!(appeared(&mut ann).await, Vec::<i32>::new());
+    let snow = state_of("snow_block");
+    assert_blocks(&ann, &[([3, 63, 0], snow), ([4, 63, 0], snow)]);
+    instance.shutdown().await;
+}

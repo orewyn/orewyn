@@ -6,6 +6,7 @@ use super::enchant::Enchantment;
 use super::items::WeaponStats;
 use super::living::{Living, narrow};
 use crate::model::Effect;
+use crate::model::{AttributeKind, AttributeModifier};
 
 /// The attacker at the moment of the swing.
 #[derive(Debug, Clone, Copy)]
@@ -18,6 +19,8 @@ pub struct AttackState<'a> {
     pub attacker: &'a Living,
     /// Attack damage attribute without items and effects (player: 1).
     pub base_damage: f64,
+    /// What plugins added to its `attack_damage`.
+    pub changes: &'a [AttributeModifier],
     /// Attack knockback attribute (player: 0).
     pub base_knockback: f32,
     /// The held weapon.
@@ -116,6 +119,8 @@ pub fn swing(data: &CombatData, state: &AttackState<'_>, target: &Living) -> Opt
     let effects = &state.attacker.effects;
     let item = state.weapon.map_or(0.0, |w| f64::from(w.damage));
     let attribute = effects.modify(Attribute::AttackDamage, state.base_damage + item);
+    let attribute = AttributeKind::named("attack_damage")
+        .map_or(attribute, |a| a.total(attribute, state.changes));
     let mut base = narrow(attribute.clamp(0.0, 2048.0));
     let strength = state.strength();
     let magic = strength * (enchanted(data, state.enchantments, target, base) - base);

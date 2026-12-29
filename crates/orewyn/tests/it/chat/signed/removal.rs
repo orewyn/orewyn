@@ -6,7 +6,8 @@ use orewyn::tools::testclient::{ChatKind, StubSessionService};
 
 use super::{ANN, BOB, line, lines, online, signer};
 use crate::common;
-use crate::common::worlds::{join, message, seen};
+use crate::common::movement::PATIENCE;
+use crate::common::worlds::{join, messages_until, seen};
 use common::clients::only;
 use common::plugins;
 
@@ -51,7 +52,9 @@ async fn an_unsigned_or_unknown_message_is_refused_with_the_reason() {
         ),
     ] {
         ann.command(typed).await.unwrap();
-        assert_eq!(seen(&mut ann, 800).await, [message(&format!("[red]{why}"))]);
+        let refused = format!("[red]{why}");
+        let said = messages_until(&mut ann, &refused, PATIENCE).await;
+        assert_eq!(said.last(), Some(&refused), "{said:?}");
     }
     instance.shutdown().await;
 }

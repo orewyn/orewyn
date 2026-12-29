@@ -10,6 +10,7 @@ use super::{Bobber, Phase, border};
 use crate::kernel::minecart::{HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::{boat, crystal};
 use crate::model::{Hooked, MetadataValue};
 
 /// The entity data index of what the bobber hangs on.
@@ -82,9 +83,9 @@ impl State {
         }
     }
 
-    /// The players, mobs, items and carts that a bobber can hang on, with their boxes. Its
-    /// own player, and the cart they sit in, are ones only after the bobber has been clear
-    /// of them.
+    /// The players, mobs, items, carts, boats and end crystals that a bobber can hang on, with
+    /// their boxes. Its own player, and the cart or boat they sit in, are ones only after the
+    /// bobber has been clear of them.
     fn hookable(
         &mut self,
         player: EntityId,
@@ -95,10 +96,12 @@ impl State {
         let near = self.entities.all.near(world, way);
         let own = self.entities.riding.vehicle_of(player);
         let own = own.filter(|_| !bobber.left_owner);
-        let carts = self.known_carts(world).into_iter().filter_map(|(id, at)| {
-            let met = !bobber.passed.contains(&id) && own != Some(id);
-            met.then(|| (id, Aabb::of_entity(at, WIDTH, HEIGHT)))
-        });
+        let carts = self.known_carts(world).into_iter();
+        let carts = carts.map(|(id, at)| (id, Aabb::of_entity(at, WIDTH, HEIGHT)));
+        let things = carts
+            .chain(self.boat_boxes(world))
+            .chain(self.crystal_boxes(world))
+            .filter(|&(id, _)| !bobber.passed.contains(&id) && own != Some(id));
         let players = self.players.values().filter_map(|&p| {
             (p != player || bobber.left_owner).then_some(())?;
             (!bobber.passed.contains(&p)).then_some(())?;
@@ -117,7 +120,7 @@ impl State {
             let met = !bobber.passed.contains(&id);
             met.then(|| (id, Aabb::of_entity(e.position, width, height)))
         });
-        players.chain(others).chain(carts).collect()
+        players.chain(others).chain(things).collect()
     }
 
     /// Where a bobber that hangs on `target` is: four fifths of the way up.
@@ -126,27 +129,31 @@ impl State {
             let [x, _, z] = [0, 1, 2].map(|a| f64::midpoint(body.min[a], body.max[a]));
             return Some([x, body.min[1] + (body.max[1] - body.min[1]) * 0.8, z]);
         }
-        if let Some((of, [x, y, z])) = self.cart_of_target(target) {
-            return (of == world).then_some([x, y + HEIGHT * 0.8, z]);
-        }
-        let e = self
-            .entities
-            .all
-            .get(&target)
-            .filter(|e| e.world() == world)?;
-        let height = e
-            .living
-            .as_ref()
-            .map_or(SIZE, |m| f64::from(m.build.heights[0]));
-        let [x, y, z] = e.position;
+        let ([x, y, z], height) = self
+            .cart_hang(world, target)
+            .or_else(|| self.boat_hang(world, target))
+            .or_else(|| Some((self.crystal(world, target)?.position, crystal::SIZE)))
+            .or_else(|| {
+                let e = self.entities.all.get(&target)?;
+                let living = e.living.as_ref();
+                let height = living.map_or(SIZE, |m| f64::from(m.build.heights[0]));
+                (e.world() == world).then_some((e.position, height))
+            })?;
         Some([x, y + height * 0.8, z])
     }
 
-    /// The world and place of the minecart that clients know as `target`.
-    fn cart_of_target(&self, target: EntityId) -> Option<(String, [f64; 3])> {
-        let (world, number) = self.tracking.cart_world(target)?;
-        let at = self.chunks.get(&world)?.carts.get(number)?.position;
-        Some((world, at))
+    /// The place and height of the minecart of `world` that clients know as `target`.
+    fn cart_hang(&self, world: &str, target: EntityId) -> Option<([f64; 3], f64)> {
+        let number = self.tracking.cart_number(world, target.0)?;
+        let cart = self.chunks.get(world)?.carts.get(number)?;
+        Some((cart.position, HEIGHT))
+    }
+
+    /// The place and height of the boat of `world` that clients know as `target`.
+    fn boat_hang(&self, world: &str, target: EntityId) -> Option<([f64; 3], f64)> {
+        let number = self.tracking.boat_number(world, target.0)?;
+        let boat = self.chunks.get(world)?.boats.get(number)?;
+        Some((boat.position, boat::HEIGHT))
     }
 
     /// Tells the clients what the bobber hangs on.
