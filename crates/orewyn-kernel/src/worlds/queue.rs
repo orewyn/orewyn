@@ -30,6 +30,8 @@ pub(super) struct Queue {
     pub(super) tickets: BTreeMap<String, u64>,
     /// The jobs of each plugin that have no answer yet.
     pub(super) jobs: BTreeMap<(String, Job), u32>,
+    /// The database requests whose answer is not in the kernel's queue yet.
+    pub(super) awaited: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     /// The HTTP requests that wait for a response, by number, with their plugin.
     pub(super) http: BTreeMap<u64, (String, crate::model::HttpAnswer)>,
     /// The number of the last HTTP request.

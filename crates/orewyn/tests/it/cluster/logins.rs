@@ -5,13 +5,15 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::{Instance, Proxy, Service};
-use orewyn::tools::testclient::{KeptAlive, TestClient};
+use orewyn::tools::testclient::{Configured, KeptAlive, LoginOutcome, TestClient};
 
+use super::external::{at, external, proxy};
 use super::messages::{WAIT, linked_games, proxy_before, start_proxy};
 use super::play::join;
 use super::players::{carries, certificates, start_linked};
 use super::service::service_at;
 use crate::common::lists::{Lists, offline, run};
+use crate::common::worlds::seen;
 
 /// Sooner than the 25 seconds after which the service takes over the keys of
 /// a lost instance, and the 40 that a join waits.
@@ -130,4 +132,36 @@ async fn the_players_of_a_killed_proxy_reconnect_through_the_other_at_once() {
 
     other.shutdown().await;
     cluster.stop().await;
+}
+
+/// A second login ends a connection that the proxy carries with the reason, in
+/// configuration and in play.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_second_login_tells_a_player_on_an_external_instance_why() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("external-logins");
+    let lobby = external(&offline(&ops, "")).await;
+    let externals = [("lobby", at(lobby.local_addr()))];
+    let (_package, _games, proxy) = proxy(dir.path(), &ops, &externals, "").await;
+    let front = proxy.local_addr();
+    let why = "multiplayer.disconnect.duplicate_login";
+
+    // Logged in, and not yet through configuration.
+    let mut first = TestClient::connect(front).await.unwrap();
+    let outcome = first.login("Lou", |_, _| {}).await.unwrap();
+    assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
+
+    let mut second = join(front, "Lou").await;
+    seen(&mut second, 400).await;
+    let mut configuring = Configured::default();
+    first
+        .read_configuration(None, &mut configuring)
+        .await
+        .unwrap();
+    assert_eq!(configuring.disconnected.as_deref(), Some(why));
+
+    // In play.
+    let _third = join(front, "Lou").await;
+    let kept = second.keep_alive_for(WAIT, true).await.unwrap();
+    assert_eq!(kept, KeptAlive::Disconnected(why.to_owned()));
 }

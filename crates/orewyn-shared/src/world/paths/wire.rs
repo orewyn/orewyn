@@ -24,6 +24,7 @@ impl Wire for PathQuery {
             self.can_open_doors,
             self.can_walk_over_fences,
             self.can_breach,
+            self.can_walk_on_lava,
         ];
         let bits = flags.iter().rev().fold(0_u8, |b, &f| b << 1 | u8::from(f));
         bits.put(out);
@@ -59,6 +60,7 @@ impl Wire for PathQuery {
             can_open_doors: flag(4),
             can_walk_over_fences: flag(5),
             can_breach: flag(6),
+            can_walk_on_lava: flag(7),
             costs,
             seed: u64::take(input)?,
         })

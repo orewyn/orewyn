@@ -44,9 +44,16 @@ pub(crate) async fn relay(
     } = relayed;
     let _online = ctx.shared.join();
     let replaced = player.replaced.clone();
+    let mut watch = Watch::default();
     let result = tokio::select! {
-        r = carry(&mut client, &mut instance, ctx, &name, &mut player) => r,
-        () = replaced.cancelled() => Ok(None),
+        r = carry((&mut client, &mut instance), &mut watch, ctx, &name, &mut player) => r,
+        () = replaced.cancelled() => {
+            // A client that takes no more bytes is told nothing.
+            for packet in watch.goodbye("multiplayer.disconnect.duplicate_login") {
+                client.queue_frame(&packet);
+            }
+            Ok(None)
+        }
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     match result {
@@ -73,14 +80,13 @@ const LAST_WORDS: Duration = Duration::from_secs(1);
 /// holds back the reads, so a slow side slows the other down and nothing piles
 /// up.
 async fn carry(
-    client: &mut Connection,
-    instance: &mut Connection,
+    (client, instance): (&mut Connection, &mut Connection),
+    watch: &mut Watch,
     ctx: &EdgeContext,
     name: &str,
     player: &mut Carried<'_>,
 ) -> Result<Option<Next>, EdgeError> {
     let mut budget = PacketBudget::new(ctx.settings.max_packets_per_second, Instant::now());
-    let mut watch = Watch::default();
     let mut switching: Option<Switching> = None;
     loop {
         // Where a side asked to move to.

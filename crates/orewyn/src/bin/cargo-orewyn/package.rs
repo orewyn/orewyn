@@ -6,11 +6,12 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
 use orewyn::plugin::{
-    Manifest, SEPARATOR, documents_from_orewyn_toml, manifests_from_wasm, wasm_with_manifests,
+    Manifest, SEPARATOR, documents_from_orewyn_toml, import_problems, manifests_from_wasm,
+    wasm_with_manifests,
 };
 
 use crate::project::{self, Crate};
-use crate::{bindings, imports, run};
+use crate::{bindings, run};
 
 const TARGET: &str = "wasm32-wasip2";
 
@@ -44,11 +45,7 @@ fn build(krate: &Crate, release: bool) -> Result<PathBuf> {
         .join(profile)
         .join(format!("{}.wasm", krate.name.replace('-', "_")));
     let wasm = fs::read(&built).with_context(|| format!("reading {}", built.display()))?;
-    let names = imports::imported(&wasm)?;
-    let problems: Vec<String> = manifests
-        .iter()
-        .flat_map(|m| imports::problems(m, &names))
-        .collect();
+    let problems = import_problems(&wasm, &manifests)?;
     if !problems.is_empty() {
         bail!("{}\n  {}", file.display(), problems.join("\n  "));
     }

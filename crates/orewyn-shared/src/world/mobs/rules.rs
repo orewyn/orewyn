@@ -39,8 +39,8 @@ pub struct MobRules {
     pub gear: Vec<SpawnGear>,
 }
 
-/// How two mobs of a type have a baby.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How two mobs of a type have a baby, or drop an item as a sniffer drops its egg.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Breeding {
     /// The ticks for which a fed one is in love.
     pub love: u16,
@@ -50,6 +50,9 @@ pub struct Breeding {
     pub growth: u32,
     /// The least and the most experience that a breeding gives.
     pub experience: [u32; 2],
+    /// The item, as `namespace:name`, that a breeding drops instead of a baby. `None`
+    /// makes a baby. With an item, `growth` is not used.
+    pub item: Option<String>,
 }
 
 /// How a player tames a mob of a type.
@@ -115,9 +118,13 @@ impl MobRules {
     pub fn is_valid(&self) -> bool {
         let fits = |name: &str| !name.is_empty() && name.len() <= LONGEST;
         let ticks = |n: u32| i32::try_from(n).is_ok();
-        self.breeding.is_none_or(|b| {
+        self.breeding.as_ref().is_none_or(|b| {
             let [least, most] = b.experience;
-            ticks(b.rest) && ticks(b.growth) && least <= most && most <= MOST_EXPERIENCE
+            ticks(b.rest)
+                && ticks(b.growth)
+                && least <= most
+                && most <= MOST_EXPERIENCE
+                && b.item.as_deref().is_none_or(fits)
         }) && self.taming.as_ref().is_none_or(|t| {
             (1..=MAX_TYPE_ITEMS).contains(&t.items.len())
                 && t.items.iter().all(|i| fits(i))
