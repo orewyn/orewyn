@@ -1,4 +1,4 @@
-crates/orewyn/tests/it/plugins/gateways.rs 9
+crates/orewyn/tests/it/plugins/gateways.rs 8
 crates/orewyn/tests/it/plugins/hide.rs 24
 crates/orewyn/tests/it/plugins/hide/outline.rs 8
 crates/orewyn/tests/it/plugins/http.rs 1
