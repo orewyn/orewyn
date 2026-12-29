@@ -13,6 +13,20 @@ interface read {
   /// with 1 for hearts and 2 for a trigger.
   objectives: func() -> result<list<u8>, string>;
 
+  /// One objective, or an empty list when there is none: the title as a `text` of
+  /// `host:display`, the criterion and the number format, each four bytes of its length and
+  /// its bytes, and one byte with 1 for hearts and 2 for display auto-update.
+  ///
+  /// A number format is empty for none, or one byte with 0 for blank, 1 for styled or 2
+  /// for fixed, followed by a `text` for the last two. Styled takes the colour and styles of
+  /// the first part of the text.
+  objective: func(name: string) -> result<list<u8>, string>;
+
+  /// What the score of a holder for an objective looks like, or an empty list when there is
+  /// no score: the display name as a `text` and the number format, each four bytes of its
+  /// length and its bytes, with length 0 for none.
+  score-looks: func(holder: string, objective: string) -> result<list<u8>, string>;
+
   /// The score of a holder for an objective: four bytes of the number and one byte that says
   /// whether the trigger is enabled. Empty when there is no score. A holder is a player's
   /// name or an entity's UUID.
@@ -51,9 +65,31 @@ interface read {
 ///
 /// orewyn:contract host
 interface write {
-  /// Adds an objective, or changes it and keeps its scores. A name is one word of at most
+  /// Adds an objective, or changes it and keeps its scores, its number format, its display
+  /// auto-update and, unless `trigger` changes it, its criterion. A name is one word of at most
   /// 128 bytes that does not start `orewyn_`.
   set-objective: func(name: string, title: list<u8>, hearts: bool, trigger: bool) -> result<_, string>;
+
+  /// Sets what an objective counts, one word of at most 256 bytes such as `dummy`,
+  /// `trigger` or `playerKillCount`. Orewyn keeps it and counts nothing: with `trigger`
+  /// alone it lets players use the objective.
+  set-criterion: func(objective: string, criterion: string) -> result<_, string>;
+
+  /// Sets what is shown in place of the numbers of an objective, as `objective` of `read`
+  /// gives it. Empty shows the numbers. At most 1024 bytes.
+  set-objective-format: func(objective: string, format: list<u8>) -> result<_, string>;
+
+  /// Sets whether the display name of a score follows the name of its holder. Orewyn keeps
+  /// it, and a plugin that changes a score sets the name.
+  set-auto-update: func(objective: string, on: bool) -> result<_, string>;
+
+  /// Sets the name shown in place of the holder's, a `text` of at most 1024 bytes. Empty
+  /// takes it away. A score that is not there starts at 0.
+  set-score-name: func(holder: string, objective: string, name: list<u8>) -> result<_, string>;
+
+  /// Sets what is shown in place of one score's number, over the format of the objective.
+  /// Empty takes it away. A score that is not there starts at 0.
+  set-score-format: func(holder: string, objective: string, format: list<u8>) -> result<_, string>;
 
   /// Removes an objective with its scores.
   remove-objective: func(name: string) -> result<_, string>;

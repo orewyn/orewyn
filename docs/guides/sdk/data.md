@@ -541,6 +541,20 @@ A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` f
 
 A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
 
+An objective has a criterion, and can have a number format and display auto-update. A score can have a display name and a number format of its own, which wins over the objective's:
+
+```rust,ignore
+// test/plugins/scoreboard/src/lib.rs
+ctx.set_objective_criterion("kills", "playerKillCount")?;
+ctx.set_objective_format("kills", Some(&NumberFormat::Blank))?;
+ctx.set_objective_auto_update("kills", true)?;
+ctx.set_score_name("Ann", "kills", Some(&Text::from("Queen Ann")))?;
+let fixed = NumberFormat::Fixed(Text::from("many").color("gold"));
+ctx.set_score_format("Ann", "kills", Some(&fixed))?;
+```
+
+Players see the formats and names, and the saved scoreboard keeps them. `ctx.objective` and `ctx.score_looks` read them. The instance counts no criterion: a plugin adds to the scores of a `deathCount` objective when a player dies. It also sets no name for display auto-update: the plugin that changes such a score sets its display name. `set_objective` keeps the number format, the auto-update and the criterion, except that `.trigger()` sets the criterion to `trigger`.
+
 `ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is saved in `data/minecraft/scoreboard.dat` of the default world, as vanilla's is. A restart keeps it, so add a score only when the event happens, not at each start. A read-only default world keeps no change, and one without a folder keeps nothing.
 
 ### Teams
