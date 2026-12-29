@@ -19,7 +19,7 @@ Rules:
 - Property tests check rules that apply to all inputs. Examples: the order of decisions does not change a merge result; a codec round trip gives the same packet.
 - Tests are deterministic: fixed seed, fixed tick count. A failed test saves a replay.
 - Tier 1 tests are integration tests.
-- The SDK test harness (`orewyn::test`) lets each plugin ship its own integration tests. A scenario holds inputs only and the result is an observation log ([ADR-0072](../adr/ADR-0072-the-observation-log.md)). `.keep_players()` saves the default world of a run, so that a plugin can test what it stores on a player ([ADR-0519](../adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)). The templates are tested by `cargo xtask templates` in the commit checks. Guide: [testing plugins](../guides/sdk/testing.md).
+- The SDK test harness (`orewyn::test`) lets each plugin ship its own integration tests. A scenario holds inputs only and the result is an observation log ([ADR-0072](../adr/ADR-0072-the-observation-log.md)). `.keep_players()` saves the default world of a run, so that a plugin can test what it stores on a player ([ADR-0519](../adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)). The examples are tested by `cargo xtask examples`. Guide: [testing plugins](../guides/sdk/testing.md).
 
 ## Where the tests run
 

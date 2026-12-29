@@ -7,12 +7,12 @@ A plugin reads and writes the server's data through **queries**: named lists of 
 ## Declare
 
 ```toml
-[plugin.components."acme:template/seen"]   # a component this plugin defines
+[plugin.components."example:motd/seen"]   # a component this plugin defines
 size = 4                                   # bytes in one row
 
 [plugin.queries.players]
-read = ["host:player/profile", "acme:template/seen"]
-write = ["acme:template/seen"]
+read = ["host:player/profile", "example:motd/seen"]
+write = ["example:motd/seen"]
 ```
 
 ## Offline mode
@@ -187,7 +187,7 @@ use orewyn::prelude::*;
 
 fn total(ctx: &Ctx) -> u32 {
     ctx.query("players")
-        .map_or(0, |q| q.column::<u32>("acme:template/seen").iter().sum())
+        .map_or(0, |q| q.column::<u32>("example:motd/seen").iter().sum())
 }
 # let _ = total;
 ```
@@ -196,7 +196,7 @@ Rows come in entity-ID order, and the columns of one query line up: row `i` of e
 
 ## Write a column
 
-`ctx.write("players", "acme:template/seen", &values)` queues one write of the whole column. It must have the query's row count and the component must be in the query's `write` list; a mismatch is an error, not a partial write.
+`ctx.write("players", "example:motd/seen", &values)` queues one write of the whole column. It must have the query's row count and the component must be in the query's `write` list; a mismatch is an error, not a partial write.
 
 ## Cost
 
