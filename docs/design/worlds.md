@@ -144,7 +144,7 @@ The kernel has one explosion service ([ADR-0271](../adr/ADR-0271-explosions.md))
 
 TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. The [TNT minecart](redstone.md#minecarts) explodes through the same service. A player who breaks TNT with `unstable=true` outside creative primes it, and it drops nothing. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
 
-An arrow that burns, or a small fireball, primes the TNT that it hits, and it belongs to who shot. Not built: blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
+An arrow that burns, or a small fireball, primes the TNT that it hits, and it belongs to who shot. Not built: blast protection against the knockback, destroying armour stands, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ### End crystals
 
@@ -223,13 +223,17 @@ Each dimension has, beside `region/`, the region files `entities/` and `poi/` in
 
 Armour stands, item frames, glow item frames, paintings and [end crystals](#end-crystals) are chunk data in `Chunk::placed`, as block entities are ([ADR-0262](../adr/ADR-0262-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
 
-A player places them as in vanilla: on the same faces, with the same need for support and room. A painting gets a variant picked at random among the largest placeable ones that fit, from the facts in `data/vanilla`. Not yet as in vanilla:
+A player places them as in vanilla: on the same faces, with the same need for support and room. A painting gets a variant picked at random among the largest placeable ones that fit, from the facts in `data/vanilla`.
 
-- Support is judged by whole cubes, not by collision shapes.
+A frame or a painting breaks as in vanilla ([ADR-2869](../adr/ADR-2869-hanging-entities-break-as-in-vanilla.md)). Every 100 ticks it drops if a block is in its box or what is behind it no longer holds it. An arrow, a trident, a small fireball, a wind charge, llama spit or a thrown snowball, egg or ender pearl that meets it knocks the item out of a filled frame, and breaks an empty one or a painting. An explosion breaks it with all that it holds. It drops its own item under its custom name, and a frame the item in it, unless a creative player caused it or `entity_drops` is off. A frame with `Fixed` stays, and `mob_griefing` off keeps a mob from all of them. What a player caused asks `break-hanging` or `edit-stand` first, as their hand does.
+
+Not yet as in vanilla:
+
+- A new hanging entity needs whole cubes in front of it to be empty, where vanilla looks at the collision shapes.
 - An armour stand does not fall, and does not rest on slabs.
-- A hanging entity is not popped off when its support goes.
+- Two hanging entities that overlap, which placement refuses, both stay.
 - A stand is not broken, gives up its pieces from the head down and not by the height of the click, and does not swap one piece for another. A player can put an item in a frame, turn and take it, dress an empty slot of a stand and empty it, and break frames and paintings ([ADR-0581](../adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
-- The `entity_data` and `custom_name` components of the item are not applied.
+- The `entity_data` component of the item is not applied, and the `custom_name` only to a frame or a painting.
 - A plugin lists them, with the minecarts and boats, by place (`host:entities/read.placed`), turns and dresses a stand and changes the item of a frame, each named by its UUID ([ADR-0518](../adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). It cannot change a painting, an end crystal, a cart or a boat. It can store values on one of the placed entities by its UUID ([ADR-0471](../adr/ADR-0471-entities-are-named-by-uuid-for-stored-data.md)).
 - Leash knots come with leashing ([ADR-0394](../adr/ADR-0394-leash-knots-come-with-leashing.md)).
 
