@@ -12,11 +12,11 @@ use orewyn::tools::testclient::Seen;
 
 const WRITER: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
     [components]\n\"test:greeting\" = { size = 16 }\n\
-    [queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:greeting\"]\n\
+    [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:greeting\"]\n\
     [events.\"orewyn:world/player-entered\"]\n";
 
 const READER: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
-    [queries.players]\nread = [\"test:greeting\"]\n\
+    [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"test:greeting\"]\n\
     [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
 
 #[tokio::test]

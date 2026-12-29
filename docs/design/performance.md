@@ -118,7 +118,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 | One `host:worlds/read.player-count` of a plugin | 66 to 89 ns, no allocation in the host | the same |
 | World move, from the plugin's `move-player` to the respawn command in the player's queue, 50 ms tick | median 80 to 160 µs, p95 about 300 µs (one run 800 µs) | the same |
 
-- The kernel calls a plugin only when it has a query, an event or a message.
+- The kernel calls a plugin only when it hears the tick, or has an event or a message. A query alone costs no call ([ADR-1990](../adr/ADR-1990-the-tick-is-an-event.md)).
 - The two call rows are from a 4-core cloud machine, not the Xeon of the other rows.
 - A move is applied at the end of the tick of the call, so the latency is the rest of that tick. The edge's encoding and the socket are not measured.
 

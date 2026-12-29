@@ -138,6 +138,14 @@
         { "title": "Plugins write JSON settings", "status": "open" },
         { "title": "The time of each tick step", "status": "built" }
       ]
+    },
+    {
+      "title": "Plugins",
+      "summary": "What plugin code is told, and when.",
+      "items": [
+        { "title": "The tick as an event a plugin subscribes to", "status": "built" },
+        { "title": "Tick handlers that never hold the tick", "status": "open" }
+      ]
     }
   ]
 }

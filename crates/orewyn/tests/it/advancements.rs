@@ -134,7 +134,8 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
     // above them is done: the saved file has them.
     give_and_use(&instance, &mut ann, "copper_block", "honeycomb").await;
     give_and_use(&instance, &mut ann, "waxed_copper_block", "iron_axe").await;
-    give_and_use(&instance, &mut ann, "farmland", "wheat_seeds").await;
+    // Dry farmland with no crop turns to dirt at a random tick, so it starts wet.
+    give_and_use(&instance, &mut ann, "farmland[moisture=7]", "wheat_seeds").await;
     let [x, y, z] = GROUND;
     instance.command(&format!(
         "setblock {x} {y} {z} chest{{LootTable:\"minecraft:chests/bastion_other\"}}"

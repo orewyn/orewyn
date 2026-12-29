@@ -77,7 +77,7 @@ const LOADS: [Load; 4] = [
 /// The manifest of the query plugin.
 const QUERY: &str = "id = \"test:bench/rows-0\"\nversion = \"1.0.0\"\n\
     [permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
-    [queries.players]\nread = [\"host:player/profile\"]\n";
+    [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n";
 
 /// The toggles that leave only the plugin `on` of a package running.
 fn only(bytes: &[u8], on: &str) -> BTreeMap<String, bool> {
