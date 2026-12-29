@@ -9,6 +9,7 @@ use crate::protocol::marker;
 mod difficulty;
 mod leave;
 mod operator_level;
+mod screen;
 mod teleport;
 mod tracked;
 
@@ -70,8 +71,6 @@ pub(crate) struct Control {
     /// Where the player last died, which each join and respawn packet says.
     pub(super) last_death: Option<BlockPlace>,
 }
-
-mod screen;
 
 impl Control {
     /// The control of the player with this entity ID.

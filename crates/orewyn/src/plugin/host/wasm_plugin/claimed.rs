@@ -1,0 +1,98 @@
+//! The hooks of the blocks that a WebAssembly plugin claims.
+
+use orewyn_shared::world::behaviour::Held;
+
+use super::WasmPlugin;
+use crate::kernel::PluginFault;
+
+impl crate::kernel::ClaimedBlocks for WasmPlugin {
+    fn block_hook(
+        &mut self,
+        level: &crate::kernel::Lent,
+        hook: crate::plugin::BlockHook,
+        seed: u64,
+        starts: &[u64],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.block_hook(level, hook, seed, starts)
+    }
+
+    fn bone_meal(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+    ) -> Result<bool, PluginFault> {
+        self.locked()?.bone_meal(level, seed, at)
+    }
+
+    fn block_steps(
+        &mut self,
+        level: &crate::kernel::Lent,
+        hook: crate::plugin::BlockHook,
+        seed: u64,
+        steps: &[crate::kernel::Footstep],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.block_steps(level, hook, seed, steps)
+    }
+
+    fn block_use(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+        player: crate::plugin::contracts::Handle,
+        hand: (u8, bool),
+        item: &str,
+    ) -> Result<bool, PluginFault> {
+        self.locked()?
+            .block_use(level, seed, at, player, hand, item)
+    }
+
+    fn block_dispense(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+        facing: u8,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        self.locked()?.block_dispense(level, seed, at, facing, item)
+    }
+
+    fn hold_use(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        used: &crate::kernel::HeldCall,
+    ) -> Result<u32, PluginFault> {
+        self.locked()?.hold_use(level, seed, used)
+    }
+
+    fn held_steps(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<Vec<u32>, PluginFault> {
+        self.locked()?.held_steps(level, seed, uses)
+    }
+
+    fn held_ends(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.held_ends(level, seed, uses)
+    }
+
+    fn station(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+        question: &crate::kernel::Question,
+    ) -> Result<crate::kernel::Answer, PluginFault> {
+        self.locked()?.station(level, seed, at, question)
+    }
+}

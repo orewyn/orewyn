@@ -31,10 +31,9 @@ use crate::kernel::events::wire::JoinInfo;
 use crate::kernel::events::{Catalog, Origin};
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{HostMessage, WorldEvent};
-use crate::kernel::slot::PluginSlot;
-use crate::kernel::stats::KernelStats;
 use crate::kernel::store::{EntityId, Store};
 use crate::kernel::worlds::Worlds;
+use crate::kernel::{slot::PluginSlot, stats::KernelStats};
 
 /// Everything the tick loop owns.
 pub(crate) struct State {

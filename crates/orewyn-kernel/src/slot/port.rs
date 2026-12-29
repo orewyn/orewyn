@@ -2,13 +2,13 @@
 //! ([ADR-0590](../../../../docs/adr/ADR-0590-plugin-threads-come-before-held-acts.md),
 //! [ADR-0661](../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
-use crate::kernel::claims::{Answer as StationAnswer, Lent, Question};
-use crate::kernel::claims::{Footstep, HeldCall};
+use crate::kernel::claims::Lent;
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
-use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::{ContractError, Handle};
-use orewyn_shared::world::behaviour::Held;
+
+mod ask;
+pub use ask::{Ask, Done};
 
 /// A call to a plugin.
 pub enum PluginCall {
@@ -94,78 +94,6 @@ pub enum PluginCall {
     },
 }
 
-/// What a claimed block asks of its plugin.
-pub enum Ask {
-    /// A block hook of the plugin.
-    Hook {
-        /// The hook.
-        hook: BlockHook,
-        /// Where the hook runs.
-        starts: Vec<u64>,
-    },
-    /// Players and mobs on claimed blocks.
-    Steps {
-        /// `step-on` or `fall-on`.
-        hook: BlockHook,
-        /// Who is on which block.
-        steps: Vec<Footstep>,
-    },
-    /// A player uses a claimed block.
-    Use {
-        /// Where the block is.
-        at: u64,
-        /// The player.
-        player: Handle,
-        /// The slot of the hand, and whether it is the off hand.
-        hand: (u8, bool),
-        /// The item in the hand.
-        item: String,
-    },
-    /// A dispenser uses an item on a claimed block.
-    Dispense {
-        /// Where the block is.
-        at: u64,
-        /// The way the dispenser faces.
-        facing: u8,
-        /// The item that it gives out.
-        item: String,
-    },
-    /// A click on a block of a `held-use` claim.
-    Hold(HeldCall),
-    /// The holds that go on.
-    Held(Vec<HeldCall>),
-    /// The holds that ended.
-    HeldEnds(Vec<HeldCall>),
-    /// Bone meal reaches a claimed block.
-    BoneMeal {
-        /// Where the block is.
-        at: u64,
-    },
-    /// A question of a station.
-    Station {
-        /// Where the block is.
-        at: u64,
-        /// The question.
-        question: Question,
-    },
-}
-
-/// What a plugin answers to an [`Ask`].
-pub enum Done {
-    /// The hook ran.
-    Hook,
-    /// Whether the plugin took the use or the bone meal.
-    Taken(bool),
-    /// What the dispenser pays, if the plugin used the item.
-    Dispense(Option<Held>),
-    /// The answer of the station.
-    Station(StationAnswer),
-    /// The ticks that the plugin holds the item for.
-    Hold(u32),
-    /// The durability that each hold costs.
-    Wear(Vec<u32>),
-}
-
 /// The answer to a [`PluginCall`].
 pub enum PluginAnswer {
     /// What the tick did.
@@ -238,6 +166,7 @@ impl PluginCall {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use orewyn_contracts::BlockHook;
 
     #[test]
     fn the_tick_waits_for_a_decision_and_not_for_a_message() {

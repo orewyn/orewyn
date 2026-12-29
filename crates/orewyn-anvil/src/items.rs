@@ -1,6 +1,4 @@
-//! Item stacks in vanilla's NBT: `id`, `count` and `components`, in the `Items` of a container
-//! block entity and in a player file. One that the data does not have is left out, with a
-//! warning ([ADR-0176](../../../docs/adr/ADR-0176-items-in-the-vanilla-format.md)).
+//! Item stacks in vanilla's NBT; unknown ones are left out, with a warning ([ADR-0176](../../../docs/adr/ADR-0176-items-in-the-vanilla-format.md)).
 
 use super::{block_data, convert::dress_stand, convert::fill_frame};
 use crate::model::Reader;

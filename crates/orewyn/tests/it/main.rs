@@ -1,5 +1,4 @@
-//! The integration tests of `orewyn`, linked into one binary: one link, one copy on disk.
-//! A new test file is a module here (`cargo xtask check` enforces it).
+//! Integration tests of `orewyn` in one binary (one link, one copy); `xtask check` wants each here.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

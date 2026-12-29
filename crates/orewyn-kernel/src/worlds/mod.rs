@@ -23,8 +23,7 @@ use row::Directory;
 pub use row::WorldRow;
 use table::{Table, lock_err};
 
-use crate::kernel::handles::SharedHandles;
-use crate::kernel::store::EntityId;
+use crate::kernel::{handles::SharedHandles, store::EntityId};
 use crate::model::InstanceFacts;
 
 /// The worlds, shared between the kernel thread and the plugin host. The kernel publishes a
@@ -188,7 +187,6 @@ mod view;
 pub use copies::{Catalog, check_template_path};
 pub use dialogs::DialogIds;
 pub use op::*;
-pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op, PointHold, PointsOp};
 pub use published::{Seen, SeenCart, SeenItem, SeenMob, Spot};
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
