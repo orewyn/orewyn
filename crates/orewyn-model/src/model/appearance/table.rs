@@ -41,6 +41,8 @@ pub enum Out {
     Bool,
     /// The state of an armadillo, an enum of its own on the wire.
     ArmadilloState,
+    /// A side of a block, by the number vanilla gives it.
+    Direction,
     /// What a copper golem does, an enum of its own on the wire.
     CopperGolemState,
     /// The stage of weathered copper, an enum of its own on the wire.
@@ -164,6 +166,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("blaze", "charged") | ("bat", "resting") => byte(16, Form::Flag(0x01)),
         (_, "baby") if AGEABLE.contains(&kind) => boolean(16),
         ("pufferfish", "puff_state") => int(17, Form::Int(0, 2)),
+        ("shulker", "peek") => byte(17, Form::Int(0, 100)),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
         ("bogged", "sheared")

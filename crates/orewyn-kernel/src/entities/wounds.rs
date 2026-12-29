@@ -15,7 +15,7 @@ mod loot;
 mod shown;
 mod strider;
 
-pub(crate) use blow::mob_size;
+pub(crate) use blow::{mob_box, mob_size};
 pub(crate) use breath::{read_air, write_air};
 pub(crate) use death::{Blaster, Dying, Fallen};
 

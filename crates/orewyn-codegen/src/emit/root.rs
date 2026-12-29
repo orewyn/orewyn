@@ -28,23 +28,44 @@ pub(super) fn mod_file(schema: &Schema, states: &[&str]) -> String {
     out
 }
 
+/// What `version.toml` states about the release.
+#[allow(missing_docs, reason = "the fields are the keys of version.toml")]
+pub struct Release<'a> {
+    pub protocol: u32,
+    pub name: &'a str,
+    pub data_version: i32,
+    pub data_packs: [u32; 2],
+    pub resource_packs: [u32; 2],
+    pub series: &'a str,
+    pub build_time: &'a str,
+}
+
 /// The version file: the constants that code outside the Java protocol needs too, so
 /// they stay out of `protocol/generated`, which a game build does not compile.
-pub fn version_file(
-    protocol: u32,
-    version_name: &str,
-    data_version: i32,
-    packs: [u32; 2],
-) -> String {
-    let [major, minor] = packs;
+pub fn version_file(release: &Release) -> String {
+    let Release {
+        protocol,
+        name,
+        data_version,
+        data_packs: [major, minor],
+        resource_packs: [resource_major, resource_minor],
+        series,
+        build_time,
+    } = release;
     format!(
         "{HEADER}/// The protocol version the codecs speak.\npub const PROTOCOL_VERSION: i32 = {protocol};\n\n\
          /// The game version of the codecs and the vanilla data.\n\
-         pub const VERSION_NAME: &str = \"{version_name}\";\n\n\
+         pub const VERSION_NAME: &str = \"{name}\";\n\n\
          /// The `DataVersion` of the world files of the game version.\n\
          pub const DATA_VERSION: i32 = {data_version};\n\n\
          /// The major and minor data pack format of that version.\n\
-         pub const DATA_PACK_FORMAT: (u32, u32) = ({major}, {minor});\n"
+         pub const DATA_PACK_FORMAT: (u32, u32) = ({major}, {minor});\n\n\
+         /// The major and minor resource pack format of that version.\n\
+         pub const RESOURCE_PACK_FORMAT: (u32, u32) = ({resource_major}, {resource_minor});\n\n\
+         /// The series of the `DataVersion`.\n\
+         pub const VERSION_SERIES: &str = \"{series}\";\n\n\
+         /// When Mojang built the release.\n\
+         pub const BUILD_TIME: &str = \"{build_time}\";\n"
     )
 }
 
