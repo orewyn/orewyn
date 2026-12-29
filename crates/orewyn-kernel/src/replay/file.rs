@@ -52,7 +52,7 @@ pub struct ChunkJobs {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub taken_in: Vec<(i32, i32)>,
     /// The batches of chunks whose writes the tick took back
-    /// ([ADR-PRNUM](../../../../docs/adr/ADR-PRNUM-chunks-are-saved-beside-the-ticks.md)).
+    /// ([ADR-2953](../../../../docs/adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)).
     #[serde(skip_serializing_if = "is_zero")]
     pub written: u32,
 }

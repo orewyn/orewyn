@@ -1,6 +1,6 @@
 //! The saves that run beside the ticks: a tick shares the changed chunks with the writer, and a
 //! later one takes the results
-//! ([ADR-PRNUM](../../../../docs/adr/ADR-PRNUM-chunks-are-saved-beside-the-ticks.md)).
+//! ([ADR-2953](../../../../docs/adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)).
 
 use std::sync::Arc;
 

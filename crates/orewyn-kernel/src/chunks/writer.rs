@@ -1,5 +1,5 @@
 //! The thread that writes the chunks of one world to storage, so that no tick waits for a disk
-//! ([ADR-PRNUM](../../../../docs/adr/ADR-PRNUM-chunks-are-saved-beside-the-ticks.md)).
+//! ([ADR-2953](../../../../docs/adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)).
 
 use std::io;
 use std::sync::mpsc::{Receiver, Sender, channel};

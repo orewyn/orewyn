@@ -274,7 +274,7 @@ The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the si
 | Time of the tick that saves (99th percentile) | 0.38 ms |
 | Allocations, allocated bytes | about 1,050, 800 KB |
 
-These figures are from before two changes. A save now shares the chunk and writes its NBT from the model ([ADR-2924](../adr/ADR-2924-a-save-shares-the-chunk-and-streams-its-nbt.md)): the storage makes 26 allocations of 9.6 KB for a flat chunk, held by `crates/orewyn-anvil/tests/save_alloc.rs`. The periodic save and the save of a chunk that leaves also run beside the ticks, on one writer thread for each world ([ADR-PRNUM](../adr/ADR-PRNUM-chunks-are-saved-beside-the-ticks.md)), so the tick only shares the changed chunks with that thread. `world:save` has not been run again.
+These figures are from before two changes. A save now shares the chunk and writes its NBT from the model ([ADR-2924](../adr/ADR-2924-a-save-shares-the-chunk-and-streams-its-nbt.md)): the storage makes 26 allocations of 9.6 KB for a flat chunk, held by `crates/orewyn-anvil/tests/save_alloc.rs`. The periodic save and the save of a chunk that leaves also run beside the ticks, on one writer thread for each world ([ADR-2953](../adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)), so the tick only shares the changed chunks with that thread. `world:save` has not been run again.
 
 What the tick pays for a save, measured in the kernel alone with a storage that keeps chunks in memory, 30 saves of every loaded chunk, release build:
 
