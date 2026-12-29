@@ -1,7 +1,7 @@
 //! The mind of a mob whose looks the tests change. It stands, a bat in the air, and while a
 //! player holds a feather it dresses as its type says. A pig asks for a variant that only wolves
 //! have, and a pufferfish puffs up. A panda takes its dress off again while a player holds a bone.
-//! A sniffer digs, and rises for a bone.
+//! A sniffer digs, and rises for a bone. In love, it names another sniffer in love as its mate.
 
 use orewyn::chunks::mobs::{MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld};
 use orewyn::chunks::physics::Drive;
@@ -57,6 +57,9 @@ impl MobMind for Dresser {
         };
         let mut action = MobAction::facing(senses.yaw);
         action.drive = self.drive;
+        // Only the sniffer of the dressed types eats, so only it is ever in love.
+        let lover = senses.peers.iter().find(|m| senses.in_love && m.in_love);
+        action.mate = lover.map(|m| m.id);
         if holds("minecraft:feather") {
             action.looks = self.looks.clone();
         } else if holds("minecraft:bone") {

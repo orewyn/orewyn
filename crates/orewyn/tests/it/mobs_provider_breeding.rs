@@ -1,5 +1,6 @@
 //! Babies of two types: a client feeds the horse and the donkey of `test:herd` and sees a
-//! mule born. A horse and a cow, which the plugin names as mates with no baby, have none.
+//! mule born. A horse and a cow, which the plugin names as mates with no baby, have none. Its
+//! sniffers drop an egg instead of a baby.
 
 use crate::common::clock::InGame;
 use std::time::Duration;
@@ -9,7 +10,9 @@ use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
+use crate::looting::dropped;
 use crate::mobs_hurt::spawned;
+use crate::statistics::Screen;
 use common::plugins;
 use common::worlds::{join, others_until};
 
@@ -83,5 +86,50 @@ async fn a_pair_with_no_baby_of_the_plugin_has_none() {
         assert_eq!(spawned(&seen, kind).len(), 1, "{seen:#?}");
     }
     assert!(spawned(&seen, "mule").is_empty(), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn two_sniffers_of_a_plugin_drop_an_egg_and_have_no_baby() {
+    let (instance, mut ann) = world().await;
+    instance.command("give Ann torchflower_seeds 8");
+    instance.command("summon sniffer 2.5 63 1.5 {}");
+    instance.command("summon sniffer 2.5 63 -0.5 {}");
+    let mut seen = others_until(&mut ann, |got| spawned(got, "sniffer").len() == 2).await;
+    let parents = spawned(&seen, "sniffer");
+    for &parent in &parents {
+        ann.use_entity(parent, InteractionHand::MainHand)
+            .await
+            .unwrap();
+    }
+    let before = seen.clone();
+    seen.extend(
+        others_until(&mut ann, |got| {
+            let all = [&before, got].concat();
+            dropped(&all, "sniffer_egg") > 0 && !spawned(&all, "experience_orb").is_empty()
+        })
+        .await,
+    );
+    // Both rest: they take no more food.
+    for &parent in &parents {
+        ann.use_entity(parent, InteractionHand::MainHand)
+            .await
+            .unwrap();
+    }
+    seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
+
+    assert_eq!(dropped(&seen, "sniffer_egg"), 1, "{seen:#?}");
+    assert_eq!(spawned(&seen, "sniffer").len(), 2, "{seen:#?}");
+    // Hearts when fed, and hearts again with the egg.
+    for &parent in &parents {
+        let hearts = Other::Signalled(parent, HEARTS);
+        assert_eq!(
+            seen.iter().filter(|&o| *o == hearts).count(),
+            2,
+            "{seen:#?}"
+        );
+    }
+    let statistics = Screen::ask(&mut ann).await;
+    assert_eq!(statistics.custom("animals_bred"), Some(1));
     instance.shutdown().await;
 }

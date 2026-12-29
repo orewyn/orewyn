@@ -147,6 +147,17 @@ pub async fn becomes(client: &mut TestClient, at: Pos, want: Option<u32>) {
     assert_blocks(client, &[(at, want)]);
 }
 
+/// Waits until a player that came through a portal can travel again. One that steps into a
+/// portal sooner stays there until it leaves, as in vanilla.
+pub async fn rested(instance: &Instance, client: &mut TestClient) {
+    // Vanilla's cooldown of 10 ticks, and some for the move out of a portal to be read. In
+    // ticks, because a busy machine runs fewer of them in a given time.
+    let until = instance.kernel_stats().ticks() + 15;
+    while instance.kernel_stats().ticks() < until {
+        seen(client, 50).await;
+    }
+}
+
 /// Where a travel put a client.
 #[derive(Debug)]
 pub struct Arrival {
