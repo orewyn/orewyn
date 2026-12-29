@@ -44,7 +44,7 @@ A test waits for every call of a plugin, so plugins run in step with the tick an
 
 ## The database
 
-Each run of a scenario has its own database, so a plugin that uses `ctx.transaction` starts with empty tables and leaves no `orewyn.db` in its crate folder. The rows stay across `reload_at`.
+Each run of a scenario has its own database, so a plugin that uses `ctx.transaction` starts with empty tables and leaves no `orewyn.db` in its crate folder. The rows stay across `reload_at`. The next tick waits for each answer, so `ctx.transaction` answers in the tick after the call, on any machine ([ADR-3030](../../adr/ADR-3030-the-harness-waits-for-database-answers.md)).
 
 ## Keep the players
 
