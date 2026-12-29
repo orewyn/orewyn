@@ -43,7 +43,7 @@ impl Regions {
 
     /// The region file of a chunk, for a test to hold as a thread that uses it does.
     #[cfg(test)]
-    pub(crate) fn hold(&self, cx: i32, cz: i32) -> open::Shared {
+    pub(crate) fn hold(&self, cx: i32, cz: i32) -> super::open::Shared {
         let (key, ..) = split(cx, cz);
         std::fs::create_dir_all(&self.dir).expect("the folder is made");
         self.file(key, true)

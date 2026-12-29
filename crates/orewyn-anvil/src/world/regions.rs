@@ -2,7 +2,7 @@
 //!
 //! Threads share them. Each open file has a lock of its own, which is held for the reads and
 //! writes of the file and never to compress, decompress or parse a chunk
-//! ([ADR-0320](../../../../docs/adr/ADR-0320-anvil-locks-each-region-file.md)).
+//! ([ADR-2849](../../../../docs/adr/ADR-2849-anvil-locks-each-region-file.md)).
 
 pub(crate) mod open;
 mod read;
