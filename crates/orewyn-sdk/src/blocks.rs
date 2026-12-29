@@ -44,6 +44,8 @@
 //! # let _ = is_stone;
 //! ```
 
+#[cfg(orewyn_blocks)]
+mod cause;
 mod fetch;
 mod ticks;
 pub use ticks::ScheduledTick;
@@ -59,6 +61,8 @@ mod station;
 #[cfg(orewyn_blocks)]
 mod updates;
 use crate::Vec3;
+#[cfg(orewyn_blocks)]
+pub use cause::Cause;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
 pub(crate) use claims::{CLAIMS, claimed};

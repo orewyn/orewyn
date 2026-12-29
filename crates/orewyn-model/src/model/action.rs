@@ -215,7 +215,7 @@ pub enum ClientAction {
     /// `orewyn:player/resource-pack`: the status of a plugin's pack.
     ResourcePack(PackAnswer),
     /// `orewyn:player/chat`: a chat message, as typed. It is never read as markup.
-    Chat(String),
+    Chat(crate::model::ChatMessage),
     /// `orewyn:player/command`: a command line, without its `/`.
     Command(String),
     /// `orewyn:player/command`: a plugin's command that a click on a sign runs. The

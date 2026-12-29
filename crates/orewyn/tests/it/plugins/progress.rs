@@ -51,6 +51,8 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
     let told = pick(&mut ann, 3).await;
     assert!(told.says("bells: 0"), "{told:?}");
     assert!(told.says("changed: 3 by 3"), "{told:?}");
+    // The plugin added to each counter of time first.
+    assert!(!told.says("time told:"), "{told:?}");
     let told = pick(&mut ann, 0).await;
     assert!(!told.says("bells:"), "{told:?}");
     let told = pick(&mut ann, 3).await;

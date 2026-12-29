@@ -4,7 +4,7 @@ use super::AdvancementCriteria;
 
 mod deed;
 
-pub use deed::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
+pub use deed::{BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts};
 
 /// The frame around an icon, which also names the toast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]

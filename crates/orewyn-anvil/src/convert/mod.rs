@@ -31,6 +31,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, Dimension};
 
 pub(super) use extras::write_opaque;
 pub use generated::take_entities;
+pub(crate) use minecart::cart_with;
 pub(crate) use placed::stand_with;
 pub use registries::Registries;
 pub(super) use registries::block_state;

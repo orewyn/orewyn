@@ -4,6 +4,7 @@
 use super::Raised;
 use super::decl::event;
 use super::player::MOVE_FIELDS;
+use crate::Uuid;
 use crate::clients::Ride;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -83,7 +84,7 @@ event! {
 fn ride(r: pe::Ride) -> Ride {
     Ride {
         kind: r.kind,
-        uuid: r.uuid,
+        uuid: Uuid::sent(&r.uuid),
         position: [r.position.x, r.position.y, r.position.z].into(),
         steering: r.steering,
     }

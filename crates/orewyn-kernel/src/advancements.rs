@@ -11,8 +11,10 @@ use crate::kernel::vehicle::block_of;
 use crate::model::item::ItemStack;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, PlayerAdvancements, Whereabouts};
 
+mod here;
 mod rewards;
 mod smoke;
+mod strikes;
 mod watch;
 
 /// The advancements of one player who is online, and what was last seen of them.
@@ -26,6 +28,8 @@ pub(crate) struct Watched {
     last: Option<Whereabouts>,
     /// Where the player left the overworld for the nether.
     left_overworld: Option<Whereabouts>,
+    /// Where and when the levitation of the player started.
+    levitating: Option<(u64, [f64; 3])>,
     /// The function rewards that the next tick raises.
     functions: Vec<String>,
 }
@@ -50,6 +54,7 @@ impl State {
                 inside: [None; 2],
                 last: None,
                 left_overworld: None,
+                levitating: None,
                 functions: Vec::new(),
             };
             self.advancements.insert(player, watched);
@@ -68,6 +73,7 @@ impl State {
             position,
             biome: chunks.biome(block_of(position)),
             dimension: chunks.dimension_type().to_owned(),
+            structures: chunks.structures_holding(block_of(position)),
         })
     }
 
@@ -79,7 +85,12 @@ impl State {
         let slot = |i: usize| own.get(i).and_then(Option::as_ref).map(item);
         // The off hand, then the armour from the head down.
         let equipment = [held, slot(45), slot(5), slot(6), slot(7), slot(8)];
-        Some(Doer { at, equipment })
+        let stepping_on = self.stepping_on(player);
+        Some(Doer {
+            at,
+            equipment,
+            stepping_on,
+        })
     }
 
     /// Tells the player's advancements of a deed, and pays what it completed. A player
@@ -152,25 +163,6 @@ impl State {
         };
         let tool = self.inventory(player).hotbar(hotbar).cloned();
         self.block_deed(player, how, pos, tool.as_ref());
-    }
-
-    /// One player's blow hurt another.
-    pub(crate) fn hit_deeds(
-        &mut self,
-        target: EntityId,
-        attacker: Option<EntityId>,
-        dealt: f32,
-        taken: f32,
-    ) {
-        let hit = |struck| Deed::Hit {
-            struck,
-            dealt,
-            taken,
-        };
-        self.deed(target, || hit(false));
-        if let Some(attacker) = attacker {
-            self.deed(attacker, || hit(true));
-        }
     }
 
     pub(crate) fn deed_block(&self, player: EntityId, pos: [i32; 3]) -> Option<DeedBlock> {

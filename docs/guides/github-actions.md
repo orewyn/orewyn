@@ -32,7 +32,7 @@ The settings of the queue are in the ruleset:
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft and of the extraction |
 | Build the tests | Builds the tests and [splits them](#the-shards) over runners: in a pull request those that the change can break, in the merge queue and the nightly run every test. On main it only builds the tests and the test plugins, for the other runs to start from |
 | Tests | One job for each shard. In a pull request and in the merge queue the first failure ends the others. When the recordings are there, a missing one fails |
-| Doc tests, Compile errors of the SDK, Templates | What a change can break beside the tests. In a pull request that is not only tests or documents ([`needs-tests.sh`](../../.github/scripts/needs-tests.sh)), in the merge queue and in the nightly run |
+| Doc tests, Compile errors of the SDK | What a change can break beside the tests. In a pull request that is not only tests or documents ([`needs-tests.sh`](../../.github/scripts/needs-tests.sh)), in the merge queue and in the nightly run |
 | Result | Passes when Lint passed and every job that the change needs. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
 | Stop a run that cannot merge | In a pull request and in the merge queue, when Lint failed: cancels the run, so that `Result` fails without waiting for the tests ([ADR-2653](../adr/ADR-2653-a-run-that-cannot-merge-ends.md)) |
 
@@ -51,11 +51,11 @@ Every test runs in the merge queue, once a night on main, and when someone start
 | `tests.rs`, or a file under `src/**/tests/` | The unit tests of its crate |
 | A file under `tests/it/` | The test modules that reach it, also over other helpers. A changed `main.rs` or a file that defines a macro: the whole binary |
 | A test plugin | The test modules that name its package. When none does, every suite that loads plugins |
-| `wit/`, `schema/`, `templates/`, `.github/`, `docs/guides/` | What names the file or its folder, as if that had changed |
+| `wit/`, `schema/`, `.github/`, `docs/guides/` | What names the file or its folder, as if that had changed |
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
-The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about three minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
+The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): eight tests at once on each runner ([ADR-2713](../adr/ADR-2713-a-runner-runs-two-tests-for-each-processor.md)), about two minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
 cargo xtask test-times <run id>

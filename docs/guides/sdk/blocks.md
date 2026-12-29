@@ -52,13 +52,26 @@ impl Crops {
 A block can have changed since it was picked, so read it before acting.
 
 - `level.get(at)` answers from a copy of the chunk section of the block. The first read of a section in a call asks the host whether the copy is current and copies it only if it is not; later reads cost no call. `None` means that no chunk is loaded there.
-- `level.set(at, state)` sets the block at once, as vanilla's `setBlock` does: the neighbours and the shapes around it react by the rules of the core, and clients see it at the end of the tick. A call sets at most 32,768 blocks. It raises no block event, so a plugin that watches `orewyn:block/grow` does not see it.
+- `level.set(at, state)` sets the block at once, as vanilla's `setBlock` does: the neighbours and the shapes around it react by the rules of the core, and clients see it at the end of the tick. A call sets at most 32,768 blocks. It raises no block event, so a plugin that watches `orewyn:block/grow` does not see it: for a change that others may watch and cancel, use [`level.change`](#changes-that-other-plugins-can-cancel).
 - `level.random(at)` gives random numbers for one block: the same for the same block in the same tick.
 - `ctx.info` and the other log calls work. `ctx.raise` does not: raise an event in a later tick.
 
 Block states exist once the worlds do, not when the plugin starts: ask `ctx.block_state` in the first call that needs a state.
 
 A call that runs past its deadline traps as any call does, and what it set stays. Nothing is resent: the picks of that tick are lost.
+
+## Changes that other plugins can cancel
+
+`level.change(cause, from, &[(at, state), ..])` changes blocks as the core's own rules do. The `Cause` names the event that it raises: `Grow`, `Spread`, `Burn`, `Ignite`, `Fade`, `Form` or `Decay` for `orewyn:block/grow` to `orewyn:block/decay` ([events](events.md)). The event carries `from`, the first block of the list as `to`, and its state.
+
+```rust,ignore
+#[orewyn::random_tick]
+fn grow(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+    let _ = level.change(Cause::Grow, at, &[(at, self.ripe)]);
+}
+```
+
+While no plugin watches the event, the blocks are set at once and the call returns `true`. While one does, it returns `false`: the blocks are set in the next tick, unless a plugin cancels the event or the first block changed in the meantime. `Burn` primes TNT that it burns, and `Decay` takes the blocks away with their drops, whatever state is given.
 
 ## The other hooks
 
@@ -71,6 +84,7 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |
 | `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
+| `bone-meal` | `#[orewyn::bone_meal]`, returns `true` to take the bone meal | |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 | `moving-tick` | `#[orewyn::moving_tick]` | |
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
@@ -78,6 +92,8 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
+
+A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
@@ -116,7 +132,7 @@ level.set_flagged(from, air, 82)?;
 
 A hook also has `level.update_neighbours`, `level.notify`, `level.shape_update`, `level.shaped` and `level.drop_resources`, for the updates that a move sends itself.
 
-Loose items and experience orbs are pushed by Orewyn, and clients move their own players. Other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
+Orewyn pushes mobs, loose items and experience orbs, and clients move their own players. A slime block throws what it pushes and a honey block carries what stands on it. Carts, boats, falling blocks and other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
 
 ## Steps and falls
 
@@ -384,9 +400,10 @@ Your plugin decides the rules of each side of a container, such as which slot of
 A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0734](../../adr/ADR-0734-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.
 
 ```rust
+use orewyn::Uuid;
 use orewyn::prelude::*;
 
-fn take_bed(ctx: &mut Ctx, world: WorldHandle, mob: &str, head: BlockPos) -> Result<Ticket, Error> {
+fn take_bed(ctx: &mut Ctx, world: WorldHandle, mob: Uuid, head: BlockPos) -> Result<Ticket, Error> {
     ctx.claim_point(world, mob, head)
 }
 ```

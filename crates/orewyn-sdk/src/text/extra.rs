@@ -64,6 +64,7 @@ pub enum Content {
 /// The parts of a [`Span`] that few spans have. The host refuses a part that
 /// the client cannot read, such as an address that is not `http`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+// twin type: `Click`, `Hover` and `Content` are the SDK's own types
 pub struct Extra {
     /// What a click does.
     pub click: Option<Click>,

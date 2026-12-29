@@ -1,7 +1,7 @@
 //! Staying with its owner, as vanilla does: from 10 blocks away it walks up to 2 blocks, and from
 //! 12 it jumps to a place near them.
 
-use orewyn_shared::ai::block_of;
+use super::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, reduced_tick_delay};
 
 use super::{Body, Wanted};

@@ -127,6 +127,15 @@ fn a_number_key_cannot_put_an_item_into_an_output() {
     assert_eq!(screen.held(), [(7, 1, 5)]);
 }
 
+#[test]
+fn the_drop_key_takes_one_from_an_output() {
+    let mut screen = Screen::new(&[(0, 1, 5)], None);
+    screen.board.slots[0].rule = Rule::Output;
+    screen.click(Throw, 0, 0);
+    assert_eq!(screen.held(), [(0, 1, 4)]);
+    assert_eq!(screen.total(1), 5);
+}
+
 fn mode() -> impl Strategy<Value = ClickMode> {
     prop_oneof![
         Just(Pickup),

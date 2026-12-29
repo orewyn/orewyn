@@ -2,6 +2,9 @@
 
 use alloc::vec::Vec;
 
+use alloc::borrow::Cow;
+use alloc::string::ToString;
+
 use orewyn_shared::world::tag::{Compound, Tag, binary};
 
 use super::{DataTarget, Edited, TagEdit, matches};
@@ -14,10 +17,10 @@ use crate::world::host::nbt::{path as on_value, read, write};
 
 impl DataTarget<'_> {
     /// The two arguments that name it.
-    const fn named(&self) -> (bool, &str) {
+    fn named(&self) -> (bool, Cow<'_, str>) {
         match *self {
-            Self::Entity(uuid) => (false, uuid),
-            Self::Storage(id) => (true, id),
+            Self::Entity(uuid) => (false, uuid.to_string().into()),
+            Self::Storage(id) => (true, id.into()),
         }
     }
 }
@@ -127,7 +130,7 @@ impl Ctx {
     /// The target or the path cannot be read, or the permission is missing.
     pub fn fetch_data(&mut self, target: DataTarget<'_>, path: &str) -> Result<Ticket, Error> {
         let (storage, name) = target.named();
-        let ticket = read::get(storage, name, path).map_err(Error::new)?;
+        let ticket = read::get(storage, &name, path).map_err(Error::new)?;
         Ok(Ticket(ticket))
     }
 
@@ -161,7 +164,7 @@ impl Ctx {
         value: Tag,
     ) -> Result<(), Error> {
         let (storage, name) = target.named();
-        write::merge(storage, name, path, &packed(value)).map_err(Error::new)
+        write::merge(storage, &name, path, &packed(value)).map_err(Error::new)
     }
 
     /// Puts `value` in every place that `path` selects, as `/data modify ... set` does.
@@ -176,7 +179,7 @@ impl Ctx {
         value: Tag,
     ) -> Result<(), Error> {
         let (storage, name) = target.named();
-        write::set(storage, name, path, &packed(value)).map_err(Error::new)
+        write::set(storage, &name, path, &packed(value)).map_err(Error::new)
     }
 
     /// Takes away what `path` selects, as `/data remove` does.
@@ -186,6 +189,6 @@ impl Ctx {
     /// See [`Ctx::merge_data`](Self::merge_data).
     pub fn remove_data(&mut self, target: DataTarget<'_>, path: &str) -> Result<(), Error> {
         let (storage, name) = target.named();
-        write::remove(storage, name, path).map_err(Error::new)
+        write::remove(storage, &name, path).map_err(Error::new)
     }
 }

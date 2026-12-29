@@ -29,7 +29,7 @@ async fn a_chat_message_does_not_wait_for_the_next_tick() {
         .is_ok()
     {}
 
-    let said = ClientAction::Chat("between ticks".to_owned());
+    let said = ClientAction::Chat(orewyn_model::model::ChatMessage::plain("between ticks"));
     link.acted(Acted::new(uuid, said).unwrap());
 
     let answered = async {
@@ -70,7 +70,7 @@ async fn with_ann() -> (Kernel, EdgeLink, Uuid, Receiver<PlayerCommand>) {
 }
 
 fn chat(link: &EdgeLink, player: Uuid, text: &str) {
-    let said = ClientAction::Chat(text.to_owned());
+    let said = ClientAction::Chat(orewyn_model::model::ChatMessage::plain(text));
     link.acted(Acted::new(player, said).unwrap());
 }
 

@@ -69,6 +69,12 @@ impl State {
         let Some(item) = self.hotbar_item(player, hotbar) else {
             return Ok(false);
         };
+        if let Some((pos, ..)) = clicked
+            && item == "minecraft:bone_meal"
+            && let Some(taken) = self.meal_by_hand(player, hotbar, pos)?
+        {
+            return Ok(taken);
+        }
         // Vanilla's `block_interaction_range` without modifiers.
         let reach = match self.game_mode(player) {
             GameMode::Creative => 5.0,
