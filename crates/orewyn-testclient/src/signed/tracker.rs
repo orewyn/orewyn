@@ -27,6 +27,16 @@ impl Tracker {
         self.offset
     }
 
+    /// Forgets a deleted message that was not acknowledged yet.
+    pub(super) fn ignore_pending(&mut self, signature: &Signature) {
+        for slot in &mut self.slots {
+            if slot.is_some_and(|(s, pending)| pending && s == *signature) {
+                *slot = None;
+                break;
+            }
+        }
+    }
+
     /// The offset since the last acknowledgement, which starts over.
     pub(super) fn take_offset(&mut self) -> i32 {
         std::mem::take(&mut self.offset)

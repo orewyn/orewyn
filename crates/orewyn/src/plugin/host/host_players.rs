@@ -14,6 +14,21 @@ mod fishing;
 mod relay;
 pub(super) mod vitals;
 
+/// `host:chat/moderate`, which names no player.
+pub(crate) fn moderate(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ("host:chat/moderate", "delete", [Value::Str(message)]) = (contract, function, args) else {
+        return Err(bad(function));
+    };
+    let id = uuid::Uuid::try_parse(message).map_err(|_| failed("not an ID".to_owned()))?;
+    done(worlds.delete_chat(by, id))
+}
+
 /// Answers one call; the player handle is the first argument of every function.
 pub(crate) fn call(
     worlds: &Worlds,

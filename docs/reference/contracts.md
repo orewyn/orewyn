@@ -67,6 +67,12 @@ Version 0.1.0; implemented by the host.
 - `wait(key: Vec<u8>) -> Option<Vec<u8>>`
 - `put(key: Vec<u8>, value: Vec<u8>) -> ()`
 
+## `host:chat/moderate`
+
+Version 0.1.0; implemented by the host.
+
+- `delete(message: String) -> ()`
+
 ## `host:clients/manage`
 
 Version 0.1.0; implemented by the host.

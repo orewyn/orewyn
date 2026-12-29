@@ -1058,6 +1058,8 @@ A message stays signed when you cancel nothing but change who reads it, or chang
 
 A player without a chat session, for example in offline mode, sends unsigned messages. [`chat-signing`](../configure.md#signed-chat) sets who may chat.
 
+**Remove a message.** `ctx.delete_chat_message(&ev.id)` removes a signed message from the chat of every player of the instance who got it signed. It fails for an unsigned message, which a client cannot remove, and for one that is unknown or older than the newest 1,024. It needs `host:chat/moderate`.
+
 ## Commands
 
 Write a method, get a command. Put `#[orewyn::command("...")]` on a method of the handlers block:

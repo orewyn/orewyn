@@ -1,5 +1,4 @@
 //! What the kernel tells the edge about a player.
-
 use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo};
 
 /// What the kernel asks the edge to do for one player.
@@ -7,6 +6,8 @@ use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, Worl
 pub enum PlayerCommand {
     /// A line of chat ([ADR-2622](../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
     Chat(Box<crate::model::ChatLine>),
+    /// Takes the signed message with this signature off the chat.
+    DeleteChat(Vec<u8>),
     /// The chunks around the player that the client shows from now on.
     ViewDistance(u32),
     /// The chunks around the player that the client simulates from now on.
@@ -189,8 +190,7 @@ pub enum PlayerCommand {
     ShowDialog(Box<crate::model::Dialog>),
     /// Shows the dialog with this ID in the dialog registry (`/dialog show`).
     ShowRegistryDialog(i32),
-    /// Shows the first of these written-out dialogs (encoded NBT), as of a sign or a data
-    /// pack; a [`DIALOG_LINK`](crate::model::DIALOG_LINK) click shows one by its ID.
+    /// Shows the first of these encoded dialogs (NBT); a [`DIALOG_LINK`](crate::model::DIALOG_LINK) click picks another.
     ShowInlineDialog(Vec<(String, Vec<u8>)>),
     /// Closes the dialog: a plugin's own, or with `None` whatever is shown.
     CloseDialog(Option<crate::model::menu::MenuId>),

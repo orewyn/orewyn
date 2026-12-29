@@ -101,7 +101,7 @@
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
-        { "title": "Removing a signed chat message", "status": "open" },
+        { "title": "Removing a signed chat message", "status": "built" },
         { "title": "Signatures of /msg and its kin", "status": "built" }
       ]
     },

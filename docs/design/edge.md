@@ -63,6 +63,7 @@ The edge relays signed chat ([ADR-2622](../adr/ADR-2622-signed-chat-is-relayed.m
 - The edge sends a player's chat session to a reader before the first message that needs it. A reader that cannot verify a message gets it as `disguised_chat`.
 - Mojang's public keys are read at start and once a day, in the background.
 - The message argument of a command (`minecraft:message`) is signed too ([ADR-2623](../adr/ADR-2623-command-messages-are-signed.md)). The edge keeps the command tree that its client has, finds the argument in the line with it and checks the signature as for chat. A plugin sends the message on by its ID; the kernel keeps the newest 1024.
+- A plugin removes a signed message with `host:chat/moderate` ([ADR-2624](../adr/ADR-2624-plugins-remove-signed-messages.md)). The edge sends `delete_chat` with the whole signature.
 
 ## The edge and the kernel
 
