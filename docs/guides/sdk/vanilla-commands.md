@@ -53,7 +53,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
 | `ride` | `ctx.mount_any`, `dismount_any`, and `riding_any` for its messages ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
-| `scoreboard`, `trigger` | `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
+| `scoreboard`, `trigger` | `<x:score_holders>` and `<x:score_holder>` for the holders; `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn` | |
 | `spawnpoint` | `ctx.set_respawn_point` | |

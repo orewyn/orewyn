@@ -1,6 +1,8 @@
 //! `host:scoreboard`: what a plugin puts on the scoreboard of the instance, players see and
 //! selectors read (`cargo xtask plugins` builds the plugin).
 
+mod holders;
+
 use crate::common::clock::count_ticks;
 use std::path::Path;
 
