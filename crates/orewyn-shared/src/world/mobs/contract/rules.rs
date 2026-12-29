@@ -3,7 +3,9 @@
 use alloc::vec::Vec;
 
 use crate::world::db::Wire;
-use crate::world::mobs::{Breeding, Grazing, Healing, Laying, MobRules, Shearing, Taming};
+use crate::world::mobs::{
+    BodyArmor, Breeding, Grazing, Healing, Laying, MobRules, Repair, Shearing, Taming,
+};
 
 impl Wire for Breeding {
     fn put(&self, out: &mut Vec<u8>) {
@@ -56,6 +58,36 @@ impl Wire for Healing {
         Some(Self {
             item: Wire::take(input)?,
             health: u16::try_from(u32::take(input)?).ok()?,
+        })
+    }
+}
+
+impl Wire for BodyArmor {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.items.put(out);
+        self.repairs.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            items: Wire::take(input)?,
+            repairs: Wire::take(input)?,
+        })
+    }
+}
+
+impl Wire for Repair {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.item.put(out);
+        u32::from(self.durability).put(out);
+        self.sound.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            item: Wire::take(input)?,
+            durability: u16::try_from(u32::take(input)?).ok()?,
+            sound: Wire::take(input)?,
         })
     }
 }
@@ -117,6 +149,7 @@ impl Wire for MobRules {
         self.shearing.put(out);
         self.grazing.put(out);
         self.laying.put(out);
+        self.armor.put(out);
         self.gear.put(out);
     }
 
@@ -130,6 +163,7 @@ impl Wire for MobRules {
             shearing: Wire::take(input)?,
             grazing: Wire::take(input)?,
             laying: Wire::take(input)?,
+            armor: Wire::take(input)?,
             gear: Wire::take(input)?,
         })
     }

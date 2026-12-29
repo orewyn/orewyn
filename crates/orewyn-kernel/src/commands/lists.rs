@@ -18,6 +18,16 @@ impl State {
         names
     }
 
+    /// [`Self::online_names`] as `list uuids` writes them, with vanilla's words.
+    pub(super) fn online_names_and_ids(&self, viewer: Option<EntityId>) -> Vec<String> {
+        let players = self.named_players(viewer);
+        let mut names: Vec<String> = players
+            .filter_map(|p| Some(format!("{} ({})", self.player_name(p), self.player_id(p)?)))
+            .collect();
+        names.sort();
+        names
+    }
+
     pub(crate) fn player_id(&self, player: EntityId) -> Option<Uuid> {
         let row = self.store.get(player, PROFILE)?;
         Uuid::from_slice(row.get(..16)?).ok()
@@ -52,6 +62,53 @@ impl State {
         None
     }
 
+    /// The players that the word of an `offline_player` argument means: those that a
+    /// selector finds, or else the one of that name, online or not.
+    fn profiles(&mut self, by: &Source, word: &str) -> Vec<(Uuid, String, Option<EntityId>)> {
+        if !word.starts_with('@') {
+            return self.named(by, word).into_iter().collect();
+        }
+        let found = self.targets(by, word);
+        let profile = |p| Some((self.player_id(p)?, self.player_name(p), Some(p)));
+        found.into_iter().filter_map(profile).collect()
+    }
+
+    /// The names that the word means, for a command that takes a name off a list: those
+    /// of the players that a selector finds, or else the word, which need not be online.
+    pub(super) fn profile_names(&mut self, by: &Source, word: &str) -> Vec<String> {
+        if !word.starts_with('@') {
+            return vec![word.to_owned()];
+        }
+        let found = self.targets(by, word);
+        found.into_iter().map(|p| self.player_name(p)).collect()
+    }
+
+    /// Changes a list for each of `whom`, says `done` of each that changed it, and
+    /// `unchanged` if none did. Says nothing for nobody: why was said already.
+    pub(super) fn change_each<T>(
+        &mut self,
+        by: &Source,
+        whom: Vec<T>,
+        unchanged: &str,
+        mut done: impl FnMut(&mut Self, T) -> Option<String>,
+    ) {
+        if whom.is_empty() {
+            return;
+        }
+        let mut changed = 0;
+        for one in whom {
+            if let Some(message) = done(self, one) {
+                changed += 1;
+                self.success(by, &message);
+            }
+        }
+        if changed == 0 {
+            self.reply(by, unchanged);
+        } else {
+            self.result(changed);
+        }
+    }
+
     /// Tells plugins and the client that a player's level changed.
     pub(crate) fn set_level(&mut self, player: EntityId, level: u8) {
         self.worlds.set_client(player, |r| r.operator = level);
@@ -60,44 +117,65 @@ impl State {
 }
 
 pub(super) fn op(st: &mut State, by: &Source, i: &Invocation) {
-    let Some((id, name, player)) = st.named(by, i.arg("name")) else {
-        return;
-    };
-    if st.commands.access.level(id) > 0 {
-        return st.reply(by, "Nothing changed. The player already is an operator");
-    }
-    let level = st.commands.access.live().operator_level();
-    st.commands.access.op(id, &name, level);
-    if let Some(p) = player {
-        st.set_level(p, level);
-    }
-    st.success(by, &format!("Made {name} a server operator"));
+    let whom = st.profiles(by, i.arg("name"));
+    let unchanged = "Nothing changed. The player already is an operator";
+    st.change_each(by, whom, unchanged, |st, (id, name, player)| {
+        if st.commands.access.level(id) > 0 {
+            return None;
+        }
+        let level = st.commands.access.live().operator_level();
+        st.commands.access.op(id, &name, level);
+        if let Some(p) = player {
+            st.set_level(p, level);
+        }
+        Some(format!("Made {name} a server operator"))
+    });
 }
 
 pub(super) fn deop(st: &mut State, by: &Source, i: &Invocation) {
-    let name = i.arg("name");
-    let Some(id) = st.commands.access.deop(name) else {
-        return st.reply(by, "Nothing changed. The player is not an operator");
-    };
-    let online = st.players.get(&id).copied();
-    if let Some(p) = online {
-        st.set_level(p, 0);
-    }
-    st.success(by, &format!("Made {name} no longer a server operator"));
+    let names = st.profile_names(by, i.arg("name"));
+    let unchanged = "Nothing changed. The player is not an operator";
+    st.change_each(by, names, unchanged, |st, name| {
+        let id = st.commands.access.deop(&name)?;
+        if let Some(p) = st.players.get(&id).copied() {
+            st.set_level(p, 0);
+        }
+        Some(format!("Made {name} no longer a server operator"))
+    });
+}
+
+fn whitelist_add(st: &mut State, by: &Source, word: &str) {
+    let whom = st.profiles(by, word);
+    st.change_each(
+        by,
+        whom,
+        "Player is already whitelisted",
+        |st, (id, name, _)| {
+            let added = st.commands.access.whitelist_add(id, &name);
+            added.then(|| format!("Added {name} to the whitelist"))
+        },
+    );
+}
+
+fn whitelist_remove(st: &mut State, by: &Source, word: &str) {
+    let names = st.profile_names(by, word);
+    st.change_each(by, names, "Player is not whitelisted", |st, name| {
+        let removed = st.commands.access.whitelist_remove(&name);
+        removed.then(|| format!("Removed {name} from the whitelist"))
+    });
 }
 
 pub(super) fn whitelist(st: &mut State, by: &Source, i: &Invocation) {
     let access = std::sync::Arc::clone(&st.commands.access);
-    let name = i.arg("name");
     // `Err` is a failure, which changed nothing.
-    let done: Result<String, String> = match i.syntax {
+    let done: Result<&str, String> = match i.syntax {
         0 => {
             access.set_whitelist(true);
-            Ok("Whitelist is now turned on".to_owned())
+            Ok("Whitelist is now turned on")
         }
         1 => {
             access.set_whitelist(false);
-            Ok("Whitelist is now turned off".to_owned())
+            Ok("Whitelist is now turned off")
         }
         2 => {
             let names = access.whitelisted();
@@ -110,23 +188,13 @@ pub(super) fn whitelist(st: &mut State, by: &Source, i: &Invocation) {
         }
         3 => access
             .reload_whitelist()
-            .map(|()| "Reloaded the whitelist".to_owned())
+            .map(|()| "Reloaded the whitelist")
             .map_err(|e| format!("The whitelist was not reloaded: {e}")),
-        4 => {
-            let Some((id, name, _)) = st.named(by, name) else {
-                return;
-            };
-            if access.whitelist_add(id, &name) {
-                Ok(format!("Added {name} to the whitelist"))
-            } else {
-                Err("Player is already whitelisted".to_owned())
-            }
-        }
-        _ if access.whitelist_remove(name) => Ok(format!("Removed {name} from the whitelist")),
-        _ => Err("Player is not whitelisted".to_owned()),
+        4 => return whitelist_add(st, by, i.arg("name")),
+        _ => return whitelist_remove(st, by, i.arg("name")),
     };
     match done {
-        Ok(message) => st.success(by, &message),
+        Ok(message) => st.success(by, message),
         Err(why) => st.reply(by, &why),
     }
 }

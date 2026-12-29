@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use orewyn_model::wire::Nbt;
+
 use crate::vanilla::progress::Id;
 
 /// What the game knows about an event, as neutral data.
@@ -22,6 +24,8 @@ pub enum Fact {
     List(Vec<Fact>),
     /// Named facts.
     Record(BTreeMap<Cow<'static, str>, Fact>),
+    /// The stored value of an item component.
+    Nbt(Nbt),
     /// There is nothing here.
     Absent,
 }

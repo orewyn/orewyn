@@ -4,6 +4,8 @@
 
 mod apply;
 mod holders;
+mod looks;
+mod objective;
 mod slot;
 mod store;
 mod teams;
@@ -12,8 +14,10 @@ mod tests;
 
 use std::collections::BTreeMap;
 
-use crate::model::Text;
-
+pub use looks::{
+    DUMMY, NumberFormat, ObjectiveOption, ScoreLook, ScoreLooks, TRIGGER, criterion_name,
+};
+pub use objective::{Objective, ObjectiveBasics, holder_name, objective_name};
 pub use orewyn_shared::world::Score;
 pub use slot::Slot;
 pub use store::ScoreboardStore;
@@ -23,29 +27,23 @@ pub use teams::{MAX_TEAM_MEMBERS, MAX_TEAMS, Team, TeamChange, TeamUpdate, Teams
 pub const MAX_OBJECTIVES: usize = 256;
 /// The most scores that the scoreboard holds, over all objectives.
 pub const MAX_SCORES: usize = 65_536;
-/// The most bytes of an objective's name.
-const MAX_OBJECTIVE_NAME: usize = 128;
-/// The most bytes of the name of who has a score.
-const MAX_HOLDER: usize = 256;
-/// Names that start so belong to what `host:display` shows one player.
-const RESERVED: &str = "orewyn_";
-
-/// One named set of scores.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct Objective {
-    /// The line that a client shows above the scores.
-    pub title: Text,
-    /// Whether the tab list draws the numbers as hearts.
-    pub hearts: bool,
-    /// Whether players set their own scores, once for each time it is enabled.
-    pub trigger: bool,
-}
 
 /// One change of the scoreboard that a plugin asks for.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ScoreChange {
     /// Adds an objective, or changes it and keeps its scores.
-    SetObjective(String, Objective),
+    SetObjective(String, ObjectiveBasics),
+    /// Changes one thing of an objective.
+    ObjectiveOption(String, ObjectiveOption),
+    /// Changes what a score looks like. A score that is not there starts at 0.
+    ScoreLook {
+        /// A player's name or an entity's UUID.
+        holder: String,
+        /// The objective.
+        objective: String,
+        /// What changes.
+        look: ScoreLook,
+    },
     /// Removes an objective with its scores and the slots that show it.
     RemoveObjective(String),
     /// Sets or adds to the score of a holder for an objective.
@@ -111,9 +109,18 @@ pub enum ScoreboardUpdate {
         objective: String,
         /// The number, or `None` once the score is gone.
         value: Option<i32>,
+        /// What it looks like.
+        looks: ScoreLooks,
     },
     /// A change of the teams.
     Team(TeamUpdate),
+}
+
+/// One score with what it looks like.
+#[derive(Debug, Clone, Default)]
+struct Held {
+    score: Score,
+    looks: ScoreLooks,
 }
 
 /// The scoreboard. Clients hold only the objectives that a slot shows, as vanilla's do.
@@ -121,7 +128,7 @@ pub enum ScoreboardUpdate {
 pub struct Scoreboard {
     objectives: BTreeMap<String, Objective>,
     /// The scores of each objective, by holder.
-    scores: BTreeMap<String, BTreeMap<String, Score>>,
+    scores: BTreeMap<String, BTreeMap<String, Held>>,
     slots: BTreeMap<Slot, String>,
     /// The number of all scores.
     held: usize,
@@ -142,15 +149,28 @@ impl Scoreboard {
         self.objectives.iter()
     }
 
+    /// The objective of a name.
+    #[must_use]
+    pub fn objective(&self, name: &str) -> Option<&Objective> {
+        self.objectives.get(name)
+    }
+
     /// The score of a holder for an objective.
     #[must_use]
     pub fn score(&self, holder: &str, objective: &str) -> Option<Score> {
-        self.scores.get(objective)?.get(holder).copied()
+        Some(self.scores.get(objective)?.get(holder)?.score)
     }
 
     /// The scores of an objective, by holder.
     pub fn scores(&self, objective: &str) -> impl Iterator<Item = (&String, &Score)> {
-        self.scores.get(objective).into_iter().flatten()
+        let held = self.scores.get(objective).into_iter().flatten();
+        held.map(|(holder, held)| (holder, &held.score))
+    }
+
+    /// What the score of a holder for an objective looks like.
+    #[must_use]
+    pub fn looks(&self, holder: &str, objective: &str) -> Option<&ScoreLooks> {
+        Some(&self.scores.get(objective)?.get(holder)?.looks)
     }
 
     /// The objective that a slot shows.
@@ -189,45 +209,13 @@ impl Scoreboard {
             objective: objective.clone(),
             changed: false,
         }];
-        updates.extend(
-            self.scores(name)
-                .map(|(holder, score)| ScoreboardUpdate::Score {
-                    holder: holder.clone(),
-                    objective: name.to_owned(),
-                    value: Some(score.value),
-                }),
-        );
+        let scores = self.scores.get(name).into_iter().flatten();
+        updates.extend(scores.map(|(holder, held)| ScoreboardUpdate::Score {
+            holder: holder.clone(),
+            objective: name.to_owned(),
+            value: Some(held.score.value),
+            looks: held.looks.clone(),
+        }));
         updates
     }
-}
-
-/// Checks the name of an objective: one word of at most 128 bytes that is not reserved.
-///
-/// # Errors
-///
-/// What is wrong with it.
-pub fn objective_name(name: &str) -> Result<(), String> {
-    if name.is_empty() || name.len() > MAX_OBJECTIVE_NAME || name.contains(char::is_whitespace) {
-        return Err(format!(
-            "an objective name is one word of at most {MAX_OBJECTIVE_NAME} bytes, not `{name}`"
-        ));
-    }
-    if name.starts_with(RESERVED) {
-        return Err(format!(
-            "objective names that start `{RESERVED}` are reserved"
-        ));
-    }
-    Ok(())
-}
-
-/// Checks the name of who has a score.
-///
-/// # Errors
-///
-/// What is wrong with it.
-pub fn holder_name(holder: &str) -> Result<(), String> {
-    if holder.is_empty() || holder.len() > MAX_HOLDER {
-        return Err(format!("a score holder is 1 to {MAX_HOLDER} bytes"));
-    }
-    Ok(())
 }

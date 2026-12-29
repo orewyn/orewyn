@@ -13,7 +13,7 @@ use common::logs;
 use common::plugins;
 use common::worlds::join;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 /// What the client is told in the time that a fuse burns and a little more.
@@ -155,6 +155,29 @@ async fn the_tnt_decay_rule_decides_whether_loot_is_lost() {
         let got = blast(&mut ann).await;
         let taken = before - craters::ground_around(&ann, [0, 8], "dirt");
         craters::assert_loot(&got, taken, "dirt", decay);
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn breaking_unstable_tnt_primes_it_except_in_creative() {
+    for (mode, blasts) in [("survival", 1), ("creative", 0)] {
+        let instance = start(&world(mode, 0.5, None), "dirt").await;
+        let mut ann = joined(&instance, "Ann").await;
+        instance.command("setblock 0 63 4 tnt[unstable=true]");
+        ann.others_in(Duration::from_millis(500)).await.unwrap();
+        ann.dig(
+            PlayerActionKind::StartDestroyBlock,
+            [0, 63, 4],
+            BlockFace::Up,
+            1,
+        )
+        .await
+        .unwrap();
+        let got = blast(&mut ann).await;
+        assert_eq!(exploded(&got).len(), blasts, "{mode} {got:?}");
+        assert_eq!(came_and_went(&got), blasts, "{mode} {got:?}");
+        assert_blocks(&ann, &[([0, 63, 4], Some(0))]);
         instance.shutdown().await;
     }
 }

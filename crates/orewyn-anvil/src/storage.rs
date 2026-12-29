@@ -27,6 +27,8 @@ mod saving;
 mod tests;
 mod upgrading;
 
+/// One open world. The threads that load and save it share it: each region file has a lock of
+/// its own, and so does the little else that changes.
 struct Open {
     folder: WorldFolder,
     regions: Regions,
@@ -37,9 +39,10 @@ struct Open {
     overworld: bool,
     seed: Option<i64>,
     /// The blending data to save with old chunks.
-    blending: kept::KeptBlending,
-    /// Shared with [`AnvilStorage::worlds`], which reads it without the lock of the world.
+    blending: Mutex<kept::KeptBlending>,
     old_regions: old_regions::OldRegions,
+    /// Held from the read of `level.dat` to its write.
+    level: Mutex<()>,
     /// `None` for a world opened read-only, which also refuses writes.
     lock: Option<Arc<SessionLock>>,
 }
@@ -50,19 +53,12 @@ pub struct AnvilStorage {
     codec: ChunkCodec,
     upgrade: Option<Upgrade>,
     format: RegionFormat,
-    worlds: Mutex<BTreeMap<String, World>>,
+    worlds: Mutex<BTreeMap<String, Arc<Open>>>,
     /// One session lock for each folder: the dimensions of one save share it
     /// ([ADR-0107](../../../docs/adr/ADR-0107-worlds-share-a-vanilla-save-folder.md)).
     locks: Mutex<BTreeMap<PathBuf, Weak<SessionLock>>>,
     /// The folders outside a world that its linked folders may lead into.
     allowed_links: Vec<PathBuf>,
-}
-
-/// One open world.
-#[derive(Clone)]
-struct World {
-    old_regions: old_regions::OldRegions,
-    open: Arc<Mutex<Open>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -84,11 +80,7 @@ impl AnvilStorage {
         }
     }
 
-    fn world(&self, id: &str) -> Result<Arc<Mutex<Open>>, String> {
-        self.entry(id).map(|world| world.open)
-    }
-
-    fn entry(&self, id: &str) -> Result<World, String> {
+    fn world(&self, id: &str) -> Result<Arc<Open>, String> {
         lock(&self.worlds)
             .get(id)
             .cloned()
@@ -98,23 +90,21 @@ impl AnvilStorage {
 
 impl OldChunks for AnvilStorage {
     fn may_hold_old_chunks(&self, world: &str) -> bool {
-        self.world(world)
-            .is_ok_and(|open| !lock(&open).regions.is_empty())
+        self.world(world).is_ok_and(|open| !open.regions.is_empty())
     }
 
     fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
-        let World { old_regions, open } = self.entry(world)?;
-        if !old_regions.may_hold(pos) {
+        let open = self.world(world)?;
+        if !open.old_regions.may_hold(pos) {
             return Ok(None);
         }
-        let mut open = lock(&open);
         open.old_chunk(self.upgrade.as_ref(), pos)
             .map_err(|e| e.to_string())
     }
 
     fn keep_blending_heights(&self, world: &str, pos: ChunkPos, heights: &[f32]) {
         if let Ok(open) = self.world(world) {
-            lock(&open).blending.keep_heights(pos, heights);
+            lock(&open.blending).keep_heights(pos, heights);
         }
     }
 }
@@ -140,9 +130,8 @@ impl WorldStorage for AnvilStorage {
 
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
         let open = self.world(world)?;
-        let mut open = lock(&open);
         let mut out = Vec::with_capacity(chunks.len());
-        let mut source = open.source(self.upgrade.as_ref());
+        let source = open.source(self.upgrade.as_ref());
         for pos in chunks {
             out.push(source.load(*pos).map_err(|e| e.to_string())?);
         }
@@ -154,7 +143,6 @@ impl WorldStorage for AnvilStorage {
     // at the first open whether any stored chunk has it.
     fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
         let open = self.world(world)?;
-        let mut open = lock(&open);
         let found = open.regions.chunks().map_err(|e| e.to_string())?;
         Ok(found.into_iter().map(|(x, z)| ChunkPos { x, z }).collect())
     }
@@ -165,7 +153,6 @@ impl WorldStorage for AnvilStorage {
         chunks: &[ChunkPos],
     ) -> Option<Result<Vec<Point>, String>> {
         let found = self.world(world).and_then(|open| {
-            let mut open = lock(&open);
             let version = open.codec.data_version;
             let mut found = Vec::new();
             for pos in chunks {
@@ -179,13 +166,11 @@ impl WorldStorage for AnvilStorage {
 
     fn usable_space(&self, world: &str) -> Option<u64> {
         let open = self.world(world).ok()?;
-        let open = lock(&open);
         orewyn_storage::file::usable(open.folder.root())
     }
 
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
-        let mut open = lock(&open);
         writable(open.lock.as_ref(), world)?;
         open.save(self.format, chunks)
     }
@@ -198,8 +183,8 @@ impl WorldStorage for AnvilStorage {
         preset: &Preset,
     ) -> Result<(), String> {
         let open = self.world(world)?;
-        let open = lock(&open);
         writable(open.lock.as_ref(), world)?;
+        let _level = lock(&open.level);
         let info = open.folder.read_level_info().map_err(|e| e.to_string())?;
         // A world that already has a seed is not changed, also when it came from vanilla.
         if info.seed.is_some() {
@@ -225,7 +210,6 @@ impl WorldStorage for AnvilStorage {
 
     fn preset(&self, world: &str) -> Result<Option<Preset>, String> {
         let open = self.world(world)?;
-        let open = lock(&open);
         open.folder.read_preset().map_err(|e| e.to_string())
     }
 

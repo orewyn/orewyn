@@ -59,6 +59,7 @@ impl State {
             && !self.handwork(player, EntityId(target), hand, queued)
             && !self.light_creeper(player, EntityId(target), hand, queued)
             && !self.scoop(player, EntityId(target), hand, queued)
+            && !self.armor_pet(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
             && !self.trade_with(player, EntityId(target), hand)

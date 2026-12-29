@@ -47,7 +47,7 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
     // 30 ms. `raise-limits` makes the edge wait for the longest deadline a plugin may ask for.
     // This one asks for none, so the hang is still stopped at `HANG_DEADLINE`.
     let dir = hang_and_max().set("test:fields/max", "raise-limits = true");
-    let instance = plugins::start(&dir, KEEP_ALIVE).await;
+    let instance = plugins::start(&dir, &format!("{KEEP_ALIVE}{}", plugins::HANG_TRAP)).await;
     let started = Instant::now();
     let s = status(&instance).await;
     let took = started.elapsed();
@@ -63,10 +63,16 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
 #[tokio::test]
 async fn a_plugin_is_paused_after_the_trap_limit_and_the_others_continue() {
     common::logs::capture();
-    let instance = plugins::start(&hang_and_max(), KEEP_ALIVE).await;
+    let extra = format!("{KEEP_ALIVE}{}", plugins::HANG_TRAP);
+    let instance = plugins::start(&hang_and_max(), &extra).await;
     let mut player = join(&instance, "Ann").await.0;
-    for _ in 0..4 {
+    // Not a fixed number of pings: one that comes while the plugin still runs an earlier one
+    // passes it by, so on a busy machine some pings cause no trap.
+    let started = Instant::now();
+    while instance.kernel_stats().pauses().is_empty() {
+        assert!(started.elapsed() < Duration::from_secs(60), "no pause");
         status(&instance).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let off = instance.kernel_stats().pauses();
     assert_eq!(off.len(), 1, "{off:?}");
@@ -90,6 +96,10 @@ fn a_test_instance_gives_a_plugin_call_time_on_a_busy_machine() {
     let dir = stage(&[]);
     let deadline = |extra| plugins::config(&dir, extra).plugin_limits.hard_deadline;
     assert_eq!(deadline(""), plugins::HARD_DEADLINE);
+    // A slow call is not a hang: only a test that hangs a plugin traps one early.
+    let hang = |extra| plugins::config(&dir, extra).plugin_limits.hang_deadline;
+    assert_eq!(hang(""), Duration::from_secs(10));
+    assert_eq!(hang(plugins::HANG_TRAP), plugins::HANG_DEADLINE);
     // A test about the deadline keeps the one it sets.
     let own = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 2\n";
     assert_eq!(deadline(own), Duration::from_millis(2));
@@ -194,7 +204,7 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     // loopback accept queue of a small machine takes.
     let instance = plugins::start(
         &hang_and_max(),
-        &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\nmax-logins-per-address-per-minute = 100000\n"),
+        &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\nmax-logins-per-address-per-minute = 100000\n{}", plugins::HANG_TRAP),
     )
     .await;
     let mut player = join(&instance, "Ann").await.0;

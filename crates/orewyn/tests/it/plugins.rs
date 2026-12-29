@@ -1,6 +1,6 @@
 //! What plugins do through the host, one module for each topic.
 mod advancements;
-mod any_entity;
+pub(crate) mod any_entity;
 pub(crate) mod any_mount;
 mod approvals;
 mod arrival;
@@ -25,7 +25,7 @@ pub(crate) mod critical;
 mod cushions;
 mod damage_origin;
 mod data;
-mod database;
+pub(crate) mod database;
 mod deeds;
 mod default_world;
 mod dialogs;
