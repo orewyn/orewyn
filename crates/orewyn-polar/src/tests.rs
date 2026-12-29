@@ -7,21 +7,8 @@ use orewyn_shared::world::{
 
 use super::*;
 
-/// 300 states: air, stone, `log[axis]`, two grasses and 294 fillers, to reach direct palettes.
-fn blocks() -> BlockRegistry {
-    let one = |id: u32| format!(r#"{{"states":[{{"id":{id},"default":true}}]}}"#);
-    let mut report = vec![
-        format!(r#""minecraft:air":{}"#, one(0)),
-        format!(r#""minecraft:stone":{}"#, one(1)),
-        r#""minecraft:log":{"states":[{"id":2,"properties":{"axis":"x"}},
-            {"id":3,"default":true,"properties":{"axis":"y"}}]}"#
-            .to_owned(),
-        format!(r#""minecraft:short_grass":{}"#, one(4)),
-        format!(r#""minecraft:dirt":{}"#, one(5)),
-    ];
-    report.extend((6..300).map(|i| format!(r#""minecraft:b{i}":{}"#, one(i))));
-    BlockRegistry::from_report(&format!("{{{}}}", report.join(","))).unwrap()
-}
+mod registry;
+use registry::blocks;
 
 /// Upgrades by renaming `stone` to `dirt`.
 struct Rename;
@@ -86,10 +73,11 @@ fn sample() -> WorldImage {
         .heightmaps
         .set_map(HeightmapKind::WorldSurface, [7; 256]);
     chunk.status = Status::Full;
-    chunk.light.sky.fill(SectionLight::Uniform(15));
-    chunk.light.sky[0] = SectionLight::Uniform(0);
-    chunk.light.block.fill(SectionLight::Uniform(0));
-    chunk.light.block[3].set(1, 2, 3, 9);
+    let light = chunk.light.make_mut();
+    light.sky.fill(SectionLight::Uniform(15));
+    light.sky[0] = SectionLight::Uniform(0);
+    light.block.fill(SectionLight::Uniform(0));
+    light.block[3].set(1, 2, 3, 9);
     let at = BlockPos {
         x: -47,
         y: -5,
@@ -98,9 +86,10 @@ fn sample() -> WorldImage {
     let nbt = encode_to_vec(&NbtCompound::new().with("id", Nbt::String("minecraft:sign".into())));
     chunk
         .block_entities
+        .make_mut()
         .insert(at, BlockEntity { pos: at, nbt });
     let user = NbtCompound::new().with(USER_DATA, Nbt::ByteArray(vec![1, -2]));
-    chunk.opaque = encode_to_vec(&user);
+    chunk.opaque = encode_to_vec(&user).into();
     let mut image = WorldImage {
         user: vec![4, 5, 6],
         ..WorldImage::default()
@@ -131,6 +120,17 @@ fn a_world_comes_back_as_it_was_written() {
     assert!(polar.losses(a).is_empty());
 }
 
+fn stand() -> orewyn_shared::world::SavedPlaced {
+    orewyn_shared::world::SavedPlaced {
+        uuid: [1; 16],
+        values: Vec::new(),
+        position: [0.0; 3],
+        rotation: [0.0; 2],
+        body: orewyn_shared::world::PlacedBody::Stand(Box::default()),
+        nbt: Vec::new(),
+    }
+}
+
 #[test]
 fn what_polar_cannot_hold_is_reported_and_partial_chunks_are_left_out() {
     let (polar, mut image) = (polar(), sample());
@@ -143,14 +143,7 @@ fn what_polar_cannot_hold_is_reported_and_partial_chunks_are_left_out() {
     }];
     chunk.boats = Some(Vec::new());
     assert_eq!(polar.losses(chunk), ["scheduled ticks"]);
-    chunk.placed = Some(vec![orewyn_shared::world::SavedPlaced {
-        uuid: [1; 16],
-        values: Vec::new(),
-        position: [0.0; 3],
-        rotation: [0.0; 2],
-        body: orewyn_shared::world::PlacedBody::Stand(Box::default()),
-        nbt: Vec::new(),
-    }]);
+    chunk.placed = Some(vec![stand()].into());
     assert_eq!(polar.losses(chunk), ["scheduled ticks", "entities"]);
     chunk.status = Status::Features;
     assert_eq!(polar.losses(chunk), ["partly generated chunks"]);

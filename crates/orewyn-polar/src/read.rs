@@ -54,7 +54,7 @@ impl Reader<'_> {
             if !user.is_empty() {
                 let bytes = user.into_iter().map(u8::cast_signed).collect();
                 let opaque = NbtCompound::new().with(USER_DATA, Nbt::ByteArray(bytes));
-                chunk.opaque = encode_to_vec(&opaque);
+                chunk.opaque = encode_to_vec(&opaque).into();
             }
         }
         if self.data_version < self.polar.data_version {
@@ -66,6 +66,7 @@ impl Reader<'_> {
 
     /// Turns names into IDs and moves the sections into `chunk`.
     fn fill(&self, raw: RawChunk, chunk: &mut Chunk) -> Result<(), String> {
+        let light = chunk.light.make_mut();
         for (i, section) in raw.sections.into_iter().enumerate() {
             let Some(section) = section else { continue };
             let blocks = section.blocks.names.iter();
@@ -82,21 +83,24 @@ impl Reader<'_> {
                     biomes: palette::build(self.formats.biomes, biomes, section.biomes.words)?,
                 };
             }
-            if let Some(slot) = chunk.light.block.get_mut(i + 1) {
+            if let Some(slot) = light.block.get_mut(i + 1) {
                 *slot = section.light.0;
             }
-            if let Some(slot) = chunk.light.sky.get_mut(i + 1) {
+            if let Some(slot) = light.sky.get_mut(i + 1) {
                 *slot = section.light.1;
             }
         }
-        light::finish(&mut chunk.light, self.dimension);
+        light::finish(light, self.dimension);
         for mut entity in raw.entities {
             if let Some(id) = entity.id {
                 entity.nbt.insert("id", Nbt::String(id));
             }
             let nbt = encode_to_vec(&entity.nbt);
             let pos = entity.pos;
-            chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
+            chunk
+                .block_entities
+                .make_mut()
+                .insert(pos, BlockEntity { pos, nbt });
         }
         // Polar has no status: what it holds is a finished chunk.
         chunk.status = Status::Full;

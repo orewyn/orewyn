@@ -168,7 +168,7 @@ fn shared(mut chunk: Chunk) -> Option<Arc<Chunk>> {
     }
     let unlit = |l: &[SectionLight]| l.iter().all(|s| matches!(s, SectionLight::Unlit));
     if unlit(&chunk.light.sky) && unlit(&chunk.light.block) {
-        chunk.light = default_light(chunk.dimension);
+        chunk.light = default_light(chunk.dimension).into();
     }
     Some(Arc::new(chunk))
 }

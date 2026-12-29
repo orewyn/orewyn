@@ -1,0 +1,79 @@
+//! What a change of one block allocates in a chunk that readers hold: one section and the
+//! spine of the chunk, not the whole chunk (#322).
+//!
+//! One test only: the counting allocator counts every thread.
+
+#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+
+use std::alloc::System;
+use std::sync::Arc;
+
+use orewyn_shared::world::{
+    BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight,
+    Status, Strategy,
+};
+use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
+
+#[global_allocator]
+static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
+
+/// An overworld chunk as a village has it: eight sections of a dozen states, six heightmaps,
+/// light, block entities and data that Orewyn does not understand.
+fn village() -> Chunk {
+    let formats = Formats {
+        blocks: Strategy::Blocks { global_bits: 15 },
+        biomes: Strategy::Biomes { global_bits: 7 },
+    };
+    let pos = ChunkPos { x: 0, z: 0 };
+    let mut chunk = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
+    chunk.status = Status::Full;
+    for i in 0..(16 * 16 * 128) {
+        chunk.set_block(i % 16, -64 + i / 256, i / 16 % 16, (i % 12).cast_unsigned());
+    }
+    for kind in HeightmapKind::ALL {
+        chunk.heightmaps.set_map(kind, [128; 256]);
+    }
+    for light in chunk.light.make_mut().sky.iter_mut().take(10) {
+        light.set(0, 0, 0, 7);
+    }
+    chunk.light.make_mut().block.fill(SectionLight::Uniform(0));
+    for x in 0..16 {
+        let pos = BlockPos { x, y: 0, z: 0 };
+        let nbt = vec![0; 200];
+        chunk
+            .block_entities
+            .make_mut()
+            .insert(pos, BlockEntity { pos, nbt });
+    }
+    chunk.opaque = vec![0; 4096].into();
+    chunk
+}
+
+/// The bytes that a change allocates while a reader holds the chunk. `top` also moves the
+/// four heightmaps that the client reads, as a change of the highest block of a column does.
+fn bytes_of_a_change(top: bool) -> usize {
+    let mut held = Arc::new(village());
+    let reader = Arc::clone(&held);
+    let before = village();
+    let region = Region::new(ALLOC);
+    let chunk = Arc::make_mut(&mut held);
+    chunk.set_block(5, -30, 5, 3).unwrap();
+    if top {
+        for kind in &HeightmapKind::ALL[2..] {
+            chunk.heightmaps.set_map(*kind, [129; 256]);
+        }
+    }
+    let change = region.change();
+    assert_eq!(*reader, before, "a reader sees the chunk as it was");
+    assert_ne!(reader.block(5, -30, 5), held.block(5, -30, 5));
+    change.bytes_allocated + change.bytes_reallocated.unsigned_abs()
+}
+
+#[test]
+fn a_block_change_copies_one_section_of_a_chunk_that_is_read() {
+    let buried = bytes_of_a_change(false);
+    let top = bytes_of_a_change(true);
+    println!("{buried} bytes for a block change, {top} with four new heightmaps");
+    assert!(buried <= 4096, "{buried} bytes for one block change");
+    assert!(top <= 6144, "{top} bytes with four new heightmaps");
+}

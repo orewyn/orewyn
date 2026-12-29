@@ -42,7 +42,7 @@ fn relight(chunks: &mut [Chunk]) {
         })
         .collect();
     for (chunk, light) in chunks.iter_mut().zip(lights) {
-        chunk.light = light;
+        chunk.light = light.into();
     }
 }
 
@@ -61,9 +61,9 @@ fn edit(chunks: &mut [Chunk], edits: &[(Pos, u32)]) {
     for s in sections {
         let chunk = chunks.iter_mut().find(|c| c.pos == s.chunk).unwrap();
         let layer = if s.sky {
-            &mut chunk.light.sky
+            &mut chunk.light.make_mut().sky
         } else {
-            &mut chunk.light.block
+            &mut chunk.light.make_mut().block
         };
         layer[s.index] = s.light;
     }
