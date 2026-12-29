@@ -44,11 +44,7 @@ fn moving_stone() -> Vec<u8> {
         nbt.extend(value);
     };
     tag(8, "id", b"\x00\x10minecraft:piston");
-    tag(
-        10,
-        "blockState",
-        b"\x08\x00\x04Name\x00\x0fminecraft:stone\x00",
-    );
+    tag(10, "blockState", b"\x08\x00\x04Name\x00\x0fminecraft:stone\x00");
     tag(3, "facing", &5_i32.to_be_bytes());
     tag(1, "extending", &[1]);
     tag(1, "source", &[0]);

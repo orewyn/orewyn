@@ -289,4 +289,6 @@ impl GuardActs {
     }
 }
 
-orewyn::export!(StopActs, SeeActs, ChangeActs, NoBites, KeepActs, GuardActs);
+orewyn::export!(
+    StopActs, SeeActs, ChangeActs, NoBites, KeepActs, GuardActs
+);

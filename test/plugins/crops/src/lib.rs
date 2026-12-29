@@ -205,17 +205,12 @@ impl Crops {
 
     /// The facing and the power of the observer at `at`. Only the two facings of the
     /// clocks of the tests are known.
-    fn observer(
-        &mut self,
-        ctx: &Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-    ) -> Option<(usize, bool)> {
+    fn observer(&mut self, ctx: &Ctx, level: &mut Level<'_>, at: BlockPos) -> Option<(usize, bool)> {
         let state = level.get(at)?;
         if self.observers.is_empty() {
-            let states = FACINGS
-                .iter()
-                .flat_map(|facing| [false, true].map(|powered| observer_state(facing, powered)));
+            let states = FACINGS.iter().flat_map(|facing| {
+                [false, true].map(|powered| observer_state(facing, powered))
+            });
             self.observers = states.filter_map(|s| ctx.block_state(&s).ok()).collect();
         }
         let n = self.observers.iter().position(|&o| o == state)?;

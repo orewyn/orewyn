@@ -132,7 +132,10 @@ pub(crate) fn guard(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 pub(crate) fn named(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let world = ctx.world("orewyn:world")?;
     let data = Compound::from([
-        ("id".into(), Tag::String("minecraft:chest_minecart".into())),
+        (
+            "id".into(),
+            Tag::String("minecraft:chest_minecart".into()),
+        ),
         ("CustomNameVisible".into(), Tag::Byte(1)),
     ]);
     let cart = Item::new("chest_minecart")

@@ -131,12 +131,7 @@ fn read(ctx: &mut Ctx, world: WorldHandle, at: Vec3) -> Result<String, Error> {
     };
     let nowhere = LootContext::default();
     let n = ctx.compute_int(world, stored, &nowhere, None)?;
-    let light = ctx.compute_float(
-        world,
-        &attribute("gameplay/sky_light_level"),
-        &nowhere,
-        None,
-    )?;
+    let light = ctx.compute_float(world, &attribute("gameplay/sky_light_level"), &nowhere, None)?;
     let fog = attribute("visual/water_fog_end_distance");
     let there = ctx.compute_float(world, &fog, &here, None)?;
     let without = ctx.compute_float(world, &fog, &nowhere, None)?;
