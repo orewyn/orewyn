@@ -65,6 +65,8 @@ async fn a_pumpkin_on_a_t_of_iron_makes_an_iron_golem() {
 #[tokio::test]
 async fn a_pumpkin_on_copper_makes_a_copper_golem_and_leaves_a_chest() {
     let (instance, mut ann) = creative().await;
+    // A random tick would weather the chest before the assert.
+    instance.command("gamerule random_tick_speed 0");
     set(&instance, BASE, "exposed_copper");
     appeared(&mut ann).await;
     place(&mut ann, "carved_pumpkin", BASE, 1).await;
