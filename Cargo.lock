@@ -2259,6 +2259,7 @@ dependencies = [
  "orewyn-database",
  "orewyn-datapack",
  "orewyn-edge",
+ "orewyn-host",
  "orewyn-kernel",
  "orewyn-linear",
  "orewyn-model",
@@ -2279,7 +2280,6 @@ dependencies = [
  "proptest",
  "prost",
  "quote",
- "rayon",
  "rcgen",
  "reqwest",
  "rlimit",
@@ -2461,6 +2461,35 @@ dependencies = [
  "toml",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-host"
+version = "0.0.1"
+dependencies = [
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-database",
+ "orewyn-datapack",
+ "orewyn-kernel",
+ "orewyn-model",
+ "orewyn-registry",
+ "orewyn-shared",
+ "orewyn-storage",
+ "orewyn-telemetry",
+ "png",
+ "rayon",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-opentelemetry",
+ "uuid",
+ "wasmtime",
+ "xxhash-rust",
 ]
 
 [[package]]
