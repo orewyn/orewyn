@@ -189,7 +189,9 @@ builtins! {
         "warning distance <blocks:int(0..2147483647)>",
         "warning time <time:word>"
     ];
-    "setworldspawn" [] 2 world::set_spawn, "Sets where players appear", ["", "<location:position>"];
+    "setworldspawn" [] 2 world::set_spawn, "Sets where players appear", [
+        "", "<location:position>", "<location:position> <rotation:rotation>"
+    ];
     "stop" [] 4 world::stop, "Stops the instance", [""];
     "save-all" [] 4 operations::save_all, "Saves the worlds and the players", ["", "flush"];
     "save-off" [] 4 operations::save_off, "Stops saving between ticks", [""];

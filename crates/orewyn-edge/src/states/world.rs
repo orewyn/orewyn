@@ -119,8 +119,8 @@ async fn default_spawn(io: &mut Io<marker::Play>, world: &WorldInfo) -> Result<(
                 // ponytail: the block of the spawn point; no terrain reads it before 0.1.0.
                 pos: position([world.spawn.0, world.spawn.1, world.spawn.2].map(block))?,
             },
-            yaw: 0.0,
-            pitch: 0.0,
+            yaw: world.rotation[0],
+            pitch: world.rotation[1],
         },
     })
     .await
@@ -160,7 +160,7 @@ pub(crate) async fn arrive(
 ) -> Result<(), EdgeError> {
     load_start(io).await?;
     default_spawn(io, world).await?;
-    teleport_to(io, world.spawn.into(), [0.0; 2], teleports).await
+    teleport_to(io, world.spawn.into(), world.rotation, teleports).await
 }
 
 /// A world change: `respawn` with the new dimension name, the spawn point,
@@ -179,7 +179,7 @@ pub(crate) async fn respawn(
     .await?;
     // The order of a vanilla dimension change (ADR-0032): respawn, the player's
     // position, the spawn point, then level chunks load start.
-    teleport_to(io, world.spawn.into(), [0.0; 2], teleports).await?;
+    teleport_to(io, world.spawn.into(), world.rotation, teleports).await?;
     default_spawn(io, world).await?;
     load_start(io).await
 }

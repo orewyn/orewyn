@@ -1,6 +1,7 @@
 //! Mobs spawn by themselves as vanilla's cycle has them, within its caps, and despawn far
 //! from players (ADR-0275).
 
+mod angle;
 mod eggs;
 mod phantoms;
 mod plugin_spawner;

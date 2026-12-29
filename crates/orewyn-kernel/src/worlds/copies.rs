@@ -10,11 +10,14 @@ use orewyn_contracts::contracts::Handle;
 use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::chunks::CopyRequest;
 
+/// A spawn point that storage keeps, with its yaw and pitch.
+pub type KeptSpawn = ((i32, i32, i32), [f32; 2]);
+
 /// The templates and generators that temporary worlds can name.
 #[derive(Debug, Clone, Default)]
 pub struct Catalog {
-    /// Each template with the spawn point that it keeps.
-    pub templates: BTreeMap<String, Option<(i32, i32, i32)>>,
+    /// Each template with the spawn point that it keeps, and its yaw and pitch.
+    pub templates: BTreeMap<String, Option<KeptSpawn>>,
     /// The generator IDs.
     pub generators: BTreeSet<String>,
     /// The saved worlds.
@@ -82,12 +85,15 @@ impl Worlds {
             ));
         }
         let kept = self.check_request(&from)?;
-        let spawn = spawn
-            .or_else(|| {
-                kept.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5))
-            })
-            .or_else(|| self.row(&self.default).map(|r| r.spawn))
-            .unwrap_or((0.5, 64.0, 0.5));
+        let kept = kept.map(|((x, y, z), rotation)| {
+            let spawn = (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5);
+            (spawn, rotation)
+        });
+        let (spawn, rotation) = spawn
+            .map(|spawn| (spawn, [0.0; 2]))
+            .or(kept)
+            .or_else(|| self.default_spawn())
+            .unwrap_or(((0.5, 64.0, 0.5), [0.0; 2]));
         let copy = from.template.is_some();
         let saved = self
             .catalog
@@ -114,6 +120,7 @@ impl Worlds {
                 info: WorldInfo {
                     id: id.to_owned(),
                     spawn,
+                    rotation,
                 },
                 from,
             },
@@ -123,8 +130,13 @@ impl Worlds {
         Ok(self.handles.ensure_world(id))
     }
 
+    /// The spawn point of the default world, and its yaw and pitch.
+    pub(super) fn default_spawn(&self) -> Option<((f64, f64, f64), [f32; 2])> {
+        self.row(&self.default).map(|r| (r.spawn, r.rotation))
+    }
+
     /// The spawn point that the template of a request keeps.
-    fn check_request(&self, from: &CopyRequest) -> Result<Option<(i32, i32, i32)>, String> {
+    fn check_request(&self, from: &CopyRequest) -> Result<Option<KeptSpawn>, String> {
         let c = self.catalog.read().map_err(|_| lock_err())?;
         if let Some(g) = &from.generator
             && !c.generators.contains(g)

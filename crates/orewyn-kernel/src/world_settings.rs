@@ -5,6 +5,7 @@
 use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::weather::Weather;
 
+use crate::kernel::commands::wrap;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{Setting, WeatherKind, WorldState};
 
@@ -73,7 +74,7 @@ impl State {
                 border.warning_time = warning_time;
                 self.set_border(world, border);
             }
-            Setting::Spawn(x, y, z) => self.set_world_spawn(world, (x, y, z)),
+            Setting::Spawn(spawn, rotation) => self.set_world_spawn(world, spawn, rotation),
         }
     }
 
@@ -107,12 +108,39 @@ impl State {
     }
 
     /// Moves the spawn point of a world.
-    pub(crate) fn set_world_spawn(&mut self, world: &str, spawn: (f64, f64, f64)) {
+    pub(crate) fn set_world_spawn(
+        &mut self,
+        world: &str,
+        spawn: (f64, f64, f64),
+        [yaw, pitch]: [f32; 2],
+    ) {
+        // As vanilla keeps them.
+        let rotation = [wrap(f64::from(yaw)), pitch.clamp(-90.0, 90.0)];
         // A spawn point that is set in the game spreads players, as vanilla does.
         self.player_settings.pinned_spawns.remove(world);
-        self.worlds.set_spawn(world, spawn);
-        self.commands.spawns.set(world, spawn);
+        self.worlds.set_spawn(world, spawn, rotation);
+        self.commands.spawns.set(world, spawn, rotation);
+        self.keep_world_spawn(world, spawn, rotation);
         self.settings_changed(world, "spawn");
+    }
+
+    /// Has what keeps a world keep its spawn point: the record of a saved world, and storage.
+    fn keep_world_spawn(&mut self, world: &str, spawn: (f64, f64, f64), rotation: [f32; 2]) {
+        let recorded = match self.templates.saved.as_mut() {
+            Some(saved) => saved.set_spawn(world, spawn.into(), rotation),
+            None => Ok(()),
+        };
+        let stored = match self.chunks.get(world) {
+            Some(chunks) => chunks.keep_spawn(spawn, rotation),
+            None => Ok(()),
+        };
+        if let Err(e) = recorded.and(stored) {
+            tracing::warn!(
+                minecraft.world.id = %world,
+                exception.message = %e,
+                "the spawn point was not saved"
+            );
+        }
     }
 
     /// Publishes what plugins read of a world.
