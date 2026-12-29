@@ -9,8 +9,9 @@ use orewyn::storage::anvil::AnvilStorage;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::building::state;
+use crate::common::movement::PATIENCE;
 use crate::common::plugins;
-use crate::common::worlds::{entity_kind, join, seen};
+use crate::common::worlds::{entity_kind, generated_chunks, join};
 use crate::storage::anvil_helpers::{VERSION, codec, overworld, stone_chunk, upgraded};
 
 const WORLD: &str =
@@ -28,6 +29,15 @@ async fn answer(client: &mut TestClient, line: &str) -> String {
     }
 }
 
+/// Reads until the client has what `done` looks for. It gives up after [`PATIENCE`], and the
+/// assertion that follows fails: a busy machine answers later than any fixed window.
+async fn wait_until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while !done(client) && tokio::time::Instant::now() < deadline {
+        client.next_seen(Duration::from_millis(100)).await.unwrap();
+    }
+}
+
 #[tokio::test]
 async fn a_plugin_generator_is_searched_places_its_structure_and_fills_its_chunks() {
     hurry();
@@ -40,12 +50,17 @@ async fn a_plugin_generator_is_searched_places_its_structure_and_fills_its_chunk
     // The config names no spawn point: the generator gave it, once it had loaded.
     assert_eq!(joined.position, (8.5, 63.0, 8.5));
     instance.command("op Ann");
-    seen(&mut ann, 2000).await;
+    generated_chunks(&mut ann).await;
+    let stand = entity_kind("armor_stand");
+    wait_until(&mut ann, |c| {
+        c.operator_level() == Some(4) && c.entities().any(|e| e.kind == stand)
+    })
+    .await;
+    assert_eq!(ann.operator_level(), Some(4));
 
     assert_eq!(ann.block_at(0, 62, 0), state("stone"));
     let chest = ann.block_entity_at(8, 63, 12);
     assert!(chest.is_some(), "the chest");
-    let stand = entity_kind("armor_stand");
     assert!(
         ann.entities().any(|e| e.kind == stand),
         "the armour stand of the chunk"
@@ -64,7 +79,11 @@ async fn a_plugin_generator_is_searched_places_its_structure_and_fills_its_chunk
 
     let said = answer(&mut ann, "place structure test:tower 4 64 4").await;
     assert!(said.contains("test:tower"), "{said}");
-    seen(&mut ann, 1000).await;
+    let bricks = state("bricks");
+    wait_until(&mut ann, |c| {
+        c.block_at(4, 64, 4) == bricks && c.block_at(4, 65, 4) == bricks
+    })
+    .await;
     assert_eq!(ann.block_at(4, 64, 4), state("bricks"));
     assert_eq!(ann.block_at(4, 65, 4), state("bricks"));
     instance.shutdown().await;
@@ -86,7 +105,7 @@ async fn a_plugin_generator_reads_the_old_chunk_beside_a_new_one() {
     let world = format!("{WORLD}storage = \"vanilla:anvil\"\npath = {path:?}\nread-only = true\n");
     let instance = plugins::start(&dir, &world).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    seen(&mut ann, 2000).await;
+    generated_chunks(&mut ann).await;
     assert_eq!(ann.block_at(0, -64, 0), state("stone"));
     assert_eq!(ann.block_at(0, 62, 0), state("air"));
     // The chunk to the west of this one is not old.

@@ -149,6 +149,9 @@ async fn besieged(rules: &[&str]) -> (Instance, TestClient) {
     instance.command("fill -8 63 4 -8 66 8 stone");
     instance.command("fill 8 63 4 8 66 8 stone");
     instance.command("fill -8 63 9 8 66 9 stone");
+    // Far to one side, so that the zombie sees her past the door, also while it stands at it.
+    // Behind the door it would see her only once a stroll took it aside.
+    instance.command("tp Ann 5.5 63 2.5");
     zombie(&instance, &mut ann, "0.5 63 6.5", "{CanBreakDoors:1b}").await;
     (instance, ann)
 }
