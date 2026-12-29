@@ -431,7 +431,7 @@ A plugin puts a parrot on a player's shoulder and takes it off ([ADR-2508](../ad
 
 ### The players who are online
 
-A plugin with `host:players/read` lists who is online ([ADR-0508](../adr/ADR-0508-plugins-list-the-players-who-are-online.md)). The [six questions](#before-you-merge-a-change):
+A plugin with `host:players/read` lists who is online ([ADR-2898](../adr/ADR-2898-plugins-list-the-players-who-are-online.md)). The [six questions](#before-you-merge-a-change):
 
 - **review**: it takes no argument, and the answer has one row for each player of the instance, which the player limit bounds.
 - **test**: the permission is the one that the `host:player/*` components need, so the list gives no plugin what a query of it cannot read. The owner approves it.

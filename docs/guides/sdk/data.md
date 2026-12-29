@@ -92,7 +92,7 @@ ctx.send_message_for_all("A new match is open")?;
 | `ctx.send_world_message(world, text)` | A system message to the players of a world |
 | `ctx.send_nearby_message(world, point, radius, text)` | A system message to the players near a point |
 
-The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-0508](../../adr/ADR-0508-plugins-list-the-players-who-are-online.md)).
+The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
 
 ## Blocks, items and biomes
 
