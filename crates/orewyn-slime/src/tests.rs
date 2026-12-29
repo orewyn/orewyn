@@ -119,7 +119,7 @@ fn image() -> WorldImage {
     let mut image = WorldImage::default();
     for x in [-1, 5] {
         let c = full_chunk(x);
-        image.chunks.insert(c.pos, c);
+        image.chunks.insert(c.pos, c.into());
     }
     NbtCompound::new()
         .with("map", text("arena"))
@@ -153,7 +153,7 @@ fn an_unfinished_chunk_keeps_its_status() {
     let format = slime();
     let mut before = image();
     for c in before.chunks.values_mut() {
-        c.status = Status::Features;
+        Arc::make_mut(c).status = Status::Features;
     }
     let bytes = format.encode(&before, &overworld()).unwrap();
     let after = format.decode(&bytes, &overworld()).unwrap();
@@ -190,7 +190,7 @@ fn measure() {
                 let y = -64 + (i >> 8) * 16;
                 c.set_block(x * 16 + (i & 15), y + (i % 7), z * 16 + ((i >> 4) & 15), 1);
             }
-            image.chunks.insert(c.pos, c);
+            image.chunks.insert(c.pos, c.into());
         }
     }
     let start = std::time::Instant::now();

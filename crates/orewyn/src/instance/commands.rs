@@ -215,6 +215,7 @@ pub(crate) fn env(
     CommandEnv {
         functions: Arc::new(crate::instance::functions::of(packs, parts)),
         disabled,
+        function_level: Some(config.function_permission_level),
         permissions: config.commands.permissions.clone(),
         access,
         clocks: clocks(config),

@@ -1,85 +1,33 @@
 //! Storage for formats that keep a whole world in one file: the file is loaded into memory when
-//! the world opens and written whole when chunks are saved. A format implements [`WorldFile`];
-//! [`WholeWorld`] makes a [`WorldStorage`] of it.
+//! the world opens and written whole. A format implements [`WorldFile`]; [`WholeWorld`] makes a
+//! [`WorldStorage`] of it. The chunks are shared with the running world, and a write of the file
+//! works on a snapshot, so that no load or [`WorldStorage::keep`] waits for it
+//! ([ADR-3229](../../../docs/adr/ADR-3229-a-whole-file-world-is-written-from-a-snapshot.md)).
 
+use crate::model::saving::Saving;
 use crate::model::world_storage::{WorldMeta, WorldStorage};
 use orewyn_shared::world::provider::OldChunks;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
 use crate::storage::file::{MAX_WORLD, check_size, read_within, write_atomic};
 
-/// The content of one world file.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct WorldImage {
-    /// The chunks, by position.
-    pub chunks: BTreeMap<ChunkPos, Chunk>,
-    /// Data of the whole world that Orewyn does not understand, written back unchanged.
-    pub user: Vec<u8>,
-    /// The seed and spawn point, for a format that keeps them.
-    pub meta: WorldMeta,
-}
-
-/// One whole-world format.
-pub trait WorldFile: Send + Sync {
-    /// Reads a file. `dimension` is the dimension type of the world.
-    ///
-    /// # Errors
-    ///
-    /// Returns a message if the file is invalid, newer than this reader, or does not fit the
-    /// dimension.
-    fn decode(&self, bytes: &[u8], dimension: &DimensionType) -> Result<WorldImage, String>;
-
-    /// Writes a file.
-    ///
-    /// # Errors
-    ///
-    /// Returns a message if the format cannot hold the world.
-    fn encode(&self, image: &WorldImage, dimension: &DimensionType) -> Result<Vec<u8>, String>;
-
-    /// What `encode` drops of `chunk`, as [`WorldStorage::losses`].
-    fn losses(&self, _chunk: &Chunk) -> Vec<&'static str> {
-        Vec::new()
-    }
-
-    /// Whether the format keeps the seed and spawn point of [`WorldImage::meta`].
-    fn keeps_meta(&self) -> bool {
-        false
-    }
-}
-
-struct Open {
-    path: PathBuf,
-    dimension: DimensionType,
-    image: WorldImage,
-    read_only: bool,
-}
-
-impl Open {
-    fn writable(&self, world: &str) -> Result<(), String> {
-        if self.read_only {
-            return Err(format!("world `{world}` is open read-only"));
-        }
-        Ok(())
-    }
-}
+mod image;
+mod open;
+pub use image::{WorldFile, WorldImage};
+use open::{Open, State, lock};
 
 /// A [`WorldStorage`] over a [`WorldFile`]. The `path` setting of a world is the file; a file
 /// that does not exist is an empty world, which the first save creates.
 ///
-/// `ponytail:` every save writes the whole file, and the whole world stays in memory. These
+/// `ponytail:` every write is of the whole file, and the whole world stays in memory. These
 /// formats are for small worlds; a large world belongs in a region format.
 pub struct WholeWorld<F> {
     format: F,
-    worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
-}
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    // A panic in another thread leaves the data as it was written: carry on.
-    m.lock().unwrap_or_else(PoisonError::into_inner)
+    worlds: Mutex<BTreeMap<String, Arc<Open>>>,
 }
 
 impl<F: WorldFile> WholeWorld<F> {
@@ -92,7 +40,7 @@ impl<F: WorldFile> WholeWorld<F> {
         }
     }
 
-    fn world(&self, id: &str) -> Result<Arc<Mutex<Open>>, String> {
+    fn world(&self, id: &str) -> Result<Arc<Open>, String> {
         lock(&self.worlds)
             .get(id)
             .cloned()
@@ -125,19 +73,49 @@ impl<F: WorldFile> WholeWorld<F> {
         let open = Open {
             path,
             dimension: dimension.clone(),
-            image,
+            state: Mutex::new(State {
+                image,
+                unwritten: false,
+            }),
+            writing: Mutex::new(()),
             read_only,
         };
-        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
+        lock(&self.worlds).insert(world.to_owned(), Arc::new(open));
         Ok(meta)
     }
 
+    /// Writes the file from a snapshot of the image, which shares its chunks.
     fn write(&self, open: &Open) -> Result<(), String> {
-        let bytes = self.format.encode(&open.image, &open.dimension)?;
-        // A file over the limit could not be opened again: keep the old one.
-        check_size(bytes.len() as u64, MAX_WORLD)
-            .and_then(|()| write_atomic(&open.path, &bytes))
-            .map_err(|e| format!("{}: {e}", open.path.display()))
+        let _one = lock(&open.writing);
+        let image = {
+            let mut state = lock(&open.state);
+            state.unwritten = false;
+            state.image.clone()
+        };
+        let written = self
+            .format
+            .encode(&image, &open.dimension)
+            .and_then(|bytes| {
+                // A file over the limit could not be opened again: keep the old one.
+                check_size(bytes.len() as u64, MAX_WORLD)
+                    .and_then(|()| write_atomic(&open.path, &bytes))
+                    .map_err(|e| format!("{}: {e}", open.path.display()))
+            });
+        if written.is_err() {
+            lock(&open.state).unwritten = true;
+        }
+        written
+    }
+
+    /// [`Self::write`], if the file lacks something that was kept.
+    fn write_kept(&self, open: &Open) -> Result<(), String> {
+        // Waits for a write that is under way, which may be the one that has it.
+        drop(lock(&open.writing));
+        if lock(&open.state).unwritten {
+            self.write(open)
+        } else {
+            Ok(())
+        }
     }
 }
 
@@ -163,28 +141,52 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
     }
 
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
+        let shared = self.load_shared(world, chunks)?;
+        Ok(shared
+            .into_iter()
+            .map(|c| c.map(|c| Chunk::clone(&c)))
+            .collect())
+    }
+
+    fn load_shared(
+        &self,
+        world: &str,
+        chunks: &[ChunkPos],
+    ) -> Result<Vec<Option<Arc<Chunk>>>, String> {
         let open = self.world(world)?;
-        let open = lock(&open);
+        let state = lock(&open.state);
         Ok(chunks
             .iter()
-            .map(|p| open.image.chunks.get(p).cloned())
+            .map(|p| state.image.chunks.get(p).cloned())
             .collect())
     }
 
     fn usable_space(&self, world: &str) -> Option<u64> {
         let open = self.world(world).ok()?;
-        let open = lock(&open);
         crate::storage::file::usable(&open.path)
     }
 
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
-        let mut open = lock(&open);
         open.writable(world)?;
-        for chunk in chunks {
-            open.image.chunks.insert(chunk.pos, chunk.clone());
-        }
+        open.put(chunks.iter().cloned().map(Arc::new).collect());
         self.write(&open)
+    }
+
+    fn save_shared(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
+        self.keep(world, chunks)?;
+        self.write(self.world(world)?.as_ref())
+    }
+
+    fn keep(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
+        let open = self.world(world)?;
+        open.writable(world)?;
+        open.put(chunks.iter().map(Saving::shared).collect());
+        Ok(())
+    }
+
+    fn commit(&self, world: &str) -> Result<(), String> {
+        self.write_kept(self.world(world)?.as_ref())
     }
 
     fn world_ready(
@@ -195,10 +197,10 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
         _: &Preset,
     ) -> Result<(), String> {
         let open = self.world(world)?;
-        let mut open = lock(&open);
         open.writable(world)?;
-        if self.format.keeps_meta() && open.image.meta.seed.is_none() {
-            open.image.meta = WorldMeta {
+        let mut state = lock(&open.state);
+        if self.format.keeps_meta() && state.image.meta.seed.is_none() {
+            state.image.meta = WorldMeta {
                 seed: Some(seed),
                 spawn,
                 spawn_rotation: [0.0; 2],
@@ -209,8 +211,8 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
 
     fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
         let open = self.world(world)?;
-        let open = lock(&open);
-        Ok(open.image.chunks.keys().copied().collect())
+        let state = lock(&open.state);
+        Ok(state.image.chunks.keys().copied().collect())
     }
 
     fn losses(&self, chunk: &Chunk) -> Vec<&'static str> {
@@ -219,7 +221,7 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
 
     fn unconverted(&self, world: &str) -> Vec<&'static str> {
         match self.world(world) {
-            Ok(open) if !lock(&open).image.user.is_empty() => vec!["world user data"],
+            Ok(open) if !lock(&open.state).image.user.is_empty() => vec!["world user data"],
             _ => Vec::new(),
         }
     }
@@ -229,6 +231,11 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
     }
 
     fn close(&self, world: &str) -> Result<(), String> {
+        let Ok(open) = self.world(world) else {
+            return Ok(());
+        };
+        // A world that cannot be written stays open, with what it holds.
+        self.write_kept(&open)?;
         lock(&self.worlds).remove(world);
         Ok(())
     }
