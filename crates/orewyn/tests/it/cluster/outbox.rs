@@ -14,6 +14,7 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
 
 use super::service::{cluster, service_at, start_game};
+use crate::common::ports::reserved;
 
 const WAIT: Duration = Duration::from_secs(120);
 
@@ -144,10 +145,7 @@ async fn waiting_writes_survive_a_restart_of_the_game_instance() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
     // Nothing answers here until the service starts.
-    let address = {
-        let free = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        free.local_addr().unwrap().to_string()
-    };
+    let address = reserved().to_string();
     let game = start_game(dir.path(), &address).await;
     let outbox = game.outbox().unwrap();
     assert!(outbox.put("a", 0, b"").await.is_err());

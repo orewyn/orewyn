@@ -90,11 +90,8 @@ impl State {
     /// Does nothing when no player or entity has the UUID.
     pub(crate) fn apply_any_act(&mut self, uuid: Uuid, act: Act) {
         let Some(id) = self.any_by_uuid(uuid) else {
-            // Of all acts, only riding reaches a chunked entity.
-            match (act, self.chunked_id(uuid)) {
-                (Act::Mount(vehicle), Some(id)) => self.mount_any(id, vehicle),
-                (Act::Dismount, Some(id)) => self.unmount(id),
-                _ => {}
+            if let Some(id) = self.chunked_id(uuid) {
+                self.apply_chunked_act(id, act);
             }
             return;
         };

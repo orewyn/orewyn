@@ -8,7 +8,8 @@ use crate::model::{Metadata, MetadataValue};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
-use orewyn_shared::world::tag::{Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::Tag;
 
 /// The most bytes of one call: a long text and an item with its components.
 const MAX_DATA: usize = 16_384;
@@ -99,11 +100,6 @@ fn floats<const N: usize>(tag: &Tag) -> Option<[f32; N]> {
     numbers.try_into().ok()
 }
 
-fn bytes(tag: &Tag) -> Option<Vec<u8>> {
-    let Tag::ByteArray(v) = tag else { return None };
-    Some(v.iter().map(|b| b.cast_unsigned()).collect())
-}
-
 fn item(items: &ItemData, sent: &[u8]) -> Option<MetadataValue> {
     let mut slots = host_items::read(items, sent, None).ok()?;
     let (_, stack) = slots.pop().filter(|_| slots.is_empty())?;
@@ -124,12 +120,12 @@ fn value(worlds: &Worlds, form: &Form, tag: &Tag) -> Option<MetadataValue> {
         (Form::Quaternion, list) => MetadataValue::Quaternion(floats(list)?),
         (Form::Text, sent) => {
             let items = worlds.item_data().unwrap_or_default();
-            let text = host_items::text(&items.table, &bytes(sent)?).ok()?;
+            let text = host_items::text(&items.table, &sent.unsigned()?).ok()?;
             MetadataValue::Text((text.spans.len() <= MAX_SPANS).then_some(text)?)
         }
         (Form::Item, sent) => {
             let items = worlds.item_data().ok()?;
-            item(&items, &bytes(sent)?)?
+            item(&items, &sent.unsigned()?)?
         }
         (Form::State, Tag::Int(v)) => {
             worlds.state_name(u32::try_from(*v).ok()?).ok()?;
@@ -149,7 +145,7 @@ pub(crate) fn metadata(
     if data.len() > MAX_DATA {
         return Err(failed(format!("at most {MAX_DATA} bytes of entity data")));
     }
-    let compound = binary::read(data).map_err(|_| failed("the entity data does not read"))?;
+    let compound = nbt::read_unnamed(data).map_err(|_| failed("the entity data does not read"))?;
     compound
         .iter()
         .map(|(key, tag)| {

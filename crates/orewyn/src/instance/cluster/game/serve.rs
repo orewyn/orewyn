@@ -101,12 +101,32 @@ pub(super) async fn serve(
         players.owners.clone(),
         players.sender.clone(),
     );
+    // Before the view, which is sent in a task of its own and so comes later.
+    send_added(&players.sender, &view).await?;
     let ended = tokio::select! {
         ended = players.run(&mut receiver, &view) => ended,
         () = listing::publish(list, owners, sender) => Ok(()),
     };
     players.end().await;
     ended
+}
+
+/// Tells the proxy the added entries of this instance. A proxy that cannot take them
+/// would show its players a world that they cannot read, so the link ends.
+async fn send_added(sender: &LinkSender, view: &ViewSource) -> Result<(), String> {
+    let version = sender.version();
+    if !view.added.is_empty() && version < protocol::ADDED_ENTRIES {
+        return Err(format!(
+            "this instance has added registry entries, which need link version {}, and the \
+             proxy speaks {}; upgrade the proxy",
+            protocol::ADDED_ENTRIES.0,
+            version.0
+        ));
+    }
+    for message in view.added.iter() {
+        send(sender, message).await.map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 impl Players {

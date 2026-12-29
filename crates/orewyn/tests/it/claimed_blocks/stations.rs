@@ -2,6 +2,7 @@
 //! `test:stations` in front of a client
 //! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 
+use crate::common::clock::hurry;
 mod cartography;
 mod cooking;
 mod grind;
@@ -78,6 +79,7 @@ async fn put(ann: &mut Player, first_hotbar: i16, count: i16) {
 
 #[tokio::test]
 async fn a_claimed_furnace_cooks_what_its_plugin_says_also_after_a_restart() {
+    hurry();
     let dir = stations();
     let save = tempfile::tempdir().unwrap();
     let save = save.path().join("world");
@@ -110,6 +112,7 @@ async fn a_claimed_furnace_cooks_what_its_plugin_says_also_after_a_restart() {
 
 #[tokio::test]
 async fn a_hopper_takes_what_a_claimed_furnace_made() {
+    hurry();
     let dir = stations();
     let save = tempfile::tempdir().unwrap();
     let instance = start_in(&dir, &save.path().join("world")).await;
@@ -130,6 +133,7 @@ async fn a_hopper_takes_what_a_claimed_furnace_made() {
 
 #[tokio::test]
 async fn a_claimed_stand_brews_what_its_plugin_says() {
+    hurry();
     let dir = stations();
     let save = tempfile::tempdir().unwrap();
     let instance = start_in(&dir, &save.path().join("world")).await;

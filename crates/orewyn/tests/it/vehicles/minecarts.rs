@@ -1,6 +1,6 @@
 //! A client puts a minecart on a rail, sees it ride and breaks it, also over a restart.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -111,6 +111,7 @@ async fn a_powered_rail_sends_a_cart_down_the_track_and_hits_break_it() {
 
 #[tokio::test]
 async fn a_cart_is_still_there_after_a_restart() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;

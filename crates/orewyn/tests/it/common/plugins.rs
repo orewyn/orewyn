@@ -150,8 +150,12 @@ pub use super::packages::{package_of, packages_of, status_package};
 /// time, so a busy machine turns a long call into a trap at the 20 ms of an instance.
 pub const HARD_DEADLINE: Duration = Duration::from_millis(250);
 
-/// When [`config`] traps a plugin that never returns: before the tick gives its call up.
+/// When [`HANG_TRAP`] traps a plugin that never returns: before the tick gives its call up.
 pub const HANG_DEADLINE: Duration = Duration::from_millis(200);
+
+/// Config lines for a test that hangs a plugin, to put after its top-level keys. No other test
+/// traps that early: on a busy machine a call that returns takes longer than [`HANG_DEADLINE`].
+pub const HANG_TRAP: &str = "[plugin-limits]\nhang-deadline-ms = 200\n";
 
 /// The config for an instance with plugins from `dir`, with [`HARD_DEADLINE`] unless `extra` sets one.
 pub fn config(dir: &Dir, extra: &str) -> Config {
@@ -159,14 +163,12 @@ pub fn config(dir: &Dir, extra: &str) -> Config {
     let mut config = super::clock::fast(parsed);
     if !extra.contains("hard-deadline-ms") {
         config.plugin_limits.hard_deadline = HARD_DEADLINE;
-        config.plugin_limits.hang_deadline = HANG_DEADLINE;
     }
     config
 }
 
 /// Lets every call of `config` run for 10 s, longer than a config file allows, for a test that
-/// is not about deadlines. Both are wall-clock time, and a call over the hang deadline traps
-/// however long the hard one is.
+/// is not about deadlines. Both are wall-clock time.
 pub fn patient(config: &mut Config) {
     config.plugin_limits = config.plugin_limits.raised(Some(10_000), None);
 }

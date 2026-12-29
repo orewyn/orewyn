@@ -1,7 +1,7 @@
 //! The trace of a login through a proxy. Traces belong to the process, so each
 //! instance of the cluster is a run of the binary.
 
-use std::net::{SocketAddr, TcpListener};
+use std::net::SocketAddr;
 use std::path::Path;
 use std::process::Stdio;
 use std::time::{Duration, Instant};
@@ -12,13 +12,9 @@ use tokio::process::{Child, Command};
 
 use super::collector::Collector;
 use crate::common::plugins::{config_text, stage};
+use crate::common::ports::reserved;
 
 const WAIT: Duration = Duration::from_mins(1);
-
-fn free_address() -> SocketAddr {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    listener.local_addr().unwrap()
-}
 
 fn start(dir: &Path, name: &str, toml: &str) -> Child {
     let config = dir.join(format!("{name}.toml"));
@@ -79,7 +75,7 @@ async fn a_login_through_a_proxy_is_one_trace_across_the_cluster() {
     let cluster =
         |name: &str| format!("[cluster]\nname = \"{name}\"\ncertificates = '{certificates}'\n");
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let (service_at, game_at, proxy_at) = (free_address(), free_address(), free_address());
+    let (service_at, game_at, proxy_at) = (reserved(), reserved(), reserved());
 
     let service = format!(
         "mode = \"service\"\ndata-dir = {data:?}\n{}listen = \"{service_at}\"\n{otlp}",

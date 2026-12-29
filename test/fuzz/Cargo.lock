@@ -80,6 +80,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33ca55ee147b1926dbea904f50fe4902494e97bc742205abbbf10c709e43815f"
 
 [[package]]
+name = "arraydeque"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
+
+[[package]]
 name = "asn1-rs"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1933,6 +1939,7 @@ dependencies = [
  "orewyn-behaviour",
  "orewyn-config",
  "orewyn-contracts",
+ "orewyn-database",
  "orewyn-datapack",
  "orewyn-edge",
  "orewyn-kernel",
@@ -1949,6 +1956,7 @@ dependencies = [
  "orewyn-telemetry",
  "png",
  "prometheus",
+ "rayon",
  "rcgen",
  "reqwest",
  "rmp-serde",
@@ -1958,9 +1966,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sha2 0.11.3",
  "sqlx",
- "sqlx-core",
  "tempfile",
  "thiserror",
  "time",
@@ -2029,6 +2035,7 @@ version = "0.0.1"
 dependencies = [
  "orewyn-model",
  "orewyn-shared",
+ "saphyr-parser",
  "serde",
  "serde_json",
  "thiserror",
@@ -2053,6 +2060,26 @@ dependencies = [
  "toml",
  "tracing",
  "wasmparser",
+]
+
+[[package]]
+name = "orewyn-database"
+version = "0.0.1"
+dependencies = [
+ "futures-util",
+ "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+ "orewyn-telemetry",
+ "sha2 0.11.3",
+ "sqlx",
+ "sqlx-core",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -2995,6 +3022,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "96b02de82ddbe1b636e6170c21be622223aea188ef2e139be0a5b219ec215323"
 dependencies = [
  "bytemuck",
+]
+
+[[package]]
+name = "saphyr-parser"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27fbff2b37a9ac0b496eff9046f702203a77d64c5364f7ada7191ed0d02d9b07"
+dependencies = [
+ "arraydeque",
+ "thiserror",
 ]
 
 [[package]]
@@ -4175,6 +4212,7 @@ dependencies = [
  "once_cell",
  "postcard",
  "pulley-interpreter",
+ "rayon",
  "rustix",
  "semver",
  "serde",

@@ -57,7 +57,7 @@ fn state(text: &str) -> u32 {
 
 /// The items of the chest at a position of a saved world, as `(item, count)` in slot order.
 fn chest(world: &Path, dimension: &str, [x, y, z]: [i32; 3]) -> Vec<(String, i32)> {
-    let mut regions = WorldFolder::new(world).dimension(dimension, false).unwrap();
+    let regions = WorldFolder::new(world).dimension(dimension, false).unwrap();
     let chunk = regions.read_nbt(x >> 4, z >> 4).unwrap().expect("saved");
     let Some(Nbt::List(entities)) = chunk.get("block_entities") else {
         panic!("no block entities")

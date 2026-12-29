@@ -1,4 +1,4 @@
-//! What a mob does when it breeds, is tamed or healed, is sheared, eats grass or lays. The core keeps
+//! What a mob does when it breeds, is tamed, healed or armoured, is sheared, eats grass or lays. The core keeps
 //! the body. In a world whose mobs are a plugin's, these are the rules of that plugin
 //! ([ADR-0730](../../../../../docs/adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md)).
 
@@ -34,6 +34,8 @@ pub struct MobRules {
     pub grazing: Option<Grazing>,
     /// What it drops when its mind says that it lays.
     pub laying: Option<Laying>,
+    /// The armour that the owner of a grown tamed one puts on it. It takes the hits for it.
+    pub armor: Option<BodyArmor>,
     /// What a new one holds and wears, such as a skeleton's bow. It drops and is saved as
     /// the gear of every mob.
     pub gear: Vec<SpawnGear>,
@@ -74,6 +76,41 @@ pub struct Healing {
     pub item: String,
     /// The health that one of it gives back, in half hearts. At least 1.
     pub health: u16,
+}
+
+/// The armour of a tamed mob, in its body slot. While it wears one of `items`, a hit takes
+/// its durability and not the health of the mob, unless the damage type is in
+/// `#bypasses_wolf_armor`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BodyArmor {
+    /// The items that are its armour, each as `namespace:name`.
+    pub items: Vec<String>,
+    /// What its owner repairs a worn one with.
+    pub repairs: Vec<Repair>,
+}
+
+/// An item that repairs the armour of a tamed mob, and by how much.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Repair {
+    /// The item, as `namespace:name`.
+    pub item: String,
+    /// The durability that one of it gives back. At least 1.
+    pub durability: u16,
+    /// The sound of it, as `item.wolf_armor.repair`. Empty for none.
+    pub sound: String,
+}
+
+impl BodyArmor {
+    fn is_valid(&self) -> bool {
+        let fits = |name: &str| !name.is_empty() && name.len() <= LONGEST;
+        (1..=MAX_TYPE_ITEMS).contains(&self.items.len())
+            && self.items.iter().all(|i| fits(i))
+            && self.repairs.len() <= MAX_TYPE_ITEMS
+            && self
+                .repairs
+                .iter()
+                .all(|r| fits(&r.item) && r.durability > 0 && r.sound.len() <= LONGEST)
+    }
 }
 
 /// What shears take from a grown mob of a type. A sheep, a snow golem and a bogged show that
@@ -139,6 +176,7 @@ impl MobRules {
                 .laying
                 .as_ref()
                 .is_none_or(|l| fits(&l.table) && l.sound.len() <= LONGEST)
+            && self.armor.as_ref().is_none_or(BodyArmor::is_valid)
             && self.gear.len() <= MAX_TYPE_ITEMS
             && self.gear.iter().all(|g| fits(&g.item) && g.one_in > 0)
     }

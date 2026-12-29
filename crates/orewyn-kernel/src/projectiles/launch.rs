@@ -134,7 +134,7 @@ impl State {
         let Some(speed) = self.ask_shoot(player, (hand, hotbar), leaves, intent) else {
             return true;
         };
-        let category = if kind == Thrown::SplashPotion {
+        let category = if matches!(kind, Thrown::SplashPotion | Thrown::IceBall) {
             SoundCategory::Player
         } else {
             SoundCategory::Neutral

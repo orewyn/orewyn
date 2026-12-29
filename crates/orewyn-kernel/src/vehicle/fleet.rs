@@ -19,6 +19,7 @@ pub(crate) trait Vehicle: Sized {
     fn position(&self) -> [f64; 3];
     /// The stored NBT that the running world keeps for it.
     fn nbt(&self) -> &[u8];
+    fn nbt_mut(&mut self) -> &mut Vec<u8>;
     fn saved(&self) -> Self::Saved;
     fn restored(saved: &Self::Saved) -> Self;
     fn saved_position(saved: &Self::Saved) -> [f64; 3];
@@ -193,11 +194,16 @@ impl<V: Vehicle> Fleet<V> {
 
     /// Writes the vehicles of a chunk into the copy that is saved.
     pub(crate) fn save(&self, pos: ChunkPos, chunk: &mut Chunk) {
-        let Some(ids) = self.chunks.get(&pos) else {
-            return;
-        };
+        if let Some(saved) = self.saved(pos) {
+            *V::list(chunk) = Some(saved);
+        }
+    }
+
+    /// The vehicles of a chunk as chunk data holds them; `None` leaves the chunk's.
+    pub(crate) fn saved(&self, pos: ChunkPos) -> Option<Vec<V::Saved>> {
+        let ids = self.chunks.get(&pos)?;
         let saved = ids.iter().filter_map(|id| self.all.get(id));
-        *V::list(chunk) = Some(saved.map(V::saved).collect());
+        Some(saved.map(V::saved).collect())
     }
 
     /// Drops the vehicles of a chunk that left memory.

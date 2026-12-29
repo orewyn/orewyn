@@ -1,19 +1,36 @@
 //! `help`, `list` and `seed`.
 
-use crate::model::command::{Invocation, usage};
+use crate::model::command::{ArgKind, Invocation, Part, usage};
 
 use super::Source;
 use crate::kernel::tick::State;
 
+/// Whether a syntax goes the way of the words typed after the command's name. Any word
+/// stands for an argument that is not a choice.
+fn leads(syntax: &[Part], path: &[&str]) -> bool {
+    path.len() <= syntax.len()
+        && syntax.iter().zip(path).all(|(part, word)| match part {
+            Part::Literal(l) => l == word,
+            Part::Arg {
+                kind: ArgKind::Choice(c),
+                ..
+            } => c.iter().any(|c| c == word),
+            Part::Arg { .. } => true,
+        })
+}
+
 pub(super) fn help(st: &mut State, by: &Source, i: &Invocation) {
-    let only = i.arg("command");
+    let mut path = i.arg("command").split_whitespace();
+    let only = path.next();
+    let path: Vec<&str> = path.collect();
     let lines: Vec<String> = st
         .specs(by.level)
         .iter()
-        .filter(|s| only.is_empty() || s.is_called(only))
+        .filter(|s| only.is_none_or(|name| s.is_called(name)))
         .flat_map(|s| {
             s.syntaxes
                 .iter()
+                .filter(|syntax| leads(syntax, &path))
                 .map(|syntax| {
                     format!("/{} {}", s.name, usage(syntax))
                         .trim_end()
@@ -29,8 +46,13 @@ pub(super) fn help(st: &mut State, by: &Source, i: &Invocation) {
     st.answer(by, &lines.join("\n"));
 }
 
-pub(super) fn list(st: &mut State, by: &Source, _: &Invocation) {
-    let names = st.online_names(by.player);
+pub(super) fn list(st: &mut State, by: &Source, i: &Invocation) {
+    // `list uuids` is the second syntax.
+    let names = if i.syntax == 0 {
+        st.online_names(by.player)
+    } else {
+        st.online_names_and_ids(by.player)
+    };
     let message = format!(
         "There are {} of a max of {} players online: {}",
         names.len(),
