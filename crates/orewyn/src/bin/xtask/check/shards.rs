@@ -45,7 +45,14 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
             let plugins = scope.steps.contains(&Step::Plugins);
             let elsewhere = args.iter().any(|a| a == "--plugins-elsewhere");
             build(&root, &targets, plugins && !elsewhere)?;
-            split(&root, &targets, &filter, planned, plugins && elsewhere, &out)?
+            split(
+                &root,
+                &targets,
+                &filter,
+                planned,
+                plugins && elsewhere,
+                &out,
+            )?
         }
         None => 0,
     };
