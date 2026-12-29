@@ -55,6 +55,6 @@ fn submit(
         plugin: &caller.plugin,
         call: caller.call,
     })?;
-    database.submit(queue, caller, ticket, request)?;
+    database.submit(queue, &caller.plugin, ticket, request)?;
     Ok(ticket)
 }
