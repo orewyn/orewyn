@@ -1,5 +1,7 @@
 //! A roll that a plugin asks for, with the facts that it gives.
 
+use orewyn_nbt::path::NbtPath;
+
 use super::LootStack;
 
 /// A file of vanilla or a data pack that a plugin names.
@@ -15,19 +17,70 @@ pub enum Named {
     FloatProvider,
 }
 
-/// What a number provider of the score of an entity reads.
+/// What a number provider reads of the running world.
 #[derive(Clone, Copy)]
-pub struct AskedScores<'a> {
+pub struct AskedReads<'a> {
     /// The score holder of the entity that the number is for.
     pub holder: Option<&'a str>,
     /// The score of a holder in an objective, if it has one.
-    pub read: &'a dyn Fn(&str, &str) -> Option<i32>,
+    pub score: &'a dyn Fn(&str, &str) -> Option<i32>,
+    /// The number that the path selects in a command storage, if it selects one number.
+    pub storage: &'a dyn Fn(&str, &NbtPath) -> Option<StoredNumber>,
+    /// What the environment attributes come from.
+    pub environment: AskedEnvironment<'a>,
 }
 
-impl core::fmt::Debug for AskedScores<'_> {
+impl core::fmt::Debug for AskedReads<'_> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.debug_struct("AskedScores")
+        f.debug_struct("AskedReads")
             .field("holder", &self.holder)
+            .field("environment", &self.environment)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A number tag of command storage.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum StoredNumber {
+    /// A byte, short, int or long.
+    Whole(i64),
+    /// A float.
+    Single(f32),
+    /// A double.
+    Double(f64),
+}
+
+/// The state of a world that its environment attributes depend on.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct AskedEnvironment<'a> {
+    /// The ID of the dimension type of the world.
+    pub dimension: &'a str,
+    /// The total ticks of the clock of the world.
+    pub time: u64,
+    /// The rain level, from 0 to 1.
+    pub rain: f32,
+    /// The thunder level, from 0 to 1, without the rain level in it.
+    pub thunder: f32,
+    /// Where the number is asked, if the caller says where.
+    pub at: Option<AskedOrigin<'a>>,
+}
+
+/// The place that a positional environment attribute is read at.
+#[derive(Clone, Copy)]
+pub struct AskedOrigin<'a> {
+    /// The block that holds the place.
+    pub block: [i32; 3],
+    /// The biome of the cell that starts at a block, before vanilla's zoom. It is `None` if
+    /// its chunk is not loaded.
+    pub cell_biome: &'a dyn Fn([i32; 3]) -> Option<alloc::string::String>,
+    /// The seed of the world, which the zoom draws from.
+    pub world_seed: i64,
+}
+
+impl core::fmt::Debug for AskedOrigin<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("AskedOrigin")
+            .field("block", &self.block)
             .finish_non_exhaustive()
     }
 }
@@ -101,11 +154,11 @@ pub trait NumberBook {
     ///
     /// # Errors
     /// When there is no such provider, it cannot be read, or vanilla's arithmetic fails.
-    fn int(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<i32, super::Refused>;
+    fn int(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<i32, super::Refused>;
 
     /// The float of the provider `loot.table`, as [`Self::int`].
     ///
     /// # Errors
     /// As [`Self::int`], and when the value is not finite.
-    fn float(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<f32, super::Refused>;
+    fn float(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<f32, super::Refused>;
 }

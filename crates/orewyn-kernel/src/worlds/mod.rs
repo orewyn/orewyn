@@ -54,6 +54,8 @@ pub struct Worlds {
     registry: Table<Option<Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: Table<Option<Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// The command storage, which the tick changes.
+    pub(crate) storages: Arc<crate::kernel::nbt_data::SharedStorages>,
     /// The dialogs that plugins show by their ID.
     dialogs: Table<Option<DialogIds>>,
     /// The storage of each world that has one, for `host:old-chunks`.
@@ -146,18 +148,6 @@ impl Worlds {
     fn world_id(&self, world: Handle) -> Result<String, String> {
         let id = self.handles.resolve_world(world);
         id.ok_or_else(|| "not a live world handle".to_owned())
-    }
-
-    /// The handle table.
-    #[must_use]
-    pub const fn handles(&self) -> &SharedHandles {
-        &self.handles
-    }
-
-    /// The ID of the default world.
-    #[must_use]
-    pub fn default_world(&self) -> &str {
-        &self.default
     }
 }
 

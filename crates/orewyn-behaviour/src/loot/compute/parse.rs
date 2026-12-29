@@ -1,10 +1,12 @@
 //! Reading providers, and the named ones of `context_int_provider/` and
 //! `context_float_provider/`.
 
+use orewyn_model::wire::nbt::path::NbtPath;
 use serde_json::Value;
 
 use super::{Holder, Number, Provider};
 use crate::vanilla::loot::condition::{Condition, Predicates};
+use crate::vanilla::loot::environment;
 use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::json::{self, Fields};
@@ -99,6 +101,19 @@ impl Predicates<'_> {
                 let holder = holder(fields.req("target")?, at)?;
                 let objective = json::string(fields.req("score")?, at)?.to_owned();
                 Provider::Score(holder, objective, self.or_zero(fields, "fallback")?)
+            }
+            "minecraft:storage" => {
+                let storage = fields.id("storage")?.to_string();
+                let path = json::string(fields.req("path")?, at)?;
+                let path =
+                    NbtPath::parse(path).map_err(|why| LootError::invalid(at, why.to_string()))?;
+                Provider::Storage(storage, path, self.or_zero(fields, "fallback")?)
+            }
+            "minecraft:environment_attribute" => {
+                let name = fields.id("attribute")?;
+                let found = environment::attribute(&name).filter(|_| T::attribute(0.0).is_some());
+                let why = || format!("`{name}` cannot be converted to the number");
+                Provider::Attribute(found.ok_or_else(|| LootError::invalid(at, why()))?)
             }
             other if other == T::CONVERT => {
                 Provider::Convert(Box::new(self.provider(fields.req("input")?, at)?))

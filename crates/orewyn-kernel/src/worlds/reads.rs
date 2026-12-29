@@ -1,5 +1,6 @@
 //! What plugins read of the directory of worlds and players.
 
+use crate::kernel::handles::SharedHandles;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -21,6 +22,18 @@ pub(super) struct Names {
 }
 
 impl Worlds {
+    /// The handle table.
+    #[must_use]
+    pub const fn handles(&self) -> &SharedHandles {
+        &self.handles
+    }
+
+    /// The ID of the default world.
+    #[must_use]
+    pub fn default_world(&self) -> &str {
+        &self.default
+    }
+
     /// Gives the names of the biomes and the point of interest tags, as the worlds are
     /// made.
     pub(crate) fn set_names(&self, commands: &CommandEnv) {

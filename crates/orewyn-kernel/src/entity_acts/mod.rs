@@ -1,5 +1,6 @@
 //! What plugins decide about the ways a player uses an entity or a projectile: leashing,
-//! shearing, fishing, shooting, projectile hits, armour stands, frames and paintings
+//! shearing, fishing, shooting, projectile hits, armour stands, frames and paintings, also
+//! those that break with no player behind it
 //! ([ADR-0581](../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 //! What no plugin watches happens at once. What one watches changes nothing until the event is
 //! applied, which does the act again against what there is then.
@@ -12,7 +13,7 @@ use std::collections::BTreeMap;
 
 use crate::kernel::entities::leash::Leashing;
 use crate::kernel::events::wire::EntityAct;
-use crate::kernel::placed::PlacedChange;
+use crate::kernel::placed::{PlacedChange, Unprompted};
 use crate::kernel::projectiles::{Draw, Impacted};
 use crate::kernel::split::Numbers;
 use crate::kernel::store::EntityId;
@@ -59,6 +60,7 @@ pub(crate) enum Intent {
     },
     Impact(Box<Impacted>),
     Placed(PlacedChange),
+    Break(Unprompted),
     Hang {
         used: Box<UseOnBlock>,
         hotbar: u8,
