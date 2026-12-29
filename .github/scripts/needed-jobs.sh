@@ -7,8 +7,8 @@
 # errors of the SDK), unless every path is one that only tests read. A path that no
 # rule knows needs all of them.
 #
-# The merge queue and main need nothing for a change without code: its pull request
-# ran what reads it (ADR-2742). For another change the queue runs everything.
+# Main needs nothing for a change without code: its pull request ran what reads it
+# (ADR-2742). For another change it runs everything (ADR-3057).
 set -eu
 
 event=$1
@@ -33,16 +33,12 @@ done
 
 case "$event" in
 pull_request) ;;
-merge_group)
+push)
     if [ "$code" = false ]; then
         lint=false tests=false examples=false
     else
         tests=true examples=true
     fi
-    ;;
-push)
-    if [ "$code" = false ]; then tests=false examples=false; fi
-    lint=$tests
     ;;
 # Once a night, and by hand.
 *) tests=true examples=true ;;
