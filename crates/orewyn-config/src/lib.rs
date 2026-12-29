@@ -71,6 +71,7 @@ pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };
 pub use network::is_loopback;
+pub use network::{Compression, ProxyConnections};
 pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
 pub use plugin_values::{SETTINGS_FILES, add_key, plugin_tree, plugin_values, settings_file};
 pub use plugins::{
@@ -85,7 +86,7 @@ pub use replay::{ReplayFile, ReplaySettings};
 pub use secrets::write_private;
 pub use server_properties::ServerProperties;
 pub use service::{ServiceFile, ServiceSettings};
-pub use settings::{Compression, Config, ConfigError, Mode};
+pub use settings::{Config, ConfigError, Mode};
 pub use templates::{TemplateDef, TemplateSettings, TemplateTable, TemplatesFile};
 pub use upgrade::CONFIG_VERSION;
 /// The plugin that generates the worlds of vanilla.

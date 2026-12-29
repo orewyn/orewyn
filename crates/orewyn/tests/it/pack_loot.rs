@@ -14,10 +14,12 @@ use serde_json::{Value, json};
 use crate::common;
 use crate::loot_chests::{open, start_with};
 use crate::pack_content::put;
+use common::answers::{seen_until, up_to_now};
 use common::building::{item, joined};
 use common::folders::pack_meta;
 use common::logs;
-use common::worlds::seen;
+use common::templates::expect;
+use common::worlds::nothing_for;
 
 /// A table of one pool with one `entry`.
 fn table(entry: &Value) -> String {
@@ -67,17 +69,27 @@ fn pack(folder: &Path) {
     put(folder, "t/loot_table/lore.json", &table(&lore));
 }
 
-/// The items that drop when `block`, put on the floor, is broken with its drops.
-async fn broken(instance: &Instance, watcher: &mut TestClient, block: &str) -> Vec<i32> {
+/// Puts `block` on the floor and breaks it with its drops.
+async fn destroy(instance: &Instance, watcher: &mut TestClient, block: &str) {
     instance.command(&format!("setblock 2 63 0 {block}"));
-    seen(watcher, 300).await;
+    expect(watcher, [2, 63, 0], &format!("minecraft:{block}")).await;
     instance.command("setblock 2 63 0 air destroy");
-    let got = seen(watcher, 1_000).await;
-    let items = got.iter().filter_map(|s| match s {
+}
+
+fn dropped(s: &Seen) -> Option<i32> {
+    match s {
         Seen::Dropped(Dropped::Item(_, stack)) => Some(stack.item),
         _ => None,
-    });
-    items.collect()
+    }
+}
+
+/// The items that drop when `block` is broken, which drops something.
+async fn broken(instance: &Instance, watcher: &mut TestClient, block: &str) -> Vec<i32> {
+    destroy(instance, watcher, block).await;
+    let drop = |got: &[Seen]| got.iter().any(|s| dropped(s).is_some());
+    let mut got = seen_until(watcher, drop).await;
+    got.extend(up_to_now(instance, watcher).await);
+    got.iter().filter_map(dropped).collect()
 }
 
 #[tokio::test]
@@ -95,7 +107,8 @@ async fn a_broken_block_and_a_chest_give_what_the_pack_says() {
 
     let mut bob = joined(&instance, "Bob").await;
     assert_eq!(broken(&instance, &mut bob, "dirt").await, [item("diamond")]);
-    assert_eq!(broken(&instance, &mut bob, "sand").await, Vec::<i32>::new());
+    destroy(&instance, &mut bob, "sand").await;
+    nothing_for(&mut bob, 1_000, |s| dropped(s).is_some()).await;
 
     for named in [
         "data/t/predicate/torn.json",

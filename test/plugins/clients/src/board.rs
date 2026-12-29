@@ -89,7 +89,7 @@ impl Scores {
             .name_tags(Who::OwnTeam)
             .collides_with(Who::OtherTeams)
             .see_invisible();
-        if ctx.scored_sidebar(p, &Text::plain("Bank"), &lines).is_ok()
+        if ctx.scored_sidebar(p, "Bank", lines).is_ok()
             && ctx.team(p, "red", &team).is_ok()
             && ctx
                 .below_name(p, &Text::plain("HP"), &[("Ann", 20), ("Bob", 7)])

@@ -5,12 +5,13 @@ use std::path::Path;
 
 use crate::common;
 
+use common::answers::up_to_now;
 use common::building::{joined, start, world};
 use common::folders::pack_meta;
 use common::lists::Lists;
 use common::logs;
 use common::rcon::Rcon;
-use common::worlds::{message, seen};
+use common::worlds::message;
 use orewyn::tools::testclient::Seen;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
 
@@ -74,7 +75,7 @@ async fn the_packs_are_those_of_level_dat_in_its_order() {
     let extra = lists.toml() + &world("creative", 0.5, Some(path)) + rcon;
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 600).await;
+    up_to_now(&instance, &mut ann).await;
     let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
     assert!(console.login("eight888").await.unwrap());
 
@@ -83,7 +84,7 @@ async fn the_packs_are_those_of_level_dat_in_its_order() {
     for name in ["off", "bare"] {
         console.run(&format!("function t:{name}")).await;
     }
-    let mut heard = seen(&mut ann, 600).await;
+    let mut heard = up_to_now(&instance, &mut ann).await;
     heard.retain(|s| matches!(s, Seen::Message(_)));
     // The tag adds up in the order of the packs, and the last pack wins `t:who`.
     let said = ["b", "a", "c", "c"].map(|n| message(&format!("[Rcon] {n}")));
