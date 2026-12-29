@@ -9,7 +9,7 @@ impl State {
     /// End leads back to, as vanilla returns to the Overworld, and otherwise the same one.
     pub(crate) fn respawn_world(&self, world: &str) -> String {
         let back = self.chunks.get(world).and_then(|chunks| {
-            let links = chunks.links();
+            let links = self.portal_links(world)?;
             match chunks.dimension() {
                 d if d == Dimension::NETHER => links.nether.clone(),
                 d if d == Dimension::END => links.end.clone(),

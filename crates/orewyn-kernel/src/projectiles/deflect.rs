@@ -15,11 +15,11 @@ use crate::model::{GameMode, SoundCategory};
 const PICK: f64 = 1.0;
 
 /// Whether a hit can turn a shot of this kind.
-///
-/// `ponytail:` vanilla's `#redirectable_projectile` also lists the breeze wind charge, which
-/// does not fly here yet. Upgrade path: with what shoots it.
 const fn redirectable(shot: &Shot) -> bool {
-    matches!(shot.kind, Thrown::WindCharge | Thrown::LargeFireball)
+    matches!(
+        shot.kind,
+        Thrown::WindCharge | Thrown::BreezeWindCharge | Thrown::LargeFireball
+    )
 }
 
 impl State {

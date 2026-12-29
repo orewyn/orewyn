@@ -3,10 +3,10 @@
 pub(super) use super::entry::Builtin;
 use super::entry::builtins;
 use super::{
-    backup, blocks, dialog, difficulty, effect, execute, fill, forceload, function, game_test,
-    gamerule, info, items, lists, locate, message, moderation, operations, place, players,
-    pregenerate, profiler, recipes, sound, summon, tag, talk, transfer, waypoint, weather, world,
-    worldborder,
+    backup, blocks, dialog, difficulty, effect, execute, experience, fill, forceload, function,
+    game_test, gamerule, info, items, lists, locate, message, moderation, operations, place,
+    players, pregenerate, profiler, recipes, sound, summon, tag, talk, transfer, waypoint, weather,
+    world, worldborder,
 };
 
 builtins! {
@@ -70,6 +70,11 @@ builtins! {
         "clear",
         "clear <targets:entities>",
         "clear <targets:entities> <effect:word>"
+    ];
+    "experience" ["xp"] 2 experience::experience, "Gives, sets and asks experience", [
+        "add <targets:players> <amount:int>", "add <targets:players> <amount:int> <unit:points|levels>",
+        "set <targets:players> <amount:int(0..2147483647)>", "set <targets:players> <amount:int(0..2147483647)> <unit:points|levels>",
+        "query <target:player> <unit:points|levels>"
     ];
     "clear" [] 2 items::clear, "Takes items from players", [
         "",
@@ -150,7 +155,7 @@ builtins! {
         "<name:word> <targets:players>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
-    "version" [] 2 info::version, "Shows the game version of the instance", [""];
+    "version" [] 0 info::version, "Shows the versions that the instance runs", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [
         "set <marker:day|noon|night|midnight>",
         "set <ticks:int(0..2147483647)>",
