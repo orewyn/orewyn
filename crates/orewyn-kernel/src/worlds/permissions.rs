@@ -30,11 +30,12 @@ impl Worlds {
     }
 
     /// Moves the spawn point of a world.
-    pub fn set_spawn(&self, id: &str, spawn: (f64, f64, f64)) {
+    pub fn set_spawn(&self, id: &str, spawn: (f64, f64, f64), rotation: [f32; 2]) {
         if let Ok(mut d) = self.dir.write()
             && let Some(w) = d.worlds.get_mut(id)
         {
             w.spawn = spawn;
+            w.rotation = rotation;
         }
     }
 

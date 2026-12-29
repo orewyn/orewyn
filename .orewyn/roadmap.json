@@ -26,6 +26,7 @@
         { "title": "Temporary worlds from templates", "status": "built" },
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
+        { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -39,6 +40,7 @@
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
+        { "title": "Combat by the attributes that plugins set", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" }
@@ -53,6 +55,7 @@
         { "title": "Light updates", "status": "built" },
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
+        { "title": "Plugins build mobs of blocks", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava", "status": "built" },
         { "title": "238 of 271 block classes behave as in vanilla", "status": "built" },
@@ -88,9 +91,11 @@
         { "title": "The spawn cycle and its caps", "status": "built" },
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
+        { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
-        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" }
+        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
+        { "title": "Every entity type with its body and mind as in vanilla", "status": "open" }
       ]
     },
     {
@@ -118,11 +123,11 @@
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
+        { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "open" },
         { "title": "Removing a signed chat message", "status": "open" },
-        { "title": "Signatures of /msg and its kin", "status": "built" },
-        { "title": "Every argument form of the built-in commands", "status": "open" }
+        { "title": "Signatures of /msg and its kin", "status": "built" }
       ]
     },
     {

@@ -71,8 +71,8 @@ pub enum Setting {
         /// Warning time in ticks.
         warning_time: i32,
     },
-    /// The spawn point.
-    Spawn(f64, f64, f64),
+    /// The spawn point, and the yaw and pitch of a player there.
+    Spawn((f64, f64, f64), [f32; 2]),
 }
 
 /// What plugins read of the day clock and the dimension of a world.

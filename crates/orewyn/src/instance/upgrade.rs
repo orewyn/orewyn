@@ -39,8 +39,9 @@ pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
     if world.read_only {
         bail!("world `{id}` is `read-only`: an upgrade would write it");
     }
-    let sync = vanilla::load(&config.data_dir)?;
-    let (blocks, biomes) = vanilla::registries(&config.data_dir, &sync)?;
+    let report = vanilla::read_blocks(&config.data_dir)?;
+    let sync = vanilla::load(&config.data_dir, &report)?;
+    let (blocks, biomes) = vanilla::registries(&config.data_dir, &report, &sync)?;
     let storage = first_party::anvil_storage(
         &config.data_dir,
         &blocks,

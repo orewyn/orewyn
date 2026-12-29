@@ -11,6 +11,7 @@
 //! match vanilla 26.4.1.
 
 mod attack;
+mod changed;
 mod damage;
 mod data;
 mod death;
@@ -34,6 +35,7 @@ pub use crate::model::{Experience, points_for_next_level};
 pub use attack::{
     ATTACK_EXHAUSTION, Aabb, AttackState, Swing, in_sweep_range, sweep_damage, swing,
 };
+pub(crate) use changed::Changed;
 pub use damage::{Outcome, PendingHit, Stance};
 pub use data::{CombatData, DataError};
 pub use death::death_message;
