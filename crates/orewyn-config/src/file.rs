@@ -96,6 +96,8 @@ pub struct ConfigFile {
     pub player_idle_timeout: u32,
     /// The level that `op` gives, 0 to 4.
     pub op_permission_level: u8,
+    /// The level that data pack functions are read and run at, 0 to 4.
+    pub function_permission_level: u8,
     /// Seconds with no player after which the worlds stand still; 0 never.
     pub pause_when_empty_seconds: u32,
     /// Blocks around the spawn point that only operators change; 0 none.
@@ -204,6 +206,7 @@ impl Default for ConfigFile {
             hide_online_players: false,
             player_idle_timeout: 0,
             op_permission_level: 4,
+            function_permission_level: 2,
             pause_when_empty_seconds: 60,
             spawn_protection: 16,
             allow_flight: false,

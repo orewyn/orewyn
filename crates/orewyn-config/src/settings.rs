@@ -83,6 +83,8 @@ pub struct Config {
     /// Whose commands outside the game the operators hear of.
     pub broadcast_to_ops: BroadcastToOps,
     pub commands: crate::config::commands::CommandsFile,
+    /// The operator level of the functions of data packs, 0 to 4.
+    pub function_permission_level: u8,
     pub log: crate::config::log::LogSettings,
     pub crash_report_dir: PathBuf,
     /// Longest one tick may run before the process ends; `None` for no limit.
@@ -206,6 +208,7 @@ impl Config {
                 rcon: f.broadcast_rcon_to_ops,
             },
             commands: f.commands,
+            function_permission_level: f.function_permission_level,
             log: crate::config::log::settings(f.log)?,
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             max_tick_time: admin::max_tick_time(f.max_tick_time_ms)?,
