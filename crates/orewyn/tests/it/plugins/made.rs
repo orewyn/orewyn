@@ -5,11 +5,15 @@
 use std::time::{Duration, Instant};
 
 use crate::common;
+use crate::minecarts::{open, others};
 
 use common::building::{joined, registry_id, start_plugins, world};
+use common::inventory::Player;
 use common::plugins::{self, Dir};
 use common::worlds::{entity_kind, join, seen};
 use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::{DataComponent, EntityDataValue, ItemStack};
+use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 async fn start(dir: &Dir) -> Instance {
@@ -152,7 +156,8 @@ async fn a_summoned_mob_has_its_name_and_gear_also_after_a_restart() {
 }
 
 /// Reads what `client` is shown until there is a chest minecart with a name that shows.
-async fn named_cart_in(client: &mut TestClient) {
+/// Returns its entity ID.
+async fn named_cart_in(client: &mut TestClient) -> i32 {
     let cart = entity_kind("chest_minecart");
     let mut seen = Vec::new();
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -168,8 +173,8 @@ async fn named_cart_in(client: &mut TestClient) {
             })
         };
         // The custom name, and that it shows.
-        if told(2) && told(3) {
-            return;
+        if let Some(id) = found.filter(|_| told(2) && told(3)) {
+            return id;
         }
         let more = client.others_for(Duration::from_millis(300)).await.unwrap();
         assert!(
@@ -198,5 +203,31 @@ async fn a_minecart_from_an_item_has_its_name_also_after_a_restart() {
     // Waiting for the chunks would drop the cart, which comes with them.
     let (mut ann, _) = join(&instance, "Ann").await;
     named_cart_in(&mut ann).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_named_minecart_has_its_name_on_its_screen_and_on_its_item() {
+    let instance = start(&plugins::package_of("orewyn_test_entities")).await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.command("made named").await.unwrap();
+    let cart = named_cart_in(&mut ann).await;
+    let mut ann = Player::new(ann);
+    open(&mut ann, cart).await;
+    assert_eq!(ann.title, "Post");
+    ann.close().await;
+
+    // In creative a broken cart leaves no item.
+    instance.command("gamemode survival Ann");
+    instance.command("setblock 0 63 2 fire");
+    let got = others(&mut ann.client, 2000).await;
+    let value = TextComponent::from_nbt(Nbt::String("Post".into())).unwrap();
+    let name = DataComponent::CustomName { value };
+    let named = got.iter().any(|o| {
+        matches!(o, Other::Described { values, .. } if values.iter().any(|(_, v)| matches!(v,
+            EntityDataValue::ItemStack { value: ItemStack::Stack { components, .. } }
+                if components.changes.added.contains(&name))))
+    });
+    assert!(named, "{got:?}");
     instance.shutdown().await;
 }

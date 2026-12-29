@@ -30,7 +30,7 @@ use crate::kernel::store::EntityId;
 
 use crate::kernel::vehicle::{Fleet, Wobble};
 pub(crate) use crate::kernel::vehicle::{block_of, chunk_at};
-use crate::model::{AppearanceFormat, Metadata, MetadataValue};
+use crate::model::{AppearanceFormat, Metadata, MetadataValue, Text};
 
 /// The width and height of a minecart.
 // Vanilla states them as `float`, and the physics sees what that rounds to.
@@ -101,6 +101,15 @@ impl Cart {
         let mut shown = format.map_or_else(Vec::new, |f| f.appearance(kind, &self.nbt));
         shown.retain(|(index, _)| NAMES.contains(index));
         shown
+    }
+
+    /// The custom name that it shows, if it has one.
+    pub(crate) fn shown_name(&self, format: Option<&dyn AppearanceFormat>) -> Option<Text> {
+        let name = self.name.get_or_init(|| self.named(format));
+        name.iter().find_map(|(_, value)| match value {
+            MetadataValue::OptionalText(text) => Some(text.clone()),
+            _ => None,
+        })
     }
 
     /// What a save keeps of the cart that a tick can change.

@@ -139,6 +139,15 @@ impl ItemStack {
         (!entity.is_empty()).then(|| encode_to_vec(&entity))
     }
 
+    /// The same stack with `name` as its custom name.
+    #[must_use]
+    pub fn with_custom_name(mut self, name: &CustomName) -> Self {
+        let mut components = NbtCompound::decode_stored(&mut &*self.components).unwrap_or_default();
+        components.insert("minecraft:custom_name", name.0.clone());
+        self.components = encode_to_vec(&components).into();
+        self
+    }
+
     /// The name that the item gives what it names.
     pub fn custom_name(&self) -> Option<CustomName> {
         self.component("minecraft:custom_name").map(CustomName)
