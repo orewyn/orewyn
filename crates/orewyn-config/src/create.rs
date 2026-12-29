@@ -32,25 +32,17 @@ impl Config {
         Self::from_file(upgrade::read(text)?.0)
     }
 
-    /// Reads the config file at `path`, or, when there is none, writes one
-    /// with every key at its default, each with its doc as a comment.
-    /// Returns the config and whether the file was created.
+    /// Reads the config file at `path` over the `server.properties` at
+    /// `properties` ([`Config::load_beside`]), or, when there is no config file,
+    /// writes one first. Where the properties file is there, the new config file
+    /// sets only `config-version`, so that the properties apply. Else it has
+    /// every key at its default, each with its doc as a comment. Returns the
+    /// config and whether the file was created.
     ///
     /// # Errors
     ///
-    /// Fails if the file cannot be read or written, or has a bad value.
-    pub fn load_or_create(path: &Path) -> Result<(Self, bool), ConfigError> {
-        let created = create_missing(path, default_file_text)?;
-        Self::load(path).map(|c| (c, created))
-    }
-
-    /// [`Config::load_or_create`] over the `server.properties` at `properties`
-    /// ([`Config::load_beside`]). Where that file is there, the new config file
-    /// sets only `config-version`, so that the properties apply.
-    ///
-    /// # Errors
-    ///
-    /// As [`Config::load_or_create`] and [`Config::load_beside`].
+    /// Fails if the file cannot be read or written, or has a bad value, and as
+    /// [`Config::load_beside`].
     pub fn load_or_create_beside(
         path: &Path,
         properties: &Path,
