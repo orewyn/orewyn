@@ -44,7 +44,7 @@ async fn lines_wait_in_order_for_a_plugin_that_holds_chat() {
     // Nobody reads the line that waits, and the one behind it follows once the
     // first is given up, through the plugin, which still runs. Both clients
     // are read at once, so that each keeps answering the instance.
-    let last = "[gold][Bob] later";
+    let last = "<Bob> later";
     let (to_ann, to_bob) = tokio::join!(hears(&mut ann, last), hears(&mut bob, last));
     assert_eq!(to_ann, ["Your message was not sent", last]);
     assert_eq!(to_bob, [last]);

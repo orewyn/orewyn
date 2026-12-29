@@ -446,7 +446,7 @@ request = ["host:registry/read", "host:clients/read", "host:clients/manage", "ho
 
 [plugin.events."orewyn:player/chat"]
 hold = true
-decide = { format = ["set"] }
+decide = { recipients = ["remove"] }
 
 [[plugin]]
 id = "test:builds"

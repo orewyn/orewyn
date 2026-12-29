@@ -81,8 +81,8 @@ impl Chat {
     }
 }
 
-/// A chat plugin with `hold`: the lines wait while it does not answer. It puts
-/// its own format on each line and traps on `crash`.
+/// A chat plugin with `hold`: the lines wait while it does not answer. It picks
+/// readers, takes none out, and traps on `crash`.
 #[orewyn::plugin(id = "test:chat-held")]
 #[derive(Default)]
 pub(crate) struct Held;
@@ -95,9 +95,6 @@ impl Held {
         if ev.message == "crash" {
             panic!("a trap in the chat")
         }
-        let format = text!("[{{name}}] ")
-            .color("gold")
-            .then(Text::plain("{message}"));
-        Decisions::new().set_format(format)
+        Decisions::new()
     }
 }
