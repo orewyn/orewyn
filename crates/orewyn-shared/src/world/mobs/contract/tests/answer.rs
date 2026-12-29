@@ -61,6 +61,7 @@ fn an_answer_round_trips() {
             gesture: Some(MobGesture::Roar),
             turns_away: Some(Vec::from([String::from("arrow")])),
             aims: MobTarget::Entity(7),
+            heads: [MobTarget::Entity(8), MobTarget::Nobody, MobTarget::Keep],
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));

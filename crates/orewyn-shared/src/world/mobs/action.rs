@@ -110,6 +110,10 @@ pub struct MobAction {
     /// mob by ID. An elder guardian has a beam too. Clients draw it there. It does not hurt,
     /// and it is not saved. Nothing for another type. Only a plugin's mind sets it.
     pub aims: MobTarget,
+    /// Whom the heads of the Wither look at from now on: the middle one, the one on its
+    /// right and the one on its left. A head with no target looks ahead. They only look, and
+    /// they are not saved. Nothing for another type. Only a plugin's mind sets it.
+    pub heads: [MobTarget; 3],
 }
 
 impl MobAction {
@@ -150,6 +154,7 @@ impl MobAction {
             level_event: None,
             gesture: None,
             aims: MobTarget::Keep,
+            heads: [MobTarget::Keep; 3],
         }
     }
 }
