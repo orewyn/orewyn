@@ -78,7 +78,8 @@
         { "title": "The spawn cycle and its caps", "status": "built" },
         { "title": "Plugin entities", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
-        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" }
+        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
+        { "title": "Boats that break lily pads", "status": "built" }
       ]
     },
     {
