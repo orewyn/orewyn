@@ -2,12 +2,14 @@
 
 use std::time::Duration;
 
-use orewyn::tools::testclient::{Effected, Fought, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
+use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
 
-use crate::common::building::{state, state_of};
-use crate::common::worlds::until;
+use crate::common::building::{joined, start, state, state_of, with_mobs, world};
+use crate::common::worlds::{others_until, until};
 use crate::environment::{hurt, standing, watch};
 use crate::minecarts::others;
+use orewyn::instance::Instance;
 
 /// The ID of Wither in the effect registry.
 const WITHER: i32 = 19;
@@ -75,4 +77,45 @@ async fn a_water_cauldron_puts_out_a_burning_player_and_loses_a_level() {
 async fn a_powder_snow_cauldron_puts_out_a_burning_player_and_melts() {
     let water = state_of("water_cauldron[level=2]");
     put_out("powder_snow_cauldron[level=3]", water).await;
+}
+
+/// An instance with the vanilla mobs, and Ann in survival in it.
+async fn with_pigs() -> (Instance, TestClient) {
+    let instance = start(&with_mobs(&world("survival", 0.5, None)), "stone").await;
+    let ann = joined(&instance, "Ann").await;
+    (instance, ann)
+}
+
+#[tokio::test]
+async fn a_wither_rose_withers_a_mob() {
+    let (instance, mut ann) = with_pigs().await;
+    instance.command("setblock 3 63 0 wither_rose");
+    instance.command("summon pig 3.5 63 0.5 {NoAI:1b}");
+    let shown =
+        |e: &Effected| matches!(e, Effected::Particles { colors, .. } if !colors.is_empty());
+    let read = async |c: &mut TestClient, time| c.effected_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().any(shown)).await;
+    assert!(got.iter().any(shown), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// Whether an entity is shown with flames: the first bit of its shared flags.
+fn burns(seen: &[Other]) -> bool {
+    seen.iter().any(|o| {
+        matches!(o, Other::Described { values, .. } if values.iter().any(|(index, value)| {
+            *index == 0 && matches!(value, EntityDataValue::Byte { value } if value & 1 == 1)
+        }))
+    })
+}
+
+#[tokio::test]
+async fn a_water_cauldron_puts_out_a_burning_mob_and_loses_a_level() {
+    let (instance, mut ann) = with_pigs().await;
+    instance.command("setblock 3 63 0 fire");
+    instance.command("summon pig 3.5 63 0.5 {NoAI:1b}");
+    let got = others_until(&mut ann, burns).await;
+    assert!(burns(&got), "{got:?}");
+    instance.command("setblock 3 63 0 water_cauldron[level=3]");
+    becomes(&mut ann, [3, 63, 0], state_of("water_cauldron[level=2]")).await;
+    instance.shutdown().await;
 }
