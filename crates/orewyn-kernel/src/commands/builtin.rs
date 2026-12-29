@@ -74,8 +74,8 @@ builtins! {
     "clear" [] 2 items::clear, "Takes items from players", [
         "",
         "<targets:players>",
-        "<targets:players> <item:word>",
-        "<targets:players> <item:word> <count:int(0..6400)>"
+        "<targets:players> <item:item_predicate>",
+        "<targets:players> <item:item_predicate> <count:int(0..6400)>"
     ];
     "recipe" [] 2 recipes::recipe, "Gives or takes recipes of the recipe book", [
         "give <targets:players> <recipe:word>",
