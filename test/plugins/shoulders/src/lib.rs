@@ -28,7 +28,7 @@ impl Shoulders {
     fn perch(&mut self, ctx: &mut Ctx, _: &Command, parrots: &[Entity]) -> Result<(), Error> {
         let (world, player) = (ctx.world(WORLD)?, first(ctx)?);
         for parrot in parrots {
-            ctx.move_to_shoulder(world, parrot.uuid.parse()?, player, Shoulder::Left)?;
+            ctx.move_to_shoulder(world, parrot.uuid, player, Shoulder::Left)?;
         }
         Ok(())
     }

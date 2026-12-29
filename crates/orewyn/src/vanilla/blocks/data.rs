@@ -158,6 +158,7 @@ impl Data {
     }
 
     /// What a map shows of a state, and of a column of fluid that the state tops.
+    #[cfg(feature = "instance")]
     pub(crate) fn map_colors(&self, state: u32) -> [u8; 2] {
         self.rows.get(state as usize).map_or([0; 2], |r| r.4)
     }

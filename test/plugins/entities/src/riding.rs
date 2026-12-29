@@ -25,7 +25,7 @@ pub fn tell(ctx: &mut Ctx, who: &[Entity]) -> Result<(), Error> {
     let label = |uuid: &Uuid| {
         let found = labels.iter().find(|(known, _)| known == uuid);
         let found = found.map(|(_, label)| label.as_str());
-        let same = |p: &&Placed| format!("{:032x}", p.uuid).parse() == Ok(*uuid);
+        let same = |p: &&Placed| p.uuid == *uuid;
         let placed = || placed.iter().find(same);
         found
             .or_else(|| placed().map(|p| p.kind.as_str()))

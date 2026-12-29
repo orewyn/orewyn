@@ -45,7 +45,7 @@ impl MobEvents {
         let (kind, by) = (&e.entity.kind, e.killer.is_some());
         ctx.info(format!("death {kind} {} {by}", drops.join(",")));
         if let Some(mob) = &e.killer_mob {
-            ctx.info(format!("slain {kind} by {} {:032x}", mob.kind, mob.uuid));
+            ctx.info(format!("slain {kind} by {} {:032x}", mob.kind, mob.uuid.0));
         }
         if turn::turns(e) {
             self.keep(&e.entity);
@@ -71,14 +71,14 @@ impl MobEvents {
             return Err(Error::new("nobody"));
         };
         // The mobs of the tests give no villager a health, so it gets one here.
-        ctx.set_attribute_any(&victim.uuid, "max_health", 20.0)?;
-        ctx.damage_any_by(&victim.uuid, "mob_attack", 100.0, &by.uuid, None)
+        ctx.set_attribute_any(victim.uuid, "max_health", 20.0)?;
+        ctx.damage_any_by(victim.uuid, "mob_attack", 100.0, by.uuid, None)
     }
 
     #[orewyn::command("looks <who:entities>")]
     fn looks(&mut self, ctx: &mut Ctx, _cmd: &Command, who: &[Entity]) -> Result<(), Error> {
         let first = who.first().ok_or_else(|| Error::new("nobody"))?;
-        let target = DataTarget::Entity(&first.uuid);
+        let target = DataTarget::Entity(first.uuid);
         self.shown = Some(ctx.fetch_data(target, "VillagerData")?);
         Ok(())
     }
