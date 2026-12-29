@@ -47,7 +47,7 @@ tasks:
   shards [--changed] --out <folder>
                           build the tests (--changed: those that a change can break) and split them over runners, for GitHub Actions
   test-times <run id>     write .config/test-times.toml, which balances the shards, from a run of every test
-  merge <number>          merge a pull request through the merge queue, once its checks pass
+  merge <number>          squash merge a pull request, once its checks pass
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
