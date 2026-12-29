@@ -8,7 +8,7 @@ use crate::kernel::inventory::Holding;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Blow, Harm, block_of, chunk_at};
 use crate::model::GameMode;
-use crate::model::item::ItemStack;
+use crate::model::item::{CustomName, ItemStack};
 
 impl State {
     /// Harms the boat `number` of `world`, and removes it if that breaks it.
@@ -76,7 +76,10 @@ impl State {
             Vec::new()
         };
         let kind = self.inventories.data.table.get(boat.kind.id());
-        let own = kind.filter(|_| item).and_then(|k| ItemStack::new(k, 1));
+        let mut own = kind.filter(|_| item).and_then(|k| ItemStack::new(k, 1));
+        if let Some(name) = CustomName::of_entity(&boat.nbt) {
+            own = own.map(|stack| stack.with_custom_name(&name));
+        }
         if let Some(own) = &own {
             self.made_flow(own, crate::kernel::item_flow::Cause::Loot);
         }

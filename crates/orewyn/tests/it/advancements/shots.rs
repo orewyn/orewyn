@@ -130,10 +130,10 @@ async fn an_arrow_that_kills_a_mob_is_told_of() {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann bow");
     instance.command("give Ann arrow 3");
-    instance.command("summon cow 3.5 63 0.5");
-    // A cow has 10 health and runs from a hit, so it is brought back for the next arrow.
+    // `NoAI` keeps the cow in the line of fire: it neither strolls nor runs from a hit.
+    instance.command("summon cow 3.5 63 0.5 {NoAI:1b}");
+    // A full draw takes at least 6 of its 10 health, so the second arrow kills.
     for _ in 0..3 {
-        instance.command("tp @e[type=cow] 3.5 63 0.5");
         seen(&mut ann, 600).await;
         shoot(&mut ann, (EAST, 17.0), 1300).await;
         seen(&mut ann, 600).await;
