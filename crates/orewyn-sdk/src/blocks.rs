@@ -54,6 +54,8 @@ pub mod level;
 #[cfg(orewyn_blocks)]
 mod moving;
 mod nearest;
+#[cfg(orewyn_blocks)]
+mod spawning;
 #[cfg(orewyn_worlds)]
 mod station;
 #[cfg(orewyn_blocks)]

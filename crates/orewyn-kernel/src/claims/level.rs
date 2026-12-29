@@ -9,6 +9,7 @@ use orewyn_shared::world::loot::LootBook;
 use orewyn_shared::world::palette::PalettedContainer;
 use orewyn_shared::world::{ChunkPos, packed};
 
+use super::spawns::Wild;
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::{Furnaces, Stands};
@@ -46,6 +47,8 @@ pub(crate) struct Stock {
     pub(crate) writes: bool,
     /// The containers that the call wrote.
     pub(crate) written: BTreeSet<Pos>,
+    /// What the call spawns and counts with.
+    pub(crate) wild: Wild,
     pub(crate) campfires: Campfires,
     /// The jukeboxes whose disc the call changed.
     pub(crate) discs: BTreeSet<Pos>,

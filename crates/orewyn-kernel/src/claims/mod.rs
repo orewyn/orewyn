@@ -13,6 +13,7 @@ mod level;
 mod meal;
 mod moves;
 mod run;
+mod spawns;
 mod station;
 mod steps;
 mod table;
@@ -22,6 +23,7 @@ pub use calls::ClaimedBlocks;
 pub use lent::Lent;
 pub use level::Level;
 pub use moves::Travelling;
+pub use spawns::NaturalSpawn;
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };

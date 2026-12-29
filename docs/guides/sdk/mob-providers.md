@@ -465,6 +465,10 @@ A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity d
 
 `baby` and `size` are refused, because they change the body. When a type does not have a key, or a key does not take its value, the instance logs it and changes none of the looks of that answer. The rest of the answer applies.
 
+## Spawners
+
+A monster spawner's mob is one of the world's mobs, so your mind moves it. A plugin can [run spawners](blocks.md#spawners) in place of the instance. Its mobs are yours to move in the same way.
+
 ## Spawn lists
 
 In a world that moves by `vanilla:physics`, the spawn cycle reads your lists instead of those of the vanilla data. An empty answer means that no mob spawns by itself, but for the [spawn rules](mobs.md) of plugins' own mobs.

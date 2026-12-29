@@ -369,6 +369,19 @@ ctx.schedule_ticks(to, ticks)?;
 
 The hook `block-entity-tick` calls you in every game tick for each claimed block that has a block entity, such as a hopper or a crafter, while a player keeps it active. A block that was there before your plugin started ticks too. The hook replaces the core's own tick of a hopper, a spawner and a daylight detector ([ADR-0820](../../adr/ADR-0820-plugins-run-block-entities.md)).
 
+### Spawners
+
+A plugin runs monster spawners with `"minecraft:spawner" = ["block-entity-tick"]`. The hook does all that the core's spawner did:
+
+- `level.block_entity(at)` gives the settings of the spawner, and `level.set_block_entity` writes them. `orewyn::chunks::tag::binary` reads and writes the bytes.
+- `level.spawn_natural(kind, feet, yaw, data, light)` spawns a mob of the instance. It keeps the spawn rules of its type, or the `light` limits of the spawn data, and gets its spawn gear. The answer is `false` where the mob cannot appear. It needs `host:entities/write`.
+- `level.count_entities(kind, min, max)` counts the entities of a type in a box. It needs `host:entities/read`.
+- `level.effect(at, 2004, 0)` shows the smoke, and `level.event(at, 1, 0)` starts the spinning mob again.
+
+The mob is vanilla's, not your plugin's. The provider of the world's mobs moves it, and the world saves it. A claim replaces the core's spawner at that block. `"vanilla:spawners" = false` turns off all of them, also while your plugin does not run. `test/plugins/spawner` is a small example.
+
+### Containers
+
 In a hook, `level.container` reads a container block and `level.set_container` writes it. Both apply at once, in the order of your other writes, and comparators react. They need `host:inventory/read` and `host:inventory/write`. Use them in a hook in place of `ctx.container`, which answers as of the start of the tick.
 
 `ctx.crafting_recipe` says what a grid of 4 or 9 cells crafts and what stays in it. It needs `host:recipes/read`. Vanilla's recipes are there only while `vanilla:crafting` is on or a plugin turned them on.
