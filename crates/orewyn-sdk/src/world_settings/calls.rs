@@ -5,7 +5,6 @@ use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use super::{Difficulty, WeatherTimers, WorldClock};
-use crate::BlockPos;
 use crate::clients::GameMode;
 use crate::ctx::Ctx;
 use crate::display::Weather;
@@ -13,6 +12,7 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::position::spawn_of;
 use crate::world::host::worlds::{manage, read};
+use crate::{BlockPos, Rotation};
 
 mod border;
 
@@ -231,13 +231,20 @@ impl Ctx {
         Ok(manage::set_rule(world.to_wit(), name, &value.to_string())?)
     }
 
-    /// Moves the spawn point of a world to `"x y z"`. Needs `host:worlds/manage`.
+    /// Moves the spawn point of a world to `"x y z"`. A player who appears there looks to
+    /// `rotation`. The world keeps both over a restart. Needs `host:worlds/manage`.
     ///
     /// # Errors
     ///
     /// When the position does not parse.
-    pub fn set_world_spawn(&mut self, world: WorldHandle, position: &str) -> Result<(), Error> {
+    pub fn set_world_spawn(
+        &mut self,
+        world: WorldHandle,
+        position: &str,
+        rotation: Rotation,
+    ) -> Result<(), Error> {
         let (x, y, z) = spawn_of(position)?.ok_or_else(|| Error::new("a position is `x y z`"))?;
-        Ok(manage::set_spawn(world.to_wit(), x, y, z)?)
+        let Rotation { yaw, pitch } = rotation;
+        Ok(manage::set_spawn(world.to_wit(), x, y, z, yaw, pitch)?)
     }
 }

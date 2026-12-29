@@ -26,31 +26,51 @@ impl State {
         player: EntityId,
         [x, _, z]: Pos,
     ) -> Result<(), String> {
+        if self
+            .protected_square(player)
+            .is_some_and(|square| square.holds(x, z))
+        {
+            return Err("protected by the spawn".to_owned());
+        }
+        Ok(())
+    }
+
+    /// The columns that spawn protection keeps the player away from.
+    pub(crate) fn protected_square(&self, player: EntityId) -> Option<Square> {
         let access = &self.commands.access;
         let radius = access.live().world.spawn_protection_radius();
         if radius == 0 || self.level_of(player) > 0 || !access.has_operators() {
-            return Ok(());
+            return None;
         }
-        let Some(world) = self.members.get(&player) else {
-            return Ok(());
-        };
+        let world = self.members.get(&player)?;
         let overworld = self.chunks.get(world).is_some_and(|c| {
             let dimension = c.dimension();
             dimension != Dimension::NETHER && dimension != Dimension::END
         });
-        let Some(row) = self.worlds.row(world).filter(|_| overworld) else {
-            return Ok(());
-        };
-        let (sx, _, sz) = row.spawn;
+        let (sx, _, sz) = self.worlds.row(world).filter(|_| overworld)?.spawn;
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a block coordinate; saturates"
         )]
-        let [sx, sz] = [sx.floor() as i64, sz.floor() as i64];
+        let centre = [sx.floor() as i64, sz.floor() as i64];
+        Some(Square {
+            centre,
+            radius: i64::from(radius),
+        })
+    }
+}
+
+/// The columns within `radius` blocks of `centre`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Square {
+    centre: [i64; 2],
+    radius: i64,
+}
+
+impl Square {
+    pub(crate) fn holds(self, x: i32, z: i32) -> bool {
+        let [sx, sz] = self.centre;
         let far = (i64::from(x) - sx).abs().max((i64::from(z) - sz).abs());
-        if far <= i64::from(radius) {
-            return Err("protected by the spawn".to_owned());
-        }
-        Ok(())
+        far <= self.radius
     }
 }

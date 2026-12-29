@@ -42,7 +42,7 @@ fn worlds() -> (Worlds, Handle) {
         entities: 4,
     };
     let worlds = Worlds::new(SharedHandles::new(), "w".to_owned(), limits);
-    worlds.add_world("w", (0.0, 0.0, 0.0), true);
+    worlds.add_world("w", (0.0, 0.0, 0.0), [0.0; 2], true);
     let formats = Formats {
         blocks: Strategy::Blocks { global_bits: 15 },
         biomes: Strategy::Biomes { global_bits: 7 },

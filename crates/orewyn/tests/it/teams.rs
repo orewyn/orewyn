@@ -2,13 +2,13 @@
 //! fire follows them (`cargo xtask plugins` builds the plugin).
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 use crate::common;
 use crate::melee::{SURVIVAL, duel_on, fought, health};
 use common::lists::run;
 use common::rcon::Rcon;
-use common::worlds::{join, message, seen};
+use common::worlds::{join, message, seen, until};
 
 async fn start(config: &str) -> (common::plugins::Dir, Instance) {
     let dir = common::packages::packages_of(&["orewyn_test_scoreboard"]);
@@ -132,4 +132,63 @@ async fn a_team_without_friendly_fire_keeps_its_members_from_hurting_each_other(
     d.ann.attack(d.bob_seen).await.unwrap();
     assert_eq!(health(&fought(&mut d.bob).await), [19.0]);
     d.instance.shutdown().await;
+}
+
+/// What the client sees up to the answer of `/mourners`.
+async fn answered(client: &mut TestClient, answer: &Seen) -> Vec<Seen> {
+    client.command("mourners").await.unwrap();
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(client, read, |got| got.contains(answer)).await;
+    assert!(got.contains(answer), "{got:?}");
+    got
+}
+
+/// Kills Bob and says which of Ann, Bob and Cat read of it in the chat.
+async fn mourners(clients: &mut [TestClient; 3], answer: &Seen) -> [bool; 3] {
+    let [ann, bob, cat] = clients;
+    bob.command("slay").await.unwrap();
+    // Everyone that is told is told before Bob is, and before an answer that is asked later.
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    let died = |got: &[Fought]| got.iter().any(|f| matches!(f, Fought::Died(_)));
+    let got = until(bob, read, died).await;
+    assert!(died(&got), "{got:?}");
+    let bob_read = got.iter().any(|f| matches!(f, Fought::Translated(_)));
+    let told = |got: Vec<Seen>| {
+        let death = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("death."));
+        got.iter().any(death)
+    };
+    let read = [
+        told(answered(ann, answer).await),
+        bob_read,
+        told(answered(cat, answer).await),
+    ];
+    bob.respawn().await.unwrap();
+    let back = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Respawn { .. }));
+    let seen = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(bob, seen, back).await;
+    assert!(back(&got), "{got:?}");
+    read
+}
+
+#[tokio::test]
+async fn a_team_decides_who_reads_of_the_death_of_its_members() {
+    let (_dir, instance) = start(SURVIVAL).await;
+    let (ann, _) = join(&instance, "Ann").await;
+    let (bob, _) = join(&instance, "Bob").await;
+    let (cat, _) = join(&instance, "Cat").await;
+    let mut clients = [ann, bob, cat];
+    run(&mut clients[0], "muster").await;
+
+    for (rule, name, read) in [
+        ("always", "Everyone", [true, true, true]),
+        ("never", "Nobody", [false, false, false]),
+        ("own", "OwnTeam", [true, false, false]),
+        ("others", "OtherTeams", [false, false, true]),
+    ] {
+        run(&mut clients[0], &format!("deaths {rule}")).await;
+        let answer = message(&format!("red {name}"));
+        answered(&mut clients[0], &answer).await;
+        assert_eq!(mourners(&mut clients, &answer).await, read, "{rule}");
+    }
+    instance.shutdown().await;
 }

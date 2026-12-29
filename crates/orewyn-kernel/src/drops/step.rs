@@ -66,19 +66,21 @@ fn drift(e: &mut Entity, size: f64, chunks: &WorldChunks, physics: &dyn Physics)
     e.velocity = std::array::from_fn(|a| e.velocity[a] + push[a]);
 }
 
-/// The currents, gravity, the move and the drag of one tick. Returns `false` for what lava burns.
-fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) -> bool {
+/// The currents, gravity, the move and the drag of one tick.
+fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
     let state = chunks.state(block_of(e.position));
     let name = state.and_then(|s| chunks.registry()?.block_name(s));
-    if name == Some("minecraft:lava") {
-        return false;
-    }
+    let fluid = if name == Some("minecraft:lava") {
+        Some(0.95)
+    } else {
+        state.filter(|&s| chunks.is_water(s)).map(|_| 0.99)
+    };
     let size = if orb { ORB } else { ITEM };
     drift(e, size, chunks, physics);
-    if state.is_some_and(|s| chunks.is_water(s)) {
-        // Water holds things back and lets them rise slowly.
+    if let Some(drag) = fluid {
+        // A fluid holds things back and lets them rise slowly.
         let [x, y, z] = e.velocity;
-        e.velocity = [x * 0.99, if y < 0.06 { y + 5.0e-4 } else { y }, z * 0.99];
+        e.velocity = [x * drag, if y < 0.06 { y + 5.0e-4 } else { y }, z * drag];
     } else if !e.no_gravity() {
         e.velocity[1] -= if orb { ORB_GRAVITY } else { ITEM_GRAVITY };
     }
@@ -104,7 +106,6 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) -
     if !orb {
         drift(e, size, chunks, physics);
     }
-    true
 }
 
 impl State {
@@ -156,23 +157,19 @@ impl State {
         let (age, orb) = (loose.age, matches!(loose.content, Content::Orb(_)));
         let chunks = self.chunks.get(e.world());
         // A world with no blocks or no physics holds things where they are.
-        let kept = chunks.is_none_or(|chunks| {
+        if let Some(chunks) = chunks {
             let physics = chunks.providers.physics.as_ref().map(Arc::clone);
-            physics.is_none_or(|p| fly(e, orb, chunks, &*p))
-        });
-        if age >= LIFE || !kept {
-            let cause = if kept {
-                Cause::Destroyed
-            } else {
-                Cause::Despawned
-            };
-            let cause = if age >= LIFE { Cause::Despawned } else { cause };
-            let holder = Holder::Entity(e.uuid);
-            self.inventories.flow.note(holder, None, cause);
-            if !kept {
-                self.spill_bundle(id);
+            if let Some(physics) = physics {
+                fly(e, orb, chunks, &*physics);
             }
+        }
+        let uuid = e.uuid;
+        if age >= LIFE {
+            let holder = Holder::Entity(uuid);
+            self.inventories.flow.note(holder, None, Cause::Despawned);
             self.remove_entity(id);
+        } else if self.scorch(id) {
+            self.destroy_loose(id);
         }
     }
 
