@@ -6,9 +6,9 @@ Status: planned on 2026-12-21, partly built on 2026-12-23. Built: collision shap
 
 ---
 
-You are a senior Rust engineer. You build the movement milestone of orewyn, on top of the structures and client events milestones. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the movement milestone of Orewyn, on top of the structures and client events milestones. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal: a player in survival or creative walks, jumps, swims, climbs and flies on the blocks of an orewyn world as in vanilla. The instance checks each move and sets the player back when vanilla would.
+Goal: a player in survival or creative walks, jumps, swims, climbs and flies on the blocks of an Orewyn world as in vanilla. The instance checks each move and sets the player back when vanilla would.
 
 Project context:
 
@@ -63,7 +63,7 @@ Builds for later:
 
 - `vanilla:physics` as its own crate that moves any box with given dimensions, not only a player: falling blocks (the fluids and portals milestone), items (the entities milestone), mobs (the mob AI milestone), minecarts (the pistons and minecarts milestone).
 - The collision shape table, also for support rules (the breaking and placing milestone), pathfinding (the mob AI milestone) and pistons (the pistons and minecarts milestone).
-- A movement trace format, one `cargo xtask` command that records traces from vanilla, and their replay in `orewyn-testclient`: the entities, passive mobs and pistons and minecarts milestones add traces. Recorded traces of orewyn's own test cases are committed as test data ([ADR-0104](../adr/ADR-0104-recorded-vanilla-results-as-test-data.md)).
+- A movement trace format, one `cargo xtask` command that records traces from vanilla, and their replay in `orewyn-testclient`: the entities, passive mobs and pistons and minecarts milestones add traces. Recorded traces of Orewyn's own test cases are committed as test data ([ADR-0104](../adr/ADR-0104-recorded-vanilla-results-as-test-data.md)).
 - A player data module in `orewyn-anvil` that keeps unknown keys: the inventories and combat milestones add fields, and the cluster services milestone moves the same data to the cluster service.
 
 ## Testing
@@ -92,7 +92,7 @@ Integration tests assert what a client observes.
 ## Acceptance criteria
 
 - [ ] `cargo xtask check` passes.
-- [ ] A vanilla client walks and flies in an orewyn world with no false setback in the recorded traces and a manual session.
+- [ ] A vanilla client walks and flies in an Orewyn world with no false setback in the recorded traces and a manual session.
 - [ ] Impossible moves are set back.
 - [ ] The movement event and setback tests of the player control and client events milestones still pass with validation on.
 - [ ] Docs, skills, ADRs and the glossary are updated as listed.

@@ -1,5 +1,5 @@
 //! `cargo xtask extract-data`: download the official vanilla server, run its
-//! data generator and copy what orewyn needs into `data/vanilla/<version>/`.
+//! data generator and copy what Orewyn needs into `data/vanilla/<version>/`.
 //! Nothing it writes is committed (ADR-0011).
 
 pub(crate) mod copy;
@@ -19,10 +19,10 @@ use serde_json::Value;
 use crate::files::copy_dir;
 use crate::{flag_value, workspace_root};
 
-/// Written next to the data, which is Mojang's and in no licence of orewyn.
+/// Written next to the data, which is Mojang's and in no licence of Orewyn.
 const NOTICE: &str = include_str!("NOTICE");
 
-/// Reports that orewyn uses.
+/// Reports that Orewyn uses.
 const REPORTS: [&str; 4] = [
     "packets.json",
     "blocks.json",
