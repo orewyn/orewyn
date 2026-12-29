@@ -119,6 +119,7 @@ impl Ctx {
     /// ```
     /// use orewyn::prelude::*;
     /// use orewyn::schematic::Entity;
+    /// use orewyn::Uuid;
     ///
     /// fn cushion(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ///     // Network NBT: a compound with no name that holds the string `color`.
