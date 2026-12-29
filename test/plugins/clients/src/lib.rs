@@ -472,6 +472,7 @@ impl YamlSettings {
 orewyn::export!(
     Hiding,
     Kicker,
+    StyledKicker,
     Setback,
     Creative,
     Info,
