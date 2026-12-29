@@ -68,7 +68,6 @@ impl Others {
         self.glows.respawned();
     }
 
-    // complexity: 22, from before the limit (#1446)
     pub(crate) async fn apply(
         &mut self,
         io: &mut Io<marker::Play>,
@@ -117,16 +116,7 @@ impl Others {
                     self.hurt(io, ctx, id, &hurt, viewer.entity_id).await?;
                 }
                 Tracked::Cracks { id, block, stage } => {
-                    let client = match stage {
-                        Some(_) => self.shown.get(&id).map(|&(client, _)| client),
-                        None => self.mining.remove(&id),
-                    };
-                    if let Some(client) = client {
-                        if stage.is_some() {
-                            self.mining.insert(id, client);
-                        }
-                        gestures::cracks(io, client, block, stage).await?;
-                    }
+                    self.cracks(io, id, block, stage).await?;
                 }
                 Tracked::Died(id) => {
                     if let Some(&(id, _)) = self.shown.get(&id) {
@@ -138,6 +128,28 @@ impl Others {
                     self.camera(io, ctx, player, target).await?;
                 }
             }
+        }
+        Ok(())
+    }
+
+    /// The client keeps the ID under which it got cracks, to end them when the entity is
+    /// gone from view.
+    async fn cracks(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        id: u64,
+        block: [i32; 3],
+        stage: Option<u8>,
+    ) -> Result<(), EdgeError> {
+        let client = match stage {
+            Some(_) => self.shown.get(&id).map(|&(client, _)| client),
+            None => self.mining.remove(&id),
+        };
+        if let Some(client) = client {
+            if stage.is_some() {
+                self.mining.insert(id, client);
+            }
+            gestures::cracks(io, client, block, stage).await?;
         }
         Ok(())
     }

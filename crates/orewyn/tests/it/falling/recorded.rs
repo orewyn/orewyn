@@ -47,8 +47,22 @@ impl Vanilla {
         empty_world(providers, places)
     }
 
+    /// Does one action of a case.
+    fn act(&self, sim: &mut Sim, action: &Value) {
+        let at = position(&action["at"]);
+        if action["do"] == "explode" {
+            explode(sim, at, action);
+            return;
+        }
+        let state = match action["do"].as_str().unwrap() {
+            "break" => 0,
+            "set" => self.parse(&action["state"]),
+            other => panic!("unknown action {other}"),
+        };
+        sim.set(at, state);
+    }
+
     /// The first tick where a case differs from the recording.
-    // complexity: 26, from before the limit (#1446)
     fn run(&self, case: &Value, recording: &Value) -> Option<String> {
         let mut sim = self.sim(case);
         for block in list(case, "blocks") {
@@ -58,17 +72,7 @@ impl Vanilla {
             if tick > 0 {
                 for action in list(case, "actions") {
                     if action["tick"].as_u64() == Some(tick as u64 - 1) {
-                        let at = position(&action["at"]);
-                        if action["do"] == "explode" {
-                            explode(&mut sim, at, action);
-                            continue;
-                        }
-                        let state = match action["do"].as_str().unwrap() {
-                            "break" => 0,
-                            "set" => self.parse(&action["state"]),
-                            other => panic!("unknown action {other}"),
-                        };
-                        sim.set(at, state);
+                        self.act(&mut sim, action);
                     }
                 }
                 sim.tick();
