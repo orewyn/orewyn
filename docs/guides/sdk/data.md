@@ -165,7 +165,7 @@ This gives the plugin `acme:arena` the enchantment `acme:zap`.
 4. Build with `cargo orewyn build`. It puts the `data` folder into the package and refuses a file that an instance would refuse. It checks against the vanilla data of the Orewyn checkout, or of `OREWYN_DATA_DIR`.
 5. Restart the instance with the package and approve the permission. This command gives a sword with the enchantment, from the console or from the plugin with `ctx.run_command`:
 
-   ```
+   ```text
    give Ann minecraft:diamond_sword[enchantments={"acme:zap":1}]
    ```
 
