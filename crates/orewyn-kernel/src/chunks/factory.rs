@@ -18,7 +18,7 @@ use super::settings::Settings;
 use super::template::Template;
 use super::world::WorldChunks;
 use crate::kernel::tick::pool::Pool;
-use crate::kernel::worlds::Catalog;
+use crate::kernel::worlds::{Catalog, KeptSpawn};
 
 /// What a plugin asked a temporary world to be made of.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -129,7 +129,7 @@ impl TemplateWorlds {
         &mut self,
         pool: &Pool,
         chunks: &WorldChunks,
-        spawn: (i32, i32, i32),
+        (spawn, rotation): KeptSpawn,
         id: &str,
         path: &str,
     ) -> Result<(), String> {
@@ -159,7 +159,8 @@ impl TemplateWorlds {
             let written = storage
                 .open(&key, path, &from_dimension)
                 .and_then(|_| storage.save(&key, &owned))
-                .and_then(|()| storage.world_ready(&key, seed, Some(spawn), &preset));
+                .and_then(|()| storage.world_ready(&key, seed, Some(spawn), &preset))
+                .and_then(|()| storage.keep_spawn(&key, spawn, rotation));
             // Close also after a failed write.
             let closed = storage.close(&key);
             *out = Some(written.and(closed));
@@ -178,7 +179,10 @@ impl TemplateWorlds {
             templates: self
                 .templates
                 .iter()
-                .map(|(id, t)| (id.clone(), t.spawn))
+                .map(|(id, t)| {
+                    let kept = t.spawn.map(|spawn| (spawn, t.spawn_rotation));
+                    (id.clone(), kept)
+                })
                 .collect(),
             generators: self.generators.keys().cloned().collect(),
             saved: self

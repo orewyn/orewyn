@@ -29,6 +29,8 @@ pub struct Template {
     pub seed: Option<i64>,
     /// The spawn point that storage kept.
     pub spawn: Option<(i32, i32, i32)>,
+    /// The yaw and pitch at that point.
+    pub spawn_rotation: [f32; 2],
     /// The overworld preset that storage kept.
     pub preset: Preset,
 }
@@ -77,6 +79,7 @@ impl Template {
             cache: RwLock::default(),
             seed: meta.seed,
             spawn: meta.spawn,
+            spawn_rotation: meta.spawn_rotation,
         })
     }
 

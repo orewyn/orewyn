@@ -99,11 +99,13 @@ impl State {
         let living = fighter.living.clone();
         let fall_distance = fighter.peak.map_or(0.0, |p| (p - at.y).max(0.0));
         let speed_sq = fighter.speed_sq;
+        let (base_damage, changes) = self.attack_damage(attacker);
         // ponytail: climbing and riding do not stop a critical; add them with a ladder
         // query in `Physics` and with mounts (#215).
         let state = AttackState {
             attacker: &living,
-            base_damage: 1.0,
+            base_damage,
+            changes: &changes,
             base_knockback: 0.0,
             weapon: weapon.as_ref(),
             enchantments: &enchantments,
