@@ -9,10 +9,13 @@ use anyhow::Context as _;
 use orewyn_datapack::{Content, Packs};
 use orewyn_shared::world::loot::LootBook;
 
+use crate::config::Cluster;
 use crate::config::Config;
+use crate::instance::vanilla::added;
 use crate::model::RegistrySync;
 use crate::version::VERSION_NAME;
 use orewyn_model::model::Tag;
+use orewyn_registry::Candidate;
 
 /// The entries of each registry with their IDs, by the folder of its tags, such as `block`.
 fn entries(sync: &RegistrySync) -> BTreeMap<String, BTreeMap<String, i32>> {
@@ -43,7 +46,15 @@ pub(crate) struct Data {
 pub(crate) fn read(config: &Config) -> anyhow::Result<Data> {
     let mut registries = super::load(&config.data_dir)?;
     let packs = crate::instance::data_packs::of(config);
-    let content = content(&config.data_dir, &packs, &mut registries)?;
+    let mut candidates = added::read(&packs, &registries);
+    if matches!(config.cluster, Cluster::Game { .. }) && !candidates.is_empty() {
+        tracing::warn!(
+            exception.message = "a proxy is not sent added entries yet",
+            "the entries of data packs are left out"
+        );
+        candidates.clear();
+    }
+    let content = content(&config.data_dir, &packs, &mut registries, candidates)?;
     Ok(Data {
         registries,
         packs,
@@ -55,19 +66,30 @@ fn content(
     data_dir: &Path,
     packs: &Packs,
     sync: &mut RegistrySync,
+    candidates: Vec<Candidate>,
 ) -> anyhow::Result<Arc<Content>> {
-    let entries = entries(sync);
+    let mut vanilla = entries(sync);
+    // A tag may name an entry that a pack adds. One that is refused gets no number, so no
+    // client is told of it.
+    let asked: BTreeSet<(&str, &str)> = candidates
+        .iter()
+        .map(|c| (c.registry.as_str(), c.id.as_str()))
+        .collect();
     // A registry that the data does not list, such as of villager trades, is not checked.
     let known = |registry: &str, id: &str| {
-        let ids = entries.get(registry);
+        let ids = vanilla.get(registry);
         // The dialogs of packs are no entries of the registry, but their tags name them.
-        ids.is_none_or(|ids| ids.contains_key(id)) || (registry == "dialog" && packs.has_dialog(id))
+        ids.is_none_or(|ids| ids.contains_key(id))
+            || asked.contains(&(registry, id))
+            || (registry == "dialog" && packs.has_dialog(id))
     };
     let content = Content::load(&data_dir.join(VERSION_NAME), packs, &known)
         .context("reading the tags and recipes: run `cargo xtask extract-data`")?;
+    added::add(candidates, sync, &vanilla, &content, data_dir)?;
+    vanilla = entries(sync);
     if content.tags.from_packs() != 0 {
         for registry in content.tags.registries() {
-            let Some(ids) = entries.get(registry) else {
+            let Some(ids) = vanilla.get(registry) else {
                 continue;
             };
             let tags = content.tags.of(registry).map(|(tag, members)| {
