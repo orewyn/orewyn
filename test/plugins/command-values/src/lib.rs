@@ -99,7 +99,7 @@ impl Values {
     #[orewyn::command("flood <last:int(1..100)>")]
     fn flood(&mut self, ctx: &mut Ctx, _cmd: &Command, last: i32) -> Result<(), Error> {
         for number in 1..=last.unsigned_abs() {
-            ctx.answer_console(number, &"intruder".into())?;
+            ctx.answer_console(number, "intruder")?;
             ctx.command_result(number, 77)?;
         }
         Ok(())
