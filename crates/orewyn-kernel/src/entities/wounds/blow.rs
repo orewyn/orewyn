@@ -3,11 +3,10 @@
 //!
 //! `ponytail:` no kill is counted. Upgrade path: the statistics (#931).
 
-use super::death::MOB_DEATH;
+use super::death::{Dying, MOB_DEATH};
 use super::effects::show;
 use super::{ATTACKED, CREDIT, PANIC, Wounds};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance};
-use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entities::{Cube, Entity};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
@@ -20,7 +19,7 @@ use orewyn_shared::world::physics::Aabb;
 
 /// The width and height of a mob; a baby is half as big, and a cube as big as its size.
 pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
-    let (width, height, _) = living_size(e.kind.info()?.name)?;
+    let (width, height) = e.posed_size()?;
     let scale = f64::from(e.scale());
     Some((f64::from(width) * scale, f64::from(height) * scale))
 }
@@ -145,6 +144,7 @@ impl State {
         if let Some((call, res)) = decided {
             decide(&mut hit, call, res);
         }
+        self.armor_takes(blow.target, data, blow, &mut hit);
         let outcome = mob.living.apply(data, &hit);
         if !outcome.success {
             return false;
@@ -227,7 +227,12 @@ impl State {
             self.squirt(blow.target, velocity);
         }
         if dies && self.watched(MOB_DEATH) {
-            let death = (blow.target, blow.attacker, blow.source);
+            let death = Dying {
+                id: blow.target,
+                killer: blow.attacker,
+                last: blow.source,
+                blaster: blow.blaster.clone(),
+            };
             self.melee.dying.push(death);
         } else if dies {
             self.kill_mob(blow.target, blow.attacker, blow.source);

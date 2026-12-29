@@ -2,6 +2,7 @@
 //! the service instance
 //! ([ADR-0468](../../../../docs/adr/ADR-0468-the-cluster-shares-bans-and-operators.md)).
 
+use crate::common::clock::hurry;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -77,6 +78,7 @@ async fn operator(client: &mut TestClient, wanted: bool) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn bans_and_operators_hold_on_every_instance() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
     let address = reserved().to_string();

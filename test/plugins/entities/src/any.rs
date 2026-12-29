@@ -40,6 +40,24 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
             let armor = ctx.attribute_value_any(uuid, "armor")?;
             tell_all(ctx, &format!("{} armor {armor}", who.kind))
         }
+        // What is saved of a mob and of a player (#2535).
+        "keep" => {
+            let (name, value) = kept(&who.kind);
+            ctx.set_attribute_any(uuid, name, value)?;
+            let modifier = AttributeModifier {
+                id: "test:kept".into(),
+                amount: 4.0,
+                operation: ModifierOperation::AddValue,
+            };
+            ctx.add_attribute_modifier_any(uuid, "armor", &modifier)
+        }
+        "kept" => {
+            let base = ctx.attribute_any(uuid, kept(&who.kind).0)?;
+            let armor = ctx.attribute_value_any(uuid, "armor")?;
+            tell_all(ctx, &format!("{} {base} armor {armor}", who.kind))
+        }
+        "root" => ctx.set_attribute_any(uuid, "movement_speed", 0.0),
+        "unroot" => ctx.reset_attribute_any(uuid, "movement_speed"),
         "damage" => ctx.damage_any(uuid, "magic", 2.0),
         "equip" => ctx.equip_any(
             uuid,
@@ -60,6 +78,15 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
             tell_all(ctx, &format!("{} eyes {height:?}", who.kind))
         }
         _ => Ok(()),
+    }
+}
+
+/// The attribute that `keep` changes, and what it sets.
+fn kept(kind: &str) -> (&'static str, f64) {
+    if kind.ends_with("player") {
+        ("max_health", 30.0)
+    } else {
+        ("movement_speed", 0.35)
     }
 }
 

@@ -324,7 +324,7 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
 
 - Health 0 kills. More than the maximum gives the maximum.
-- An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
+- An attribute that you set stays through a death and a change of world, and is saved with the player: it is there at the next join, until you reset it or remove the modifier. A server that keeps no player data forgets it.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
 
 The server acts on the `max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity` and `step_height` that you set. It keeps and reads back the other attributes, and tells the client of those that vanilla tells, but its own combat does not use them. To change damage or armour, react to the damage event.
@@ -869,7 +869,7 @@ A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEnti
 |---|---|---|---|
 | `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind` | yes |
 | `orewyn:world/entity-damage` | `EntityDamage` | `entity`, `attacker`, `kind` and the numbers of `PlayerDamage`, with its decisions (`decide = { damage = ["set"], cancel = ["cancel"] }`) | yes |
-| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it, with its type and `uuid`), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
+| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it or blew up, with its type and `uuid`), `killer_charged` (whether it blew up charged), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
 | `orewyn:player/respawn` | `PlayerRespawn` | `player`, `to` | yes |
 
 `death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive with full health. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.

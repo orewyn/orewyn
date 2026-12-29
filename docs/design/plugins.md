@@ -19,7 +19,7 @@ The [instance plugins milestone](../milestones/instance-plugins.md) builds the p
 The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plugin runs once and serves all of them ([Worlds and plugins](#worlds-and-plugins)). Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
 
 - New events `orewyn:world/player-entered` and `orewyn:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage` and `host:players/message`, each with a permission of the same name.
-- The player control milestone adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR-0091](../adr/ADR-0091-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR-0089](../adr/ADR-0089-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its `config.toml` or `config.json` ([ADR-2814](../adr/ADR-2814-plugin-settings-can-be-json.md)), its files and their nested values ([ADR-0219](../adr/ADR-0219-a-folder-for-each-plugin.md)). `host:settings/write` adds keys that are not set, and a change on disk reaches the plugin without a restart ([ADR-0373](../adr/ADR-0373-nested-settings-and-changes.md)).
+- The player control milestone adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR-0091](../adr/ADR-0091-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR-0089](../adr/ADR-0089-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its settings file in TOML, JSON or YAML ([ADR-2814](../adr/ADR-2814-plugin-settings-can-be-json.md), [ADR-2816](../adr/ADR-2816-plugin-settings-can-be-yaml.md)), its files and their nested values ([ADR-0219](../adr/ADR-0219-a-folder-for-each-plugin.md)). `host:settings/write` adds keys that are not set, and a change on disk reaches the plugin without a restart ([ADR-0373](../adr/ADR-0373-nested-settings-and-changes.md)).
 - The client events milestone raises events for what a client does ([ADR-0103](../adr/ADR-0103-client-events.md)): `orewyn:player/move` for each movement packet, which a plugin can cancel to set the client back, and `orewyn:player/pong` for the answer to `ping` of `host:clients/manage`.
 - The movement milestone checks each move after the plugins' decisions in worlds with physics ([ADR-0150](../adr/ADR-0150-movement-validation-behind-the-movement-event.md)): a plugin sees every move in its decide handler, a move that the instance refuses reaches no react handler, and it sets the client back as a cancelled one does. No plugin can make the instance accept a refused move. It adds `send-payload` to `host:clients/manage`, at most 32767 bytes ([ADR-0153](../adr/ADR-0153-custom-payload-limit.md)).
 - The movement milestone also adds `collide` to `host:blocks/read` (how far boxes get in a world with physics) and `stance` to `host:clients/read` (sneaking, sprinting, swimming, gliding); both may run in decide, so a plugin can judge a move before it happens. `start gliding` counts only for a player who wears a glider.
@@ -165,7 +165,7 @@ A package may hold the `orewyn:data` section beside the manifest: one JSON objec
 
 The instance reads the section of each plugin that may start before it reads the registries, and checks it with the loader of the data packs (`orewyn-registry`). A plugin with a wrong file is left out, with its dependents, and the registries are built again without it. A reload is measured against the files of the start: any difference refuses the set. `cargo orewyn build` writes the section from the crate's `data` folder and runs the same checks.
 
-A proxy is not sent added entries yet, so a game instance leaves them out.
+A game instance sends the added entries to each proxy, one message for each registry, before the view of its worlds (link version 21). It ends a link of an older version while it has any.
 
 ## Plugin folders
 
@@ -181,7 +181,7 @@ name = "starter"
 """
 ```
 
-The instance writes the files that are missing and gives the plugin the folder through `host:settings/read`. The settings file is `config.toml` or `config.json`, never both, and a default is not written where the admin has the other one ([ADR-2814](../adr/ADR-2814-plugin-settings-can-be-json.md)). Plugins still open no files: the host reads them ([ADR-0219](../adr/ADR-0219-a-folder-for-each-plugin.md)).
+The instance writes the files that are missing and gives the plugin the folder through `host:settings/read`. The settings file is `config.toml`, `config.json`, `config.yml` or `config.yaml`, never more than one, and a default is not written where the admin has another ([ADR-2814](../adr/ADR-2814-plugin-settings-can-be-json.md), [ADR-2816](../adr/ADR-2816-plugin-settings-can-be-yaml.md)). Plugins still open no files: the host reads them ([ADR-0219](../adr/ADR-0219-a-folder-for-each-plugin.md)).
 
 ## Dependencies and communication
 

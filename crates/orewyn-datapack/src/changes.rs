@@ -11,10 +11,14 @@ pub(crate) enum Kind {
     Table,
     Predicate,
     Modifier,
+    IntProvider,
+    FloatProvider,
     Advancement,
 }
 
-const FOLDERS: [(&str, Kind); 4] = [
+const FOLDERS: [(&str, Kind); 6] = [
+    ("context_int_provider", Kind::IntProvider),
+    ("context_float_provider", Kind::FloatProvider),
     ("loot_table", Kind::Table),
     ("predicate", Kind::Predicate),
     ("item_modifier", Kind::Modifier),
@@ -48,4 +52,8 @@ pub struct Loot {
     pub predicates: Changes,
     /// The named functions of `item_modifier/`.
     pub modifiers: Changes,
+    /// The number providers of `context_int_provider/`.
+    pub int_providers: Changes,
+    /// The number providers of `context_float_provider/`.
+    pub float_providers: Changes,
 }

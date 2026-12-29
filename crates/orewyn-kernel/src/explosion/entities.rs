@@ -118,6 +118,9 @@ impl State {
             hit.map(|i| i.push.map(|v| v * strength))
         });
         chunks.falls = falls;
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
         let mut broken = Vec::new();
         for id in self.entities.all.near(world, &blast.reach()) {
             let Some(e) = self.entities.all.get(&id) else {
@@ -145,6 +148,7 @@ impl State {
             if e.loose.is_none() && e.living.is_none() {
                 continue;
             }
+            let strength = strength * self.mob_push_share(e);
             if let Some(e) = self.entities.all.get_mut(&id) {
                 e.velocity = std::array::from_fn(|a| e.velocity[a] + hit.push[a] * strength);
                 e.pushed = true;
@@ -192,9 +196,8 @@ impl State {
             let flying = mode == GameMode::Creative
                 && self.bodies.get(&player).is_some_and(|b| !b.on_ground);
             if !flying {
-                // ponytail: blast protection does not shorten the push. Upgrade path: the
-                // explosion knockback resistance attribute, with enchanting in 0.5.0.
-                pushed.insert(player, hit.push);
+                let share = self.player_push_share(player);
+                pushed.insert(player, hit.push.map(|v| v * share));
             }
             if let Some(kind) = kind {
                 self.strike(blow_of(blast, kind, player, hit.damage));

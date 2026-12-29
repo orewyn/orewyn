@@ -41,6 +41,10 @@ impl State {
     }
 
     fn load_player_body(&mut self, entity: EntityId, old: &SavedPlayer, new: &SavedPlayer) {
+        // Before the health, which the maximum holds.
+        if new.attributes != old.attributes {
+            self.restore_attributes(entity, &new.attributes);
+        }
         // Any other value than the one that was read is a change.
         let differs = |a: f32, b: f32| a.to_bits() != b.to_bits();
         let effects = new.effects != old.effects || differs(new.absorption, old.absorption);
