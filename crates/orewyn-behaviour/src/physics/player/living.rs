@@ -8,6 +8,11 @@ use super::effects::Cold;
 use super::fluids::Wet;
 use crate::vanilla::physics::VanillaPhysics;
 
+/// The speed that one tick of input adds to the ender dragon, and what the air leaves of
+/// its speed.
+const SOAR_SPEED: f32 = 0.06;
+const SOAR_DRAG: f64 = 0.91;
+
 impl Step<'_> {
     /// The move of a fish in water, after what its move control adds upwards.
     pub(super) fn swim(&mut self, input: [f32; 2]) {
@@ -34,12 +39,27 @@ impl Step<'_> {
         self.body.keys.jump = drive.jump;
         self.body.flight = drive.flight;
         self.body.in_powder_snow = false;
+        if self.body.ghost {
+            return self.soar([drive.side, drive.ahead]);
+        }
         self.soak();
         self.advance(self.body.keys);
         // As `Spider.tick` of 26.4.1: the wall that this move met is climbed from the next.
         self.body.clings = self.body.clings.map(|_| self.body.wall);
         self.float();
         self.freeze();
+    }
+
+    /// The tick of the ender dragon, as its `aiStep` of 26.4.1: no block and no fluid stops
+    /// it, and the air slows it.
+    fn soar(&mut self, input: [f32; 2]) {
+        self.push(SOAR_SPEED, input);
+        let [x, y, z] = self.body.velocity;
+        let [px, py, pz] = self.body.pos;
+        self.body.pos = [px + x, py + y, pz + z];
+        self.body.velocity = [x * SOAR_DRAG, y * SOAR_DRAG, z * SOAR_DRAG];
+        self.body.on_ground = false;
+        self.body.fall = 0.0;
     }
 
     /// Whether it moves as in a fluid. To a strider lava is a floor, so it moves as on land.

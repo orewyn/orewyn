@@ -41,8 +41,8 @@ impl State {
             }
             let m = last.get(&player).map_or(m, |p| merged(*p, m));
             last.insert(player, m);
-        } else if let ClientAction::Attack { target } = action {
-            self.melee_attack(player, target, None);
+        } else if let ClientAction::Attack { target, head } = action {
+            self.melee_attack(player, (target, head), None);
         } else if action == ClientAction::Swing {
             self.swing(player, Hand::Main);
         } else if let ClientAction::Chat(message) = action {

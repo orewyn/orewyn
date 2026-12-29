@@ -15,6 +15,9 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{CombatCommand, GameMode, PlayerCommand, SoundCategory};
 
+/// What the burst of the wind charge of a breeze is told as. It sounds of the breeze, and
+/// a fall after it still counts from where it began.
+pub(crate) const BREEZE_CHARGE: &str = "minecraft:breeze_wind_charge";
 /// The ticks after a burst in which a landing does not end its hold on the fall.
 const GRACE: u64 = 40;
 /// The blast resistance of what stops a gust.
@@ -32,7 +35,10 @@ impl State {
         cause: &'static str,
     ) {
         self.gust(world, center, radius, multiplier, owner, cause);
-        let sound = "entity.wind_charge.wind_burst";
+        let sound = match cause {
+            BREEZE_CHARGE => "entity.breeze.wind_burst",
+            _ => "entity.wind_charge.wind_burst",
+        };
         self.sound_near(world, center, sound, SoundCategory::Block, (1.0, 1.0));
     }
 
@@ -85,7 +91,14 @@ impl State {
             // A fall counts only below the burst that threw the player.
             if let Some(at) = self.activity.positions.get(&player) {
                 let (from, until) = (at.block(), self.tick + GRACE);
-                self.exposure(player).blown_from = Some(Burst { from, until, cause });
+                let spares_fall = cause != BREEZE_CHARGE;
+                let burst = Burst {
+                    from,
+                    until,
+                    cause,
+                    spares_fall,
+                };
+                self.exposure(player).blown_from = Some(burst);
             }
             let push = CombatCommand::Impulse(push);
             self.send_command(player, PlayerCommand::Combat(push));

@@ -10,6 +10,8 @@ use common::worlds::{TWO_WORLDS, join, message, seen};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{Seen, TestClient};
+
+mod experience;
 /// `Ann` and `Bob`, joined and past what the join sends.
 pub(super) async fn ann_and_bob(instance: &Instance) -> (TestClient, TestClient) {
     let (mut ann, _) = join(instance, "Ann").await;
