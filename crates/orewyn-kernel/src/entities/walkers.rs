@@ -4,7 +4,7 @@
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
 //! where they are: those that fly but the allay, the bat, the bee and the parrot, those that swim
-//! but the fish, the squids, the axolotl and the dolphin, those that walk on lava, the shulker
+//! but the fish, the squids, the axolotl, the dolphin and the drowned, those that walk on lava, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
@@ -23,6 +23,16 @@ pub(super) const AMPHIBIANS: &[&str] = &["axolotl"];
 /// The walkers that swim as a fish does but breathe air, as the dolphin of 26.4.1: they never
 /// flop, no current pushes them and they hold their breath for long.
 pub(super) const DIVERS: &[&str] = &["dolphin"];
+
+/// The walkers that swim only while their drive holds them up
+/// ([`Drive::flight`](orewyn_shared::world::physics::Drive::flight)), and else walk, also on the
+/// floor of water, as the drowned of 26.4.1. They breathe in water.
+pub(super) const WADERS: &[&str] = &["drowned"];
+
+/// Whether a mob of this type lives in water and out of it.
+pub(super) fn breathes_anywhere(name: &str) -> bool {
+    AMPHIBIANS.contains(&name) || WADERS.contains(&name)
+}
 
 /// Name and step height.
 pub(super) const WALKERS: &[(&str, f32)] = &[
@@ -47,6 +57,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("creeper", 0.6),
     ("dolphin", 0.6),
     ("donkey", 1.0),
+    ("drowned", 0.6),
     ("enderman", 1.0),
     ("endermite", 0.6),
     ("evoker", 0.6),
