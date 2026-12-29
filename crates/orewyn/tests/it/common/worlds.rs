@@ -98,6 +98,30 @@ pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient)
     }
 }
 
+/// What the client sees until `done` holds for the client and all of it, such as a block that
+/// changes and what drops with it. Fails after [`PATIENCE`].
+pub async fn seen_until(
+    client: &mut TestClient,
+    done: impl Fn(&TestClient, &[Seen]) -> bool,
+) -> Vec<Seen> {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let mut got = Vec::new();
+    while !done(client, &got) {
+        let late = tokio::time::Instant::now() >= deadline;
+        assert!(!late, "{got:?} {:#?}", logs::lines());
+        got.extend(seen(client, 100).await);
+    }
+    got
+}
+
+/// What the client sees while `instance` ticks `ticks` more times, such as while a dig goes
+/// on: a busy machine ticks slower than 20 a second.
+pub async fn seen_for_ticks(instance: &Instance, client: &mut TestClient, ticks: u64) -> Vec<Seen> {
+    let clock = instance.kernel_stats();
+    let until = clock.ticks() + ticks;
+    seen_until(client, |_, _| clock.ticks() >= until).await
+}
+
 /// What the client sees of others until `done` holds for all of it.
 pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     let read = async |c: &mut TestClient, time| c.others_for(time).await;

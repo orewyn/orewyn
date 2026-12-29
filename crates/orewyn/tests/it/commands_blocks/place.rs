@@ -2,12 +2,12 @@
 //! `jigsaw` and `feature` place is held to vanilla by the block cases.
 
 use crate::common;
-use crate::common::clock::InGame;
 
 use common::building::{joined, start, world};
 use common::mobs::spawned;
 use common::rcon;
-use std::time::Duration;
+use common::worlds::watch;
+use orewyn::tools::testclient::Other;
 
 #[tokio::test]
 async fn place_answers_as_vanilla_and_refuses_what_it_cannot_do() {
@@ -66,7 +66,8 @@ async fn each_placed_jigsaw_brings_its_own_mobs() {
     let line = "place jigsaw minecraft:village/plains/villagers minecraft:bottom 1 4 65 4";
     for _ in 0..2 {
         assert_eq!(console.run(line).await, "Generated jigsaw at 4, 65, 4");
-        let others = ann.others_in(Duration::from_secs(2)).await.unwrap();
+        let came = |got: &[Other]| spawned(got, "villager") > 0;
+        let others = watch(&instance, &mut ann, came).await;
         assert_eq!(spawned(&others, "villager"), 1);
     }
     instance.shutdown().await;

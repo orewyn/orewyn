@@ -6,4 +6,4 @@ version = "0.0.1"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:vanilla-data/read", "host:jobs/run", "host:display/write", "host:players/message"]
+request = ["host:vanilla-data/read", "host:jobs/run", "host:display/write"]
