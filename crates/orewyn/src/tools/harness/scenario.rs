@@ -31,6 +31,10 @@ pub enum Action {
     TypeSign([String; 4]),
     /// The player turns to `(yaw, pitch)` where it stands.
     Look(f32, f32),
+    /// The player starts to sprint (`true`) or stops (`false`). It sprints until it says
+    /// otherwise, and swims when it sprints in water. It does not move by itself: see
+    /// [`Action::MoveTo`].
+    Sprint(bool),
     /// The player uses the item in its main hand towards `(yaw, pitch)`, such as casting
     /// a rod.
     UseItem(f32, f32),

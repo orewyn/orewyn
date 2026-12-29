@@ -15,6 +15,9 @@ use orewyn::tools::testclient::TestClient;
 use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpStream;
 
+/// A deadline that no call of a test plugin reaches.
+pub(crate) const WAITED_FOR: Duration = Duration::from_secs(3600);
+
 /// A native plugin that panics on the first status ping it sees.
 struct Bomb;
 
@@ -39,6 +42,12 @@ impl PluginInstance for Bomb {
             return Ok(TickOutput::default());
         }
         panic!("planted-password was sent to 203.0.113.7:4000")
+    }
+
+    /// The test sends one ping. The tick gives up a late call, which then never runs, so
+    /// the tick waits for this one however busy the machine is.
+    fn deadline(&self) -> Option<Duration> {
+        Some(WAITED_FOR)
     }
 
     fn take_traps(&mut self) -> u32 {
