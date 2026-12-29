@@ -76,6 +76,6 @@ impl State {
             }
             _ => "use_cauldron",
         };
-        self.custom(player, &format!("minecraft:{key}"), 1);
+        self.interacted(player, key);
     }
 }

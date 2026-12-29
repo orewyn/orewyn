@@ -25,6 +25,7 @@ mod cushions;
 mod damage_origin;
 mod data;
 mod database;
+mod deeds;
 mod default_world;
 mod dialogs;
 mod display;

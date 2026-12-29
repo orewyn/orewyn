@@ -7,7 +7,6 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, MetadataValue};
 
 /// The metadata index of the glider that a rocket is lit on.
@@ -42,7 +41,7 @@ impl State {
         if !self.spawn_rocket(&world, player, at, [0.0; 3], rocket, metadata) {
             return false;
         }
-        self.count(player, StatType::Used, ROCKET, 1);
+        self.used(player, ROCKET);
         if self.game_mode(player) != GameMode::Creative {
             self.inventory(player).use_one_of(hand, hotbar);
             self.show_window(player);

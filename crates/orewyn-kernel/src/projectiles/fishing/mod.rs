@@ -24,7 +24,6 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, SoundCategory};
 
 pub(super) const ROD: &str = "minecraft:fishing_rod";
@@ -167,7 +166,7 @@ impl State {
         self.raise_entity(SPAWNED, id);
         let name = "entity.fishing_bobber.throw";
         self.sound_near(&world, at, name, SoundCategory::Neutral, (0.5, throw));
-        self.count(player, StatType::Used, ROD, 1);
+        self.used(player, ROD);
     }
 
     /// The player whose line the entity is the end of.

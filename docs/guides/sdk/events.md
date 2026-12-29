@@ -469,6 +469,39 @@ fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
 
 The counts are of the ticks since the last event of that player. A tick in which the client sent nothing raises none.
 
+### What a player did
+
+These events tell what has happened, also with `vanilla:statistics` off, so a plugin can do the counting. React to them, with `react = true` under the event in the manifest; nothing waits for an answer, so they hold nothing back ([ADR-1619](../../adr/ADR-1619-plugins-hear-what-a-player-did.md)). Each has `player`.
+
+| Event | SDK type | Fields | Raised when |
+|---|---|---|---|
+| `orewyn:player/used` | `PlayerUsed` | `item` | an item was used and did something |
+| `orewyn:player/crafted` | `PlayerCrafted` | `item`, `count` | a crafting slot, a station or a furnace gave something out, by a shift click too |
+| `orewyn:player/dropped` | `PlayerDropped` | `item`, `count` | a stack left as a drop: thrown, lost at death, or thrown out of a screen or a full inventory |
+| `orewyn:player/picked-up` | `PlayerPickedUp` | `item`, `count` | a stack went into the inventory; `count` is the whole stack, also when only a part fit |
+| `orewyn:player/mined` | `PlayerMined` | `block` | a block broken in survival dropped |
+| `orewyn:player/broke` | `PlayerBroke` | `item` | a tool or armour broke |
+| `orewyn:player/interacted` | `PlayerInteracted` | `act` | an interaction that vanilla counts, named as its statistic without `minecraft:`, such as `open_chest`, `pot_flower`, `enchant_item`, `animals_bred` or `sleep_in_bed` |
+| `orewyn:player/fell` | `PlayerFell` | `blocks` | a player landed after a fall, of any length |
+| `orewyn:player/hurt` | `PlayerHurt` | `blocked`, `resisted`, `absorbed`, `taken` | a blow cost health or was held back, in health points |
+| `orewyn:player/hit` | `PlayerHit` | `health`, `swing` | a player's blow cost another health; vanilla counts `damage_dealt` when `swing` |
+| `orewyn:player/died` | `PlayerDied` | `killer`: `Killer::None`, `Mob(id)` or `Player(handle)` | a player died |
+| `orewyn:player/quit` | `PlayerQuit` | | a player leaves; the handle still works, and a write in the handler is saved. A stop of the instance raises none |
+
+```rust
+# use orewyn::prelude::*;
+# struct Counter;
+# #[orewyn::handlers]
+# impl Counter {
+#[orewyn::react("orewyn:player/used")]
+fn used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUsed>) {
+    let _ = ctx.add_statistic(r.event.player, StatKind::Used, &r.event.item, 1);
+}
+# }
+```
+
+Getting off a vehicle is `orewyn:player/dismount` ([vehicles](#vehicles)), and a jump is `orewyn:player/jump`. In a scenario test, `.without("vanilla:statistics")` turns Orewyn's counting off.
+
 ### What blocks do by themselves
 
 | Event | SDK type | Fields | Cancel |
@@ -1103,14 +1136,16 @@ The values that are text become typed ones with `orewyn::values`, which needs `h
 | Argument | Call | Gives |
 |---|---|---|
 | `<x:component>` | `ctx.parse_text` | a `Text`; `selector`, `score` and `nbt` parts are not read |
-| `<x:item>` | `ctx.parse_item` | an `Item` with its components; `!component` is not read |
-| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches` tests an `Item` |
-| `<x:particle>` | `ctx.parse_particle` | a `Particle`; vibrations and item particles are not read; block particles need `host:blocks/read` too |
+| `<x:item>` | `ctx.parse_item` | an `Item` with its components, read as `give` reads it; `[!max_stack_size]` takes a default away, as `Item::without` does |
+| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches(ctx, &item)` tests an `Item` |
+| `<x:particle>` | `ctx.parse_particle` | a `Particle`, also of an item or a vibration; block particles need `host:blocks/read` too |
 | `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
 
 A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")])` resolves its selectors, positions and rotations for a source that the plugin changed; the call returns a `Ticket`, and the values reach `#[orewyn::resolved]` in `resolved.answer`. `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2. One call takes at most 128 words, which match at most 65,536 entities and players together; past a limit the result is an error.
 
-A predicate sees the components that differ from the item's defaults, and of the sub-predicates after `~` it reads `count`, `damage` and `custom_data`.
+A predicate reads what vanilla's `clear` reads: every test, every sub-predicate after `~`, and the item's default components. The instance matches it, so `predicate.matches(ctx, &item)` is one host call for each item.
+
+A vibration that flies to an entity is shown only where an entity or a player has the UUID.
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 

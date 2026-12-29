@@ -13,7 +13,6 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, ItemTable};
-use crate::model::statistics::StatType;
 use crate::model::{Deed, Effect, SoundCategory};
 
 /// The entity event that has a client pull what the bobber hangs on.
@@ -147,7 +146,7 @@ impl State {
                 item: Some(caught),
             });
             if FISHES.contains(&&*stack.kind.name) {
-                self.count(player, StatType::Custom, "minecraft:fish_caught", 1);
+                self.interacted(player, "fish_caught");
             }
             self.making(Cause::Loot, |st| {
                 st.fling_item(world, position, velocity, stack);
