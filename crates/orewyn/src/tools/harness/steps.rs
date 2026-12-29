@@ -102,6 +102,7 @@ impl Steps<'_> {
             }
         }
         let mut joining: Vec<String> = Vec::new();
+        self.joins_in_time(s)?;
         for what in self.at(s) {
             let Scripted::Act(who, action) = what else {
                 continue;
@@ -121,6 +122,28 @@ impl Steps<'_> {
             live.rejoin(self.plan, s, &joining).await?;
         }
         hold_before_script(&stats, self.plan, live.grid, s + 1);
+        Ok(())
+    }
+
+    /// A join takes two ticks. With steps of one tick, the step after it is too early for
+    /// the player to act.
+    fn joins_in_time(&self, s: u64) -> Result<(), String> {
+        if self.plan.step_ticks > 1 {
+            return Ok(());
+        }
+        for what in self.at(s) {
+            let Scripted::Act(who, Action::Join) = what else {
+                continue;
+            };
+            let early = |next: &Scripted| matches!(next, Scripted::Act(n, _) if n == who);
+            if self.at(s + 1).any(early) {
+                return Err(format!(
+                    "step {}: `{who}` still joins, so it can act from step {}",
+                    s + 1,
+                    s + 2
+                ));
+            }
+        }
         Ok(())
     }
 
