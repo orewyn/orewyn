@@ -28,6 +28,7 @@ const REPORT: &str = r#"{
     {"id": 4, "default": true, "properties": {"snowy": "false"}}]}
 }"#;
 
+// twin: the benchmark and this test are two programs that share no module.
 fn codec() -> ChunkCodec {
     let biomes = ["minecraft:plains"].map(String::from).to_vec();
     ChunkCodec {
