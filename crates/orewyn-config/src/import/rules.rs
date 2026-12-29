@@ -27,6 +27,11 @@ const NUMBERS: &[(&str, &[&str], std::ops::RangeInclusive<i64>)] = &[
         &["entity-broadcast-range-percentage"],
         10..=1000,
     ),
+    (
+        "function-permission-level",
+        &["function-permission-level"],
+        0..=4,
+    ),
     ("max-players", &["max-players"], COUNT),
     ("op-permission-level", &["op-permission-level"], 0..=4),
     ("player-idle-timeout", &["player-idle-timeout"], COUNT),
@@ -47,24 +52,12 @@ const WITHOUT: &[(&str, &str)] = &[
         "Orewyn has no list of connection IDs",
     ),
     (
-        "chat-spam-threshold-seconds",
-        "the chat spam limit stays at vanilla's default of 10 seconds",
-    ),
-    (
-        "command-spam-threshold-seconds",
-        "the command spam limit stays at vanilla's default of 10 seconds",
-    ),
-    (
         "enable-jmx-monitoring",
         "there is no Java; see the `[metrics]` table",
     ),
     (
         "enable-legacy-status",
         "pings of clients before 1.7 are not answered",
-    ),
-    (
-        "function-permission-level",
-        "functions of data packs run at operator level 2, or at the higher level of who calls them",
     ),
     (
         "initial-disabled-packs",
@@ -88,10 +81,6 @@ const WITHOUT: &[(&str, &str)] = &[
         "Orewyn does not compare the address with Mojang's",
     ),
     (
-        "region-file-compression",
-        "Orewyn writes chunks with `deflate`, and reads every compression of vanilla",
-    ),
-    (
         "status-contact-details",
         "Orewyn does not send contact details",
     ),
@@ -107,7 +96,22 @@ const WITHOUT: &[(&str, &str)] = &[
 fn chat_signing(draft: &mut Draft) {
     if let Some(required) = draft.flag("enforce-secure-profile") {
         let signing = if required { "require" } else { "relay" };
-        draft.set(&["chat-signing"], signing);
+        draft.set("enforce-secure-profile", &["chat-signing"], signing);
+    }
+}
+
+fn region_compression(draft: &mut Draft) {
+    if let Some(value) = draft.take("region-file-compression") {
+        if ["deflate", "lz4", "none"].contains(&value.as_str()) {
+            draft.set(
+                "region-file-compression",
+                &["worlds", "region-file-compression"],
+                value,
+            );
+        } else {
+            let why = format!("`{value}` is not `deflate`, `lz4` or `none`");
+            draft.note("region-file-compression", why);
+        }
     }
 }
 
@@ -116,41 +120,51 @@ fn chat_signing(draft: &mut Draft) {
 pub(super) fn apply(draft: &mut Draft) {
     for (name, path) in FLAGS {
         if let Some(flag) = draft.flag(name) {
-            draft.set(path, flag);
+            draft.set(name, path, flag);
         }
     }
     for (name, path, range) in NUMBERS {
         if let Some(n) = draft.number(name, range.clone()) {
-            draft.set(path, n);
+            draft.set(name, path, n);
         }
     }
     if let Some(motd) = draft.take("motd") {
-        draft.set(&["motd"], motd);
+        draft.set("motd", &["motd"], motd);
     }
     if let Some(ip) = draft.take("server-ip") {
-        draft.set(&["bind"], ip);
+        draft.set("server-ip", &["bind"], ip);
     }
     if let Some(mode) = draft.take("gamemode") {
-        draft.set(&["gamemode"], mode);
+        draft.set("gamemode", &["gamemode"], mode);
     }
     chat_signing(draft);
+    region_compression(draft);
     // Vanilla turns both off with a negative number; Orewyn with 0.
     for (name, key) in [
         ("max-tick-time", "max-tick-time-ms"),
         ("pause-when-empty-seconds", "pause-when-empty-seconds"),
+        ("chat-spam-threshold-seconds", "chat-spam-threshold-seconds"),
+        (
+            "command-spam-threshold-seconds",
+            "command-spam-threshold-seconds",
+        ),
     ] {
         if let Some(n) = draft.number(name, ANY) {
-            draft.set(&[key], n.clamp(0, i64::from(u32::MAX)));
+            draft.set(name, &[key], n.clamp(0, i64::from(u32::MAX)));
         }
     }
     if let Some(n) = draft.number("network-compression-threshold", -1..=i64::from(i32::MAX)) {
-        draft.set(&["compression-threshold"], n);
+        draft.set(
+            "network-compression-threshold",
+            &["compression-threshold"],
+            n,
+        );
     }
     // 0 is no limit in vanilla, and Orewyn always has one.
     if let Some(n) = draft.number("rate-limit", COUNT)
         && n > 0
     {
-        draft.set(&["max-packets-per-second"], n);
+        draft.set("rate-limit", &["max-packets-per-second"], n);
     }
     for (name, why) in WITHOUT {
         if draft.take(name).is_some() {

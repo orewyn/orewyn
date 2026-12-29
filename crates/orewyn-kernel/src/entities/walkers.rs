@@ -20,7 +20,8 @@ pub(super) fn aloft(name: &str) -> Aloft {
         // As `aiStep` of the dragon.
         "ender_dragon" => Aloft::Ghosts {
             speed: 0.06,
-            drag: [0.91; 3],
+            drag: 0.91,
+            drag_y: 0.91,
         },
         "ghast" => Aloft::Soars(0.02),
         // Five thirds of its flying speed attribute of 0.05.
@@ -29,7 +30,8 @@ pub(super) fn aloft(name: &str) -> Aloft {
         // What its move control adds to its speed, and the drag of the air without gravity.
         "vex" => Aloft::Ghosts {
             speed: 0.05,
-            drag: [0.91, 0.98, 0.91],
+            drag: 0.91,
+            drag_y: 0.98,
         },
         "wither" => Aloft::Damps,
         _ => Aloft::Plain,

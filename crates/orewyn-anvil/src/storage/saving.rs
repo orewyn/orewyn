@@ -7,7 +7,6 @@ use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::points_in;
 
 use super::{Open, lock};
-use crate::compression::Compression;
 use crate::container::RegionFormat;
 use crate::model::saving::Held;
 use crate::region::ChunkData;
@@ -46,7 +45,8 @@ impl Open {
             for &(chunk, held) in batch {
                 nbt.clear();
                 self.encode(chunk, held, now, &mut nbt)?;
-                self.regions.pack(&nbt, Compression::Zlib, &mut packed);
+                self.regions
+                    .pack(&nbt, self.regions.compression(), &mut packed);
                 ends.push(packed.len());
             }
             let starts = std::iter::once(0).chain(ends.iter().copied());
@@ -59,7 +59,7 @@ impl Open {
                 })
                 .collect();
             self.regions
-                .write_packed(&batch, Compression::Zlib, now)
+                .write_packed(&batch, self.regions.compression(), now)
                 .map_err(|e| e.to_string())?;
         }
         Ok(())

@@ -1,4 +1,4 @@
-//! Loot tables, item modifiers and dialogs that a plugin writes out as SNBT.
+//! Loot tables, predicates, item modifiers and dialogs that a plugin writes out as SNBT.
 
 use orewyn::tools::testclient::{Seen, ShownDialog, TestClient};
 
@@ -31,7 +31,7 @@ async fn shown(client: &mut TestClient) -> ShownDialog {
 }
 
 #[tokio::test]
-async fn a_plugin_writes_out_loot_tables_item_modifiers_and_dialogs() {
+async fn a_plugin_writes_out_loot_tables_predicates_item_modifiers_and_dialogs() {
     let (instance, mut ann, _folders) = started("pack-plugin-written", used).await;
     let table = "{pools:[{rolls:1,entries:[{type:item,name:apple}]}]}";
     answers(
@@ -51,6 +51,26 @@ async fn a_plugin_writes_out_loot_tables_item_modifiers_and_dialogs() {
         (
             "pack-loot {pools:}",
             "the loot table is not SNBT: Invalid NBT at position 7",
+        ),
+        (
+            "pack-test {type:location_check,offsetY:-1,predicate:{block:{blocks:stone}}}",
+            "predicate true",
+        ),
+        (
+            r#"pack-test {"type":"location_check","offsetY":-1,"predicate":{"block":{"blocks":"dirt"}}}"#,
+            "predicate false",
+        ),
+        (
+            "pack-test {type:all_of,terms:['t:on_stone']}",
+            "predicate true",
+        ),
+        (
+            "pack-test {type:random_chance}",
+            "predicate: missing key `chance`",
+        ),
+        (
+            "pack-test {type:}",
+            "the predicate is not SNBT: Invalid NBT at position 6",
         ),
         ("pack-modify {type:set_count,count:3}", "minecraft:stick x3"),
         (

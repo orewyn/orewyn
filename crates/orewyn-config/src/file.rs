@@ -59,6 +59,10 @@ pub struct ConfigFile {
     pub max_logins_per_address_per_minute: u32,
     /// Packets a second that a client in play may send on average.
     pub max_packets_per_second: u32,
+    /// Seconds of chat messages that a player may save up; 0 is no limit.
+    pub chat_spam_threshold_seconds: u32,
+    /// The same for commands, which count apart from chat.
+    pub command_spam_threshold_seconds: u32,
     /// URL of the Minecraft services discovery document, which names the
     /// session check endpoint.
     pub services_discovery_url: Secret,
@@ -92,6 +96,8 @@ pub struct ConfigFile {
     pub player_idle_timeout: u32,
     /// The level that `op` gives, 0 to 4.
     pub op_permission_level: u8,
+    /// The level that data pack functions are read and run at, 0 to 4.
+    pub function_permission_level: u8,
     /// Seconds with no player after which the worlds stand still; 0 never.
     pub pause_when_empty_seconds: u32,
     /// Blocks around the spawn point that only operators change; 0 none.
@@ -181,6 +187,8 @@ impl Default for ConfigFile {
             pre_play_timeout_ms: 60_000,
             max_logins_per_address_per_minute: 60,
             max_packets_per_second: 500,
+            chat_spam_threshold_seconds: 10,
+            command_spam_threshold_seconds: 10,
             services_discovery_url: "https://discovery.minecraftservices.com/minecraft/client"
                 .into(),
             session_timeout_ms: 10_000,
@@ -198,6 +206,7 @@ impl Default for ConfigFile {
             hide_online_players: false,
             player_idle_timeout: 0,
             op_permission_level: 4,
+            function_permission_level: 2,
             pause_when_empty_seconds: 60,
             spawn_protection: 16,
             allow_flight: false,

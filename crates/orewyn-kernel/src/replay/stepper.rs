@@ -28,6 +28,7 @@ impl Stepper {
     /// Notes nothing from here on, as an instance without a recording: a benchmark measures
     /// the ticks and not the text and the digest of their outputs. [`Self::step`] then returns
     /// `None`.
+    // test surface: benchmarks measure the ticks without a recording.
     pub fn stop_recording(&mut self) {
         self.state.tap = None;
     }

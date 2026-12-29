@@ -72,6 +72,7 @@ impl Instance {
     /// Whether this game instance is linked to the service instance of
     /// `cluster.service`, and every change. Always `false` without one.
     #[must_use]
+    // test surface: tests wait for the link before they join.
     pub fn service_linked(&self) -> tokio::sync::watch::Receiver<bool> {
         self.service.clone()
     }

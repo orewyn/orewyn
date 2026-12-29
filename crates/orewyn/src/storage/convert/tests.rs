@@ -21,7 +21,7 @@ impl WorldFile for Positions {
         let mut image = WorldImage::default();
         for b in bytes.as_chunks::<2>().0 {
             let c = chunk(i32::from(b[0].cast_signed()), i32::from(b[1].cast_signed()));
-            image.chunks.insert(c.pos, c);
+            image.chunks.insert(c.pos, c.into());
         }
         Ok(image)
     }

@@ -32,25 +32,34 @@ pub(crate) async fn type_on(player: &mut Player, at: [i32; 3], front: bool, firs
 
 /// What the client's sign says under `key` of its front text, or of the sign with no face.
 fn tag(player: &Player, key: &str) -> Option<Nbt> {
+    let face = (key != "is_waxed").then_some("front_text");
+    under(player, face, key)
+}
+
+fn under(player: &Player, face: Option<&str>, key: &str) -> Option<Nbt> {
     let [x, y, z] = SIGN;
     let (_, data) = player.client.block_entity_at(x, y, z)?;
     let Some(Nbt::Compound(data)) = data else {
         return None;
     };
-    if key == "is_waxed" {
+    let Some(face) = face else {
         return data.get(key).cloned();
-    }
-    let Some(Nbt::Compound(front)) = data.get("front_text") else {
+    };
+    let Some(Nbt::Compound(face)) = data.get(face) else {
         return None;
     };
-    front.get(key).cloned()
+    face.get(key).cloned()
 }
 
-pub(crate) fn first_line(player: &Player) -> Option<String> {
-    let Some(Nbt::List(lines)) = tag(player, "messages") else {
+fn line_of(player: &Player, face: &str) -> Option<String> {
+    let Some(Nbt::List(lines)) = under(player, Some(face), "messages") else {
         return None;
     };
     lines.items().first()?.as_str().map(str::to_owned)
+}
+
+pub(crate) fn first_line(player: &Player) -> Option<String> {
+    line_of(player, "front_text")
 }
 
 #[tokio::test]
@@ -210,5 +219,21 @@ async fn a_sign_that_may_not_run_commands_says_so_and_typed_text_runs_nothing() 
     ann.until(|ann| ann.editors.len() == 2).await;
     let diamond = item("diamond");
     assert!(ann.own.slots.iter().all(|(_, s)| s.item != diamond));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_sign_item_with_text_places_a_sign_that_shows_it() {
+    let (instance, mut ann) = setup(None).await;
+    let side = |text: &str| format!(r#"{{messages:["{text}","","",""]}}"#);
+    let (front, back) = (side("front"), side("back"));
+    let text = format!("sign_text_front={front},sign_text_back={back},waxed={{}}");
+    give(&instance, &mut ann, &format!("oak_sign[{text}]")).await;
+    ann.use_on(GROUND).await;
+    ann.until(|ann| first_line(ann).as_deref() == Some("front"))
+        .await;
+    assert_eq!(line_of(&ann, "back_text").as_deref(), Some("back"));
+    assert_eq!(tag(&ann, "is_waxed"), Some(Nbt::Byte(1)));
+    assert!(ann.editors.is_empty());
     instance.shutdown().await;
 }

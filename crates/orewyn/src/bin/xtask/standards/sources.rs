@@ -29,6 +29,15 @@ impl Source {
     }
 }
 
+/// A file that a test writes out.
+#[cfg(test)]
+pub(super) fn source(path: &str, text: &str) -> Source {
+    Source {
+        path: path.to_owned(),
+        text: text.to_owned(),
+    }
+}
+
 /// Reads the files that git tracks and the new ones it does not ignore, in
 /// path order.
 pub(super) fn read(root: &Path) -> Result<Vec<Source>> {
