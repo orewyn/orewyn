@@ -6,7 +6,10 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use crate::wire::encode_to_vec;
+
+/// What the value of a component is stored as.
+pub use crate::wire::{Nbt, NbtCompound};
 
 mod anvil;
 mod book;
@@ -34,6 +37,10 @@ mod maps;
 mod ops;
 mod parts;
 mod pick;
+#[cfg(feature = "instance")]
+mod predicate;
+#[cfg(feature = "instance")]
+pub use predicate::{ItemPredicate, ItemView, PredicateData};
 mod reach;
 mod recipe;
 mod shoulder;
