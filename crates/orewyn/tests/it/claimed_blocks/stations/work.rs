@@ -43,11 +43,9 @@ async fn a_claimed_anvil_takes_the_levels_and_the_material_that_its_plugin_says(
     assert_eq!(ann.screen().at(2), some("blaze_rod", 1));
     ann.click(window, 2, 0, ContainerInput::Pickup).await;
     ann.until(|p| p.experience == Some((7, 0))).await;
-    ann.wait(400).await;
-    assert_eq!(ann.screen().cursor, some("blaze_rod", 1));
-    assert_eq!(ann.screen().at(0), None);
-    assert_eq!(ann.screen().at(1), some("diamond", 3));
-    assert_eq!(ann.screen().at(2), None);
+    let left = [(0, None), (1, some("diamond", 3)), (2, None)];
+    ann.until(|p| p.shows(&left) && p.screen().cursor == some("blaze_rod", 1))
+        .await;
     instance.shutdown().await;
 }
 
@@ -58,9 +56,7 @@ async fn a_claimed_anvil_keeps_an_addition_of_which_nothing_is_used() {
     ann.until(|p| p.data.get(&0) == Some(&1)).await;
     ann.click(window, 2, 0, ContainerInput::QuickMove).await;
     ann.until(|p| p.experience == Some((1, 0))).await;
-    ann.wait(400).await;
-    assert_eq!(ann.screen().at(0), None);
-    assert_eq!(ann.screen().at(1), some("emerald", 1));
+    ann.until_shows(&[(0, None), (1, some("emerald", 1))]).await;
     instance.shutdown().await;
 }
 
@@ -78,10 +74,8 @@ async fn a_claimed_smithing_table_repeats_what_its_plugin_says_on_a_shift_click(
     assert_eq!(ann.screen().at(3), some("blaze_rod", 1));
     let window = ann.window();
     ann.click(window, 3, 0, ContainerInput::QuickMove).await;
-    ann.wait(600).await;
-    assert_eq!(ann.screen().at(0), some("stick", 1));
-    assert_eq!(ann.screen().at(1), None);
-    assert_eq!(ann.screen().at(3), None);
+    ann.until_shows(&[(0, some("stick", 1)), (1, None), (3, None)])
+        .await;
     let rods = ann.screen().slots.iter().filter(|s| s.0 > 3);
     let rods: i32 = rods.map(|s| s.1.count).sum();
     assert_eq!(rods, 2, "{:?}", ann.screen());
@@ -97,12 +91,12 @@ async fn a_claimed_smithing_table_has_no_vanilla_recipes() {
     let items = ["bolt_armor_trim_smithing_template", "iron_boots", "diamond"];
     open(&instance, &mut ann, "smithing_table", &items).await;
     put(&mut ann, 31, 3).await;
-    ann.wait(600).await;
-    assert_eq!(
-        ann.screen().at(0),
-        some("bolt_armor_trim_smithing_template", 1)
-    );
-    assert_eq!(ann.screen().at(2), some("diamond", 1));
-    assert_eq!(ann.screen().at(3), None);
+    let unmade = [
+        (0, some("bolt_armor_trim_smithing_template", 1)),
+        (2, some("diamond", 1)),
+        (3, None),
+    ];
+    ann.until_shows(&unmade).await;
+    ann.stays(600, |p| p.shows(&unmade)).await;
     instance.shutdown().await;
 }
