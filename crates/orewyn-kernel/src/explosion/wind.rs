@@ -24,11 +24,29 @@ const GRACE: u64 = 40;
 const IMMUNE: f32 = 3_600_000.0;
 
 impl State {
+    /// A [`Self::gust`] with the sound of a wind charge.
+    pub(crate) fn wind_burst(
+        &mut self,
+        world: &str,
+        center: [f64; 3],
+        radius: f32,
+        multiplier: f64,
+        owner: Option<EntityId>,
+        cause: &'static str,
+    ) {
+        self.gust(world, center, radius, multiplier, owner, cause);
+        let sound = match cause {
+            BREEZE_CHARGE => "entity.breeze.wind_burst",
+            _ => "entity.wind_charge.wind_burst",
+        };
+        self.sound_near(world, center, sound, SoundCategory::Block, (1.0, 1.0));
+    }
+
     /// A wind burst at `center`: it pushes as an explosion of `radius` does, times
     /// `multiplier`, hurts nobody, and sets off the blocks that a gust can: doors, gates,
     /// trapdoors, buttons, levers, bells and candles. Minecarts fly too. `owner` is who caused it
     /// and `cause` the type of the entity that burst.
-    pub(crate) fn wind_burst(
+    pub(crate) fn gust(
         &mut self,
         world: &str,
         center: [f64; 3],
@@ -88,11 +106,6 @@ impl State {
         self.blow_loose(world, blast, multiplier);
         self.blow_carts(world, blast, multiplier);
         self.blow_blocks(world, blast);
-        let sound = match cause {
-            BREEZE_CHARGE => "entity.breeze.wind_burst",
-            _ => "entity.wind_charge.wind_burst",
-        };
-        self.sound_near(world, center, sound, SoundCategory::Block, (1.0, 1.0));
     }
 
     /// Vanilla does not push a player who flies in creative mode or spectates.
