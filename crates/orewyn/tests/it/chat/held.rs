@@ -15,7 +15,10 @@ async fn hears(client: &mut TestClient, last: &str) -> Vec<String> {
     let started = Instant::now();
     let mut lines = Vec::new();
     while lines.last().is_none_or(|line| line != last) {
-        assert!(started.elapsed() < Duration::from_secs(90), "no {last:?} after {lines:?}");
+        assert!(
+            started.elapsed() < Duration::from_secs(90),
+            "no {last:?} after {lines:?}"
+        );
         if let Some(Seen::Message(said)) = client.next_seen(Duration::from_secs(1)).await.unwrap() {
             lines.push(said);
         }
