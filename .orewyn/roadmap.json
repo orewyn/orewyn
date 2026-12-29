@@ -130,6 +130,9 @@
         { "title": "Dragon fireballs and their clouds of breath", "status": "built" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
+        { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
+        { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
+        { "title": "Particles of the potion death effects", "status": "open" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }
       ]
     },
@@ -147,7 +150,7 @@
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
-        { "title": "Number providers that read command storage and environment attributes", "status": "open" },
+        { "title": "Number providers that read command storage and environment attributes", "status": "built" },
         { "title": "Removing a signed chat message", "status": "open" },
         { "title": "Signatures of /msg and its kin", "status": "open" }
       ]

@@ -149,6 +149,7 @@ impl State {
             rules: self.rules_of(world),
             difficulty: self.difficulty_of(world),
             weather: *self.weather_of(world),
+            levels: self.weather_levels(world),
             border: self.border_of(world),
         };
         self.worlds.publish_state(world, &state);
