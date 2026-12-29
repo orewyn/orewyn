@@ -765,7 +765,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:world/projectile-hit` | `ProjectileHit` | `projectile`, `shooter`, `impact` | `cancel` |
 | `orewyn:player/edit-stand` | `PlayerEditStand` | `player`, `target`, `action`, `item` | `cancel` |
 | `orewyn:player/break-hanging` | `PlayerBreakHanging` | `player`, `target` | `cancel` |
-| `orewyn:world/break-entity` | `BreakEntity` | `target`, `cause`, `loss` | `cancel` |
+| `orewyn:world/break-entity` | `BreakEntity` | `target`, `cause`, `loss`, `player` | `cancel` |
 | `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
 
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
@@ -773,7 +773,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 - `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
-- `break-entity` is a frame or a painting that no online player breaks. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused raises `break-hanging` or `edit-stand` instead.
+- `break-entity` is a frame or a painting that no online player breaks, or a boat, a minecart or an end crystal that an explosion would harm. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused to a frame or painting raises `break-hanging` or `edit-stand` instead. A boat, a minecart and an end crystal are asked about for each explosion, also one that a player caused: `player` then names them. A cancel keeps them from the harm and not from the push, and a kept TNT minecart is not lit.
 - `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only).
 
 ```rust

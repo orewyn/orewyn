@@ -136,6 +136,7 @@ fn hanging_to_wit(act: EntityAct) -> wit::Body {
             target,
             cause,
             loss,
+            player,
         } => wit::Body::BreakEntity(pe::EntityBreak {
             target: entity_to_wit(&target),
             cause: match cause {
@@ -147,6 +148,7 @@ fn hanging_to_wit(act: EntityAct) -> wit::Body {
                 BreakLoss::All => pe::BreakLoss::All,
                 BreakLoss::Item => pe::BreakLoss::Item,
             },
+            player: player.map(handle_to_wit),
         }),
         // The kinds above come through the two functions before.
         _ => wit::Body::Custom(Vec::new()),
