@@ -126,6 +126,7 @@ async fn a_plugin_takes_the_name_of_a_vanilla_command() {
         assert_eq!(console.run(line).await, "1 heard hi", "{line}");
     }
     assert_eq!(console.run("execute run msg Ann hi").await, "1 heard hi");
+    assert_eq!(console.run("version").await, "a plugin's version");
     instance.shutdown().await;
 }
 
