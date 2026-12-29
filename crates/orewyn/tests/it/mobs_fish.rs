@@ -40,8 +40,9 @@ async fn a_cod_swims_about_and_stays_in_its_pool() {
 
     let left = |&(x, _, z): &(f64, f64, f64)| (x - 15.5).hypot(z - 0.5) > 2.0;
     assert!(way.iter().any(left), "{way:?}");
+    // The water ends at 63. A fish that swims up fast leaves it for a moment and falls back.
     let inside = |&(x, y, z): &(f64, f64, f64)| {
-        (3.0..27.0).contains(&x) && (58.0..63.0).contains(&y) && (-8.0..9.0).contains(&z)
+        (3.0..27.0).contains(&x) && (58.0..63.2).contains(&y) && (-8.0..9.0).contains(&z)
     };
     assert!(way.iter().all(inside), "{way:?}");
     instance.shutdown().await;
