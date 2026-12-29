@@ -45,6 +45,16 @@ impl TestClient {
         Ok(())
     }
 
+    /// Whether the instance has taken the chat session that this client
+    /// announced last: it tells the client its own session then. One that is
+    /// announced before the instance has read the services' keys is ignored.
+    #[must_use]
+    pub fn chat_session_taken(&self) -> bool {
+        let told = self.profile_id.and_then(|id| self.chat.sessions.get(&id));
+        let announced = self.chat.own.map(|(id, _)| id);
+        announced.is_some() && told.map(|session| session.id) == announced
+    }
+
     /// Stops sending `chat_ack`, as no vanilla client does.
     pub const fn never_acknowledge(&mut self) {
         self.chat.silent = true;

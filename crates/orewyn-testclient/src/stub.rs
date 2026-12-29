@@ -3,8 +3,9 @@
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use crate::protocol::Uuid;
 use crate::tools::testclient::error::ClientError;
@@ -18,6 +19,8 @@ struct State {
     /// The players the stub knows, by their name in lower case.
     profiles: Mutex<BTreeMap<String, (String, Uuid)>>,
     down: AtomicBool,
+    /// How long the public keys take, in milliseconds.
+    keys_delay: AtomicU64,
     /// The key that signs the chat keys of players.
     services: ServiceKey,
 }
@@ -47,6 +50,7 @@ impl StubSessionService {
             joins: Mutex::default(),
             profiles: Mutex::default(),
             down: AtomicBool::default(),
+            keys_delay: AtomicU64::default(),
         });
         let shared = Arc::clone(&state);
         let task = tokio::spawn(async move {
@@ -84,6 +88,12 @@ impl StubSessionService {
         PlayerKey::signed_by(&self.state.services, player, expires_at)
     }
 
+    /// Answers for the public keys only after `delay`, as slow services do.
+    pub fn delay_keys(&self, delay: Duration) {
+        let millis = u64::try_from(delay.as_millis()).unwrap_or(u64::MAX);
+        self.state.keys_delay.store(millis, Ordering::Relaxed);
+    }
+
     /// Makes every session check and lookup fail with 503, or work again.
     pub fn set_down(&self, down: bool) {
         self.state.down.store(down, Ordering::Relaxed);
@@ -112,7 +122,11 @@ async fn answer(mut stream: TcpStream, addr: SocketAddr, state: Arc<State>) {
         "/discovery" => ("200 OK", discovery(addr)),
         _ if state.down.load(Ordering::Relaxed) => ("503 Service Unavailable", String::new()),
         "/verify" => verify(query, &state),
-        "/player-keys" => ("200 OK", state.services.public_keys()),
+        "/player-keys" => {
+            let delay = state.keys_delay.load(Ordering::Relaxed);
+            tokio::time::sleep(Duration::from_millis(delay)).await;
+            ("200 OK", state.services.public_keys())
+        }
         _ => path
             .strip_prefix("/profile/")
             .map(|name| profile(name, &state))
