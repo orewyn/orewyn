@@ -1,6 +1,6 @@
 //! Advancement conditions, compiled to a small tree with three-valued results.
 //!
-//! A part that orewyn cannot check yet is never silently true or false: it is
+//! A part that Orewyn cannot check yet is never silently true or false: it is
 //! [`Verdict::Unknown`], and the catalogue lists it.
 
 mod block;
@@ -58,7 +58,7 @@ pub enum Pred {
     /// The inventory rule, on the whole event: one item predicate is checked
     /// against the changed stack, several against the whole inventory.
     Inventory(Vec<Pred>),
-    /// A part orewyn cannot check; [`External`] may.
+    /// A part Orewyn cannot check; [`External`] may.
     Unsupported {
         /// Where it was, such as `item.predicates.minecraft:enchantments`.
         part: Box<str>,

@@ -58,7 +58,7 @@ mod calls {
             read::offline_mode().unwrap_or(false)
         }
 
-        /// The version of orewyn. It is empty when the host refuses the call.
+        /// The version of Orewyn. It is empty when the host refuses the call.
         #[must_use]
         pub fn orewyn_version(&self) -> String {
             read::orewyn_version().unwrap_or_default()

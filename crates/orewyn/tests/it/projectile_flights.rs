@@ -135,7 +135,7 @@ fn flights_match_vanilla_tick_for_tick() {
     }
 }
 
-/// Vanilla throws each potion at a pig; orewyn's rules give the pig the same effects.
+/// Vanilla throws each potion at a pig; Orewyn's rules give the pig the same effects.
 #[test]
 fn splashes_give_what_vanilla_gives() {
     let (case, recording) = (read("cases", "splashes"), read("recordings", "splashes"));

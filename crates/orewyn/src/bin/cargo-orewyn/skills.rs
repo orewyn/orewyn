@@ -10,11 +10,11 @@ use anyhow::{Context, Result};
 
 use crate::project;
 
-/// The skill for work on orewyn itself; plugin authors do not get it.
+/// The skill for work on Orewyn itself; plugin authors do not get it.
 const MAINTAIN: &str = "orewyn-skills-maintain";
 /// The folders that hold one link for each skill.
 const LINK_DIRS: [&str; 2] = [".claude/skills", ".agent/skills"];
-/// Where orewyn's docs are, for the links of the installed copies.
+/// Where Orewyn's docs are, for the links of the installed copies.
 const DOCS_URL: &str = "https://github.com/orewyn/orewyn/blob";
 
 /// The names of the skills that a plugin author gets, from `skills/` of a checkout.
@@ -50,7 +50,7 @@ pub fn install(checkout: &Path, crate_dir: &Path, rev: &str) -> Result<Vec<Strin
     Ok(changed)
 }
 
-/// `SKILL.md` and `reference/`; the example and the sources are for orewyn's own checks.
+/// `SKILL.md` and `reference/`; the example and the sources are for Orewyn's own checks.
 fn copy(from: &Path, to: &Path, rev: &str) -> Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)?.flatten() {
@@ -85,7 +85,7 @@ fn link(dir: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// The checkout of orewyn that the crate's `orewyn-sdk` comes from, and its revision.
+/// The checkout of Orewyn that the crate's `orewyn-sdk` comes from, and its revision.
 pub fn sdk(dir: &Path) -> Result<(PathBuf, String)> {
     let meta = project::metadata(dir)?;
     let sdk = meta["packages"]
@@ -98,7 +98,7 @@ pub fn sdk(dir: &Path) -> Result<(PathBuf, String)> {
     let checkout = manifest
         .ancestors()
         .nth(3)
-        .context("the checkout of orewyn")?
+        .context("the checkout of Orewyn")?
         .to_path_buf();
     // A git dependency names its commit after `#`; a path dependency is the checkout's HEAD.
     let rev = sdk["source"]
