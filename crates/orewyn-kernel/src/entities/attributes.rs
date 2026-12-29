@@ -6,6 +6,7 @@
 use orewyn_shared::world::mobs::MobAttributes;
 
 use super::{Cube, Entity};
+use crate::kernel::combat::Changed;
 use crate::kernel::entities::walker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -26,6 +27,14 @@ impl Entity {
         #[expect(clippy::cast_possible_truncation, reason = "1 to 1024")]
         let set = self.bases.get("max_health").map(|&v| v as f32);
         set.or(body).or(given)
+    }
+
+    /// What plugins changed of its attributes.
+    pub(crate) fn changes(&self) -> Changed<'_> {
+        Changed {
+            bases: &self.bases,
+            modifiers: &self.modifiers,
+        }
     }
 
     /// `own` as plugins changed the attribute `name`: the base that one set, else `own`,

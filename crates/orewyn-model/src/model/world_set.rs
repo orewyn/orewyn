@@ -26,6 +26,7 @@ impl Default for WorldSet {
             worlds: vec![WorldInfo {
                 id: "orewyn:world".to_owned(),
                 spawn: (0.5, 64.0, 0.5),
+                rotation: [0.0; 2],
             }],
             hardcore: BTreeSet::new(),
         }

@@ -39,7 +39,7 @@ impl GameEdge {
         );
         if let Some(spawns) = self.spawns.get() {
             for world in view.worlds {
-                spawns.set(&world.id, world.spawn);
+                spawns.set(&world.id, world.spawn, world.rotation);
             }
             return Ok(());
         }
@@ -58,6 +58,7 @@ impl GameEdge {
                 .map(|w| WorldInfo {
                     id: w.id.clone(),
                     spawn: w.spawn,
+                    rotation: w.rotation,
                 })
                 .collect(),
             // ponytail: the view does not say which worlds are hardcore, so a proxied
