@@ -108,6 +108,50 @@ fn waypoint(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     })
 }
 
+/// The attribute calls of `host:players/state` and `change`.
+fn attributes(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    Some(match import.function {
+        "attribute" => import.answer(|call, (p, name): (Id, String)| {
+            let (worlds, _) = call.by();
+            let a = attribute(&name)?;
+            worlds
+                .with_client(handle(p), |row| {
+                    row.vitals.bases.get(a.name).copied().unwrap_or(a.base)
+                })
+                .map_err(failed)
+        }),
+        "attribute-value" => import.answer(|call, (p, name): (Id, String)| {
+            let (worlds, _) = call.by();
+            let a = attribute(&name)?;
+            let uuid = worlds
+                .with_client(handle(p), |row| row.uuid)
+                .map_err(failed)?;
+            let all = worlds.named_attributes(uuid).map_err(failed)?;
+            all.value(a)
+                .ok_or_else(|| failed(format!("the value of `{}` is not known", a.name)))
+        }),
+        "attribute-modifiers" => import.answer(|call, (p, name): (Id, String)| {
+            let (worlds, _) = call.by();
+            let a = attribute(&name)?;
+            worlds
+                .with_client(handle(p), |row| {
+                    let all = row.vitals.modifiers.of(a.name).iter();
+                    all.map(ModifierRow::from).collect::<Vec<_>>()
+                })
+                .map_err(failed)
+        }),
+        "add-attribute-modifier" => {
+            import.answer(|call, (p, name, m): (Id, String, ModifierRow)| {
+                change(call, p, m.added_to(&name)?)
+            })
+        }
+        "set-attribute" => import.answer(|call, (p, name, value): (Id, String, f64)| {
+            change(call, p, set_attribute(&name, value)?)
+        }),
+        _ => return waypoint(import),
+    })
+}
+
 /// `host:players/state` and `change`.
 pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
@@ -143,30 +187,6 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 })
                 .map_err(failed)
         }),
-        "attribute" => import.answer(|call, (p, name): (Id, String)| {
-            let (worlds, _) = call.by();
-            let a = attribute(&name)?;
-            worlds
-                .with_client(handle(p), |row| {
-                    row.vitals.bases.get(a.name).copied().unwrap_or(a.base)
-                })
-                .map_err(failed)
-        }),
-        "attribute-modifiers" => import.answer(|call, (p, name): (Id, String)| {
-            let (worlds, _) = call.by();
-            let a = attribute(&name)?;
-            worlds
-                .with_client(handle(p), |row| {
-                    let all = row.vitals.modifiers.of(a.name).iter();
-                    all.map(ModifierRow::from).collect::<Vec<_>>()
-                })
-                .map_err(failed)
-        }),
-        "add-attribute-modifier" => {
-            import.answer(|call, (p, name, m): (Id, String, ModifierRow)| {
-                change(call, p, m.added_to(&name)?)
-            })
-        }
         "fishing" => import.answer(|call, (p,): (Id,)| {
             let (worlds, _) = call.by();
             worlds
@@ -181,12 +201,9 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "damage" => import.answer(|call, (p, kind, amount): (Id, String, f32)| {
             change(call, p, damage(&kind, amount)?)
         }),
-        "set-attribute" => import.answer(|call, (p, name, value): (Id, String, f64)| {
-            change(call, p, set_attribute(&name, value)?)
-        }),
         "set-velocity" => import.answer(|call, (p, x, y, z): (Id, f64, f64, f64)| {
             change(call, p, set_velocity([x, y, z])?)
         }),
-        _ => return waypoint(import),
+        _ => return attributes(import),
     })
 }

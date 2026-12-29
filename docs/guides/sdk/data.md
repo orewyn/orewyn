@@ -1179,7 +1179,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
-| `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) a base value and the modifiers that plugins added. |
+| `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
@@ -1258,7 +1258,7 @@ The vehicle of a rider in a boat is the boat's UUID. `riding_any` of that UUID g
 
 ### Read an attribute
 
-`attribute_any` gives the base value of an attribute, and `attribute_modifiers_any` the modifiers that plugins added. Both answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
+`attribute_value_any` gives the value of an attribute with everything on it, `attribute_any` its base value, and `attribute_modifiers_any` the modifiers that plugins added. All answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
 
 ```rust
 use orewyn::cmd::Entity;
@@ -1273,7 +1273,7 @@ fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
 }
 ```
 
-The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
 
 
 ## Player NPCs

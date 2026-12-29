@@ -66,6 +66,9 @@ pub struct ItemKind {
     /// The `instrument` component: the name of what a goat horn plays.
     #[serde(default)]
     pub instrument: Option<String>,
+    /// The default `attribute_modifiers` component.
+    #[serde(default)]
+    pub modifiers: Vec<super::ItemModifier>,
     /// What is left in the slot after it is used in crafting or as fuel.
     pub remainder: Option<String>,
 }
@@ -104,6 +107,7 @@ impl ItemKind {
             trim_material: None,
             instrument: None,
             food: None,
+            modifiers: Vec::new(),
             remainder: None,
         }
     }

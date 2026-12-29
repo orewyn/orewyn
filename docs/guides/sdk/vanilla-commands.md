@@ -20,7 +20,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | Command | Call | Missing |
 |---|---|---|
 | `advancement` | `ctx.grant_advancement`, `revoke_advancement`, `grant_criterion`, `revoke_criterion`; `everything`, `from`, `until` and `through` over `ctx.advancements`, which gives each one with its parent ([listing](events.md#list-the-advancements)) | |
-| `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute`, `attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier`; other entities `attribute_any`, `set_attribute_any`, `attribute_modifiers_any`, `add_attribute_modifier_any` | |
+| `attribute` | `ctx.attribute_value`, `attribute`, `set_attribute`, `reset_attribute`, `attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier`; other entities `attribute_value_any`, `attribute_any`, `set_attribute_any`, `attribute_modifiers_any`, `add_attribute_modifier_any` | |
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
 | `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; scheduled ticks with `ctx.scheduled_ticks` and `schedule_ticks`; biomes with `ctx.biomes` and `set_biomes` | |

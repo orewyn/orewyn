@@ -219,5 +219,21 @@ async fn a_plugin_reads_the_attributes_of_a_mob_and_a_player() {
     told(&instance, &mut ann, "read @e[type=cow]", &both).await;
     let player = ["minecraft:player 20 []"];
     told(&instance, &mut ann, "read Ann", &player).await;
+    // What a mob wears counts in its value.
+    told(
+        &instance,
+        &mut ann,
+        "armor @e[type=cow]",
+        &["minecraft:cow armor 0"],
+    )
+    .await;
+    instance.command("any equip @e[type=cow]");
+    told(
+        &instance,
+        &mut ann,
+        "armor @e[type=cow]",
+        &["minecraft:cow armor 3"],
+    )
+    .await;
     instance.shutdown().await;
 }
