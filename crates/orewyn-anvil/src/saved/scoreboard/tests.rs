@@ -2,6 +2,8 @@ use super::*;
 use crate::model::board::{TeamRules, Who};
 use crate::model::scoreboard::TeamChange;
 
+mod looks;
+
 fn compound(items: &[(&str, Nbt)]) -> NbtCompound {
     items
         .iter()
@@ -92,6 +94,15 @@ fn a_vanilla_file_is_read_and_what_orewyn_does_not_use_stays() {
             assert_eq!(now.get(key), Some(value), "{key}");
         }
     }
+    assert_eq!(
+        board.looks("Alex", "kills").unwrap().name,
+        Some(Text::plain("A"))
+    );
+    assert_eq!(
+        board.objective("kills").unwrap().criterion,
+        "playerKillCount"
+    );
+    assert!(board.objective("kills").unwrap().auto_update);
     let kills = compounds(&after, "Objectives").next().unwrap();
     assert_eq!(text(kills, "CriteriaName"), Some("playerKillCount"));
     assert_eq!(kills.get("display_auto_update"), Some(&byte(true)));

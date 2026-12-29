@@ -8,10 +8,10 @@
 use alloc::vec::Vec;
 
 use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
+use crate::nbt;
 use crate::world::db::Wire;
 use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobLooks};
 use crate::world::physics::Drive;
-use crate::world::tag::binary;
 
 /// What one mob of a batch does.
 #[derive(Debug, Clone, PartialEq)]
@@ -97,7 +97,7 @@ fn put_looks(looks: &MobLooks, out: &mut Vec<u8>) {
     let bytes = if looks.is_empty() {
         Vec::new()
     } else {
-        binary::write(looks.values())
+        nbt::write_unnamed(looks.values())
     };
     bytes.put(out);
 }
@@ -106,7 +106,7 @@ fn looks(input: &mut &[u8]) -> Option<MobLooks> {
     let bytes = Vec::<u8>::take(input)?;
     match bytes.len() {
         0 => Some(MobLooks::default()),
-        1..=MAX_LOOKS => binary::read(&bytes).ok().map(MobLooks::from_values),
+        1..=MAX_LOOKS => nbt::read_unnamed(&bytes).ok().map(MobLooks::from_values),
         _ => None,
     }
 }
@@ -159,6 +159,7 @@ impl Wire for MobAnswer {
         a.wants.put(out);
         u8::from(a.duplicate).put(out);
         u8::from(a.keep).put(out);
+        a.level_event.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -219,6 +220,7 @@ impl Wire for MobAnswer {
             wants: Wire::take(input)?,
             duplicate: u8::take(input)? != 0,
             keep: u8::take(input)? != 0,
+            level_event: Wire::take(input)?,
         };
         Some(Self { number, action })
     }

@@ -3,6 +3,7 @@
 
 mod commands;
 mod common;
+mod data;
 mod engine_contracts;
 mod graph;
 mod manifest;

@@ -68,6 +68,8 @@ pub struct PipelineSettings<'a> {
     pub paths: Option<PathData>,
     /// The facts of blocks and items, for `host:registry`.
     pub facts: Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>,
+    /// What the start made of the registry entries of the plugins.
+    pub registry_data: crate::plugin::host::RegistryData,
 }
 
 /// The bands that the config sets and the rank list, as plugin IDs.
