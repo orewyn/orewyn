@@ -15,4 +15,5 @@ mod formats;
 mod helpers;
 mod placed;
 mod session_lock;
+mod shared_save;
 mod storage;
