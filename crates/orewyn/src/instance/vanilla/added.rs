@@ -2,10 +2,10 @@
 //! ([ADR-2615](../../../../../docs/adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use orewyn_datapack::{Content, Packs};
 use orewyn_registry::{Candidate, Known, REGISTRIES};
+use orewyn_shared::world::BlockRegistry;
 
 use crate::model::RegistrySync;
 
@@ -92,8 +92,7 @@ impl Known for Data<'_> {
 }
 
 /// The values that each property of each block can have.
-fn states(data_dir: &Path) -> anyhow::Result<BTreeMap<(String, String), BTreeSet<String>>> {
-    let blocks = super::read_blocks(data_dir)?;
+fn states(blocks: &BlockRegistry) -> anyhow::Result<BTreeMap<(String, String), BTreeSet<String>>> {
     let mut out = BTreeMap::<_, BTreeSet<String>>::new();
     for id in 0..u32::try_from(blocks.state_count())? {
         let (Some(block), Some(state)) = (blocks.block_name(id), blocks.state(id)) else {
@@ -114,7 +113,7 @@ pub(super) fn add(
     sync: &mut RegistrySync,
     entries: &BTreeMap<String, BTreeMap<String, i32>>,
     content: &Content,
-    data_dir: &Path,
+    blocks: &BlockRegistry,
 ) -> anyhow::Result<()> {
     if candidates.is_empty() {
         return Ok(());
@@ -122,7 +121,7 @@ pub(super) fn add(
     let data = Data {
         entries,
         content,
-        states: states(data_dir)?,
+        states: states(blocks)?,
     };
     let added = orewyn_registry::load(candidates, &data);
     for refused in &added.refused {

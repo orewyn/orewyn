@@ -53,11 +53,11 @@ pub(crate) struct Chunked {
 /// A world names a provider that does not exist, or storage cannot open a world.
 pub(crate) fn chunked(
     config: &Config,
-    sync: &RegistrySync,
+    read: &crate::instance::vanilla::Data,
     p: &WorldProviders,
     replay: Option<&BTreeMap<String, i64>>,
-    tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<Chunked> {
+    let tags = &read.content.tags;
     let loads = |w: &crate::config::WorldDef| {
         let keys = [&w.generator, &w.storage, &w.lighting, &w.physics, &w.mobs];
         keys.iter().any(|key| key.is_some())
@@ -66,7 +66,8 @@ pub(crate) fn chunked(
     // block states and build in a temporary world there.
     // ponytail: an instance where no plugin ever builds pays about 75 MB for it. Upgrade path:
     // read them when the first plugin that may use blocks loads, also at a reload.
-    let (blocks, biomes) = crate::instance::vanilla::registries(&config.data_dir, sync)?;
+    let (blocks, biomes) =
+        crate::instance::vanilla::registries(&config.data_dir, &read.blocks, &read.registries)?;
     let mut out = Chunked {
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),

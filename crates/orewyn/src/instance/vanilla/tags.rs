@@ -15,6 +15,7 @@ use crate::model::RegistrySync;
 use crate::version::VERSION_NAME;
 use orewyn_model::model::Tag;
 use orewyn_registry::Candidate;
+use orewyn_shared::world::BlockRegistry;
 
 /// The entries of each registry with their IDs, by the folder of its tags, such as `block`.
 fn entries(sync: &RegistrySync) -> BTreeMap<String, BTreeMap<String, i32>> {
@@ -29,6 +30,8 @@ fn entries(sync: &RegistrySync) -> BTreeMap<String, BTreeMap<String, i32>> {
 
 /// What an instance reads of vanilla and its data packs before anything else.
 pub(crate) struct Data {
+    /// The block report.
+    pub(crate) blocks: BlockRegistry,
     /// The registries, with the tags that clients are sent.
     pub(crate) registries: RegistrySync,
     pub(crate) packs: Arc<Packs>,
@@ -36,23 +39,28 @@ pub(crate) struct Data {
     pub(crate) content: Arc<Content>,
 }
 
-/// Reads the registries, opens the packs of the default world and merges their tags and
+/// Reads the block report and the registries, opens the packs of the default world and merges their tags and
 /// recipes.
 ///
 /// # Errors
 ///
 /// A file of the vanilla data cannot be read.
 pub(crate) fn read(config: &Config) -> anyhow::Result<Data> {
-    read_with(config, crate::instance::data_packs::of(config))
+    let blocks = super::read_blocks(&config.data_dir)?;
+    read_with(config, blocks, crate::instance::data_packs::of(config))
 }
 
-/// As [`read`], with the packs that a reload opened.
+/// As [`read`], with the block report of the start and the packs that a reload opened.
 ///
 /// # Errors
 ///
 /// As [`read`].
-pub(crate) fn read_with(config: &Config, packs: Arc<Packs>) -> anyhow::Result<Data> {
-    let mut registries = super::load(&config.data_dir)?;
+pub(crate) fn read_with(
+    config: &Config,
+    blocks: BlockRegistry,
+    packs: Arc<Packs>,
+) -> anyhow::Result<Data> {
+    let mut registries = super::load(&config.data_dir, &blocks)?;
     let mut candidates = added::read(&packs, &registries);
     if matches!(config.cluster, Cluster::Game { .. }) && !candidates.is_empty() {
         tracing::warn!(
@@ -61,8 +69,15 @@ pub(crate) fn read_with(config: &Config, packs: Arc<Packs>) -> anyhow::Result<Da
         );
         candidates.clear();
     }
-    let content = content(&config.data_dir, &packs, &mut registries, candidates)?;
+    let content = content(
+        &config.data_dir,
+        &blocks,
+        &packs,
+        &mut registries,
+        candidates,
+    )?;
     Ok(Data {
+        blocks,
         registries,
         packs,
         content,
@@ -71,6 +86,7 @@ pub(crate) fn read_with(config: &Config, packs: Arc<Packs>) -> anyhow::Result<Da
 
 fn content(
     data_dir: &Path,
+    blocks: &BlockRegistry,
     packs: &Packs,
     sync: &mut RegistrySync,
     candidates: Vec<Candidate>,
@@ -92,7 +108,7 @@ fn content(
     };
     let content = Content::load(&data_dir.join(VERSION_NAME), packs, &known)
         .context("reading the tags and recipes: run `cargo xtask extract-data`")?;
-    added::add(candidates, sync, &vanilla, &content, data_dir)?;
+    added::add(candidates, sync, &vanilla, &content, blocks)?;
     vanilla = entries(sync);
     if content.tags.from_packs() != 0 {
         for registry in content.tags.registries() {

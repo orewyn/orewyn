@@ -67,7 +67,7 @@ pub fn open(
 ) -> anyhow::Result<(Arc<dyn WorldStorage>, WorldMeta)> {
     let data = &config.data_dir;
     let blocks = crate::instance::vanilla::read_blocks(data)?;
-    let biomes = biome_registry(&crate::instance::vanilla::load(data)?);
+    let biomes = biome_registry(&crate::instance::vanilla::load(data, &blocks)?);
     let dimension: DimensionType = crate::instance::vanilla::read_dimension_type(data, dimension)?;
     let storage = crate::instance::first_party::storage(
         &end.storage,

@@ -87,7 +87,8 @@ impl Reload {
         } = &self.0;
         let world = self.world().map_err(anyhow::Error::msg)?;
         let packs = Arc::new(data_packs::open_listed(&world, &lists));
-        let read = vanilla::read_with(config, Arc::clone(&packs))?;
+        let blocks = (*self.0.blocks).clone();
+        let read = vanilla::read_with(config, blocks, Arc::clone(&packs))?;
         let (registries, content) = (read.registries, read.content);
         let version = config.data_dir.join(VERSION_NAME);
         let items = vanilla::items(&config.data_dir)?;
