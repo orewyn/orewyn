@@ -85,6 +85,7 @@ impl State {
             self.hear_depleted(player, anchor);
         }
         self.send_vitals(player);
+        self.send_post_effects(player);
         self.show_difficulty(player);
         let experience = self.experience(player);
         self.send_command(player, PlayerCommand::Experience(experience));

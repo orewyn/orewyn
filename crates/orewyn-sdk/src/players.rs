@@ -17,6 +17,7 @@
 mod attributes;
 mod effects;
 mod fishing;
+mod post_effects;
 mod rest;
 mod waypoint;
 

@@ -531,6 +531,9 @@ Version 0.3.0; implemented by the host.
 - `set-respawn-point(player: Handle, target: Handle, x: i32, y: i32, z: i32, yaw: f32, pitch: f32, forced: bool) -> ()`
 - `clear-respawn-point(player: Handle) -> ()`
 - `set-waypoint(player: Handle, color: Option<u32>, style: String) -> ()`
+- `add-post-effect(player: Handle, effect: String) -> ()`
+- `remove-post-effect(player: Handle, effect: String) -> ()`
+- `clear-post-effects(player: Handle) -> ()`
 - `bite(player: Handle, catch: Vec<u8>, experience: u32, wear: u32) -> ()`
 - `end-bite(player: Handle) -> ()`
 
@@ -556,6 +559,7 @@ Version 0.3.0; implemented by the host.
 - `attribute-modifiers(player: Handle, name: String) -> Vec<attribute-modifier>`
 - `fishing(player: Handle) -> Option<bobber>`
 - `waypoint(player: Handle) -> waypoint-row`
+- `post-effects(player: Handle) -> Vec<String>`
 
 ## `host:profiles/lookup`
 

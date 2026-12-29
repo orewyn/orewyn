@@ -104,6 +104,9 @@ interface state {
 
   /// The player's waypoint, as the last tick left it.
   waypoint: func(player: player-handle) -> result<waypoint-row, string>;
+
+  /// The post effects on the player's screen, in the order they were added.
+  post-effects: func(player: player-handle) -> result<list<string>, string>;
 }
 
 /// Changes a player's body. Needs the permission `host:players/change`. Each
@@ -197,6 +200,17 @@ interface change {
   /// pick, and in `style`, such as `minecraft:default` or `bowtie`. Both are replaced,
   /// kept with the player's data and shown from the next tick.
   set-waypoint: func(player: player-handle, color: option<u32>, style: string) -> result<_, string>;
+
+  /// Puts the post effect `effect`, `namespace:path`, on the player's screen, after those
+  /// that are on it. One that is on it stays where it is, as does a 1025th. The effects
+  /// are kept with the player's data.
+  add-post-effect: func(player: player-handle, effect: string) -> result<_, string>;
+
+  /// Takes the post effect `effect` off the player's screen.
+  remove-post-effect: func(player: player-handle, effect: string) -> result<_, string>;
+
+  /// Takes every post effect off the player's screen.
+  clear-post-effects: func(player: player-handle) -> result<_, string>;
 
   /// Puts a bite on the player's fishing line: the bobber dips, and a reel brings up
   /// `catch`, packed as for `host:inventory` (the slots are not read), with `experience`

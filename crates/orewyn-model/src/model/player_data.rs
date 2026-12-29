@@ -64,6 +64,9 @@ pub struct SavedPlayer {
     /// The player's tags.
     #[serde(default)]
     pub tags: Vec<String>,
+    /// The post effects on its screen, in the order they were added.
+    #[serde(default)]
+    pub post_effects: Vec<String>,
     /// The player's own respawn point.
     #[serde(default)]
     pub respawn: Option<Box<RespawnPoint>>,

@@ -4,14 +4,15 @@
 //! Reads answer from the directory as of the last applied change. Changes are queued like
 //! every other request and applied after the plugin calls of a tick.
 
+mod client_op;
 mod shared;
 mod sound;
+pub use client_op::{ClientOp, PostEffectChange};
 pub use shared::Shared;
 pub use sound::SoundSource;
 
 use crate::model::{
-    Abilities, BodyChange, ClientInfo, DeedItem, GameMode, NamedSound, PlayerAdvancements,
-    PlayerCommand, Stance, Station, Text, Vitals, statistics::StatType, statistics::Statistics,
+    Abilities, ClientInfo, GameMode, PlayerAdvancements, Stance, Vitals, statistics::Statistics,
 };
 use orewyn_contracts::contracts::Handle;
 use uuid::Uuid;
@@ -56,91 +57,8 @@ pub struct ClientRow {
     pub line: Option<crate::model::FishingLine>,
     /// The player's waypoint on the locator bar, as of the start of this tick.
     pub waypoint: crate::model::PlayerWaypoint,
-}
-
-/// A change of a player's client, as a plugin asked for it.
-#[derive(Debug, Clone, PartialEq)]
-pub enum ClientOp {
-    /// End the connection with a reason.
-    Kick(Text),
-    /// End the connection with a reason that the client may translate.
-    Disconnect(crate::model::Message),
-    /// Move the player within its world.
-    Teleport {
-        /// `[x, y, z]`.
-        position: [f64; 3],
-        /// `[yaw, pitch]`.
-        rotation: [f32; 2],
-    },
-    /// A spectator's view through the entity with this UUID; `None` gives its own view back.
-    Camera(Option<Uuid>),
-    /// A new game mode, with its vanilla abilities.
-    GameMode(GameMode),
-    /// New abilities.
-    Abilities(Abilities),
-    /// Something to show the client that changes no state of the kernel: an action bar, a title.
-    Show(PlayerCommand),
-    /// Open a working station with no block.
-    Station(Station),
-    /// Open a written book with these pages.
-    Book(Vec<Text>),
-    /// Open the trade screen of a mob of the plugin, or change its offers.
-    Trades(Box<crate::model::TradeMenu>),
-    /// Open a sign editor with no sign in the world.
-    SignEditor {
-        /// The plugin that hears the answer.
-        plugin: String,
-        /// The plugin's number for the editor.
-        number: u32,
-        /// The four lines that the editor starts with.
-        lines: Box<[Text; 4]>,
-    },
-    /// Play a sound that comes from another entity; the kernel names it when it applies.
-    Sound(SoundSource, NamedSound),
-    /// Draw the player's waypoint differently.
-    Waypoint(Box<crate::model::WaypointIcon>),
-    /// Change the player's body.
-    Body(BodyChange),
-    /// Put the player to sleep, wake it or set its respawn point.
-    Rest(crate::kernel::RestChange),
-    /// Unlock or lock a recipe of the player's recipe book.
-    Recipe {
-        /// Its name, or `*` for every recipe.
-        name: String,
-        /// Unlock it; else lock it.
-        give: bool,
-    },
-    /// Set a statistic, or add to it.
-    Statistic {
-        /// What it counts.
-        kind: StatType,
-        /// Its key, such as `minecraft:jump`.
-        key: String,
-        /// The new value, or what to add.
-        value: i32,
-        /// Whether `value` is added.
-        add: bool,
-    },
-    /// Grant or revoke an advancement.
-    Advancement {
-        /// `namespace:path`.
-        id: String,
-        /// One criterion; every one when `None`.
-        criterion: Option<String>,
-        /// False to revoke.
-        grant: bool,
-    },
-    /// Tell the player's advancements of an eye of ender that flies towards this column.
-    EnderEye([i32; 2]),
-    /// Tell the player's advancements of a trade with the entity of this UUID.
-    VillagerTrade {
-        /// The entity, in the player's world.
-        villager: Uuid,
-        /// What the player got.
-        item: DeedItem,
-    },
-    /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
-    Bite(Option<Box<crate::model::Baited>>),
+    /// The post effects on the player's screen, in the order they were added.
+    pub post_effects: Vec<String>,
 }
 
 impl Worlds {

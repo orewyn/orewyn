@@ -29,6 +29,7 @@ impl PlayerData {
             waypoint: p.waypoint.clone(),
             respawn: p.respawn.as_deref().cloned(),
             tags: p.tags.clone(),
+            post_effects: p.post_effects.clone(),
             last_death: p.last_death.as_deref().cloned(),
             effects: p.effects.clone(),
             absorption: p.absorption,

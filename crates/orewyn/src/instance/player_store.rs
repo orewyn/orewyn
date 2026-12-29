@@ -41,6 +41,7 @@ pub(super) fn saved_player(d: PlayerData, statistics: Statistics) -> Option<Save
         waypoint: d.waypoint,
         respawn: d.respawn.map(Box::new),
         tags: d.tags,
+        post_effects: d.post_effects,
         last_death: d.last_death.map(Box::new),
         effects: d.effects,
         absorption: d.absorption,

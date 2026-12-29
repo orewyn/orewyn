@@ -1,10 +1,10 @@
 //! A live player takes up what a change of its data changed.
 
-use crate::kernel::ClientOp;
 use crate::kernel::combat::Effects;
 use crate::kernel::entities::act::killed;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::{ClientOp, PostEffectChange};
 use crate::model::{GameMode, PlayerCommand, SavedPlayer};
 
 impl State {
@@ -29,6 +29,10 @@ impl State {
         }
         if new.tags != old.tags {
             self.entities.tags.replace(entity, &new.tags);
+        }
+        if new.post_effects != old.post_effects {
+            let effects = PostEffectChange::Replace(new.post_effects.clone());
+            self.apply_client(entity, ClientOp::PostEffects(effects));
         }
         if new.waypoint != old.waypoint {
             self.set_waypoint_icon(entity, new.waypoint.clone());

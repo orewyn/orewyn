@@ -38,6 +38,7 @@ impl State {
                 .map(|s| s.lock().clone())
                 .unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
+            post_effects: client.post_effects,
             respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
             tags: self.entities.tags.saved(entity),
             last_death: self.deaths.last(entity).cloned().map(Box::new),

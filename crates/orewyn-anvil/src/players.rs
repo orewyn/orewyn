@@ -49,6 +49,8 @@ pub struct PlayerData {
     pub waypoint: WaypointIcon,
     /// The player's tags, as vanilla's `Tags`.
     pub tags: Vec<String>,
+    /// The post effects on the screen, as vanilla's `post_effects`.
+    pub post_effects: Vec<String>,
     /// Where the player respawns, if not at the world's spawn point.
     pub respawn: Option<RespawnPoint>,
     /// Where the player last died.
@@ -70,6 +72,7 @@ mod from_saved;
 mod inventory;
 mod last_death;
 mod plugin_data;
+mod post_effects;
 mod respawn;
 mod shoulders;
 mod tags;
@@ -133,6 +136,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         waypoint: read_icon(root),
         respawn: respawn::read(root),
         tags: read_tags(root),
+        post_effects: post_effects::read(root),
         last_death: last_death::read(root),
         effects,
         absorption,
@@ -224,6 +228,7 @@ fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     write_exposure(root, data.exposure);
     shoulders::write(root, &data.shoulders);
     write_tags(root, &data.tags);
+    post_effects::write(root, &data.post_effects);
 }
 
 #[cfg(test)]

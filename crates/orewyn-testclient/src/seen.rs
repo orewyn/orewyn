@@ -123,8 +123,7 @@ pub enum Seen {
         color: Option<String>,
         /// The members, when the team is added; empty when it changes.
         members: Vec<String>,
-        /// Who sees the name tags, whom members push and whether they see each other
-        /// when invisible; `None` when the team sets no rule.
+        /// Name tags, collision and seeing the invisible; `None` without a rule.
         rules: Option<(String, String, bool)>,
     },
     /// Players joined a team: the team, then their names.
@@ -135,6 +134,8 @@ pub enum Seen {
     TeamRemoved(String),
     /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32, f32, bool),
+    /// Every post effect on the screen.
+    PostEffects(Vec<String>),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
     /// A sound: its registry ID, the place, the volume, the pitch and the category.
@@ -178,8 +179,7 @@ pub enum Seen {
     },
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
-    /// A ping with this number, from a plugin or, after each tick, from a test harness that
-    /// asks (`orewyn_model::model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
+    /// A ping of a plugin or a harness (`tick_mark`), left unanswered: [`TestClient::pong`].
     Ping(i32),
     /// A test instance block's words on the typed test, as markup, and its structure's size.
     TestStatus(String, Option<[i32; 3]>),
