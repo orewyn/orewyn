@@ -288,7 +288,11 @@ What the tick pays for a save, measured in the kernel alone with a storage that 
 | 841 | 1.20 ms | 0.25 ms |
 | 1,521 | 2.02 ms | 0.39 ms |
 
-That is about 0.3 µs of tick time for each changed chunk. A tick can still wait for a disk: a chunk that loads from a region file that the writer is writing waits for that write, and a chunk that changed again while it left memory is written on the tick.
+That is about 0.3 µs of tick time for each changed chunk. A tick can still wait for a disk: a chunk that changed again while it left memory is written on the tick.
+
+### Loading
+
+A tick does not read stored chunks. It asks for those that entered memory, nearest to a player first, in batches of 16 on the chunk threads, and the end of a later tick applies the batches that are read, in chunk position order ([ADR-0319](../adr/ADR-0319-stored-chunks-load-beside-the-ticks.md)). A read that meets a write of the same region file waits on its own thread.
 
 ### CPU and memory of the tick
 
