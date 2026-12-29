@@ -132,6 +132,8 @@ pub enum MetadataValue {
     OptionalNumber(Option<u32>),
     /// The coloured particles of an area effect cloud, as `0xAARRGGBB`.
     Tint(u32),
+    /// The breath of a dragon, the particle of the cloud that its fireball leaves.
+    DragonBreath,
     /// The particles of status effects, as [`crate::model::Effect::bit`]s.
     EffectParticles {
         /// The effects that show.
