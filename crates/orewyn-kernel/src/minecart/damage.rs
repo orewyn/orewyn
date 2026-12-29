@@ -1,7 +1,7 @@
 //! What harms a cart and when that breaks it: hits, projectiles, explosions, fire and lava.
 
-use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::CartKind;
+use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::game_rules::ENTITY_DROPS;
 
 use super::{Cart, HEIGHT, WIDTH, block_of, chunk_at};

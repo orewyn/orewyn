@@ -13,12 +13,13 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Nbt, NbtCompound, Position, VarInt};
 
 use crate::common;
-use crate::vehicles::minecarts::{others, spawned};
+use crate::vehicles::minecarts::spawned;
 
 use common::building::{item, standing, start_plugins, state_of, world};
 use common::inventory::Player;
 use common::lists::Lists;
 use common::plugins;
+use common::worlds::others_until;
 
 /// Where the command block stands.
 const AT: [i32; 3] = [1, 63, 2];
@@ -34,7 +35,11 @@ async fn told(player: &mut Player, heard: &mut Vec<String>, start: &str) -> Stri
             return heard.remove(at);
         }
         let log = common::logs::lines;
-        assert!(Instant::now() < deadline, "{start:?} {heard:?} {:#?}", log());
+        assert!(
+            Instant::now() < deadline,
+            "{start:?} {heard:?} {:#?}",
+            log()
+        );
         heard.extend(player.wait(100).await);
     }
 }
@@ -116,7 +121,10 @@ async fn a_plugin_runs_the_command_that_an_operator_sets_on_a_command_block() {
     let set_line = "set Impulse conditional=false always=false track=true: gamerule";
     told(&mut ann, &mut heard, set_line).await;
     let ran = told(&mut ann, &mut heard, "ran ").await;
-    assert!(ran.starts_with("ran 3: ") && ran.contains("random_tick_speed"), "{ran}");
+    assert!(
+        ran.starts_with("ran 3: ") && ran.contains("random_tick_speed"),
+        "{ran}"
+    );
     // The comparator reads the success count.
     let lit = state_of("comparator[facing=west,powered=true]");
     ann.until(|p| p.client.block_at(2, 63, 2) == lit).await;
@@ -125,7 +133,10 @@ async fn a_plugin_runs_the_command_that_an_operator_sets_on_a_command_block() {
         d.get("LastOutput").is_some() && d.get("SuccessCount") == Some(&Nbt::Int(3))
     })
     .await;
-    assert_eq!(data(&ann).unwrap().get("Command"), Some(&Nbt::String(RULE.into())));
+    assert_eq!(
+        data(&ann).unwrap().get("Command"),
+        Some(&Nbt::String(RULE.into()))
+    );
 
     // It runs where the block is, in the block's world.
     set(&mut ann, "setblock ~ ~2 ~ gold_block").await;
@@ -152,9 +163,11 @@ async fn a_command_block_does_nothing_without_a_plugin() {
     ann.client.use_item_on(AT, top, 1).await.unwrap();
     set(&mut ann, "setblock 1 65 2 gold_block").await;
     instance.command("setblock 0 63 2 redstone_block");
-    ann.wait(1000).await;
-    assert_eq!(data(&ann), None);
-    assert_ne!(ann.client.block_at(1, 65, 2), state_of("gold_block"));
+    let gold = state_of("gold_block");
+    ann.stays(1000, |p| {
+        data(p).is_none() && p.client.block_at(1, 65, 2) != gold
+    })
+    .await;
     instance.shutdown().await;
 }
 
@@ -167,16 +180,17 @@ async fn a_plugin_runs_the_command_that_an_operator_sets_on_a_command_block_mine
     let dir = plugins::package_of("orewyn_test_command_blocks");
     let (instance, mut ann, _bob) = started(&lists, &dir).await;
     instance.command("setblock 3 63 2 detector_rail");
-    ann.wait(300).await;
+    let rail = state_of("detector_rail");
+    let [x, y, z] = RAIL;
+    ann.until(|p| p.client.block_at(x, y, z) == rail).await;
     let held = item("command_block_minecart");
     ann.client.set_creative_slot(36, held).await.unwrap();
     ann.client
         .use_item_on(RAIL, BlockFace::Up, 1)
         .await
         .unwrap();
-    let [(cart, _)] = spawned(&others(&mut ann.client, 1000).await)[..] else {
-        panic!("{:#?}", common::logs::lines());
-    };
+    let got = others_until(&mut ann.client, |got| !spawned(got).is_empty()).await;
+    let cart = spawned(&got)[0].0;
 
     let packet = SetCommandMinecart {
         entity: VarInt(cart),

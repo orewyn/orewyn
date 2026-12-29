@@ -7,7 +7,9 @@ use crate::handles::PlayerHandle;
 use crate::{BlockPos, Uuid};
 
 /// The kind of a command block, which is its block.
+// closed: vanilla has these three command blocks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// twin type: the SDK's events name only the SDK's own types
 pub enum CommandBlockMode {
     /// `minecraft:chain_command_block`.
     Chain,
@@ -18,7 +20,9 @@ pub enum CommandBlockMode {
 }
 
 /// Whose screen a command was set on.
+// closed: only a command block and its minecart have the screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+// twin type: the SDK names a cart by its UUID, the instance also by its entity
 pub enum CommandHolder {
     /// A command block, with what only its screen sets.
     Block {

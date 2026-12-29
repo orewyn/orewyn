@@ -5,8 +5,8 @@
 use orewyn_shared::world::spawning::SpawnView;
 
 use crate::model::{
-    BlockScreen, BookView, ClientAction, Fake, FakeSign, GameMode, Hand, PlayerCommand, SignAnswer, SignSide,
-    Text,
+    BlockScreen, BookView, ClientAction, Fake, FakeSign, GameMode, Hand, PlayerCommand, SignAnswer,
+    SignSide, Text,
 };
 
 use crate::kernel::store::EntityId;

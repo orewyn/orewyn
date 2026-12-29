@@ -12,7 +12,8 @@ mod target;
 pub(super) use target::{entity_to_wit, target_to_wit};
 
 use answers::{
-    custom_click, dialog_answer, menu_closed, menu_text, menu_trade, message_click, set_command, sign_answer,
+    custom_click, dialog_answer, menu_closed, menu_text, menu_trade, message_click, set_command,
+    sign_answer,
 };
 pub(super) use command::console_to_wit;
 use command::{command, suggest};

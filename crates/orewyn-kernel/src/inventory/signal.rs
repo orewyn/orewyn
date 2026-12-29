@@ -112,7 +112,10 @@ impl WorldChunks {
             return None;
         }
         let format = self.live.items.as_ref()?.format.as_ref()?;
-        Some(self.block_entity(pos).map_or(0, |n| format.success_count(n)))
+        Some(
+            self.block_entity(pos)
+                .map_or(0, |n| format.success_count(n)),
+        )
     }
 
     /// The signal of the cart with slots or a command on the detector rail at `pos`.

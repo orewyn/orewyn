@@ -77,7 +77,8 @@ impl State {
         name: &str,
     ) -> Option<String> {
         let world = self.members.get(&player)?.clone();
-        (self.may_use_command_screen(player) && self.name_of_block(&world, pos) == Some(name)).then_some(world)
+        (self.may_use_command_screen(player) && self.name_of_block(&world, pos) == Some(name))
+            .then_some(world)
     }
 
     /// The format of the items and block entities of a world.

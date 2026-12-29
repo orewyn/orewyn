@@ -26,7 +26,11 @@ impl ShownName {
         self.0.get_or_init(|| {
             let kind = kind.trim_start_matches("minecraft:");
             let mut shown = format.map_or_else(Vec::new, |f| f.appearance(kind, nbt));
-            let screen = if kind == "command_block_minecart" { SCREEN } else { &[] };
+            let screen = if kind == "command_block_minecart" {
+                SCREEN
+            } else {
+                &[]
+            };
             shown.retain(|(index, _)| NAMES.contains(index) || screen.contains(index));
             shown
         })

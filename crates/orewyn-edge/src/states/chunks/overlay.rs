@@ -7,10 +7,10 @@ use orewyn_shared::world::ChunkPos;
 use crate::edge::context::EdgeContext;
 
 use super::ChunkOut;
+use crate::edge::chunk_wire::block_entity_whole;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::{fakes, sign};
-use crate::edge::chunk_wire::block_entity_whole;
 use crate::model::{BlockScreen, FakeBlocks};
 use crate::protocol::marker;
 

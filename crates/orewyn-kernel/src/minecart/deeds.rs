@@ -69,7 +69,9 @@ impl State {
         let chunks = chunks.ok_or("the world of the cart is gone")?;
         let cart = chunks.carts.get_mut(number).ok_or("the cart is gone")?;
         let saved = cart.saved();
-        let data = format.cart_data(&saved).ok_or("the cart cannot be written")?;
+        let data = format
+            .cart_data(&saved)
+            .ok_or("the cart cannot be written")?;
         let new = match call.apply(&data, &FIXED)? {
             Applied::Answer(answer) => return Ok(Some(answer)),
             Applied::Unchanged => return Ok(None),

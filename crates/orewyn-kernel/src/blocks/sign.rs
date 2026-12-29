@@ -11,7 +11,8 @@ use crate::kernel::blocks::effects::Cue;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{
-    BlockDeed, BlockScreen, ClientAction, Face, Hand, PlayerCommand, SignEdit, SignState, SignSubmit, UseOnBlock,
+    BlockDeed, BlockScreen, ClientAction, Face, Hand, PlayerCommand, SignEdit, SignState,
+    SignSubmit, UseOnBlock,
 };
 
 /// How far a player may be from a sign that it edits: its reach and vanilla's 4 more.

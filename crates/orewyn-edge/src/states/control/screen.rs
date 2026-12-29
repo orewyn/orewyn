@@ -53,9 +53,7 @@ impl Control {
             PlayerCommand::TestStatus { test, size } => {
                 crate::edge::states::testing::status(io, test.as_ref(), size).await
             }
-            PlayerCommand::BlockScreen(screen) => {
-                self.chunks.block_screen(io, ctx, screen).await
-            }
+            PlayerCommand::BlockScreen(screen) => self.chunks.block_screen(io, ctx, screen).await,
             PlayerCommand::OpenBook(view) => {
                 crate::edge::states::book::open(io, ctx, &mut self.message_clicks, *view).await
             }
