@@ -1,4 +1,4 @@
-//! `cargo orewyn new` with each template of `templates/`, and with `--no-skills`.
+//! `cargo orewyn new` with each template of `templates/`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -37,8 +37,7 @@ fn new(tag: &str, args: &[&str]) -> PathBuf {
 fn sources(dir: &Path) -> String {
     let mut out = String::new();
     for entry in fs::read_dir(dir).unwrap().flatten() {
-        let name = entry.file_name();
-        if entry.file_type().unwrap().is_dir() && name != "skills" {
+        if entry.file_type().unwrap().is_dir() {
             out.push_str(&sources(&entry.path()));
         } else if entry.file_type().unwrap().is_file() {
             out.push_str(&fs::read_to_string(entry.path()).unwrap_or_default());
@@ -63,7 +62,7 @@ fn manifests(dir: &Path) -> Vec<orewyn::plugin::Manifest> {
 }
 
 #[test]
-fn each_template_is_named_for_the_crate_and_gets_the_skills() {
+fn each_template_is_named_for_the_crate() {
     for template in templates() {
         let krate = new(&format!("new-{template}"), &["--template", &template]);
         let text = sources(&krate);
@@ -79,33 +78,6 @@ fn each_template_is_named_for_the_crate_and_gets_the_skills() {
             ids.iter().any(|id| id.starts_with("acme:demo-plugin")),
             "{template}: {ids:?}"
         );
-        let rev = fs::read_to_string(krate.join("skills/.orewyn-rev")).unwrap();
-        for entry in fs::read_dir(checkout().join("skills")).unwrap().flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if !entry.path().is_dir() {
-                continue;
-            }
-            let wanted = name != "orewyn-skills-maintain";
-            for dir in [".claude/skills", ".agent/skills"] {
-                let link = krate.join(dir).join(&name).join("SKILL.md");
-                assert_eq!(link.exists(), wanted, "{template}: {dir}/{name}");
-            }
-        }
-        let skill = fs::read_to_string(krate.join("skills/orewyn-game-logic/SKILL.md")).unwrap();
-        assert!(!skill.contains("](../../../docs/"), "{template}");
-        assert!(
-            skill.contains(&format!("blob/{}/docs/", rev.trim())),
-            "{template}"
-        );
-    }
-}
-
-#[test]
-fn no_skills_leaves_the_skills_out() {
-    let krate = new("new-no-skills", &["--no-skills"]);
-    assert!(krate.join("orewyn.toml").exists());
-    for dir in ["skills", ".claude", ".agent"] {
-        assert!(!krate.join(dir).exists(), "{dir}");
     }
 }
 
@@ -124,5 +96,4 @@ fn an_installed_binary_finds_the_templates_without_a_setting() {
     let krate = temp.path().join("welcome");
     let sdk = format!("{}/crates/orewyn-sdk", checkout().display());
     assert!(sources(&krate).contains(&sdk));
-    assert!(krate.join("skills/.orewyn-rev").exists());
 }

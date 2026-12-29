@@ -12,4 +12,4 @@ cargo orewyn build
 cargo orewyn test       # calls each contract and checks the server list
 ```
 
-Use one plugin ID when the engine part and the game logic share state and are always on together. Use several plugin IDs under one parent, in one crate, when an admin must be able to turn the game logic off and keep the engine. The `orewyn-plugin-start` and `orewyn-provider` skills explain the choice.
+Use one plugin ID when the engine part and the game logic share state and are always on together. Use several plugin IDs under one parent, in one crate, when an admin must be able to turn the game logic off and keep the engine.

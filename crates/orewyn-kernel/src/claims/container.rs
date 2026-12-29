@@ -10,7 +10,7 @@ use orewyn_shared::world::packed;
 use super::level::Level;
 use super::table::Start;
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::inventory::{Active, Kind, Stand, change_slots, resolve, unpack_loot};
+use crate::kernel::inventory::{Active, Emptied, Kind, Stand, change_slots, resolve, unpack_loot};
 use crate::model::item::{ContainerData, ItemData, ItemStack, SlotStacks};
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -107,6 +107,52 @@ impl Level {
             at: packed::block(pos),
             data: None,
         });
+    }
+
+    /// Takes what the container at `pos` holds before its block is destroyed. It drops at the
+    /// end of the tick, as the loot of the block does.
+    ///
+    /// # Errors
+    ///
+    /// A question of a station, or a container that cannot be read.
+    pub(super) fn take_out(&mut self, pos: Pos) -> Result<(), String> {
+        let chunks = &self.chunks;
+        let found = chunks
+            .registry()
+            .and_then(|r| resolve(r, |p| chunks.state(p), pos));
+        let (Some((kind, _)), Some(state)) = (found, chunks.state(pos)) else {
+            return Ok(());
+        };
+        let Some((_, size)) = kind.entity() else {
+            return Ok(());
+        };
+        if self.items().map_or(true, |i| i.format.is_none()) {
+            return Ok(());
+        }
+        if !self.stock.writes {
+            return Err("a station's question destroys no container".to_owned());
+        }
+        // A shulker box keeps its loot table in the item that it drops as.
+        let data = if matches!(kind, Kind::Shulker | Kind::Pot) {
+            let nbt = self.chunks.block_entity(pos);
+            let items = self.items()?;
+            let read = |n| items.format.as_ref().map(|f| f.read(&items.table, n));
+            nbt.and_then(read).unwrap_or_default()
+        } else {
+            self.contents(pos, kind, size)?
+        };
+        let nbt = self.chunks.block_entity(pos).map(<[u8]>::to_vec);
+        // A container that is put here in the same call starts anew.
+        self.stock.furnaces.forget(&self.stock.world, pos);
+        self.stock.stands.forget(&self.stock.world, pos);
+        let emptied = Emptied {
+            kind,
+            state,
+            nbt,
+            data,
+        };
+        self.changed.emptied.push((pos, emptied));
+        Ok(())
     }
 
     fn store(&mut self, pos: Pos, kind: Kind, data: &ContainerData) -> Result<(), String> {
