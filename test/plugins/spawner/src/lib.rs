@@ -3,7 +3,8 @@
 #![no_std]
 
 use orewyn::blocks::Level;
-use orewyn::chunks::tag::{Compound, Tag, binary};
+use orewyn::chunks::tag::{Compound, Tag};
+use orewyn::nbt;
 use orewyn::prelude::*;
 
 /// The level event of the smoke and flames of a spawn.
@@ -37,7 +38,7 @@ fn spawn(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     let Some(nbt) = level.block_entity(at)? else {
         return Ok(());
     };
-    let Ok(spawner) = binary::read(&nbt) else {
+    let Ok(spawner) = nbt::read_unnamed(&nbt) else {
         return Ok(());
     };
     let Some(data) = compound(&spawner, "SpawnData") else {
@@ -62,9 +63,8 @@ fn spawn(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     if level.count_entities(kind, low, high)? >= most {
         return Ok(());
     }
-    let light = compound(data, "custom_spawn_rules").map(|rules| {
-        ["block_light_limit", "sky_light_limit"].map(|name| limit(rules, name))
-    });
+    let light = compound(data, "custom_spawn_rules")
+        .map(|rules| ["block_light_limit", "sky_light_limit"].map(|name| limit(rules, name)));
     let data = (entity.len() > 1).then_some(entity);
     // The first of the places to the east that has room.
     for east in 1..=4 {

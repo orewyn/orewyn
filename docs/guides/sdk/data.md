@@ -691,7 +691,9 @@ To take them away again, as an undo does, place them with `ctx.restore_entities_
 
 ## Another NBT format
 
-`orewyn::nbt` is what both readers are built on, for a plugin or a library that reads or writes a format of its own: `nbt::gzip::inflate(bytes, limit)` unwraps a gzip file up to `limit` bytes, `nbt::read` gives the root compound as a `nbt::Tag`, and `nbt::write` with `nbt::gzip::deflate` goes back. `nbt::read_unnamed` reads the network form that block entity data has.
+`orewyn::nbt` is what both readers are built on, for a plugin or a library that reads or writes a format of its own: `nbt::gzip::inflate(bytes, limit)` unwraps a gzip file up to `limit` bytes, `nbt::read` gives the root as a `nbt::Compound`, and `nbt::write` with `nbt::gzip::deflate` goes back. `nbt::read_unnamed` and `nbt::write_unnamed` take the network form that block entity data has.
+
+Its `nbt::Tag` is the same type as `orewyn::nbt_data::Tag`. It reads and writes strings as vanilla does, takes 512 nested lists and compounds, and a list may hold values of different types. `Tag::from_unsigned` and `Tag::unsigned` take a byte array as `u8`, as block data is. A compound is sorted by name, so the order of the names in a file is not kept ([ADR-0798](../../adr/ADR-0798-plugins-have-one-nbt-value-type.md)).
 
 ```rust
 use orewyn::nbt::{self, Tag, gzip};
@@ -1004,9 +1006,8 @@ use orewyn::schematic::Entity;
 
 fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     // Network NBT: the type of a compound, then what it holds, with no name.
-    let color = Tag::Compound([("color".into(), Tag::String("red".into()))].into());
-    let mut data = vec![10];
-    nbt::write_payload(&color, &mut data);
+    let color = [("color".into(), Tag::String("red".into()))].into();
+    let data = nbt::write_unnamed(&color);
     let cushion = Entity {
         pos: [0.5, 0.0, 0.5].into(),
         id: "minecraft:cushion".into(),
@@ -1226,22 +1227,22 @@ A value that you hold, such as the NBT of a block entity, takes the same paths a
 
 `TagEdit::Insert(-1, &value)` appends to a list and `TagEdit::Insert(0, &value)` prepends. Unless `write_tag` answers `Edited::Changed` with a number over 0, the value stays as it was.
 
-Read the NBT of a block entity with `orewyn::chunks::tag::binary::read`, and write it back with `binary::write` and `set_block_entities`.
+Read the NBT of a block entity with `orewyn::nbt::read_unnamed`, and write it back with `write_unnamed` and `set_block_entities`.
 
 ```rust
 use orewyn::nbt_data::{Edited, TagEdit, Tag};
-use orewyn::chunks::tag::binary;
+use orewyn::nbt;
 use orewyn::prelude::*;
 
-/// Renames every item of the block entity whose NBT is `nbt`.
-fn rename(ctx: &mut Ctx, nbt: &mut Vec<u8>) -> Result<(), Error> {
-    let mut held = binary::read(nbt).map_err(|_| Error::new("bad NBT"))?;
+/// Renames every item of the block entity whose NBT is `data`.
+fn rename(ctx: &mut Ctx, data: &mut Vec<u8>) -> Result<(), Error> {
+    let mut held = nbt::read_unnamed(data).map_err(|_| Error::new("bad NBT"))?;
     let name = Tag::String("Loot".into());
     let path = "Items[].components.\"minecraft:custom_name\"";
     if ctx.write_tag(&mut held, path, TagEdit::Set(&name))? == Edited::Changed(0) {
         return Ok(());
     }
-    *nbt = binary::write(&held);
+    *data = nbt::write_unnamed(&held);
     Ok(())
 }
 # let _ = rename;

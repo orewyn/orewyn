@@ -1,8 +1,9 @@
 //! The rules of the values that plugins store: whose key it is, who can change it and how much an
 //! owner holds ([ADR-0424](../../../../docs/adr/ADR-0424-data-that-plugins-store.md)).
 
+use crate::nbt;
 use crate::world::prelude::{Box, String, ToOwned, Vec};
-use crate::world::tag::{Compound, Tag, binary};
+use crate::world::tag::{Compound, Tag};
 use alloc::format;
 
 /// The most bytes that one world, chunk or block holds.
@@ -19,7 +20,7 @@ fn decode(bytes: &[u8]) -> Result<Compound, String> {
     if bytes.is_empty() {
         return Ok(Compound::new());
     }
-    binary::read(bytes).map_err(|e| format!("{e}"))
+    nbt::read_unnamed(bytes).map_err(|e| format!("{e}"))
 }
 
 /// An entry as it is stored: the value in `v`, and `s` when others can change it.
@@ -99,7 +100,7 @@ pub fn with(current: &[u8], key: &str, value: Option<Tag>) -> Result<Vec<u8>, St
     if all.is_empty() {
         return Ok(Vec::new());
     }
-    let out = binary::write(&all);
+    let out = nbt::write_unnamed(&all);
     if out.len() > MAX_OWNER {
         return Err(format!(
             "a world, chunk, block, player or entity holds at most {MAX_OWNER} bytes"
@@ -114,7 +115,7 @@ mod tests {
 
     fn asked(value: i64, shared: bool) -> Vec<u8> {
         match entry(Tag::Long(value), shared) {
-            Tag::Compound(c) => binary::write(&c),
+            Tag::Compound(c) => nbt::write_unnamed(&c),
             _ => Vec::new(),
         }
     }
@@ -148,7 +149,7 @@ mod tests {
             deep = Tag::List(Vec::from([deep]));
         }
         let bytes = match entry(deep, false) {
-            Tag::Compound(c) => binary::write(&c),
+            Tag::Compound(c) => nbt::write_unnamed(&c),
             _ => Vec::new(),
         };
         assert!(checked(&[], "a:one", "a:one/x", &bytes).is_err());
