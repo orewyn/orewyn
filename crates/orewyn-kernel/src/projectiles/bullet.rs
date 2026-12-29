@@ -12,7 +12,7 @@ use crate::kernel::melee::{OnHit, Projectile};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
-use crate::model::{Difficulty, Effect, EffectInstance, SoundCategory};
+use crate::model::{Difficulty, Effect, EffectInstance, GameMode, SoundCategory};
 
 const DAMAGE: f32 = 4.0;
 /// The ticks of Levitation that it gives.
@@ -129,7 +129,12 @@ impl State {
         let waits = shot.is_some_and(|s| s.wait.waiting);
         let (world, at) = (e.world().clone(), e.position);
         let body = Aabb::of_entity(at, SIZE, SIZE).shrunk(-PICK);
-        if waits || !self.may_strike_shot(player, &world, body) {
+        let may = !waits
+            && self.members.get(&player) == Some(&world)
+            && self.mode_of(player) != GameMode::Spectator
+            && !self.deaths.is_dead(player)
+            && self.attack_reaches(player, body);
+        if !may {
             return true;
         }
         self.remove_entity(target);

@@ -127,6 +127,14 @@ impl Thrown {
         }
     }
 
+    /// Ticks of flight before a hit can turn one: vanilla's `WindCharge.noDeflectTicks`.
+    pub(super) const fn calm(self) -> u8 {
+        match self {
+            Self::WindCharge => 5,
+            _ => 0,
+        }
+    }
+
     /// Whether it speeds up as it goes and explodes where it ends, as vanilla's
     /// `LargeFireball` and `WitherSkull`.
     pub(super) const fn explodes(self) -> bool {

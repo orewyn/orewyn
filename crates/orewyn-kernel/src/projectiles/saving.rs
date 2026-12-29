@@ -178,6 +178,7 @@ impl State {
             owner: thrower.and_then(|t| self.players.get(&t).copied()),
             thrower,
             left_owner: shot.left_owner,
+            calm: kind.calm(),
             gateway: Passage::default(),
             arrow,
             rocket,

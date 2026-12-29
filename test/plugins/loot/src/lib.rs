@@ -8,6 +8,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::events::{LootLoad, Reaction};
+use orewyn::nbt_data::DataTarget;
 use orewyn::prelude::*;
 
 fn pool(item: &str) -> String {
@@ -117,6 +118,26 @@ fn computed(ctx: &mut Ctx, world: WorldHandle) -> Result<String, Error> {
     Ok(lines.join(", "))
 }
 
+/// What a command storage holds and what the attributes of the world are, at the player and
+/// with no place.
+fn read(ctx: &mut Ctx, world: WorldHandle, at: Vec3) -> Result<String, Error> {
+    let stored = r#"{"type":"storage","storage":"test:loot","path":"kept.n","fallback":-1}"#;
+    let attribute = |name: &str| {
+        format!(r#"{{"type":"environment_attribute","attribute":"minecraft:{name}"}}"#)
+    };
+    let here = LootContext {
+        at: Some(at),
+        ..LootContext::default()
+    };
+    let nowhere = LootContext::default();
+    let n = ctx.compute_int(world, stored, &nowhere, None)?;
+    let light = ctx.compute_float(world, &attribute("gameplay/sky_light_level"), &nowhere, None)?;
+    let fog = attribute("visual/water_fog_end_distance");
+    let there = ctx.compute_float(world, &fog, &here, None)?;
+    let without = ctx.compute_float(world, &fog, &nowhere, None)?;
+    Ok(format!("read {n} {light} {there} {without}"))
+}
+
 #[orewyn::plugin(id = "test:loot-viewer")]
 #[derive(Default)]
 struct Viewer;
@@ -134,6 +155,18 @@ impl Viewer {
     fn compute(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<Text, Error> {
         let world = ctx.world_of(cmd.player()?)?;
         Ok(text!("{}", computed(ctx, world)?))
+    }
+
+    #[orewyn::command("keep", needs_player)]
+    fn keep(&mut self, ctx: &mut Ctx, _: &Command) -> Result<Text, Error> {
+        ctx.merge_data(DataTarget::Storage("test:loot"), "", "{kept:{n:41.9d}}")?;
+        Ok(text!("kept"))
+    }
+
+    #[orewyn::command("read", needs_player)]
+    fn read(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<Text, Error> {
+        let world = ctx.world_of(cmd.player()?)?;
+        Ok(text!("{}", read(ctx, world, cmd.position())?))
     }
 
     #[orewyn::command("dropped", needs_player)]

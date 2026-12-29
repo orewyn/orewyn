@@ -9,6 +9,7 @@ use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 mod block_hits;
 mod thrown_damage;
+mod wind_charge_hits;
 
 use crate::common;
 use common::building::{joined, start, state, world};

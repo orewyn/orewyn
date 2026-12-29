@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use super::{
     ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MAX_TYPE_ITEMS, MobAttack, MobAttributes,
-    MobLooks, MobTarget,
+    MobGesture, MobLooks, MobTarget,
 };
 use crate::world::physics::Drive;
 
@@ -96,6 +96,9 @@ pub struct MobAction {
     /// know the sound or particles by number, such as 1025 for a bat that takes off. Only a
     /// plugin's mind sets it.
     pub level_event: Option<i32>,
+    /// What its clients play once now, such as the swing of an attack. Set it in the tick
+    /// of the event only. Only a plugin's mind sets it.
+    pub gesture: Option<MobGesture>,
 }
 
 impl MobAction {
@@ -133,6 +136,7 @@ impl MobAction {
             tames: false,
             attributes: None,
             level_event: None,
+            gesture: None,
         }
     }
 }

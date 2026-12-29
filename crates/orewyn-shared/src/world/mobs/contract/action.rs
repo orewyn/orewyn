@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
 use crate::nbt;
 use crate::world::db::Wire;
-use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobLooks};
+use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobGesture, MobLooks};
 use crate::world::physics::Drive;
 
 /// What one mob of a batch does.
@@ -160,6 +160,7 @@ impl Wire for MobAnswer {
         u8::from(a.duplicate).put(out);
         u8::from(a.keep).put(out);
         a.level_event.put(out);
+        put_one_of(a.gesture, &MobGesture::ALL, out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -221,6 +222,7 @@ impl Wire for MobAnswer {
             duplicate: u8::take(input)? != 0,
             keep: u8::take(input)? != 0,
             level_event: Wire::take(input)?,
+            gesture: one_of(&MobGesture::ALL, input)?,
         };
         Some(Self { number, action })
     }

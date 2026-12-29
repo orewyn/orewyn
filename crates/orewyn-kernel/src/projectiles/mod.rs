@@ -23,6 +23,7 @@ mod channeling;
 mod climb;
 mod cloud;
 mod crossbow;
+mod deflect;
 mod dispensed;
 mod enchanted;
 mod fireball;
@@ -82,6 +83,8 @@ pub(crate) struct Shot {
     thrower: Option<uuid::Uuid>,
     /// It has been clear of its thrower, whom it can hit from then on.
     left_owner: bool,
+    /// Ticks of flight before a hit can turn it.
+    calm: u8,
     pub(crate) arrow: Option<Arrow>,
     rocket: Option<rocket::Rocket>,
     /// The way of a shulker bullet that has a target.
