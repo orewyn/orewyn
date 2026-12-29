@@ -5,6 +5,7 @@
 
 mod asked;
 mod bodies;
+mod dash;
 mod leave;
 mod mobs;
 mod mounts;
@@ -38,6 +39,8 @@ pub(crate) struct Riding {
     labels: BTreeMap<EntityId, (&'static str, Uuid)>,
     /// What each mount that was steered may still do.
     reins: BTreeMap<EntityId, reins::Reins>,
+    /// The tick in which each mount that dashed did so, until it can again.
+    dashes: BTreeMap<EntityId, u64>,
     /// The vehicles whose riders changed since the last tracking.
     pub changed: BTreeSet<EntityId>,
 }

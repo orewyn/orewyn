@@ -122,6 +122,7 @@ impl State {
             }
         }
         self.hold_seated();
+        self.tick_dashes();
     }
 
     /// Takes the players off a mob that goes.
