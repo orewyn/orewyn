@@ -1,8 +1,8 @@
 //! The phantom spawner: every minute or two, phantoms appear over players who have not slept for
 //! three days, placed as vanilla does.
 //!
-//! `ponytail:` the phantoms hover where they appear. Upgrade path: their flight with the mob
-//! AI.
+//! `ponytail:` the phantoms hover where they appear until a plugin of mobs drives them. Upgrade
+//! path: a provider of vanilla mobs that circles and swoops.
 
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::game_rules::{SPAWN_MOBS, SPAWN_MONSTERS, SPAWN_PHANTOMS};
