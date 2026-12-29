@@ -1,3 +1,4 @@
+use orewyn_shared::world::physics::Aabb;
 use uuid::Uuid;
 
 use super::{Entity, Role, Table, Tables};
@@ -82,4 +83,35 @@ fn taking_a_table_out_and_putting_it_back_moves_no_row() {
         assert_eq!(addresses(&tables), before);
         assert!(tables.get(&EntityId(0)).is_some());
     }
+}
+
+fn at(position: [f64; 3], name: &str) -> Entity {
+    let mut e = entity(name);
+    e.position = position;
+    e
+}
+
+/// A debug build also compares each answer with a read of the whole table.
+#[test]
+fn a_box_query_finds_what_reaches_in_over_a_border_and_what_moved() {
+    let mut table = Table::default();
+    // Its box reaches from x 16.2 back to 15.9, into the section before its own.
+    table.insert(EntityId(3), at([16.2, 0.0, 0.0], "zombie"));
+    table.insert(EntityId(1), at([100.0, 0.0, 0.0], "zombie"));
+    table.insert(EntityId(2), at([8.0, -1.0, 0.0], "item"));
+    // Too large for the grid: a dragon is 16 blocks wide.
+    table.insert(EntityId(4), at([23.0, 0.0, 0.0], "ender_dragon"));
+    let area = Aabb {
+        min: [0.0, 0.0, -1.0],
+        max: [15.95, 1.0, 1.0],
+    };
+    assert_eq!(table.near(&area), [EntityId(2), EntityId(3), EntityId(4)]);
+    if let Some(e) = table.get_mut(&EntityId(1)) {
+        e.position = [1.0, 0.0, 0.0];
+    }
+    if let Some(e) = table.get_mut(&EntityId(3)) {
+        e.position = [40.0, 0.0, 0.0];
+    }
+    table.remove(&EntityId(4));
+    assert_eq!(table.near(&area), [EntityId(1), EntityId(2)]);
 }
