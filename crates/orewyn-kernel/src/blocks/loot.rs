@@ -14,6 +14,7 @@ impl State {
     /// held it up, or a command destroyed it. Also lets the mobs that blocks spawn appear.
     pub(super) fn drop_broken(&mut self) {
         let mut broken = Vec::new();
+        let mut emptied = Vec::new();
         let mut spawns = Vec::new();
         let mut releases = Vec::new();
         for (world, changed) in &mut self.blocks.changed {
@@ -23,14 +24,24 @@ impl State {
             releases.extend(mobs.into_iter().map(|m| (world.clone(), m)));
             let blocks = std::mem::take(&mut changed.broken);
             broken.extend(blocks.into_iter().map(|b| (world.clone(), b)));
+            let containers = std::mem::take(&mut changed.emptied);
+            emptied.extend(containers.into_iter().map(|c| (world.clone(), c)));
+        }
+        for (world, (pos, container)) in emptied {
+            self.spill_container(&world, pos, container, false);
         }
         for (world, (pos, state)) in broken {
             self.drop_block(&world, pos, state, None, None);
             let points = self.block_experience(&world, pos, state, None);
             self.drop_experience(&world, pos, points);
         }
-        for chunks in self.chunks.values_mut() {
-            chunks.forget_broken_entities();
+        // What ran in a block entity that is gone does not go on in the one that took its place.
+        for (world, chunks) in &mut self.chunks {
+            for pos in chunks.forget_broken_entities() {
+                self.inventories.furnaces.forget(world, pos);
+                self.inventories.stands.forget(world, pos);
+                self.inventories.campfires.remove(&(world.clone(), pos));
+            }
         }
         for (world, (kind, at, yaw)) in spawns {
             self.spawn_from_egg(&world, kind, at, yaw);

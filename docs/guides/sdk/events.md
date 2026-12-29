@@ -11,7 +11,7 @@ sets = ["motd"]
 ```
 
 ```rust,ignore
-// templates/plugin/src/lib.rs
+// test/plugins/motd/src/lib.rs
 #[orewyn::on("orewyn:status/ping")]
 fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
 ```
@@ -425,7 +425,7 @@ use orewyn::prelude::*;
 
 fn watch(ctx: &mut Ctx, player: PlayerHandle, what: &Entity) -> Result<(), Error> {
     ctx.set_game_mode(player, GameMode::Spectator)?;
-    ctx.spectate(player, &what.uuid)
+    ctx.spectate(player, what.uuid)
 }
 # let _ = watch;
 ```
@@ -559,7 +559,7 @@ To build a portal, keep the chunks loaded and set its blocks (`host:blocks/write
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;
@@ -802,7 +802,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:player/interact-entity` | `PlayerInteractEntity` | `player`, `seq`, `hand`, `target` (`HitTarget`) | yes |
 | `orewyn:player/damage` | `PlayerDamage` | `player`, `attacker`, `kind`, `damage`, `armor`, `toughness`, `armor_effectiveness`, `resistance`, `protection`, `absorption` | yes |
 
-A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEntity` has the `kind` (without `minecraft:`, such as `item_frame`), the `position`, the `width` and `height` of its hit box in blocks (both 0 for one with no hit box, such as a display; a player target has neither field, and an NPC that looks like a player is 0.6 by 1.8), the `uuid` (0 for a minecart), and the `plugin` and `number` of the plugin that spawned it (empty and 0 for any other entity). The UUID names it for [stored values](data.md#values-on-items-worlds-chunks-blocks-players-and-entities). An NPC is an entity of kind `player`. Armour stands, item frames, paintings, interaction entities, minecarts and mobs are all reached. A client sends one `interact-entity` for each hand that it tries. The events are what the client says: a hit or use out of reach is raised too and then does nothing.
+A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEntity` has the `kind` (without `minecraft:`, such as `item_frame`), the `position`, the `width` and `height` of its hit box in blocks (both 0 for one with no hit box, such as a display; a player target has neither field, and an NPC that looks like a player is 0.6 by 1.8), the `uuid` (the nil UUID for a minecart), and the `plugin` and `number` of the plugin that spawned it (empty and 0 for any other entity). The UUID names it for [stored values](data.md#values-on-items-worlds-chunks-blocks-players-and-entities). An NPC is an entity of kind `player`. Armour stands, item frames, paintings, interaction entities, minecarts and mobs are all reached. A client sends one `interact-entity` for each hand that it tries. The events are what the client says: a hit or use out of reach is raised too and then does nothing.
 
 `attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A cancel of `damage` or of `orewyn:world/entity-damage` takes all that the hit would have done: the effects of an arrow or of a plugin's mob, the fire of a Flame arrow or a fireball, and the lightning of Channeling.
 
@@ -812,7 +812,7 @@ A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEnti
 |---|---|---|---|
 | `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind` | yes |
 | `orewyn:world/entity-damage` | `EntityDamage` | `entity`, `attacker`, `kind` and the numbers of `PlayerDamage`, with its decisions (`decide = { damage = ["set"], cancel = ["cancel"] }`) | yes |
-| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer`, `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
+| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it, with its type and `uuid`), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
 | `orewyn:player/respawn` | `PlayerRespawn` | `player`, `to` | yes |
 
 `death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive with full health. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.
@@ -1013,12 +1013,21 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 `set_message` changes what was written, `add_recipient` and `remove_recipient` change who sees it (every player by default). The message is plain text: the instance never reads it as markup.
 
+The event holds the text (`message`), whether the player signed it (`signed`) and a name for it (`id`).
+
+A message stays signed when you cancel nothing but change who reads it, or change only the format, so players can report it and hide its author. It goes out without the signature when:
+
+- you replace the text with `set_message`; readers never get the original;
+- your format does not hold `{message}` exactly once.
+
+A player without a chat session, for example in offline mode, sends unsigned messages. [`chat-signing`](../configure.md#signed-chat) sets who may chat.
+
 ## Commands
 
 Write a method, get a command. Put `#[orewyn::command("...")]` on a method of the handlers block:
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
 #[orewyn::plugin]
 struct Warps;
 
@@ -1049,6 +1058,7 @@ impl Warps {
         Ok(text!("Sent {} players", who.len()))
     }
 }
+# fn main() {}
 ```
 
 That is all. Nothing is declared in `orewyn.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `stateful-world-plugin`) on `orewyn`.
@@ -1111,23 +1121,37 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 **Optional arguments** are written `[name:kind]`, after all others, and take an `Option`:
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Warps;
+# #[orewyn::handlers]
+# impl Warps {
     #[orewyn::command("back [spot:position]")]
     fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<Vec3>) -> Text {
         text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
     }
+# }
+# fn main() {}
 ```
 
 **Completions of your own.** A second method completes one argument with words that you know only when asked, such as the warps that players have made. The instance shows those that start with what is typed, at most 100. It needs `host:display/write`.
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Warps;
+# #[orewyn::handlers]
+# impl Warps {
+#     #[orewyn::command("home <name:word>")]
+#     fn home(&mut self, _ctx: &mut Ctx, _cmd: &Command, _name: &str) {}
     #[orewyn::suggests("home <name:word>", "name")]
     fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
         // A real plugin lists the homes of `at.player`.
         Vec::from([String::from("base")])
     }
+# }
+# fn main() {}
 ```
 
 `at.line` is the line so far, so the words can depend on the arguments before.
@@ -1243,7 +1267,7 @@ A villager trade counts for advancements when your plugin tells of it with `rais
 
 ```rust
 # use orewyn::prelude::*;
-# fn bought(ctx: &mut Ctx, player: PlayerHandle, villager: u128) -> Result<(), Error> {
+# fn bought(ctx: &mut Ctx, player: PlayerHandle, villager: orewyn::Uuid) -> Result<(), Error> {
 ctx.raise_villager_trade(player, villager, &Item::new("bread").count(6))?;
 # Ok(())
 # }

@@ -197,7 +197,7 @@ pub trait StructureBlockFormat {
     fn read_entity(&self, nbt: &[u8], blocks: &BlockRegistry) -> Option<StructureThing>;
 
     /// The entity of a plugin's schematic as a structure lists it, and how many entities it
-    /// is with its riders. What only orewyn keeps beside vanilla's data (the owner, its
+    /// is with its riders. What only Orewyn keeps beside vanilla's data (the owner, its
     /// components and values) is taken out. `None` if its data cannot be read or its riders
     /// are stacked more than [`MAX_RIDER_DEPTH`] deep. `mark` is noted on it and its riders.
     fn schematic_entity(

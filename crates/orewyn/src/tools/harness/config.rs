@@ -26,8 +26,8 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
          ops-file = {ops:?}\n\
          keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
-         [worlds]\ndefault = {:?}\nview-distance = 2\n",
-        worlds[0]
+         [worlds]\ndefault = {:?}\nview-distance = {}\n",
+        worlds[0], plan.view_distance
     );
     for w in &worlds {
         let _ = writeln!(out, "[worlds.{w:?}]\nspawn = [0.5, 64.0, 0.5]");

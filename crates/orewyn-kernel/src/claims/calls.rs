@@ -51,6 +51,13 @@ pub trait ClaimedBlocks {
         item: &str,
     ) -> Result<bool, PluginFault>;
 
+    /// Bone meal reaches a claimed block; whether the block took it.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn bone_meal(&mut self, level: &Lent, seed: u64, at: u64) -> Result<bool, PluginFault>;
+
     /// Asks the plugin that claims a station block what it does.
     ///
     /// # Errors

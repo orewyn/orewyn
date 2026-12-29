@@ -72,6 +72,9 @@ pub enum Other {
         flags: i8,
         /// The vanilla pose number: 0 standing, 1 fall flying, 3 swimming, 5 crouching.
         pose: u8,
+        /// The parrots on the left and the right shoulder: 0 for none, else the variant
+        /// plus 1.
+        shoulders: [i32; 2],
     },
     /// Values of the data of an entity that is no player.
     Described {

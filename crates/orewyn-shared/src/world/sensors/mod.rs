@@ -2,6 +2,7 @@
 //! A mob learns what vanilla's `NearestLivingEntitySensor` and `PlayerSensor` would write
 //! in its memories.
 
+use crate::world::Vec3;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -56,7 +57,7 @@ pub struct Sensed {
     /// The number, when the plugin that asks spawned it.
     pub number: Option<u32>,
     /// Where its feet are.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Whether the mob sees it: in range for how well it shows, with a line of sight.
     pub visible: bool,
     /// Whether the mob can attack it and sees it.
@@ -118,7 +119,7 @@ mod tests {
             uuid: 1 << 100,
             kind: "player".into(),
             number: Some(9),
-            position: [0.5, -64.0, 2.0],
+            position: Vec3::new(0.5, -64.0, 2.0),
             visible: true,
             attackable: false,
         };

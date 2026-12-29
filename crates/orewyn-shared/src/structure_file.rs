@@ -15,6 +15,7 @@
 //! # Ok::<(), orewyn_shared::structure_file::Error>(())
 //! ```
 
+use crate::world::BlockPos;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -72,7 +73,7 @@ impl From<crate::schematic::Error> for Error {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
     /// Where it is, from the structure's lowest corner.
-    pub pos: [i32; 3],
+    pub pos: BlockPos,
     /// Its state, as an index into [`Structure::palette`].
     pub state: usize,
     /// The data of its block entity, with its type as `id`, as network NBT: a compound tag
@@ -86,7 +87,7 @@ pub struct Block {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Structure {
     /// The size along x, y and z.
-    pub size: [i32; 3],
+    pub size: BlockPos,
     /// The Minecraft data version it was saved with.
     pub data_version: i32,
     /// Block states, such as `minecraft:oak_stairs[facing=east,half=bottom]`.
@@ -132,7 +133,7 @@ impl Structure {
             .collect::<Result<_, _>>()?;
         let data_version = root.get("DataVersion").and_then(Tag::int).unwrap_or(0);
         Ok(Self {
-            size,
+            size: size.into(),
             data_version: i32::try_from(data_version).unwrap_or(0),
             palette,
             blocks,
@@ -193,7 +194,11 @@ fn block(tag: &Tag, size: [i32; 3], palette: usize) -> Result<Block, Error> {
         Some(_) => return Err(Error::Missing("nbt")),
         None => None,
     };
-    Ok(Block { pos, state, entity })
+    Ok(Block {
+        pos: pos.into(),
+        state,
+        entity,
+    })
 }
 
 #[cfg(test)]

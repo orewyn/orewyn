@@ -3,8 +3,8 @@
 use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
-/// The version of the messages of this release. 19 added [`PlayerCommand::ReadBook`].
-pub const VERSION: Version = Version(19);
+/// The version of the messages of this release. 20 added [`PlayerCommand::Chat`].
+pub const VERSION: Version = Version(20);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -21,6 +21,10 @@ const BOOKS: Version = Version(17);
 
 /// The first version with [`PlayerCommand::ReadBook`].
 const HELD_BOOKS: Version = Version(19);
+
+/// The first version with [`PlayerCommand::Chat`] and signed chat in
+/// [`ClientAction::Chat`](crate::model::ClientAction::Chat).
+pub(crate) const SIGNED_CHAT: Version = Version(20);
 
 /// The first version of a service link that carries chat.
 pub(crate) const CHATTING: Version = Version(14);

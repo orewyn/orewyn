@@ -100,7 +100,7 @@ impl Sidecars {
         let mut held = match &stored {
             Some(nbt) => match PoiChunk::decode(nbt, "poi") {
                 Ok(held) if held.data_version == Some(data_version) => held,
-                // What orewyn cannot read, or of another version, is kept as it is.
+                // What Orewyn cannot read, or of another version, is kept as it is.
                 _ => return write_changed(&mut self.poi, pos, disk.as_ref(), nbt, now),
             },
             None => PoiChunk {

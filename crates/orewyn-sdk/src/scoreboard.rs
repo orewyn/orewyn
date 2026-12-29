@@ -38,12 +38,14 @@ use alloc::format;
 use alloc::string::String;
 
 use crate::text::Text;
+pub use orewyn_shared::world::Score;
 
 mod team;
 pub use team::{Team, TeamInfo, Who};
 
 /// How an objective looks and who changes its scores.
 #[derive(Debug, Clone)]
+// twin type: the SDK's `Text` and the instance's are different types
 pub struct Objective {
     /// The line that a player sees above the scores.
     pub title: Text,
@@ -90,15 +92,6 @@ pub struct ObjectiveInfo {
     pub hearts: bool,
     /// Whether it is a trigger.
     pub trigger: bool,
-}
-
-/// One score.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Score {
-    /// The number.
-    pub value: i32,
-    /// Whether the holder can use the trigger.
-    pub enabled: bool,
 }
 
 /// Where players see an objective.

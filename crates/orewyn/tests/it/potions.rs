@@ -1,6 +1,8 @@
 //! Players throw and drink potions, and clients see their effects (issues #645 and #790).
 
 pub(crate) mod mobs;
+/// Water bottles and the mobs that water hurts.
+mod water;
 
 use crate::common::clock::InGame;
 use std::time::Duration;

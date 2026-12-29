@@ -14,6 +14,7 @@ use serde::Deserialize;
 
 use super::sources::Source;
 
+mod reexports;
 mod rules;
 mod words;
 
@@ -40,6 +41,7 @@ struct Group {
 
 pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>) -> Result<()> {
     let mut found = BTreeSet::new();
+    let mut api = Vec::new();
     for source in sources.iter().filter(|s| !s.is_test()) {
         let Some(name) = source.path.strip_prefix(SRC) else {
             continue;
@@ -47,8 +49,10 @@ pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>)
         if !NOT_API.iter().any(|p| name.starts_with(p)) {
             let breaches = rules::breaches(&source.text);
             found.extend(breaches.with_context(|| format!("parsing {}", source.path))?);
+            api.push(source);
         }
     }
+    reexports::check(&api, sources, problems)?;
     let text =
         fs::read_to_string(root.join(PENDING)).with_context(|| format!("reading {PENDING}"))?;
     let pending: Pending = toml::from_str(&text).with_context(|| format!("parsing {PENDING}"))?;

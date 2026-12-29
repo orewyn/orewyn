@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # Files of the reference implementation
@@ -21,4 +21,4 @@ Each `vN.polar` holds format version N, written by a release of [Polar](https://
 
 The Minestom build matters: it writes the NBT, and versions up to 3 need the named form of older builds.
 
-The files are committed test data. orewyn has no program that writes them again.
+The files are committed test data. Orewyn has no program that writes them again.

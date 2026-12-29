@@ -140,7 +140,7 @@ async fn left(client: &mut TestClient, n: usize) -> Vec<i32> {
 /// An entity of a schematic with no data of its own.
 fn bare(id: &str, pos: [f64; 3]) -> Entity {
     Entity {
-        pos,
+        pos: pos.into(),
         id: id.to_owned(),
         // An empty network NBT compound.
         data: vec![10, 0],
