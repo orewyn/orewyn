@@ -90,7 +90,7 @@ pub(crate) fn lock(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     data.extend((1_i32 << 4).to_be_bytes());
     data.push(0);
     let stand = Entity {
-        pos: [2.5, 0.0, -1.5],
+        pos: Vec3::new(2.5, 0.0, -1.5),
         id: "minecraft:armor_stand".into(),
         data,
     };

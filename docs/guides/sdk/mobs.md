@@ -89,7 +89,7 @@ use orewyn::prelude::*;
 fn fly(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error> {
     if let Some(bee) = ctx.entity(world, 1)? {
         let (yaw, drive) = walk
-            .fly(bee.position.into(), 0.7, 0.6)
+            .fly(bee.position, 0.7, 0.6)
             .unwrap_or((bee.rotation.yaw, Drive::HOVER));
         ctx.drive_mobs(world, &[MobDrive { number: 1, yaw, drive }])?;
     }
@@ -105,7 +105,7 @@ use orewyn::prelude::*;
 fn step(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error> {
     if let Some(state) = ctx.entity(world, 1)? {
         let (yaw, drive) = walk
-            .steer(state.position.into(), 0.4, 0.25)
+            .steer(state.position, 0.4, 0.25)
             .unwrap_or((state.rotation.yaw, Drive::default()));
         ctx.drive_mobs(world, &[MobDrive { number: 1, yaw, drive }])?;
     }
@@ -127,7 +127,7 @@ fn stop_the_hurt(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
         .entities(world)?
         .into_iter()
         .filter(|mob| mob.health.is_some_and(|health| health < 5.0))
-        .map(|mob| MobDrive { number: mob.number, yaw: mob.rotation[0], drive: Drive::default() })
+        .map(|mob| MobDrive { number: mob.number, yaw: mob.rotation.yaw, drive: Drive::default() })
         .collect();
     ctx.drive_mobs(world, &drives)
 }
