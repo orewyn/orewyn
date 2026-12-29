@@ -23,8 +23,8 @@ mod vanilla;
 mod weather;
 
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid, Lightning,
-    LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used, Vary,
+    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, HitBy, ItemUse, Landing, Lid,
+    Lightning, LiveBlocks, Placed, Placement, Pos, Side, Sound, TakesHits, Traits, Used, Vary,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -32,6 +32,12 @@ pub use data::{Data, LoadError};
 use family::family;
 pub use parts::LeftOut;
 pub use vanilla::VanillaBlocks;
+
+impl TakesHits for VanillaBlocks {
+    fn projectile_struck(&self, view: &dyn BlockView, pos: Pos, by: &HitBy<'_>) -> Reaction {
+        families::shot::struck(&self.world(view), pos, by)
+    }
+}
 
 impl BlockBehaviour for VanillaBlocks {
     fn claims(&self, block: &str) -> bool {
