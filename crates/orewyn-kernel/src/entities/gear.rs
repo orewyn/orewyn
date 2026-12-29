@@ -55,7 +55,8 @@ impl State {
 
     /// The damage of a hit by the mob `id`, whose type does `base`, with what it holds.
     pub(super) fn armed(&self, id: EntityId, base: f32) -> f32 {
-        let gear = self.entities.all.get(&id).and_then(|e| e.gear.as_deref());
+        let mob = self.entities.all.get(&id);
+        let gear = mob.and_then(|e| e.gear.as_deref());
         let held = gear.and_then(|g| g.get(EquipmentSlot::MainHand));
         let data = self.player_settings.combat.as_ref();
         let sharpness: f32 = held.zip(data).map_or(0.0, |(stack, data)| {
@@ -63,7 +64,16 @@ impl State {
             on.map(|e| data.enchantments.damage(e, false, false, false))
                 .sum()
         });
-        armed_damage(base, held.map(|s| s.kind.name.as_str())) + sharpness
+        let held = held.map(|s| s.kind.name.as_str());
+        let Some(changed) = mob.map(Entity::changes) else {
+            return armed_damage(base, held) + sharpness;
+        };
+        #[expect(clippy::cast_possible_truncation, reason = "0 to 2048")]
+        let own = changed.base("attack_damage", base.into()) as f32;
+        let physical = f64::from(armed_damage(own, held));
+        #[expect(clippy::cast_possible_truncation, reason = "0 to 2048")]
+        let physical = changed.modified("attack_damage", physical) as f32;
+        physical + sharpness
     }
 
     /// What the armour of a mob adds up to.

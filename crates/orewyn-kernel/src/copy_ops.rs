@@ -105,9 +105,9 @@ impl State {
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
-        let spawn = self.worlds.row(world).map_or((0, 64, 0), |r| {
+        let spawn = self.worlds.row(world).map_or(((0, 64, 0), [0.0; 2]), |r| {
             let [x, y, z] = block_of(r.spawn.into());
-            (x, y, z)
+            ((x, y, z), r.rotation)
         });
         match self.templates.save(&self.pool, chunks, spawn, id, path) {
             Ok(()) => {

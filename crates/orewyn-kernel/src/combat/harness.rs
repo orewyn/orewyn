@@ -155,6 +155,7 @@ impl Case<'_> {
             riding: false,
             horizontal_speed_sq: 0.0,
             movement_speed: 0.1,
+            changes: &[],
         };
         let cause = if mob { Cause::Mob } else { Cause::Player };
         let id = if mob { "mob_attack" } else { "player_attack" };

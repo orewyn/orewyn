@@ -51,6 +51,7 @@ mod said;
 mod selector;
 mod sound;
 mod source;
+pub(crate) use source::wrap;
 mod specs;
 mod summon;
 mod tag;

@@ -21,6 +21,8 @@ pub(super) struct Directory {
 pub struct WorldRow {
     /// Where a player appears.
     pub spawn: (f64, f64, f64),
+    /// Where a player looks there: yaw and pitch.
+    pub rotation: [f32; 2],
     /// Whether the config made it (it lives as long as the instance).
     pub persistent: bool,
     /// Players in it.

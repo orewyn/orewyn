@@ -103,12 +103,7 @@ impl State {
             e.pushed = true;
             item = e.loose.as_ref().and_then(Loose::item).map(deed_item);
         }
-        let cart = self.tracking.cart_world(target);
-        if let Some((of, number)) = cart.filter(|(of, _)| of == world)
-            && let Some(chunks) = self.chunks.get_mut(&of)
-        {
-            chunks.carts.shove(number, way);
-        }
+        self.shove_vehicle(world, target, way);
         let cost = if item.is_some() { 3 } else { 5 };
         let rod = deed_item(rod);
         self.deed(player, || Deed::Fished { rod, item });

@@ -32,6 +32,8 @@ pub enum Entries {
     Registry(&'static str),
     /// The commands of `reports/commands.json`, aliases included.
     Commands,
+    /// The mobs: the living entities of `reports/spawn.json` that have a mind.
+    Mobs,
 }
 
 impl Entries {
@@ -39,6 +41,7 @@ impl Entries {
         match self {
             Self::Registry(name) => format!("The registry `{name}`"),
             Self::Commands => "The commands of `reports/commands.json`, aliases included".into(),
+            Self::Mobs => "The living entities of `reports/spawn.json` that have a mind".into(),
         }
     }
 }
@@ -54,6 +57,16 @@ pub const TABLES: &[Table] = &[
         title: "Commands",
         entries: Entries::Commands,
         text: include_str!("commands.txt"),
+    },
+    Table {
+        title: "Entity types: bodies",
+        entries: Entries::Registry("minecraft:entity_type"),
+        text: include_str!("entity-bodies.txt"),
+    },
+    Table {
+        title: "Mobs: minds",
+        entries: Entries::Mobs,
+        text: include_str!("mob-minds.txt"),
     },
 ];
 

@@ -6,7 +6,7 @@
 //! only, each where it is at the end of the tick and not along its path. Mobs have the size of an
 //! adult. Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
@@ -16,6 +16,7 @@ use crate::kernel::acts::STEP;
 use crate::kernel::drops::size_of;
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::wounds::mob_size;
+use crate::kernel::inventory::blocked::sitting_cat;
 use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -62,9 +63,9 @@ fn cart_toucher(cart: &Cart, items: Option<&ItemData>) -> Toucher {
 }
 
 /// The blocks that a box reaches into.
-fn blocks(t: &Toucher) -> impl Iterator<Item = Pos> + use<> {
-    let [x0, y0, z0] = block_of(t.min.map(|v| v + DEFLATE));
-    let [x1, y1, z1] = block_of(t.max.map(|v| v - DEFLATE));
+fn blocks_in(min: [f64; 3], max: [f64; 3]) -> impl Iterator<Item = Pos> + use<> {
+    let [x0, y0, z0] = block_of(min.map(|v| v + DEFLATE));
+    let [x1, y1, z1] = block_of(max.map(|v| v - DEFLATE));
     (x0..=x1).flat_map(move |x| (y0..=y1).flat_map(move |y| (z0..=z1).map(move |z| [x, y, z])))
 }
 
@@ -97,7 +98,7 @@ impl Editor<'_> {
             .chain(arrows)
             .collect();
         for t in moved {
-            for pos in blocks(&t) {
+            for pos in blocks_in(t.min, t.max) {
                 if self.chunks.state(pos).is_some_and(|s| self.touches(s)) {
                     self.chunks.live.touching.entry(pos).or_default().push(t);
                 }
@@ -175,6 +176,18 @@ impl State {
         all
     }
 
+    /// The blocks of each world that sitting cats reach into, whether or not they tick.
+    fn cat_seats(&self) -> BTreeMap<String, BTreeSet<Pos>> {
+        let mut seats = BTreeMap::<String, BTreeSet<Pos>>::new();
+        for e in self.entities.all.values() {
+            if let Some(body) = sitting_cat(e) {
+                let cells = blocks_in(body.min, body.max);
+                seats.entry(e.world().to_owned()).or_default().extend(cells);
+            }
+        }
+        seats
+    }
+
     /// Notes which entities are in the blocks that they matter to, for the block ticks that
     /// ask.
     ///
@@ -187,8 +200,10 @@ impl State {
             .into_iter()
             .map(|(world, t)| (world.to_owned(), t))
             .collect();
+        let mut seats = self.cat_seats();
         for (world, chunks) in &mut self.chunks {
             chunks.live.touching.clear();
+            chunks.live.cat_seats = seats.remove(world).unwrap_or_default();
             // A world without blocks that act has nothing to touch.
             if chunks.ticks.claimed.active.is_empty()
                 && chunks.providers.blocks.iter().all(|p| p.live().is_none())
@@ -198,7 +213,7 @@ impl State {
             let changed = self.blocks.changed.entry(world.clone()).or_default();
             let editor = Editor::new(chunks, changed);
             for (t, player) in found.remove(world).unwrap_or_default() {
-                for pos in blocks(&t) {
+                for pos in blocks_in(t.min, t.max) {
                     let state = editor.chunks.state(pos);
                     let Some(state) = state.filter(|s| editor.touches(*s)) else {
                         continue;
