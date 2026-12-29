@@ -84,7 +84,7 @@ impl Reader<'_> {
         Ok(TradeSet { amount, trades })
     }
 
-    /// `None` for a trade that orewyn can not give yet.
+    /// `None` for a trade that Orewyn can not give yet.
     fn trade(&self, trade: &Value) -> Option<Trade> {
         if trade.get("given_item_modifier").is_some() {
             return None;

@@ -1,12 +1,12 @@
 ---
 name: orewyn-testing
-description: Use when writing or debugging tests for an orewyn plugin: scenarios, observations, reload tests, replays and cargo orewyn test.
+description: Use when writing or debugging tests for an Orewyn plugin: scenarios, observations, reload tests, replays and `cargo orewyn test`.
 ---
 Preview: this API can still change.
 
 # Test a plugin
 
-The command `cargo orewyn test` builds the package, then runs `tests/` against a real core in the test process. The core needs the vanilla data (`cargo xtask extract-data` in an orewyn checkout). The command finds it in the SDK's checkout or in the one that built `cargo-orewyn`; else set `OREWYN_DATA_DIR` to a `data/vanilla` folder. While you work, run only your test with `cargo orewyn test <name>`: it runs the tests whose names contain `<name>` (a name that matches nothing passes, so look for your test in the output). The harness approves every permission in the manifest; a real instance keeps the plugin off until its admin approves them.
+The command `cargo orewyn test` builds the package, then runs `tests/` against a real core in the test process. The core needs the vanilla data (`cargo xtask extract-data` in an Orewyn checkout). The command finds it in the SDK's checkout or in the one that built `cargo-orewyn`; else set `OREWYN_DATA_DIR` to a `data/vanilla` folder. While you work, run only your test with `cargo orewyn test <name>`: it runs the tests whose names contain `<name>` (a name that matches nothing passes, so look for your test in the output). The harness approves every permission in the manifest; a real instance keeps the plugin off until its admin approves them.
 
 ## Steps
 

@@ -1,6 +1,6 @@
 ---
 name: orewyn-mob
-description: Use when an orewyn plugin makes a mob of its own: an entity that walks, finds its way, sees players and chooses what to do with goals or a brain, through orewyn::mobs.
+description: Use when an Orewyn plugin makes a mob of its own: an entity that walks, finds its way, sees players and chooses what to do with goals or a brain, through orewyn::mobs.
 ---
 Preview: this API can still change.
 

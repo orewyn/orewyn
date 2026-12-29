@@ -95,7 +95,7 @@ fn a_ray_hits_the_blocks_that_vanilla_hits() {
                 }
             };
             if !same {
-                wrong.push(format!("{}: {ray} but orewyn {hit:?}", case["name"]));
+                wrong.push(format!("{}: {ray} but Orewyn {hit:?}", case["name"]));
             }
         }
     }

@@ -20,7 +20,7 @@ pub fn folder(named: Option<OsString>) -> Result<PathBuf, String> {
         return Ok(dir);
     }
     Err(format!(
-        "no vanilla data in {}: run `cargo xtask extract-data` in a checkout of orewyn, \
+        "no vanilla data in {}: run `cargo xtask extract-data` in a checkout of Orewyn, \
          then set OREWYN_DATA_DIR to its `data/vanilla`",
         dir.display()
     ))

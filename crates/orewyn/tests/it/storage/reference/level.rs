@@ -49,7 +49,7 @@ fn subset(path: &str, ours: &NbtCompound, vanillas: &NbtCompound, out: &mut Vec<
     for (key, value) in ours.iter().filter(|(k, _)| !TICKS.contains(k)) {
         let path = format!("{path}.{key}");
         // Before 1.19 the generators held a copy of the seed. No fixer removes it;
-        // vanilla drops it when it saves the settings again, and orewyn keeps it.
+        // vanilla drops it when it saves the settings again, and Orewyn keeps it.
         if key == "seed" && path.contains(".generator.") {
             continue;
         }

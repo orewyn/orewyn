@@ -1,6 +1,6 @@
 //! Preview: this API can still change.
 //!
-//! The Rust SDK for orewyn plugins. A plugin is a WebAssembly component. This crate is the thin,
+//! The Rust SDK for Orewyn plugins. A plugin is a WebAssembly component. This crate is the thin,
 //! typed layer between your code and the bindings of the host's WIT. It adds no behaviour that the
 //! host does not have: every call goes through the host.
 //!
