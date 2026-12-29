@@ -21,6 +21,7 @@ pub(super) fn key(request: &PathRequest) -> Vec<u64> {
         m.can_pass_doors,
         m.can_open_doors,
         m.can_walk_over_fences,
+        m.can_walk_on_lava,
         m.can_breach,
     ];
     let mut key = Vec::with_capacity(40 + request.targets.len() * 2);

@@ -3,6 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use orewyn_shared::world::physics::Aabb;
+
 use super::{Entity, Role, Table};
 use crate::kernel::store::EntityId;
 
@@ -82,17 +84,17 @@ impl Tables {
         table.into_iter().flatten()
     }
 
-    /// As [`Tables::of`], to change them.
-    pub(crate) fn of_mut(&mut self, world: &str) -> impl Iterator<Item = (&EntityId, &mut Entity)> {
-        let slot = self.slots.get(world).copied();
-        let table = slot.map(|slot| &mut self.slotted[slot]);
-        table.into_iter().flatten()
-    }
-
     /// Every entity, in no order of worlds, to change what no [`Role`] reads and no order
     /// shows.
     pub(crate) fn iter_mut_in_place(&mut self) -> impl Iterator<Item = (&EntityId, &mut Entity)> {
         self.slotted.iter_mut().flat_map(Table::iter_mut_in_place)
+    }
+
+    /// The entities of `world` that may touch `area`, in the order of their IDs
+    /// ([`Table::near`]).
+    pub(crate) fn near(&mut self, world: &str, area: &Aabb) -> Vec<EntityId> {
+        let slot = self.slots.get(world);
+        slot.map_or_else(Vec::new, |&slot| self.slotted[slot].near(area))
     }
 
     /// The entities of all worlds that have `role`.

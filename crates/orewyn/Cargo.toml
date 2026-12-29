@@ -122,7 +122,6 @@ tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "
 toml = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
-wasmparser = { workspace = true }
 xxhash-rust = { workspace = true, features = ["xxh32", "xxh64"] }
 zstd = { workspace = true }
 
@@ -222,6 +221,10 @@ harness = false
 
 [[bench]]
 name = "bystanders"
+harness = false
+
+[[bench]]
+name = "entity_boxes"
 harness = false
 
 [[bench]]

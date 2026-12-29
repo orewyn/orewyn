@@ -17,7 +17,7 @@ Numbers are those of the 26.4.1 classes.
 
 ### For plugins
 
-`host:paths/query` ([ADR-0272](../adr/ADR-0272-plugins-ask-for-paths.md)): a plugin with the permission `host:paths/find` asks for many paths in one call and gets them in later ticks.
+`host:paths/query` ([ADR-0272](../adr/ADR-0272-plugins-ask-for-paths.md)): a plugin with the permission `host:paths/find` asks for many paths in one call and gets them in later ticks. A query with `can_walk_on_lava` walks on lava as a strider does ([ADR-2649](../adr/ADR-2649-a-query-can-walk-on-lava.md)): lava costs nothing, and a mob in lava starts at its surface.
 
 | Limit | Value |
 |---|---|
