@@ -41,13 +41,20 @@ impl State {
         let Some(from) = self.entities.all.get(&bobber.entity).map(|e| e.position) else {
             return;
         };
-        let targets = self.hookable(player, world, bobber);
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
         let mut to = [0, 1, 2].map(|a| from[a] + velocity[a]);
         let clipped = physics.clip(&Blocks(chunks), from, to);
         to = clipped.unwrap_or(to);
+        // Around the way, as far as the box of a target grows.
+        let way = Aabb::of_entity(from, 0.0, 0.0)
+            .expanded([0, 1, 2].map(|a| to[a] - from[a]))
+            .shrunk(-1.0);
+        let targets = self.hookable(player, world, bobber, &way);
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
         let mut flight = Flight::thrown(from, *velocity);
         flight.ticks = bobber.ticks;
         let boxes: Vec<Aabb> = targets.iter().map(|t| t.1).collect();
@@ -70,13 +77,21 @@ impl State {
 
     /// The players, mobs and items that a bobber can hang on, with their boxes. Its own
     /// player is one only after the bobber has been clear of them.
-    fn hookable(&self, player: EntityId, world: &str, bobber: &Bobber) -> Vec<(EntityId, Aabb)> {
+    fn hookable(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        bobber: &Bobber,
+        way: &Aabb,
+    ) -> Vec<(EntityId, Aabb)> {
+        let near = self.entities.all.near(world, way);
         let players = self.players.values().filter_map(|&p| {
             (p != player || bobber.left_owner).then_some(())?;
             (!bobber.passed.contains(&p)).then_some(())?;
             Some((p, self.player_box(world, p)?))
         });
-        let others = self.entities.all.of(world).filter_map(|(&id, e)| {
+        let others = near.into_iter().filter_map(|id| {
+            let e = self.entities.all.get(&id)?;
             let (width, height) = match (&e.living, &e.loose) {
                 (Some(mob), _) => {
                     let [height, ..] = mob.build.heights;
