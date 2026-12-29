@@ -59,6 +59,7 @@ tokio-util = { workspace = true, features = ["rt"], optional = true }
 orewyn-net = { path = ".", features = ["instance"] }
 flate2 = { workspace = true }
 proptest = { workspace = true }
+stateright = { workspace = true }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
 
