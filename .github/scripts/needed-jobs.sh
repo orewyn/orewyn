@@ -3,8 +3,9 @@
 # needed-jobs.sh <event>, with the name that GitHub gives the event.
 #
 # A pull request always needs Lint. It needs the tests, unless every path is a
-# document that no test reads, and the examples (the doc tests, the compile errors
-# of the SDK and the templates), unless every path is one that only tests read. A path that no rule knows needs all of them.
+# document that no test reads, and the examples (the doc tests and the compile
+# errors of the SDK), unless every path is one that only tests read. A path that no
+# rule knows needs all of them.
 #
 # The merge queue and main need nothing for a change without code: its pull request
 # ran what reads it (ADR-2742). For another change the queue runs everything.

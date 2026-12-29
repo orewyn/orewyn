@@ -5,7 +5,7 @@ Preview: this API can still change.
 `cargo orewyn test` builds the package, then runs your `tests/` with the harness, `orewyn::test`, which your crate turns on in its dev-dependencies (`orewyn = { .., features = ["test"] }`). The harness starts a real core in the test process, loads your package (`OREWYN_PACKAGE`) and any others, connects simulated players on the real protocol and records what they see. It is not a mock of the host: a passing test means the real host did it ([design](../../design/testing.md)).
 
 ```rust,ignore
-// templates/plugin/tests/scenario.rs
+// test/plugins/motd/tests/scenario.rs
 Scenario::new()
     .plugin_under_test()
     .player("alice")
@@ -78,7 +78,7 @@ What the plugin holds only in memory is gone after a restart: keep it in [player
 `.arena()` makes every world (but a `generated_world`) an endless flat floor of stone with `vanilla:physics` and `vanilla:lighting`, on which players and mobs stand at `y = 64`; players join at `0.5, 64, 0.5`. It takes the place of `generator`. `.console(step, line)` runs a command at the console, typed without its `/`: `fill` and `setblock` build walls and pools, `summon` puts a vanilla mob there, and your plugin's own command makes its mob. `.watch_entities("alice")` makes a player note, at the end of every step, where each entity that is no player stands.
 
 ```rust,ignore
-// templates/mob/tests/scenario.rs
+// test/plugins/worm/tests/scenario.rs
 let player = [0.5, 64.0, 0.5];
 Scenario::new()
     .arena()

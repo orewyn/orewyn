@@ -24,6 +24,5 @@ runs:
         case "$EXAMPLE" in
         "Doc tests") cargo test --locked --all-features --doc --workspace ;;
         "Compile errors of the SDK") cargo test --locked --workspace --all-features --test compile_fail ;;
-        "Templates") cargo xtask templates ;;
         *) echo "::error::No command for $EXAMPLE"; exit 1 ;;
         esac
