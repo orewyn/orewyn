@@ -41,6 +41,7 @@
         { "title": "Elytra and creative flight", "status": "built" },
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
+        { "title": "Post effects on a player's screen", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Saved clouds and firework rockets", "status": "built" },
         { "title": "Combat by the attributes that plugins set", "status": "built" },

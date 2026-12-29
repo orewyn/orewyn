@@ -219,6 +219,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         // `heard` leaves these out of the observations.
         Seen::Waypoint(_) => ("waypoint", String::new()),
         Seen::MapData(m) => ("map-data", map::data(&m)),
+        Seen::PostEffects(effects) => ("post-effects", effects.join(",")),
         // Without entity IDs, which differ between scopes.
         Seen::Dropped(Dropped::Item(_, stack)) => (
             "item-entity",
