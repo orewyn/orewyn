@@ -166,6 +166,18 @@ impl State {
         }
     }
 
+    /// Hurts a player whose mount landed after a fall that counts `fallen` blocks.
+    pub(crate) fn fall_on_rider(&mut self, player: EntityId, fallen: f64, landing: Landing) {
+        if self.may_fly(player) {
+            return;
+        }
+        self.count_fall(player, fallen);
+        let damage = self.fall_damage_of(player, fallen, landing.softer);
+        if damage > 0.0 {
+            self.harm(player, landing.kind, damage);
+        }
+    }
+
     fn may_fly(&self, player: EntityId) -> bool {
         let row = self.worlds.client_of(player);
         row.is_some_and(|row| row.abilities.may_fly)
