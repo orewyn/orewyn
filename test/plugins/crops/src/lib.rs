@@ -2,7 +2,8 @@
 //! crop says how many calls and ticks it saw once it is ripe. The other hooks each put a block
 //! of their own above the block that they were called for. Steps and falls are logged, and a
 //! fall of 6 blocks or more breaks the block. A brush is held on the block for two seconds,
-//! which logs each step and the end, and wears by one after ten ticks.
+//! which logs each step and the end, and wears by one after ten ticks. Flint takes the block
+//! away, and a claimed observer pulses as vanilla's does.
 #![no_std]
 
 use orewyn::blocks::{BlockUse, Cause, HeldUse, Level};
@@ -20,6 +21,15 @@ struct Crops {
     seedling: Option<u32>,
     /// Who has stepped, so that each is said once.
     walkers: Vec<String>,
+    /// The states of the observers of the clocks, once asked for.
+    observers: Vec<BlockState>,
+}
+
+/// The facings of the observers of the clocks.
+const FACINGS: [&str; 2] = ["south", "north"];
+
+fn observer_state(facing: &str, powered: bool) -> String {
+    format!("minecraft:observer[facing={facing},powered={powered}]")
 }
 
 /// The name of a player, or the type of a mob.
@@ -67,6 +77,10 @@ impl Crops {
 
     #[orewyn::scheduled_tick]
     fn due(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        if let Some((facing, powered)) = self.observer(ctx, level, at) {
+            Self::pulse(ctx, level, at, facing, powered);
+            return;
+        }
         mark(ctx, level, at, "minecraft:gold_block");
     }
 
@@ -77,6 +91,12 @@ impl Crops {
 
     #[orewyn::shape_changed]
     fn shaped(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        if let Some((_, powered)) = self.observer(ctx, level, at) {
+            if !powered && let Err(e) = level.schedule(at, 2, 0) {
+                ctx.warn(format!("could not schedule: {e}"));
+            }
+            return;
+        }
         mark(ctx, level, at, "minecraft:diamond_block");
     }
 
@@ -183,6 +203,37 @@ impl Crops {
         ctx.info(format!("crops let go of {item} after {}", held.ticks > 0));
     }
 
+    /// The facing and the power of the observer at `at`. Only the two facings of the
+    /// clocks of the tests are known.
+    fn observer(&mut self, ctx: &Ctx, level: &mut Level<'_>, at: BlockPos) -> Option<(usize, bool)> {
+        let state = level.get(at)?;
+        if self.observers.is_empty() {
+            let states = FACINGS.iter().flat_map(|facing| {
+                [false, true].map(|powered| observer_state(facing, powered))
+            });
+            self.observers = states.filter_map(|s| ctx.block_state(&s).ok()).collect();
+        }
+        let n = self.observers.iter().position(|&o| o == state)?;
+        Some((n / 2, n % 2 == 1))
+    }
+
+    /// Vanilla's observer: a pulse of 2 ticks, 2 ticks after the block in front changed.
+    fn pulse(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, facing: usize, powered: bool) {
+        let done = ctx
+            .block_state(&observer_state(FACINGS[facing], !powered))
+            .and_then(|s| level.set_flagged(at, s, 2))
+            .and_then(|()| {
+                if powered {
+                    Ok(())
+                } else {
+                    level.schedule(at, 2, 0)
+                }
+            });
+        if let Err(e) = done {
+            ctx.warn(format!("a clock stopped: {e}"));
+        }
+    }
+
     /// Changes the block at `at` for `cause`.
     fn change(ctx: &mut Ctx, level: &mut Level<'_>, cause: Cause, at: BlockPos, to: &str) {
         let done = ctx
@@ -196,7 +247,7 @@ impl Crops {
 
     #[orewyn::bone_meal]
     fn fed(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {
-        mark(ctx, level, at, "minecraft:copper_block");
+        mark(ctx, level, at, "minecraft:waxed_copper_block");
         true
     }
 
@@ -224,6 +275,9 @@ impl Crops {
                 .effect(at, 3003, 0)
                 .and_then(|()| level.event(at, 1, used.face)),
             "minecraft:stick" => level.destroy(at),
+            "minecraft:flint" => ctx
+                .block_state("minecraft:air")
+                .and_then(|air| level.set(at, air)),
             "minecraft:feather" => {
                 let beside = BlockPos::new(at.x + 1, at.y, at.z);
                 Self::change(ctx, level, Cause::Grow, beside, "minecraft:glowstone");

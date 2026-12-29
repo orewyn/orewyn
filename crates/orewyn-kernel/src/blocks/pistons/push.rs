@@ -1,5 +1,6 @@
 //! What moving blocks do to the entities in their way.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
@@ -9,6 +10,7 @@ use super::Push;
 use super::geometry::{along, at, out_of, step, swept};
 use super::met::Met;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// How much further than the block an entity is moved.
@@ -45,6 +47,30 @@ impl Mover<'_> {
             *position += moved;
         }
         e.pushed = true;
+    }
+
+    /// Around all that this block can meet: its way, and what honey carries.
+    fn area(&self, honey: bool) -> Option<Aabb> {
+        let delta = f64::from(self.push.progress - self.push.moving.progress);
+        let ways = self
+            .boxes
+            .iter()
+            .map(|b| b.expanded(along(self.way, delta)));
+        let carried = honey.then(|| self.carried());
+        ways.chain(carried).reduce(|a, b| Aabb {
+            min: std::array::from_fn(|i| at(a.min, i).min(at(b.min, i))),
+            max: std::array::from_fn(|i| at(a.max, i).max(at(b.max, i))),
+        })
+    }
+
+    /// Where what honey carries is.
+    fn carried(&self) -> Aabb {
+        let top = self.boxes.iter().map(|b| at(b.max, 1)).fold(0.0, f64::max);
+        let [x, y, z] = origin(&self.push);
+        Aabb {
+            min: [x, top, z],
+            max: [x + 1.0, y + CARRIES, z + 1.0],
+        }
     }
 
     fn collide(&self, met: &mut Met<'_>, bounce: bool) {
@@ -102,12 +128,8 @@ impl Mover<'_> {
     /// the supporting block of entity physics.
     fn carry(&self, met: &mut Met<'_>) {
         let body = met.body();
-        let top = self.boxes.iter().map(|b| at(b.max, 1)).fold(0.0, f64::max);
-        let [x, y, z] = origin(&self.push);
-        let above = Aabb {
-            min: [x, top, z],
-            max: [x + 1.0, y + CARRIES, z + 1.0],
-        };
+        let [x, _, z] = origin(&self.push);
+        let above = self.carried();
         let [ex, _, ez] = met.entity.position;
         let over = (x..=x + 1.0).contains(&ex) && (z..=z + 1.0).contains(&ez);
         if met.entity.on_ground && over && above.intersects(&body) {
@@ -177,15 +199,14 @@ impl State {
     /// blocks, carts, boats and other entities stay. Upgrade path: the sizes of every entity
     /// type, with entity physics.
     pub(crate) fn push_by_pistons(&mut self, world: &str, pushes: &[Push]) {
-        // Handing the entities out costs a look at each, so not for nothing.
-        let Some(chunks) = self.chunks.get(world).filter(|_| !pushes.is_empty()) else {
+        let Some(chunks) = self.chunks.get(world) else {
             return;
         };
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return;
         };
-        let here = self.entities.all.of_mut(world).map(|(_, e)| e);
-        let mut here: Vec<Met<'_>> = here.filter_map(Met::new).collect();
+        // What one block moved an entity counts against what the next may.
+        let mut shifted: BTreeMap<EntityId, [f64; 3]> = BTreeMap::new();
         for push in pushes {
             let Some(state) = pushing_state(chunks, push) else {
                 continue;
@@ -207,11 +228,20 @@ impl State {
                 .and_then(|r| r.block_name(push.moving.state));
             let slime = name == Some("minecraft:slime_block");
             let honey = name == Some("minecraft:honey_block") && step(way).0 != 1;
-            for met in &mut here {
-                mover.collide(met, slime);
+            let Some(area) = mover.area(honey) else {
+                continue;
+            };
+            for id in self.entities.all.near(world, &area) {
+                let before = shifted.get(&id).copied().unwrap_or_default();
+                let entity = self.entities.all.get_mut(&id);
+                let Some(mut met) = entity.and_then(|e| Met::new(e, before)) else {
+                    continue;
+                };
+                mover.collide(&mut met, slime);
                 if honey {
-                    mover.carry(met);
+                    mover.carry(&mut met);
                 }
+                shifted.insert(id, met.moved);
             }
         }
     }
