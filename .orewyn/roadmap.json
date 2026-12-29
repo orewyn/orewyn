@@ -92,7 +92,7 @@
         { "title": "Death and respawn", "status": "built" },
         { "title": "Projectiles", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
-        { "title": "Enchantments and damage types that plugins add", "status": "open" }
+        { "title": "Enchantments and damage types that plugins add", "status": "built" }
       ]
     },
     {
@@ -130,6 +130,9 @@
         { "title": "Backups", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
         { "title": "Crash reports", "status": "built" },
+        { "title": "A large plugin compiles on all cores", "status": "built" },
+        { "title": "Many plugins compile at the same time", "status": "open" },
+        { "title": "Compiling plugins before a start", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "open" },
         { "title": "Plugins write JSON settings", "status": "open" }

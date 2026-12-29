@@ -39,7 +39,7 @@ fn fixture(root: &Path, out: &Path, dir: &str, name: &str) -> Result<()> {
     eprintln!("plugin: {name}");
     let mut command = Command::new(crate::cargo_orewyn::path(root));
     let target = target_dir(root).join("packages").join(name);
-    let status = with_bindings(root, nested(root, &mut command), name)
+    let status = with_bindings(root, nested(root, &mut command))
         .env("CARGO_TARGET_DIR", &target)
         .current_dir(root.join(dir))
         .args(["orewyn", "build", "--release"])
