@@ -56,6 +56,8 @@ pub(crate) struct Charts {
     targets: BTreeMap<i32, BTreeMap<String, MapTarget>>,
     /// The markers of each map as the last tick left them.
     markers: BTreeMap<i32, Vec<Marker>>,
+    /// Who saw which map in a frame at the last look at the frames.
+    framed: BTreeSet<(i32, EntityId)>,
     overlays: Overlays,
 }
 
@@ -83,7 +85,8 @@ impl State {
                 self.carry_map(player, &atlas, carried);
             }
         }
-        let framed = self.tick_framed_maps(&atlas);
+        self.tick_framed_maps(&atlas);
+        let framed = &self.charts.framed;
         self.charts
             .holders
             .retain(|key, holder| holder.carries || framed.contains(key));
