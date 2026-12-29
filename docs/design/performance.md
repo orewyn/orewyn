@@ -136,11 +136,13 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 | Component migration, 10,000 rows | 1.0 ms |
 | Start of 10 plugins, cold compilation cache | 419 ms |
 | Start of 10 plugins, warm cache | 7 ms |
+| Start of 8 different packages, cold cache, one core (as before) | 5.5 s |
+| Start of 8 different packages, cold cache, four cores | 1.8 s |
 | Periodic save every tick, 1 KiB / 1 MiB / 15 MiB of state | +0.03 / +0.19 / +3.5 ms a tick |
 
 - The pause is linear in the size of the state, about 1.9 ms for each MiB. A state near `state-max-mib` (16) is over the default `budget-ms` (25), so that reload is rolled back; raise `budget-ms` (below 50, a tick) or keep the state small.
 - The migration runs once for all rows of a component. 10,000 rows of 4 bytes cost 1 ms, so it is far from the budget. `ponytail:` split large migrations across ticks if a benchmark ever shows otherwise.
-- The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
+- The ten plugins are one component with ten manifests, so they are ten packages to compile when cold. The row of 8 different packages is newer and from another 4-core machine than the rows above it: the medians of five runs, one core with `taskset -c 0` ([ADR-0341](../adr/ADR-0341-packages-compile-at-the-same-time.md)).
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
 - One large package compiles on all cores ([ADR-2780](../adr/ADR-2780-packages-compile-on-a-pool-of-their-own.md)). `fallow.wasm` (5.4 MB) on a 4-core cloud machine: 7.8 s at a start on one core (`taskset -c 0`), 2.5 s on four. At a reload it compiles on two threads in 4.1 s; the instance, with no player online, kept 20 ticks a second, no tick took over 1 ms, and the tick thread waited 0 ms for a core.
 - These are measured by hand with the bench above and recorded here. See the milestone report.

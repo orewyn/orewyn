@@ -104,6 +104,37 @@ async fn a_changed_package_is_compiled_again() {
     let _ = std::fs::remove_dir_all(&cache);
 }
 
+/// Packages compile at the same time, and the log still says of each where its code came from.
+#[tokio::test]
+async fn the_log_says_which_package_of_a_start_was_compiled() {
+    common::logs::capture();
+    let cache = cache_dir();
+    let two = |second: &str| {
+        stage(&[
+            (
+                "orewyn_test_behaviors",
+                &[pings("test:fields/motd", &["motd"], &[], "")],
+            ),
+            (
+                "orewyn_test_behaviors",
+                &[pings(second, &["version-name", "protocol"], &[], "")],
+            ),
+        ])
+        .cache(&cache)
+    };
+    let dir = two("test:fields/version");
+    plugins::start(&dir, "").await.shutdown().await;
+    plugins::start(&dir, "").await.shutdown().await;
+    assert_eq!(lines_for(&cache, "compiled and cached"), 2);
+    assert_eq!(lines_for(&cache, "nothing compiled"), 2);
+    let instance = plugins::start(&two("test:fields/other"), "").await;
+    assert!(motd_text(&instance).await.contains("from a plugin"));
+    instance.shutdown().await;
+    assert_eq!(lines_for(&cache, "compiled and cached"), 3);
+    assert_eq!(lines_for(&cache, "nothing compiled"), 3);
+    let _ = std::fs::remove_dir_all(&cache);
+}
+
 #[tokio::test]
 async fn a_corrupt_cache_entry_is_compiled_again() {
     common::logs::capture();

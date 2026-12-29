@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::plugin::MAX_MEMORY_MIB;
 use crate::plugin::host::cache;
 use crate::plugin::host::clock::Clock;
-use wasmtime::{Config, Engine, InstanceAllocationStrategy, PoolingAllocationConfig};
+use wasmtime::{Cache, Config, Engine, InstanceAllocationStrategy, PoolingAllocationConfig};
 
 /// The share of one component. One that `cargo orewyn build` makes has 3 core instances,
 /// 1 memory and 2 tables.
@@ -18,7 +18,7 @@ const TABLES: u32 = 4;
 pub struct HostEngine {
     engine: Engine,
     clock: Arc<Clock>,
-    cache: Option<std::path::PathBuf>,
+    cache: Option<(std::path::PathBuf, Cache)>,
 }
 
 impl HostEngine {
@@ -71,7 +71,14 @@ impl HostEngine {
     /// The directory of the compilation cache, if there is one.
     #[must_use]
     pub fn cache_dir(&self) -> Option<&Path> {
-        self.cache.as_deref()
+        self.cache.as_ref().map(|(dir, _)| dir.as_path())
+    }
+
+    /// How many components came from the compilation cache until now.
+    pub(crate) fn cache_hits(&self) -> usize {
+        self.cache
+            .as_ref()
+            .map_or(0, |(_, cache)| cache.cache_hits())
     }
 
     /// The engine.

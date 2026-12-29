@@ -239,7 +239,7 @@ Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR-0061](../
 
 1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
 2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
-3. The watcher compiles the new packages through the compilation cache and links them.
+3. The watcher compiles the new packages at the same time through the compilation cache ([ADR-0341](../adr/ADR-0341-packages-compile-at-the-same-time.md)) and links them.
 4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hang deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
 5. On success the new copies, manifests and columns go live together. The next tick uses the new code.
 

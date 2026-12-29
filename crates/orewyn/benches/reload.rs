@@ -18,7 +18,9 @@
 
 mod common;
 
-use common::{headless, joined, ms, orewyn_plugin_manifest, stage, step, temp, wasm};
+use common::{
+    headless, joined, ms, orewyn_plugin_manifest, package_bytes, stage, step, temp, wasm,
+};
 
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -124,6 +126,34 @@ fn start_time() {
     let _ = std::fs::remove_dir_all(cache);
 }
 
+/// Eight packages that are not the same code, where [`start_time`] has one ten times.
+fn cold_start_of_different_packages() {
+    let dir = temp("different");
+    let cache = temp("different-cache");
+    for name in [
+        "entities",
+        "command_values",
+        "data",
+        "crops",
+        "data_packs",
+        "pistons",
+        "templates",
+        "movers",
+    ] {
+        let file = format!("orewyn_test_{name}");
+        std::fs::write(dir.join(format!("{file}.wasm")), package_bytes(&file)).unwrap();
+    }
+    let t = Instant::now();
+    let h = headless(&dir, &cache, 100);
+    println!(
+        "start of 8 different packages, cold compilation cache: {:.0} ms",
+        ms(t.elapsed())
+    );
+    drop(h);
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_dir_all(cache);
+}
+
 fn periodic_save() {
     println!("what a periodic save adds to a tick (save every tick against never):");
     for bytes in [1_usize << 10, 1 << 20, 15 << 20] {
@@ -149,5 +179,6 @@ fn main() {
     pause_by_state();
     pause_by_rows();
     start_time();
+    cold_start_of_different_packages();
     periodic_save();
 }

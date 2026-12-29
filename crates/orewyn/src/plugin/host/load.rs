@@ -1,7 +1,7 @@
 //! Starts the plugins that the graph lets run.
 
 use crate::plugin::logs;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::config::PluginLimits;
@@ -10,7 +10,8 @@ use crate::plugin::contracts::Registry;
 use crate::plugin::{Manifest, PluginId, Resolved};
 use wasmtime::component::Component;
 
-use crate::plugin::host::compile_threads::{self, Urgency};
+use crate::plugin::host::compile::{self, Built};
+use crate::plugin::host::compile_threads::Urgency;
 use crate::plugin::host::discover::Package;
 use crate::plugin::host::engine::HostEngine;
 use crate::plugin::host::native::{NativeContext, NativePlugin};
@@ -36,7 +37,7 @@ pub struct Sources<'a> {
     /// The worlds that host contracts reach.
     pub worlds: Arc<Worlds>,
     /// The plugins that may have the limits that their manifest asks for.
-    pub raised: &'a std::collections::BTreeSet<String>,
+    pub raised: &'a BTreeSet<String>,
     /// `plugin-reload.state-max-mib`, in bytes.
     pub state_max: usize,
     /// The database and the structure search.
@@ -62,6 +63,7 @@ pub fn load(
     limits: PluginLimits,
     registry: &Arc<Registry>,
 ) -> Loaded {
+    let mut built = compile_enabled(graph, &src, engine);
     let mut compiled: BTreeMap<usize, Result<Component, String>> = BTreeMap::new();
     let mut slots = Vec::new();
     let mut failed: Vec<(PluginId, String)> = Vec::new();
@@ -83,10 +85,9 @@ pub fn load(
         let load = tracing::info_span!("plugin.load", plugin.id = %id).entered();
         let started = match src.origins.get(id) {
             Some(Origin::Wasm(n)) => {
-                let c = compiled.entry(*n).or_insert_with(|| {
-                    let package = src.packages.get(*n).ok_or("its package is gone")?;
-                    compile(engine, package, Urgency::Start)
-                });
+                let c = compiled
+                    .entry(*n)
+                    .or_insert_with(|| take(&mut built, *n, engine, src.packages));
                 match c {
                     Ok(c) => crate::plugin::host::start::wasm(&env, c, m).map(|w| {
                         providers.insert(id.clone(), w.provider);
@@ -141,49 +142,43 @@ fn drop_failed(
     }
 }
 
-/// Compiles a package, through the cache when there is one, and logs which.
-pub(crate) fn compile(
+/// Compiles the packages of the enabled plugins, all at the same time, by package number.
+fn compile_enabled(
+    graph: &Resolved,
+    src: &Sources<'_>,
     engine: &HostEngine,
-    pkg: &Package,
-    urgency: Urgency,
-) -> Result<Component, String> {
-    let before = engine.cache_dir().map(crate::plugin::host::cache::entries);
-    let dir = engine
-        .cache_dir()
-        .map_or_else(String::new, |d| d.display().to_string());
-    let started = crate::kernel::replay::clock::now();
-    let c = compile_threads::run(urgency, || Component::new(engine.engine(), &pkg.bytes))?
-        .map_err(|e| format!("{}: {e:#}", pkg.file))?;
-    let took = started.elapsed();
-    match (
-        before,
-        engine.cache_dir().map(crate::plugin::host::cache::entries),
-    ) {
-        (Some(a), Some(b)) if a == b => {
-            tracing::info!(
-                plugin.package = %pkg.file,
-                file.path = %dir,
-                minecraft.operation.duration = took.as_secs_f64(),
-                "package loaded from the cache, nothing compiled"
-            );
-        }
-        (Some(_), _) => {
-            tracing::info!(
-                plugin.package = %pkg.file,
-                file.path = %dir,
-                minecraft.operation.duration = took.as_secs_f64(),
-                "package compiled and cached"
-            );
-        }
-        _ => {
-            tracing::info!(
-                plugin.package = %pkg.file,
-                minecraft.operation.duration = took.as_secs_f64(),
-                "package compiled"
-            );
-        }
+) -> BTreeMap<usize, Result<Built, String>> {
+    let wanted: BTreeSet<usize> = graph
+        .enabled
+        .iter()
+        .filter_map(|id| match src.origins.get(id) {
+            Some(Origin::Wasm(n)) => Some(*n),
+            _ => None,
+        })
+        .collect();
+    let (numbers, packages): (Vec<usize>, Vec<&Package>) = wanted
+        .iter()
+        .filter_map(|n| src.packages.get(*n).map(|p| (*n, p)))
+        .unzip();
+    match compile::all(engine, &packages, Urgency::Start) {
+        Ok(built) => numbers.into_iter().zip(built.into_iter().map(Ok)).collect(),
+        Err(why) => numbers.into_iter().map(|n| (n, Err(why.clone()))).collect(),
     }
-    Ok(c)
+}
+
+/// The code of package `n`, taken from what was compiled and logged at its first use.
+fn take(
+    built: &mut BTreeMap<usize, Result<Built, String>>,
+    n: usize,
+    engine: &HostEngine,
+    packages: &[Package],
+) -> Result<Component, String> {
+    let (Some(b), Some(package)) = (built.remove(&n), packages.get(n)) else {
+        return Err("its package is gone".to_owned());
+    };
+    let b = b?;
+    b.log(engine, &package.file);
+    b.component
 }
 
 fn native(

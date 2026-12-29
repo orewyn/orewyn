@@ -13,9 +13,11 @@ use super::checks::Candidate;
 use super::kinds::{Kind, hash_of, kinds, manifest_of, package_of, record_of};
 use super::live::Built;
 use super::{Context, Live};
+use crate::plugin::host::compile;
 use crate::plugin::host::compile_threads::Urgency;
+use crate::plugin::host::discover::Package;
 use crate::plugin::host::start::{self, Env, Provider};
-use crate::plugin::host::{events, folders, load};
+use crate::plugin::host::{events, folders};
 
 /// The change that replaces the code of a running plugin.
 fn replace(
@@ -71,6 +73,27 @@ struct Compiled {
     providers: BTreeMap<PluginId, Provider>,
 }
 
+/// Compiles the packages of the plugins that are new or replaced, all at the same time, by
+/// file name.
+fn compile_changed(
+    ctx: &Context,
+    c: &Candidate,
+    kinds: &BTreeMap<PluginId, Kind>,
+) -> Result<BTreeMap<String, Component>, String> {
+    let changed = kinds
+        .iter()
+        .filter(|(_, kind)| matches!(kind, Kind::Replace | Kind::Add))
+        .filter_map(|(id, _)| package_of(c, id).map(|p| (p.file.as_str(), p)));
+    let packages: Vec<&Package> = changed.collect::<BTreeMap<_, _>>().into_values().collect();
+    let built = compile::all(&ctx.engine, &packages, Urgency::Reload)?;
+    let mut compiled = BTreeMap::new();
+    for (package, built) in packages.into_iter().zip(built) {
+        built.log(&ctx.engine, &package.file);
+        compiled.insert(package.file.clone(), built.component?);
+    }
+    Ok(compiled)
+}
+
 /// Compiles the plugins of a set and makes their shared code and slots.
 fn compile_set(
     ctx: &Context,
@@ -89,7 +112,7 @@ fn compile_set(
         state_max: ctx.settings.state_max_bytes,
         services: &ctx.services,
     };
-    let mut compiled: BTreeMap<String, Component> = BTreeMap::new();
+    let compiled = compile_changed(ctx, c, kinds)?;
     let mut changes = Vec::new();
     let mut registers: Vec<(Manifest, Provider)> = Vec::new();
     let mut removed: Vec<PluginId> = Vec::new();
@@ -106,12 +129,6 @@ fn compile_set(
                 let (Some(pkg), Some(manifest)) = (package_of(c, id), manifest_of(c, id)) else {
                     return Err(format!("{id} has no package"));
                 };
-                if !compiled.contains_key(&pkg.file) {
-                    compiled.insert(
-                        pkg.file.clone(),
-                        load::compile(&ctx.engine, pkg, Urgency::Reload)?,
-                    );
-                }
                 let Some(component) = compiled.get(&pkg.file) else {
                     continue;
                 };
