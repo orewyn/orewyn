@@ -13,6 +13,7 @@ impl State {
     pub(crate) fn save_world(&mut self, world: &str) {
         // A save that a plugin asks for is not left for later.
         self.finish_backup();
+        self.finish_loads(world);
         self.settle_entities(world);
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.flush(&self.pool);
@@ -21,7 +22,7 @@ impl State {
 
     pub(crate) fn load_stored(&mut self, world: &str, at: &[ChunkPos]) {
         if let Some(chunks) = self.chunks.get_mut(world) {
-            chunks.load_stored(&self.pool, at);
+            chunks.load_stored(at);
         }
     }
 

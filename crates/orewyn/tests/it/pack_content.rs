@@ -15,9 +15,11 @@ use common::building::{item, start, world};
 use common::folders::pack_meta;
 use common::inventory::{Player, some};
 use common::logs;
+use common::movement::PATIENCE;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{BookSeen, Configured, TestClient};
+use tokio::time::Instant;
 
 pub(crate) fn put(folder: &Path, file: &str, text: &str) {
     let path = folder.join("datapacks/p/data").join(file);
@@ -73,27 +75,31 @@ pub(crate) async fn join(instance: &Instance) -> (Player, Configured) {
     let configured = client.configure(None).await.unwrap();
     client.join().await.unwrap();
     let mut player = Player::new(client);
-    player.wait(1_500).await;
+    // What a join sends comes before anything that the console says after it.
+    instance.command("say joined");
+    let deadline = Instant::now() + PATIENCE;
+    while !player.wait(100).await.iter().any(|m| m.ends_with("joined")) {
+        assert!(Instant::now() < deadline, "{:#?}", logs::lines());
+    }
     (player, configured)
 }
 
-/// Puts one `from` into the grid, checks what it makes, takes it, and returns whether the
+/// Puts one `from` into the grid, waits for what it makes, takes it, and waits until the
 /// book has a recipe of it. Vanilla's advancement for a log rewards it when the log arrives.
-async fn craft(instance: &Instance, ann: &mut Player, from: &str, made: (&str, i32)) -> bool {
+async fn craft(instance: &Instance, ann: &mut Player, from: &str, made: (&str, i32)) {
     instance.command("clear Ann");
     instance.command(&format!("give Ann {from}"));
-    ann.wait(400).await;
+    ann.until(|p| p.own.at(36) == some(from, 1)).await;
     ann.pick(36).await;
     ann.pick(1).await;
-    ann.wait(400).await;
-    assert_eq!(ann.own.at(0), some(made.0, made.1));
+    ann.until(|p| p.own.at(0) == some(made.0, made.1)).await;
     ann.click(0, 0, 0, ContainerInput::QuickMove).await;
-    ann.wait(400).await;
     let made = Some((item(made.0), made.1));
-    ann.book.iter().any(|b| match b {
+    let knows = |b: &BookSeen| match b {
         BookSeen::Added { recipes, .. } => recipes.iter().any(|r| r.result == made),
         _ => false,
-    })
+    };
+    ann.until(|p| p.book.iter().any(knows)).await;
 }
 
 #[tokio::test]
@@ -116,8 +122,8 @@ async fn a_pack_adds_and_replaces_recipes_and_tags() {
         [dirt]
     );
 
-    assert!(craft(&instance, &mut ann, "dirt", ("diamond", 1)).await);
-    assert!(craft(&instance, &mut ann, "oak_log", ("stick", 2)).await);
+    craft(&instance, &mut ann, "dirt", ("diamond", 1)).await;
+    craft(&instance, &mut ann, "oak_log", ("stick", 2)).await;
     let left_out = "a file of a data pack is left out";
     assert!(logs::has_line(&[left_out, "data/t/recipe/torn.json"]));
     assert!(logs::has_line(&[

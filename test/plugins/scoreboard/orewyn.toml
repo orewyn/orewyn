@@ -8,7 +8,6 @@ version = "0.1.0"
 request = [
     "host:display/write",
     "host:players/change",
-    "host:players/message",
     "host:players/state",
     "host:scoreboard/read",
     "host:scoreboard/write",
