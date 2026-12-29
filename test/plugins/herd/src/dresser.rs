@@ -30,6 +30,15 @@ impl Dresser {
                 .flag("tamed", true)
                 .flag("sitting", true),
             "creeper" => looks.flag("charged", true),
+            "evoker" => looks.name("spell", "fangs").flag("celebrating", true),
+            "piglin" => looks
+                .flag("dancing", true)
+                .flag("charging_crossbow", true),
+            "pillager" => looks
+                .flag("charging_crossbow", true)
+                .flag("celebrating", true),
+            "vindicator" => looks.flag("aggressive", true),
+            "witch" => looks.flag("drinking", true).flag("celebrating", true),
             "panda" => panda(true),
             "pig" => looks.name("variant", "ashen"),
             "pufferfish" => looks.number("puff_state", 2),

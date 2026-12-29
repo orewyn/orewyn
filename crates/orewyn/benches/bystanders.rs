@@ -42,6 +42,7 @@ fn one_world() -> WorldSet {
         worlds: vec![WorldInfo {
             id: "t:w".to_owned(),
             spawn: (0.5, 64.0, 0.5),
+            rotation: [0.0; 2],
         }],
         ..WorldSet::default()
     }

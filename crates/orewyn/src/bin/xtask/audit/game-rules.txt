@@ -9,7 +9,7 @@ command_block_output command_blocks_work | Fallow | fallow#229 |
 drowning_damage fall_damage fire_damage freeze_damage | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs`
 elytra_movement_check | Orewyn | done | `crates/orewyn/tests/it/game_rules.rs`
 ender_pearls_vanish_on_death reduced_debug_info | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs`
-entity_drops | Orewyn | orewyn#2739 | Item frames and paintings still drop
+entity_drops | Orewyn | done | `crates/orewyn/tests/it/hanging_drops.rs`
 fire_spread_radius_around_player | Fallow | fallow#486 | Only 0 is applied
 forgive_dead_players universal_anger | Fallow | fallow#487 |
 global_sound_events limited_crafting | Orewyn | done | `crates/orewyn/tests/it/game_rules_built.rs`
@@ -24,7 +24,7 @@ max_minecart_speed | Fallow | none | Vanilla registers it only with the minecart
 max_snow_accumulation_height | Fallow | done | `crates/orewyn/tests/it/weather.rs`
 mob_drops | Orewyn | done | `crates/orewyn/tests/it/mobs_hurt.rs`
 mob_explosion_drop_decay | Orewyn | done | `crates/orewyn-kernel/src/entities/native/fuse.rs`
-mob_griefing | Orewyn | orewyn#2738 | Zombies still break doors
+mob_griefing | Orewyn | done | `crates/orewyn/tests/it/mobs/zombies.rs`
 natural_health_regeneration | Fallow | done | Fallow `plugins/fallow-hunger/src/players.rs`
 player_movement_check | Orewyn | done | `crates/orewyn/tests/it/movement_budget.rs`
 players_nether_portal_creative_delay players_nether_portal_default_delay | Orewyn | done | `crates/orewyn/tests/it/portals_rules.rs`

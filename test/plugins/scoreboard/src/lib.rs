@@ -1,7 +1,9 @@
 //! `/muster` puts Ann and Bob on a team without friendly fire, which `/leave` takes Bob
 //! out of, `/shout` talks to, `/roster` reads and `/disband` removes; `/mine` and `/unmine`
 //! show one player a team of its own with Bob on it. `/repaint` styles the team's texts and
-//! `/rewrite` writes each team back as it was read, without friendly fire.
+//! `/rewrite` writes each team back as it was read, without friendly fire. `/deaths` sets who
+//! reads that a member of the team died, which `/mourners` reads;
+//! `/slay` kills whoever runs it.
 //!
 //! `/setup` shows Ann's kills in the sidebar, `/report` says what the plugin reads, `/own`
 //! and `/back` give one player a sidebar of its own and take it away, and `/use` enables a
@@ -18,7 +20,7 @@ use alloc::string::String;
 
 use orewyn::display;
 use orewyn::prelude::*;
-use orewyn::scoreboard::{DisplaySlot, NumberFormat, Objective, Team};
+use orewyn::scoreboard::{DisplaySlot, NumberFormat, Objective, Team, Who};
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -179,6 +181,35 @@ impl Scores {
             ctx.set_instance_team(&info.name, &info.team().no_friendly_fire())?;
         }
         Ok(())
+    }
+
+    /// Sets who reads that a member of the red team died.
+    #[orewyn::command("deaths <who:word>")]
+    fn deaths(&mut self, ctx: &mut Ctx, _cmd: &Command, who: &str) -> Result<(), Error> {
+        let who = match who {
+            "never" => Who::Nobody,
+            "own" => Who::OwnTeam,
+            "others" => Who::OtherTeams,
+            _ => Who::Everyone,
+        };
+        let red = Team::new().death_messages(who);
+        ctx.set_instance_team("red", &red)
+    }
+
+    /// Says what the plugin reads of it.
+    #[orewyn::command("mourners")]
+    fn mourners(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        for info in ctx.instance_teams()? {
+            let line = format!("{} {:?}", info.name, info.death_messages);
+            ctx.tell(cmd.player()?, &line)?;
+        }
+        Ok(())
+    }
+
+    /// Kills whoever runs it.
+    #[orewyn::command("slay")]
+    fn slay(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        ctx.damage_player(cmd.player()?, "generic_kill", 1000.0)
     }
 
     #[orewyn::command("disband")]

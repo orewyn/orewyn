@@ -20,6 +20,7 @@ use crate::upgrade::Upgrade;
 use crate::world::{Regions, WorldFolder};
 
 mod kept;
+mod level_info;
 mod old;
 mod old_regions;
 mod opening;
@@ -38,6 +39,8 @@ struct Open {
     codec: ChunkCodec,
     /// Whether this is the overworld, which owns the spawn point of `level.dat`.
     overworld: bool,
+    /// The ID of this world's dimension.
+    dimension: String,
     seed: Option<i64>,
     /// The blending data to save with old chunks.
     blending: Mutex<kept::KeptBlending>,
@@ -192,29 +195,17 @@ impl WorldStorage for AnvilStorage {
         preset: &Preset,
     ) -> Result<(), String> {
         let open = self.world(world)?;
-        writable(open.lock.as_ref(), world)?;
-        let _level = lock(&open.level);
-        let info = open.folder.read_level_info().map_err(|e| e.to_string())?;
-        // A world that already has a seed is not changed, also when it came from vanilla.
-        if info.seed.is_some() {
-            return Ok(());
-        }
-        let name = open
-            .folder
-            .root()
-            .file_name()
-            .map_or_else(|| world.to_owned(), |n| n.to_string_lossy().into_owned());
-        open.folder
-            .write_level_info(
-                &name,
-                seed,
-                // ponytail: a save with no overworld gets the default spawn. Upgrade path:
-                // write the spawn point when an overworld world first opens the save.
-                spawn.filter(|_| open.overworld).unwrap_or((0, 64, 0)),
-                self.codec.data_version,
-                preset,
-            )
-            .map_err(|e| e.to_string())
+        open.ready(world, seed, spawn, preset, self.codec.data_version)
+    }
+
+    fn keep_spawn(
+        &self,
+        world: &str,
+        spawn: (i32, i32, i32),
+        rotation: [f32; 2],
+    ) -> Result<(), String> {
+        let open = self.world(world)?;
+        open.keep_spawn(world, spawn, rotation, self.codec.data_version)
     }
 
     fn preset(&self, world: &str) -> Result<Option<Preset>, String> {

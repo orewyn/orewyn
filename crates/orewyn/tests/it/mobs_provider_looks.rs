@@ -4,6 +4,7 @@
 
 mod axolotl;
 mod bat;
+mod combat;
 mod dolphin;
 mod fireproof;
 mod fox;

@@ -23,6 +23,9 @@ use files::{RECORD, copy_files, real, remove, scan};
 pub struct Record {
     /// Where a player appears.
     pub spawn: [f64; 3],
+    /// Where a player looks there: yaw and pitch.
+    #[serde(default)]
+    pub rotation: [f32; 2],
     /// The generator of its new chunks; `None` leaves them empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generator: Option<String>,
@@ -189,12 +192,7 @@ impl SavedWorlds {
     ///
     /// The file cannot be written.
     pub fn add(&mut self, id: &str, record: Record) -> Result<(), String> {
-        if self.writes {
-            let path = self.dir(id)?.join(RECORD);
-            let text = toml::to_string(&record).map_err(|e| e.to_string())?;
-            std::fs::write(&path, text)
-                .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
-        }
+        self.write(id, &record)?;
         self.worlds.insert(id.to_owned(), record);
         Ok(())
     }

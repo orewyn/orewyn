@@ -13,7 +13,7 @@ use crate::kernel::{store::EntityId, tick::State};
 mod actions;
 mod allowed;
 pub(crate) mod anvil;
-mod blocked;
+pub(crate) mod blocked;
 mod book;
 mod brewing;
 mod bundle;

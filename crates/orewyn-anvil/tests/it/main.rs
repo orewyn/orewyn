@@ -10,7 +10,6 @@
 
 mod blending_storage;
 mod entities;
-mod entity_coverage;
 mod formats;
 mod helpers;
 mod placed;
