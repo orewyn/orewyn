@@ -52,6 +52,7 @@ fn ticking() -> Arc<Ticking> {
 impl orewyn_shared::world::behaviour::Builds for Ticking {}
 
 impl orewyn_shared::world::behaviour::Grows for Ticking {}
+impl orewyn_shared::world::behaviour::TakesHits for Ticking {}
 
 impl Stamps for Ticking {}
 
