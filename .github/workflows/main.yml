@@ -1,0 +1,133 @@
+# Builds each commit of main and keeps the build, for the pull requests and the
+# merge queue to start from. It runs no test: the merge queue has run them
+# (full-sweep.yml). The steps are in .github/actions, and
+# docs/guides/github-actions.md says why it is built so.
+name: Build of main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Each job asks for what it needs. None but `prune` and `end-replaced-runs`, which
+# build no code of the repository, gets more than reading.
+permissions: {}
+
+# Each job that builds has a group of its own: the running one ends first, and of
+# those that wait only the latest runs.
+concurrency:
+  group: main-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Gate
+    # A change without code needs no build. While the repository is private nothing
+    # runs, because its minutes are paid.
+    if: >-
+      !github.event.repository.private && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      lint: ${{ steps.gate.outputs.lint }}
+      tests: ${{ steps.gate.outputs.tests }}
+      examples: ${{ steps.gate.outputs.examples }}
+      key: ${{ steps.gate.outputs.key }}
+      data: ${{ steps.gate.outputs.data }}
+      extracted: ${{ steps.gate.outputs.extracted }}
+    steps:
+      - id: gate
+        uses: $/.github/actions/gate
+
+  # Ends the runs of the merge queue that it has replaced. It needs no other job.
+  end-replaced-runs:
+    name: End replaced queue runs
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write # Cancels runs.
+      contents: read # Lists the branches of the queue.
+    steps:
+      - uses: $/.github/actions/end-replaced-runs
+
+  lint:
+    name: Lint
+    needs: gate
+    if: needs.gate.outputs.lint == 'true'
+    concurrency: lint-main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/lint
+      - uses: $/.github/actions/save-build
+        with:
+          build: lint
+          recordings: ${{ needs.gate.outputs.key }}
+
+  # Mojang's data, extracted once for each version of Minecraft.
+  data:
+    name: Vanilla data
+    needs: gate
+    if: needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/extract-data
+        with:
+          data: ${{ needs.gate.outputs.data }}
+
+  build:
+    name: Build the tests
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      needs.data.result != 'failure'
+    concurrency: build-main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/prepare
+        with:
+          history: "true"
+          tools: nextest
+          data: ${{ needs.gate.outputs.data }}
+          build: tests
+      - name: Build what the tests of a change need
+        run: |
+          cargo xtask plugins
+          cargo nextest run --no-run --workspace --all-features
+      - uses: $/.github/actions/save-build
+        with:
+          build: tests
+          recordings: ${{ needs.gate.outputs.key }}
+
+  # GitHub allows 10 GB of caches and deletes by last use, so older builds would
+  # push out what is still needed. The other runs start from the newest build, and
+  # main keeps no other.
+  prune:
+    name: Delete older builds
+    needs: [lint, build]
+    if: ${{ !cancelled() && needs.lint.result != 'skipped' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write # Deletes caches.
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for kind in lint tests; do
+            gh cache list --ref refs/heads/main --key "$kind-" --limit 100 \
+              --sort created_at --order desc --json id --jq '.[1:][].id' |
+              xargs --no-run-if-empty -n 1 gh cache delete
+          done
