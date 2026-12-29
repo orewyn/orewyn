@@ -65,7 +65,7 @@ fn entity(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     for (key, value) in map {
         let name = full(key);
         let short = name.strip_prefix("minecraft:").unwrap_or(&name);
-        let form = form(short).ok_or_else(|| format!("orewyn does not check `{name}`"))?;
+        let form = form(short).ok_or_else(|| format!("Orewyn does not check `{name}`"))?;
         check
             .value(&form, value)
             .map_err(|e| format!("{short}: {e}"))?;

@@ -96,7 +96,7 @@ biome     = "minecraft:desert"
 - A layer that does not block motion, such as snow, is placed with the other layers. Vanilla places it after the features.
 - A block, biome or structure set that does not exist stops the start.
 - A world that storage holds with another preset than `normal` keeps it: the `preset` key is then ignored, with a warning when they differ. So a superflat, large biomes, amplified or single biome world saved by vanilla goes on generating the same terrain with no `preset`. Anvil and Linear worlds keep the preset in `data/minecraft/world_gen_settings.dat`. Slime and Polar files keep none, so set `preset` for them.
-- A stored `normal` leaves the config's `preset` to apply, also to the new chunks of an old normal world. So does a preset that orewyn does not make (debug, or a generator of a data pack) or that names a block, biome or structure set that only a data pack has.
+- A stored `normal` leaves the config's `preset` to apply, also to the new chunks of an old normal world. So does a preset that Orewyn does not make (debug, or a generator of a data pack) or that names a block, biome or structure set that only a data pack has.
 - A copy of a template takes the template's preset.
 
 ## Generate a world ahead of its players
@@ -190,7 +190,7 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 
 ## Structures
 
-An operator in creative mode saves, loads and measures structures with structure blocks, as in vanilla. The files are vanilla's `.nbt` structures, in the folder of the default world, so a world moves between orewyn and vanilla with them.
+An operator in creative mode saves, loads and measures structures with structure blocks, as in vanilla. The files are vanilla's `.nbt` structures, in the folder of the default world, so a world moves between Orewyn and vanilla with them.
 
 - **Save** writes the box that the block shows, with its air and without structure voids, to `<world>/generated/<namespace>/structure/<path>.nbt`. A name without a namespace is `minecraft:`. A read-only world, or one that is not kept in a folder, saves nothing.
 - **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** places the blocks as saved: they do not hear of being placed, so floating sand stays and held water does not flow until something next to it changes. Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
@@ -215,17 +215,17 @@ Unlike vanilla ([ADR-0461](../adr/ADR-0461-jigsaw-blocks-read-the-data-packs.md)
 The data packs of the folder of the default world, `<world>/datapacks/`, hold for the whole instance. A pack is a folder or a `.zip` file with a `pack.mcmeta` and the same contents at its root. A folder or zip without one is no pack, and the log says so.
 
 - **Order.** The packs are read in the order of `Data.DataPacks.Enabled` of `level.dat`, where vanilla names `datapacks/<name>` `file/<name>`. A later pack wins over an earlier one, and every pack wins over the vanilla data. Tags add up unless they say `replace`. A pack of `Data.DataPacks.Disabled` is not read. A pack in neither list comes last, by name. If `level.dat` cannot be read, no pack is read.
-- **`pack.mcmeta`.** `filter` and `overlays` apply as in vanilla. A filter pattern that orewyn cannot read, such as one with a lookahead or one of more than 256 bytes, switches the whole filter of that pack off, with a warning. A pack that needs a feature flag is left out with a warning.
+- **`pack.mcmeta`.** `filter` and `overlays` apply as in vanilla. A filter pattern that Orewyn cannot read, such as one with a lookahead or one of more than 256 bytes, switches the whole filter of that pack off, with a warning. A pack that needs a feature flag is left out with a warning.
 - **Tags.** The `tags` of every registry add up with those of vanilla and of other packs. `"replace": true` drops what lies below. Every reader gets the same tags: block behaviour, loot, advancements, commands, plugins and the clients that join, also through a [proxy](clusters.md).
 - **Recipes.** A recipe of a pack is new, or wins over the one with its ID. Players see it in the recipe book when they craft it, or when an advancement or `recipe give` unlocks it. A plugin's recipe edit wins over a pack.
 - **Loot.** The `loot_table`, `predicate` and `item_modifier` files of a pack are new, or win over the one with their ID. Broken blocks, containers, mobs and fishing roll them, and plugins see and edit them.
 - **Advancements.** An `advancement` of a pack is new, or wins over the one with its name, vanilla's too. Its rewards are vanilla's: experience, loot, recipes and a [function](commands.md#functions). Progress of a pack's own advancement stays in the player's file while the pack is away, and counts again when it is back. As in vanilla, progress on a criterion that a replacement renames or drops is lost.
 - **Broken advancements.** An advancement is left out, with its name in the log, if a condition of it cannot be checked, its icon is no item or does not fit in a stack, or its title or description is more than `text` or `translate` with a colour, styles, `with` and `extra`. A vanilla advancement that it replaces does not come back, and what hangs below a missing one is left out too. An icon shows without its item components.
-- **Broken loot files.** A loot file that cannot be read, or uses a condition, function or key that orewyn does not know, is named in the log with that word and left out. Nothing is under its name: a table gives no items, a predicate is never true and an item modifier changes nothing, also in the vanilla tables that name it. See [loot](../design/loot.md#conditions) for what orewyn knows.
+- **Broken loot files.** A loot file that cannot be read, or uses a condition, function or key that Orewyn does not know, is named in the log with that word and left out. Nothing is under its name: a table gives no items, a predicate is never true and an item modifier changes nothing, also in the vanilla tables that name it. See [loot](../design/loot.md#conditions) for what Orewyn knows.
 - **Registry entries.** A pack can add entries to `banner_pattern`, `damage_type`, `enchantment`, `instrument`, `jukebox_song`, `painting_variant`, `trim_material`, `trim_pattern` and `worldgen/biome`, at the paths and in the form of vanilla. Clients get them after vanilla's, with their data, and tags can name them. See [added entries](#added-entries).
 - **Broken files.** A tag or recipe file that cannot be read is named in the log and left out, and the rest loads. A broken recipe file does not bring back the recipe that it replaces. A tag file that names a block, item or other entry that does not exist is left out too, unless the entry says `"required": false`.
 - **Kinds.** The core reads `advancement`, `recipe`, `tags`, `loot_table`, `predicate`, `item_modifier`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool`, `worldgen/processor_list` and the registries of [added entries](#added-entries). The start warns once for each pack that holds other kinds, and names them.
-- **Not yet.** A few rules of orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack.
+- **Not yet.** A few rules of Orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack.
 - **Changes.** The packs and their `pack.mcmeta` are read at the start, so a new or removed pack needs a restart.
 - **Limits.** A tag, recipe, loot or advancement file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
 
@@ -248,7 +248,7 @@ For example, `<world>/datapacks/mine/data/mine/enchantment/zap.json` adds the en
 
 `give <player> diamond_sword[enchantments={"mine:zap":1}]` gives an item with it.
 
-- **Checks.** A client disconnects on an entry that it cannot read, so orewyn checks each entry and what it names. It knows the keys and variants that vanilla's own entries use, and some more. An entry with another is named in the log and left out, also when vanilla would read it.
+- **Checks.** A client disconnects on an entry that it cannot read, so Orewyn checks each entry and what it names. It knows the keys and variants that vanilla's own entries use, and some more. An entry with another is named in the log and left out, also when vanilla would read it.
 - **Left out.** An entry that has the ID of a vanilla one, or is of another registry, such as `wolf_variant`, is named in the log and left out. So is an entry that names a left out one.
 - **What works.** The client shows the entry, and items, worlds and player files store its name. What an added enchantment or damage type does in a fight is not built yet ([#2620](https://github.com/orewyn/orewyn/issues/2620)). Of a biome, the client gets the climate, colours and ambience; its features, carvers and spawns are not run.
 - **Proxies.** A game instance behind a [proxy](clusters.md) leaves added entries out, with a warning, until [#2619](https://github.com/orewyn/orewyn/issues/2619).
@@ -257,7 +257,7 @@ For example, `<world>/datapacks/mine/data/mine/enchantment/zap.json` adds the en
 
 ## Links inside a world
 
-orewyn does not write through a symbolic link that is inside a world folder. A region file (`.mca`) or `session.lock` that is a link is not opened for writing: put the file itself there ([ADR-0529](../adr/ADR-0529-no-write-through-a-link-in-a-world.md)).
+Orewyn does not write through a symbolic link that is inside a world folder. A region file (`.mca`) or `session.lock` that is a link is not opened for writing: put the file itself there ([ADR-0529](../adr/ADR-0529-no-write-through-a-link-in-a-world.md)).
 
 A linked folder inside a world, such as `region/` on another disk, works only when you allow its target ([ADR-0654](../adr/ADR-0654-linked-folders-of-a-world-need-approval.md)):
 
@@ -270,7 +270,7 @@ A world with a link to any other folder outside itself is refused: a configured 
 
 ## File size limits
 
-A world from somewhere else can hold a file of any size, so orewyn refuses a file over its limit ([ADR-0530](../adr/ADR-0530-size-limits-for-whole-files.md)):
+A world from somewhere else can hold a file of any size, so Orewyn refuses a file over its limit ([ADR-0530](../adr/ADR-0530-size-limits-for-whole-files.md)):
 
 | File | Limit |
 |---|---|
@@ -282,7 +282,7 @@ A Slime or Polar world that grows over 1 GiB is not saved: the old file stays. M
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins only learn of one when a player hits or uses it, and can then [store values on it](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world shows its colour, variant and name, such as a shorn red sheep or a tamed wolf, but not what it wears or holds. An entity that a command or a plugin put where no chunk is loaded makes that chunk load, or generate, so that it is saved too ([ADR-0465](../adr/ADR-0465-entities-load-the-chunk-they-are-in.md)). Arrows, tridents and thrown things are saved as vanilla saves them, in flight or stuck in a block, and those of a vanilla world fly on and can be picked up; a trident still returns only to its thrower. Firework rockets and lightning are not saved. An arrow of orewyn that vanilla opens has lost its Punch. The block, item and text displays of a vanilla world are shown with their saved looks, and its interaction entities can be hit and used: they keep who did it last, as in vanilla, and plugins hear the click. orewyn keeps every other entity as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins only learn of one when a player hits or uses it, and can then [store values on it](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world shows its colour, variant and name, such as a shorn red sheep or a tamed wolf, but not what it wears or holds. An entity that a command or a plugin put where no chunk is loaded makes that chunk load, or generate, so that it is saved too ([ADR-0465](../adr/ADR-0465-entities-load-the-chunk-they-are-in.md)). Arrows, tridents and thrown things are saved as vanilla saves them, in flight or stuck in a block, and those of a vanilla world fly on and can be picked up; a trident still returns only to its thrower. Firework rockets and lightning are not saved. An arrow of Orewyn that vanilla opens has lost its Punch. The block, item and text displays of a vanilla world are shown with their saved looks, and its interaction entities can be hit and used: they keep who did it last, as in vanilla, and plugins hear the click. Orewyn keeps every other entity as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
 
 ## Open a world of an older version
 
@@ -347,7 +347,7 @@ Writing the timers raises `orewyn:world/settings-changed` only when the rain or 
 
 ## Templates and copies
 
-A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in orewyn, or one [Polar](#polar-worlds) or [Slime](#slime-worlds) file. orewyn never writes to it.
+A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in Orewyn, or one [Polar](#polar-worlds) or [Slime](#slime-worlds) file. Orewyn never writes to it.
 
 ```toml
 [templates]
@@ -500,7 +500,7 @@ The chunks around where a player comes out stay loaded for 15 seconds, also if t
 
 A named world wins over the shared folder, and its portals lead back to the overworld that names it. Only an overworld can have these keys, and two overworlds cannot name the same world. A world without a linked world has portals that lead nowhere.
 
-- A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
+- A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. Orewyn has no flint and steel yet, so for now a plugin sets the fire block.
 - An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
 ## End gateways
@@ -543,10 +543,10 @@ path     = "maps/arena.slime"
 spawn    = [0.5, 64.0, 0.5]
 ```
 
-- orewyn reads Slime versions 9 to 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps of SlimeWorldManager and AdvancedSlimePaper from 1.18 to 1.21 and of builds for 26.3 ([ADR-0682](../adr/ADR-0682-slime-versions-9-to-11.md)). A version 9 map does not record its exact release: one from 1.19 is upgraded as 1.18.2, except one from 1.19.1. The next save writes version 13, which the old server cannot read, so keep the original.
+- Orewyn reads Slime versions 9 to 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps of SlimeWorldManager and AdvancedSlimePaper from 1.18 to 1.21 and of builds for 26.3 ([ADR-0682](../adr/ADR-0682-slime-versions-9-to-11.md)). A version 9 map does not record its exact release: one from 1.19 is upgraded as 1.18.2, except one from 1.19.1. The next save writes version 13, which the old server cannot read, so keep the original.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
-- Files are checked in both directions against the library of AdvancedSlimePaper ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; orewyn always writes them.
+- Files are checked in both directions against the library of AdvancedSlimePaper ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; Orewyn always writes them.
 - Convert with `orewyn convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
 
 ## Polar worlds
@@ -587,7 +587,7 @@ path    = "worlds/world"
   Convert each dimension with `--dimension`. The converter copies chunks with their entities and points of interest; copy the `players` and `data` folders yourself.
 - A save rewrites each region file that has a changed chunk, a few megabytes for a full region. Disks with little write endurance and very frequent `save-interval`s suit Anvil better.
 - The chunks of one region are at most 512 MiB together before compression. A file over that is refused, and so is a save that would pass it.
-- orewyn reads both layouts of the format and writes the grid layout (`linearv2` tools). Tools that only read version 1 cannot open its files.
+- Orewyn reads both layouts of the format and writes the grid layout (`linearv2` tools). Tools that only read version 1 cannot open its files.
 - Vanilla and most map tools cannot read Linear. Convert back with `--to vanilla:anvil`.
 
 ## Convert a world
@@ -607,4 +607,4 @@ orewyn convert --from vanilla:anvil world --to polar:storage lobby.polar
 orewyn convert --from polar:storage lobby.polar --to vanilla:anvil world
 ```
 
-A conversion into a whole-world format that stops starts again from the first chunk. Entities, which Anvil keeps in separate files that orewyn does not read yet, and the seed and spawn point do not go into a Polar file.
+A conversion into a whole-world format that stops starts again from the first chunk. Entities, which Anvil keeps in separate files that Orewyn does not read yet, and the seed and spawn point do not go into a Polar file.

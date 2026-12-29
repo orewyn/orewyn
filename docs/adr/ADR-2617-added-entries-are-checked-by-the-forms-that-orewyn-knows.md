@@ -1,4 +1,4 @@
-# ADR-2617. Added registry entries are checked by the forms that orewyn knows
+# ADR-2617. Added registry entries are checked by the forms that Orewyn knows
 
 ## Context
 

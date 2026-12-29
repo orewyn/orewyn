@@ -157,7 +157,7 @@ impl<'a> Check<'a> {
         let named = |key: &str| Some(key) == tag || fields.iter().any(|f| f.name == key);
         if let Some(key) = map.keys().find(|key| !named(key)) {
             let key: String = key.chars().take(60).collect();
-            return Err(format!("`{key}` is a key that orewyn does not check"));
+            return Err(format!("`{key}` is a key that Orewyn does not check"));
         }
         fields.iter().try_for_each(|field| self.field(map, field))
     }
@@ -179,7 +179,7 @@ impl<'a> Check<'a> {
         let short = name.strip_prefix("minecraft:").unwrap_or(&name);
         let variant = variants.iter().find(|(v, _)| *v == short);
         let (_, fields) =
-            variant.ok_or_else(|| format!("orewyn does not check the {key} `{name}`"))?;
+            variant.ok_or_else(|| format!("Orewyn does not check the {key} `{name}`"))?;
         self.object(fields, value, Some(key))
             .map_err(|e| format!("{short}: {e}"))
     }

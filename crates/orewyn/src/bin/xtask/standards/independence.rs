@@ -1,4 +1,4 @@
-//! orewyn is standalone: it never depends on cooper, the utility library on top
+//! Orewyn is standalone: it never depends on Cooper, the utility library on top
 //! of the SDK ([ADR-0386](../../../docs/adr/ADR-0386-the-sdk-stands-without-cooper.md)),
 //! and names no product built on it
 //! ([ADR-0553](../../../docs/adr/ADR-0553-orewyn-is-standalone.md)).
@@ -10,21 +10,24 @@ use anyhow::Result;
 
 use super::sources;
 
-/// This check has to spell what it refuses.
-const EXEMPT: &str = "crates/orewyn/src/bin/xtask/standards/independence.rs";
+/// This check and the one for names have to spell what is refused.
+const EXEMPT: [&str; 2] = [
+    "crates/orewyn/src/bin/xtask/standards/independence.rs",
+    "crates/orewyn/src/bin/xtask/standards/naming.rs",
+];
 
-/// The names, old and new, of the products built on orewyn that live elsewhere.
+/// The names, old and new, of the products built on Orewyn that live elsewhere.
 const PRODUCTS: [&str; 2] = ["assay", "reeve"];
 
-/// Reports each manifest or lock file that names cooper, each Rust file that uses it
+/// Reports each manifest or lock file that names Cooper, each Rust file that uses it
 /// and each tracked file or path that names a product.
 pub(super) fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     for path in sources::tracked(root)?.split('\0') {
-        if path.is_empty() || path == EXEMPT {
+        if path.is_empty() || EXEMPT.contains(&path) {
             continue;
         }
         if names_product(path) {
-            problems.push(format!("{path}: the path names a product built on orewyn"));
+            problems.push(format!("{path}: the path names a product built on Orewyn"));
         }
         // A file that was deleted and not yet staged holds nothing.
         let Ok(text) = fs::read_to_string(root.join(path)) else {
@@ -33,11 +36,11 @@ pub(super) fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
         for (at, _) in text.lines().enumerate().filter(|(_, l)| names_product(l)) {
             let number = at + 1;
             problems.push(format!(
-                "{path}:{number}: orewyn must not name a product built on it"
+                "{path}:{number}: Orewyn must not name a product built on it"
             ));
         }
         if let Some(number) = first_use(path, &text) {
-            problems.push(format!("{path}:{number}: orewyn must not depend on cooper"));
+            problems.push(format!("{path}:{number}: Orewyn must not depend on Cooper"));
         }
     }
     Ok(())
@@ -49,7 +52,7 @@ fn names_product(line: &str) -> bool {
         .any(|word| PRODUCTS.iter().any(|p| word.eq_ignore_ascii_case(p)))
 }
 
-/// The first line of the file that depends on cooper. A manifest or lock file may not name
+/// The first line of the file that depends on Cooper. A manifest or lock file may not name
 /// it at all; Rust code may name it in text but not as a path.
 fn first_use(path: &str, text: &str) -> Option<usize> {
     let file = Path::new(path);
@@ -89,7 +92,7 @@ mod tests {
     #[test]
     fn a_mention_in_rust_text_passes() {
         assert_eq!(
-            first_use("a.rs", "//! cooper builds on this; see cooper#36."),
+            first_use("a.rs", "//! Cooper builds on this; see cooper#36."),
             None
         );
     }

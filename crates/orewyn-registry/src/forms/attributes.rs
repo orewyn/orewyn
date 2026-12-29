@@ -167,7 +167,7 @@ fn argument(kind: Kind, name: &str, value: &Value, check: &mut Check<'_>) -> Res
         (Kind::Rgb, "alpha_blend") => Form::Custom(argb),
         (Kind::Rgb | Kind::Argb, "blend_to_gray") => Form::Object(&GRAY),
         (Kind::Bool, "and" | "nand" | "or" | "nor" | "xor" | "xnor") => BOOL,
-        _ => return Err(format!("orewyn does not check the modifier `{name}` here")),
+        _ => return Err(format!("Orewyn does not check the modifier `{name}` here")),
     };
     check.value(&form, value)
 }

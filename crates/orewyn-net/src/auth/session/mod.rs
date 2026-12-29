@@ -30,7 +30,7 @@ const VERIFY: &str = "/discovery/session/endpoints/verify/uri";
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum SessionError {
-    /// The services are down, slow or gave an answer orewyn cannot read.
+    /// The services are down, slow or gave an answer Orewyn cannot read.
     #[error("the session service is unavailable: {0}")]
     Unavailable(String),
 }

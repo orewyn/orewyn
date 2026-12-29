@@ -146,7 +146,7 @@ fn particle(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     match name.strip_prefix("minecraft:").unwrap_or(&name) {
         "dust" => check.object(&DUST, value, Some("type")),
         short if WITH_OPTIONS.contains(&short) => Err(format!(
-            "orewyn does not check the options of the particle `{name}`"
+            "Orewyn does not check the options of the particle `{name}`"
         )),
         _ => check.object(&[], value, Some("type")),
     }

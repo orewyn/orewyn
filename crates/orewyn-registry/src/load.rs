@@ -66,7 +66,7 @@ impl Known for With<'_> {
 /// The value as clients are sent it. `known` has the other added entries too.
 fn checked(candidate: &Candidate, known: &dyn Known) -> Result<Nbt, String> {
     let registry = candidate.registry.as_str();
-    let form = forms::of(registry).ok_or("orewyn does not add to this registry")?;
+    let form = forms::of(registry).ok_or("Orewyn does not add to this registry")?;
     if !valid_id(&candidate.id) {
         return Err("its name is no ID".into());
     }
