@@ -2216,7 +2216,6 @@ dependencies = [
  "proptest",
  "prost",
  "quote",
- "rayon",
  "rcgen",
  "reqwest",
  "rlimit",
