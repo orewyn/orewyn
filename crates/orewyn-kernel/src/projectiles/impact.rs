@@ -169,7 +169,7 @@ impl State {
             Met::Block(struck) => Hit::Block(struck),
         };
         match (shot.arrow.is_some(), target) {
-            (false, _) if shot.kind == Thrown::WindCharge => {
+            (false, _) if shot.kind.gusts() => {
                 return self.wind_charge_hit(id, &shot, hit, target);
             }
             (false, _) if shot.kind == Thrown::SmallFireball => {
