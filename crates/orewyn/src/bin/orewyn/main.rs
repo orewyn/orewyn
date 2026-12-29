@@ -54,6 +54,7 @@ async fn main() -> anyhow::Result<()> {
     if args.upgrade.is_some()
         || args.restore.is_some()
         || args.check_plugins
+        || args.compile
         || args.replay.is_some()
     {
         config.log.dir = None;
@@ -82,6 +83,9 @@ async fn main() -> anyhow::Result<()> {
     }
     if args.check_plugins {
         return offline_cli::check_plugins(&config);
+    }
+    if args.compile {
+        return offline_cli::compile(&config);
     }
     if let Some(file) = &args.replay {
         return offline_cli::replay(&config, file, args.full);

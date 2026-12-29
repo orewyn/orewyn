@@ -83,6 +83,9 @@ impl Step<'_> {
         let [x, y, z] = self.feet();
         let state = self.blocks.block(x, y, z);
         let here = self.physics.traits_of(state);
+        if self.body.clings == Some(true) {
+            return true;
+        }
         if here.climbable {
             // A glider passes through vines.
             return !(self.body.gliding && here.kind != Kind::Ladder);
