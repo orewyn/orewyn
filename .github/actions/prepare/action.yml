@@ -55,6 +55,14 @@ runs:
       with:
         distribution: temurin
         java-version: "25"
+    # The compiler of rust-toolchain.toml, so that it is not downloaded in every
+    # job. The image's own toolchain is named "stable" and stays out.
+    - uses: actions/cache@v6.1.0
+      with:
+        key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml') }}
+        path: |
+          ~/.rustup/toolchains/[0-9]*
+          ~/.rustup/update-hashes/[0-9]*
     - name: Install the compiler
       shell: bash
       run: rustup toolchain install
