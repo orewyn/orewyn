@@ -44,7 +44,12 @@ impl Worlds {
     /// The tags of the point of interest types; none before the kernel gives them.
     pub(super) fn poi_tags(&self) -> Arc<BTreeMap<String, BTreeSet<String>>> {
         self.names.get().map_or_else(Arc::default, |names| {
-            Arc::clone(&names.poi_tags.read().unwrap_or_else(PoisonError::into_inner))
+            Arc::clone(
+                &names
+                    .poi_tags
+                    .read()
+                    .unwrap_or_else(PoisonError::into_inner),
+            )
         })
     }
 

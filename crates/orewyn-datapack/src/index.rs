@@ -4,8 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
-use crate::{Packs, Set};
 use crate::source::Found;
+use crate::{Packs, Set};
 
 /// For each path, the packs that have it, lowest first, each with the file's name in it.
 pub(crate) type Index = BTreeMap<String, Vec<(usize, String)>>;

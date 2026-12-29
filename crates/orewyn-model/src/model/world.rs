@@ -1,8 +1,6 @@
 //! What the kernel tells the edge about a player.
 
-use crate::model::client::{Abilities, GameMode};
-use crate::model::text::Text;
-use crate::model::{ChunkChange, TestDescription, WorldInfo};
+use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo};
 
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

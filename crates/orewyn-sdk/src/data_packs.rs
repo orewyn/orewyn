@@ -5,7 +5,7 @@
 //! not read itself. Needs the permission `host:data-packs/read` and a world-aware plugin
 //! world.
 //!
-//! A path starts with `data/`. The functions need no [`Ctx`](crate::Ctx), so a world
+//! A path starts with `data/`. The functions need no [`Ctx`], so a world
 //! generator and a job call them too. To run a function, run the command with
 //! [`Ctx::run_command`](crate::Ctx).
 //!

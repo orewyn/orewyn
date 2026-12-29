@@ -4,13 +4,15 @@
 use crate::plugin::logs;
 use std::sync::Arc;
 
+use orewyn_datapack::{Content, Packs};
 use tokio::runtime::{Handle, RuntimeFlavor};
 
 use crate::config::Config;
 use crate::instance::cluster::{Outbox, PlayerHolds};
 use crate::instance::world_providers::{self, WorldProviders};
 use crate::instance::{
-    advancements, commands, facts, hardcore, pack_reload, player_store, replay, settings, vanilla,
+    advancements, backup, commands, facts, hardcore, pack_reload, player_store, replay, settings,
+    vanilla,
 };
 use crate::kernel::CommandEnv;
 use crate::kernel::replay::RecordingRequest;
@@ -61,67 +63,56 @@ pub(super) fn load(
     link: &EdgeLink,
     events: EdgeEvents,
 ) -> anyhow::Result<Loaded> {
-    let Start {
-        config,
-        natives,
-        recording,
-        providers,
-        access,
-        calls,
-        outbox,
-        chat,
-    } = start;
+    let config = start.config;
     let read = vanilla::read(config)?;
     let (registries, packs, content) = (read.registries, read.packs, read.content);
     let items = Arc::new(vanilla::items(&config.data_dir)?);
-    let chunked = world_providers::chunked(config, &registries, providers, None, &content.tags)?;
+    let chunked =
+        world_providers::chunked(config, &registries, start.providers, None, &content.tags)?;
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
-    let mut commands = commands::env(config, access, &packs, &content.tags);
+    let mut commands = commands::env(config, start.access, &packs, &content.tags);
     let game_mode = commands::restore_default_game_mode(&commands, &worlds.default)?;
-    let recording = recording.map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
+    let recording = start
+        .recording
+        .map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
     let names = crate::instance::directory::of(config)?;
     commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;
     let biomes = of_registries(&mut commands, &registries);
-    commands.cluster = chat;
-    let spawns = commands.spawns.clone();
-    let tags = commands.tags.clone();
-    let holds = outbox.map(PlayerHolds::new);
+    commands.cluster = start.chat;
+    let (spawns, tags) = (commands.spawns.clone(), commands.tags.clone());
+    let holds = start.outbox.map(PlayerHolds::new);
     let shared = holds.as_ref();
     let mut players =
         player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    let (book, advancements) =
-        advancements::of(config, &players.items, biomes, shared, &content);
+    let (book, reload) = advancements::of(config, &players.items, biomes, shared, &content);
     players.advancements = book;
-    players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
     let services = settings::services(
         config,
         link,
         names,
-        calls,
+        start.calls,
         Arc::clone(&packs),
         players.tests.clone(),
     )?;
-    let database = services.database.database();
-    commands.backups = Some(crate::instance::backup::store(config, database));
+    commands.backups = Some(backup::store(config, services.database.database()));
     let facts = facts::facts(&config.data_dir, &players.items, &registries, &content);
-    let loot = vanilla::loot(&config.data_dir, &content);
-    services.pack_reload(pack_reload::Reload::new(pack_reload::Parts {
-        config: config.clone(),
-        packs: Arc::clone(&packs),
-        items: Arc::clone(&players.items),
-        loot: Arc::clone(&loot),
-        advancements,
-        files: Arc::clone(&services.data_packs),
-        blocks: Arc::clone(&chunked.blocks),
-    }));
+    let loot = reloadable(
+        config,
+        &packs,
+        &players,
+        &services,
+        &chunked.blocks,
+        &content,
+        reload,
+    );
     let host = Host::start(
         &config.plugins,
         config.plugin_limits,
         &worlds,
-        natives,
+        start.natives,
         events,
         config.tick_length,
         PipelineSettings {
@@ -151,6 +142,29 @@ pub(super) fn load(
         registries,
         players: holds,
     })
+}
+
+/// The loot tables, and with them what a plugin's reload of the data packs runs.
+fn reloadable(
+    config: &Config,
+    packs: &Arc<Packs>,
+    players: &crate::kernel::PlayerSettings,
+    services: &crate::plugin::host::HostServices,
+    blocks: &Arc<orewyn_shared::world::BlockRegistry>,
+    content: &Arc<Content>,
+    advancements: Option<advancements::Reload>,
+) -> Arc<crate::vanilla::loot::Book> {
+    let loot = vanilla::loot(&config.data_dir, content);
+    services.pack_reload(pack_reload::Reload::new(pack_reload::Parts {
+        config: config.clone(),
+        packs: Arc::clone(packs),
+        items: Arc::clone(&players.items),
+        loot: Arc::clone(&loot),
+        advancements,
+        files: Arc::clone(&services.data_packs),
+        blocks: Arc::clone(blocks),
+    }));
+    loot
 }
 
 /// Gives `commands` what the registries name, and returns the biomes among them.

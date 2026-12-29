@@ -67,7 +67,9 @@ pub(crate) async fn begin(
         // ponytail: framed for each client that joins after a reload. Upgrade path: frame the
         // new tags once, as those of the start are.
         Some(tags) => {
-            let registries = &packets[..packets.len().saturating_sub(1)];
+            let registries = packets
+                .split_last()
+                .map_or_else(Default::default, |(_, rest)| rest);
             io.send_framed(registries).await?;
             io.send(&UpdateTags {
                 registries: registry_tags(&tags)?,

@@ -8,8 +8,8 @@ use std::sync::Arc;
 use orewyn_shared::world::facts::Facts;
 
 use crate::kernel::combat::CombatData;
-use crate::kernel::store::EntityId;
 use crate::kernel::path::PathStates;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{DialogIds, Job};
 use crate::model::function::Functions;
@@ -106,7 +106,8 @@ impl State {
         self.commands.entity_tags = Arc::new(entity);
         self.commands.biome_tags = Arc::new(biome);
         self.commands.poi_tags = Arc::new(poi);
-        self.worlds.set_poi_tags(Arc::clone(&self.commands.poi_tags));
+        self.worlds
+            .set_poi_tags(Arc::clone(&self.commands.poi_tags));
         self.commands.dialog_tags = Arc::new(dialog);
         if let Some(dialogs) = self.worlds.dialogs() {
             self.worlds.set_dialogs(DialogIds {

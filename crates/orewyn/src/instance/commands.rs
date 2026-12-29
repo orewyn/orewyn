@@ -9,7 +9,7 @@ use orewyn_datapack::Packs;
 
 use crate::config::{Cluster, Config, Mode, WorldDef};
 use crate::instance::first_party::ANVIL;
-use crate::kernel::{CommandEnv, CommandTags};
+use crate::kernel::CommandEnv;
 use crate::model::access::{Access, AccessFiles};
 use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
@@ -24,7 +24,8 @@ use crate::storage::anvil::{
 use anyhow::Context as _;
 
 pub(crate) mod vanilla_data;
-use vanilla_data::{block_entities, ordered_tags, tags};
+use vanilla_data::block_entities;
+pub(crate) use vanilla_data::command_tags;
 
 /// Reads the access lists of the config.
 ///
@@ -187,17 +188,6 @@ pub(crate) fn restore_default_game_mode(
         env.access.live().set(Setting::GameMode(mode));
     }
     Ok(mode)
-}
-
-/// The tags that commands read.
-pub(crate) fn command_tags(all: &orewyn_datapack::Tags) -> CommandTags {
-    CommandTags {
-        dialog: ordered_tags(all, "dialog"),
-        block: tags(all, "block"),
-        entity: tags(all, "entity_type"),
-        biome: tags(all, "worldgen/biome"),
-        poi: tags(all, "point_of_interest_type"),
-    }
 }
 
 /// The command settings of an instance.

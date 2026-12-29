@@ -86,7 +86,10 @@ async fn a_plugin_switches_a_pack_off_and_on_while_players_are_online() {
     let heard = told(&mut ann, "pack-grant t:won").await;
     assert!(toasts(&heard), "{heard:?}");
     let heard = told(&mut ann, "pack-loot t:prize").await;
-    assert!(heard.contains(&message("loot minecraft:emerald")), "{heard:?}");
+    assert!(
+        heard.contains(&message("loot minecraft:emerald")),
+        "{heard:?}"
+    );
     // A recipe of a plugin, which a reload keeps.
     told(&mut ann, "pack-recipe").await;
 
@@ -106,7 +109,10 @@ async fn a_plugin_switches_a_pack_off_and_on_while_players_are_online() {
         assert!(heard.contains(&message(said)), "{line}: {heard:?}");
     }
     let heard = told(&mut ann, "pack-loot t:prize").await;
-    assert!(!heard.contains(&message("loot minecraft:emerald")), "{heard:?}");
+    assert!(
+        !heard.contains(&message("loot minecraft:emerald")),
+        "{heard:?}"
+    );
     let heard = told(&mut ann, "recipe give Ann t:mine").await;
     let said = message("Unlocked 1 recipe(s) for Ann");
     assert!(heard.contains(&said), "{heard:?}");
@@ -121,6 +127,9 @@ async fn a_plugin_switches_a_pack_off_and_on_while_players_are_online() {
     assert!(marked && knows(&heard), "{heard:?}");
     assert!(off().is_empty());
     let heard = told(&mut ann, "pack-loot t:prize").await;
-    assert!(heard.contains(&message("loot minecraft:emerald")), "{heard:?}");
+    assert!(
+        heard.contains(&message("loot minecraft:emerald")),
+        "{heard:?}"
+    );
     instance.shutdown().await;
 }

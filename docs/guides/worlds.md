@@ -225,8 +225,8 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 - **Broken files.** A tag or recipe file that cannot be read is named in the log and left out, and the rest loads. A broken recipe file does not bring back the recipe that it replaces. A tag file that names a block, item or other entry that does not exist is left out too, unless the entry says `"required": false`.
 - **Kinds.** The core reads `advancement`, `recipe`, `tags`, `loot_table`, `predicate`, `item_modifier`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool` and `worldgen/processor_list`. The start warns once for each pack that holds other kinds, and names them.
 - **Not yet.** A few rules of Orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack.
-- **Changes.** The packs and their `pack.mcmeta` are read at the start, so a new or removed pack needs a restart.
-- **Limits.** A tag, recipe, loot or advancement file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
+- **Changes.** The packs are read at the start. A plugin [reads them again or switches them](sdk/data.md#switch-and-reload-packs) while the instance runs; without one, a change needs a restart.
+- **Limits.** A tag, recipe, loot or advancement file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start, or by one reload, are at most 64 MiB in all.
 
 ## Links inside a world
 

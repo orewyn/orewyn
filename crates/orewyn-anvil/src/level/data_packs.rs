@@ -57,8 +57,14 @@ impl WorldFolder {
             strings(&names)
         };
         let packs = NbtCompound::new()
-            .with("Enabled", of(others(kept.enabled).collect(), &lists.enabled))
-            .with("Disabled", of(others(kept.disabled).collect(), &lists.disabled));
+            .with(
+                "Enabled",
+                of(others(kept.enabled).collect(), &lists.enabled),
+            )
+            .with(
+                "Disabled",
+                of(others(kept.disabled).collect(), &lists.disabled),
+            );
         d.insert("DataPacks", Nbt::Compound(packs));
         level.insert("Data", Nbt::Compound(d));
         write_gzip_nbt(&self.level_dat(), &level)

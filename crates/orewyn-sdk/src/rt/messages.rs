@@ -25,9 +25,6 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
         inst.profiled(ctx, &crate::profiles::reply(m.seq, &m.payload));
     } else if m.sender == crate::jobs::SENDER {
         inst.job_done(ctx, &crate::jobs::done(m.seq, &m.payload));
-    } else if m.sender == PACKS_SENDER {
-        #[cfg(orewyn_worlds)]
-        inst.data_packs_reloaded(ctx, &crate::data_packs::reply(m.seq, &m.payload));
     } else if m.sender == crate::cluster::SENDER {
         inst.cluster_done(ctx, &crate::cluster::answer(m.seq, &m.payload));
     } else if m.sender == crate::images::SENDER {
@@ -48,8 +45,8 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     }
 }
 
-/// Paths found, what mobs see, what listeners heard and how a game test ended. False is for
-/// another message.
+/// Paths found, what mobs see, what listeners heard, how a reload of the data packs and a
+/// game test ended. False is for another message.
 fn senses(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) -> bool {
     if m.sender == crate::paths::SENDER {
         inst.pathed(ctx, &crate::paths::reply(m.seq, &m.payload));
@@ -63,6 +60,9 @@ fn senses(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) -> bool {
         if let Some(heard) = crate::vibrations::heard(&m.payload) {
             inst.heard(ctx, &heard);
         }
+    } else if m.sender == PACKS_SENDER {
+        #[cfg(orewyn_worlds)]
+        inst.data_packs_reloaded(ctx, &crate::data_packs::reply(m.seq, &m.payload));
     } else if m.sender == crate::game_tests::SENDER {
         if let Some(ended) = crate::game_tests::Ended::read(m.seq, &m.payload) {
             inst.test_ended(ctx, &ended);

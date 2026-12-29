@@ -1,8 +1,7 @@
 //! What a client is shown.
 
 use crate::protocol::generated::types::SoundSource;
-use crate::tools::testclient::packs::PackShown;
-use crate::tools::testclient::seen_scoreboard::SeenScoreboard;
+use crate::tools::testclient::{packs::PackShown, seen_scoreboard::SeenScoreboard};
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -138,8 +137,7 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32, f32, bool),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
-    /// A sound: its ID in the sound registry, the place, the volume, the pitch and the
-    /// category.
+    /// A sound: its registry ID, the place, the volume, the pitch and the category.
     Sound(i32, (f64, f64, f64), f32, f32, SoundSource),
     /// A sound sent by name, at a place.
     PlayedSound {
@@ -221,8 +219,7 @@ pub enum Seen {
     HeldSlot(i32),
     /// An item on the ground, or a pickup.
     Dropped(crate::tools::testclient::inventory::Dropped),
-    /// The tags that a reload sends in play: `registry/tag` of each tag that is not
-    /// vanilla's.
+    /// The tags of a reload in play, as `registry/tag`, without vanilla's.
     Tags(Vec<String>),
     /// A change of the recipe book.
     Book(crate::tools::testclient::book::BookSeen),

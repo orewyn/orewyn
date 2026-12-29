@@ -66,7 +66,11 @@ impl Reload {
             }
         }
         Ok(Lists {
-            disabled: all.iter().filter(|id| !seen.contains(id)).cloned().collect(),
+            disabled: all
+                .iter()
+                .filter(|id| !seen.contains(id))
+                .cloned()
+                .collect(),
             enabled: enabled.to_vec(),
         })
     }
@@ -84,12 +88,8 @@ impl Reload {
         let version = config.data_dir.join(VERSION_NAME);
         let items = vanilla::items(&config.data_dir)?;
         let parts = PluginParts::of(&config.plugins.toggles).unwrap_or_default();
-        let mut items = item_data::load(
-            &config.data_dir,
-            &items,
-            parts.on(Part::Crafting),
-            &content,
-        )?;
+        let mut items =
+            item_data::load(&config.data_dir, &items, parts.on(Part::Crafting), &content)?;
         // The edits of the plugins stay with the editor of the start.
         if let Some(data) = Arc::get_mut(&mut items) {
             data.edits.clone_from(&started.edits);

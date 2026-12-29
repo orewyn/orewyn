@@ -90,6 +90,10 @@ impl Reloading {
                 held: Box::new(busy),
             });
         };
+        #[allow(
+            clippy::disallowed_methods,
+            reason = "a replay has no reload, so it never starts this thread"
+        )]
         let thread = std::thread::Builder::new().name("orewyn-data-packs".to_owned());
         thread.spawn(read).map_err(|e| e.to_string())?;
         Ok(ticket)

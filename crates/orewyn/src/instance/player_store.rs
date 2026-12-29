@@ -203,6 +203,7 @@ pub(crate) fn settings(
         command_storage: Some(command_storage(config)?),
         map_rules: Arc::new(crate::instance::vanilla::map_rules(&config.data_dir)?),
         tests: crate::instance::game_tests::of(config, packs)?,
+        statistic_keys: crate::instance::vanilla::statistic_keys(&config.data_dir),
         items,
         ..crate::instance::settings::player_settings(config)
     })
