@@ -6,7 +6,8 @@
 //! [`JOIN_PHASE`]
 //! ([ADR-0105](../../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
 
-/// Server ticks that one scenario step lasts.
+/// Server ticks that one scenario step lasts, unless the scenario asks for every tick
+/// ([`Scenario::every_tick`](crate::tools::harness::Scenario::every_tick)).
 pub const STEP_TICKS: u64 = 3;
 /// The kernel holds at this tick while the players join. It is the same in every run, because no
 /// tick runs before they have asked to log in. `ponytail:` a plugin whose period does not divide
@@ -14,6 +15,8 @@ pub const STEP_TICKS: u64 = 3;
 pub const JOIN_PHASE: u64 = 20;
 /// Ticks between the join and step 1: joining and placement are not part of the scenario.
 const WARMUP_TICKS: u64 = STEP_TICKS * 4;
+/// Ticks that the run goes on after its last step, for late effects.
+const LATE_TICKS: u64 = STEP_TICKS * 2;
 
 /// The ticks of the steps of one run.
 #[derive(Debug, Clone, Copy)]
@@ -23,6 +26,8 @@ pub struct Grid {
     steps: u64,
     /// The steps that were over before this instance started.
     done: u64,
+    /// Ticks that one step lasts.
+    ticks: u64,
 }
 
 impl Grid {
@@ -39,13 +44,20 @@ impl Grid {
             first: held + 1 + WARMUP_TICKS,
             steps,
             done,
+            ticks: STEP_TICKS,
         }
+    }
+
+    /// The same grid with steps of `ticks` ticks.
+    pub const fn lasting(mut self, ticks: u64) -> Self {
+        self.ticks = ticks;
+        self
     }
 
     /// The step that tick `tick` belongs to. It is 0 in the warm-up, and the first step of a
     /// restarted instance. It is the last step for the ticks that the run waits for late effects.
     pub const fn step_of(&self, tick: u64) -> u64 {
-        let mut step = self.done + tick.saturating_sub(self.first).div_ceil(STEP_TICKS);
+        let mut step = self.done + tick.saturating_sub(self.first).div_ceil(self.ticks);
         // What players see while they join again is part of the run.
         if self.done > 0 && step == self.done {
             step += 1;
@@ -55,7 +67,7 @@ impl Grid {
 
     /// The last tick before step `step` starts.
     pub const fn before(&self, step: u64) -> u64 {
-        self.first + step.saturating_sub(self.done + 1) * STEP_TICKS
+        self.first + step.saturating_sub(self.done + 1) * self.ticks
     }
 
     /// The step whose last tick is `tick`, when it is one.
@@ -63,17 +75,17 @@ impl Grid {
         let Some(since) = tick.checked_sub(self.first) else {
             return None;
         };
-        let step = since / STEP_TICKS;
-        if since % STEP_TICKS == 0 && step >= 1 && self.done + step <= self.steps {
+        let step = since / self.ticks;
+        if since % self.ticks == 0 && step >= 1 && self.done + step <= self.steps {
             Some(self.done + step)
         } else {
             None
         }
     }
 
-    /// The last tick of the run: two steps after the last one.
+    /// The last tick of the run: [`LATE_TICKS`] after the last step.
     pub const fn end(&self) -> u64 {
-        self.first + (self.steps - self.done + 2) * STEP_TICKS
+        self.first + (self.steps - self.done) * self.ticks + LATE_TICKS
     }
 }
 
@@ -92,6 +104,19 @@ mod tests {
             .filter_map(|t| Some((t, grid.closes(t)?)))
             .collect();
         assert_eq!(closed, [(56, 1), (59, 2), (62, 3), (65, 4)]);
+    }
+
+    #[test]
+    fn a_step_of_one_tick_is_its_own() {
+        let grid = Grid::new(20, 3).lasting(1);
+        let steps: Vec<u64> = (32..=37).map(|t| grid.step_of(t)).collect();
+        assert_eq!(steps, [0, 0, 1, 2, 3, 3]);
+        assert_eq!(grid.before(3), 35);
+        assert_eq!(
+            [33, 34, 35, 36, 37].map(|t| grid.closes(t)),
+            [None, Some(1), Some(2), Some(3), None]
+        );
+        assert_eq!(grid.end(), 42);
     }
 
     #[test]

@@ -39,6 +39,7 @@ mod describe;
 mod determinism;
 mod join;
 mod live;
+mod look;
 mod observe;
 mod package;
 mod reports;
