@@ -75,6 +75,7 @@ fn pair(pos: ChunkPos) -> (i32, i32) {
 impl WorldChunks {
     /// Makes the next tick hand out and take in these steps, whatever the threads do.
     pub(crate) fn replay_jobs(&mut self, jobs: ChunkJobs) {
+        self.offtick.counted = Some(jobs.written);
         self.flights.script = Some(jobs);
     }
 
