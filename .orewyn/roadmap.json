@@ -131,7 +131,7 @@
         { "title": "Metrics, logs and traces", "status": "built" },
         { "title": "Crash reports", "status": "built" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
-        { "title": "Plugin settings in YAML", "status": "open" },
+        { "title": "Plugin settings in YAML", "status": "built" },
         { "title": "Plugins write JSON settings", "status": "open" }
       ]
     }

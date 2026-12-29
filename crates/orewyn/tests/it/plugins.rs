@@ -88,6 +88,7 @@ mod screenless;
 mod sent;
 mod server_list;
 mod settings_json;
+mod settings_yaml;
 mod sounds;
 mod status;
 mod tab_list;

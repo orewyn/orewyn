@@ -1,7 +1,7 @@
 package host:settings@0.1.0;
 
 /// Reads the plugin's own folder, `plugins/<namespace>.<name>/`: the values of
-/// its `config.toml` or `config.json`, and its files. Values are text; a plugin
+/// its `config.toml`, `config.json`, `config.yml` or `config.yaml`, and its files. Values are text; a plugin
 /// also reads the values of its parent IDs for keys that it does not set. Needs the
 /// permission `host:settings/read`. Every function may be called in decide.
 ///
@@ -19,10 +19,13 @@ interface read {
   /// The bytes of one file of the folder; an error when there is none.
   file: func(path: string) -> result<list<u8>, string>;
 
-  /// A TOML or JSON file of the folder as a tree with the line of each value,
+  /// A TOML, JSON or YAML file of the folder as a tree with the line of each value,
   /// in the byte form of `orewyn_shared::world::config`; an error when there is
-  /// no such file or it does not parse. A `.json` file is read as JSON, whose
-  /// `null` is not set; any other file as TOML.
+  /// no such file or it does not parse. A `.json` file is read as JSON, a
+  /// `.yml` or `.yaml` file as YAML 1.2, and any other file as TOML. A `null`
+  /// of JSON or YAML is not set. Of YAML, anchors, aliases, tags, merge keys,
+  /// a second document, `yes`, `no`, `on`, `off` and whole numbers with a
+  /// leading zero are refused.
   tree: func(path: string) -> result<list<u8>, string>;
 }
 
@@ -31,8 +34,8 @@ interface read {
 ///
 /// orewyn:contract host
 interface write {
-  /// Only TOML files are written. Of `config.toml` in a folder that has
-  /// `config.json`, the call gives `false` for a key that the JSON file sets
+  /// Only TOML files are written. Of `config.toml` in a folder that has the
+  /// settings in JSON or YAML, the call gives `false` for a key that they set
   /// and an error for any other.
   ///
   /// Adds `value`, written as TOML, at the dotted `key` of the file when

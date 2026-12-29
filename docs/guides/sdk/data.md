@@ -163,9 +163,9 @@ The function needs no `ctx`, so a world generator and a job call it too, and dec
 
 ## Settings
 
-With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` or `config.json` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists, and `ctx.config_tree("kits/pvp.json")` does the same for a JSON file; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
+With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml`, `config.json`, `config.yml` or `config.yaml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists, and `ctx.config_tree("kits/pvp.json")` does the same for a JSON file, or a `.yml` or `.yaml` one; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
 
-With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. It writes TOML only: while the admin has `config.json`, a key of `config.toml` that the JSON file does not set is an error, so read a setting with a default. The key is there from the next tick, when `settings_changed` runs.
+With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. It writes TOML only: while the admin has `config.json` or a YAML file, a key of `config.toml` that their file does not set is an error, so read a setting with a default. The key is there from the next tick, when `settings_changed` runs.
 
 A change on disk runs `#[orewyn::settings_changed]`, and every read then gives the new values.
 
