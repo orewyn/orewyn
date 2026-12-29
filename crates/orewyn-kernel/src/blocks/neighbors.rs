@@ -3,14 +3,11 @@
 //! A change of a block queues updates of its neighbours. An update that causes further changes
 //! queues more, and those run before the remaining updates of the change before it: depth first,
 //! and in the order that they were queued within one change. A chain that runs longer than
-//! [`MAX_CHAIN`] is cut, as vanilla's `max-chained-neighbor-updates` does. Fluids (0.2.3) and
-//! redstone queue their updates here too. As in vanilla, an update that is queued while no chain
+//! the config's `worlds.max-chained-neighbor-updates` is cut, as vanilla's property of that
+//! name does. Fluids (0.2.3) and redstone queue their updates here too. As in vanilla, an update that is queued while no chain
 //! runs starts one at once.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
-
-/// Vanilla's default for `max-chained-neighbor-updates`.
-pub const MAX_CHAIN: u32 = 1_000_000;
 
 /// One update that waits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +33,8 @@ pub enum Update {
 /// The updates that wait, and those queued by the update that runs now.
 #[derive(Debug, Default)]
 pub struct NeighbourQueue {
+    /// Most updates of one chain; 0 for no limit.
+    limit: u32,
     stack: Vec<Update>,
     added: Vec<Update>,
     count: u32,
@@ -44,6 +43,15 @@ pub struct NeighbourQueue {
 }
 
 impl NeighbourQueue {
+    /// A queue that cuts a chain after `limit` updates; 0 never cuts.
+    #[must_use]
+    pub fn new(limit: u32) -> Self {
+        Self {
+            limit,
+            ..Self::default()
+        }
+    }
+
     /// Queues an update.
     pub fn push(&mut self, update: Update) {
         self.added.push(update);
@@ -60,13 +68,13 @@ impl NeighbourQueue {
             self.stack.push(u);
         }
         let next = self.stack.pop();
-        if next.is_some() && self.count >= MAX_CHAIN {
+        if next.is_some() && self.limit > 0 && self.count >= self.limit {
             self.dropped = self.stack.len() + 1;
             self.stack.clear();
             self.count = 0;
             return None;
         }
-        self.count += u32::from(next.is_some());
+        self.count = self.count.saturating_add(u32::from(next.is_some()));
         next
     }
 

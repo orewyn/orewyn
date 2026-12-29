@@ -6,17 +6,19 @@ use std::path::{Path, PathBuf};
 
 use crate::common;
 
-use common::building::{joined, place, start, state, state_of, world};
+pub(crate) mod screen;
+
+use common::answers::until_client;
+use common::building::{joined, passes, place, seen_until_ack, start, state, state_of, world};
 use common::lists::Lists;
-use common::worlds::{message, seen};
+use common::worlds::message;
 use orewyn::instance::Instance;
 use orewyn::model::{Structure, StructureBlock};
 use orewyn::storage::anvil::{read_structure, write_structure};
-use orewyn::tools::testclient::protocol::generated::types::{
-    Rotation, TestInstanceAction, TestInstanceData, TestInstanceStatus, Vec3i,
-};
-use orewyn::tools::testclient::protocol::{Identifier, Nbt, NbtCompound, VarInt};
+use orewyn::tools::testclient::protocol::generated::types::TestInstanceAction;
+use orewyn::tools::testclient::protocol::{Nbt, NbtCompound};
 use orewyn::tools::testclient::{Seen, TestClient};
+use screen::{send, through};
 
 /// The test instance block, above the block of `[1, 62, 2]`.
 pub(crate) const AT: [i32; 3] = [1, 63, 2];
@@ -95,31 +97,21 @@ pub(crate) async fn placed(
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, "test_instance_block", [1, 62, 2], 1).await;
-    seen(&mut ann, 600).await;
+    seen_until_ack(&mut ann, 1).await;
     (instance, ann, folder)
 }
 
-pub(crate) async fn press(
-    client: &mut TestClient,
-    action: TestInstanceAction,
-    test: &str,
-    size: [i32; 3],
-) -> Vec<Seen> {
-    let [x, y, z] = size.map(VarInt);
-    let data = TestInstanceData {
-        test: Some(Identifier::new(test).unwrap()),
-        size: Vec3i { x, y, z },
-        rotation: Rotation::None,
-        ignore_entities: false,
-        status: TestInstanceStatus::Cleared,
-        error_message: None,
+/// Whether a run is over: its test passed or failed, or there was none to run.
+fn over(s: &Seen) -> bool {
+    let told = |m: &str| {
+        m.contains(" passed!") || m.contains(" failed!") || m.contains("instance_block.error")
     };
-    client.test_instance_action(AT, action, data).await.unwrap();
-    seen(client, 1200).await
+    matches!(s, Seen::Message(m) if told(m))
 }
 
 pub(crate) async fn run(client: &mut TestClient, test: &str) -> Vec<Seen> {
-    press(client, TestInstanceAction::Run, test, [0; 3]).await
+    send(client, TestInstanceAction::Run, test, [0; 3]).await;
+    through(client, over).await
 }
 
 pub(crate) fn starting(test: &str) -> Seen {
@@ -132,7 +124,8 @@ async fn an_accept_block_that_a_wire_powers_passes_the_test() {
         pack(f, "pass", Some(&wired("accept", "")));
     })
     .await;
-    let asked = press(&mut ann, TestInstanceAction::Query, "acme:pass", [0; 3]).await;
+    send(&mut ann, TestInstanceAction::Query, "acme:pass", [0; 3]).await;
+    let asked = through(&mut ann, |s| matches!(s, Seen::TestStatus(..))).await;
     let [Seen::TestStatus(description, size)] = asked.as_slice() else {
         panic!("{asked:?}");
     };
@@ -144,6 +137,8 @@ async fn an_accept_block_that_a_wire_powers_passes_the_test() {
     assert_eq!(got, [starting("acme:pass"), passed]);
     // The structure is a step up and to the south of the block.
     let start_block = state_of("test_block[mode=start]");
+    passes(&mut ann, [1, 65, 3], "test_block[mode=start]").await;
+    passes(&mut ann, [2, 64, 3], "stone").await;
     assert_eq!(ann.block_at(1, 65, 3), start_block);
     assert_eq!(ann.block_at(2, 64, 3), state("stone"));
     instance.shutdown().await;
@@ -188,17 +183,19 @@ async fn a_fail_block_fails_with_its_message_and_a_log_block_only_logs() {
 #[tokio::test]
 async fn a_saved_structure_is_what_the_next_run_places() {
     let (instance, mut ann, folder) = placed("block-save", |f| pack(f, "saved", None)).await;
-    let error = press(&mut ann, TestInstanceAction::Run, "acme:saved", [0; 3]).await;
+    let error = run(&mut ann, "acme:saved").await;
     let missing = message("test_instance_block.error.no_test_structure(1,63,2)");
     assert_eq!(error, [missing]);
 
     // Stone goes into the box, which starts at [1, 64, 3].
-    place(&mut ann, "stone", [1, 62, 3], 1).await;
-    place(&mut ann, "stone", [1, 63, 3], 1).await;
-    seen(&mut ann, 600).await;
-    let got = press(&mut ann, TestInstanceAction::Save, "acme:saved", [2, 1, 1]).await;
-    assert_eq!(got, []);
+    place(&mut ann, "stone", [1, 62, 3], 2).await;
+    place(&mut ann, "stone", [1, 63, 3], 3).await;
+    seen_until_ack(&mut ann, 3).await;
+    passes(&mut ann, [1, 64, 3], "stone").await;
     let file = folder.join("generated/acme/structure/saved.nbt");
+    send(&mut ann, TestInstanceAction::Save, "acme:saved", [2, 1, 1]).await;
+    until_client(&mut ann, |_| file.exists()).await;
+    assert_eq!(screen::rest(&mut ann).await, []);
     let saved = read_structure(&file).unwrap();
     assert_eq!(saved.size, [2, 1, 1]);
     assert_eq!(saved.blocks, [block([0, 0, 0], "stone", &[])]);

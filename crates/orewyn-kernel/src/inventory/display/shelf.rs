@@ -3,7 +3,8 @@
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
-use super::{Kind, set, side_named, stack_in};
+use super::{Kind, set, stack_in};
+use crate::kernel::blocks::horizontal_side_named;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
@@ -54,7 +55,10 @@ impl State {
 
     /// The shelves of the chain that the one at `pos` is in, from the left.
     fn shelf_chain(&self, world: &str, pos: Pos) -> Vec<Pos> {
-        let Some(facing) = self.property(world, pos, "facing").and_then(side_named) else {
+        let Some(facing) = self
+            .property(world, pos, "facing")
+            .and_then(horizontal_side_named)
+        else {
             return Vec::new();
         };
         let right = match facing {

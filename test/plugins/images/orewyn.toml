@@ -7,6 +7,5 @@ version = "0.1.0"
 request = [
     "host:display/write",
     "host:images/render",
-    "host:players/message",
     "host:worlds/read",
 ]

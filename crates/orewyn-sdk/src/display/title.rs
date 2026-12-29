@@ -15,14 +15,14 @@ impl Ctx {
     pub fn title(
         &mut self,
         player: PlayerHandle,
-        title: &Text,
-        subtitle: &Text,
+        title: impl Into<Text>,
+        subtitle: impl Into<Text>,
         [fade_in, stay, fade_out]: [u32; 3],
     ) -> Result<(), Error> {
         Ok(write::title(
             player.to_wit(),
-            &title.to_wire(),
-            &subtitle.to_wire(),
+            &title.into().to_wire(),
+            &subtitle.into().to_wire(),
             fade_in,
             stay,
             fade_out,

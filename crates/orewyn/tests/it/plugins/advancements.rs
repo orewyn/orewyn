@@ -5,10 +5,11 @@ use crate::common;
 use crate::common::clock::InGame;
 
 use common::building::providers;
+use common::folders::pack_meta;
 
 use common::plugins;
 use common::reload;
-use common::worlds::join;
+use common::worlds::{join, until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -125,6 +126,53 @@ async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
 
     running.instance.command("give Ann stick");
     let told = heard(&mut ann, 2000).await;
+    assert!(
+        told.toasts.iter().any(|t| t == "minecraft:mine"),
+        "{told:?}"
+    );
+    running.shutdown().await;
+}
+
+/// What the client hears until the toast of `id` comes.
+async fn heard_toast(client: &mut TestClient, id: &str) -> Told {
+    let toasted = |seen: &[Seen]| {
+        seen.iter().any(
+            |s| matches!(s, Seen::Advancements { toasts, .. } if toasts.iter().any(|t| t == id)),
+        )
+    };
+    Told::of(until(client, TestClient::seen_in, toasted).await)
+}
+
+/// A pack's `minecraft:mine`, which an apple earns, holds over the plugin's, which a stick
+/// earns.
+#[tokio::test]
+async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
+    let mut dir = plugins::package_of("orewyn_test_advancements");
+    dir.toggles.push(("vanilla:advancements".to_owned(), false));
+    let world = dir.path.join("world");
+    pack_meta(&world, "p");
+    let file = world.join("datapacks/p/data/minecraft/advancement/mine.json");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let apple = r#"{"display": {"icon": {"id": "minecraft:apple"}, "title": "Apple",
+            "description": "Have an apple"},
+        "criteria": {"have": {"trigger": "minecraft:inventory_changed",
+            "conditions": {"items": [{"items": "minecraft:apple"}]}}}}"#;
+    std::fs::write(file, apple).unwrap();
+    let path = world.display().to_string();
+    let extra = format!("{WORLD}storage = \"vanilla:anvil\"\npath = {path:?}\n");
+    let running = reload::start_on(dir, &extra, "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+
+    running.instance.command("give Ann stick");
+    let told = heard_toast(&mut ann, "test:stick").await;
+    assert!(told.earned(), "{told:?}");
+    // One stick earns both at once, so the toast of `minecraft:mine` would be here.
+    assert!(
+        !told.toasts.iter().any(|t| t == "minecraft:mine"),
+        "{told:?}"
+    );
+    running.instance.command("give Ann apple");
+    let told = heard_toast(&mut ann, "minecraft:mine").await;
     assert!(
         told.toasts.iter().any(|t| t == "minecraft:mine"),
         "{told:?}"
