@@ -61,7 +61,8 @@ impl State {
         if !sneaking && !under && free {
             // Named first, for the report of the mount.
             let uuid = Boats::uuid(&world, number);
-            self.entities.riding.named(vehicle, kind.id(), uuid);
+            let id = kind.id().trim_start_matches("minecraft:");
+            self.entities.riding.named(vehicle, id, uuid);
             self.sit_on(player, vehicle, hull, kind.seats());
         } else if kind.has_chest() {
             self.open_vehicle(player, Holding::Boat(number));

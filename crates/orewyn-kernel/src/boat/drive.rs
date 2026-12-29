@@ -44,7 +44,10 @@ impl State {
         };
         let finite =
             to.position.iter().all(|v| v.is_finite()) && to.yaw.is_finite() && to.pitch.is_finite();
-        let refused = !finite
+        // A boat that sits on something goes where that goes.
+        let held = chunks.boats.held.contains(&number);
+        let refused = held
+            || !finite
             || squared(to.position, boat.start) > TOO_FAST
             || physics.is_some_and(|physics| {
                 let sea = Sea {

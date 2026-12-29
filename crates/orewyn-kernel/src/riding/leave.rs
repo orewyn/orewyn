@@ -28,6 +28,14 @@ impl State {
             let top = hull.map(|h| [h.position[0], h.position[1] + h.height, h.position[2]]);
             return self.unseat_mob(rider, top);
         }
+        if self.chunked(rider).is_some() {
+            self.entities.riding.dismount(rider);
+            if let Some(h) = hull {
+                let [x, y, z] = h.position;
+                self.move_chunked(rider, [x, y + h.height, z], None);
+            }
+            return;
+        }
         self.unseat_player(rider, why);
         self.forget_fall(rider);
         let (Some(hull), Some(at)) = (hull, self.activity.positions.get(&rider).copied()) else {
@@ -56,7 +64,7 @@ impl State {
             None if player => ("minecraft:player".to_owned(), self.uuid_of(vehicle)?),
             None => riding
                 .label(vehicle)
-                .map(|(kind, uuid)| (kind.to_owned(), uuid))?,
+                .map(|(kind, uuid)| (format!("minecraft:{kind}"), uuid))?,
         };
         Some(Ride {
             kind,

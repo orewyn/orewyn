@@ -108,6 +108,9 @@ impl State {
             // Vanilla's default: 85 % of the height.
             return super::selector::size(e.kind)[1] * 0.85;
         }
+        if let Some(chunked) = self.chunked(entity) {
+            return chunked.size[1] * 0.85;
+        }
         let body = self.bodies.get(&entity);
         crate::kernel::movement::eye_height(body.map(|b| b.stance).unwrap_or_default())
     }

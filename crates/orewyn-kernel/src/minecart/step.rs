@@ -102,7 +102,8 @@ impl Editor<'_> {
             return;
         };
         let from = chunk_at(before.position);
-        if !active.contains(&from) || self.chunks.full(from).is_none() {
+        let still = self.chunks.carts.held.contains(&id);
+        if still || !active.contains(&from) || self.chunks.full(from).is_none() {
             return;
         }
         let Some(mut cart) = self.chunks.carts.take(id) else {

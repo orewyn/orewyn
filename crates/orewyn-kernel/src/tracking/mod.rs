@@ -8,6 +8,7 @@
 
 mod body;
 mod camera;
+pub(crate) mod chunked;
 mod deliver;
 mod hidden;
 mod leashes;

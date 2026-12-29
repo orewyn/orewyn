@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use crate::kernel::minecart::Carts;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tracking::chunked::Chunked;
 use crate::kernel::worlds::Seating;
 
 /// What was published, and who must be looked at again.
@@ -20,6 +20,8 @@ pub(super) struct Rides {
     /// The players and those on the seats at the last publish: a seat changes without its
     /// entity changing.
     watched: BTreeSet<EntityId>,
+    /// The chunked entities of the last publish, to drop those that are gone.
+    chunked: BTreeSet<EntityId>,
 }
 
 impl State {
@@ -40,11 +42,19 @@ impl State {
         let mut due = std::mem::replace(&mut rides.watched, watched);
         due.extend(&rides.watched);
         due.extend(all.as_deref().unwrap_or(changed));
+        // `ponytail:` every chunked entity is read again each tick while a plugin reads
+        // seatings. Upgrade path: note which chunked entities changed.
+        let chunked: BTreeMap<EntityId, Chunked> = self.all_chunked().into_iter().collect();
+        due.extend(std::mem::replace(
+            &mut rides.chunked,
+            chunked.keys().copied().collect(),
+        ));
+        due.extend(&rides.chunked);
         worlds.update_seatings(|held| {
             // All that was published goes first: a new entity may have the UUID of an old one.
             let mut now = Vec::new();
             for &id in &due {
-                let seating = self.seating(id, &players);
+                let seating = self.seating(id, &players, &chunked);
                 let old = rides.published.get(&id).copied();
                 match seating {
                     Some((uuid, seating)) => now.push((id, uuid, seating)),
@@ -68,12 +78,18 @@ impl State {
         self.reads.rides = rides;
     }
 
-    /// The UUID and the seating of an entity or a player; a vehicle that is neither has none.
-    fn seating(&self, id: EntityId, players: &BTreeMap<EntityId, Uuid>) -> Option<(Uuid, Seating)> {
+    /// The UUID and the seating of a player or an entity, chunked or not.
+    fn seating(
+        &self,
+        id: EntityId,
+        players: &BTreeMap<EntityId, Uuid>,
+        chunked: &BTreeMap<EntityId, Chunked>,
+    ) -> Option<(Uuid, Seating)> {
         let entity = self.entities.all.get(&id);
-        let (uuid, world) = match entity {
-            Some(e) => (e.uuid, e.world()),
-            None => (*players.get(&id)?, self.members.get(&id)?),
+        let (uuid, world) = match (entity, chunked.get(&id)) {
+            (Some(e), _) => (e.uuid, e.world()),
+            (None, Some(c)) => (c.uuid, &c.world),
+            (None, None) => (*players.get(&id)?, self.members.get(&id)?),
         };
         // A mob carries entities; players and entities also sit on seats.
         let carried = entity.map_or(&[][..], |e| e.riders.as_slice());
@@ -81,29 +97,28 @@ impl State {
         let riders = carried
             .iter()
             .chain(seated.filter(|r| !carried.contains(r)))
-            .filter_map(|&r| self.rider_uuid(r, players))
+            .filter_map(|&r| self.uuid_on_seat(r, players, chunked))
             .collect();
         let vehicle = self.entities.riding.vehicle_of(id);
         let vehicle = vehicle.or_else(|| entity.and_then(|e| e.vehicle));
         let seating = Seating {
             world: world.clone(),
-            vehicle: vehicle.and_then(|v| self.vehicle_uuid(v, players)),
+            vehicle: vehicle.and_then(|v| self.uuid_on_seat(v, players, chunked)),
             riders,
         };
         Some((uuid, seating))
     }
 
-    fn rider_uuid(&self, id: EntityId, players: &BTreeMap<EntityId, Uuid>) -> Option<Uuid> {
+    fn uuid_on_seat(
+        &self,
+        id: EntityId,
+        players: &BTreeMap<EntityId, Uuid>,
+        chunked: &BTreeMap<EntityId, Chunked>,
+    ) -> Option<Uuid> {
         let entity = self.entities.all.get(&id).map(|e| e.uuid);
-        entity.or_else(|| players.get(&id).copied())
-    }
-
-    /// As `rider_uuid`, and what is no entity of the table: a boat or a placed entity, which
-    /// the seats name, and a minecart, which the tracking names by its place.
-    fn vehicle_uuid(&self, id: EntityId, players: &BTreeMap<EntityId, Uuid>) -> Option<Uuid> {
-        let cart = || self.tracking.cart_world(id);
-        self.rider_uuid(id, players)
-            .or_else(|| self.entities.riding.label(id).map(|(_, uuid)| uuid))
-            .or_else(|| cart().map(|(world, number)| Carts::uuid(&world, number)))
+        let player = || players.get(&id).copied();
+        entity
+            .or_else(player)
+            .or_else(|| chunked.get(&id).map(|c| c.uuid))
     }
 }

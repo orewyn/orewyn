@@ -44,9 +44,12 @@ impl State {
         if let Some(e) = self.entities.all.get(&id) {
             return Some((e.world().clone(), e.position, e.rotation));
         }
-        let p = self.activity.positions.get(&id)?;
-        let world = self.members.get(&id)?.clone();
-        Some((world, p.block(), [p.yaw, p.pitch]))
+        if let Some(p) = self.activity.positions.get(&id) {
+            let world = self.members.get(&id)?.clone();
+            return Some((world, p.block(), [p.yaw, p.pitch]));
+        }
+        let chunked = self.chunked(id)?;
+        Some((chunked.world, chunked.position, chunked.rotation))
     }
 
     /// Turns the source from its anchor towards a point.

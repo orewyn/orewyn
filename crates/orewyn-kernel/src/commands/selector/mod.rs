@@ -1,6 +1,7 @@
 //! Which entities a name, a UUID or a selector means, as vanilla finds them
 //! ([commands guide](../../../../../docs/guides/commands.md#selectors)).
 
+mod seen;
 mod select;
 
 use crate::model::command::{ArgKind, Invocation};

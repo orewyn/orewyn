@@ -22,10 +22,13 @@ impl State {
                 player: Some(self.handles.ensure(id)),
             });
         }
-        let e = self.entities.all.get(&id)?;
+        let (uuid, kind) = match self.entities.all.get(&id) {
+            Some(e) => (e.uuid, e.kind.info()?.name),
+            None => self.chunked(id).map(|c| (c.uuid, c.kind))?,
+        };
         Some(CommandEntity {
-            uuid: e.uuid.to_string(),
-            kind: format!("minecraft:{}", e.kind.info()?.name),
+            uuid: uuid.to_string(),
+            kind: format!("minecraft:{kind}"),
             position,
             player: None,
         })

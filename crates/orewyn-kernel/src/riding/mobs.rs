@@ -82,6 +82,8 @@ impl State {
         } else if let Some(e) = self.entities.all.get_mut(&rider) {
             e.position = seat;
             e.velocity = [0.0; 3];
+        } else {
+            self.move_chunked(rider, seat, None);
         }
     }
 
@@ -89,11 +91,14 @@ impl State {
     pub(crate) fn still_sits(&self, rider: EntityId, vehicle: EntityId, world: &str) -> bool {
         match self.entities.all.get(&rider) {
             Some(e) => e.vehicle == Some(vehicle) && e.world() == world && !e.wounds.is_dying(),
-            None => {
-                self.members.get(&rider).is_some_and(|w| w == world)
-                    && !self.deaths.is_dead(rider)
-                    && self.mode_of(rider) != crate::model::GameMode::Spectator
-            }
+            None => match self.members.get(&rider) {
+                Some(own) => {
+                    own == world
+                        && !self.deaths.is_dead(rider)
+                        && self.mode_of(rider) != crate::model::GameMode::Spectator
+                }
+                None => self.chunked(rider).is_some_and(|c| c.world == world),
+            },
         }
     }
 
@@ -101,9 +106,11 @@ impl State {
     pub(crate) fn strand(&mut self, rider: EntityId) {
         if self.entities.all.contains_key(&rider) {
             self.unseat_mob(rider, None);
-        } else {
+        } else if self.players.values().any(|&p| p == rider) {
             let why = self.why_stranded(rider);
             self.unseat_player(rider, why);
+        } else {
+            self.entities.riding.dismount(rider);
         }
     }
 

@@ -1,15 +1,15 @@
 //! Who sits on what ([ADR-0500](../../../../docs/adr/ADR-0500-boats-and-riding.md)). The seats
 //! name no kind of vehicle: a vehicle says where it is each tick, and takes its riders along.
-//! Players and mobs ride, and a plugin may seat either on a player, an entity, a boat or a
-//! minecart.
+//! Players and mobs ride. A plugin may seat any player or entity on any other, also a minecart,
+//! a boat or a placed entity.
 
 mod asked;
 mod bodies;
 mod leave;
-mod loose;
 mod mobs;
 mod mounts;
 mod reins;
+mod seats;
 #[cfg(test)]
 mod tests;
 

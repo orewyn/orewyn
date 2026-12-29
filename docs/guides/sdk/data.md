@@ -1217,7 +1217,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a placed entity, a cart or a boat can be the vehicle of `mount_any`.
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Of these methods, only `mount_any`, `dismount_any` and `riding_any` reach minecarts, boats and [placed entities](#placed-entities) ([ADR-2734](../../adr/ADR-2734-selectors-and-riding-reach-chunk-entities.md)).
 
 ### Eyes
 
@@ -1246,7 +1246,7 @@ The answer is `None` when nobody has the UUID, for a placed entity that no tick 
 
 ### Riders
 
-`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), or a placed entity such as a cushion ([ADR-2616](../../adr/ADR-2616-the-world-keeps-the-cushions-that-plugins-place.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)), also a minecart, a boat, an armour stand or another placed entity ([ADR-2734](../../adr/ADR-2734-selectors-and-riding-reach-chunk-entities.md)). A selector gives the UUID of each. So does [`placed_entities`](#placed-entities), as a number that you write as 32 hex digits:
 
 ```rust
 use orewyn::cmd::Entity;
@@ -1260,8 +1260,8 @@ fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
 - A vehicle takes any number of riders. A rider that already rides something gets off it first.
 - Nothing happens when the two are in different worlds, when the vehicle is the rider or rides it, or when one of them is dead or a spectator.
 - A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
-- An entity on an entity is saved with it. A rider on a player, a cart, a boat or a placed entity, and a player on an entity, are not saved.
-- A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls.
+- An entity on an entity is saved with it. Other seats are not saved, such as a rider on a player or a cart, or a cart on an entity. A rider that is a cart, a boat or a placed entity stays where it was carried.
+- A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls. A cart or a boat that rides something does not move by itself.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
 
 `ctx.riding_any(uuid)` takes a `Uuid` and reads a player or an entity as the last tick left it. It gives a `Seating` with the `world`, the `vehicle` and the `riders` in seat order, or `None` when nobody has the UUID ([ADR-2524](../../adr/ADR-2524-plugins-read-who-rides-what.md)). Use it to answer before you mount, because `mount_any` answers nothing:
@@ -1284,7 +1284,7 @@ fn loops(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<bool, Error>
 }
 ```
 
-The vehicle of a rider in a boat or a minecart is its `Placed::uuid`. `riding_any` of that UUID gives `None`.
+`riding_any` also reads a minecart, a boat and a placed entity.
 
 ### Read an attribute
 

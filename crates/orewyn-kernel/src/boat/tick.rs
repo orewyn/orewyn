@@ -40,6 +40,9 @@ impl State {
             let riders = id.map_or_else(Vec::new, |id| self.entities.riding.riders(id).to_vec());
             // In a frozen game only a boat that a player steers moves, as in vanilla.
             let steered = riders.first().is_some_and(|r| self.members.contains_key(r));
+            if self.tick_seated_boat(world, number, id) {
+                continue;
+            }
             if self.ticking.stands() && !steered {
                 continue;
             }
@@ -89,6 +92,18 @@ impl State {
         }
     }
 
+    /// A boat that sits on something only takes its riders along. Returns whether it does.
+    fn tick_seated_boat(&mut self, world: &str, number: u64, id: Option<EntityId>) -> bool {
+        let held = self
+            .chunks
+            .get(world)
+            .is_some_and(|c| c.boats.held.contains(&number));
+        if let Some(id) = id.filter(|_| held) {
+            self.seat_riders(world, number, id, 0);
+        }
+        held
+    }
+
     /// Moors the boat and takes its riders along, or throws them off once it has drowned.
     fn seat_riders(&mut self, world: &str, number: u64, id: EntityId, drowned: u32) {
         let riders = self.entities.riding.riders(id).to_vec();
@@ -132,7 +147,7 @@ impl State {
             if self.entities.all.contains_key(&vehicle) || self.members.contains_key(&vehicle) {
                 continue;
             }
-            let found = self.loose(vehicle).map(|l| l.world);
+            let found = self.chunked(vehicle).map(|c| c.world);
             for &rider in self.entities.riding.riders(vehicle) {
                 let sits = found.as_ref();
                 if !sits.is_some_and(|w| self.still_sits(rider, vehicle, w)) {
