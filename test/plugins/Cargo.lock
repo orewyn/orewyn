@@ -616,6 +616,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-shoulders"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-slots"
 version = "0.0.2"
 dependencies = [

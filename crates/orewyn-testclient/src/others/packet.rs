@@ -41,21 +41,7 @@ pub(super) fn other(packet: &Clientbound) -> Option<Other> {
                 .map(|a| (a.attribute.0, a.base))
                 .collect(),
         },
-        Clientbound::SetEntityData(d) => {
-            let (mut flags, mut pose) = (0, 0);
-            for (index, value) in d.values.items() {
-                match value {
-                    EntityDataValue::Byte { value } if *index == 0 => flags = *value,
-                    EntityDataValue::Pose { value } => pose = *value as u8,
-                    _ => {}
-                }
-            }
-            Other::Posed {
-                id: d.id.0,
-                flags,
-                pose,
-            }
-        }
+        Clientbound::SetEntityData(d) => posed(d.id.0, d.values.items()),
         Clientbound::SetPlayerTeam(_) => {
             Other::Teamed(Box::new(crate::tools::testclient::shown::simple(packet)?))
         }
@@ -85,4 +71,28 @@ pub(super) fn other(packet: &Clientbound) -> Option<Other> {
         },
         _ => return gesture(packet),
     })
+}
+
+/// What the data of a player shows.
+fn posed(id: i32, values: &[(u8, EntityDataValue)]) -> Other {
+    let (mut flags, mut pose, mut shoulders) = (0, 0, [0; 2]);
+    for (index, value) in values {
+        match value {
+            EntityDataValue::Byte { value } if *index == 0 => flags = *value,
+            EntityDataValue::Pose { value } => pose = *value as u8,
+            EntityDataValue::OptionalUnsignedInt { value } if *index == 19 => {
+                shoulders[0] = value.0;
+            }
+            EntityDataValue::OptionalUnsignedInt { value } if *index == 20 => {
+                shoulders[1] = value.0;
+            }
+            _ => {}
+        }
+    }
+    Other::Posed {
+        id,
+        flags,
+        pose,
+        shoulders,
+    }
 }

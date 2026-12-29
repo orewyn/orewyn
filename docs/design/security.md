@@ -417,6 +417,17 @@ A plugin with `host:entities/write` moves the bees of a hive ([ADR-0743](../adr/
 - **review**: there is no config key; `vanilla:hives` stays on by default.
 - **review**: nothing about a player is logged.
 
+### Shoulders of players
+
+A plugin puts a parrot on a player's shoulder and takes it off ([ADR-2508](../adr/ADR-2508-a-plugin-puts-parrots-on-shoulders.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a player holds two entities at most, only parrots, and the calls count with the 256 causes of a tick. A UUID that is no UUID and a place that is not finite are refused.
+- **review**: the changes need `host:entities/write` and reading needs `host:players/state`, which the owner approves.
+- **review**: nothing waits on a peer.
+- **test**: a player file is read by the reader of the world format, and a shoulder that cannot be read stays on the player.
+- **review**: there is no config key.
+- **review**: nothing about a player is logged.
+
 ### Loot rolled with a context
 
 A plugin with `host:loot/write` rolls a table with the facts that it gives ([ADR-0721](../adr/ADR-0721-a-plugin-gives-the-facts-of-a-loot-roll.md)). The [six questions](#before-you-merge-a-change):

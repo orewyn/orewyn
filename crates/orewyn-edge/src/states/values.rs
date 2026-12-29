@@ -145,10 +145,8 @@ pub(super) fn value(
         MetadataValue::Hooked(hooked) => EntityDataValue::Int {
             value: VarInt(hooked_id(ctx, hooked)),
         },
-        // 0 is nobody, else the entity ID plus 1.
-        MetadataValue::AttachedTo(uuid) => EntityDataValue::OptionalUnsignedInt {
-            value: VarInt(ctx.roster.get(uuid).map_or(0, |m| m.entity_id + 1)),
-        },
+        MetadataValue::OptionalNumber(number) => optional(number.and_then(|n| n.try_into().ok())),
+        MetadataValue::AttachedTo(uuid) => optional(ctx.roster.get(uuid).map(|m| m.entity_id)),
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },
@@ -169,6 +167,13 @@ fn tint(color: u32) -> EntityDataValue {
         value: crate::protocol::generated::types::Particle::EntityEffect {
             color: color.cast_signed(),
         },
+    }
+}
+
+/// 0 is none, else the number, such as an entity ID, plus 1.
+fn optional(number: Option<i32>) -> EntityDataValue {
+    EntityDataValue::OptionalUnsignedInt {
+        value: VarInt(number.map_or(0, |n| n.saturating_add(1))),
     }
 }
 
