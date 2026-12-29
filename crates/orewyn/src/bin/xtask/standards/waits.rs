@@ -43,7 +43,8 @@ pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>)
         }
     }
     compare(&found, &listed, problems);
-    if let Some(main) = on_main(root)? {
+    if let Some((base, main)) = on_main(root)? {
+        let main = with_code_of_main(root, &base, main, &listed)?;
         grown(&main, &listed, |path| root.join(path).exists(), problems);
     }
     Ok(())
@@ -102,9 +103,31 @@ fn compare(found: &BTreeMap<String, Vec<usize>>, listed: &Counts, problems: &mut
     }
 }
 
-/// The lists where the branch left `origin/main`, or `None` when main has none to compare
+/// `main`, with the count that the code of main has for each file that is listed with more
+/// than main lists. Pull requests that merge at the same time can leave main with more waits
+/// than its lists say, and the pull request that lists those adds none.
+fn with_code_of_main(root: &Path, base: &str, mut main: Counts, listed: &Counts) -> Result<Counts> {
+    for (path, count) in listed {
+        let before = main.get(path).copied().unwrap_or(0);
+        if *count <= before {
+            continue;
+        }
+        let Some(text) = super::git_text(root, &["show", &format!("{base}:{path}")])? else {
+            continue;
+        };
+        let there = functions::fixed_waits(&text)
+            .with_context(|| format!("parsing {path} of main"))?
+            .len();
+        if there > before {
+            main.insert(path.clone(), there);
+        }
+    }
+    Ok(main)
+}
+
+/// The commit where the branch left `origin/main` and its lists, or `None` when main has none to compare
 /// with.
-fn on_main(root: &Path) -> Result<Option<Counts>> {
+fn on_main(root: &Path) -> Result<Option<(String, Counts)>> {
     let Some(base) = super::git_text(root, &["merge-base", "origin/main", "HEAD"])? else {
         return Ok(None);
     };
@@ -122,7 +145,7 @@ fn on_main(root: &Path) -> Result<Option<Counts>> {
             &mut Vec::new(),
         );
     }
-    Ok((!counts.is_empty()).then_some(counts))
+    Ok((!counts.is_empty()).then(|| (base.to_owned(), counts)))
 }
 
 /// Reports each count that is higher than on main. A file that moved takes its count along:

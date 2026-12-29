@@ -1,7 +1,7 @@
 crates/orewyn-kernel/tests/it/chain.rs 4
 crates/orewyn-kernel/tests/it/forged_events.rs 1
 crates/orewyn-kernel/tests/it/replay.rs 1
-crates/orewyn/tests/it/backups.rs 2
+crates/orewyn/tests/it/backups.rs 1
 crates/orewyn/tests/it/chunks.rs 1
 crates/orewyn/tests/it/chunks_blocked.rs 1
 crates/orewyn/tests/it/cluster/external.rs 2
@@ -17,6 +17,7 @@ crates/orewyn/tests/it/host/vibrations.rs 14
 crates/orewyn/tests/it/kernel/real_clock.rs 1
 crates/orewyn/tests/it/management/lists.rs 2
 crates/orewyn/tests/it/management/state.rs 5
+crates/orewyn/tests/it/metrics/tick_steps.rs 1
 crates/orewyn/tests/it/read_only.rs 1
 crates/orewyn/tests/it/reload/players.rs 1
 crates/orewyn/tests/it/reload/sets.rs 1
