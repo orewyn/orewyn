@@ -61,7 +61,7 @@ pub enum Tracked {
         event: i8,
     },
     /// An entity came into view.
-    Spawn(Box<EntitySpawn>),
+    Spawn(Arc<EntitySpawn>),
     /// An entity in view changed. Every client that sees it gets the same value.
     Update(Arc<EntityUpdate>),
     /// Who rides an entity. It follows the spawns of the same tick.

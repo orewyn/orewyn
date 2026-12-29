@@ -119,10 +119,44 @@ impl Regions {
         compression: Compression,
         timestamp: u32,
     ) -> Result<(), AnvilError> {
+        let mut packed = Vec::new();
+        let ends: Vec<usize> = chunks
+            .iter()
+            .map(|(_, _, nbt)| {
+                self.pack(nbt, compression, &mut packed);
+                packed.len()
+            })
+            .collect();
+        let starts = std::iter::once(0).chain(ends.iter().copied());
+        let chunks: Vec<ChunkData<'_>> = chunks
+            .iter()
+            .zip(starts.zip(&ends))
+            .map(|(&(x, z, _), (start, &end))| (x, z, packed.get(start..end).unwrap_or_default()))
+            .collect();
+        self.write_packed(&chunks, compression, timestamp)
+    }
+
+    /// Appends a chunk's NBT to `out` as [`Self::write_packed`] takes it, with no hold on a
+    /// file.
+    pub(crate) fn pack(&self, nbt: &[u8], compression: Compression, out: &mut Vec<u8>) {
+        if self.format.takes_packed {
+            compression.compress_into(nbt, out);
+        } else {
+            out.extend_from_slice(nbt);
+        }
+    }
+
+    /// [`Self::write_chunks`] for chunks that [`Self::pack`] made.
+    pub(crate) fn write_packed(
+        &self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+    ) -> Result<(), AnvilError> {
         let mut regions: BTreeMap<(i32, i32), Vec<ChunkData<'_>>> = BTreeMap::new();
-        for &(cx, cz, nbt) in chunks {
+        for &(cx, cz, data) in chunks {
             let (key, x, z) = split(cx, cz);
-            regions.entry(key).or_default().push((x, z, nbt));
+            regions.entry(key).or_default().push((x, z, data));
         }
         if self.read_only {
             return Err(AnvilError::Invalid(
@@ -133,27 +167,12 @@ impl Regions {
             std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
         }
         for (key, chunks) in regions {
-            // Compressed before the file is taken.
-            let packed: Option<Vec<Vec<u8>>> = self.format.takes_packed.then(|| {
-                let compress = |(_, _, nbt): &ChunkData<'_>| compression.compress(nbt);
-                chunks.iter().map(compress).collect()
-            });
             let Some(file) = self.file(key, true)? else {
                 return Err(AnvilError::Invalid(format!(
                     "no region file {key:?} and the dimension is read-only"
                 )));
             };
-            match packed {
-                Some(packed) => {
-                    let chunks: Vec<ChunkData<'_>> = chunks
-                        .iter()
-                        .zip(&packed)
-                        .map(|(&(x, z, _), data)| (x, z, data.as_slice()))
-                        .collect();
-                    lock(&file).write_packed(&chunks, compression, timestamp)?;
-                }
-                None => lock(&file).write_chunks(&chunks, compression, timestamp)?,
-            }
+            lock(&file).write_packed(&chunks, compression, timestamp)?;
         }
         Ok(())
     }

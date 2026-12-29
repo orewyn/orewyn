@@ -26,7 +26,7 @@ impl Split for Melee {
         Self {
             fighters: fighters.split(part),
             asked: rows(asked, |blow| part.has(blow.target)),
-            dying: rows(dying, |death| part.has(death.0)),
+            dying: rows(dying, |death| part.has(death.id)),
             fallen: BTreeMap::new(),
             waiting: waiting
                 .extract_if(.., |_, blow| part.has(blow.target))

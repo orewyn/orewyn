@@ -15,6 +15,7 @@ use crate::project::Crate;
 const WORLD_AWARE: &[&str] = &[
     "host:worlds/read",
     "host:worlds/manage",
+    "host:players/read",
     "host:players/message",
     "host:players/state",
     "host:players/change",
