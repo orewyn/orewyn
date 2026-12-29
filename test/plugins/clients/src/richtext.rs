@@ -30,7 +30,7 @@ impl RichText {
             .then(text!("dim").shadow(Rgb(0x11, 0x22, 0x33), 0xff))
             .then(Text::translate("death.attack.lava", [text!("Ann")]))
             .then(Text::keybind("key.jump"));
-        let _ = ctx.tell_styled(p, &line);
+        let _ = ctx.tell(p, &line);
         let title = text!("Hello").run_command("/a");
         let subtitle = Text::keybind("key.sneak");
         let _ = ctx.title(p, &title, &subtitle, [5, 40, 5]);
@@ -43,7 +43,7 @@ impl RichText {
             text!("x").hover_item("no_such_item", 1),
         ];
         for text in bad {
-            if let Err(e) = ctx.tell_styled(p, &text) {
+            if let Err(e) = ctx.tell(p, &text) {
                 let _ = ctx.tell(p, &format!("{e}"));
             }
         }
