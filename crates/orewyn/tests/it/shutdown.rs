@@ -1,7 +1,8 @@
 //! Stopping the binary with a signal.
 #![cfg(unix)]
 
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use crate::common::ports::reserved;
+use std::net::{SocketAddr, TcpStream};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -49,11 +50,7 @@ fn start(dir: &std::path::Path, port: u16) -> Child {
 #[test]
 fn a_sigterm_right_after_the_port_opens_still_shuts_down_gracefully() {
     let dir = tempfile::tempdir().unwrap();
-    let port = TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
+    let port = reserved().port();
     let mut child = start(dir.path(), port);
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     wait_for("the port", || TcpStream::connect(addr).ok());

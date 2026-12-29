@@ -8,6 +8,7 @@ mod configs;
 mod contracts;
 mod crashes;
 mod drain;
+mod entries;
 mod external;
 mod failover;
 mod fences;

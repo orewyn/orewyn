@@ -1,4 +1,4 @@
-//! Checks across plugins: components, commands, named permissions, events and claimed blocks.
+//! Checks across plugins: components, registry entries, commands, named permissions, events and claimed blocks.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -41,19 +41,32 @@ pub fn event_conflicts(installed: &[Manifest]) -> Result<(), GraphError> {
     }
 }
 
-/// Fails if two plugins add the same command, declare the same named permission or define the
+/// Fails if two plugins add the same registry entry or command, declare the same named permission or define the
 /// same component, or a query names a component that nobody defines. The result does
 /// not depend on the order of `plugins`.
 ///
 /// # Errors
 ///
 /// The first conflict in plugin-ID order.
-pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
-    let mut sorted: Vec<&Manifest> = plugins.to_vec();
+pub fn field_conflicts<'a>(plugins: &[&'a Manifest]) -> Result<(), GraphError> {
+    let mut sorted: Vec<&'a Manifest> = plugins.to_vec();
     sorted.sort_by(|a, b| a.id.cmp(&b.id));
     if let Some((component, first, second)) = duplicate(&sorted, |m| m.components.keys()) {
         return Err(GraphError::ComponentConflict {
             component,
+            first,
+            second,
+        });
+    }
+    // Tags add to each other; an entry has one owner.
+    let entries = |m: &'a Manifest| {
+        m.data
+            .keys()
+            .filter(|p| p.split('/').nth(2) != Some("tags"))
+    };
+    if let Some((file, first, second)) = duplicate(&sorted, entries) {
+        return Err(GraphError::EntryConflict {
+            file,
             first,
             second,
         });

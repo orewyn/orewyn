@@ -35,7 +35,7 @@ async fn open_sky_that_a_save_leaves_out_reaches_the_client_as_full_sky_light() 
     drop(joined(&instance, "Steve").await);
     instance.shutdown().await;
 
-    let mut regions = WorldFolder::new(&world)
+    let regions = WorldFolder::new(&world)
         .dimension("minecraft:overworld", false)
         .unwrap();
     for (x, z) in regions.chunks().unwrap() {

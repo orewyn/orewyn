@@ -1,10 +1,12 @@
 //! `attribute-value`: an attribute with everything on it (ADR-2534).
 
 use super::{ask, body, start};
+use crate::common::clock::hurry;
 use crate::common::worlds::seen;
 
 #[tokio::test]
 async fn a_plugin_reads_the_full_value_of_an_attribute() {
+    hurry();
     let (instance, _dir, mut ann) = start().await;
     let bare = ask(&mut ann, "values").await;
     assert_eq!(bare, "damage 1.000 speed 0.100 armor 0");

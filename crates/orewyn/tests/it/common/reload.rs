@@ -30,7 +30,9 @@ pub struct Running {
     extra: String,
 }
 
-/// Starts an instance with `[plugin-reload]` polling every 25 ms; `extra`
+/// Starts an instance with `[plugin-reload]` polling every 25 ms and with
+/// [`HARD_DEADLINE`](plugins::HARD_DEADLINE): the 20 ms of an instance is wall-clock time, and on
+/// a busy machine a ping over it gets the default answer. `extra`
 /// is more config text, such as a changed `[plugin-reload]` table (then it
 /// must set the polling too: pass it instead of [`FAST`]).
 pub async fn start(dir: Dir, extra: &str) -> Running {
@@ -46,7 +48,11 @@ pub async fn start_on(dir: Dir, extra: &str, ground: &str) -> Running {
     };
     let config = dir.path.join("orewyn.toml");
     std::fs::write(&config, plugins::config_text(&dir, &extra)).unwrap();
-    let config_file = Config::load(&config).expect("test config is valid");
+    let mut config_file = Config::load(&config).expect("test config is valid");
+    if !extra.contains("hard-deadline-ms") {
+        // The hang deadline stays: the reload tests of a restore that is slow or never returns use it.
+        config_file.plugin_limits.hard_deadline = plugins::HARD_DEADLINE;
+    }
     let instance = if ground.is_empty() {
         Instance::start(&config_file).await.inspect(count_ticks)
     } else {

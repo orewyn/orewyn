@@ -9,18 +9,64 @@ use super::{Cube, Entity};
 use crate::kernel::entities::walker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{AttributeKind, AttributeModifier, AttributesRead};
+use crate::model::{
+    AttributeKind, AttributeModifier, AttributesRead, SavedAttribute, loaded_attributes,
+    saved_attributes,
+};
 use orewyn_contracts::logs::{self, Quote};
+
+mod heed;
 
 impl Entity {
     /// The `max_health` that it has of its own: what a plugin set, else that of its body,
     /// else that of its attributes. Modifiers are not in it.
-    pub(super) fn own_max_health(&self) -> Option<f32> {
+    pub(crate) fn own_max_health(&self) -> Option<f32> {
         let body = self.body.as_ref().map(|body| body.health);
         let given = self.attributes.map(|a| a.health);
         #[expect(clippy::cast_possible_truncation, reason = "1 to 1024")]
         let set = self.bases.get("max_health").map(|&v| v as f32);
         set.or(body).or(given)
+    }
+
+    /// `own` as plugins changed the attribute `name`: the base that one set, else `own`,
+    /// with the modifiers that they added.
+    pub(crate) fn changed(&self, name: &str, own: f64) -> f64 {
+        let set = self.bases.get(name).copied();
+        let added = self.modifiers.of(name);
+        match AttributeKind::named(name) {
+            Some(a) if set.is_some() || !added.is_empty() => a.total(set.unwrap_or(own), added),
+            _ => own,
+        }
+    }
+
+    /// Whether a plugin set or modified the attribute `name`.
+    pub(super) fn has_changed(&self, name: &str) -> bool {
+        self.bases.contains_key(name) || !self.modifiers.of(name).is_empty()
+    }
+
+    /// Gives a mob that walks the `jump_strength` and `step_height` that plugins changed,
+    /// after its body was made again.
+    pub(super) fn heed_build(&mut self) {
+        for name in ["jump_strength", "step_height"] {
+            if self.has_changed(name) {
+                set_build(self, name);
+            }
+        }
+    }
+
+    /// What plugins changed of its attributes, as it is saved. It is empty for nothing.
+    pub(super) fn saved_changes(&self) -> Vec<u8> {
+        let saved = saved_attributes(&self.bases, &self.modifiers);
+        if saved.is_empty() {
+            return Vec::new();
+        }
+        serde_json::to_vec(&saved).unwrap_or_default()
+    }
+
+    /// Gives it what was saved of the attributes that plugins changed.
+    pub(super) fn load_changes(&mut self, saved: &[u8]) {
+        let saved: Vec<SavedAttribute> = serde_json::from_slice(saved).unwrap_or_default();
+        (self.bases, self.modifiers) = loaded_attributes(&saved);
     }
 
     /// `base` with the modifiers that plugins added to the attribute `name`.
@@ -59,11 +105,13 @@ fn set_build(e: &mut Entity, name: &str) {
 impl State {
     /// The `max_health` of a mob without its modifiers: its own, else that of its type.
     pub(crate) fn base_max_health(&self, e: &Entity) -> Option<f32> {
-        e.own_max_health().or_else(|| {
-            let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
-            let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
-            Some(Cube::of(e).map_or(of_type, Cube::health))
-        })
+        e.own_max_health()
+            .or_else(|| e.mannequin_health())
+            .or_else(|| {
+                let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
+                let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
+                Some(Cube::of(e).map_or(of_type, Cube::health))
+            })
     }
 
     /// The base values that a mob has and its modifiers, for plugins to read. A base is
@@ -83,7 +131,7 @@ impl State {
                 "movement_speed" => mount
                     .as_ref()
                     .map(|m| m.speed)
-                    .or_else(|| e.attributes.map(|own| own.speed)),
+                    .or_else(|| self.own_speed(e)),
                 "jump_strength" => mount
                     .as_ref()
                     .map(|m| m.jump)
@@ -123,10 +171,9 @@ impl State {
         self.change_mob_attribute(id, name, |e| e.modifiers.remove(name, modifier));
     }
 
-    /// Changes what plugins hold of the attribute `name` and applies what the mob heeds.
-    ///
-    /// `ponytail:` `max_health`, `jump_strength` and `step_height` only, gone when the mob
-    /// unloads. Upgrade path: the attribute table of each type, saved with the mob.
+    /// Changes what plugins hold of the attribute `name` and applies what the mob heeds:
+    /// the rest of what it heeds is read where it is used
+    /// ([ADR-2535](../../../../docs/adr/ADR-2535-changed-attributes-are-saved.md)).
     fn change_mob_attribute(&mut self, id: EntityId, name: &str, change: impl FnOnce(&mut Entity)) {
         // Read first: a mob that was never hurt has the full health of its old maximum.
         let health = (name == "max_health")
@@ -139,11 +186,17 @@ impl State {
         if matches!(name, "jump_strength" | "step_height") {
             set_build(e, name);
         }
+        let world = e.world().clone();
         if let (Some(health), Some(mut mob)) = (health, self.mob_at(id)) {
             mob.living.health = health.min(mob.living.max_health());
             self.keep_mob(id, &mob.living);
         }
+        // The rider of a mount moves it by what its client is told.
+        if matches!(name, "movement_speed" | "jump_strength" | "max_health") {
+            self.tracking.attributes(world, id);
+        }
     }
+
     /// Gives `id` the values, which its viewers are told. Values that no mob has are refused.
     pub(super) fn give_attributes(&mut self, id: EntityId, attributes: MobAttributes) {
         let Some(e) = self.entities.all.get_mut(&id) else {

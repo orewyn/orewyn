@@ -115,6 +115,7 @@ impl Entity {
                 body.build.jump = MAGMA_JUMP + MAGMA_JUMP_PER_SIZE * f32::from(cube.size);
             }
         }
+        self.heed_build();
     }
 }
 

@@ -4,5 +4,6 @@ mod chain;
 mod common;
 mod earnable;
 mod files;
+mod items;
 mod vanilla;
 mod witness;

@@ -34,6 +34,8 @@ pub struct Native {
     pub traps: Arc<AtomicU32>,
     /// The kernel's, once it asked for one.
     pub signal: Option<TrapSignal>,
+    /// Whether it has a tick system.
+    pub ticks: bool,
 }
 
 impl PluginInstance for Native {
@@ -45,6 +47,10 @@ impl PluginInstance for Native {
             signal.store(true, Ordering::Relaxed);
         }
         out
+    }
+
+    fn ticks(&self) -> bool {
+        self.ticks
     }
 
     fn take_traps(&mut self) -> u32 {
@@ -77,6 +83,8 @@ pub fn plugin_with_traps(
         handler: Box::new(handler),
         traps: Arc::clone(&traps),
         signal: None,
+        // The tests of queries look at their rows in every tick.
+        ticks: !manifest.queries.is_empty(),
     };
     (PluginSlot::new(manifest, Box::new(native)), traps)
 }

@@ -13,6 +13,8 @@ use common::building::{joined, start, world};
 use common::inventory::Player;
 use common::worlds::{entity_kind, others_until, until};
 
+mod edges;
+
 /// The hotbar slot that the rod goes into.
 const HAND: i16 = 36;
 /// Looks east and a little down, into the pool.
