@@ -20,9 +20,17 @@ impl State {
 
     /// What the effects of a dead player do as its body goes: at the end of its fall, or at
     /// its respawn if that is sooner, as vanilla does.
-    pub(super) fn player_effects_go(&mut self, player: EntityId) {
+    fn player_effects_go(&mut self, player: EntityId) {
         if let Some(effects) = self.deaths.lingering.remove(&player) {
             self.effects_go(player, &effects);
         }
+    }
+
+    /// The player comes back, so what it left of its body goes now.
+    pub(super) fn leave_body(&mut self, player: EntityId) {
+        self.player_effects_go(player);
+        self.deaths.dead.remove(&player);
+        self.deaths.returning.remove(&player);
+        self.deaths.revived.insert(player);
     }
 }
