@@ -91,6 +91,8 @@ pub struct MobSense {
     pub clicked: Option<MobClick>,
     /// The players who ride it, the one who steers first.
     pub riders: Vec<u128>,
+    /// The rider who steers holds the forward key.
+    pub pushed: bool,
     /// It has an owner.
     pub tamed: bool,
     /// What it has of its own.
@@ -130,6 +132,7 @@ impl Wire for MobSense {
             self.breaks_doors,
             self.tamed,
             self.resting,
+            self.pushed,
         ];
         let bits = flags
             .iter()
@@ -185,6 +188,7 @@ impl Wire for MobSense {
             &mut mob.breaks_doors,
             &mut mob.tamed,
             &mut mob.resting,
+            &mut mob.pushed,
         ];
         for (n, flag) in flags.into_iter().enumerate() {
             *flag = bits & (1 << n) != 0;

@@ -87,6 +87,10 @@ pub enum ClientChange {
     },
     /// The client opened the inventory of what it rides.
     VehicleInventory,
+    /// The client pressed or released the forward key.
+    Pushing(bool),
+    /// The client of a rider let go of the jump key, having charged it this far, of 100.
+    RidingJump(u8),
 }
 
 /// Where the client that steers a vehicle says it is now.
