@@ -174,17 +174,22 @@ fn content(
             || (registry == "dialog" && packs.has_dialog(id))
     };
     let version = data_dir.join(VERSION_NAME);
-    let (content, tags) = Content::load_with(&version, packs, &known, &plugins.tags())
+    let (mut content, tags) = Content::load_with(&version, packs, &known, &plugins.tags())
         .context("reading the tags and recipes: run `cargo xtask extract-data`")?;
     for (at, why) in tags {
         plugins.tag_refused(at, why);
     }
+    let mut biomes = biome_files(&candidates);
     for r in added::add(candidates, sync, &vanilla, &content, blocks)? {
         if !plugins.entry_refused(&r.registry, &r.id, &r.why) {
             added::left_out(&r.registry, &r.id, &r.why);
         }
     }
     vanilla = entries(sync);
+    // One that was refused got no number.
+    let numbered = vanilla.get("worldgen/biome");
+    biomes.retain(|id, _| numbered.is_some_and(|ids| ids.contains_key(id.as_str())));
+    content.added_biomes = biomes;
     if content.tags.from_packs() != 0 {
         for registry in content.tags.registries() {
             let Some(ids) = vanilla.get(registry) else {
@@ -199,6 +204,13 @@ fn content(
         }
     }
     Ok(Arc::new(content))
+}
+
+/// The file of each biome that is asked for, the last of an ID over the others.
+fn biome_files(candidates: &[Candidate]) -> BTreeMap<String, serde_json::Value> {
+    let biomes = candidates.iter().filter(|c| c.registry == "worldgen/biome");
+    let files = biomes.filter_map(|c| Some((orewyn_registry::full(&c.id), c.json.clone().ok()?)));
+    files.collect()
 }
 
 /// The loot tables of blocks, containers and plugins, with the tags and recipes of

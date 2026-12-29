@@ -1,10 +1,12 @@
 //! `host:loot/tables.test` and `modify`: the predicates and item modifiers that a plugin
 //! names.
 
+use orewyn_model::wire::nbt::path::NbtPath;
 use orewyn_model::wire::nbt::{Nbt, snbt};
-use orewyn_shared::world::loot::{AskedLoot, AskedScores, LootBook, LootStack, Named, Refused};
+use orewyn_shared::world::loot::{AskedLoot, AskedReads, LootBook, LootStack, Named, Refused};
 
 use super::context::{Asked, Context, in_world};
+use super::reads::{Sky, stored};
 use crate::kernel::Worlds;
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::host_api::failed;
@@ -99,16 +101,20 @@ fn compute<T>(
     asked: &Asked<'_>,
     kind: Named,
     holder: Option<&str>,
-    f: impl FnOnce(&dyn LootBook, AskedLoot<'_>, AskedScores<'_>) -> Result<T, Refused>,
+    f: impl FnOnce(&dyn LootBook, AskedLoot<'_>, AskedReads<'_>) -> Result<T, Refused>,
 ) -> Result<T, ContractError> {
     in_world(worlds, world, asked, Some(kind), |book, _, loot| {
         let board = worlds.scoreboard().map_err(failed)?;
-        let read = |holder: &str, objective: &str| board.score(holder, objective).map(|s| s.value);
-        let scores = AskedScores {
+        let score = |holder: &str, objective: &str| board.score(holder, objective).map(|s| s.value);
+        let storage = |id: &str, path: &NbtPath| stored(worlds, id, path);
+        let sky = Sky::read(worlds, world, &loot, asked)?;
+        let reads = AskedReads {
             holder,
-            read: &read,
+            score: &score,
+            storage: &storage,
+            environment: sky.asked(),
         };
-        f(book, loot, scores).map_err(failed)
+        f(book, loot, reads).map_err(failed)
     })
 }
 

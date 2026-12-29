@@ -9,7 +9,7 @@ use common::building::{joined, start_plugins, world};
 use common::folders::pack_meta;
 use common::plugins;
 use common::reload;
-use common::worlds::{join, seen};
+use common::worlds::{join, seen, until};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 const EDITOR: &str = "test:loot";
@@ -112,5 +112,39 @@ async fn a_plugin_computes_the_providers_of_vanilla_a_pack_and_its_own() {
     // The default context, a blast furnace and a pig.
     let want = "1600 1 7 0, 800 2 7 0, 1600 1 7 1, the number cannot be computed";
     assert!(said.contains(want), "{said}");
+    instance.shutdown().await;
+}
+
+/// Runs `command` and returns the message with `marker` that answers it.
+async fn said(player: &mut TestClient, command: &str, marker: &str) -> String {
+    player.command(command).await.unwrap();
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let holds = |s: &Seen| matches!(s, Seen::Message(text) if text.contains(marker));
+    let got = until(player, read, |got| got.iter().any(holds)).await;
+    let found = got.into_iter().find(holds);
+    format!("{found:?}")
+}
+
+/// What `read` answers in a new flat world: the stored number, the sky light level of the
+/// first ticks of a day and the 96 blocks of water fog in plains.
+fn assert_reads(said: &str, stored: &str) {
+    let words: Vec<&str> = said.split(['"', ' ']).collect();
+    let read = words.iter().position(|w| *w == "read").expect(said);
+    assert_eq!(words.get(read + 1), Some(&stored), "{said}");
+    let light: f32 = words[read + 2].parse().unwrap();
+    assert!(light > 14.0 && light < 15.0, "{said}");
+    assert_eq!(&words[read + 3..read + 5], ["96", "96"], "{said}");
+}
+
+#[tokio::test]
+async fn a_plugin_computes_what_command_storage_and_the_world_hold() {
+    let dir = plugins::package_of("orewyn_test_loot");
+    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+
+    // Nothing is stored yet, so the fallback answers.
+    assert_reads(&said(&mut ann, "read", "read").await, "-1");
+    said(&mut ann, "keep", "kept").await;
+    assert_reads(&said(&mut ann, "read", "read").await, "41");
     instance.shutdown().await;
 }
