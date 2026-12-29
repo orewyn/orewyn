@@ -53,6 +53,14 @@ pub fn import(server: &Path, text: &str) -> Result<Imported, ConfigError> {
     })
 }
 
+/// Whether the text of an `eula.txt` says `eula=true`, read as vanilla reads it.
+#[must_use]
+pub fn eula_accepted(text: &str) -> bool {
+    properties::parse(text)
+        .get("eula")
+        .is_some_and(|v| v.eq_ignore_ascii_case("true"))
+}
+
 /// The config being written, and the properties not yet looked at.
 struct Draft {
     rest: BTreeMap<String, String>,
