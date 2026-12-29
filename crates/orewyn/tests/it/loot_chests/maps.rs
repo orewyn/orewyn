@@ -86,7 +86,7 @@ async fn takes_the_treasure_map(config: &str, plugin: bool) {
 
     let cross = registry_id("map_decoration_type", "red_x");
     let mut picture = MapPicture::default();
-    super::containers::maps::until(&mut ann.client, &mut picture, |p| {
+    crate::containers::maps::until(&mut ann.client, &mut picture, |p| {
         p.markers.iter().any(|m| m.decoration_type.0 == cross)
     })
     .await;
