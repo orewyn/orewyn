@@ -45,7 +45,7 @@ pub(crate) async fn migrate(
             conn.close().await?;
             done
         }
-        Pool::MySql(p) => {
+        Pool::MySql(p, _) => {
             let mut conn = p.acquire().await?.detach();
             let abandon = Abandon::watch(&mut conn, p.connect_options(), time).await?;
             let done = run.mysql(&mut conn).await;
@@ -53,7 +53,7 @@ pub(crate) async fn migrate(
             conn.close().await?;
             done
         }
-        Pool::Postgres(p) => {
+        Pool::Postgres(p, _) => {
             let mut conn = p.acquire().await?.detach();
             // The server goes on with a statement that the host gave up on.
             let ms = format!("SET statement_timeout = {}", time.as_millis());

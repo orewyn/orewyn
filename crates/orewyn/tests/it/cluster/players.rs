@@ -15,6 +15,7 @@ use super::play::join;
 use super::service::{certify, service_at};
 use super::switch::{ask, switch};
 use crate::common::lists::{Lists, may, offline, run};
+use crate::common::logs;
 
 pub(super) struct Cluster {
     service: Option<Service>,
@@ -83,6 +84,8 @@ pub(super) async fn proxy_with(dir: &Path, games: &[(&str, &Instance)], extra: &
 
 /// A service, `game-1`, `game-2` and a proxy, on which `Ann` is an operator.
 pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
+    // A switch that fails closes the connection, and only the log says why.
+    logs::capture();
     certificates(dir);
     let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();

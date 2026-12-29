@@ -24,6 +24,7 @@ mod dispensed;
 pub(crate) use dispensed::worn_slot;
 mod duplicating;
 mod eggs;
+mod feeding;
 mod gear;
 mod goats;
 mod gravity;

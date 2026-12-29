@@ -38,6 +38,7 @@ fn placed_sides(placed: &SavedPlaced, [width, height]: [u8; 2]) -> [f64; 3] {
             PlacedBody::Stand(s) if s.flags & Stand::MARKER != 0 => (0.0, 0.0),
             PlacedBody::Stand(s) if s.flags & Stand::SMALL != 0 => (0.25, 0.987_5),
             PlacedBody::Crystal { .. } => (crystal::SIZE, crystal::SIZE),
+            PlacedBody::Cushion { .. } => (1.0, 0.25),
             _ => (0.5, 1.975),
         };
         return [width, height, width];

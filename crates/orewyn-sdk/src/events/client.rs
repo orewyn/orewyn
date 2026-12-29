@@ -19,6 +19,7 @@ use super::player::PlayerPong;
 use super::resource_pack;
 use super::screen;
 use super::sign_answer::PlayerSignAnswer;
+use crate::Uuid;
 use crate::cmd::{Arg, Entity, Profile, Range};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -98,7 +99,9 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
             player,
             seq: c.seq,
-            message,
+            message: message.text,
+            signed: message.signed,
+            id: message.id,
         }),
     }
 }
@@ -149,7 +152,7 @@ fn dialog_value(v: pe::DialogValue) -> DialogValue {
 fn entity(e: pe::CommandEntity) -> Entity {
     let (x, y, z) = e.position;
     Entity {
-        uuid: e.uuid,
+        uuid: Uuid::sent(&e.uuid),
         kind: e.kind,
         position: [x, y, z].into(),
         player: e.player.map(PlayerHandle::from_wit),
@@ -173,7 +176,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         pe::CommandValue::Duration(t) => Arg::Duration(Duration::from_millis(u64::from(t) * 50)),
         pe::CommandValue::Entities(all) => Arg::Entities(all.into_iter().map(entity).collect()),
         pe::CommandValue::Profile(p) => Arg::Profile(Profile {
-            uuid: p.uuid,
+            uuid: Uuid::sent(&p.uuid),
             name: p.name,
             player: p.player.map(PlayerHandle::from_wit),
         }),

@@ -174,6 +174,12 @@ fn each_attack_and_target_round_trips() {
         at: [1.0, 2.0, 3.0],
         speed: 1.6,
         spread: 6.0,
+        damage: 0.5,
+        effects: Vec::from([StatusEffect {
+            name: String::from("poison"),
+            amplifier: 0,
+            duration: 100,
+        }]),
     };
     for attack in [MobAttack::Bite, MobAttack::Shoot(shot)] {
         assert_eq!(decode(&encode(&attack)), Some(attack));

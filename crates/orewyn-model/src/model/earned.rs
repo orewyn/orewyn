@@ -1,6 +1,8 @@
 //! What advancements give, and the ports to those who keep them
 //! ([ADR-0285](../../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
+pub use orewyn_shared::world::ListedAdvancement;
+
 use super::{AdvancementFrame, AdvancementScreen, Deed, Doer};
 
 /// What a completed advancement gives.
@@ -101,17 +103,6 @@ pub trait AdvancementBook: std::fmt::Debug + Send + Sync {
 
     /// Every advancement, those of vanilla too, in the order of their IDs.
     fn all(&self) -> Vec<ListedAdvancement>;
-}
-
-/// One advancement of the tree, as a plugin reads it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ListedAdvancement {
-    /// Its identifier.
-    pub id: String,
-    /// The advancement above it; `None` for the top of a tree.
-    pub parent: Option<String>,
-    /// The names of its criteria.
-    pub criteria: Vec<String>,
 }
 
 /// The advancements of an instance.

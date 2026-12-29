@@ -10,6 +10,7 @@ use crate::kernel::entity_tracking::Flags;
 use crate::kernel::falling::Fallers;
 use crate::kernel::minecart::Carts;
 use crate::kernel::tick::State;
+use crate::model::AppearanceFormat;
 
 impl State {
     pub(super) fn add_falls(&mut self, scenes: &mut BTreeMap<String, Scene>) {
@@ -61,6 +62,8 @@ impl State {
 
     pub(super) fn add_carts(&mut self, scenes: &mut BTreeMap<String, Scene>) {
         let mut kept = BTreeMap::new();
+        let format = self.player_settings.items.format.as_deref();
+        let format = format.map(|f| -> &dyn AppearanceFormat { f });
         for (world, chunks) in &self.chunks {
             for (number, c) in chunks.carts.iter() {
                 let key = (world.clone(), number);
@@ -79,7 +82,8 @@ impl State {
                 if c.wobble.changed {
                     i.flags = i.flags | Flags::METADATA;
                 }
-                let source = Source::Vehicle(Carts::uuid(world, number), c.kind.id(), c.metadata());
+                let source =
+                    Source::Vehicle(Carts::uuid(world, number), c.kind.id(), c.metadata(format));
                 scenes.entry(world.clone()).or_default().add(i, source);
             }
         }

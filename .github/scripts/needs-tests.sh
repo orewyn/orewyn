@@ -1,7 +1,7 @@
 #!/bin/sh
 # Reads changed paths, one on each line, and says what they need: the tests,
 # unless every path is a document that no test reads, and the examples (the doc
-# tests, the compile errors of the SDK and the templates), unless every path is
+# tests and the compile errors of the SDK), unless every path is
 # one that only tests read. A path that no rule knows needs both.
 set -eu
 

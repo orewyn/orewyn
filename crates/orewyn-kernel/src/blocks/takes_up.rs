@@ -1,16 +1,19 @@
-//! The blocks that a world keeps the places of from the moment they are set.
+//! What a world takes up of a block from the moment it is set: its block entity, and its place
+//! where the world has to find it again.
 
 use orewyn_shared::world::{BlockEntity, BlockPos, BlockRegistry};
 
 use super::live::LiveState;
-use crate::model::item::ContainerData;
+use crate::kernel::inventory::container::Kind;
+use crate::model::SignEdit;
+use crate::model::item::{ContainerData, ContainerFormat};
 
 pub(super) const DETECTOR: &str = "minecraft:daylight_detector";
 
 impl LiveState {
     /// Takes up what lives at `at`, where a block named `name` replaced another one. Returns
-    /// the block entity that it has from the start, as vanilla's hoppers, beacons and
-    /// conduits do: a loaded chunk finds them by it.
+    /// the block entity that it has from the start, as every block of vanilla with one does:
+    /// plugins list them, and a loaded chunk finds hoppers, beacons and conduits by it.
     pub(crate) fn takes_up(
         &mut self,
         at: BlockPos,
@@ -54,10 +57,28 @@ impl LiveState {
             None => match hive.or(spawner) {
                 Some(entity) => format.with_data(entity, &[]),
                 None => {
-                    crate::kernel::testing::born(format.as_ref(), name?, registry.state(state)?)?
+                    crate::kernel::testing::born(format.as_ref(), name?, registry.state(state)?)
+                        .or_else(|| empty(format.as_ref(), name?, registry))?
                 }
             },
         };
         Some(BlockEntity { pos: at, nbt })
     }
+}
+
+/// The block entity of a block that holds nothing yet, if the block named `name` has one.
+fn empty(format: &dyn ContainerFormat, name: &str, registry: &BlockRegistry) -> Option<Vec<u8>> {
+    let kind = registry.block_entity_of(name)?;
+    if Kind::of(name).and_then(Kind::entity).is_some() {
+        return Some(format.write(&[], kind, &ContainerData::default()));
+    }
+    // A sign has both of its faces from the start.
+    if matches!(kind, "minecraft:sign" | "minecraft:hanging_sign") {
+        let blank = SignEdit::Glow {
+            front: true,
+            on: false,
+        };
+        return format.edit_sign(&[], kind, &blank);
+    }
+    Some(format.with_data(kind, &[]))
 }

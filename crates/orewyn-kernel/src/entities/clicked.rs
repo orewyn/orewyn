@@ -40,10 +40,7 @@ impl State {
             }
             None => return false,
         };
-        let mobs = self
-            .chunks
-            .get(&used.world)
-            .and_then(|c| c.providers.mobs.as_ref());
+        let mobs = self.mobs_of(&used.world);
         let answers = mobs.is_some_and(|m| m.answers_click(used.kind, &item));
         // A rider does not think.
         let thinks = self
