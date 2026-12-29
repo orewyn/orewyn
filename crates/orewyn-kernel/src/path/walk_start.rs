@@ -11,7 +11,12 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         let mover = self.mover;
         let [x, y, z] = mover.pos;
         let mut start = floor(y);
-        if mover.can_float && mover.in_water {
+        if self.in_lava_it_walks() {
+            while self.block(containing(x, f64::from(start), z)).kind == PathType::Lava {
+                start += 1;
+            }
+            start - 1
+        } else if mover.can_float && mover.in_water {
             while self.block(containing(x, f64::from(start), z)).water {
                 start += 1;
             }

@@ -16,7 +16,7 @@ use tokio::task::JoinHandle;
 
 use crate::common;
 use common::lists::run;
-use common::plugins::config;
+use common::plugins::{config, patient};
 use common::worlds::{join, message, seen};
 
 fn answer(status: &str, extra: &str, body: &str) -> String {
@@ -90,6 +90,9 @@ async fn a_plugin_reaches_only_the_hosts_it_may_and_a_replay_sends_nothing() {
         private: [address.to_string()].into(),
     };
     config.plugins.hosts.insert("test:fetch".to_owned(), hosts);
+    // `toobig` moves over 1 MiB through one call, which a busy machine does not finish
+    // before the hang deadline: the call traps and nobody is answered.
+    patient(&mut config);
     let sink = MemorySink::new();
     let mut header = orewyn::instance::replay::header(&config);
     header.full = true;

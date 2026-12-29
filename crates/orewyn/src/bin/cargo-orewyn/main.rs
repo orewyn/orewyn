@@ -9,7 +9,6 @@
 
 mod bindings;
 mod data;
-mod imports;
 mod package;
 mod project;
 mod run;

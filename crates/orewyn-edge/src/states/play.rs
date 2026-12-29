@@ -60,7 +60,7 @@ pub(crate) async fn run(
     let _online = ctx.shared.join();
     let mut moves = Moves::new();
     let mut control = Control::new(entity_id);
-    control.last_death = first_command(ctx, &mut commands).await?;
+    control.last_death = first_command(io, ctx, &mut commands, &replaced).await?;
     enter(io, ctx, profile, &mut control).await?;
     let s = &ctx.settings;
     let (mut ticker, mut chunk_tick) = timers(s.keep_alive_interval);
@@ -88,15 +88,15 @@ pub(crate) async fn run(
                 part(io, ctx.shared.successor()).await;
                 return Err(EdgeError::Shutdown);
             }
-            () = replaced.cancelled() => {
-                disconnect(io, "multiplayer.disconnect.duplicate_login").await;
-                return Err(EdgeError::Refused("logged in from another connection".into()));
-            }
+            () = replaced.cancelled() => return Err(taken_over(io).await),
             command = commands.recv(), if !moves.lost() => match command {
                 Some(PlayerCommand::Travel(Travel::Switch { instance })) => {
                     moves.ask(io, ctx, &instance, (profile, connection)).await?;
                 }
                 Some(c) => control.run(io, ctx, profile.id, c).await?,
+                // The kernel closes the queue of a connection that another login replaced.
+                // Both branches can be ready at once, and `select!` takes either.
+                None if replaced.is_cancelled() => return Err(taken_over(io).await),
                 // On a proxy, a player whose game instance is lost moves to another one.
                 None => moves.dropped(io, ctx).await?,
             },
@@ -117,6 +117,12 @@ pub(crate) async fn run(
             }
         }
     }
+}
+
+/// Tells the client that the player logged in on another connection, which ends this one.
+async fn taken_over(io: &mut Io<marker::Play>) -> EdgeError {
+    disconnect(io, "multiplayer.disconnect.duplicate_login").await;
+    EdgeError::Refused("logged in from another connection".into())
 }
 
 /// The timers of keep-alives and of chunks.
@@ -140,14 +146,17 @@ const FIRST_COMMAND_WAIT: Duration = Duration::from_secs(5);
 /// join packet says so too. After [`FIRST_COMMAND_WAIT`] the client joins without it, and
 /// the command reaches it with the next respawn.
 async fn first_command(
+    io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     commands: &mut mpsc::Receiver<PlayerCommand>,
+    replaced: &tokio_util::sync::CancellationToken,
 ) -> Result<Option<BlockPlace>, EdgeError> {
     let first = tokio::time::timeout(FIRST_COMMAND_WAIT, commands.recv());
     match ctx.shutdown.run_until_cancelled(first).await {
         Some(Err(_late)) => Ok(None),
         Some(Ok(Some(PlayerCommand::Combat(CombatCommand::LastDeath(at))))) => Ok(at),
         None => Err(EdgeError::Shutdown),
+        Some(Ok(None)) if replaced.is_cancelled() => Err(taken_over(io).await),
         Some(Ok(_)) => Err(EdgeError::Setup(
             "the kernel did not take the player".into(),
         )),
@@ -198,3 +207,6 @@ async fn show_in_tab_list(io: &mut Io<marker::Play>, profile: &Profile) -> Resul
         .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
     io.send(&PlayerInfoUpdate { entries }).await
 }
+
+#[cfg(test)]
+mod tests;
