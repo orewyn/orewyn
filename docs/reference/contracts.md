@@ -794,7 +794,7 @@ Version 0.1.0; implemented by the host.
 
 ## `host:worlds/manage`
 
-Version 0.5.0; implemented by the host.
+Version 0.6.0; implemented by the host.
 
 - `create(world_name: String, spawn: Option<(f64, f64, f64)>, template: String, generator: String, seed: String) -> Handle`
 - `reset(target: Handle) -> ()`
@@ -810,7 +810,7 @@ Version 0.5.0; implemented by the host.
 - `set-border-center(target: Handle, x: f64, z: f64) -> ()`
 - `set-border-size(target: Handle, size: f64, ticks: u64) -> ()`
 - `set-border-harm(target: Handle, damage_per_block: f64, safe_zone: f64, warning_blocks: u32, warning_ticks: u32) -> ()`
-- `set-spawn(target: Handle, x: f64, y: f64, z: f64) -> ()`
+- `set-spawn(target: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 - `move-player-to(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
 - `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
@@ -820,7 +820,7 @@ Version 0.5.0; implemented by the host.
 
 ## `host:worlds/read`
 
-Version 0.5.0; implemented by the host.
+Version 0.6.0; implemented by the host.
 
 - `all() -> String`
 - `forced-chunks(target: Handle) -> String`

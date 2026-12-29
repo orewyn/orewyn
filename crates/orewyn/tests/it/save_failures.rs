@@ -27,6 +27,7 @@ impl WorldStorage for Broken {
         Ok(WorldMeta {
             seed: None,
             spawn: None,
+            spawn_rotation: [0.0; 2],
         })
     }
 

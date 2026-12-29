@@ -57,7 +57,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `<x:score_holders>` and `<x:score_holder>` for the holders; `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
-| `setworldspawn` | `ctx.set_world_spawn` | |
+| `setworldspawn` | `ctx.set_world_spawn`, with a `Rotation` for the angle | |
 | `spawnpoint` | `ctx.set_respawn_point` | |
 | `spectate` | `ctx.spectate`, `stop_spectating` ([camera](events.md#camera)); refuse a player who is no spectator, as vanilla does | |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any`; to keep teams together, `ctx.team_of` | |

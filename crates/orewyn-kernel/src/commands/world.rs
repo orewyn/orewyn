@@ -57,8 +57,12 @@ pub fn set_spawn(st: &mut State, by: &Source, i: &Invocation) {
     let Some([x, y, z]) = to else {
         return st.reply(by, "Not a position");
     };
+    let typed = i.args.get("rotation");
+    let Some(rotation) = typed.map_or(Some([0.0; 2]), |text| State::rotation(by, text)) else {
+        return st.reply(by, "Not a rotation");
+    };
     let world = by.world.clone();
-    st.set_world_spawn(&world, (x, y, z));
+    st.set_world_spawn(&world, (x, y, z), rotation);
     st.success(by, &format!("Set the world spawn point to {x}, {y}, {z}"));
 }
 

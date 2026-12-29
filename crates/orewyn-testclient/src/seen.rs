@@ -18,8 +18,8 @@ pub enum Seen {
         dimension: String,
         /// Where the client was put.
         position: (f64, f64, f64),
-        /// Whether `level_chunks_load_start` followed.
-        chunks_load_start: bool,
+        /// The `(yaw, pitch)` that the client was turned to.
+        rotation: (f32, f32),
     },
     /// The statistics screen's numbers: the ID of the type, of the key and the value.
     Statistics(Vec<(i32, i32, i32)>),

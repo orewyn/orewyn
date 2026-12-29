@@ -40,7 +40,7 @@ impl State {
             match self.spread_spot(player, &to) {
                 Found::Waiting => return,
                 Found::AtSpawn => {}
-                Found::At(at) => position = Some((at, [0.0, 0.0])),
+                Found::At(at) => position = Some((at, row.rotation)),
             }
         }
         self.deaths.dead.remove(&player);
@@ -69,6 +69,7 @@ impl State {
         let info = WorldInfo {
             id: to,
             spawn: row.spawn,
+            rotation: row.rotation,
         };
         let revive = PlayerCommand::Revive {
             world: info,

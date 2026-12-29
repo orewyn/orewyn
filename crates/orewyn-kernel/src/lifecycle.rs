@@ -9,6 +9,7 @@ use orewyn_contracts::contracts::Handle;
 use orewyn_contracts::logs::{self, Quote};
 
 use crate::kernel::changes::pushed;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::plugin::WorldEvent;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -164,6 +165,7 @@ impl State {
             let info = WorldInfo {
                 id: to.to_owned(),
                 spawn: row.spawn,
+                rotation: row.rotation,
             };
             self.send_command(entity, PlayerCommand::Respawn(info));
             // A respawn empties the bar of the client, so it is sent again.
@@ -184,5 +186,14 @@ impl State {
             self.report(entity, push);
         }
         sent
+    }
+
+    /// Puts a loading world into the directory that plugins read.
+    pub(crate) fn list_world(&self, info: &WorldInfo, persistent: bool) {
+        self.worlds
+            .add_world(&info.id, info.spawn, info.rotation, persistent);
+        let chunks = self.chunks.get(&info.id);
+        let seed = chunks.map_or(0, WorldChunks::seed);
+        self.worlds.set_seed(&info.id, seed);
     }
 }
