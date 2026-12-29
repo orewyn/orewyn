@@ -101,6 +101,8 @@ pub struct Plan {
     pub(crate) generator: Option<String>,
     /// Whether the worlds have `vanilla:physics`.
     pub(crate) physics: bool,
+    /// The chunks that players see to each side.
+    pub(crate) view_distance: u8,
     /// The plugin that runs the mobs of every world, instead of `vanilla:mobs`.
     pub(crate) mobs: Option<String>,
     /// Whether the worlds are the flat floor of [`Scenario::arena`](super::Scenario::arena).
@@ -143,6 +145,7 @@ impl Plan {
             worlds: Vec::new(),
             generator: None,
             physics: false,
+            view_distance: 2,
             mobs: None,
             arena: false,
             generated: Vec::new(),
