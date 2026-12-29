@@ -183,6 +183,9 @@ impl State {
             self.send_command(entity, PlayerCommand::Respawn(info));
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
+        self.worlds.set_client(entity, |row| {
+            row.post_effects.clone_from(&saved.post_effects);
+        });
         self.entities.tags.load(entity, &saved.tags);
         self.restore_attributes(entity, &saved.attributes);
         self.restore_effects(entity, &saved.effects, saved.absorption);

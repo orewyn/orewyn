@@ -1,4 +1,5 @@
-//! Scooping a mob up with a water bucket and letting it out again, as in vanilla.
+//! Scooping a mob up with a bucket and letting it out again, as in vanilla: a water bucket
+//! takes a fish, an axolotl or a tadpole, an empty one a sulfur cube with its block.
 
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::physics::Aabb;
@@ -12,22 +13,22 @@ use crate::model::{Bucketed, GameMode, Hand, NamedSound, SoundCategory};
 
 const WATER_BUCKET: &str = "minecraft:water_bucket";
 
-/// The bucket item of a mob that a water bucket takes up, and the sound of it.
-///
-/// `ponytail:` a sulfur cube, which vanilla takes up with an empty bucket, stays. Upgrade
-/// path: its row here once it holds its block.
-fn bucket_of(kind: &str) -> Option<(String, &'static str)> {
-    let sound = match kind {
-        "cod" | "salmon" | "pufferfish" | "tropical_fish" => "item.bucket.fill_fish",
-        "axolotl" => "item.bucket.fill_axolotl",
-        "tadpole" => "item.bucket.fill_tadpole",
+/// The bucket that takes up a mob of the type, the item that it becomes and the sound of it.
+fn bucket_of(kind: &str) -> Option<(&'static str, String, &'static str)> {
+    let (vessel, sound) = match kind {
+        "cod" | "salmon" | "pufferfish" | "tropical_fish" => {
+            (WATER_BUCKET, "item.bucket.fill_fish")
+        }
+        "axolotl" => (WATER_BUCKET, "item.bucket.fill_axolotl"),
+        "tadpole" => (WATER_BUCKET, "item.bucket.fill_tadpole"),
+        "sulfur_cube" => ("minecraft:bucket", "item.bucket.fill_sulfur_cube"),
         _ => return None,
     };
-    Some((format!("minecraft:{kind}_bucket"), sound))
+    Some((vessel, format!("minecraft:{kind}_bucket"), sound))
 }
 
 impl State {
-    /// Returns whether `target` went into the water bucket in the hand.
+    /// Returns whether `target` went into the bucket in the hand.
     pub(super) fn scoop(
         &mut self,
         player: EntityId,
@@ -39,10 +40,7 @@ impl State {
         if mode == GameMode::Spectator {
             return false;
         }
-        let water = self
-            .used_item(player, hand, queued)
-            .filter(|(_, item)| item == WATER_BUCKET);
-        let Some((slot, _)) = water else {
+        let Some((slot, held)) = self.used_item(player, hand, queued) else {
             return false;
         };
         let Some(e) = self.entities.all.get(&target) else {
@@ -60,10 +58,14 @@ impl State {
         let Some(kind) = e.kind.info().map(|k| k.name) else {
             return false;
         };
-        let (Some((item, sound)), Some((width, height, _))) = (bucket_of(kind), living_size(kind))
+        let (Some((vessel, item, sound)), Some((width, height, _))) =
+            (bucket_of(kind), living_size(kind))
         else {
             return false;
         };
+        if held != vessel {
+            return false;
+        }
         let (world, position) = (e.world().clone(), e.position);
         if !self.use_reaches(
             player,
@@ -85,15 +87,9 @@ impl State {
         };
         self.play_named(&world, position, &sound);
         self.remove_entity(target);
-        self.made_flow(&filled, crate::kernel::item_flow::Cause::Crafted);
-        // In creative mode the water stays in the hand and the mob's bucket is added.
-        if mode == GameMode::Creative {
-            self.store_or_drop(player, filled);
-        } else if let Some(held) = self.inventory(player).own.get_mut(slot) {
-            *held = Some(filled);
-        }
+        // In creative mode the bucket stays in the hand and the mob's one is added.
+        self.give_filled(player, slot, filled, false);
         self.bucket_deed(player, item);
-        self.show_window(player);
         true
     }
 
@@ -102,8 +98,11 @@ impl State {
         let data = &self.inventories.data;
         let mut filled = ItemStack::new(data.table.get(item)?, 1)?;
         let e = self.entities.all.get(&target)?;
+        // What it holds or wears is in its gear, not yet in its NBT.
+        let mut nbt = e.kept.as_deref().map_or_else(Vec::new, |k| k.nbt.clone());
+        self.write_gear(e, &mut nbt);
         let mob = Bucketed {
-            nbt: e.kept.as_deref().map_or(&[], |k| k.nbt.as_slice()),
+            nbt: &nbt,
             metadata: &e.metadata,
             age: e.life.age,
         };
@@ -132,7 +131,7 @@ impl State {
         };
         let (nbt, age) = format.unbucketed(kind, components);
         // A tadpole's age stays in its NBT: the life of an animal would count it down.
-        if *kind == "axolotl" {
+        if matches!(*kind, "axolotl" | "sulfur_cube") {
             let life = Life { age, love: 0 };
             if life.is_baby() {
                 entity.grown_to(life);
@@ -140,7 +139,8 @@ impl State {
             entity.life = life;
         }
         if !nbt.is_empty() {
-            self.wear(id, kind, nbt);
+            // What the mob holds was in the bucket: no command made it.
+            self.wear_made(id, kind, nbt);
         }
     }
 }
