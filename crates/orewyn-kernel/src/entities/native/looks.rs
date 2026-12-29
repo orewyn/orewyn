@@ -21,18 +21,24 @@ impl State {
             Ok(changed) => return e.describe(changed),
             Err(key) => key,
         };
-        let chunks = self.chunks.get(e.world());
-        let mobs = chunks.and_then(|c| c.providers.mobs.as_ref());
-        let Some(plugin) = mobs.and_then(|m| m.plugin()) else {
-            return;
-        };
+        let world = e.world().clone();
         let why = format!("`{key}` of a `{kind}` cannot be that");
-        if let Some(why) = logs::quote(plugin, Quote::Refusal, why) {
+        if let Some((plugin, why)) = self.mob_refusal(&world, why) {
             tracing::warn!(
                 plugin.id = %plugin,
                 exception.message = %why,
                 "the looks of a mob refused"
             );
         }
+    }
+
+    /// The plugin that runs the mobs of `world` and `why` as its log takes it, to log what
+    /// is refused of its answer. `None` when it is not to be logged.
+    pub(super) fn mob_refusal(&self, world: &str, why: String) -> Option<(String, String)> {
+        let chunks = self.chunks.get(world);
+        let mobs = chunks.and_then(|c| c.providers.mobs.as_ref());
+        let plugin = mobs.and_then(|m| m.plugin())?;
+        let why = logs::quote(plugin, Quote::Refusal, why)?;
+        Some((plugin.to_owned(), why))
     }
 }

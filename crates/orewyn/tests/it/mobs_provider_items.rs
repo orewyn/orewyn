@@ -2,6 +2,7 @@
 //! rules, take a loose item, hold it and throw it, and answer a click with an item.
 
 mod allay;
+mod gestures;
 mod golem;
 
 use crate::common::clock::InGame;
