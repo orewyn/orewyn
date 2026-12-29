@@ -1684,4 +1684,4 @@ assert_eq!(line.0.len(), 6);
 | `insertion` | A shift-click puts the words into the chat field |
 | `font`, `shadow` | The font, and the colour of the shadow |
 
-Messages, the action bar, titles, boss bars, the scoreboard, the tab list, menu and dialog texts and item names carry these parts. The host refuses a part that the client cannot read, such as another kind of address or an item that does not exist. The texts of `orewyn:status`, which events use for the MOTD, chat formats and kick messages, carry colours and styles only. Item names and lore are not checked by the host, as for other item components.
+Messages, the action bar, titles, boss bars, the scoreboard, the tab list, kick reasons of `Ctx::kick`, menu and dialog texts and item names carry these parts. The host refuses a part that the client cannot read, such as another kind of address or an item that does not exist. The texts of `orewyn:status`, which events use for the MOTD, chat formats and kick messages, carry colours and styles only. Item names and lore are not checked by the host, as for other item components.

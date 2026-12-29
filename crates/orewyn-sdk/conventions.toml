@@ -10,7 +10,6 @@ items = [
     "Ctx::answer_console",
     "Ctx::below_name",
     "Ctx::boss_bar",
-    "Ctx::kick",
     "Ctx::scored_sidebar",
     "Ctx::sidebar",
     "Ctx::tab_header",

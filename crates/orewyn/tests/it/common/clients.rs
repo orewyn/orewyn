@@ -2,9 +2,10 @@
 
 use super::plugins::{self, Dir};
 
-const ALL: [&str; 68] = [
+const ALL: [&str; 69] = [
     "test:hits",
     "test:kicker",
+    "test:styled-kicker",
     "test:lightning-stop",
     "test:setback",
     "test:creative",

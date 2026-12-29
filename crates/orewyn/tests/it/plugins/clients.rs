@@ -26,6 +26,18 @@ async fn a_plugin_kicks_a_player_in_play_with_a_reason() {
 }
 
 #[tokio::test]
+async fn a_plugin_kicks_a_player_with_a_coloured_bold_reason() {
+    let instance = plugins::start(&only("test:styled-kicker"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let got = ann.next_seen(Duration::from_secs(1)).await.unwrap();
+    assert_eq!(
+        got,
+        Some(Seen::Disconnected("[red]*Flying* is not enabled".into()))
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_setback_teleports_and_moves_before_the_confirmation_are_dropped() {
     let instance = plugins::start(&only("test:setback"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
