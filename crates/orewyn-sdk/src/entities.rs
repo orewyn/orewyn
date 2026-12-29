@@ -56,6 +56,10 @@ mod shoulder;
 #[cfg(orewyn_worlds)]
 mod spawn;
 #[cfg(orewyn_worlds)]
+mod swing;
+#[cfg(orewyn_worlds)]
+pub use swing::SwingAnimation;
+#[cfg(orewyn_worlds)]
 mod tags;
 #[cfg(orewyn_worlds)]
 pub use placed::Placed;

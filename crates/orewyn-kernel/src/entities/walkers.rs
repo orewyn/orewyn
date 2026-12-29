@@ -4,8 +4,8 @@
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
 //! where they are: the ender dragon, those that swim but the fish, the squids, the axolotl, the
-//! dolphin and the drowned, the shulker and the armour stand. Upgrade path: the movement of
-//! each, with its mob.
+//! dolphin and the drowned, and the armour stand. Upgrade path: the movement of each, with its
+//! mob.
 
 use orewyn_shared::world::physics::Aloft;
 
@@ -54,6 +54,10 @@ pub(super) const CLIMBERS: &[&str] = &["cave_spider", "spider"];
 pub(super) fn breathes_anywhere(name: &str) -> bool {
     AMPHIBIANS.contains(&name) || WADERS.contains(&name)
 }
+
+/// The walkers that nothing moves, as the shulker of 26.4.1: no gravity, push or hit does.
+/// They have a body so that a mind is asked for them.
+pub(super) const ANCHORED: &[&str] = &["shulker"];
 
 /// Name and step height.
 pub(super) const WALKERS: &[(&str, f32)] = &[
@@ -118,6 +122,8 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("ravager", 1.0),
     ("salmon", 0.6),
     ("sheep", 0.6),
+    // Stays where its mind puts it.
+    ("shulker", 0.6),
     ("silverfish", 0.6),
     ("skeleton", 0.6),
     ("skeleton_horse", 1.0),

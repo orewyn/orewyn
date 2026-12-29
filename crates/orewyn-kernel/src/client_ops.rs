@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{ClientOp, NpcKey, SoundSource};
+use crate::kernel::worlds::{ClientOp, NpcKey, PostEffectChange, SoundSource};
 
 impl State {
     /// Points a plugin's vibration at the entity that has its UUID. The client is sent the
@@ -76,6 +76,7 @@ impl State {
                 number,
                 lines,
             } => return self.open_virtual_editor(entity, plugin, number, *lines),
+            ClientOp::PostEffects(change) => return self.change_post_effects(entity, change),
             ClientOp::Waypoint(icon) => return self.set_waypoint_icon(entity, *icon),
             ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Rest(change) => return self.change_rest(entity, change),
@@ -112,6 +113,24 @@ impl State {
             }
         };
         self.send_command(entity, command);
+    }
+
+    fn change_post_effects(&mut self, entity: EntityId, change: PostEffectChange) {
+        let mut changed = false;
+        self.worlds.set_client(entity, |row| {
+            changed = change.apply(&mut row.post_effects);
+        });
+        if changed {
+            self.send_post_effects(entity);
+        }
+    }
+
+    /// Tells a client the post effects on its screen: after each change, and whenever it
+    /// starts over, which drops them.
+    pub(crate) fn send_post_effects(&mut self, entity: EntityId) {
+        if let Some(row) = self.worlds.client_of(entity) {
+            self.send_command(entity, PlayerCommand::PostEffects(row.post_effects));
+        }
     }
 
     /// The UUID of the player or NPC that a sound for `listener` comes from.

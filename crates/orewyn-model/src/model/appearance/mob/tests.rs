@@ -96,3 +96,15 @@ fn a_panda_rolls_while_it_sits_and_stops() {
     let stops = mob_looks("panda", &rolls, &look("rolling", Tag::Byte(0))).unwrap();
     assert_eq!(stops, sits);
 }
+
+#[test]
+fn a_shulker_sits_on_a_side_and_peeks() {
+    let mut looks = look("attach_face", name("east"));
+    looks.insert("peek".to_owned(), Tag::Int(100));
+    let open = mob_looks("shulker", &[], &looks).unwrap();
+    assert_eq!(open.len(), 2);
+    assert!(open.contains(&(16, MetadataValue::Direction(5))));
+    assert!(open.contains(&(17, MetadataValue::Byte(100))));
+    let refused = mob_looks("shulker", &[], &look("peek", Tag::Int(101)));
+    assert_eq!(refused, Err("peek".to_owned()));
+}
