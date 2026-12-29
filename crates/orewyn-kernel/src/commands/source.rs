@@ -37,9 +37,6 @@ pub(crate) struct Source {
     pub nested: bool,
 }
 
-/// The height of the eyes of a standing and of a sneaking player.
-const EYES: (f64, f64) = (1.62, 1.27);
-
 /// Two angles, wrapped to -180..180.
 #[expect(
     clippy::cast_possible_truncation,
@@ -112,8 +109,7 @@ impl State {
             return super::selector::size(e.kind)[1] * 0.85;
         }
         let body = self.bodies.get(&entity);
-        let sneaking = body.is_some_and(|b| b.stance.sneaking);
-        if sneaking { EYES.1 } else { EYES.0 }
+        crate::kernel::movement::eye_height(body.map(|b| b.stance).unwrap_or_default())
     }
 
     /// The point that local coordinates and `facing` start at.
