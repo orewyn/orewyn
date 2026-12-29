@@ -85,13 +85,15 @@ fn level(
             host_api::LEVEL
         ));
     }
-    // The containers are items too, which their own permissions cover.
-    let of_items = [
+    // The containers are items and the mobs are entities, which their own permissions cover.
+    let of_others = [
         ("container", "host:inventory/read"),
         ("set-container", "host:inventory/write"),
+        ("count-entities", "host:entities/read"),
+        ("spawn-natural", "host:entities/write"),
     ];
-    let items = of_items.iter().filter(|p| functions.contains(&p.0));
-    for needs in std::iter::once("host:blocks/behaviour").chain(items.map(|p| p.1)) {
+    let others = of_others.iter().filter(|p| functions.contains(&p.0));
+    for needs in std::iter::once("host:blocks/behaviour").chain(others.map(|p| p.1)) {
         if !manifest.permissions.request.contains(needs) {
             return Err(format!(
                 "it imports `{import}` but the manifest does not ask for the permission `{needs}`"

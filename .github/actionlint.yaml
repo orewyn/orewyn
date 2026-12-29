@@ -1,0 +1,5 @@
+# actionlint 1.7.12 does not know yet that `$/` names an action of this repository.
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - 'specifying action "\$/\.github/actions/[a-z-]+" in invalid format'

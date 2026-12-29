@@ -32,6 +32,7 @@ impl State {
             .or_else(|| self.draw_hand(player))
             .or_else(|| self.emptying_hand(player))
             .or_else(|| self.held_use_hand(player))
+            .or_else(|| self.block_hold_hand(player))
             .or_else(|| self.shield_hand(player))
     }
 

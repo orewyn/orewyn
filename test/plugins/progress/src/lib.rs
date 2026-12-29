@@ -1,5 +1,5 @@
 //! `test:progress` acts on the hotbar slot that a player picks: 1 grants two advancements, 2
-//! reads and revokes one, 3 changes and reads a statistic, 4 shows a toast, 5 uses an eye
+//! reads and revokes one, 3 changes and reads a statistic, and at first the counters of time, 4 shows a toast, 5 uses an eye
 //! of ender that flies far, 6 one that flies near, 8 gives a recipe, 0 takes every recipe, and
 //! any other asks for what does not exist. A use of an entity tells of a trade with it: of a
 //! bread with the main hand, and of two emeralds with the other.
@@ -19,6 +19,14 @@ const HEARD: &str = "minecraft:story/mine_stone";
 /// Its message is stopped.
 const QUIET: &str = "minecraft:story/upgrade_tools";
 const BELLS: &str = "minecraft:bell_ring";
+/// The counters of time, whose changes no plugin is told of.
+const TIMES: [&str; 5] = [
+    "minecraft:play_time",
+    "minecraft:total_world_time",
+    "minecraft:time_since_death",
+    "minecraft:time_since_rest",
+    "minecraft:sneak_time",
+];
 /// Earned by an eye of ender that flies at least 100 blocks on the ground.
 const EYE: &str = "test:eye";
 const EYE_JSON: &str = r#"{"criteria":{"far":{"trigger":"minecraft:used_ender_eye",
@@ -57,6 +65,10 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
             let before = ctx.statistic(player, StatKind::Custom, BELLS)?;
             ctx.tell(player, &format!("bells: {before}"))?;
             if before == 0 {
+                // Before the bells: once their change is told, so would these be.
+                for key in TIMES {
+                    ctx.add_statistic(player, StatKind::Custom, key, 1)?;
+                }
                 ctx.add_statistic(player, StatKind::Custom, BELLS, 3)
             } else {
                 ctx.set_statistic(player, StatKind::Custom, BELLS, 10)
@@ -142,6 +154,9 @@ impl Progress {
         let change = event.event;
         if change.key == BELLS {
             let line = format!("changed: {} by {}", change.value, change.amount);
+            let _ = ctx.tell(change.player, &line);
+        } else if TIMES.contains(&change.key.as_str()) {
+            let line = format!("time told: {}", change.key);
             let _ = ctx.tell(change.player, &line);
         }
     }

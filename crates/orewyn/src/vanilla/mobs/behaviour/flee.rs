@@ -4,7 +4,7 @@
 //! `ponytail:` it sees through walls, where vanilla needs a line of sight. Upgrade path: the
 //! sight of players as mobs' senses.
 
-use orewyn_shared::ai::block_of;
+use super::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
 
 use super::body::block_near;

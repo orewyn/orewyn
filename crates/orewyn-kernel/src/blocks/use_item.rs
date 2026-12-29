@@ -32,6 +32,10 @@ impl State {
         used: &UseItem,
         hotbar: u8,
     ) -> Result<(), String> {
+        // A client sends this after a click that a plugin took to hold the item.
+        if self.block_hold_hand(player).is_some() {
+            return Ok(());
+        }
         // ponytail: the providers see only the main hand, as for placing.
         let [yaw, pitch] = used.rotation;
         if self.throw(player, used.hand, hotbar, used.rotation)
@@ -69,6 +73,12 @@ impl State {
         let Some(item) = self.hotbar_item(player, hotbar) else {
             return Ok(false);
         };
+        if let Some((pos, ..)) = clicked
+            && item == "minecraft:bone_meal"
+            && let Some(taken) = self.meal_by_hand(player, hotbar, pos)?
+        {
+            return Ok(taken);
+        }
         // Vanilla's `block_interaction_range` without modifiers.
         let reach = match self.game_mode(player) {
             GameMode::Creative => 5.0,

@@ -28,6 +28,8 @@ impl Wire for ClickAnswer {
                 1_u8.put(out);
                 item.put(out);
             }
+            Self::Give => 2_u8.put(out),
+            Self::Take => 3_u8.put(out),
         }
     }
 
@@ -35,6 +37,8 @@ impl Wire for ClickAnswer {
         Some(match u8::take(input)? {
             0 => Self::Use,
             1 => Self::Become(Wire::take(input)?),
+            2 => Self::Give,
+            3 => Self::Take,
             _ => return None,
         })
     }

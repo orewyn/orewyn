@@ -93,6 +93,7 @@ fn command_value(value: &CommandValue) -> pe::CommandValue {
         CommandValue::Entities(all) => {
             pe::CommandValue::Entities(all.iter().map(command_entity).collect())
         }
+        CommandValue::Holders(names) => pe::CommandValue::Holders(names.clone()),
         CommandValue::Profile(p) => pe::CommandValue::Profile(pe::CommandProfile {
             uuid: p.uuid.clone(),
             name: p.name.clone(),

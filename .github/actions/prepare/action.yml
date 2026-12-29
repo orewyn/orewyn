@@ -1,0 +1,90 @@
+# The start of every job that builds or tests: the code, the tools, the compiler
+# and what an earlier run left in the caches.
+name: Prepare
+description: Checks out the change and brings what a job builds or tests with
+
+inputs:
+  history:
+    description: '"true" fetches every commit, for a job that asks what changed'
+    default: "false"
+  tools:
+    description: The tools of install-tool.sh that the job uses, with spaces between them
+    default: ""
+  data:
+    description: The key of the cache with the vanilla data, for a job that reads it
+    default: ""
+  build:
+    description: 'The build of main to start from, "lint" or "tests"'
+    default: ""
+
+outputs:
+  data:
+    description: The key of the vanilla data that was restored, or nothing when it was extracted
+    value: ${{ steps.data.outputs.cache-matched-key }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: ${{ inputs.history == 'true' && '0' || '1' }}
+        filter: ${{ inputs.history == 'true' && 'blob:none' || '' }}
+        persist-credentials: false
+    # Only the change of the pull request itself counts, also when it goes to the
+    # branch of another one. The commit checked out is its merge into that branch.
+    - name: Compare with the branch that the pull request goes to
+      if: inputs.history == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      run: git update-ref refs/remotes/origin/main HEAD^1
+    - name: Install the tools
+      if: inputs.tools != ''
+      shell: bash
+      env:
+        TOOLS: ${{ inputs.tools }}
+      run: |
+        read -ra tools <<< "$TOOLS"
+        .github/scripts/install-tool.sh "${tools[@]}"
+    # The script prints fixed lines, and nothing of the change's title or branch.
+    - name: Set how cargo builds
+      shell: bash
+      env:
+        BUILD: ${{ inputs.build }}
+      run: .github/scripts/build-env.sh "$BUILD" >> "$GITHUB_ENV" # zizmor: ignore[github-env]
+    - if: inputs.data != ''
+      uses: actions/setup-java@v6.3.0
+      with:
+        distribution: temurin
+        java-version: "25"
+    - name: Install the compiler
+      shell: bash
+      run: rustup toolchain install
+    # Before the build: a job that finds no data must not save an empty one.
+    - uses: actions/cache/restore@v6.1.0
+      id: data
+      if: inputs.data != ''
+      with:
+        key: ${{ inputs.data }}
+        path: data/vanilla
+    - name: Extract the data that the cache does not hold
+      if: inputs.data != '' && steps.data.outputs.cache-matched-key == ''
+      shell: bash
+      run: cargo xtask extract-data
+    # From the newest build of main, also after a change of Cargo.lock: cargo
+    # compiles only what that touches, and keep-built.sh limits what is left over.
+    # The nightly run builds from nothing.
+    - uses: actions/cache/restore@v6.1.0
+      if: inputs.build != '' && github.event_name != 'schedule'
+      with:
+        key: ${{ inputs.build }}-${{ github.sha }}
+        restore-keys: ${{ inputs.build }}-
+        # The same list as in save-build: the paths are part of a cache's name.
+        path: |
+          ~/.cargo/registry/cache
+          ~/.cargo/registry/index
+          ~/.cargo/git/db
+          target
+          test/plugins/target
+    - name: Keep what did not change since that build
+      if: inputs.build != ''
+      shell: bash
+      run: .github/scripts/keep-built.sh

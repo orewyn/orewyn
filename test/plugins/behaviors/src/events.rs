@@ -7,9 +7,9 @@ use alloc::string::ToString;
 use alloc::vec;
 
 use orewyn_shared::guest::logging_plugin::exports::orewyn::plugin::entry::{TickInput, TickOutput};
+use orewyn_shared::guest::logging_plugin::orewyn::plugin::send;
 use orewyn_shared::guest::logging_plugin::orewyn::plugin::types::{
-    BatchDecisions, Body, Command, Decision, FieldResult, ItemDecisions, Op, RaiseEvent, Value,
-    Verdict,
+    BatchDecisions, Body, Decision, FieldResult, ItemDecisions, Op, Value, Verdict,
 };
 
 use crate::{PingDecision, ping_batch};
@@ -71,10 +71,8 @@ impl Seen {
             self.reacted = count(&r.fields);
         } else if !self.raised {
             self.raised = true;
-            out.commands.push(Command::Raise(RaiseEvent {
-                event: STEP.to_string(),
-                payload: vec![3],
-            }));
+            // Refused only in decide, which this is not.
+            let _ = send::raise(STEP, &[3]);
         }
     }
 }

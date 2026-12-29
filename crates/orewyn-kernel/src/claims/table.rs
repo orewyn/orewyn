@@ -11,6 +11,7 @@ use orewyn_contracts::{BlockHook, PluginId};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
 
+use super::HeldNote;
 use super::steps::Step;
 
 /// The plugin that holds each hook of a state, as its number, or 0.
@@ -73,6 +74,12 @@ impl Claims {
         self.claimants.get(at).map(|c| &c.id)
     }
 
+    /// The number of the plugin in the tables, if it claims.
+    pub(crate) fn number(&self, id: &PluginId) -> Option<u16> {
+        let at = self.claimants.iter().position(|c| c.id == *id)?;
+        u16::try_from(at + 1).ok()
+    }
+
     /// The number of the plugin that claims the `loot` hook of a vehicle type, such as
     /// `minecraft:chest_minecart`. The last one wins, as for blocks.
     pub(crate) fn vehicle_loot(&self, kind: &str) -> Option<u16> {
@@ -100,6 +107,8 @@ impl Claims {
             .collect();
         let tick = BlockHook::BlockEntityTick as usize;
         let entities = owner.iter().any(|o| o.get(tick).is_some_and(|&o| o != 0));
+        // The ends of holds name their plugin, so they outlive the table.
+        let holds = std::mem::take(&mut chunks.ticks.claimed.holds);
         chunks.ticks.claimed = Claimed {
             entities,
             stamp: self.stamp,
@@ -107,6 +116,7 @@ impl Claims {
             active,
             starts: Vec::new(),
             steps: Vec::new(),
+            holds,
         };
     }
 }
@@ -121,7 +131,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
             // Carts and boats are no blocks, and only the loot hook takes them.
             let vehicle = block.ends_with("_minecart") || block.contains("_chest_");
             let only_loot = hooks.iter().all(|h| *h == BlockHook::Loot);
-            if !(registry.block_names().contains(block) || vehicle && only_loot) {
+            if !(registry.block_names().contains(block) || (vehicle && only_loot)) {
                 tracing::warn!(plugin.id = %c.id, "the plugin claims `{block}`, which is no block");
             }
         }
@@ -179,6 +189,8 @@ pub(crate) struct Claimed {
     pub(super) starts: Vec<Start>,
     /// The players and mobs on claimed blocks that wait for the plugins, in that order.
     pub(super) steps: Vec<Step>,
+    /// The steps and ends of held uses that wait for the plugins.
+    pub(super) holds: Vec<HeldNote>,
 }
 
 impl Claimed {

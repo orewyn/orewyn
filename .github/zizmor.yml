@@ -1,0 +1,9 @@
+# zizmor reads actions.lock for the workflows, but not for the actions in
+# .github/actions. The lockfile holds the commit of each action that those use too,
+# and Lint compares the two, so a version is as good as a hash there (ADR-2742).
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "actions/*": ref-pin
+        "github/*": ref-pin

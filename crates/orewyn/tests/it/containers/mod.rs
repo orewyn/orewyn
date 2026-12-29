@@ -14,10 +14,13 @@ mod safety;
 mod station_events;
 mod stations;
 
+use std::time::{Duration, Instant};
+
 use orewyn::instance::Instance;
 
 use crate::common::building::joined;
 use crate::common::inventory::Player;
+use crate::common::logs::lines;
 
 /// The block of the floor on which a test places the block that it opens, and that block.
 const FLOOR: [i32; 3] = [2, 62, 0];
@@ -32,4 +35,19 @@ async fn place_and_open(player: &mut Player) {
     player.use_on(FLOOR).await;
     player.client.select_slot(8).await.unwrap();
     player.use_on(PLACED).await;
+}
+
+/// Walks the player around [`PLACED`], clear of the block, until `done`. A drop lies a random
+/// way off where its block stood, so it can be out of reach from any one spot.
+async fn collect(player: &mut Player, done: impl Fn(&Player) -> bool) {
+    let corners = [[1.5, -0.5], [1.5, 1.5], [3.5, 1.5], [3.5, -0.5]];
+    let deadline = Instant::now() + Duration::from_secs(30);
+    for [x, z] in corners.into_iter().cycle() {
+        player.client.move_to(x, 63.0, z).await.unwrap();
+        player.wait(500).await;
+        if done(player) {
+            return;
+        }
+        assert!(Instant::now() < deadline, "{:#?}", lines());
+    }
 }

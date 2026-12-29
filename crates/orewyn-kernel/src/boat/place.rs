@@ -8,7 +8,6 @@ use super::float::Sea;
 use super::{Boat, HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand};
 
 impl State {
@@ -31,7 +30,7 @@ impl State {
             && self.set_boat(player, kind, [yaw, pitch])
         {
             self.swing(player, hand);
-            self.count(player, StatType::Used, &item, 1);
+            self.used(player, &item);
             if self.game_mode(player) != GameMode::Creative {
                 self.inventory(player).use_one_of(hand, hotbar);
                 self.show_window(player);
@@ -67,12 +66,13 @@ impl State {
         let Some(hit) = physics.trace(&sea, eyes, end, &what) else {
             return false;
         };
-        if !physics.is_free(&sea, Aabb::of_entity(hit.point, WIDTH, HEIGHT)) {
+        let point = <[f64; 3]>::from(hit.point);
+        if !physics.is_free(&sea, Aabb::of_entity(point, WIDTH, HEIGHT)) {
             return false;
         }
-        let number = chunks.boats.add(Boat::at(kind, hit.point, yaw));
-        chunks.touch(crate::kernel::vehicle::chunk_at(hit.point));
-        tracing::debug!("placed boat {number} at {:?}", hit.point);
+        let number = chunks.boats.add(Boat::at(kind, point, yaw));
+        chunks.touch(crate::kernel::vehicle::chunk_at(point));
+        tracing::debug!("placed boat {number} at {point:?}");
         true
     }
 }

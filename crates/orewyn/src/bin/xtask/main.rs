@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
 
+mod audit;
 mod capture;
 mod cargo_orewyn;
 mod check;
@@ -11,6 +12,7 @@ mod commit_msg;
 mod docs;
 mod engine_plugins;
 mod events;
+mod examples;
 mod extract_data;
 mod files;
 mod fuzz;
@@ -27,7 +29,6 @@ pub(crate) mod reference;
 mod replay;
 mod selector;
 mod standards;
-mod templates;
 mod upgrades;
 mod vanilla;
 mod workspace;
@@ -106,7 +107,7 @@ fn main() -> Result<()> {
         "reference-chunks" => reference::run(rest),
         "reference-upgrades" => upgrades::run(rest),
         "replay" => replay::run(rest),
-        "templates" => templates::run(),
+        "examples" => examples::run(),
         "sync-locks" => standards::sync_locks(&workspace_root()),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }

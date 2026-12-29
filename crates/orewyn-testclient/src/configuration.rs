@@ -16,7 +16,7 @@ use uuid::Uuid;
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::{ClientError, unexpected};
 
-pub use tags::TagsOfRegistry;
+pub use tags::{Entries, TagsOfRegistry};
 
 mod tags;
 
@@ -29,6 +29,8 @@ pub struct Configured {
     pub offered_packs: Vec<KnownPack>,
     /// Each registry sent, with its entry count.
     pub registries: Vec<(String, usize)>,
+    /// Each registry sent, with its entries.
+    pub entries: Vec<(String, Entries)>,
     /// Each registry with tags, with the entry IDs of each of its tags.
     pub tags: Vec<(String, TagsOfRegistry)>,
     /// The disconnect reason, if the server ended the connection.
@@ -151,8 +153,16 @@ impl TestClient {
                         self.view.dimension_types =
                             r.entries.iter().map(|e| e.id.to_string()).collect();
                     }
+                    if r.registry.to_string() == "minecraft:chat_type" {
+                        let mut ids = r.entries.iter().map(|e| e.id.to_string());
+                        self.chat.chat_type = ids.position(|id| id == "minecraft:chat");
+                    }
                     seen.registries
                         .push((r.registry.to_string(), r.entries.len()));
+                    let entries = r.entries.iter();
+                    let entries = entries.map(|e| (e.id.to_string(), e.data.clone()));
+                    seen.entries
+                        .push((r.registry.to_string(), entries.collect()));
                 }
                 Clientbound::UpdateTags(t) => seen.tags = tags::read(&t),
                 Clientbound::ServerLinks(l) => seen.links = l.links.to_vec(),

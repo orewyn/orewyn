@@ -60,6 +60,8 @@ hooks! {
     Removing = "removing" => "removings",
     /// A player right-clicks the block.
     Use = "use" => "use-block",
+    /// A player holds an item in use on the block; also `held-steps` and `held-ends`.
+    HeldUse = "held-use" => "hold-use",
     /// A block event of the block is due.
     BlockEvent = "block-event" => "block-events",
     /// An entity is in the block.
@@ -92,13 +94,15 @@ hooks! {
     Beacon = "beacon" => "beacon",
     /// An active conduit needs to know what it gives to whom.
     Conduit = "conduit" => "conduit",
+    /// Bone meal reaches the block.
+    BoneMeal = "bone-meal" => "bone-meal",
     /// A container that has a loot table is about to be filled. A claim may name a cart or a
     /// chest boat too, such as `minecraft:chest_minecart`.
     Loot = "loot" => "fill-loot",
 }
 
 impl BlockHook {
-    /// Whether the hook is a question, answered by `orewyn:block/station`.
+    /// Whether the hook is a question of a station, answered by `orewyn:block/station`.
     #[cfg(feature = "instance")]
     #[must_use]
     pub const fn station(self) -> bool {
@@ -164,7 +168,7 @@ mod tests {
     #[test]
     fn the_tables_have_room_for_the_last_hook() {
         use super::BlockHook;
-        assert!((BlockHook::Loot as usize) < BlockHook::COUNT);
+        assert!((BlockHook::Conduit as usize) < BlockHook::COUNT);
     }
 
     #[test]

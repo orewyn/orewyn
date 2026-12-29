@@ -16,15 +16,26 @@ fn a_name_runs_only_the_tests_that_match() {
     let cargo_orewyn = |dir: &Path, args: &[&str]| -> Output {
         Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
             .current_dir(dir)
-            .env("OREWYN_TEMPLATES", checkout.join("templates"))
             .env("CARGO_TARGET_DIR", work.join("target"))
             .env_remove("CARGO_ENCODED_RUSTFLAGS")
             .args(args)
             .output()
             .unwrap()
     };
-    let out = cargo_orewyn(&work, &["orewyn", "new", "demo"]);
-    assert!(out.status.success(), "{out:?}");
+    // The smallest example, outside the checkout, so its paths to the SDK are absolute.
+    let example = checkout.join("test/plugins/motd");
+    fs::create_dir_all(krate.join("src")).unwrap();
+    fs::create_dir_all(krate.join("tests")).unwrap();
+    for file in ["orewyn.toml", "src/lib.rs"] {
+        fs::copy(example.join(file), krate.join(file)).unwrap();
+    }
+    let manifest = fs::read_to_string(example.join("Cargo.toml")).unwrap();
+    let crates = format!("{}/crates/", checkout.display());
+    fs::write(
+        krate.join("Cargo.toml"),
+        manifest.replace("../../../crates/", &crates),
+    )
+    .unwrap();
     // Plain tests, without the harness: the other one fails if it runs.
     let manifest = fs::read_to_string(krate.join("Cargo.toml")).unwrap();
     let harness = |line: &&str| !line.contains(r#"features = ["test"]"#);

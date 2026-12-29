@@ -3,7 +3,7 @@
 use alloc::vec::Vec;
 
 use super::Particle;
-use crate::vec3::Vec3;
+use crate::Vec3;
 
 /// The most dots a frame holds. More dots are counted in [`Frame::dropped`].
 pub const MAX_DOTS: usize = 8192;

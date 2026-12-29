@@ -18,6 +18,11 @@ pub struct PlayerChat {
     pub seq: u64,
     /// The message as typed. It is plain text, never markup.
     pub message: String,
+    /// Whether the player signed it and the signature holds. A message that a
+    /// plugin replaces goes out without the signature.
+    pub signed: bool,
+    /// Names the message.
+    pub id: String,
 }
 
 /// The fields of `orewyn:player/chat`.

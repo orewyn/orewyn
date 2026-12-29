@@ -4,6 +4,8 @@
 mod target;
 mod wire;
 
+use crate::model::item::ItemStack;
+
 pub use target::VibrationTarget;
 
 /// The most particles in one batch.
@@ -13,7 +15,7 @@ pub const MAX_DOTS: usize = 2048;
 pub const MAX_STYLES: usize = 64;
 
 /// The options of a particle. Which name takes which is the edge's business.
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum ParticleData {
     /// No options.
     None,
@@ -48,7 +50,9 @@ pub enum ParticleData {
     Amount(f32),
     /// Ticks to wait.
     Delay(u32),
-    /// Flies to a listener of vibrations. Only the kernel makes it.
+    /// An item's own look.
+    Item(Box<ItemStack>),
+    /// Flies to a listener of vibrations.
     Vibration {
         /// Where to.
         to: VibrationTarget,

@@ -8,6 +8,7 @@ use crate::components::{Row, Rows, encode_rows};
 use crate::error::Error;
 use crate::handles::PlayerHandle;
 use crate::random::{Random, hash_name};
+use crate::world::orewyn::plugin::send;
 use crate::world::orewyn::plugin::types as t;
 
 /// The rows of one query, as the host sent them.
@@ -50,13 +51,11 @@ impl<'a> Query<'a> {
     }
 }
 
-/// What a handler knows about the call, and the buffer of what it asks the host to do.
+/// What a handler knows about the call, and how it asks the host for changes.
 #[derive(Debug)]
 pub struct Ctx {
     pub(crate) tick: u64,
     pub(crate) queries: Vec<QueryData>,
-    pub(crate) commands: Vec<t::Command>,
-    pub(crate) writes: Vec<t::WriteColumn>,
     pub(crate) event_id: u64,
     pub(crate) event_world: String,
     pub(crate) arrival: Option<core::time::Duration>,
@@ -78,8 +77,6 @@ impl Ctx {
         Self {
             tick: 0,
             queries: Vec::new(),
-            commands: Vec::new(),
-            writes: Vec::new(),
             event_id: 0,
             event_world: String::new(),
             arrival: None,
@@ -131,12 +128,13 @@ impl Ctx {
             .map(|data| Query { data })
     }
 
-    /// Returns new rows for one component of one query: one row for each row
+    /// Sends new rows for one component of one query: one row for each row
     /// of the query. The manifest must grant the write.
     ///
     /// # Errors
     ///
-    /// When the query is unknown or `values` has not one row for each row of the query.
+    /// When the query is unknown or `values` has not one row for each row of the query,
+    /// and in a decide handler.
     pub fn write<T: Row>(
         &mut self,
         query: &str,
@@ -153,12 +151,12 @@ impl Ctx {
                 values.len()
             )));
         }
-        self.writes.push(t::WriteColumn {
+        let column = t::WriteColumn {
             query: query.into(),
             component: component.into(),
             data: encode_rows(values),
-        });
-        Ok(())
+        };
+        send::write(&column).map_err(Error::new)
     }
 
     /// A generator for one entity or chunk `id` in this tick.

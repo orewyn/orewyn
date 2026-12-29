@@ -80,13 +80,18 @@ impl State {
                 heard: Heard {
                     listener: near.key.1,
                     vibration: kind,
-                    position,
+                    position: position.into(),
                     distance,
                     cause,
                 },
             };
             self.vibrations.flights.insert(near.key, flight);
         }
+    }
+
+    /// Whether wool between the two keeps what happens at `from` from `to`.
+    pub(crate) fn muffled(&self, world: &str, from: [f64; 3], to: [f64; 3]) -> bool {
+        occluded(from, to, |at| self.tagged(world, at, OCCLUDES))
     }
 
     /// Whether nothing is heard of what happens to a block of `state`.

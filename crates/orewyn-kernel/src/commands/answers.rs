@@ -83,12 +83,11 @@ impl State {
             return;
         }
         *self.asked.answered.entry(plugin.to_owned()).or_default() += 1;
-        if let Ok(out) = self.call_with(slot, PluginCall::Tick, |input| {
+        let out = self.call_with(slot, PluginCall::Tick, |input| {
             input.messages = vec![message];
-        }) {
-            let raised = self.accept(slot, out);
-            self.defer_raised(raised);
-        }
+        });
+        let raised = self.accept(slot, out.unwrap_or_default());
+        self.defer_raised(raised);
         self.apply_ops();
     }
 

@@ -3,7 +3,9 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 pub use core::time::Duration;
+pub use orewyn_shared::world::Range;
 
+use crate::Uuid;
 use crate::Vec3;
 use crate::handles::PlayerHandle;
 
@@ -37,30 +39,15 @@ pub enum Arg {
     Profile(Profile),
     /// An optional argument that was left out.
     Absent,
-}
-
-/// The two ends of a range, such as `2..5`, `..5` or `3..`. A lone number is both ends.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Range {
-    /// The least value, if the range has one.
-    pub min: Option<f64>,
-    /// The greatest value, if the range has one.
-    pub max: Option<f64>,
-}
-
-impl Range {
-    /// Whether `value` is inside, both ends included.
-    #[must_use]
-    pub fn holds(&self, value: f64) -> bool {
-        self.min.is_none_or(|m| value >= m) && self.max.is_none_or(|m| value <= m)
-    }
+    /// The names under which the scoreboard keeps the holders meant, at least one.
+    Holders(Vec<String>),
 }
 
 /// An entity that a command names, as it was when the command ran.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entity {
     /// Its UUID.
-    pub uuid: String,
+    pub uuid: Uuid,
     /// Its type, such as `minecraft:zombie`.
     pub kind: String,
     /// Where it stood.
@@ -73,7 +60,7 @@ pub struct Entity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
     /// Their UUID.
-    pub uuid: String,
+    pub uuid: Uuid,
     /// Their name.
     pub name: String,
     /// Their handle, when they are online.
@@ -94,6 +81,8 @@ pub mod kind {
     pub struct Entity;
     pub struct Entities;
     pub struct Profile;
+    pub struct Holder;
+    pub struct Holders;
     pub struct BlockPos;
     pub struct Rotation;
     pub struct Vec2;
@@ -138,6 +127,8 @@ from_arg!(Decimal, f64, Arg::Decimal(d) => *d);
 from_arg!(Duration, Duration, Arg::Duration(d) => *d);
 from_arg!(Entities, &'a [Entity], Arg::Entities(e) => e);
 from_arg!(Entities, Vec<Entity>, Arg::Entities(e) => e.clone());
+from_arg!(Holders, &'a [String], Arg::Holders(h) => h);
+from_arg!(Holders, Vec<String>, Arg::Holders(h) => h.clone());
 from_arg!(Profile, Profile, Arg::Profile(p) => p.clone());
 from_arg!(Rotation, crate::Rotation, Arg::Rotation(r) => *r);
 from_arg!(Vec2, [f64; 2], Arg::Pair(p) => *p);
@@ -151,6 +142,21 @@ impl<'a> FromArg<'a, kind::Entity> for Entity {
             Arg::Entities(e) => e.first().cloned(),
             _ => None,
         }
+    }
+}
+
+impl<'a> FromArg<'a, kind::Holder> for &'a str {
+    fn from_arg(arg: &'a Arg) -> Option<Self> {
+        match arg {
+            Arg::Holders(h) => h.first().map(String::as_str),
+            _ => None,
+        }
+    }
+}
+
+impl<'a> FromArg<'a, kind::Holder> for String {
+    fn from_arg(arg: &'a Arg) -> Option<Self> {
+        <&str as FromArg<'a, kind::Holder>>::from_arg(arg).map(String::from)
     }
 }
 

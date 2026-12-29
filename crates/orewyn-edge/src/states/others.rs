@@ -32,6 +32,8 @@ pub(crate) struct Viewer<'a> {
 #[derive(Debug, Default)]
 pub(crate) struct Others {
     listed: BTreeSet<Uuid>,
+    /// The chat session of each listed player that the client was told.
+    sessions: BTreeMap<Uuid, Uuid>,
     /// Those of `listed` that are on other game instances of the proxy, as the client has them.
     elsewhere: BTreeMap<Uuid, TabListing>,
     /// The entities that the client shows: by kernel ID, its own ID and UUID.

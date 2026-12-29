@@ -12,4 +12,11 @@ pub enum VibrationTarget {
         /// Its ears.
         y_offset: f32,
     },
+    /// An entity or a player by its UUID, which the kernel resolves before it shows.
+    Uuid {
+        /// The UUID.
+        uuid: u128,
+        /// Its ears.
+        y_offset: f32,
+    },
 }

@@ -7,6 +7,7 @@ use sqlx::postgres::{PgRow, PgTypeInfo};
 use sqlx::query::Query;
 use sqlx::{AssertSqlSafe, PgPool, Postgres, Row as _, Type, TypeInfo as _, ValueRef as _};
 
+use super::relay::{self, Relay};
 use super::run_batch;
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
@@ -18,8 +19,22 @@ pub(super) async fn open(
     url: &str,
     schema: Option<&str>,
     limits: &Limits,
+) -> Result<(PgPool, Option<Relay>), Error> {
+    let (options, relay) = relay::postgres(url.parse()?, limits.timeout)?;
+    match connect(options, schema, limits).await {
+        Ok(pool) => Ok((pool, relay)),
+        Err(error) => Err(match relay {
+            Some(relay) => relay.explain(error),
+            None => error,
+        }),
+    }
+}
+
+async fn connect(
+    mut options: PgConnectOptions,
+    schema: Option<&str>,
+    limits: &Limits,
 ) -> Result<PgPool, Error> {
-    let mut options: PgConnectOptions = url.parse()?;
     let pools = PgPoolOptions::new()
         .max_connections(limits.connections)
         .acquire_timeout(limits.timeout);

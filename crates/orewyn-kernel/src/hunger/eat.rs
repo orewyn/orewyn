@@ -1,6 +1,5 @@
 //! Eating and drinking: a food is used for its ticks, then it feeds.
 
-use crate::model::statistics::StatType;
 use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
 use orewyn_contracts::Part;
 
@@ -127,7 +126,7 @@ impl State {
             }
         }
         let item = eating.item();
-        self.count(player, StatType::Used, &item, 1);
+        self.used(player, &item);
         if self.game_mode(player) != GameMode::Creative {
             self.use_up(player, eating.slot, &item);
         }

@@ -55,7 +55,7 @@ impl Asker<'_> {
             uuid: other.uuid.as_u128(),
             kind: other.kind.to_owned(),
             number: self.number(other.owner.as_ref()),
-            position: other.feet,
+            position: other.feet.into(),
             visible,
             attackable: visible && rules::can_be_attacked(other.mode),
         }

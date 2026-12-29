@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
+use orewyn_shared::world::game_rules::MOB_GRIEFING;
 use orewyn_shared::world::mobs::{DOOR_BREAKS_IN, DoorStrike, Life};
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -63,7 +64,12 @@ impl State {
             return;
         };
         let (world, position) = (e.world().clone(), e.position);
-        if ticks == 0 || ticks >= DOOR_BREAKS_IN {
+        // While mobs may not grief the door gets no cracks and no knocks, and stays.
+        if ticks == 0 || !self.rules_of(&world).bool(MOB_GRIEFING) {
+            self.entities.doors.remove(&id);
+            return;
+        }
+        if ticks >= DOOR_BREAKS_IN {
             self.entities.doors.remove(&id);
         } else {
             let stage = u8::try_from(ticks * 10 / DOOR_BREAKS_IN).unwrap_or(9);

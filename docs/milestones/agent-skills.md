@@ -104,7 +104,7 @@ Engine contracts:
 
 - An engine contract is a contract that the core defines and a foundation implements. This milestone marks it in WIT with the doc line `orewyn:contract engine`, beside the existing `exclusive` or `shared` mark (`/// orewyn:contract engine exclusive`). The contract generator records the mark in `ContractInfo`, as it records the routable mark.
 - Only WIT in the repository's `wit/` folder can carry the mark. The SDK's contract generator refuses it in a plugin's own WIT, because a plugin cannot define an engine contract.
-- Test engine contracts for this milestone: `test:engine-motion/api` (exclusive) and `test:engine-collision/api` (shared), in `wit/test/`. The overworld milestone adds the first real one.
+- Test engine contracts for this milestone: `test:engine-motion/api` (exclusive) and `test:engine-collision/api` (shared), in `wit/deps/`. The overworld milestone adds the first real one.
 
 Template:
 
@@ -176,7 +176,7 @@ New paths. Adding top-level `skills/`, `.agent/` and `templates/foundation` is a
 | `.claude/skills/<name>` | Symlink to `../../skills/<name>` |
 | `.agent/skills/<name>` | Symlink to `../../skills/<name>` |
 | `templates/foundation` | The foundation-and-extension template |
-| `wit/test/engine-motion`, `wit/test/engine-collision` | Test engine contracts |
+| `wit/deps/test-engine-motion`, `wit/deps/test-engine-collision` | Test engine contracts |
 | `crates/orewyn/src/bin/xtask/skills/` | The drift check |
 
 The skill examples live in `skills/<name>/examples/`, outside the workspace, like `templates/` and `plugins/`.

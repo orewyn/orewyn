@@ -85,7 +85,8 @@ mod calls {
             Ok(read::selected(player.to_wit())?)
         }
 
-        /// What the container at a block holds.
+        /// What the container at a block holds. A composter has one slot, which holds bone
+        /// meal when the composter is ready.
         ///
         /// # Errors
         ///
@@ -154,11 +155,13 @@ mod calls {
             Ok(write::select(player.to_wit(), slot)?)
         }
 
-        /// Sets slots of the container at a block, 0 first. `None` empties a slot.
+        /// Sets slots of the container at a block, 0 first. `None` empties a slot. One item
+        /// in the slot of a composter is composted.
         ///
         /// # Errors
         ///
-        /// When the world handle is stale, or an item does not exist or passes its limit.
+        /// When the world handle is stale, an item does not exist or passes its limit, or
+        /// the block cannot hold the stack.
         pub fn set_container(
             &mut self,
             world: WorldHandle,
