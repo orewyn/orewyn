@@ -4,8 +4,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 
-use crate::common::building::{dig, joined, start, state_of, world};
-use crate::common::worlds::seen;
+use crate::common::building::{dig, handled, joined, sees, start, state_of, world};
+use crate::common::worlds::stays;
 
 /// In the ground, a step from where players join.
 const ORE: [i32; 3] = [3, 62, 0];
@@ -15,15 +15,7 @@ const LIT: &str = "redstone_ore[lit=true]";
 const EMPTY: i16 = 8;
 
 async fn becomes(client: &mut TestClient, want: &str) {
-    let [x, y, z] = ORE;
-    let want = state_of(want);
-    for _ in 0..100 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
-        seen(client, 100).await;
-    }
-    assert_eq!(client.block_at(x, y, z), want);
+    sees(client, &[(ORE, state_of(want))]).await;
 }
 
 /// Ann acts and Bob watches the ore.
@@ -61,8 +53,10 @@ async fn others_see_redstone_ore_light_when_hit_used_or_stepped_on() {
     // A sneaking player walks over it without a trace.
     ann.sneak(true).await.unwrap();
     ann.move_to(3.5, 63.0, 0.5).await.unwrap();
-    seen(&mut bob, 500).await;
-    assert_eq!(bob.block_at(ORE[0], ORE[1], ORE[2]), state_of(DARK));
+    handled(&mut ann).await;
+    handled(&mut bob).await;
+    let dark = |c: &TestClient| c.block_at(ORE[0], ORE[1], ORE[2]) == state_of(DARK);
+    stays(&mut bob, 500, dark).await;
     ann.sneak(false).await.unwrap();
     ann.move_to(3.4, 63.0, 0.5).await.unwrap();
     becomes(&mut bob, LIT).await;
