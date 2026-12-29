@@ -1,7 +1,8 @@
 crates/orewyn-kernel/src/backup.rs 1
 crates/orewyn-kernel/src/chunks/save.rs 1
-crates/orewyn-kernel/src/chunks/tests/beside.rs 5
+crates/orewyn-kernel/src/chunks/tests/beside.rs 10
 crates/orewyn-kernel/src/chunks/tests/beside_light.rs 3
+crates/orewyn-kernel/src/chunks/tests/loads.rs 5
 crates/orewyn-kernel/src/chunks/tests/offtick.rs 3
 crates/orewyn-kernel/src/chunks/tests/whole.rs 3
 crates/orewyn-kernel/src/pipeline/jobs.rs 1
