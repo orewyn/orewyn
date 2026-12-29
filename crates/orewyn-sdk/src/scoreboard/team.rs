@@ -29,6 +29,9 @@ pub struct Team {
     pub name_tags: Who,
     /// Whom the members push and are pushed by.
     pub collision: Who,
+    /// Who reads that a member died. [`Who::OwnTeam`] leaves out the player that died, which
+    /// has its death screen.
+    pub death_messages: Who,
 }
 
 impl Default for Team {
@@ -42,6 +45,7 @@ impl Default for Team {
             see_invisible: true,
             name_tags: Who::Everyone,
             collision: Who::Everyone,
+            death_messages: Who::Everyone,
         }
     }
 }
@@ -108,6 +112,13 @@ impl Team {
         self.collision = who;
         self
     }
+
+    /// Sets who reads that a member died.
+    #[must_use]
+    pub fn death_messages(mut self, who: Who) -> Self {
+        self.death_messages = who;
+        self
+    }
 }
 
 /// A team as [`Ctx::instance_teams`](crate::ctx::Ctx::instance_teams) lists it.
@@ -131,6 +142,8 @@ pub struct TeamInfo {
     pub name_tags: Who,
     /// Whom the members push.
     pub collision: Who,
+    /// Who reads that a member died.
+    pub death_messages: Who,
 }
 
 impl TeamInfo {
@@ -147,6 +160,7 @@ impl TeamInfo {
             see_invisible: self.see_invisible,
             name_tags: self.name_tags,
             collision: self.collision,
+            death_messages: self.death_messages,
         }
     }
 }

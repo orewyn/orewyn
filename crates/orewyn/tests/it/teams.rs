@@ -2,7 +2,7 @@
 //! fire follows them (`cargo xtask plugins` builds the plugin).
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 use crate::common;
 use crate::melee::{SURVIVAL, duel_on, fought, health};
@@ -132,4 +132,40 @@ async fn a_team_without_friendly_fire_keeps_its_members_from_hurting_each_other(
     d.ann.attack(d.bob_seen).await.unwrap();
     assert_eq!(health(&fought(&mut d.bob).await), [19.0]);
     d.instance.shutdown().await;
+}
+
+/// Kills Bob and says which of Ann, Bob and Cat read of it in the chat.
+async fn mourners(clients: &mut [TestClient; 3]) -> [bool; 3] {
+    clients[1].command("slay").await.unwrap();
+    let mut read = [false; 3];
+    for (told, client) in read.iter_mut().zip(clients.iter_mut()) {
+        let got = fought(client).await;
+        *told = got.iter().any(|f| matches!(f, Fought::Translated(_)));
+    }
+    clients[1].respawn().await.unwrap();
+    seen(&mut clients[1], 800).await;
+    read
+}
+
+#[tokio::test]
+async fn a_team_decides_who_reads_of_the_death_of_its_members() {
+    let (_dir, instance) = start(SURVIVAL).await;
+    let (ann, _) = join(&instance, "Ann").await;
+    let (bob, _) = join(&instance, "Bob").await;
+    let (cat, _) = join(&instance, "Cat").await;
+    let mut clients = [ann, bob, cat];
+    run(&mut clients[0], "muster").await;
+
+    for (rule, name, read) in [
+        ("always", "Everyone", [true, true, true]),
+        ("never", "Nobody", [false, false, false]),
+        ("own", "OwnTeam", [true, false, false]),
+        ("others", "OtherTeams", [false, false, true]),
+    ] {
+        run(&mut clients[0], &format!("deaths {rule}")).await;
+        let said = run(&mut clients[0], "mourners").await;
+        assert!(said.contains(&message(&format!("red {name}"))), "{said:?}");
+        assert_eq!(mourners(&mut clients).await, read, "{rule}");
+    }
+    instance.shutdown().await;
 }
