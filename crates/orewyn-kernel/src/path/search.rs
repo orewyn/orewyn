@@ -31,7 +31,7 @@ pub fn find_path<W: PathWorld + ?Sized>(
     let mover = &request.mover;
     let mut ctx = Ctx::new(world, mover, scratch);
     let able = match mover.mode {
-        Mode::Walk | Mode::Climb => mover.on_ground || mover.in_water,
+        Mode::Walk | Mode::Climb => mover.on_ground || mover.in_water || ctx.in_lava_it_walks(),
         Mode::Swim => mover.can_breach || mover.in_water,
         Mode::Fly => true,
     };
