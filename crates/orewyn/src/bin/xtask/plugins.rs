@@ -5,9 +5,10 @@
 //! bindings of two worlds cannot be compiled together, and one `cargo build` of
 //! the plugin workspace would turn the features of all of them on for all of them.
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
 
@@ -15,6 +16,13 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 
 use crate::cargo_orewyn::{self, deny_warnings, with_bindings};
 use crate::workspace_root;
+
+mod target;
+
+use target::{TARGET, ensure_target};
+
+/// The plugin names of one `cargo build`.
+type Group = Vec<String>;
 
 /// Builds every plugin of `test/plugins/` and writes the packages.
 pub fn run(_args: &[String]) -> Result<()> {
@@ -36,7 +44,7 @@ pub(crate) fn build_all() -> Result<()> {
         .context("test/plugins/Cargo.toml has no workspace members")?;
     let out = root.join("target/packages");
     fs::create_dir_all(&out)?;
-    let mut alike: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut alike: BTreeMap<String, Group> = BTreeMap::new();
     let mut packages = Vec::new();
     let mut own_wit = Vec::new();
     for member in members.iter().filter_map(toml::Value::as_str) {
@@ -51,6 +59,9 @@ pub(crate) fn build_all() -> Result<()> {
             packages.push((dir, name));
         }
     }
+    let (largest, rest) = lanes(alike.into_values().collect());
+    let main_target = root.join("target");
+    let rest_target = main_target.join("rest");
     // These have target folders of their own, so they build beside the others.
     thread::scope(|scope| {
         let provider = scope.spawn(|| crate::provider_fixture::build(&workspace_root(), &out));
@@ -60,8 +71,14 @@ pub(crate) fn build_all() -> Result<()> {
                 .iter()
                 .try_for_each(|(dir, name)| build_with_wit(dir, &root, name, &out))
         });
-        for names in alike.values() {
-            build(&root, names)?;
+        let others = scope.spawn(|| build_groups(&root, &rest_target, &rest));
+        build_groups(&root, &main_target, &largest)?;
+        others
+            .join()
+            .map_err(|_| anyhow!("the build of the plugins panicked"))??;
+        // The tests and the packages read every plugin from the main folder.
+        for name in rest.iter().flatten() {
+            copy_built(&rest_target, &main_target, name)?;
         }
         for (dir, name) in &packages {
             package(&root, dir, name, &out)?;
@@ -75,51 +92,6 @@ pub(crate) fn build_all() -> Result<()> {
     })?;
     eprintln!("plugins built; packages are in {}", out.display());
     Ok(())
-}
-
-const TARGET: &str = "wasm32-wasip2";
-
-/// Fails early, with the fix, when the rust-std of the plugin target is missing.
-fn ensure_target() -> Result<()> {
-    let out = Command::new("rustc")
-        .args(["--print", "target-libdir", "--target", TARGET])
-        .output()
-        .context("running rustc")?;
-    let libdir = String::from_utf8_lossy(&out.stdout);
-    ensure!(
-        target_installed(Path::new(libdir.trim())),
-        "{}",
-        missing_target_message(rustup_available())
-    );
-    Ok(())
-}
-
-/// True when the libdir of the target holds a standard library.
-fn target_installed(libdir: &Path) -> bool {
-    fs::read_dir(libdir).is_ok_and(|mut d| {
-        d.any(|e| e.is_ok_and(|e| e.file_name().to_string_lossy().starts_with("libcore")))
-    })
-}
-
-fn rustup_available() -> bool {
-    Command::new("rustup")
-        .arg("--version")
-        .output()
-        .is_ok_and(|o| o.status.success())
-}
-
-fn missing_target_message(rustup: bool) -> String {
-    if rustup {
-        format!(
-            "the {TARGET} target is not installed; run `rustup target add {TARGET}` and try again"
-        )
-    } else {
-        format!(
-            "the {TARGET} target is not installed and rustup was not found; Orewyn needs rustup \
-             (a Rust from a package manager such as Homebrew cannot add targets). Install it from \
-             https://rustup.rs or with `brew install rustup`, then run `rustup target add {TARGET}`"
-        )
-    }
 }
 
 fn package_name(dir: &Path, manifest: &str) -> Result<String> {
@@ -141,11 +113,43 @@ fn dependencies(manifest: &str) -> Result<String> {
     Ok(doc.to_string())
 }
 
-fn build(root: &Path, names: &[String]) -> Result<()> {
+/// Splits the groups into the largest one and the others, which build at the same
+/// time. Which lane a group takes does not depend on timing, so each build finds
+/// what the last one left in its folder.
+// ponytail: two lanes; balance more of them by build time when the others take
+// longer than the largest group.
+fn lanes(mut groups: Vec<Group>) -> (Vec<Group>, Vec<Group>) {
+    groups.sort_by_key(|group| Reverse(group.len()));
+    let rest = groups.split_off(groups.len().min(1));
+    (groups, rest)
+}
+
+/// Builds one group after another in the target folder `target`. Cargo locks a
+/// target folder, so each lane needs its own.
+fn build_groups(root: &Path, target: &Path, groups: &[Group]) -> Result<()> {
+    groups
+        .iter()
+        .try_for_each(|names| build(root, target, names))
+}
+
+fn copy_built(from: &Path, to: &Path, name: &str) -> Result<()> {
+    let built = release_file(from, name);
+    let copy = release_file(to, name);
+    fs::copy(&built, &copy).with_context(|| format!("copying {}", built.display()))?;
+    Ok(())
+}
+
+fn release_file(target: &Path, name: &str) -> PathBuf {
+    let file = format!("{}.wasm", name.replace('-', "_"));
+    target.join(TARGET).join("release").join(file)
+}
+
+fn build(root: &Path, target: &Path, names: &[String]) -> Result<()> {
     let list = names.join(", ");
     eprintln!("plugins: {list}");
     let status = deny_warnings(&mut Command::new(env!("CARGO")))
         .current_dir(root)
+        .env("CARGO_TARGET_DIR", target)
         .args(["build", "--release", "--target", TARGET])
         .args(names.iter().flat_map(|name| ["-p", name]))
         .status()
@@ -179,7 +183,7 @@ fn build_with_wit(dir: &Path, root: &Path, name: &str, out: &Path) -> Result<()>
 /// Adds `manifest.toml` as the `orewyn:manifest` section, when the plugin has one.
 fn package(root: &Path, dir: &Path, name: &str, out: &Path) -> Result<()> {
     let file = format!("{}.wasm", name.replace('-', "_"));
-    let built = root.join("target/wasm32-wasip2/release").join(&file);
+    let built = release_file(&root.join("target"), name);
     let wasm = fs::read(&built).with_context(|| format!("reading {}", built.display()))?;
     // A crate on the SDK has an `orewyn.toml`; the older test plugins a `manifest.toml`.
     let (manifest, text) = if dir.join("orewyn.toml").exists() {
@@ -209,6 +213,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_largest_group_builds_apart_from_the_others() {
+        let group = |n: usize| vec![String::new(); n];
+        let (largest, rest) = lanes(vec![group(1), group(3), group(2)]);
+        assert_eq!(largest, [group(3)]);
+        assert_eq!(rest, [group(2), group(1)]);
+    }
+
+    #[test]
     fn only_plugins_with_the_same_dependencies_and_features_build_together() {
         let manifest = |name: &str, feature: &str| {
             let sdk = format!("orewyn = {{ path = \"sdk\", features = [\"{feature}\"] }}");
@@ -219,30 +231,5 @@ mod tests {
         };
         assert_eq!(manifest("a", "plugin"), manifest("b", "plugin"));
         assert_ne!(manifest("a", "plugin"), manifest("a", "world-plugin"));
-    }
-
-    #[test]
-    fn missing_libdir_is_not_installed() {
-        assert!(!target_installed(Path::new("/nonexistent/orewyn/libdir")));
-    }
-
-    #[test]
-    fn libdir_with_libcore_is_installed() {
-        let dir = std::env::temp_dir().join(format!("orewyn-libdir-{}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap_or_default();
-        fs::write(dir.join("libcore-abc.rlib"), b"").unwrap_or_default();
-        assert!(target_installed(&dir));
-        fs::remove_dir_all(&dir).unwrap_or_default();
-    }
-
-    #[test]
-    fn message_names_the_fix() {
-        assert!(missing_target_message(true).contains("rustup target add wasm32-wasip2"));
-    }
-
-    #[test]
-    fn message_without_rustup_says_to_install_it() {
-        let m = missing_target_message(false);
-        assert!(m.contains("https://rustup.rs") && m.contains("brew install rustup"));
     }
 }
