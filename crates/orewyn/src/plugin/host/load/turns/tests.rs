@@ -16,7 +16,7 @@ fn jobs_that_wait_for_nothing_run_at_the_same_time_and_end_in_order() {
         &[BTreeSet::new(), BTreeSet::new()],
         2,
         |i| {
-            let (tell, hear) = pairs[i].take().unwrap();
+            let (tell, hear) = pairs.get_mut(i).and_then(Option::take).unwrap();
             Work::Apart(Box::new(move || {
                 tell.send(()).unwrap();
                 hear.recv_timeout(WAIT).is_ok()

@@ -161,12 +161,12 @@ pub fn with(plugin: impl Display, level: u8, message: &str, own: &OwnAttributes)
     }
     let (message, cut) = bounded(message);
     let (message, own) = (message.to_owned(), own.0.clone());
-    in_turn(move || write(&plugin, level, &message, cut, OwnAttributes(own)));
+    in_turn(move || write(&plugin, level, &message, cut, &OwnAttributes(own)));
 }
 
-fn write(plugin: &str, level: u8, message: &str, cut: &str, own: OwnAttributes) {
+fn write(plugin: &str, level: u8, message: &str, cut: &str, own: &OwnAttributes) {
     let own: Option<&(dyn std::error::Error + 'static)> =
-        if own.0.is_empty() { None } else { Some(&own) };
+        if own.0.is_empty() { None } else { Some(own) };
     macro_rules! write_at {
         ($level:ident) => {
             tracing::$level!(

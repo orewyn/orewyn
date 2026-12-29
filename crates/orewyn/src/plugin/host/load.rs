@@ -10,16 +10,18 @@ use crate::plugin::contracts::Registry;
 use crate::plugin::{Manifest, PluginId, Resolved};
 use wasmtime::component::Component;
 
-use crate::plugin::host::compile::{self, Built};
-use crate::plugin::host::compile_threads::Urgency;
 use crate::plugin::host::discover::Package;
 use crate::plugin::host::engine::HostEngine;
 use crate::plugin::host::native::{NativeContext, NativePlugin};
 use crate::plugin::host::start::{Env, Provider};
 
+mod code;
 mod order;
+mod timed;
 mod turns;
 
+use code::components;
+use timed::timed;
 use turns::Work;
 
 /// Where a plugin's code comes from.
@@ -182,77 +184,6 @@ fn drop_failed(
     }
 }
 
-/// Compiles the packages of the enabled plugins, all at the same time, by package number.
-fn compile_enabled(
-    graph: &Resolved,
-    src: &Sources<'_>,
-    engine: &HostEngine,
-) -> BTreeMap<usize, Result<Built, String>> {
-    let wanted: BTreeSet<usize> = graph
-        .enabled
-        .iter()
-        .filter_map(|id| match src.origins.get(id) {
-            Some(Origin::Wasm(n)) => Some(*n),
-            _ => None,
-        })
-        .collect();
-    let (numbers, packages): (Vec<usize>, Vec<&Package>) = wanted
-        .iter()
-        .filter_map(|n| src.packages.get(*n).map(|p| (*n, p)))
-        .unzip();
-    match compile::all(engine, &packages, Urgency::Start) {
-        Ok(built) => numbers.into_iter().zip(built.into_iter().map(Ok)).collect(),
-        Err(why) => numbers.into_iter().map(|n| (n, Err(why.clone()))).collect(),
-    }
-}
-
-/// The code of each package of the enabled plugins, by package number.
-fn components(
-    graph: &Resolved,
-    src: &Sources<'_>,
-    engine: &HostEngine,
-) -> BTreeMap<usize, Result<Component, String>> {
-    let mut built = compile_enabled(graph, src, engine);
-    let mut components = BTreeMap::new();
-    for id in &graph.enabled {
-        if let Some(Origin::Wasm(n)) = src.origins.get(id) {
-            components
-                .entry(*n)
-                .or_insert_with(|| take(&mut built, *n, engine, src.packages));
-        }
-    }
-    components
-}
-
-/// Runs the start of one plugin in its span, logs how long it took, and keeps back what it
-/// logs until its turn.
-fn timed(
-    span: &tracing::Span,
-    manifest: &Manifest,
-    start: impl FnOnce() -> Started,
-) -> (Started, Held) {
-    logs::held(|| {
-        let _load = span.enter();
-        #[allow(
-            clippy::disallowed_methods,
-            reason = "tells how long a start took, which decides no output"
-        )]
-        let from = std::time::Instant::now();
-        let started = start();
-        if started.is_ok() {
-            let (plugin, secs) = (manifest.id.clone(), from.elapsed().as_secs_f64());
-            logs::in_turn(move || {
-                tracing::info!(
-                    plugin.id = %plugin,
-                    minecraft.operation.duration = secs,
-                    "the plugin started"
-                );
-            });
-        }
-        started
-    })
-}
-
 fn wasm(
     env: &Env<'_>,
     component: Option<Result<Component, String>>,
@@ -261,21 +192,6 @@ fn wasm(
     let component = component.ok_or_else(|| "its package is gone".to_owned())??;
     let started = crate::plugin::host::start::wasm(env, &component, manifest)?;
     Ok((started.slot, Some(started.provider)))
-}
-
-/// The code of package `n`, taken from what was compiled and logged at its first use.
-fn take(
-    built: &mut BTreeMap<usize, Result<Built, String>>,
-    n: usize,
-    engine: &HostEngine,
-    packages: &[Package],
-) -> Result<Component, String> {
-    let (Some(b), Some(package)) = (built.remove(&n), packages.get(n)) else {
-        return Err("its package is gone".to_owned());
-    };
-    let b = b?;
-    b.log(engine, &package.file);
-    b.component
 }
 
 fn native(

@@ -63,6 +63,11 @@ pub(super) fn run<'a, T: Send>(
                     Work::Here(job) => back.result = Some(job()),
                     Work::Apart(job) => {
                         let log = log.clone();
+                        // Which plugin starts first decides no output: see `order`.
+                        #[allow(
+                            clippy::disallowed_methods,
+                            reason = "results and log lines are handed over in the order of the jobs"
+                        )]
                         let builder = std::thread::Builder::new().name("orewyn-start".to_owned());
                         // A thread that does not come drops `back`, which tells.
                         let _ = builder.spawn_scoped(scope, move || {
