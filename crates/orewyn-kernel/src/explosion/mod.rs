@@ -2,6 +2,7 @@
 //! ([ADR-0271](../../../../docs/adr/ADR-0271-explosions.md)). An explosion finds its blocks, then
 //! hurts and pushes what is near, then takes the blocks.
 
+mod asked;
 mod blocks;
 mod carts;
 mod crystals;
@@ -20,8 +21,10 @@ use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
 use rays::reach;
 
+pub(crate) use asked::Blasted;
 pub(crate) use blocks::taken;
 pub(crate) use rays::TNT_RADIUS;
+pub(crate) use wind::BREEZE_CHARGE;
 
 /// The most explosions of one tick; the rest wait for the next one.
 const MAX_PER_TICK: usize = 128;

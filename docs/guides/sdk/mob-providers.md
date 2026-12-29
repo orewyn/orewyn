@@ -66,7 +66,7 @@ let sheep = MobType {
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound, which can be empty | Set `lays` |
-| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), and what repairs them | |
+| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), what repairs them, and whether shears take it off | |
 | `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
 - A baby takes its looks from a parent of its type. Food makes it grow faster.
@@ -113,7 +113,11 @@ let wolf = MobType {
 
 ## Armour of a tamed mob
 
-Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`. A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
+Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`.
+
+Set `shears_off` to let the owner take the armour off with shears. It drops as it is, the shears wear by one, and the sound of `shears_off` plays. As in vanilla, nothing happens while the owner sneaks, and armour with the curse of binding comes off only in creative mode. Plugins that watch [`orewyn:player/shear-entity`](events.md) are asked first, with the armour as the drop. Without `shears_off`, the armour comes off only when it wears out or the mob dies.
+
+A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
 
 ```rust,ignore
 use orewyn::chunks::mobs::{BodyArmor, Repair};
@@ -125,6 +129,7 @@ let armor = BodyArmor {
         durability: 8,
         sound: "item.wolf_armor.repair".into(),
     }],
+    shears_off: Some("item.armor.unequip_wolf".into()),
 };
 ```
 
@@ -332,9 +337,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, llama spit or trident from the eyes of the mob to the point `at`, or a shulker bullet at whom the mob goes for. At most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, breeze wind charge, llama spit or trident from the eyes of the mob to the point `at`, or a shulker bullet at whom the mob goes for. At most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A `ShulkerBullet` leaves the middle of the body and follows the target of the mob, one axis at a time. It takes no account of `at`, `speed` or `spread`, but `speed` must be over 0. A mob without a target shoots none. It does 4 damage and gives Levitation for 10 seconds, and a player's hit takes it down. Arrows and explosions pass it by, it is not saved with the world, and there is none in peaceful. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A `ShulkerBullet` leaves the middle of the body and follows the target of the mob, one axis at a time. It takes no account of `at`, `speed` or `spread`, but `speed` must be over 0. A mob without a target shoots none. It does 4 damage and gives Levitation for 10 seconds, and a player's hit takes it down. Arrows and explosions pass it by, it is not saved with the world, and there is none in peaceful. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. A `BreezeWindCharge` does 1 damage to whom it hits and bursts further than the charge of a player, and a fall after it is not spared. A player who hits it sends it the way they look. A breeze of vanilla shoots at 0.7 blocks a tick, with a spread of 5 less 4 for each step of difficulty above peaceful. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 

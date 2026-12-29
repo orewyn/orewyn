@@ -38,3 +38,17 @@ pub struct CommandSuggest {
     /// What is typed of it.
     pub typed: String,
 }
+
+/// An item that a creative client sends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct CreativeItem {
+    /// The ID in the item registry.
+    pub item: i32,
+    /// How many.
+    pub count: i32,
+    /// The `damage` component.
+    pub damage: u32,
+    /// The other components that the edge understands, as a network NBT compound.
+    pub components: Vec<u8>,
+}

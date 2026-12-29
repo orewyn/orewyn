@@ -583,7 +583,7 @@ What entered waits for 60 seconds and then goes through; an ender pearl is held 
 |---|---|---|---|
 | `orewyn:player/portal` | `PlayerPortal` | `player`, `portal` (`PortalKind`), `block`, `to` | yes |
 
-It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. Cancel to keep the player where it is, or name another world:
+It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. With [`vanilla:portals`](../plugins.md#turn-off-parts-of-vanilla-survival) off, `to` still names the linked world. Cancel to keep the player where it is, or name another world:
 
 ```rust
 use orewyn::prelude::*;
@@ -600,7 +600,7 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. When `to` stays empty, the portal leads nowhere. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. While a plugin watches the event, a travel starts one tick later than in vanilla.
 
-A plugin can also run the whole travel: watch this event, find the partner portal, and move the player.
+A plugin can also run the whole travel: set `"vanilla:portals" = false`, then watch this event, find the partner portal and move the player. With the part off Orewyn moves no player and builds nothing for a travel, whatever `to` holds. Use `react` to learn where an uncancelled travel settled: `r.values("to")` holds the world that another plugin set, and is empty when none did, so `r.event.to` counts. A target that does not exist, or a Nether that the game rules bar, still refuses the travel, and then there is no reaction.
 
 - `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 128, and a plugin searches at most 4 times in one tick. Nothing is generated.
 - `ctx.locate_point` gives only the nearest one, at most 256 blocks away ([nearest point](data.md#find-biomes-and-points-of-interest)).
@@ -765,15 +765,16 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:world/projectile-hit` | `ProjectileHit` | `projectile`, `shooter`, `impact` | `cancel` |
 | `orewyn:player/edit-stand` | `PlayerEditStand` | `player`, `target`, `action`, `item` | `cancel` |
 | `orewyn:player/break-hanging` | `PlayerBreakHanging` | `player`, `target` | `cancel` |
-| `orewyn:world/break-entity` | `BreakEntity` | `target`, `cause`, `loss` | `cancel` |
+| `orewyn:world/break-entity` | `BreakEntity` | `target`, `cause`, `loss`, `player` | `cancel` |
 | `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
 
+- `shear-entity` is also raised when the owner of a tamed mob takes its armour off with shears. `drops` is then the armour.
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
 - To run fishing yourself, see [Run fishing](#run-fishing).
 - `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
-- `break-entity` is a frame or a painting that no online player breaks. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused raises `break-hanging` or `edit-stand` instead.
+- `break-entity` is a frame or a painting that no online player breaks, or a boat, a minecart or an end crystal that an explosion would harm. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused to a frame or painting raises `break-hanging` or `edit-stand` instead. A boat, a minecart and an end crystal are asked about for each explosion, also one that a player caused: `player` then names them. A cancel keeps them from the harm and not from the push, and a kept TNT minecart is not lit.
 - `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only).
 
 ```rust

@@ -87,6 +87,8 @@ pub enum MobProjectile {
     BlueWitherSkull,
     /// The fireball of the ender dragon, which leaves a cloud of its breath that harms.
     DragonFireball,
+    /// The wind charge of a breeze, which pushes further than a player's.
+    BreezeWindCharge,
     /// The bullet of a shulker. It follows whom the mob goes for and gives Levitation. A
     /// mob that goes for nobody shoots none. It takes no account of where the shot aims,
     /// nor of its speed and spread.

@@ -45,7 +45,7 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:advancements` | Vanilla's advancements. Those of plugins stay, and plugins may then [add under `minecraft:`](sdk/events.md#advancements). |
 | `vanilla:statistics` | Counting vanilla's statistics. Plugins still change statistics. |
 | `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
-| `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and the links between worlds, so no portal travels. |
+| `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and portal travel. Death and `/execute in` also stop following the links between worlds. Plugins still hear [`orewyn:player/portal`](sdk/events.md#portal-travel) with the linked world, and can run the travel. |
 | `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. A plugin that [claims the loot](sdk/blocks.md#containers-with-a-loot-table) of a container still fills it. What a broken block or a killed mob drops stays. |
 | `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. A plugin can [run fishing](sdk/events.md#run-fishing). |
 | `vanilla:hives` | Bees going into hives and coming out by themselves, and shears and bottles taking the honey of a full hive. A broken hive still lets its bees out. A plugin can [run hives](sdk/data.md#beehives). |
@@ -333,7 +333,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `orewyn:world/projectile-hit` | none | A projectile is about to hit a block or an entity. Cancel it and the hit has no effects |
 | `orewyn:player/edit-stand` | none | A player is about to put an item on an armour stand or item frame, take one or turn it. Cancel it and both stay as they were |
 | `orewyn:player/break-hanging`, `place-hanging` | none | A player is about to break or hang a frame or painting. Cancel it and nothing changes |
-| `orewyn:world/break-entity` | none | A frame or painting is about to break, or a frame to lose its item, and no online player caused it (`cause`, `loss`). Cancel it and it stays |
+| `orewyn:world/break-entity` | none | A frame or painting is about to break, or a frame to lose its item, and no online player caused it; or an explosion is about to harm a boat, minecart or end crystal (`cause`, `loss`, `player`). Cancel it and it stays |
 | `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
 | `orewyn:player/pickup-item` | none | A player is about to pick up an item, an arrow or a trident. Cancel it and it stays where it is |
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |

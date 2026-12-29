@@ -29,6 +29,7 @@ const fn volume(kind: Thrown) -> f32 {
     match kind {
         Thrown::LargeFireball | Thrown::DragonFireball => 10.0,
         Thrown::WitherSkull | Thrown::BlueWitherSkull | Thrown::ShulkerBullet => 2.0,
+        Thrown::BreezeWindCharge => 1.5,
         _ => 1.0,
     }
 }
@@ -45,6 +46,7 @@ const fn kind_of(projectile: MobProjectile) -> Thrown {
         MobProjectile::WitherSkull => Thrown::WitherSkull,
         MobProjectile::BlueWitherSkull => Thrown::BlueWitherSkull,
         MobProjectile::DragonFireball => Thrown::DragonFireball,
+        MobProjectile::BreezeWindCharge => Thrown::BreezeWindCharge,
         MobProjectile::ShulkerBullet => Thrown::ShulkerBullet,
     }
 }
