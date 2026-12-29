@@ -2,6 +2,6 @@
 //! `orewyn-contracts`, and the host that runs them.
 
 #[cfg(feature = "instance")]
-pub mod host;
+pub use orewyn_host as host;
 
 pub use orewyn_contracts::*;
