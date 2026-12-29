@@ -305,6 +305,8 @@ impl Herd {
             "breeze",
             "phantom",
             "skeleton",
+            "bee",
+            "creaking",
             "wolf",
             "creeper",
             "fox",

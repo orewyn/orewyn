@@ -2628,6 +2628,7 @@ dependencies = [
  "proptest",
  "rustix",
  "serde_json",
+ "stats_alloc",
  "tempfile",
  "thiserror",
  "xxhash-rust",

@@ -1,12 +1,28 @@
 # Configure an instance
 
-An instance reads `orewyn.toml` from the folder it runs in, or the file given with `--config`. The first start writes the file with every key at its default and a comment on each. Every key is optional. The [config reference](../reference/config.md) lists them all; this guide says which to set for what.
+An instance reads `orewyn.toml` from the folder it runs in, or the file given with `--config`. The first start writes the file with every key at its default and a comment on each, unless there is a [`server.properties`](#start-from-a-vanilla-server). Every key is optional. The [config reference](../reference/config.md) lists them all; this guide says which to set for what.
 
 ## The version of the file
 
 `config-version` names the version of the config schema that the file is written for. A new file has it. A file without it is version 0: the instance upgrades it while it reads it, warns at start and leaves the file as it is. To end the warning, set `config-version = 3`, take out `worlds.job-share` (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads) and replace `enforce-secure-chat` with [`chat-signing`](#signed-chat): `false` is read as `"relay"`, `true` as `"require"`. A file of a newer version than the build reads is refused.
 
 ## Start from a vanilla server
+
+Start the instance in the folder that holds `server.properties`. It reads the file at each start ([ADR-2818](../adr/ADR-2818-the-config-wins-over-server-properties.md)):
+
+- A value comes from `orewyn.toml`, else from `server.properties`, else from the default. This holds for each key, also when `orewyn.toml` sets the default.
+- Without an `orewyn.toml`, the first start writes one that sets only `config-version` and has every other key as a comment. Uncomment a key to set it.
+- The log names each property that is applied, that `orewyn.toml` hides, and that is not applied, with why. It never shows a value.
+- The start takes no world from the file: not `level-name`, `level-seed`, `level-type`, `generator-settings`, `generate-structures`, `difficulty` or `hardcore`. Name a world table, or use `orewyn import`.
+- `management.secret` or `management.secret-file` in `orewyn.toml` wins over the secret of the file.
+- RCON, Query and the management protocol listen on localhost until `orewyn.toml` sets `bind`.
+- Orewyn never writes the file. An edit waits for the next start.
+- On Unix the start warns when other users can read a file whose password or secret is used.
+- Only an instance with `mode = "standalone"` reads it.
+
+### Import it, with its worlds
+
+`orewyn import` writes an `orewyn.toml` from the folder once, with the vanilla worlds:
 
 ```sh
 orewyn import /srv/vanilla --config orewyn/orewyn.toml
@@ -20,7 +36,18 @@ The command reads the folder of a vanilla server and writes a config (`orewyn.to
 - RCON, Query and the management protocol listen on localhost only, also where vanilla listened on every address. The command prints which key opens them.
 - The management protocol is carried only with TLS off, since Orewyn reads PEM files and not a Java keystore. Set [TLS](operations.md#management-protocol) up before you open it.
 
-The command changes nothing in the vanilla folder and overwrites no file.
+The command changes nothing in the vanilla folder and overwrites no file. The start and the command turn properties into keys the same way, but for the worlds.
+
+## Compression of region files
+
+`worlds.region-file-compression` (vanilla: `region-file-compression`, default `"deflate"`) says how chunks are stored in the region files of `vanilla:anvil` worlds:
+
+```toml
+[worlds]
+region-file-compression = "lz4"
+```
+
+`"lz4"` takes less processor time and more disk space than `"deflate"`, and `"none"` stores chunks as they are. The key applies to what is written from then on. A chunk that is already stored keeps its compression until it changes, and the instance reads all of them, so you do not convert a world. `linear:storage` always compresses its terrain with zstd; its entity and point of interest files follow the key. `orewyn import` carries the property over.
 
 ## Who can join
 
