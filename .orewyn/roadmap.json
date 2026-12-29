@@ -89,7 +89,8 @@
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
-        { "title": "Names kept on boats and minecarts", "status": "built" }
+        { "title": "Names kept on boats and minecarts", "status": "built" },
+        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" }
       ]
     },
     {
