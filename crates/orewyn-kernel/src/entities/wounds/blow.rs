@@ -3,7 +3,7 @@
 //!
 //! `ponytail:` no kill is counted. Upgrade path: the statistics (#931).
 
-use super::death::MOB_DEATH;
+use super::death::{Dying, MOB_DEATH};
 use super::effects::show;
 use super::{ATTACKED, CREDIT, PANIC, Wounds};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance};
@@ -229,7 +229,12 @@ impl State {
             self.squirt(blow.target, velocity);
         }
         if dies && self.watched(MOB_DEATH) {
-            let death = (blow.target, blow.attacker, blow.source);
+            let death = Dying {
+                id: blow.target,
+                killer: blow.attacker,
+                last: blow.source,
+                blaster: blow.blaster.clone(),
+            };
             self.melee.dying.push(death);
         } else if dies {
             self.kill_mob(blow.target, blow.attacker, blow.source);

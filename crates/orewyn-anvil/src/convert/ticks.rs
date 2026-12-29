@@ -1,7 +1,7 @@
 //! The `block_ticks` and `fluid_ticks` lists of a chunk: compounds of `i` (the name), `x`, `y`,
 //! `z`, `t` (the delay) and `p` (the priority).
 
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::wire::Nbt;
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{BlockPos, ChunkPos};
 
@@ -46,25 +46,4 @@ pub(super) fn read(
         }
     }
     Ok(out)
-}
-
-/// A list of ticks as chunk data holds it.
-pub(super) fn write(ticks: &[SavedTick], what: &str) -> Result<Nbt, AnvilError> {
-    let items = ticks
-        .iter()
-        .map(|t| {
-            Nbt::Compound(
-                NbtCompound::new()
-                    .with("i", Nbt::String(t.name.clone()))
-                    .with("x", Nbt::Int(t.pos.x))
-                    .with("y", Nbt::Int(t.pos.y))
-                    .with("z", Nbt::Int(t.pos.z))
-                    .with("t", Nbt::Int(t.delay))
-                    .with("p", Nbt::Int(i32::from(t.priority.value()))),
-            )
-        })
-        .collect();
-    NbtList::new(items)
-        .map(Nbt::List)
-        .map_err(|e| bad(what, e.to_string()))
 }

@@ -16,7 +16,7 @@ mod shown;
 mod strider;
 
 pub(crate) use blow::mob_size;
-pub(crate) use death::Fallen;
+pub(crate) use death::{Blaster, Dying, Fallen};
 
 use crate::kernel::combat::{Exposure, MAX_AIR};
 use crate::kernel::store::EntityId;

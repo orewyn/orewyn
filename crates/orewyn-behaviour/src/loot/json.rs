@@ -48,8 +48,10 @@ impl<'a> Fields<'a> {
     pub(crate) fn optional_flag(&mut self, key: &str) -> Result<Option<bool>, LootError> {
         match self.take(key) {
             None => Ok(None),
+            // NBT has no boolean: a written value has a 0 or a 1.
             Some(v) => v
                 .as_bool()
+                .or_else(|| v.as_u64().filter(|n| *n < 2).map(|n| n == 1))
                 .map(Some)
                 .ok_or_else(|| LootError::invalid(self.at, format!("`{key}` is not a boolean"))),
         }

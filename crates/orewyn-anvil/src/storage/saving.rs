@@ -9,20 +9,26 @@ use orewyn_shared::world::poi::points_in;
 use super::{Open, lock};
 use crate::compression::Compression;
 use crate::container::RegionFormat;
+use crate::model::saving::Held;
 use crate::region::ChunkData;
+use crate::wire::NbtCompound;
 
 /// The chunks that are encoded before they are written, so a large save does not hold them all.
 const SAVE_BATCH: usize = 64;
 
 impl Open {
-    /// Writes `chunks` into region files of `format`.
-    pub(super) fn save(&self, format: RegionFormat, chunks: &[Chunk]) -> Result<(), String> {
+    /// Writes `chunks` into region files of `format`. A chunk is encoded and compressed into
+    /// buffers that the next one reuses.
+    pub(super) fn save(
+        &self,
+        format: RegionFormat,
+        mut chunks: Vec<(&Chunk, &Held)>,
+    ) -> Result<(), String> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
         // Sorted by region, so that a batch shares its region file and its syncs.
-        let mut chunks: Vec<&Chunk> = chunks.iter().collect();
-        chunks.sort_by_key(|c| (c.pos.x >> 5, c.pos.z >> 5));
+        chunks.sort_by_key(|(c, _)| (c.pos.x >> 5, c.pos.z >> 5));
         // Each region file is written once for each batch of its chunks, so a format that
         // writes the file whole takes all of them at once.
         let size = if format.rewrites_whole {
@@ -30,33 +36,55 @@ impl Open {
         } else {
             SAVE_BATCH
         };
-        let regions =
-            chunks.chunk_by(|a, b| (a.pos.x >> 5, a.pos.z >> 5) == (b.pos.x >> 5, b.pos.z >> 5));
+        let regions = chunks.chunk_by(|(a, _), (b, _)| {
+            (a.pos.x >> 5, a.pos.z >> 5) == (b.pos.x >> 5, b.pos.z >> 5)
+        });
+        let (mut nbt, mut packed, mut ends) = (Vec::new(), Vec::new(), Vec::new());
         for batch in regions.flat_map(|region| region.chunks(size)) {
-            let mut encoded = Vec::with_capacity(batch.len());
-            for chunk in batch {
-                let mut nbt = self.codec.encode(chunk).map_err(|e| e.to_string())?;
-                lock(&self.blending).add_to(chunk.pos, &mut nbt);
-                if nbt.get("blending_data").is_some() {
-                    self.old_regions.add(chunk.pos);
-                }
-                let version = self.codec.data_version;
-                let points = points_in(chunk, &self.codec.registries.blocks, |_| true);
-                self.sidecars
-                    .split(chunk.pos, version, &mut nbt, &points, now)
-                    .map_err(|e| e.to_string())?;
-                let mut bytes = Vec::new();
-                nbt.encode_named("", &mut bytes);
-                encoded.push((chunk.pos.x, chunk.pos.z, bytes));
+            packed.clear();
+            ends.clear();
+            for &(chunk, held) in batch {
+                nbt.clear();
+                self.encode(chunk, held, now, &mut nbt)?;
+                self.regions.pack(&nbt, Compression::Zlib, &mut packed);
+                ends.push(packed.len());
             }
-            let batch: Vec<ChunkData<'_>> = encoded
+            let starts = std::iter::once(0).chain(ends.iter().copied());
+            let batch: Vec<ChunkData<'_>> = batch
                 .iter()
-                .map(|(x, z, bytes)| (*x, *z, bytes.as_slice()))
+                .zip(starts.zip(&ends))
+                .map(|((c, _), (start, &end))| {
+                    let data = packed.get(start..end).unwrap_or_default();
+                    (c.pos.x, c.pos.z, data)
+                })
                 .collect();
             self.regions
-                .write_chunks(&batch, Compression::Zlib, now)
+                .write_packed(&batch, Compression::Zlib, now)
                 .map_err(|e| e.to_string())?;
         }
         Ok(())
+    }
+
+    /// Writes the NBT of a chunk to `out`, and its entities and points of interest to their
+    /// files.
+    fn encode(
+        &self,
+        chunk: &Chunk,
+        held: &Held,
+        now: u32,
+        out: &mut Vec<u8>,
+    ) -> Result<(), String> {
+        let edit = |head: &mut NbtCompound| {
+            lock(&self.blending).add_to(chunk.pos, head);
+            if head.get("blending_data").is_some() {
+                self.old_regions.add(chunk.pos);
+            }
+            let version = self.codec.data_version;
+            let points = points_in(chunk, &self.codec.registries.blocks, |_| true);
+            self.sidecars.split(chunk.pos, version, head, &points, now)
+        };
+        self.codec
+            .encode_into(chunk, held, edit, out)
+            .map_err(|e| e.to_string())
     }
 }
