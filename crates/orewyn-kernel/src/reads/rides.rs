@@ -7,6 +7,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::kernel::boat::Boats;
+use crate::kernel::minecart::Carts;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::Seating;
@@ -98,10 +99,12 @@ impl State {
         entity.or_else(|| players.get(&id).copied())
     }
 
-    /// As `rider_uuid`, and a boat, which is no entity of the table.
+    /// As `rider_uuid`, and a boat or a minecart, which are no entities of the table.
     fn vehicle_uuid(&self, id: EntityId, players: &BTreeMap<EntityId, Uuid>) -> Option<Uuid> {
         let boat = || self.tracking.boat_world(id);
+        let cart = || self.tracking.cart_world(id);
         self.rider_uuid(id, players)
             .or_else(|| boat().map(|(world, number)| Boats::uuid(&world, number)))
+            .or_else(|| cart().map(|(world, number)| Carts::uuid(&world, number)))
     }
 }

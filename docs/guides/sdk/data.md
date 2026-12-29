@@ -1193,7 +1193,7 @@ fn loops(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<bool, Error>
 }
 ```
 
-The vehicle of a rider in a boat is the boat's UUID. `riding_any` of that UUID gives `None`.
+The vehicle of a rider in a boat or a minecart is its `Placed::uuid`. `riding_any` of that UUID gives `None`.
 
 ### Read an attribute
 
