@@ -2,6 +2,9 @@
 
 use crate::protocol::generated::configuration::clientbound::UpdateTags;
 
+/// The entries of one registry in order, with the data of those that have some.
+pub type Entries = Vec<(String, Option<crate::protocol::Nbt>)>;
+
 /// The tags of one registry: each with the IDs of its entries.
 pub type TagsOfRegistry = Vec<(String, Vec<i32>)>;
 
