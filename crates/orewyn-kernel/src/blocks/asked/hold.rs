@@ -33,7 +33,13 @@ fn other_half([x, y, z]: Pos, properties: &[(&str, &str)]) -> Option<Pos> {
 
 impl State {
     /// The blocks that break with the one at `pos`, that one first, and what each leaves.
-    fn breaking(&mut self, player: EntityId, pos: Pos) -> Option<Vec<(Pos, u32, u32)>> {
+    fn breaking(
+        &mut self,
+        player: EntityId,
+        pos: Pos,
+        destroys: bool,
+    ) -> Option<Vec<(Pos, u32, u32)>> {
+        let silk = self.holds_silk_touch(player);
         let world = self.members.get(&player)?;
         let chunks = self.chunks.get_mut(world)?;
         let registry = chunks.registry()?;
@@ -45,11 +51,10 @@ impl State {
         });
         let mut changed = Changed::default();
         let editor = Editor::new(chunks, &mut changed);
-        let air = editor.chunks.air();
         let blocks = [Some((pos, state)), other].into_iter().flatten();
         Some(
             blocks
-                .map(|(at, was)| (at, was, editor.left_behind(was, air)))
+                .map(|(at, was)| (at, was, editor.left_by_player(at, was, destroys, silk)))
                 .collect(),
         )
     }
@@ -62,7 +67,7 @@ impl State {
     ) -> Result<(), String> {
         self.may_use_game_master(player, &[], Some(pos))?;
         let updates = self
-            .breaking(player, pos)
+            .breaking(player, pos, mined.is_some_and(|m| m.harvests))
             .ok_or("the chunk is not loaded")?;
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let world = world.clone();
