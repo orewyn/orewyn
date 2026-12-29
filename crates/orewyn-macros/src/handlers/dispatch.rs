@@ -158,12 +158,13 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "block_event" => blocks.push(quote! { fn block_event(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, id: u8, param: u8) { let out = self.#name(ctx, level, at, id, param); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "moving_tick" => blocks.push(quote! { fn moving_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "use_block" => blocks.push(quote! { fn use_block(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> bool { self.#name(ctx, level, at, used, item) } }),
+        "dispensed" => blocks.push(quote! { fn dispensed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, facing: u8, item: &str) -> ::core::option::Option<::orewyn::blocks::DispenseCost> { self.#name(ctx, level, at, facing, item) } }),
         "hold_use" => blocks.push(quote! { fn hold_use(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> u32 { self.#name(ctx, level, at, used, item) } }),
         "held_use" => blocks.push(quote! { fn held_use(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) -> u32 { self.#name(ctx, level, at, held, item) } }),
         "held_use_ended" => blocks.push(quote! { fn held_use_ended(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) { let out = self.#name(ctx, level, at, held, item); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "bone_meal" => blocks.push(quote! { fn bone_meal(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
-        | "conduit" => {
+        | "conduit" | "fill_loot" => {
             stations.push(station(role, name));
         }
         "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { let out = self.#name(ctx, name); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
@@ -178,6 +179,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "rendered" => handlers.push(quote! { fn rendered(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::Answer<::orewyn::__private::Vec<u8>>) { let out = self.#name(ctx, reply); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "job" => handlers.push(quote! { fn job(&mut self, ctx: &mut ::orewyn::Ctx, input: &[u8]) -> #res<#bytes, ::orewyn::Error> { self.#name(ctx, input) } }),
         "job_done" => handlers.push(quote! { fn job_done(&mut self, ctx: &mut ::orewyn::Ctx, done: &::orewyn::Answer<::orewyn::__private::Vec<u8>>) { let out = self.#name(ctx, done); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "data_packs_reloaded" => handlers.push(quote! { fn data_packs_reloaded(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::Answer<()>) { let out = self.#name(ctx, reply); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "cluster_done" => handlers.push(quote! { fn cluster_done(&mut self, ctx: &mut ::orewyn::Ctx, answer: &::orewyn::Answer<::orewyn::cluster::Plain>) { let out = self.#name(ctx, answer); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "located" => handlers.push(quote! { fn located(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::Answer<::core::option::Option<::orewyn::BlockPos>>) { let out = self.#name(ctx, reply); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "pathed" => handlers.push(quote! { fn pathed(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::Answer<::orewyn::__private::Vec<::orewyn::paths::PathAnswer>>) { let out = self.#name(ctx, reply); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),

@@ -14,7 +14,7 @@ use orewyn::schematic::Entity;
 
 const AT: [f64; 3] = [0.5, 63.0, 0.5];
 
-fn near(ctx: &mut Ctx) -> Result<(WorldHandle, Vec<Placed>), Error> {
+pub(crate) fn near(ctx: &mut Ctx) -> Result<(WorldHandle, Vec<Placed>), Error> {
     let world = ctx.world("orewyn:world")?;
     Ok((world, ctx.placed_entities(world, AT, 32.0)?))
 }

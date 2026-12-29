@@ -68,7 +68,8 @@ impl Living {
             return None;
         }
         let mut damage = self.scale(kind, &source, amount, difficulty)?;
-        if kind.has(DamageTag::IsFire) && self.has(Effect::FireResistance) {
+        let unburnt = self.traits.fire_immune || self.has(Effect::FireResistance);
+        if kind.has(DamageTag::IsFire) && unburnt {
             return None;
         }
         damage = damage.max(0.0);

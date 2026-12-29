@@ -11,9 +11,10 @@
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
 //! breeds on buckets of tropical fish: see [`Axolotl`]. An allay fetches for a player, dances and
-//! makes another: see [`Fetcher`]. A zombie turns into a drowned: see [`Changeling`]. A copper
-//! golem keeps what the plugin puts in its hand and shows that it weathered: see [`Golem`]. A
-//! parrot flies: see [`Parrot`]. A dolphin swims and leaps: see [`Dolphin`].
+//! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
+//! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
+//! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
+//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -26,6 +27,7 @@ mod changeling;
 mod cross;
 mod dolphin;
 mod dresser;
+mod drowned;
 mod fetcher;
 mod fox;
 mod golem;
@@ -33,6 +35,7 @@ mod hunter;
 mod pack;
 mod parrot;
 mod porter;
+mod strider;
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -41,8 +44,7 @@ use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
     ANY_CLICK, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses,
-    MobType,
-    MobWorld, Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    MobType, MobWorld, Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -56,6 +58,7 @@ use changeling::Changeling;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
 use dresser::Dresser;
+use drowned::Drowned;
 use fetcher::Fetcher;
 use fox::Fox;
 use golem::Golem;
@@ -63,6 +66,7 @@ use hunter::Hunter;
 use pack::Pack;
 use parrot::Parrot;
 use porter::Porter;
+use strider::Strider;
 
 #[derive(Debug)]
 struct Walker {
@@ -280,6 +284,7 @@ impl Herd {
             "pufferfish",
             "zombie",
             "copper_golem",
+            "drowned",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -319,6 +324,7 @@ impl Herd {
                 "allay" => Box::new(Fetcher::default()),
                 "axolotl" => Box::new(Axolotl),
                 "dolphin" => Box::new(Dolphin),
+                "drowned" => Box::new(Drowned::default()),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
                     still: true,
@@ -331,6 +337,7 @@ impl Herd {
                 "zombie" => Box::new(Changeling),
                 "copper_golem" => Box::new(Golem),
                 "parrot" => Box::new(Parrot::default()),
+                "strider" => Box::new(Strider),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",

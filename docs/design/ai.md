@@ -130,7 +130,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the allay, the bee, the parrot, the fish and the axolotl, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the allay, the bee, the parrot, the fish, the axolotl and the drowned, which a plugin steers by the flight of its drive, and the strider, which walks on land and lava ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
@@ -240,7 +240,7 @@ The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-pr
 | Target | A player or mob by its ID, or nobody | Drops one that dies, leaves, goes into creative or spectator, or a player in peaceful |
 | Senses | | Who hit the mob, and up to 8 living mobs of other types near it |
 | Hit | Damage, effects, and when | Difficulty, armour, knockback, the death message |
-| Shot | Arrow, snowball, small fireball or llama spit, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
+| Shot | Arrow, snowball, small fireball, llama spit or trident, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
 | Looks | Variant, colour, pose and state that change ([ADR-0726](../adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)) | Checks them against the type, shows them to every client and saves them |
 
 ## Vanilla mobs
@@ -275,9 +275,13 @@ The swing of a player runs through the stages of [`kernel::combat`](../../crates
 
 **Axolotls** have a body that swims as a fish's does and walks on land, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0767](../adr/ADR-0767-a-provider-can-run-axolotls.md)). They never drown or flop.
 
+**Drowned** have a body that walks, also on the floor of water, and swims as a fish's does while their drive has a flight. They have no mind in `vanilla:mobs`: a provider runs them ([ADR-2750](../adr/ADR-2750-a-provider-can-run-drowned.md)). They never drown, and show the swimming pose while they swim under water.
+
 **Dolphins** have a body that swims as a fish's does but breathes air, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0776](../adr/ADR-0776-a-provider-can-run-dolphins.md)). They never flop.
 
 **Parrots** have a body that walks and flies, with no mind in `vanilla:mobs`: a provider runs them. A parrot that nothing flies sinks slowly and takes no fall damage.
+
+**Striders** have a body that walks on land and on the surface of lava, with no mind in `vanilla:mobs`: a provider runs them ([ADR-2595](../adr/ADR-2595-a-provider-can-run-striders.md)). Nothing that burns hurts one, and water and rain do. The look `cold` shows one shaking and purple.
 
 **Fish** have a mind of their own (`FishMind`, [ADR-0499](../adr/ADR-0499-fish-have-their-own-mind.md)), as `AbstractFish` of 26.4.1. In water a fish swims to a random place (one chance in 40 ticks, when it has arrived), keeps 8 blocks from players and darts off when it is hurt, along paths of the swimming kind. `vanilla:physics` moves it by vanilla's rules for fish (`Mover::swims`): a push of 0.01, a drag of 0.9 and a slow sinking that it holds up against. Out of water it does nothing of its own: it flops, holds its breath for 15 seconds and then takes 2 damage a second. A fish has 3 health, drops what its loot table gives, and cannot be fed, tamed or led. No current pushes a fish. Fish do not school and pufferfish do not puff up. The provider of a world's mobs can show one puffed up with the look `puff_state`, and its box grows with it ([ADR-0796](../adr/ADR-0796-the-box-of-a-pufferfish-follows-its-puff-state.md)).
 
@@ -293,7 +297,7 @@ Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning o
 
 ### Potions and effects
 
-A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The types in `#inverted_healing_and_harm` (the undead) are healed by harming and hurt by healing, and a type takes no effect whose `#immune_to_…` tag holds it: the undead no poison or regeneration, spiders no poison, withers and wither skeletons no wither. The tags are those of the world's data packs ([ADR-2314](../adr/ADR-2314-core-rules-follow-the-tags-of-packs.md)). Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out. It does 1 damage to a blaze, an enderman, a snow golem or a strider that it bursts near, as in vanilla, splash and lingering alike.
+A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The types in `#inverted_healing_and_harm` (the undead) are healed by harming and hurt by healing, and a type takes no effect whose `#immune_to_…` tag holds it: the undead no poison or regeneration, spiders no poison, withers and wither skeletons no wither. The tags are those of the world's data packs ([ADR-2314](../adr/ADR-2314-core-rules-follow-the-tags-of-packs.md)). A type that `#can_breathe_under_water` holds never drowns (the undead among them); a fish or a squid in it still suffocates out of water. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out. It does 1 damage to a blaze, an enderman, a snow golem or a strider that it bursts near, as in vanilla, splash and lingering alike.
 
 Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
 

@@ -2,6 +2,7 @@
 //! back, what the handler sets later is refused, and the plugin goes on
 //! ([ADR-0649](../../../../../docs/adr/ADR-0649-a-call-in-step-never-keeps-the-tick.md)).
 
+use orewyn_shared::world::behaviour::Held;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -94,6 +95,17 @@ impl ClaimedBlocks for Sleeper {
     ) -> Result<bool, PluginFault> {
         self.sleep_and_set(level, at);
         Ok(true)
+    }
+
+    fn block_dispense(
+        &mut self,
+        _: &Lent,
+        _: u64,
+        _: u64,
+        _: u8,
+        _: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        Ok(None)
     }
 
     fn hold_use(&mut self, _: &Lent, _: u64, _: &HeldCall) -> Result<u32, PluginFault> {

@@ -6,8 +6,8 @@ use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 use std::collections::BTreeMap;
 
 use super::{
-    CAMPFIRE_SLOTS, InstrumentRef, ItemReach, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
-    PotionContents,
+    CAMPFIRE_SLOTS, InstrumentRef, ItemModifier, ItemReach, ItemStack, ItemTable, LoadedProjectile,
+    PlacedBlock, PotionContents,
 };
 use crate::model::text::Reader;
 pub use times::{BrewingTimes, CookingSlot, FurnaceTimes};
@@ -213,7 +213,8 @@ pub trait ContainerFormat:
 
     /// What these components say about the reach of an attack.
     fn reach(&self, components: &[u8]) -> ItemReach;
-
+    /// The `attribute_modifiers` that `components` set over the item's, if they set any.
+    fn attribute_modifiers(&self, components: &[u8]) -> Option<Vec<ItemModifier>>;
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;
 

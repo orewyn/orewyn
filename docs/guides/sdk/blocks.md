@@ -91,8 +91,9 @@ While no plugin watches the event, the blocks are set at once and the call retur
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
+| `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
 
-The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
+The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
 A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
 
@@ -376,6 +377,27 @@ impl Beacons {
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
 - A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
 
+## Containers with a loot table
+
+A chest of a structure holds a loot table until its contents are needed. Claim `loot` to say what fills it ([ADR-1620](../../adr/ADR-1620-plugins-claim-the-loot-of-containers.md)). Claim the block, such as `minecraft:chest` or `minecraft:barrel`. For a chest or hopper minecart or a chest boat, claim its type, such as `minecraft:chest_minecart`.
+
+```rust,ignore
+#[orewyn::fill_loot]
+fn fill_loot(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, fill: &ContainerFill) -> Option<ContainerLoot> {
+    Some(ContainerLoot { luck: fill.asked.luck + 1.0, ..fill.asked.clone() })
+}
+```
+
+The handler is asked before the container is first used: a player opens it, a hopper or dropper moves items, it breaks or a plugin writes to it. `fill.asked` holds the table and seed of the container and the luck of `fill.opener`. The instance fills the container with what you return, spread over the free slots as vanilla does, and gives the opener the advancement trigger for container loot. `None` leaves the table on the container. A claimed container is asked about also when `vanilla:loot` is off.
+
+`ctx.fill_loot(world, at, loot, opener)` and `ctx.fill_entity_loot(world, uuid, loot, opener)` fill a container yourself (`host:loot/write`). No claim is needed. `None` for `loot` takes the table of the container.
+
+Limits:
+
+- A plugin call cannot ask another plugin. `level.container` of a claimed container that is not filled yet answers it without the loot, and the claimant is asked right after the call.
+- `level.destroy` of such a container does not ask.
+- A treasure map in the loot stays blank.
+
 ## Scheduled ticks
 
 A repeater on its way, sand about to fall and water about to flow each wait for a scheduled tick. A plugin that copies or moves blocks reads those ticks and schedules them at the new place, as vanilla's `/clone` does ([ADR-0823](../../adr/ADR-0823-plugins-read-and-schedule-ticks.md)):
@@ -467,6 +489,35 @@ Your plugin decides the rules of each side of a container, such as which slot of
 A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter.
 
 As with a furnace, your plugin decides which items go where: the core does not stop a stone in a jukebox.
+
+## Dispensers
+
+A block with the claim `dispense` says what a dispenser that faces it does with an item ([ADR-2748](../../adr/ADR-2748-plugins-say-what-a-dispenser-does-to-a-block.md)). The hook runs for every item that the dispenser gives out, before the dispenser's own behaviour. A dropper does not call it.
+
+`facing` is the way the dispenser faces: down, up, north, south, west or east. The dispenser is one block from `at` the other way. Return `None` to let the dispenser do what it does for any block. Return a cost when you used the item:
+
+| `DispenseCost` | What the dispenser loses |
+|---|---|
+| `Keep` | Nothing |
+| `UseOne` | One item |
+| `Damage(n)` | `n` durability of the tool, which breaks when it has none left |
+| `Becomes(id)` | One item, and it gets the item `id`, such as `minecraft:honey_bottle`. An ID of no item costs nothing |
+
+Players hear the click of the dispenser and see its smoke. Do not write the slots of the dispenser in this hook: the cost says what changes. A failed call or a paused plugin counts as `None`.
+
+```rust
+use orewyn::blocks::{DispenseCost, Level};
+use orewyn::prelude::*;
+
+/// Shears carve a claimed pumpkin.
+fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) -> Option<DispenseCost> {
+    if item != "minecraft:shears" {
+        return None;
+    }
+    level.set(at, carved).ok()?;
+    Some(DispenseCost::Damage(1))
+}
+```
 
 ## Beds, job blocks and bells
 

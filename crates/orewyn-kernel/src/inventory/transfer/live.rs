@@ -57,15 +57,20 @@ impl Store for Running<'_> {
         self.state.claimed_station(self.world, pos)
     }
 
+    fn claimed_dispense(&mut self, front: Pos, facing: Side, item: &str) -> Option<Held> {
+        let facing = facing as u8;
+        self.state.dispense_claimed(self.world, front, facing, item)
+    }
+
     fn read_block(&mut self, pos: Pos) -> ContainerData {
         if let Some((kind, _)) = self.state.container_at(self.world, pos) {
-            self.state.unpack_loot(self.world, pos, kind);
+            self.state.unpack_loot(self.world, pos, kind, None);
         }
         self.state.read_container(self.world, pos)
     }
 
     fn unpack_vehicle(&mut self, held: Holding) {
-        self.state.unpack_vehicle_loot(self.world, held);
+        self.state.unpack_vehicle_loot(self.world, held, None);
     }
 
     fn vehicle_changed(&mut self, held: Holding) {

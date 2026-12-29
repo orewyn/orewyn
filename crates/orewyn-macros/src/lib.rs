@@ -66,6 +66,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::rendered]` | with a picture | `reply: &Answer<Vec<u8>>` |
 /// | `#[orewyn::job]` | to compute a job, in a copy of its own | `input: &[u8]` `-> Result<Vec<u8>, Error>` |
 /// | `#[orewyn::job_done]` | when a job ended | `done: &Answer<Vec<u8>>` |
+/// | `#[orewyn::data_packs_reloaded]` | when a reload of the data packs ended | `reply: &Answer<()>` |
 /// | `#[orewyn::cluster_done]` | with the answer of a cluster call | `answer: &Answer<Plain>` |
 /// | `#[orewyn::located]` | when a structure search ended | `reply: &Answer<Option<BlockPos>>` |
 /// | `#[orewyn::pathed]` | with the paths that the plugin asked for | `reply: &Answer<Vec<PathAnswer>>` |
@@ -101,6 +102,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::bone_meal]` | when bone meal reaches the block | none `-> bool` |
 /// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
 /// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
+/// | `#[orewyn::dispensed]` | when a dispenser that faces the block gives out an item | `facing: u8, item: &str` `-> Option<DispenseCost>` |
 /// | `#[orewyn::hold_use]` | when a player right-clicks the block, claim `held-use` | `used: BlockUse, item: &str` `-> u32` (ticks to hold) |
 /// | `#[orewyn::held_use]` | in each tick that a player still holds | `held: HeldUse, item: &str` `-> u32` (wear) |
 /// | `#[orewyn::held_use_ended]` | when a hold ended | `held: HeldUse, item: &str` |
@@ -114,6 +116,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::chart]` | to ask what a cartography table does | `items: &[Option<Item>; 2]` `-> Option<Charted>` |
 /// | `#[orewyn::beacon]` | to ask what a beacon gives | `beacon: &Beacon, near: &[Nearby]` `-> Vec<Gift>` |
 /// | `#[orewyn::conduit]` | to ask what a conduit gives | `frame: u8, near: &[Nearby]` `-> Vec<Gift>` |
+/// | `#[orewyn::fill_loot]` | to ask what fills a container with a loot table | `fill: &ContainerFill` `-> Option<ContainerLoot>` |
 #[proc_macro_attribute]
 pub fn handlers(args: TokenStream, item: TokenStream) -> TokenStream {
     done(handlers::expand(args.into(), item.into()))

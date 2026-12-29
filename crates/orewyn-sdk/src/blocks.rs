@@ -76,7 +76,8 @@ pub use nearest::Nearest;
 pub(crate) use nearest::{NEAREST, nearest};
 #[cfg(orewyn_worlds)]
 pub use station::{
-    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,
+    Beacon, Brewed, Charted, ContainerFill, EnchantOffer, Forged, Forging, Gift, Ground, Nearby,
+    Smelted,
 };
 
 /// A right click on a claimed block, for `#[orewyn::use_block]`.
@@ -89,6 +90,21 @@ pub struct BlockUse {
     pub face: u8,
     /// The hand that clicked.
     pub hand: crate::events::Hand,
+}
+
+/// What a dispenser's use of an item on a claimed block costs it
+/// (`#[orewyn::dispensed]`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DispenseCost {
+    /// Nothing.
+    Keep,
+    /// One item is used up.
+    UseOne,
+    /// A tool loses this much durability, and breaks when it has none left.
+    Damage(u32),
+    /// One item turns into the item of this ID, such as `minecraft:honey_bottle`.
+    Becomes(crate::__private::String),
 }
 
 /// A player who holds an item in use on a claimed block, for `#[orewyn::held_use]` and

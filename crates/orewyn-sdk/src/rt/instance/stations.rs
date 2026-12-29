@@ -7,7 +7,8 @@ use alloc::vec::Vec;
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
 use crate::blocks::{
-    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+    Beacon, Brewed, Charted, ContainerFill, EnchantOffer, Forged, Forging, Gift, Ground, Level,
+    Nearby, Smelted,
 };
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
@@ -15,6 +16,8 @@ use crate::ctx::Ctx;
 use crate::handles::PlayerHandle;
 #[cfg(orewyn_blocks)]
 use crate::items::Item;
+#[cfg(orewyn_blocks)]
+use crate::loot::ContainerLoot;
 use crate::plugin::StationHandlers;
 
 forwarded! {
@@ -93,6 +96,14 @@ forwarded! {
         beacon: &Beacon,
         near: &[Nearby],
     ) -> Vec<Gift>;
+    /// See [`StationHandlers::fill_loot`].
+    #[cfg(orewyn_blocks)]
+    fn fill_loot(
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        fill: &ContainerFill,
+    ) -> Option<ContainerLoot>;
     /// See [`StationHandlers::conduit`].
     #[cfg(orewyn_blocks)]
     fn conduit(

@@ -4,7 +4,8 @@
 
 use crate::kernel::combat::Source;
 use crate::model::{
-    AttributeModifier, AttributesRead, BodyChange, CombatCommand, PlayerCommand, Settable, Vitals,
+    AttributeKind, AttributeModifier, AttributesRead, BodyChange, CombatCommand, PlayerCommand,
+    Vitals,
 };
 
 use crate::kernel::events::wire::ExperienceCause;
@@ -126,7 +127,7 @@ impl State {
 
     /// The base value of an attribute: what a plugin set, or else `vanilla`.
     pub(crate) fn attribute_base(&self, player: EntityId, name: &str, vanilla: f64) -> f64 {
-        let set = Settable::named(name).and_then(|a| {
+        let set = AttributeKind::named(name).and_then(|a| {
             let inventory = self.inventories.players.get(&player)?;
             inventory.bases.get(a.name).copied()
         });
@@ -137,9 +138,11 @@ impl State {
     pub(crate) fn player_attributes(&self, player: EntityId) -> AttributesRead {
         let inventory = self.inventories.players.get(&player);
         let modifiers = inventory.map(|i| i.modifiers.clone()).unwrap_or_default();
-        AttributesRead::new(modifiers, |a| {
+        let mut read = AttributesRead::new(modifiers, |a| {
             Some(self.attribute_base(player, a.name, a.base))
-        })
+        });
+        read.worn = self.player_worn(player);
+        read
     }
 
     /// How a player's body is, for plugins to read.

@@ -5,6 +5,7 @@ use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
+use orewyn_shared::world::behaviour::Held;
 
 /// The calls of a plugin that claims blocks. The blocks of one world are lent to it in
 /// `level` for the call, and the tick takes them back at the hard deadline of a call in step
@@ -51,11 +52,21 @@ pub trait ClaimedBlocks {
         item: &str,
     ) -> Result<bool, PluginFault>;
 
-    /// Bone meal reaches a claimed block; whether the block took it.
+    /// A dispenser uses `item` on a claimed block; what it pays, if the plugin used it.
     ///
     /// # Errors
     ///
     /// A trap, the plugin's error, or no behaviour.
+    fn block_dispense(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        facing: u8,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault>;
+
+    /// Bone meal reaches a claimed block; whether the block took it.
     fn bone_meal(&mut self, level: &Lent, seed: u64, at: u64) -> Result<bool, PluginFault>;
 
     /// A player right-clicks a block of a `held-use` claim; the ticks that the plugin holds

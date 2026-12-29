@@ -1,6 +1,7 @@
 //! The kernel's view of a WebAssembly plugin: a cell, called for each tick,
 //! hook and reload.
 
+use orewyn_shared::world::behaviour::Held;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -213,6 +214,17 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
     ) -> Result<bool, PluginFault> {
         self.locked()?
             .block_use(level, seed, at, player, hand, item)
+    }
+
+    fn block_dispense(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+        facing: u8,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        self.locked()?.block_dispense(level, seed, at, facing, item)
     }
 
     fn hold_use(

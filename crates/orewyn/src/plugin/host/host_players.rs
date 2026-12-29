@@ -3,8 +3,8 @@
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{
-    AttributeModifier, BodyChange, Effect, EffectInstance, MAX_VELOCITY, Operation, Settable, Text,
-    Vitals, WaypointIcon, full_id, is_identifier,
+    AttributeKind, AttributeModifier, BodyChange, Effect, EffectInstance, MAX_VELOCITY, Operation,
+    Text, Vitals, WaypointIcon, full_id, is_identifier,
 };
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
@@ -100,8 +100,8 @@ pub(super) fn add_effect(
     Ok(BodyChange::AddEffect(new))
 }
 
-pub(super) fn attribute(name: &str) -> Result<&'static Settable, ContractError> {
-    Settable::named(name).ok_or_else(|| failed(format!("`{name}` is no attribute to set")))
+pub(super) fn attribute(name: &str) -> Result<&'static AttributeKind, ContractError> {
+    AttributeKind::named(name).ok_or_else(|| failed(format!("`{name}` is no attribute")))
 }
 
 pub(super) fn set_attribute(name: &str, value: f64) -> Result<BodyChange, ContractError> {

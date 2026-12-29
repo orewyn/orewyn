@@ -34,6 +34,8 @@ pub const CACHE: &str = "host:cache/shared";
 pub const VANILLA_DATA: &str = "host:vanilla-data/files";
 /// The contract that the linker answers with the files of the data packs.
 pub const DATA_PACKS: &str = "host:data-packs/files";
+/// The host contract that lists, switches and reloads the data packs.
+pub const DATA_PACKS_MANAGE: &str = "host:data-packs/manage";
 /// The contract of the old chunks that a generator blends with.
 pub const OLD_CHUNKS: &str = "host:old-chunks/read";
 /// The contract that sends HTTP requests.
@@ -90,6 +92,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (VANILLA_DATA, "host:vanilla-data/read"),
     (OLD_CHUNKS, "host:old-chunks/read"),
     (DATA_PACKS, "host:data-packs/read"),
+    (DATA_PACKS_MANAGE, "host:data-packs/manage"),
     ("host:templates/write", "host:templates/write"),
     ("host:saved-worlds/manage", "host:saved-worlds/manage"),
     ("host:saved-worlds/delete", "host:saved-worlds/delete"),
@@ -139,7 +142,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
     if contract == "host:entities/any" {
         return matches!(
             function,
-            "tags" | "eye-height" | "attribute" | "attribute-modifiers"
+            "tags" | "eye-height" | "attribute" | "attribute-modifiers" | "attribute-value"
         );
     }
     if contract == "host:loot/tables" {

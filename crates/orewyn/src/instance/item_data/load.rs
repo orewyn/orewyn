@@ -85,9 +85,17 @@ pub(super) fn recipes(
     let inputs = inputs.iter().filter_map(|n| Some(items.get(n)?.id));
     built.recipes.brewing.accept_inputs(inputs);
     for (id, recipe) in &changes.added {
-        reader
-            .add(&mut built, id, recipe, true)
-            .with_context(|| id.clone())?;
+        // It read when the plugin added it. A reload may have taken away a tag that it names.
+        match reader.add(&mut Built::default(), id, recipe, true) {
+            Ok(()) => reader
+                .add(&mut built, id, recipe, true)
+                .with_context(|| id.clone())?,
+            Err(why) => tracing::warn!(
+                minecraft.recipe.id = %id,
+                exception.message = %format_args!("{why:#}"),
+                "a recipe of a plugin is left out"
+            ),
+        }
     }
     built.recipes.format = Some(Arc::clone(format));
     super::stations::load(version, items, &content.tags, &mut built.recipes)?;

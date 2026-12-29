@@ -234,6 +234,10 @@ A dolphin swims as a fish does: follow a `PathMode::Swim` path with `walk.swim`,
 
 A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly`, or drive it up and down yourself. Vanilla's flying speed is 0.4. With no `flight` it sinks slowly, and no fall hurts it. Sitting, following and dancing are yours.
 
+## Striders
+
+A strider walks on land and on the surface of lava, by the same drive. In lava it rises to the surface. Nothing that burns hurts it, and water and rain do. `looks.flag("cold", true)` shows it shaking and purple. When it is cold, how much it slows and what it follows are yours. A path does not lead over lava, so drive it there yourself.
+
 ## Axolotls
 
 An axolotl swims as a fish does (follow a `PathMode::Swim` path with `walk.swim`) and walks on land. The instance never drowns it or lets it flop, so drying out is yours: count the ticks out of water and use `ctx.damage_any` with `minecraft:dry_out`. To play dead, set the look `playing_dead` and stand still, and heal it with `ctx.add_effect_any`. Both need `host:entities/any`. A bucket of tropical fish that you list in `eats` leaves its water bucket.
@@ -244,6 +248,10 @@ if senses.variant.is_none() {
     looks = looks.name("variant", "gold");
 }
 ```
+
+## Drowned
+
+A drowned walks, on land and on the floor of water, when its drive has `flight: None`. It swims while its drive has a `flight`: follow a `PathMode::Swim` path with `walk.swim` and stay with `Drive::AFLOAT`, as for a fish. Out of water it walks either way. Vanilla's drowned swims with an `ahead` of 0.345, 1.5 times its speed of 0.23; with less than about 0.3, it hardly moves in water. The instance never drowns it. The trident in its hand is [spawn gear](#spawn-gear), and a throw is a [shot](#fight) of `MobProjectile::Trident`.
 
 ## Attributes of one mob
 
@@ -283,9 +291,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small fireball or llama spit from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small fireball, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 
@@ -449,6 +457,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `weather_state` | `name` | `copper_golem`: `unaffected`, `exposed`, `weathered`, `oxidized` |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
+| `cold` | `flag` | `strider` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |

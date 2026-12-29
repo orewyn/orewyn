@@ -118,6 +118,13 @@ Version 0.1.0; implemented by the host.
 - `count(path: String) -> u32`
 - `read(path: String, copy: u32, offset: u64) -> Vec<u8>`
 
+## `host:data-packs/manage`
+
+Version 0.1.0; implemented by the host.
+
+- `list() -> String`
+- `reload(enabled: Option<Vec<String>>) -> u64`
+
 ## `host:data/read`
 
 Version 0.1.0; implemented by the host.
@@ -234,6 +241,7 @@ Version 0.1.0; implemented by the host.
 - `remove-effect(uuid: String, effect: String) -> ()`
 - `clear-effects(uuid: String) -> ()`
 - `attribute(uuid: String, name: String) -> f64`
+- `attribute-value(uuid: String, name: String) -> f64`
 - `attribute-modifiers(uuid: String, name: String) -> Vec<attribute-modifier>`
 - `set-attribute(uuid: String, name: String, value: f64) -> ()`
 - `reset-attribute(uuid: String, name: String) -> ()`
@@ -391,6 +399,8 @@ Version 0.1.0; implemented by the host.
 - `test(target: Handle, predicate: String, context: context, seed: i64) -> bool`
 - `modify(target: Handle, modifier: String, stacks: Vec<u8>, context: context, seed: i64) -> Vec<u8>`
 - `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
+- `fill(target: Handle, x: i32, y: i32, z: i32, loot: Option<container-loot>, opener: Option<Handle>) -> ()`
+- `fill-entity(target: Handle, uuid: String, loot: Option<container-loot>, opener: Option<Handle>) -> ()`
 
 ## `host:maps/write`
 
@@ -542,6 +552,7 @@ Version 0.3.0; implemented by the host.
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
+- `attribute-value(player: Handle, name: String) -> f64`
 - `attribute-modifiers(player: Handle, name: String) -> Vec<attribute-modifier>`
 - `fishing(player: Handle) -> Option<bobber>`
 - `waypoint(player: Handle) -> waypoint-row`

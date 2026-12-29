@@ -1,5 +1,5 @@
 # The test plugin of claimed block entities: it moves items as a hopper does and crafts as a
-# crafter does.
+# crafter does. It also says what a dispenser does to a pumpkin.
 [[plugin]]
 id = "test:movers"
 version = "0.0.1"
@@ -18,3 +18,4 @@ request = [
 [plugin.blocks]
 "minecraft:hopper" = ["block-entity-tick"]
 "minecraft:crafter" = ["block-entity-tick"]
+"minecraft:pumpkin" = ["dispense"]

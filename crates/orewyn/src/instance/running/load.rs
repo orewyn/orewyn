@@ -2,15 +2,18 @@
 //! It reads files and compiles plugins, so it does not hold up the runtime.
 
 use crate::plugin::logs;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use orewyn_datapack::{Content, Packs};
 use tokio::runtime::{Handle, RuntimeFlavor};
 
 use crate::config::Config;
 use crate::instance::cluster::{Outbox, PlayerHolds};
+use crate::instance::tagged::Tagged;
 use crate::instance::world_providers::{self, WorldProviders};
 use crate::instance::{
-    advancements, commands, facts, hardcore, player_store, replay, settings, vanilla,
+    advancements, backup, commands, facts, hardcore, pack_reload, player_store, replay, settings,
+    vanilla,
 };
 use crate::kernel::CommandEnv;
 use crate::kernel::replay::RecordingRequest;
@@ -40,6 +43,7 @@ pub(super) struct Loaded {
     pub(super) worlds: crate::model::WorldSet,
     pub(super) blocks: Arc<orewyn_shared::world::BlockRegistry>,
     pub(super) spawns: crate::model::Spawns,
+    pub(super) tags: crate::model::LiveTags,
     pub(super) registries: RegistrySync,
     pub(super) players: Option<PlayerHolds>,
 }
@@ -60,54 +64,55 @@ pub(super) fn load(
     link: &EdgeLink,
     events: EdgeEvents,
 ) -> anyhow::Result<Loaded> {
-    let Start {
-        config,
-        natives,
-        recording,
-        providers,
-        access,
-        calls,
-        outbox,
-        chat,
-    } = start;
+    let config = start.config;
     let read = vanilla::read(config)?;
     let (registries, packs, content) = (read.registries, read.packs, read.content);
     let items = Arc::new(vanilla::items(&config.data_dir)?);
-    let chunked = world_providers::chunked(config, &registries, providers, None, &content.tags)?;
+    let chunked =
+        world_providers::chunked(config, &registries, start.providers, None, &content.tags)?;
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
-    let mut commands = commands::env(config, access, &packs, &content.tags);
+    let mut commands = commands::env(config, start.access, &packs, &content.tags);
     let game_mode = commands::restore_default_game_mode(&commands, &worlds.default)?;
-    let recording = recording.map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
+    let recording = start
+        .recording
+        .map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
     let names = crate::instance::directory::of(config)?;
     commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;
     let biomes = of_registries(&mut commands, &registries);
-    commands.cluster = chat;
-    let spawns = commands.spawns.clone();
-    let holds = outbox.map(PlayerHolds::new);
+    commands.cluster = start.chat;
+    let (spawns, tags) = (commands.spawns.clone(), commands.tags.clone());
+    let holds = start.outbox.map(PlayerHolds::new);
     let shared = holds.as_ref();
     let mut players =
         player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    players.advancements = advancements::of(config, &players.items, biomes, shared, &content);
-    players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
+    let (book, reload) = advancements::of(config, &players.items, biomes, shared, &content);
+    players.advancements = book;
     let services = settings::services(
         config,
         link,
         names,
-        calls,
+        start.calls,
         Arc::clone(&packs),
         players.tests.clone(),
     )?;
-    let database = services.database.database();
-    commands.backups = Some(crate::instance::backup::store(config, database));
+    commands.backups = Some(backup::store(config, services.database.database()));
     let facts = facts::facts(&config.data_dir, &players.items, &registries, &content);
+    let providers = Providers {
+        blocks: Arc::clone(&chunked.blocks),
+        biomes: chunked.biomes,
+        tagged: Arc::new(Mutex::new(chunked.tagged)),
+    };
+    let loot = reloadable(
+        config, &packs, &players, &services, providers, &content, reload,
+    );
     let host = Host::start(
         &config.plugins,
         config.plugin_limits,
         &worlds,
-        natives,
+        start.natives,
         events,
         config.tick_length,
         PipelineSettings {
@@ -122,7 +127,7 @@ pub(super) fn load(
             mobs: chunked.mobs,
             commands,
             players,
-            loot: Some(vanilla::loot(&config.data_dir, &content)),
+            loot: Some(loot),
             paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
             services,
@@ -133,9 +138,42 @@ pub(super) fn load(
         worlds,
         blocks: chunked.blocks,
         spawns,
+        tags,
         registries,
         players: holds,
     })
+}
+
+/// What a reload reads the providers of the worlds again with.
+struct Providers {
+    blocks: Arc<orewyn_shared::world::BlockRegistry>,
+    biomes: BiomeRegistry,
+    tagged: Arc<Mutex<Tagged>>,
+}
+
+/// The loot tables, and with them what a plugin's reload of the data packs runs.
+fn reloadable(
+    config: &Config,
+    packs: &Arc<Packs>,
+    players: &crate::kernel::PlayerSettings,
+    services: &crate::plugin::host::HostServices,
+    providers: Providers,
+    content: &Arc<Content>,
+    advancements: Option<advancements::Reload>,
+) -> Arc<crate::vanilla::loot::Book> {
+    let loot = vanilla::loot(&config.data_dir, content);
+    services.pack_reload(pack_reload::Reload::new(pack_reload::Parts {
+        config: config.clone(),
+        packs: Arc::clone(packs),
+        items: Arc::clone(&players.items),
+        loot: Arc::clone(&loot),
+        advancements,
+        files: Arc::clone(&services.data_packs),
+        blocks: providers.blocks,
+        biomes: providers.biomes,
+        tagged: providers.tagged,
+    }));
+    loot
 }
 
 /// Gives `commands` what the registries name, and returns the biomes among them.

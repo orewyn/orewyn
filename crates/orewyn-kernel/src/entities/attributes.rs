@@ -9,7 +9,7 @@ use super::{Cube, Entity};
 use crate::kernel::entities::walker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{AttributeModifier, AttributesRead, Settable};
+use crate::model::{AttributeKind, AttributeModifier, AttributesRead};
 use orewyn_contracts::logs::{self, Quote};
 
 impl Entity {
@@ -26,7 +26,7 @@ impl Entity {
     /// `base` with the modifiers that plugins added to the attribute `name`.
     pub(super) fn modified(&self, name: &str, base: f32) -> f32 {
         let added = self.modifiers.of(name);
-        let Some(attribute) = Settable::named(name).filter(|_| !added.is_empty()) else {
+        let Some(attribute) = AttributeKind::named(name).filter(|_| !added.is_empty()) else {
             return base;
         };
         #[expect(clippy::cast_possible_truncation, reason = "the ranges fit")]
@@ -74,7 +74,7 @@ impl State {
         let mount = self.mount_of_grown(id);
         let walks = e.kind.info().and_then(|k| walker(k.name, e.position));
         let walks = walks.map(|w| w.build);
-        AttributesRead::new(e.modifiers.clone(), |a| {
+        let mut read = AttributesRead::new(e.modifiers.clone(), |a| {
             if let Some(&set) = e.bases.get(a.name) {
                 return Some(set);
             }
@@ -89,11 +89,13 @@ impl State {
                     .map(|m| m.jump)
                     .or_else(|| e.attributes.map(|own| own.jump))
                     .or_else(|| walks.map(|b| f64::from(b.jump)))
-                    .or(Some(a.base)),
-                "step_height" => walks.map(|b| f64::from(b.step)).or(Some(a.base)),
-                _ => Some(a.base),
+                    .or(Some(a.default)),
+                "step_height" => walks.map(|b| f64::from(b.step)).or(Some(a.default)),
+                _ => Some(a.default),
             }
-        })
+        });
+        read.worn = self.mob_worn(e);
+        read
     }
 
     /// Sets the base value of an attribute of a mob, or gives it its own again with `None`.

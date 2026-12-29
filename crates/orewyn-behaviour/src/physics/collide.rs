@@ -109,7 +109,7 @@ impl VanillaPhysics {
                     let Some(state) = blocks.block(x, y, z) else {
                         continue;
                     };
-                    let shape = self.shape_for(state, y, who);
+                    let shape = self.shape_for(blocks, state, [x, y, z], who);
                     if !shape.is_empty() {
                         let origin = [f64::from(x), f64::from(y), f64::from(z)];
                         visit([x, y, z], &shape, origin);

@@ -1,7 +1,7 @@
 //! Droppers and dispensers, which give out an item as in vanilla
 //! ([redstone](../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 
-use orewyn_shared::world::behaviour::{BlockView, Effect, Held, ItemEdit, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
 
 use self::behaviour::Behaviour;
@@ -19,9 +19,12 @@ const SMOKE: i32 = 2000;
 
 mod act;
 mod equip;
+mod spend;
 
 pub(super) use equip::dress_stand;
 mod behaviour;
+
+use spend::spend;
 
 /// Which way the block at `pos` faces, and whether it is a dispenser and no dropper.
 fn facing<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<(Side, bool)> {
@@ -68,11 +71,22 @@ pub(super) fn dispense<S: Store>(store: &mut S, pos: Pos) {
     if !dispenser && insert(store, &mut own, slot, pos, facing) {
         return;
     }
+    // A claimed block in front comes before the dispenser's own behaviour.
+    let claim = own.slots[slot]
+        .as_ref()
+        .filter(|_| dispenser)
+        .and_then(|s| store.claimed_dispense(facing.from(pos), facing, s.kind.name.as_str()));
     let behaviour = own.slots[slot]
         .as_ref()
         .and_then(|s| behaviour::of(s.kind.name.as_str()))
-        .filter(|_| dispenser);
-    let done = behaviour.and_then(|b| used(store, pos, facing, &mut own, slot, b));
+        .filter(|_| dispenser && claim.is_none());
+    let done = match claim {
+        Some(held) => {
+            spend(store, pos, facing, &mut own, slot, held);
+            Some(())
+        }
+        None => behaviour.and_then(|b| used(store, pos, facing, &mut own, slot, b)),
+    };
     let succeeded = match (done, behaviour) {
         (Some(()), _) => true,
         (None, Some(b)) if !b.throws() || act::stops(store, facing.from(pos), b) => false,
@@ -165,78 +179,6 @@ fn used<S: Store>(
     let held = act::act(store, pos, facing, behaviour, &stack)?;
     spend(store, pos, facing, own, slot, held);
     Some(())
-}
-
-/// What the use costs the dispenser.
-fn spend<S: Store>(
-    store: &mut S,
-    pos: Pos,
-    facing: Side,
-    own: &mut Holder,
-    slot: usize,
-    held: Held,
-) {
-    match held {
-        Held::Keep => {}
-        Held::UseOne => {
-            own.take_one(slot);
-        }
-        Held::Becomes(name) => {
-            let items = store.items();
-            let new = items.table.get(&name).and_then(|k| ItemStack::new(k, 1));
-            if let Some(new) = &new {
-                store.made(new);
-            }
-            replace(store, pos, facing, own, slot, new);
-        }
-        Held::Edited(edit) => {
-            if edit == ItemEdit::WaterBottle {
-                let new = water_bottle(store);
-                if let Some(new) = &new {
-                    store.made(new);
-                }
-                replace(store, pos, facing, own, slot, new);
-            }
-        }
-        Held::Damage(cost) => {
-            if let Some(stack) = &mut own.slots[slot] {
-                stack.damage = stack.damage.saturating_add(cost);
-                if stack.kind.max_damage > 0 && stack.damage >= stack.kind.max_damage {
-                    own.slots[slot] = None;
-                }
-            }
-        }
-    }
-}
-
-fn water_bottle<S: Store>(store: &mut S) -> Option<ItemStack> {
-    let items = store.items();
-    let potion = items.table.get("minecraft:potion")?;
-    let mut bottle = ItemStack::new(potion, 1)?;
-    let edited = items.format.as_ref()?.edited(&[], &ItemEdit::WaterBottle);
-    bottle.components = edited.into();
-    Some(bottle)
-}
-
-/// Uses one item up and keeps what it turned into: in its slot if that is free now, else
-/// wherever there is room, else thrown out.
-fn replace<S: Store>(
-    store: &mut S,
-    pos: Pos,
-    facing: Side,
-    own: &mut Holder,
-    slot: usize,
-    new: Option<ItemStack>,
-) {
-    own.take_one(slot);
-    let Some(new) = new else {
-        return;
-    };
-    if own.slots[slot].is_none() {
-        own.slots[slot] = Some(new);
-    } else if let Some(left) = own.add(new, Side::Up) {
-        store.throw(pos, facing, left);
-    }
 }
 
 #[cfg(test)]

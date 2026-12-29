@@ -13,6 +13,8 @@ use common::movement::{PATIENCE, teleport, walk};
 use common::plugins::{self, Dir};
 use common::worlds::{join, seen};
 
+mod values;
+
 const WINDOW: Duration = Duration::from_millis(700);
 
 const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
@@ -111,7 +113,7 @@ async fn a_plugin_sets_health_food_and_experience() {
         "`progress=1` cannot be set",
         "no effect `flying`",
         "a duration is at least 1 tick",
-        "`attack_damage` is no attribute to set",
+        "`wings` is no attribute",
         "`gravity` is from -1 to 1",
         "`0 4 0` is not `x y z`",
         "a modifier ID is `namespace:path`",

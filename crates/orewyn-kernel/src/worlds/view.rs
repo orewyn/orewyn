@@ -63,6 +63,7 @@ macro_rules! tables {
                 old_chunks: Arc::clone(&self.old_chunks),
                 progress: Arc::clone(&self.progress),
                 names: Arc::clone(&self.names),
+                swap: Arc::clone(&self.swap),
                 storage: Arc::clone(&self.storage),
                 paths: Arc::clone(&self.paths),
                 senses: Arc::clone(&self.senses),
