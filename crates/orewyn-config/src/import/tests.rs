@@ -72,6 +72,18 @@ fn changed_properties_are_carried() {
 }
 
 #[test]
+fn the_limit_on_chained_neighbour_updates_is_carried() {
+    for (property, key) in [("500", 500), ("-1", 0), ("0", 1)] {
+        let (config, not_carried) = config(&format!("max-chained-neighbor-updates={property}\n"));
+        assert_eq!(
+            config.worlds.max_chained_neighbor_updates, key,
+            "{property}"
+        );
+        assert!(not_carried.is_empty(), "{not_carried:?}");
+    }
+}
+
+#[test]
 fn what_cannot_be_carried_is_named() {
     let text = "level-type=minecraft\\:debug_all_block_states\nenable-rcon=true\nrcon.password=x\n\
                 max-players=many\nresource-pack=http\\://example.com/a.zip\n\
@@ -98,7 +110,6 @@ fn the_reasons_say_what_orewyn_does() {
         ("initial-enabled-packs", "`level.dat`"),
         ("chat-spam-threshold-seconds", "10 seconds"),
         ("command-spam-threshold-seconds", "10 seconds"),
-        ("max-chained-neighbor-updates", "1000000"),
         ("region-file-compression", "`deflate`"),
     ] {
         let why = imported.not_carried.iter().find(|(n, _)| n == name);

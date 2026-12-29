@@ -79,6 +79,27 @@ async fn a_torch_drops_when_the_block_under_it_goes() {
 }
 
 #[tokio::test]
+async fn a_chain_of_neighbour_updates_is_cut_at_the_configured_limit() {
+    hurry();
+    // With 1 only the first neighbour hears of the change, so the torch above never does.
+    for (limit, want) in [(1, Vec::new()), (0, vec![item("torch")])] {
+        let extra = world("survival", 0.5, None).replacen(
+            "[worlds]\n",
+            &format!("[worlds]\nmax-chained-neighbor-updates = {limit}\n"),
+            1,
+        );
+        let instance = start(&extra, "stone").await;
+        let mut ann = joined(&instance, "Ann").await;
+        instance.command("setblock 2 63 0 dirt");
+        instance.command("setblock 2 64 0 torch");
+        seen(&mut ann, 300).await;
+        instance.command("setblock 2 63 0 air");
+        assert_eq!(dropped(&seen(&mut ann, 1_000).await), want, "{limit}");
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
 async fn nothing_drops_in_creative_or_with_the_rule_off() {
     hurry();
     let (instance, mut ann) = with("creative", None).await;

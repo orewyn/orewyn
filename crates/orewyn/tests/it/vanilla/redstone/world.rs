@@ -188,6 +188,7 @@ impl Vanilla {
             read_only: false,
             lights_portals: true,
             beside_ticks: false,
+            max_chained_neighbor_updates: 1_000_000,
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],

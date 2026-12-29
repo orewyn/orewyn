@@ -22,6 +22,12 @@ The command reads the folder of a vanilla server and writes a config (`orewyn.to
 
 The command changes nothing in the vanilla folder and overwrites no file.
 
+## Chains of neighbour updates
+
+A change of a block updates its neighbours, and each of those can cause more. `worlds.max-chained-neighbor-updates` (default `1000000`, as vanilla) cuts such a chain: the updates that are left are dropped, and the log says `a chain of neighbour updates was cut`. `0` turns the limit off. A circuit that feeds itself then holds the tick until [`max-tick-time-ms`](../reference/config.md) ends the process.
+
+`orewyn import` reads vanilla's `max-chained-neighbor-updates`: a negative number becomes `0`, and `0` becomes `1`.
+
 ## Who can join
 
 | Key | What it decides |

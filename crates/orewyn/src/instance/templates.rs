@@ -136,5 +136,6 @@ pub(crate) fn settings(sh: &Shared<'_>, dimension: &DimensionType) -> anyhow::Re
         // The test harness holds the loop at its ticks, so it needs the chunks of a tick to
         // be the same on any machine (ADR-0723).
         beside_ticks: !sh.config.regions.held_start,
+        max_chained_neighbor_updates: worlds.max_chained_neighbor_updates,
     })
 }
