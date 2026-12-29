@@ -110,6 +110,7 @@
         { "title": "Shulkers that plugins place and open", "status": "built" },
         { "title": "Plugin mobs that turn projectiles away or throw them back", "status": "open" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
+        { "title": "Gestures of the mobs that plugins run", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
