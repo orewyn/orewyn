@@ -4,9 +4,9 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{assert_blocks, joined, start, state, world};
+use crate::common::building::{joined, passes, start, world};
 use crate::common::mobs::removed;
-use crate::common::worlds::{entity_kind, others, others_until};
+use crate::common::worlds::{entity_kind, others_until};
 
 /// A player beside water that runs from x = 0 towards +x between two walls, three blocks
 /// wide, so that primed TNT, which hops as it is lit, comes down between them.
@@ -17,7 +17,7 @@ async fn stream() -> (Instance, TestClient) {
     instance.command("fill 0 63 -1 8 63 1 air");
     instance.command("fill 0 63 -1 0 63 1 water");
     // Seven blocks on, at five ticks each.
-    others(&mut ann, 2500).await;
+    passes(&mut ann, [7, 63, 0], "water[level=7]").await;
     (instance, ann)
 }
 
@@ -56,7 +56,6 @@ async fn a_stream_carries_primed_tnt() {
 async fn a_stream_does_not_carry_a_falling_block() {
     let (instance, mut ann) = stream().await;
     instance.command("setblock 4 68 0 sand");
-    others(&mut ann, 3000).await;
-    assert_blocks(&ann, &[([4, 63, 0], state("sand"))]);
+    passes(&mut ann, [4, 63, 0], "sand").await;
     instance.shutdown().await;
 }
