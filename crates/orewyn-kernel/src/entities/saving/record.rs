@@ -104,6 +104,7 @@ impl State {
             }),
             values: e.values.clone(),
             attributes: e.attributes,
+            changed: e.saved_changes(),
         }
     }
 

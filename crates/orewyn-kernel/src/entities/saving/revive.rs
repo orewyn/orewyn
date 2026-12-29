@@ -203,6 +203,7 @@ pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Lo
         entity.steered = state.steered;
         entity.metadata = serde_json::from_slice(&state.synced).unwrap_or_default();
         entity.attributes = state.attributes;
+        entity.load_changes(&state.changed);
     }
     if let Some(loose) = &loose {
         let value = match &loose.content {

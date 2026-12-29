@@ -1207,8 +1207,8 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `damage_any_at` | Hurts it from a point, which the knockback pushes it away from. |
 | `damage_any_by` | Hurts it by an entity, from whom it is pushed away, and caused by a second one, such as the shooter of an arrow, whom the death message names. |
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
-| `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
-| `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
+| `set_attribute_any`, `reset_attribute_any` | Sets a base value, which is saved with the mob or player. A mob heeds [some of them](#what-a-mob-heeds). |
+| `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID, saved in the same way. |
 | `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
@@ -1303,7 +1303,15 @@ fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
 }
 ```
 
-The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave neither it nor its type one, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+
+### What a mob heeds
+
+The server moves and hurts a mob by these attributes: `max_health`, `movement_speed`, `jump_strength`, `step_height`, `gravity`, `safe_fall_distance` and `fall_damage_multiplier`. It keeps and reads back the others.
+
+- A mob's `movement_speed` changes the pace that its mind chooses by the same part: twice the base is twice as fast.
+- `movement_speed` and `jump_strength` count up to 2.
+- What you set is saved with the mob's chunk, and is there after it loads again and after a restart ([ADR-2535](../../adr/ADR-2535-changed-attributes-are-saved.md)).
 
 
 ## Player NPCs
