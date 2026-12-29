@@ -12,10 +12,9 @@ pub(crate) fn protect_settings(tree: &ConfigNode) {
 
 /// Hides protected secrets in the recording of an edit.
 pub(super) fn hide(change: &mut FolderChange) {
-    // Secrets of any TOML file, not only of `config.toml`.
-    for bytes in change.files.values().flatten() {
-        let text = std::str::from_utf8(bytes).ok();
-        if let Some(tree) = text.and_then(|t| crate::config::plugin_tree(t).ok()) {
+    // Secrets of any TOML or JSON file, not only of the settings file.
+    for (path, bytes) in &change.files {
+        if let Some(tree) = bytes.as_deref().and_then(|b| tree_of(path, b)) {
             protect_settings(&tree);
         }
     }
@@ -25,11 +24,26 @@ pub(super) fn hide(change: &mut FolderChange) {
             *bytes = SECRET.as_bytes().to_vec();
         } else if let Ok(text) = std::str::from_utf8(bytes) {
             *bytes = secrets(text).into_bytes();
+            // A secret that is written with escapes is not found in the text.
+            if tree_of(path, bytes).is_some_and(|tree| holds_secret(&tree)) {
+                *bytes = SECRET.as_bytes().to_vec();
+            }
         }
     }
     for value in change.values.iter_mut().flat_map(|v| v.values_mut()) {
         *value = secrets(value);
     }
+}
+
+fn tree_of(path: &str, bytes: &[u8]) -> Option<ConfigNode> {
+    crate::config::plugin_tree(path, std::str::from_utf8(bytes).ok()?).ok()
+}
+
+/// Whether a string of the tree still holds a protected secret.
+fn holds_secret(tree: &ConfigNode) -> bool {
+    let mut found = false;
+    tree.strings("", &mut |_, value| found |= secrets(value) != value);
+    found
 }
 
 /// Whether a file's name says that the whole of it is a secret.
@@ -54,6 +68,14 @@ mod tests {
                     file("[db]\npassword = \"hunter22\"\n"),
                 ),
                 ("token.txt".to_owned(), file("abcdef")),
+                (
+                    "api.json".to_owned(),
+                    file("{\"api\": {\"token\": \"plain-token-1\"}}"),
+                ),
+                (
+                    "escaped.json".to_owned(),
+                    file("{\"password\": \"pass\\/word9\"}"),
+                ),
                 ("tls/server.pem".to_owned(), file("PRIVATE")),
             ]
             .into(),
@@ -66,7 +88,7 @@ mod tests {
             .flatten()
             .map(|b| String::from_utf8_lossy(b).into_owned())
             .collect();
-        for secret in ["hunter22", "abcdef", "PRIVATE"] {
+        for secret in ["hunter22", "abcdef", "PRIVATE", "plain-token-1", "word9"] {
             assert!(!text.contains(secret), "{text}");
         }
     }
