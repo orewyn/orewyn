@@ -2,6 +2,7 @@
 
 use crate::kernel::combat::Traits;
 use crate::kernel::entities::walkers::LAVA_WALKERS;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::Effect;
 
@@ -27,6 +28,17 @@ impl State {
             let members = self.commands.entity_tags.get(tag);
             members.is_some_and(|m| m.contains(&id))
         }
+    }
+
+    /// Whether a mob never drowns where it is: its type is in the tag of those that breathe
+    /// under water. A fish and a squid are in it and still suffocate out of water.
+    pub(super) fn never_drowns(&self, id: EntityId, in_water: bool) -> bool {
+        let Some(e) = self.entities.all.get(&id) else {
+            return false;
+        };
+        let gasps = !in_water && e.living.as_ref().is_some_and(|b| b.swims || b.drifts);
+        let tagged = |name| self.kind_in(name)("minecraft:can_breathe_under_water");
+        !gasps && e.kind.info().is_some_and(|k| tagged(k.name))
     }
 
     /// Whether a mob of this type takes this effect, as vanilla does.

@@ -6,7 +6,10 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use crate::wire::encode_to_vec;
+
+/// What the value of a component is stored as.
+pub use crate::wire::{Nbt, NbtCompound};
 
 mod anvil;
 mod book;
@@ -31,9 +34,14 @@ mod hive;
 mod kept;
 mod kind;
 mod maps;
+mod modifier;
 mod ops;
 mod parts;
 mod pick;
+#[cfg(feature = "instance")]
+mod predicate;
+#[cfg(feature = "instance")]
+pub use predicate::{ItemPredicate, ItemView, PredicateData};
 mod reach;
 mod recipe;
 mod shoulder;
@@ -63,6 +71,7 @@ pub use kept::KeptFormat;
 pub use kind::{Equip, Instrument, ItemKind, Song};
 pub use limits::keeps_components;
 pub use maps::{MapChange, MapStore, MapTarget, Maps, NewMap};
+pub use modifier::ItemModifier;
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use orewyn_shared::world::Food;
 pub use parts::{InstrumentRef, LoadedProjectile, PlacedBlock, PotionContents};

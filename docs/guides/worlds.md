@@ -222,11 +222,38 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 - **Advancements.** An `advancement` of a pack is new, or wins over the one with its name, vanilla's too. Its rewards are vanilla's: experience, loot, recipes and a [function](commands.md#functions). Progress of a pack's own advancement stays in the player's file while the pack is away, and counts again when it is back. As in vanilla, progress on a criterion that a replacement renames or drops is lost.
 - **Broken advancements.** An advancement is left out, with its name in the log, if a condition of it cannot be checked, its icon is no item or does not fit in a stack, or its title or description is more than `text` or `translate` with a colour, styles, `with` and `extra`. A vanilla advancement that it replaces does not come back, and what hangs below a missing one is left out too. An icon shows without its item components.
 - **Broken loot files.** A loot file that cannot be read, or uses a condition, function or key that Orewyn does not know, is named in the log with that word and left out. Nothing is under its name: a table gives no items, a predicate is never true and an item modifier changes nothing, also in the vanilla tables that name it. See [loot](../design/loot.md#conditions) for what Orewyn knows.
+- **Registry entries.** A pack can add entries to `banner_pattern`, `damage_type`, `enchantment`, `instrument`, `jukebox_song`, `painting_variant`, `trim_material`, `trim_pattern` and `worldgen/biome`, at the paths and in the form of vanilla. Clients get them after vanilla's, with their data, and tags can name them. See [added entries](#added-entries).
 - **Broken files.** A tag or recipe file that cannot be read is named in the log and left out, and the rest loads. A broken recipe file does not bring back the recipe that it replaces. A tag file that names a block, item or other entry that does not exist is left out too, unless the entry says `"required": false`.
-- **Kinds.** The core reads `advancement`, `recipe`, `tags`, `loot_table`, `predicate`, `item_modifier`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool` and `worldgen/processor_list`. The start warns once for each pack that holds other kinds, and names them.
+- **Kinds.** The core reads `advancement`, `recipe`, `tags`, `loot_table`, `predicate`, `item_modifier`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool`, `worldgen/processor_list` and the registries of [added entries](#added-entries). The start warns once for each pack that holds other kinds, and names them.
 - **Not yet.** A few rules of Orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack.
-- **Changes.** The packs and their `pack.mcmeta` are read at the start, so a new or removed pack needs a restart.
-- **Limits.** A tag, recipe, loot or advancement file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
+- **Changes.** The packs are read at the start. A plugin [reads them again or switches them](sdk/data.md#switch-and-reload-packs) while the instance runs; without one, a change needs a restart.
+- **Limits.** A tag, recipe, loot or advancement file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start, or by one reload, are at most 64 MiB in all.
+
+### Added entries
+
+For example, `<world>/datapacks/mine/data/mine/enchantment/zap.json` adds the enchantment `mine:zap`:
+
+```json
+{
+  "description": {"translate": "enchantment.mine.zap"},
+  "supported_items": "#minecraft:swords",
+  "weight": 1,
+  "max_level": 3,
+  "min_cost": {"base": 1, "per_level_above_first": 8},
+  "max_cost": {"base": 20, "per_level_above_first": 8},
+  "anvil_cost": 2,
+  "slots": ["mainhand"]
+}
+```
+
+`give <player> diamond_sword[enchantments={"mine:zap":1}]` gives an item with it.
+
+- **Checks.** A client disconnects on an entry that it cannot read, so Orewyn checks each entry and what it names. It knows the keys and variants that vanilla's own entries use, and some more. An entry with another is named in the log and left out, also when vanilla would read it.
+- **Left out.** An entry that has the ID of a vanilla one, or is of another registry, such as `wolf_variant`, is named in the log and left out. So is an entry that names a left out one.
+- **What works.** The client shows the entry, and items, worlds and player files store its name. What an added enchantment or damage type does in a fight is not built yet ([#2620](https://github.com/orewyn/orewyn/issues/2620)). Of a biome, the client gets the climate, colours and ambience; its features, carvers and spawns are not run.
+- **Proxies.** A game instance behind a [proxy](clusters.md) leaves added entries out, with a warning, until [#2619](https://github.com/orewyn/orewyn/issues/2619).
+- **Removing a pack.** A chunk with its biome does not load, and the log names the biome, so nothing overwrites it. An item keeps its enchantment in the saved form, and clients do not show it.
+- **Limits.** 1024 added entries in all, and 1 MiB of one registry as sent.
 
 ## Links inside a world
 
@@ -255,7 +282,7 @@ A Slime or Polar world that grows over 1 GiB is not saved: the old file stays. M
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins only learn of one when a player hits or uses it, and can then [store values on it](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world shows its colour, variant and name, such as a shorn red sheep or a tamed wolf, but not what it wears or holds. An entity that a command or a plugin put where no chunk is loaded makes that chunk load, or generate, so that it is saved too ([ADR-0465](../adr/ADR-0465-entities-load-the-chunk-they-are-in.md)). Arrows, tridents and thrown things are saved as vanilla saves them, in flight or stuck in a block, and those of a vanilla world fly on and can be picked up; a trident still returns only to its thrower. Firework rockets and lightning are not saved. An arrow of Orewyn that vanilla opens has lost its Punch. The block, item and text displays of a vanilla world are shown with their saved looks, and its interaction entities can be hit and used: they keep who did it last, as in vanilla, and plugins hear the click. Orewyn keeps every other entity as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. Players can put items on stands and frames and take them off, and can break frames and paintings. A stand cannot be broken or fall yet, a frame or painting stays when its support goes, and plugins only learn of one when a player hits or uses it, and can then [store values on it](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world shows its colour, variant and name, such as a shorn red sheep or a tamed wolf, but not what it wears or holds. An entity that a command or a plugin put where no chunk is loaded makes that chunk load, or generate, so that it is saved too ([ADR-0465](../adr/ADR-0465-entities-load-the-chunk-they-are-in.md)). Arrows, tridents and thrown things are saved as vanilla saves them, in flight or stuck in a block, and those of a vanilla world fly on and can be picked up; a trident still returns only to its thrower. Firework rockets and lightning are not saved. An arrow of Orewyn that vanilla opens has lost its Punch. The block, item and text displays of a vanilla world are shown with their saved looks, and its interaction entities can be hit and used: they keep who did it last, as in vanilla, and plugins hear the click. Orewyn keeps every other entity as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
 
 ## Open a world of an older version
 

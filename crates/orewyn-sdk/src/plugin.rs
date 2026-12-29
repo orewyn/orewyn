@@ -93,6 +93,10 @@ pub trait Handlers: BlockHandlers {
         Err(Error::new("the plugin has no job handler"))
     }
 
+    /// A reload of the data packs that this copy asked for ended
+    /// (`#[orewyn::data_packs_reloaded]`, [`crate::data_packs`]).
+    fn data_packs_reloaded(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<()>) {}
+
     /// A job of this copy ended (`#[orewyn::job_done]`).
     fn job_done(&mut self, _ctx: &mut Ctx, _done: &crate::Answer<Vec<u8>>) {}
 

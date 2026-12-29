@@ -4,6 +4,7 @@
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::packed;
 
+use super::ContainerChoice;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
 use crate::model::item::MapChange;
@@ -87,6 +88,15 @@ pub enum Question {
         /// The players near it.
         players: Vec<Nearby>,
     },
+    /// What a container with a loot table is filled with.
+    FillLoot {
+        /// The type of the cart or boat; `None` for a block.
+        vehicle: Option<String>,
+        /// Who opened it.
+        opener: Option<Handle>,
+        /// Its own table and seed, with the opener's luck.
+        asked: ContainerChoice,
+    },
 }
 
 /// A player near a beacon or conduit.
@@ -134,6 +144,8 @@ pub enum Answer {
     Charted(Option<Charted>),
     /// To [`Question::Beacon`] and [`Question::Conduit`].
     Given(Vec<Gift>),
+    /// To [`Question::FillLoot`]: what to fill with; `None` leaves the container.
+    Loot(Option<ContainerChoice>),
 }
 
 /// What a cartography table does with its map.
@@ -226,7 +238,7 @@ impl State {
         let at = packed::block(pos);
         match self.lend(world, owner, Ask::Station { at, question })? {
             Done::Station(answer) => Some(answer),
-            Done::Hook | Done::Taken(_) => None,
+            Done::Hook | Done::Taken(_) | Done::Hold(_) | Done::Wear(_) => None,
         }
     }
 }

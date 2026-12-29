@@ -3,14 +3,18 @@
 //!
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
-//! where they are: those that fly but the bat, the bee and the parrot, those that swim but the
-//! fish, the squids, the axolotl and the dolphin, those that walk on lava, the shulker
+//! where they are: those that fly but the allay, the bat, the bee and the parrot, those that swim
+//! but the fish, the squids, the axolotl and the dolphin, those that walk on lava, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
 /// ignore,
 /// [`Drive::flight`](orewyn_shared::world::physics::Drive::flight).
-pub(super) const FLYERS: &[&str] = &["bat", "bee", "parrot"];
+pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "parrot"];
+
+/// The flyers that stay where they are until a mind drives them: gravity would take them
+/// out of the air.
+pub(super) const HOVERERS: [&str; 2] = ["allay", "bat"];
 
 /// The walkers that swim as a fish does and walk on land, as the axolotl of 26.4.1: they breathe
 /// in water, never flop and no current pushes them.
@@ -25,6 +29,8 @@ pub(super) const DIVERS: &[&str] = &["dolphin"];
 
 /// Name and step height.
 pub(super) const WALKERS: &[(&str, f32)] = &[
+    // Flies, as the bat.
+    ("allay", 0.6),
     ("armadillo", 0.6),
     ("axolotl", 1.0),
     // Flies too. Until a mind drives it, it stays where it is.

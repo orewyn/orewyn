@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::owned;
+use super::sent::{Signal, Waiting};
 use super::share::Share;
 use super::{Job, NpcKey, Op, plugin_data};
 
@@ -33,6 +34,10 @@ pub(super) struct Queue {
     pub(super) npcs: BTreeSet<NpcKey>,
     /// The entities that each plugin has or asked for.
     pub(super) entities: owned::Owned,
+    /// What handlers have sent, by plugin.
+    pub(super) sent: BTreeMap<String, Waiting>,
+    /// Raised by what is queued.
+    pub(super) signal: std::sync::Arc<Signal>,
     pub(super) data: plugin_data::Waiting,
     pub(super) share: Share,
 }

@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::{GameMode, Movement, Stance};
+use crate::model::{GameMode, Movement};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::game_rules::{ELYTRA_MOVEMENT_CHECK, PLAYER_MOVEMENT_CHECK};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
@@ -19,10 +19,6 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
 
 const WIDTH: f64 = 0.6;
-/// The heights of a player: standing, sneaking, and swimming or gliding.
-const HEIGHTS: [f64; 3] = [1.8, 1.5, 0.6];
-/// Vanilla's eye heights in the same poses.
-const EYES: [f64; 3] = [1.62, 1.27, 0.4];
 const STEP: f64 = 0.6;
 /// The square of the distance in blocks that one move packet may cover, on
 /// foot and gliding.
@@ -34,6 +30,10 @@ const MAX_SQUARED: (f64, f64) = (100.0, 300.0);
 const WRONG_SQUARED: f64 = 0.0625;
 
 mod budget;
+mod pose;
+
+pub(crate) use pose::eye_height;
+use pose::{HEIGHTS, pose};
 
 /// The moves of each player since the tick began.
 pub(crate) type Moves = BTreeMap<EntityId, budget::TickMoves>;
@@ -50,31 +50,7 @@ impl BlockReader for Loaded<'_> {
     }
 }
 
-/// The index in `HEIGHTS` and `EYES` of the pose of a player.
-fn pose(stance: Stance) -> usize {
-    if stance.gliding || stance.swimming {
-        2
-    } else {
-        usize::from(stance.sneaking)
-    }
-}
-
-/// How high above the feet the eyes of a player are in the pose that they are in.
-pub(crate) fn eye_height(stance: Stance) -> f64 {
-    EYES.get(pose(stance)).copied().unwrap_or(EYES[0])
-}
-
 impl State {
-    /// How tall the player is in the pose that they are in.
-    pub(crate) fn player_height(&self, player: EntityId) -> f64 {
-        let stance = self
-            .bodies
-            .get(&player)
-            .map(|b| b.stance)
-            .unwrap_or_default();
-        HEIGHTS.get(pose(stance)).copied().unwrap_or(HEIGHTS[0])
-    }
-
     /// The physics of the world that a player is in, if the world checks moves.
     pub(crate) fn physics_of(&self, player: EntityId) -> Option<Arc<dyn Physics>> {
         let world = self.members.get(&player)?;
@@ -211,36 +187,6 @@ impl State {
                 rotation: [p.yaw, p.pitch],
             };
             self.apply_client(player, back);
-        }
-    }
-}
-
-impl State {
-    /// Sprinting with the feet in water is swimming.
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "a block coordinate; saturates"
-    )]
-    fn swims(&self, player: EntityId, p: &Position) -> bool {
-        self.physics_of(player).is_some_and(|physics| {
-            let [x, y, z] = p.block().map(|v| v.floor() as i32);
-            self.loaded(player)
-                .block(x, y, z)
-                .is_some_and(|s| physics.is_water(s))
-        })
-    }
-
-    pub(crate) fn update_swimming(&mut self) {
-        let swimming: Vec<(EntityId, bool)> = self
-            .bodies
-            .iter()
-            .filter_map(|(&e, body)| {
-                let p = self.activity.positions.get(&e)?;
-                Some((e, body.stance.sprinting && self.swims(e, p)))
-            })
-            .collect();
-        for (entity, swims) in swimming {
-            self.body(entity).stance.swimming = swims;
         }
     }
 }

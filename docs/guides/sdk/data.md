@@ -125,6 +125,36 @@ Dialogs of packs may lead back to each other, such as a menu and a submenu with 
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
+### Switch and reload packs
+
+With the permission `host:data-packs/manage` (a `world-plugin` or `stateful-world-plugin` crate), a plugin does what vanilla's `/datapack` and `/reload` do ([ADR-2267](../../adr/ADR-2267-plugins-reload-the-data-packs.md)):
+
+| Call | Does |
+|---|---|
+| `data_packs::packs()` | every pack of the folder with its ID, such as `file/acme`, and whether it is on; those that are on come first, the lowest first |
+| `ctx.reload_data_packs(None)` | reads the packs again |
+| `ctx.reload_data_packs(Some(&ids))` | switches on exactly these packs, the lowest first, and reads again; `level.dat` keeps the choice |
+
+A reload reads beside the ticks, and the new content holds from the end of one tick, for players who are online too. It reads tags, recipes, loot tables, predicates, item modifiers, advancements and functions, and runs `minecraft:load` again. The edits that plugins made to recipes, loot tables and advancements stay on top. A recipe or an advancement of a plugin that names a tag that is gone is left out until the tag is back.
+
+The answer arrives in a later tick at `#[orewyn::data_packs_reloaded]`, at the plugin that asked. An error says why, and the old content stays. One reload runs at a time.
+
+```rust
+# use orewyn::prelude::*;
+use orewyn::data_packs;
+
+fn switch_off(ctx: &mut Ctx, id: &str) -> Result<(), Error> {
+    let all = data_packs::packs()?;
+    let kept = all.iter().filter(|p| p.enabled && p.id != id);
+    let ids: Vec<&str> = kept.map(|p| p.id.as_str()).collect();
+    ctx.reload_data_packs(Some(&ids))?;
+    Ok(())
+}
+# let _ = switch_off;
+```
+
+Some things keep the tags of the start until a restart: the built-in block behaviour, mob spawning and world generation. A replay does not read the packs again.
+
 ## Saved structures
 
 With the permission `host:structures/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the structures that structure blocks saved ([ADR-0766](../adr/ADR-0766-plugins-read-the-saved-structures.md)). `structures::saved("acme:house")` is the bytes of the structure file, or `None` if no block saved that ID. A save by redstone counts too, though it writes no file. Read the bytes with `structure_file::Structure::read` and [place them](#large-builds-and-structure-files) with `ctx.place`.
@@ -1179,7 +1209,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
-| `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) a base value and the modifiers that plugins added. |
+| `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
@@ -1208,7 +1238,7 @@ fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
 |---|---|
 | A standing player | 1.62 |
 | A sneaking player who does not fly | 1.27 |
-| A swimming or gliding player | 0.4 |
+| A swimming, gliding, spinning or crawling player | 0.4 |
 | A sleeping player | 0.2 |
 | A mob | That of its type and size, such as 1.3 for a cow |
 
@@ -1254,11 +1284,11 @@ fn loops(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<bool, Error>
 }
 ```
 
-The vehicle of a rider in a boat is the boat's UUID. `riding_any` of that UUID gives `None`.
+The vehicle of a rider in a boat or a minecart is its `Placed::uuid`. `riding_any` of that UUID gives `None`.
 
 ### Read an attribute
 
-`attribute_any` gives the base value of an attribute, and `attribute_modifiers_any` the modifiers that plugins added. Both answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
+`attribute_value_any` gives the value of an attribute with everything on it, `attribute_any` its base value, and `attribute_modifiers_any` the modifiers that plugins added. All answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
 
 ```rust
 use orewyn::cmd::Entity;
@@ -1273,7 +1303,7 @@ fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
 }
 ```
 
-The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
 
 
 ## Player NPCs

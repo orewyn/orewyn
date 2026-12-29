@@ -182,7 +182,6 @@ pub(crate) fn progress(
     let biomes = crate::instance::world_providers::biome_registry(registries);
     players.advancements =
         crate::instance::advancements::replayed(config, &players.items, biomes, content);
-    players.statistic_keys = crate::instance::vanilla::statistic_keys(&config.data_dir);
 }
 
 /// Takes what the tick sent to the players, as their connections did.

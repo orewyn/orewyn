@@ -32,6 +32,8 @@ fn marker(kind: &str) -> Option<&'static str> {
         "entity" => "Entity",
         "entities" => "Entities",
         "offline_player" => "Profile",
+        "score_holder" => "Holder",
+        "score_holders" => "Holders",
         k if k.starts_with("int(") => "Int",
         k if k.starts_with("decimal(") => "Decimal",
         k if k.starts_with("resource(") || k.starts_with("resource_or_tag(") => "Str",

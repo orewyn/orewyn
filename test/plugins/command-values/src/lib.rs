@@ -44,7 +44,7 @@ impl Values {
         let player = cmd.player()?;
         let mut zapped = 0;
         for (slot, item) in ctx.inventory(player)? {
-            if predicate.matches(&item) {
+            if predicate.matches(ctx, &item)? {
                 ctx.set_slot(player, slot, None)?;
                 zapped += 1;
             }
@@ -53,8 +53,11 @@ impl Values {
     }
 
     #[orewyn::command("spark <what:particle>")]
-    fn spark(&mut self, ctx: &mut Ctx, _cmd: &Command, what: &str) -> Result<String, Error> {
+    fn spark(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<String, Error> {
         let particle = ctx.parse_particle(what)?;
+        if let Ok(player) = cmd.player() {
+            ctx.particle_burst(player, &particle, [0.5, 70.0, 0.5], [0.0; 3], 0.0, 1)?;
+        }
         Ok(format!("{} {:?}", particle.name, particle.data))
     }
 

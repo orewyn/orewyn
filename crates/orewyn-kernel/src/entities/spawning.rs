@@ -171,14 +171,7 @@ impl State {
             .map(|&p| Aabb::of_entity(p, width, height))
             .collect();
         for (_, e) in self.entities.all.of(world) {
-            let size = e.natural.map(|n| (n.width, n.height)).or_else(|| {
-                e.living
-                    .as_ref()
-                    .map(|b| (b.build.width.into(), b.build.heights[0].into()))
-            });
-            if let Some((width, height)) = size {
-                bodies.push(Aabb::of_entity(e.position, width, height));
-            }
+            bodies.extend(crate::kernel::spawners::body_of(e));
             if let Some(mob) = e.natural
                 && let Some(kind) = e.kind.info()
             {

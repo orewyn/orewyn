@@ -9,7 +9,7 @@ use crate::model::PlayerCommand;
 use crate::model::item::{InventoryOp, ItemStack, SlotWrite};
 use orewyn_shared::world::behaviour::Pos;
 
-use super::{Inventory, OFF_HAND, WORN, plugin_menu};
+use super::{Inventory, Kind, OFF_HAND, WORN, plugin_menu};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -98,21 +98,22 @@ impl State {
         writes: Option<&[SlotWrite]>,
     ) {
         let Some((kind, at)) = self.container_at(world, pos) else {
+            self.apply_composter(world, pos, writes);
             return;
         };
-        let Some((_, size)) = kind.entity().filter(|_| kind.has_screen()) else {
+        let Some((_, size)) = kind.slots() else {
             return;
         };
         for (half, &block) in at.iter().enumerate() {
             let first = half * usize::from(size);
             // A structure container gets its loot before a plugin changes it, as before a
             // player does.
-            self.unpack_loot(world, block, kind);
+            self.unpack_loot(world, block, kind, None);
             let old = before
                 .blocks
                 .entry((world.to_owned(), block))
                 .or_insert_with(|| self.container_slots(world, block, size));
-            let changes: Vec<(usize, Option<ItemStack>)> = match writes {
+            let mut changes: Vec<(usize, Option<ItemStack>)> = match writes {
                 None => (0..old.len()).map(|i| (i, None)).collect(),
                 Some(writes) => writes
                     .iter()
@@ -125,10 +126,32 @@ impl State {
             if changes.is_empty() {
                 continue;
             }
+            if kind.holds_one() {
+                self.keep_one(world, block, &mut changes);
+            }
             self.block_flow(world, block, None, Cause::Plugin);
             let data = self.read_container(world, block);
+            let disc = data.items.first().map(|s| s.1.clone());
+            let new_disc = kind == Kind::Jukebox && changes.iter().any(|c| c.0 == 0 && c.1 != disc);
             self.set_container_slots(world, block, kind, data, &changes);
+            if new_disc {
+                self.play_disc(world, block);
+            }
             self.show_viewers(world, block, None);
+        }
+    }
+
+    /// Cuts each stack to the one item that a place holds, and drops the rest there. The
+    /// write of a block placed in the same tick could not be refused when it was asked.
+    fn keep_one(&mut self, world: &str, pos: Pos, changes: &mut [(usize, Option<ItemStack>)]) {
+        for (_, stack) in changes {
+            let Some(many) = stack.as_ref().filter(|s| s.count > 1) else {
+                continue;
+            };
+            if let Some(rest) = many.with_count(many.count - 1) {
+                self.drop_from_block(world, pos, rest);
+            }
+            *stack = many.with_count(1);
         }
     }
 

@@ -102,6 +102,12 @@ pub(crate) struct FunctionState {
 }
 
 impl FunctionState {
+    /// Links the functions again on their next use, and runs `minecraft:load` again.
+    pub(crate) fn reload(&mut self) {
+        self.library = None;
+        self.loaded = false;
+    }
+
     /// Whether the line that runs is one of a function, or one that `execute` or `return`
     /// waits for.
     pub(crate) fn inside(&self) -> bool {

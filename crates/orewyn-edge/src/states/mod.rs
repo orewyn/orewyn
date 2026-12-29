@@ -59,6 +59,7 @@ pub(crate) mod status;
 mod status_effects;
 mod structure_block;
 pub(crate) mod switch;
+mod tags;
 mod testing;
 mod time;
 mod travel;

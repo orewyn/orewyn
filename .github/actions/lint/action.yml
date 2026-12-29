@@ -1,0 +1,49 @@
+name: Lint
+description: Checks the workflows, the dependencies, the code and the title of the pull request
+
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/prepare
+      with:
+        history: "true"
+        tools: actionlint zizmor deny
+        build: lint
+    # Fails when actions.lock does not match what the workflows use.
+    - uses: github/gh-actions-lock@verify/v0.5.1
+    - name: Workflows
+      shell: bash
+      run: |
+        actionlint
+        zizmor --offline --persona pedantic .github
+    # Advisories are not checked here: a new one would fail a change that has
+    # nothing to do with it. advisories.yml looks for them each day.
+    - name: Dependencies
+      shell: bash
+      run: |
+        # The checked out commit is the change merged into main.
+        case "$GITHUB_EVENT_NAME" in pull_request | merge_group)
+          if git diff --quiet HEAD^1 HEAD -- \
+            deny.toml .github/scripts/deny.sh Cargo.lock '**/Cargo.lock' Cargo.toml '**/Cargo.toml'; then
+            echo "No dependency changed."
+            exit
+          fi ;;
+        esac
+        .github/scripts/deny.sh bans licenses sources
+    - name: Format, lints, generated code and standards
+      shell: bash
+      run: |
+        scope=()
+        case "$GITHUB_EVENT_NAME" in pull_request | merge_group) scope=(--changed) ;; esac
+        cargo xtask check "${scope[@]}" --fast
+    - name: Title of the pull request
+      if: github.event_name == 'pull_request'
+      shell: bash
+      env:
+        TITLE: ${{ github.event.pull_request.title }}
+      run: |
+        # The title becomes the commit on main. The check reads the staged
+        # diff, so the whole change is staged on main.
+        printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+        git reset --quiet --soft HEAD^1
+        cargo xtask commit-msg "$RUNNER_TEMP/title"

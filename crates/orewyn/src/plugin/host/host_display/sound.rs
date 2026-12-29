@@ -35,11 +35,15 @@ fn thousandths(what: &str, v: u32, max: u32) -> Result<f32, ContractError> {
     Ok(v as f32 / 1000.0)
 }
 
-pub(in crate::plugin::host) fn place(at: [f64; 3]) -> Result<SoundOrigin, ContractError> {
+fn finite(at: [f64; 3]) -> Result<[f64; 3], ContractError> {
     if !at.iter().all(|v| v.is_finite()) {
         return Err(failed("a sound plays from a finite place"));
     }
-    Ok(SoundOrigin::Place(at))
+    Ok(at)
+}
+
+pub(in crate::plugin::host) fn place(at: [f64; 3]) -> Result<SoundOrigin, ContractError> {
+    Ok(SoundOrigin::Place(finite(at)?))
 }
 
 /// The arguments that the three calls to play share: name, category, volume, pitch, seed.
@@ -99,6 +103,20 @@ pub(super) fn call(
         }
         _ => return None,
     })
+}
+
+/// `world-sound`: a sound for every player near the place.
+pub(in crate::plugin::host) fn at_world(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    world: Handle,
+    at: [f64; 3],
+    sound: NamedSound,
+) -> Result<(), ContractError> {
+    finite(at)?;
+    worlds
+        .play_world_sound(by, world, at, sound)
+        .map_err(failed)
 }
 
 fn stop(

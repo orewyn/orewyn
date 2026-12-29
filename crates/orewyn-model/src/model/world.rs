@@ -1,8 +1,6 @@
 //! What the kernel tells the edge about a player.
 
-use crate::model::client::{Abilities, GameMode};
-use crate::model::text::Text;
-use crate::model::{ChunkChange, TestDescription, WorldInfo};
+use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo};
 
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -17,6 +15,8 @@ pub enum PlayerCommand {
     LowDiskSpace,
     /// The whole world border, on each change.
     Border(Box<orewyn_shared::world::border::Border>),
+    /// The tags of every registry, after a reload of the data packs.
+    Tags(Box<crate::model::Tags>),
     /// The statistics that changed since the client last asked.
     Statistics(Vec<crate::model::statistics::Stat>),
     /// A sound, a level event or a block event.

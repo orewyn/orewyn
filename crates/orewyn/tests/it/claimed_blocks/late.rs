@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::kernel::{
-    Answer, ClaimedBlocks, Footstep, Lent, PluginFault, PluginInstance, Question, TickInput,
-    TickOutput, TrapSignal,
+    Answer, ClaimedBlocks, Footstep, HeldCall, Lent, PluginFault, PluginInstance, Question,
+    TickInput, TickOutput, TrapSignal,
 };
 use orewyn::plugin::BlockHook;
 use orewyn::plugin::contracts::Handle;
@@ -94,6 +94,18 @@ impl ClaimedBlocks for Sleeper {
     ) -> Result<bool, PluginFault> {
         self.sleep_and_set(level, at);
         Ok(true)
+    }
+
+    fn hold_use(&mut self, _: &Lent, _: u64, _: &HeldCall) -> Result<u32, PluginFault> {
+        Ok(0)
+    }
+
+    fn held_steps(&mut self, _: &Lent, _: u64, _: &[HeldCall]) -> Result<Vec<u32>, PluginFault> {
+        Ok(Vec::new())
+    }
+
+    fn held_ends(&mut self, _: &Lent, _: u64, _: &[HeldCall]) -> Result<(), PluginFault> {
+        Ok(())
     }
 
     fn station(

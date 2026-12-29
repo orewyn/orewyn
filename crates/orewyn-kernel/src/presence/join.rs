@@ -17,7 +17,7 @@ impl State {
     ) {
         // The old connection of the same player is saved before it is read.
         self.stow(profile.uuid);
-        self.count_leave(profile.uuid);
+        self.say_goodbye(profile.uuid);
         self.save_uuid(profile.uuid);
         let saved = saved.or_else(|| self.load_player(profile.uuid));
         self.note(|| Input::Joined {
@@ -62,6 +62,7 @@ impl State {
         if self.play.distance_changed {
             self.owe(entity, Held::SimulationDistance);
         }
+        self.join_tags(entity);
         self.join_inventory(entity, saved.as_ref());
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));
         self.show_difficulty(entity);

@@ -20,13 +20,13 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | Command | Call | Missing |
 |---|---|---|
 | `advancement` | `ctx.grant_advancement`, `revoke_advancement`, `grant_criterion`, `revoke_criterion`; `everything`, `from`, `until` and `through` over `ctx.advancements`, which gives each one with its parent ([listing](events.md#list-the-advancements)) | |
-| `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute`, `attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier`; other entities `attribute_any`, `set_attribute_any`, `attribute_modifiers_any`, `add_attribute_modifier_any` | |
+| `attribute` | `ctx.attribute_value`, `attribute`, `set_attribute`, `reset_attribute`, `attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier`; other entities `attribute_value_any`, `attribute_any`, `set_attribute_any`, `attribute_modifiers_any`, `add_attribute_modifier_any` | |
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
 | `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; scheduled ticks with `ctx.scheduled_ticks` and `schedule_ticks`; biomes with `ctx.biomes` and `set_biomes` | |
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
-| `datapack`, `reload` | `data_packs` lists and reads the files | Switching and reloading packs: [#2267](https://github.com/orewyn/orewyn/issues/2267) |
+| `datapack`, `reload` | `data_packs::packs` and `ctx.reload_data_packs` ([switch and reload packs](data.md#switch-and-reload-packs)) | |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
 | `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla; `close_dialog` for the first kind | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
@@ -48,12 +48,12 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [Fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities`. `structures::saved` reads what a structure block saved | |
-| `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
+| `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_at`, `play_sound_from`, `stop_sound` | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
 | `ride` | `ctx.mount_any`, `dismount_any`, and `riding_any` for its messages ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
-| `scoreboard`, `trigger` | `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
+| `scoreboard`, `trigger` | `<x:score_holders>` and `<x:score_holder>` for the holders; `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn` | |
 | `spawnpoint` | `ctx.set_respawn_point` | |

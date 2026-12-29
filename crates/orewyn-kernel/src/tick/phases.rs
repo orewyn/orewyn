@@ -121,12 +121,8 @@ impl State {
             });
         }
         for (i, result) in self.run_jobs(jobs) {
-            if let Ok(out) = result {
-                let raised = self.accept(i, out);
-                if !raised.is_empty() {
-                    self.defer_raised(raised);
-                }
-            }
+            let raised = self.accept(i, result.unwrap_or_default());
+            self.defer_raised(raised);
         }
     }
 }

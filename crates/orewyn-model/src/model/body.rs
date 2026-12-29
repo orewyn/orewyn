@@ -5,50 +5,6 @@ use std::collections::BTreeMap;
 
 use super::{AttributeModifier, Effect, EffectInstance};
 
-/// An attribute whose base value a plugin may set.
-#[derive(Debug, Clone, Copy)]
-pub struct Settable {
-    /// Its name, without `minecraft:`.
-    pub name: &'static str,
-    /// The base value of a player.
-    pub base: f64,
-    /// The least and most that vanilla allows.
-    pub range: (f64, f64),
-}
-
-const fn settable(name: &'static str, base: f64, range: (f64, f64)) -> Settable {
-    Settable { name, base, range }
-}
-
-/// The attributes a plugin may set. The client moves by all of them; the
-/// server also counts hit points by `max_health`.
-pub const SETTABLE: [Settable; 8] = [
-    settable("max_health", 20.0, (1.0, 1024.0)),
-    settable("movement_speed", 0.1_f32 as f64, (0.0, 1024.0)),
-    settable("sneaking_speed", 0.3, (0.0, 1.0)),
-    settable("movement_efficiency", 0.0, (0.0, 1.0)),
-    settable("water_movement_efficiency", 0.0, (0.0, 1.0)),
-    settable("jump_strength", 0.42_f32 as f64, (0.0, 32.0)),
-    settable("gravity", 0.08, (-1.0, 1.0)),
-    settable("step_height", 0.6, (0.0, 10.0)),
-];
-
-impl Settable {
-    /// The attribute with this name, with or without `minecraft:`.
-    #[must_use]
-    pub fn named(name: &str) -> Option<&'static Self> {
-        let name = name.strip_prefix("minecraft:").unwrap_or(name);
-        SETTABLE.iter().find(|a| a.name == name)
-    }
-
-    /// `base` with `modifiers`, held within the range.
-    #[must_use]
-    pub fn total(&self, base: f64, modifiers: &[AttributeModifier]) -> f64 {
-        let (least, most) = self.range;
-        super::status_effect::total(base, modifiers).clamp(least, most)
-    }
-}
-
 /// The most modifiers that plugins keep on one attribute.
 const MOST_MODIFIERS: usize = 64;
 
@@ -79,30 +35,6 @@ impl Modifiers {
     #[must_use]
     pub fn of(&self, attribute: &str) -> &[AttributeModifier] {
         self.0.get(attribute).map_or(&[], Vec::as_slice)
-    }
-}
-
-/// The attributes of one player or mob, as plugins read them by UUID.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct AttributesRead {
-    /// The base values that are known, in the order of [`SETTABLE`].
-    bases: [Option<f64>; SETTABLE.len()],
-    /// The modifiers that plugins added.
-    pub modifiers: Modifiers,
-}
-
-impl AttributesRead {
-    /// With the base value that `base` knows of each attribute.
-    pub fn new(modifiers: Modifiers, mut base: impl FnMut(&Settable) -> Option<f64>) -> Self {
-        let bases = std::array::from_fn(|i| SETTABLE.get(i).and_then(&mut base));
-        Self { bases, modifiers }
-    }
-
-    /// The base value of `attribute`, if it is known.
-    #[must_use]
-    pub fn base(&self, attribute: &Settable) -> Option<f64> {
-        let mut all = SETTABLE.iter().zip(self.bases);
-        all.find(|(a, _)| a.name == attribute.name)?.1
     }
 }
 

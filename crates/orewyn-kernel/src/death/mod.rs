@@ -120,6 +120,7 @@ impl State {
         self.lower_shield(player);
         self.projectiles.lower_bow(player);
         self.end_held_use(player);
+        self.end_block_hold(player);
         // A dig and a portal travel end with the player.
         self.blocks.forget(player);
         self.portals.forget(player);

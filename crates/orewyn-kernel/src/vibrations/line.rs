@@ -9,7 +9,7 @@ const NUDGE: f64 = 1.0e-5;
     clippy::cast_possible_truncation,
     reason = "a position in a world is far inside i32"
 )]
-pub(super) fn block_of(at: [f64; 3]) -> Pos {
+pub(crate) fn block_of(at: [f64; 3]) -> Pos {
     at.map(|v| v.floor() as i32)
 }
 

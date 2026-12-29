@@ -61,6 +61,12 @@ pub(super) fn any(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let base = any::attributes(worlds, &uuid)?.base(a);
             base.ok_or_else(|| failed(format!("the base `{}` of this mob is not known", a.name)))
         }),
+        "attribute-value" => import.answer(|call, (uuid, name): (String, String)| {
+            let a = host_players::attribute(&name)?;
+            let (worlds, _) = call.by();
+            let value = any::attributes(worlds, &uuid)?.value(a);
+            value.ok_or_else(|| failed(format!("the base `{}` of this mob is not known", a.name)))
+        }),
         "attribute-modifiers" => import.answer(|call, (uuid, name): (String, String)| {
             let a = host_players::attribute(&name)?;
             let (worlds, _) = call.by();

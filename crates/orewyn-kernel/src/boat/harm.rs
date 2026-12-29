@@ -41,7 +41,7 @@ impl State {
             .get(world)
             .is_some_and(|c| c.game_rules().bool(ENTITY_DROPS));
         if drops {
-            self.unpack_vehicle_loot(world, Holding::Boat(number));
+            self.unpack_vehicle_loot(world, Holding::Boat(number), None);
         }
         // While the boat is still there to say where the lead falls.
         let tied = self.tracking.boat_id(world, number);
