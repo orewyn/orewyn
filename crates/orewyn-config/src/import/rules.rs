@@ -17,6 +17,7 @@ const FLAGS: &[(&str, &[&str])] = &[
     ("hide-online-players", &["hide-online-players"]),
     ("log-ips", &["log", "player-addresses"]),
     ("online-mode", &["online-mode"]),
+    ("prevent-proxy-connections", &["prevent-proxy-connections"]),
     ("white-list", &["white-list"]),
 ];
 
@@ -83,10 +84,6 @@ const WITHOUT: &[(&str, &str)] = &[
         "a chain of neighbour updates is always cut at vanilla's default of 1000000",
     ),
     ("max-world-size", "set the world border with `worldborder`"),
-    (
-        "prevent-proxy-connections",
-        "Orewyn does not compare the address with Mojang's",
-    ),
     (
         "region-file-compression",
         "Orewyn writes chunks with `deflate`, and reads every compression of vanilla",

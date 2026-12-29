@@ -36,6 +36,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Check players with the Mojang session server. `false` is for development only.",
     },
     Key {
+        name: "prevent-proxy-connections",
+        doc: "Refuse a login from another IP address than the one the player joined Mojang from, as vanilla's property of this name does: it shuts out many players behind a VPN or proxy. It has no effect with `online-mode = false` or with `forwarding.mode = \"velocity\"`. Behind a load balancer set `proxy-protocol-trusted`, so that the player's own address is compared. Read at start.",
+    },
+    Key {
         name: "compression-threshold",
         doc: "Compress packets of at least this many bytes. `-1` turns compression off.",
     },

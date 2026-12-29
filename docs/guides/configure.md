@@ -27,6 +27,7 @@ The command changes nothing in the vanilla folder and overwrites no file.
 | Key | What it decides |
 |---|---|
 | `online-mode` | Mojang checks each player. Turn it off only on a machine that nobody else can reach. |
+| `prevent-proxy-connections` | As vanilla's property: Mojang refuses a player who joins the instance from another IP address than the one they joined Mojang from. Off by default, because it also shuts out honest players behind a VPN, or with IPv4 to Mojang and IPv6 or a LAN address to the instance. |
 | `white-list` | Only players on the whitelist and operators join. `whitelist on` and `off` change it until the instance stops. |
 | `enforce-whitelist` | While the whitelist is on, a player who is not on it is kicked as soon as the list or the setting changes. As in vanilla, this kicks operators who are not on the list too. |
 | `max-players`, `max-connections`, `max-connections-per-address`, `max-logins-per-address-per-minute` | The limits against floods. |

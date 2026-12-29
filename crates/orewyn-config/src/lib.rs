@@ -68,6 +68,7 @@ pub use log::{LogColor, LogFile, LogLevel, LogSettings};
 pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };
+pub use network::ProxyConnections;
 pub use network::is_loopback;
 pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
 pub use plugin_values::{SETTINGS_FILES, add_key, plugin_tree, plugin_values, settings_file};

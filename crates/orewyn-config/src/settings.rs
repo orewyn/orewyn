@@ -9,7 +9,9 @@ use crate::config::commands::BroadcastToOps;
 pub use crate::config::error::ConfigError;
 use crate::config::file::ConfigFile;
 use crate::config::limits::{self, PluginLimits};
-use crate::config::network::{compression, positive, refuse_unsupported};
+use crate::config::network::{
+    ProxyConnections, compression, positive, proxy_connections, refuse_unsupported,
+};
 use crate::config::plugins::{self, PluginSettings};
 use crate::config::templates::{self, TemplateSettings};
 use crate::config::worlds::{self, WorldSettings};
@@ -45,6 +47,7 @@ pub struct Config {
     pub favicon: Option<PathBuf>,
     pub max_players: u32,
     pub mode: Mode,
+    pub proxy_connections: ProxyConnections,
     /// The `mode` key and the `[cluster]` table.
     pub cluster: crate::config::cluster::Cluster,
     /// `cluster.name` as written, in every mode; empty when unset.
@@ -167,6 +170,7 @@ impl Config {
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),
             max_players: f.max_players,
             mode: mode(f.online_mode),
+            proxy_connections: proxy_connections(f.prevent_proxy_connections),
             compression: compression(f.compression_threshold)?,
             allow_transfers: f.allow_transfers,
             join: crate::config::join::settings(&f.join)?,

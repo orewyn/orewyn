@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use super::{import, properties};
-use crate::config::{ChatSigning, Config};
+use crate::config::{ChatSigning, Config, ProxyConnections};
 
 const FRESH: &str = include_str!("../../tests/fixtures/vanilla-server/server.properties");
 
@@ -44,6 +44,13 @@ fn enforce_secure_profile_becomes_chat_signing() {
         assert_eq!(config.chat_signing, signing);
         assert!(not_carried.is_empty(), "{not_carried:?}");
     }
+}
+
+#[test]
+fn prevent_proxy_connections_is_carried() {
+    let (config, not_carried) = config("prevent-proxy-connections=true\n");
+    assert_eq!(config.proxy_connections, ProxyConnections::Prevented);
+    assert!(not_carried.is_empty(), "{not_carried:?}");
 }
 
 #[test]

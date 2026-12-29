@@ -164,3 +164,20 @@ mod tests {
         ));
     }
 }
+
+/// What happens to a player who joined Mojang from another address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProxyConnections {
+    /// The address is not compared.
+    Allowed,
+    /// The session check compares it, as `prevent-proxy-connections` asks.
+    Prevented,
+}
+
+pub(crate) fn proxy_connections(prevent: bool) -> ProxyConnections {
+    if prevent {
+        ProxyConnections::Prevented
+    } else {
+        ProxyConnections::Allowed
+    }
+}
