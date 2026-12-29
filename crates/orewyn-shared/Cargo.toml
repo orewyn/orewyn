@@ -18,7 +18,7 @@ default = ["report"]
 report = ["dep:serde", "dep:serde_json"]
 # serde on the neutral game types that the instance stores. A guest plugin leaves it off.
 serde = ["dep:serde"]
-# One feature for each world in wit/. A test plugin enables the feature of its world.
+# One feature for each world in wit/plugin.wit. A test plugin enables the feature of its world.
 plugin = ["dep:wit-bindgen"]
 logging-plugin = ["dep:wit-bindgen"]
 stateful-plugin = ["dep:wit-bindgen"]

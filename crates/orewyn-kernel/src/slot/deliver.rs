@@ -91,6 +91,9 @@ fn claimed(
         } => plugin
             .block_use(level, seed, at, player, hand, &item)
             .map(Done::Taken),
+        Ask::Hold(used) => plugin.hold_use(level, seed, &used).map(Done::Hold),
+        Ask::Held(uses) => plugin.held_steps(level, seed, &uses).map(Done::Wear),
+        Ask::HeldEnds(uses) => plugin.held_ends(level, seed, &uses).map(|()| Done::Hook),
         Ask::BoneMeal { at } => plugin.bone_meal(level, seed, at).map(Done::Taken),
         Ask::Station { at, question } => plugin
             .station(level, seed, at, &question)

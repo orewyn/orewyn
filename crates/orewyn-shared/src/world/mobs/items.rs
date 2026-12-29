@@ -9,6 +9,15 @@ pub const ITEMS_RANGE: f64 = 16.0;
 pub const MOB_ITEMS: usize = 8;
 /// The most items that a type wants or answers clicks with, and the most pieces of its gear.
 pub const MAX_TYPE_ITEMS: usize = 64;
+/// In [`MobType::clicks`](super::MobType::clicks), every click: with any item or an empty
+/// hand.
+pub const ANY_CLICK: &str = "*";
+/// The item of a click with an empty main hand.
+pub const EMPTY_HAND: &str = "minecraft:air";
+/// How far a mob hears a note block, in blocks, as a vanilla allay does.
+pub const NOTE_RANGE: u8 = 16;
+/// How far a mob hears a jukebox, in blocks, as a vanilla allay does.
+pub const JUKEBOX_RANGE: f64 = 10.0;
 
 /// A loose item that a mob could take.
 #[derive(Debug, Clone, PartialEq)]
@@ -32,12 +41,12 @@ pub struct MobStack {
     pub count: u8,
 }
 
-/// A player clicked the mob with an item that its type answers.
+/// A player clicked the mob with an item, or an empty hand, that its type answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MobClick {
     /// The ID of the player.
     pub player: u128,
-    /// The item in the hand, as `namespace:name`.
+    /// The item in the hand, as `namespace:name`: [`EMPTY_HAND`] for an empty one.
     pub item: String,
 }
 
@@ -49,6 +58,11 @@ pub enum ClickAnswer {
     /// One of the item becomes one of this item, as a bucket becomes a bucket of milk.
     /// Creative mode keeps the item and gets one of this item if they have none.
     Become(String),
+    /// One of the item goes into the empty main hand of the mob, which keeps it. Creative
+    /// mode keeps the item too. Nothing for a mob that holds something.
+    Give,
+    /// The player gets what the mob holds in its main hand.
+    Take,
 }
 
 /// A slot of the gear that a mob spawns with.

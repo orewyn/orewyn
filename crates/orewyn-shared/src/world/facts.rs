@@ -78,4 +78,20 @@ pub trait Facts: Send + Sync + core::fmt::Debug {
     ///
     /// When the registry has no such ID, or the data has no climate for it.
     fn biome_climate(&self, id: u32) -> Result<String, String>;
+
+    /// One of the item that `text` writes as a command does, packed as
+    /// [`item_stacks`](crate::world::item_stacks) packs it.
+    ///
+    /// # Errors
+    ///
+    /// No such item or component, or the text does not read.
+    fn written_item(&self, text: &str) -> Result<Vec<u8>, String>;
+
+    /// Whether the one item packed in `item` passes the item predicate. No bytes only reads
+    /// the predicate and gives `false`.
+    ///
+    /// # Errors
+    ///
+    /// The predicate or the item does not read.
+    fn item_matches(&self, predicate: &str, item: &[u8]) -> Result<bool, String>;
 }

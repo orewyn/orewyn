@@ -16,7 +16,7 @@ package host:display@0.1.0;
 ///
 /// orewyn:contract host
 interface write {
-  use host:types/handles@0.2.0.{player-handle};
+  use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// A system message with colours and styles.
   message: func(player: player-handle, text: list<u8>) -> result<_, string>;
@@ -176,6 +176,12 @@ interface write {
   /// `seed` picks among the variants of the sound. A plugin plays or stops at
   /// most 32 sounds a tick for one player.
   sound: func(player: player-handle, sound: string, category: string, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
+
+  /// Plays a sound at a place of a world to every player who is near enough to
+  /// hear it: closer than 16 blocks, or 16 times the volume above 1000. The
+  /// arguments are those of `sound`. A plugin plays at most 256 sounds a tick
+  /// this way.
+  world-sound: func(target: world-handle, sound: string, category: string, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
 
   /// The same from a player, whom the sound follows.
   player-sound: func(player: player-handle, source: player-handle, sound: string, category: string, volume: u32, pitch: u32, seed: s64) -> result<_, string>;

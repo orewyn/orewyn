@@ -22,7 +22,9 @@ mod curling;
 mod deeds;
 mod dispensed;
 pub(crate) use dispensed::worn_slot;
+mod duplicating;
 mod eggs;
+mod feeding;
 mod gear;
 mod goats;
 mod gravity;
@@ -55,7 +57,7 @@ mod snip;
 mod spawning;
 mod summon;
 mod sunburn;
-mod table;
+pub(crate) mod table;
 pub(crate) mod tags;
 mod taming;
 mod trading;
@@ -106,6 +108,8 @@ pub(crate) struct Entities {
     by_uuid: BTreeMap<Uuid, EntityId>,
     /// The clicks that the minds of a plugin have not answered yet.
     pub(crate) clicks: BTreeMap<EntityId, clicked::Clicked>,
+    /// The note blocks of each world that played since the minds of a plugin last chose.
+    pub(crate) notes: BTreeMap<String, Vec<[i32; 3]>>,
     /// The tick of the last shot of each mob that shot.
     pub(crate) shots: BTreeMap<EntityId, u64>,
     /// Those that plugins spawned, by their names for them.

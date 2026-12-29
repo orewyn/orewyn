@@ -1,10 +1,11 @@
 //! The test plugin of claimed blocks: each random tick of wheat grows it by one stage, and the
 //! crop says how many calls and ticks it saw once it is ripe. The other hooks each put a block
 //! of their own above the block that they were called for. Steps and falls are logged, and a
-//! fall of 6 blocks or more breaks the block.
+//! fall of 6 blocks or more breaks the block. A brush is held on the block for two seconds,
+//! which logs each step and the end, and wears by one after ten ticks.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Cause, Level};
+use orewyn::blocks::{BlockUse, Cause, HeldUse, Level};
 use orewyn::events::HitTarget;
 use orewyn::prelude::*;
 
@@ -133,6 +134,53 @@ impl Crops {
         if id == 1 {
             mark(ctx, level, at, "minecraft:coal_block");
         }
+    }
+
+    #[orewyn::hold_use]
+    fn holds(
+        &mut self,
+        ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _used: BlockUse,
+        item: &str,
+    ) -> u32 {
+        if item != "minecraft:brush" {
+            return 0;
+        }
+        ctx.info("crops holds a brush");
+        40
+    }
+
+    #[orewyn::held_use]
+    fn brushes(
+        &mut self,
+        ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        at: BlockPos,
+        held: HeldUse,
+        _item: &str,
+    ) -> u32 {
+        if held.ticks == 1 || held.ticks == 10 {
+            let (x, y, z, face) = (at.x, at.y, at.z, held.face);
+            ctx.info(format!(
+                "crops brushes {x} {y} {z} side {face} tick {}",
+                held.ticks
+            ));
+        }
+        u32::from(held.ticks == 10)
+    }
+
+    #[orewyn::held_use_ended]
+    fn let_go(
+        &mut self,
+        ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        held: HeldUse,
+        item: &str,
+    ) {
+        ctx.info(format!("crops let go of {item} after {}", held.ticks > 0));
     }
 
     /// Changes the block at `at` for `cause`.

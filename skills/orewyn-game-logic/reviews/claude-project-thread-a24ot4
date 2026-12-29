@@ -1,0 +1,3 @@
+crates/orewyn-sdk/src/events/damage.rs 9a2a64ccb4685f3f
+crates/orewyn-sdk/src/events/hit.rs 267bcfcae55a6aea
+docs/guides/sdk/events.md 1dc4ceab8ec8bf0c

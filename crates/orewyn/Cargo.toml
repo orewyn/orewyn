@@ -42,6 +42,8 @@ instance = [
     "dep:rustls",
     "dep:rustyline",
     "dep:sqlx",
+    "dep:sqlx-core",
+    "dep:tempfile",
     "dep:time",
     "dep:tokio-rustls",
     "dep:tokio-tungstenite",
@@ -63,7 +65,7 @@ swarm = ["testclient", "dep:rlimit"]
 # The readers that the fuzz targets call.
 fuzz = ["instance", "orewyn-behaviour/fuzz", "orewyn-net/fuzz"]
 # The plugin test harness, `orewyn::test` in the SDK.
-harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
+harness = ["instance", "testclient", "orewyn-model/harness"]
 # The contract generator.
 witgen = ["dep:orewyn-witgen"]
 cargo-orewyn = ["witgen"]
@@ -89,6 +91,7 @@ orewyn-schematic = { path = "../orewyn-schematic" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-slime = { path = "../orewyn-slime" }
 orewyn-datapack = { path = "../orewyn-datapack" }
+orewyn-registry = { path = "../orewyn-registry" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 orewyn-codegen = { path = "../orewyn-codegen", optional = true }
@@ -142,6 +145,7 @@ rustls = { workspace = true, features = ["std", "aws_lc_rs"], optional = true }
 rustyline = { workspace = true, features = ["signal-hook"], optional = true }
 sha1 = { workspace = true, optional = true }
 sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "mysql", "postgres"], optional = true }
+sqlx-core = { workspace = true, optional = true }
 stats_alloc = { workspace = true, optional = true }
 syn = { workspace = true, features = ["full", "visit"], optional = true }
 tempfile = { workspace = true, optional = true }

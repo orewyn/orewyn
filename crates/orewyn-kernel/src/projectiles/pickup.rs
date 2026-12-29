@@ -9,7 +9,6 @@ use crate::kernel::item_events::PICKUP;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
-use crate::model::statistics::StatType;
 
 /// How far the box of a player grows to pick something up: to the sides and up or down.
 const REACH: [f64; 3] = [1.0, 0.5, 1.0];
@@ -114,7 +113,7 @@ impl State {
             if self.store(player, item).is_some() {
                 return false;
             }
-            self.count(player, StatType::PickedUp, &name, 1);
+            self.picked_up(player, &name, 1);
             self.show_window(player);
         }
         self.entities.drops.collected.push(Collected {

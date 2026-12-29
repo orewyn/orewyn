@@ -94,7 +94,7 @@ A timer belongs to the plugin, so its name must say which world or player it is 
 
 ## Views
 
-All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
+All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write is sent at once and applied at the next point where the tick takes changes in, which is after the call for a call that the tick waits for. It does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
 
 With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.move_to_latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `move_to_latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The database of the plugin and the values that it stores on players are not part of a view: they are read as they are now.
 
@@ -469,6 +469,39 @@ fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
 
 The counts are of the ticks since the last event of that player. A tick in which the client sent nothing raises none.
 
+### What a player did
+
+These events tell what has happened, also with `vanilla:statistics` off, so a plugin can do the counting. React to them, with `react = true` under the event in the manifest; nothing waits for an answer, so they hold nothing back ([ADR-1619](../../adr/ADR-1619-plugins-hear-what-a-player-did.md)). Each has `player`.
+
+| Event | SDK type | Fields | Raised when |
+|---|---|---|---|
+| `orewyn:player/used` | `PlayerUsed` | `item` | an item was used and did something |
+| `orewyn:player/crafted` | `PlayerCrafted` | `item`, `count` | a crafting slot, a station or a furnace gave something out, by a shift click too |
+| `orewyn:player/dropped` | `PlayerDropped` | `item`, `count` | a stack left as a drop: thrown, lost at death, or thrown out of a screen or a full inventory |
+| `orewyn:player/picked-up` | `PlayerPickedUp` | `item`, `count` | a stack went into the inventory; `count` is the whole stack, also when only a part fit |
+| `orewyn:player/mined` | `PlayerMined` | `block` | a block broken in survival dropped |
+| `orewyn:player/broke` | `PlayerBroke` | `item` | a tool or armour broke |
+| `orewyn:player/interacted` | `PlayerInteracted` | `act` | an interaction that vanilla counts, named as its statistic without `minecraft:`, such as `open_chest`, `pot_flower`, `enchant_item`, `animals_bred` or `sleep_in_bed` |
+| `orewyn:player/fell` | `PlayerFell` | `blocks` | a player landed after a fall, of any length |
+| `orewyn:player/hurt` | `PlayerHurt` | `blocked`, `resisted`, `absorbed`, `taken` | a blow cost health or was held back, in health points |
+| `orewyn:player/hit` | `PlayerHit` | `health`, `swing` | a player's blow cost another health; vanilla counts `damage_dealt` when `swing` |
+| `orewyn:player/died` | `PlayerDied` | `killer`: `Killer::None`, `Mob(id)` or `Player(handle)` | a player died |
+| `orewyn:player/quit` | `PlayerQuit` | | a player leaves; the handle still works, and a write in the handler is saved. A stop of the instance raises none |
+
+```rust
+# use orewyn::prelude::*;
+# struct Counter;
+# #[orewyn::handlers]
+# impl Counter {
+#[orewyn::react("orewyn:player/used")]
+fn used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUsed>) {
+    let _ = ctx.add_statistic(r.event.player, StatKind::Used, &r.event.item, 1);
+}
+# }
+```
+
+Getting off a vehicle is `orewyn:player/dismount` ([vehicles](#vehicles)), and a jump is `orewyn:player/jump`. In a scenario test, `.without("vanilla:statistics")` turns Orewyn's counting off.
+
 ### What blocks do by themselves
 
 | Event | SDK type | Fields | Cancel |
@@ -486,7 +519,7 @@ The counts are of the ticks since the last event of that player. A tick in which
 
 `from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree or all that a piston moves.
 
-Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt, coral that dies, farmland, paths, grass and nylium that turn back to their ground. `form` is lava that sets into obsidian, cobblestone or basalt, concrete powder that touches water (also one that falls or is pushed by a piston into it), and the ice and snow that the weather leaves. For `piston`, `to` is the farthest block along its facing that the move fills or takes a block from: cancel when either `from` or `to` is in what you protect. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
+Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt, coral that dies, farmland, paths, grass and nylium that turn back to their ground. `form` is lava that sets into obsidian, cobblestone or basalt, concrete powder that touches water (also one that falls or is pushed by a piston into it), and the ice and snow that the weather leaves. For `piston`, `to` is the farthest block along its facing that the move fills or takes a block from: cancel when either `from` or `to` is in what you protect. A [claimed piston](blocks.md#protection-from-a-claimed-piston) raises it when its plugin asks to move. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 
 ### Lightning
 
@@ -800,11 +833,11 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 |---|---|---|---|
 | `orewyn:player/attack` | `PlayerAttack` | `player`, `seq`, `target` (`HitTarget`) | yes |
 | `orewyn:player/interact-entity` | `PlayerInteractEntity` | `player`, `seq`, `hand`, `target` (`HitTarget`) | yes |
-| `orewyn:player/damage` | `PlayerDamage` | `player`, `attacker`, `kind`, `damage`, `armor`, `toughness`, `armor_effectiveness`, `resistance`, `protection`, `absorption` | yes |
+| `orewyn:player/damage` | `PlayerDamage` | `player`, `attacker`, `attacker_mob`, `kind`, `damage`, `armor`, `toughness`, `armor_effectiveness`, `resistance`, `protection`, `absorption` | yes |
 
 A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEntity` has the `kind` (without `minecraft:`, such as `item_frame`), the `position`, the `width` and `height` of its hit box in blocks (both 0 for one with no hit box, such as a display; a player target has neither field, and an NPC that looks like a player is 0.6 by 1.8), the `uuid` (the nil UUID for a minecart), and the `plugin` and `number` of the plugin that spawned it (empty and 0 for any other entity). The UUID names it for [stored values](data.md#values-on-items-worlds-chunks-blocks-players-and-entities). An NPC is an entity of kind `player`. Armour stands, item frames, paintings, interaction entities, minecarts and mobs are all reached. A client sends one `interact-entity` for each hand that it tries. The events are what the client says: a hit or use out of reach is raised too and then does nothing.
 
-`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A cancel of `damage` or of `orewyn:world/entity-damage` takes all that the hit would have done: the effects of an arrow or of a plugin's mob, the fire of a Flame arrow or a fireball, and the lightning of Channeling.
+`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player, a mob or the surroundings. `attacker` names the player who did it. For a mob that bit, hit or shot the player, `attacker` is empty and `attacker_mob` is the mob, with its type, owner and `uuid`, the ID that a mind knows it by. For the surroundings both are empty and `kind` says what, such as `minecraft:lava`. All of them come, with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A cancel of `damage` or of `orewyn:world/entity-damage` takes all that the hit would have done: the effects of an arrow or of a plugin's mob, the fire of a Flame arrow or a fireball, and the lightning of Channeling.
 
 ### Death and respawn
 
@@ -812,7 +845,7 @@ A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEnti
 |---|---|---|---|
 | `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind` | yes |
 | `orewyn:world/entity-damage` | `EntityDamage` | `entity`, `attacker`, `kind` and the numbers of `PlayerDamage`, with its decisions (`decide = { damage = ["set"], cancel = ["cancel"] }`) | yes |
-| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer`, `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
+| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it, with its type and `uuid`), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
 | `orewyn:player/respawn` | `PlayerRespawn` | `player`, `to` | yes |
 
 `death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive with full health. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.
@@ -1013,6 +1046,15 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 `set_message` changes what was written, `add_recipient` and `remove_recipient` change who sees it (every player by default). The message is plain text: the instance never reads it as markup.
 
+The event holds the text (`message`), whether the player signed it (`signed`) and a name for it (`id`).
+
+A message stays signed when you cancel nothing but change who reads it, or change only the format, so players can report it and hide its author. It goes out without the signature when:
+
+- you replace the text with `set_message`; readers never get the original;
+- your format does not hold `{message}` exactly once.
+
+A player without a chat session, for example in offline mode, sends unsigned messages. [`chat-signing`](../configure.md#signed-chat) sets who may chat.
+
 ## Commands
 
 Write a method, get a command. Put `#[orewyn::command("...")]` on a method of the handlers block:
@@ -1078,6 +1120,7 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:score_holder>`, `<x:score_holders>` (as vanilla: a name that need not be a player, a UUID or a [selector](../commands.md#selectors); `*` for everyone with a score, `score_holders` only) | `&str` or `String`; `&[String]` or `Vec<String>`. The names under which the [scoreboard](data.md#the-scoreboard) keeps them |
 | `<x:block_pos>` | `BlockPos` |
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
 | `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `Rotation`, `f64` |
@@ -1093,14 +1136,16 @@ The values that are text become typed ones with `orewyn::values`, which needs `h
 | Argument | Call | Gives |
 |---|---|---|
 | `<x:component>` | `ctx.parse_text` | a `Text`; `selector`, `score` and `nbt` parts are not read |
-| `<x:item>` | `ctx.parse_item` | an `Item` with its components; `!component` is not read |
-| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches` tests an `Item` |
-| `<x:particle>` | `ctx.parse_particle` | a `Particle`; vibrations and item particles are not read; block particles need `host:blocks/read` too |
+| `<x:item>` | `ctx.parse_item` | an `Item` with its components, read as `give` reads it; `[!max_stack_size]` takes a default away, as `Item::without` does |
+| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches(ctx, &item)` tests an `Item` |
+| `<x:particle>` | `ctx.parse_particle` | a `Particle`, also of an item or a vibration; block particles need `host:blocks/read` too |
 | `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
 
 A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")])` resolves its selectors, positions and rotations for a source that the plugin changed; the call returns a `Ticket`, and the values reach `#[orewyn::resolved]` in `resolved.answer`. `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2. One call takes at most 128 words, which match at most 65,536 entities and players together; past a limit the result is an error.
 
-A predicate sees the components that differ from the item's defaults, and of the sub-predicates after `~` it reads `count`, `damage` and `custom_data`.
+A predicate reads what vanilla's `clear` reads: every test, every sub-predicate after `~`, and the item's default components. The instance matches it, so `predicate.matches(ctx, &item)` is one host call for each item.
+
+A vibration that flies to an entity is shown only where an entity or a player has the UUID.
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 

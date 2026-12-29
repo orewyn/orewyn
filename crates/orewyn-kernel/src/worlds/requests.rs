@@ -32,6 +32,10 @@ impl Worlds {
         *n += 1;
         let key = (by.plugin.to_owned(), *n, by.call);
         q.ops.push((key, op));
+        // What the kernel queues itself waits for its own points.
+        if !by.plugin.is_empty() {
+            q.signal.raise();
+        }
     }
 
     /// Asks for a change of an entity, at the end of the tick.

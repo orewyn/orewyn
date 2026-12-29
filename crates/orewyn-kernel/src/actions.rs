@@ -82,6 +82,12 @@ impl Actions {
         waiting.any(|q| q.player == player && matches!(q.action, ClientAction::UseItem(_)))
     }
 
+    /// Whether a click of the player on a block still waits for its event.
+    pub(crate) fn awaits_block_use(&self, player: EntityId) -> bool {
+        let mut waiting = self.pending.iter();
+        waiting.any(|q| q.player == player && matches!(q.action, ClientAction::UseOnBlock(_)))
+    }
+
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.ordered.remove(&player);
         self.held.remove(&player);

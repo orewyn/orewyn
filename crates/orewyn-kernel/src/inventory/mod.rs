@@ -21,6 +21,7 @@ mod claimed;
 pub(crate) mod click;
 mod clicking;
 mod compass;
+pub(crate) mod composter_slot;
 mod consume;
 pub(crate) mod container;
 mod crafter;
@@ -111,6 +112,8 @@ pub(crate) struct Inventory {
     pub modifiers: crate::model::Modifiers,
     /// Where the boots last did something.
     pub(crate) footing: enchantments::Footing,
+    /// What sits on the shoulders, which the player takes with it and is saved with.
+    pub shoulders: crate::model::Shoulders,
 }
 
 impl Default for Inventory {
@@ -135,6 +138,7 @@ impl Default for Inventory {
             bases: BTreeMap::new(),
             modifiers: crate::model::Modifiers::default(),
             footing: enchantments::Footing::default(),
+            shoulders: Default::default(),
         }
     }
 }

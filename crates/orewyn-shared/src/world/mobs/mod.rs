@@ -21,17 +21,17 @@ mod rules;
 mod tame;
 mod wire;
 
-pub use action::MobAction;
+pub use action::{MobAction, are_item_names};
 pub use attributes::MobAttributes;
 pub use combat::{
-    MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MOBS_NEAR, MobAttack, MobHit,
-    MobNear, MobProjectile, MobShot, MobTarget,
+    MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MIN_SHOT_DAMAGE, MOBS_NEAR,
+    MobAttack, MobHit, MobNear, MobProjectile, MobShot, MobTarget,
 };
 pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;
 pub use items::{
-    ClickAnswer, GearSlot, ITEMS_RANGE, MAX_TYPE_ITEMS, MOB_ITEMS, MobClick, MobItem, MobStack,
-    SpawnGear,
+    ANY_CLICK, ClickAnswer, EMPTY_HAND, GearSlot, ITEMS_RANGE, JUKEBOX_RANGE, MAX_TYPE_ITEMS,
+    MOB_ITEMS, MobClick, MobItem, MobStack, NOTE_RANGE, SpawnGear,
 };
 pub use life::Life;
 pub use looks::MobLooks;
@@ -42,7 +42,7 @@ pub use native::{
     MobWorld,
 };
 pub use provider::{NativeMobs, RemoteMobs};
-pub use rules::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
+pub use rules::{Breeding, Grazing, Healing, Laying, MobRules, Shearing, Taming};
 pub use tame::{Tame, is_horse_kin};
 
 /// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.

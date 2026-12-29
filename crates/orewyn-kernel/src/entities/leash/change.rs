@@ -8,7 +8,6 @@ use crate::kernel::entity_acts::{Asking, Intent};
 use crate::kernel::events::wire::{EntityAct, HitTarget, LEASH, UNLEASH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, SoundCategory};
 
 /// Who holds a leash after a change.
@@ -122,7 +121,7 @@ impl State {
         }
         self.set_leash(change.mob, holder);
         if let Some(slot) = change.lead {
-            self.count(player, StatType::Used, LEAD, 1);
+            self.used(player, LEAD);
             if self.mode_of(player) != GameMode::Creative {
                 self.use_up(player, slot, LEAD);
             }

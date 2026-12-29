@@ -8,7 +8,6 @@ use orewyn_shared::world::behaviour::{ItemEdit, Pos};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 use crate::model::{BlockDeed, NamedSound, SoundCategory};
 
 const COMPASS: &str = "minecraft:compass";
@@ -62,7 +61,7 @@ impl State {
             seed: self.tick.cast_signed(),
         };
         self.play_named(&world, block.map(|v| f64::from(v) + 0.5), &sound);
-        self.count(player, StatType::Used, COMPASS, 1);
+        self.used(player, COMPASS);
         self.block_deed(player, BlockDeed::ItemUsedOn, block, Some(held));
         true
     }

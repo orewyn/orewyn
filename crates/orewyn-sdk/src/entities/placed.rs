@@ -1,5 +1,5 @@
-//! The armour stands, item frames, paintings, end crystals, minecarts and boats of a world, whoever
-//! placed them.
+//! The armour stands, item frames, paintings, end crystals, cushions, minecarts and boats of a
+//! world, whoever placed them.
 
 use alloc::string::String;
 use alloc::string::ToString;
@@ -10,6 +10,7 @@ use orewyn_shared::world::PlacedEntity;
 use super::many::answered;
 use crate::Uuid;
 use crate::ctx::Ctx;
+use crate::display::DyeColor;
 use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::items::{EquipmentSlot, Item, pack, unpack};
@@ -29,6 +30,8 @@ pub struct Placed {
     pub rotation: Rotation,
     /// The eighths that the item of a frame is turned by.
     pub turn: u8,
+    /// The colour of a cushion.
+    pub color: Option<DyeColor>,
     items: Vec<(u8, Item)>,
 }
 
@@ -58,6 +61,7 @@ impl Placed {
             position: row.position.into(),
             rotation: row.rotation.into(),
             turn: row.turn,
+            color: row.color.and_then(DyeColor::from_number),
             items: unpack(&row.items)?,
         })
     }
@@ -74,8 +78,8 @@ pub(super) fn pack_slots(slots: &[(EquipmentSlot, Option<Item>)]) -> Result<Vec<
 
 impl Ctx {
     /// The placed entities within `radius` blocks of `center`, nearest first. These are armour
-    /// stands, item frames, paintings, end crystals, minecarts and boats in loaded chunks, as
-    /// the last tick left them. Needs `host:entities/read`.
+    /// stands, item frames, paintings, end crystals, cushions, minecarts and boats in loaded
+    /// chunks, as the last tick left them. Needs `host:entities/read`.
     ///
     /// ```
     /// use orewyn::prelude::*;
@@ -100,6 +104,41 @@ impl Ctx {
         let bytes = read::placed(world.to_wit(), x, y, z, radius)?;
         let rows: Vec<PlacedEntity> = answered(&bytes)?;
         rows.into_iter().map(Placed::read).collect()
+    }
+
+    /// Takes away an armour stand, item frame, painting, end crystal or cushion at the end of
+    /// the tick, without drops, and its riders get off. Nothing happens when it is gone or
+    /// `uuid` names something else, such as a cart. Needs `host:entities/write`.
+    ///
+    /// Place one with [`Ctx::restore_entities`].
+    ///
+    /// ```
+    /// use orewyn::prelude::*;
+    /// use orewyn::schematic::Entity;
+    /// use orewyn::Uuid;
+    ///
+    /// fn cushion(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ///     // Network NBT: a compound with no name that holds the string `color`.
+    ///     let red = b"\x0a\x08\x00\x05color\x00\x03red\x00".to_vec();
+    ///     let entity = Entity {
+    ///         pos: [0.5, 0.0, 0.5].into(),
+    ///         id: "minecraft:cushion".into(),
+    ///         data: red,
+    ///     };
+    ///     ctx.restore_entities(world, [0, 64, 0], &[entity])
+    /// }
+    ///
+    /// fn take_up(ctx: &mut Ctx, world: WorldHandle, cushion: Uuid) -> Result<(), Error> {
+    ///     ctx.remove_placed(world, cushion)
+    /// }
+    /// # let _ = (cushion, take_up);
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale or the permission is missing.
+    pub fn remove_placed(&mut self, world: WorldHandle, uuid: Uuid) -> Result<(), Error> {
+        Ok(write::remove_placed(world.to_wit(), &uuid.to_string())?)
     }
 
     /// Turns an armour stand to `rotation` at the end of the tick. Nothing happens when

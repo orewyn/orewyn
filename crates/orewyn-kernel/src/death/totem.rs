@@ -5,7 +5,6 @@ use crate::model::{CombatCommand, Deed, DeedItem, Effect, EffectInstance, Hand, 
 use crate::kernel::combat::{DamageKind, DamageTag};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 
 /// ponytail: the one item that vanilla gives `death_protection`, with its effects. Upgrade
 /// path: read the component of the held stack, for items that commands and plugins give it.
@@ -41,7 +40,7 @@ impl State {
         };
         inventory.use_one_of(hand, slot);
         self.show_window(player);
-        self.count(player, StatType::Used, TOTEM, 1);
+        self.used(player, TOTEM);
         self.deed(player, || {
             Deed::UsedTotem(DeedItem {
                 name: TOTEM.to_owned(),

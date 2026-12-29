@@ -44,8 +44,16 @@ impl State {
                     .monster_of(id)
                     .map_or(NEAR, |m| m.follow_range.max(NEAR));
                 mob.near = herd.around.near(mob.feet, &mob.kind, range);
-                let wanted = herd.mobs.as_deref().map_or(&[][..], |m| m.wants(&mob.kind));
+                let of_type = herd.mobs.as_deref().map_or(&[][..], |m| m.wants(&mob.kind));
+                let wanted = self.entities.all.get(&id)?.wants_among(of_type);
                 mob.items = herd.around.items(mob.feet, wanted);
+                let ear = [
+                    mob.feet[0],
+                    mob.feet[1] + f64::from(mob.size[2]),
+                    mob.feet[2],
+                ];
+                mob.note = self.heard_note(&herd.world, &herd.notes, ear);
+                mob.jukebox = self.playing_near(&herd.world, ear);
                 mob.riders = (self.entities.riding.riders(id).iter())
                     .filter_map(|&rider| self.uuid_of(rider))
                     .map(|u| u.as_u128())

@@ -8,5 +8,8 @@ version = "0.1.0"
 
 # The minds look at the blocks before them, `types` asks which plugins run, and golems are
 # handed items and killed.
+# Tells which mob hurts a player.
+[plugin.events."orewyn:player/damage"]
+
 [plugin.permissions]
-request = ["host:entities/any", "host:instance/read", "host:mobs/ground"]
+request = ["host:entities/any", "host:instance/read", "host:log/write", "host:mobs/ground"]

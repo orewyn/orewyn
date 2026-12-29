@@ -28,9 +28,10 @@ impl WorldChunks {
         taken.map(Vec::as_slice).or_else(|| self.block_entity(pos))
     }
 
-    /// Forgets what broken blocks left behind, at the end of their tick.
-    pub(crate) fn forget_broken_entities(&mut self) {
-        self.taken.clear();
+    /// Forgets what broken blocks left behind, at the end of their tick, and says where.
+    pub(crate) fn forget_broken_entities(&mut self) -> impl Iterator<Item = Pos> + use<> {
+        let taken = std::mem::take(&mut self.taken);
+        taken.into_keys().map(|p| [p.x, p.y, p.z])
     }
 
     /// The block entities of the loaded chunks between the columns of `low` and `high`.

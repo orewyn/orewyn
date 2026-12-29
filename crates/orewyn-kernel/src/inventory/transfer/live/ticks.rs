@@ -3,6 +3,7 @@
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::ticks::Reaction;
 
 use super::Running;
 use crate::kernel::inventory::container::Kind;
@@ -33,6 +34,21 @@ impl State {
         data.items = disc.map(|stack| (0, stack)).into_iter().collect();
         let mut store = self.running(world);
         store.write_block(pos, Kind::Jukebox, &data);
+    }
+
+    /// Applies what a block of `world` did, as for the items that move there.
+    pub(crate) fn react_in(&mut self, world: &str, reaction: Reaction) {
+        self.running(world).react(reaction);
+    }
+
+    /// Starts or stops the song of the jukebox at `pos`, whose disc was just written.
+    pub(crate) fn play_disc(&mut self, world: &str, pos: Pos) {
+        // What wrote the disc may have broken or replaced the jukebox since.
+        if !matches!(self.container_at(world, pos), Some((Kind::Jukebox, _))) {
+            return;
+        }
+        let data = self.read_container(world, pos);
+        jukebox::written(&mut self.running(world), pos, &data);
     }
 
     fn playing_jukeboxes(&self) -> Vec<(String, Pos)> {

@@ -38,6 +38,7 @@ mod nested;
 mod placed;
 mod potion;
 mod reach;
+mod shoulder;
 mod sign;
 mod slots;
 mod spawner;
@@ -165,6 +166,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn components_json(&self, stack: &ItemStack) -> String {
         loot::components_json(stack)
+    }
+
+    fn json_components(&self, json: &str) -> Option<NbtCompound> {
+        loot::json_components(json)
     }
 
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {

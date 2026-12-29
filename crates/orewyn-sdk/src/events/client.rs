@@ -99,7 +99,9 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
             player,
             seq: c.seq,
-            message,
+            message: message.text,
+            signed: message.signed,
+            id: message.id,
         }),
     }
 }
@@ -179,6 +181,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
             player: p.player.map(PlayerHandle::from_wit),
         }),
         pe::CommandValue::Absent => Arg::Absent,
+        pe::CommandValue::Holders(names) => Arg::Holders(names),
     };
     let source = call.source;
     let (x, y, z) = source.position;
