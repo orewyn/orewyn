@@ -100,6 +100,20 @@ impl<T: Clone + PartialEq, F: Form<T>> Field<T> for Or<T, F> {
     }
 }
 
+/// A field that vanilla always writes, and reads as its default when it is left out.
+pub(super) struct Always<T, F>(pub Or<T, F>);
+
+impl<T: Clone + PartialEq, F: Form<T>> Field<T> for Always<T, F> {
+    fn put(&self, into: &mut NbtCompound, key: &str, value: &T, regs: &Registries) -> Option<()> {
+        into.insert(key, self.0.1.save(value, regs)?);
+        Some(())
+    }
+
+    fn take(&self, from: &NbtCompound, key: &str, regs: &Registries) -> Option<T> {
+        self.0.take(from, key, regs)
+    }
+}
+
 /// A struct as a compound.
 pub(super) fn save_record<T: Record>(value: &T, regs: &Registries) -> Option<Nbt> {
     let mut out = NbtCompound::new();
