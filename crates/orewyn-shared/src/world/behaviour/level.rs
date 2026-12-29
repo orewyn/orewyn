@@ -188,15 +188,15 @@ pub trait LiveBlocks: Send + Sync {
     /// An entity that does not sneak is on the block at `pos`.
     fn step_on(&self, _level: &mut dyn BlockLevel, _pos: Pos) {}
     /// A projectile hit the block at `pos` at `point`, an arrow or a trident if `arrow`. Returns
-    /// whether it was a target.
+    /// the signal of the hit, 1 to 15, if it was a target.
     fn projectile_hit(
         &self,
         _level: &mut dyn BlockLevel,
         _pos: Pos,
         _point: [f64; 3],
         _arrow: bool,
-    ) -> bool {
-        false
+    ) -> Option<u8> {
+        None
     }
     /// A player is about to break the block at `pos`, with shears or not, and with drops or, in
     /// creative mode, without.
