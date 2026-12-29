@@ -163,7 +163,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "held_use_ended" => blocks.push(quote! { fn held_use_ended(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) { let out = self.#name(ctx, level, at, held, item); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "bone_meal" => blocks.push(quote! { fn bone_meal(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
-        | "conduit" => {
+        | "conduit" | "fill_loot" => {
             stations.push(station(role, name));
         }
         "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { let out = self.#name(ctx, name); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),

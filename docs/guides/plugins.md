@@ -46,7 +46,7 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:statistics` | Counting vanilla's statistics. Plugins still change statistics. |
 | `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
 | `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and the links between worlds, so no portal travels. |
-| `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. What a broken block or a killed mob drops stays. |
+| `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. A plugin that [claims the loot](sdk/blocks.md#containers-with-a-loot-table) of a container still fills it. What a broken block or a killed mob drops stays. |
 | `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. A plugin can [run fishing](sdk/events.md#run-fishing). |
 | `vanilla:hives` | Bees going into hives and coming out by themselves, and shears and bottles taking the honey of a full hive. A broken hive still lets its bees out. A plugin can [run hives](sdk/data.md#beehives). |
 | `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |

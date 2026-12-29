@@ -115,6 +115,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::chart]` | to ask what a cartography table does | `items: &[Option<Item>; 2]` `-> Option<Charted>` |
 /// | `#[orewyn::beacon]` | to ask what a beacon gives | `beacon: &Beacon, near: &[Nearby]` `-> Vec<Gift>` |
 /// | `#[orewyn::conduit]` | to ask what a conduit gives | `frame: u8, near: &[Nearby]` `-> Vec<Gift>` |
+/// | `#[orewyn::fill_loot]` | to ask what fills a container with a loot table | `fill: &ContainerFill` `-> Option<ContainerLoot>` |
 #[proc_macro_attribute]
 pub fn handlers(args: TokenStream, item: TokenStream) -> TokenStream {
     done(handlers::expand(args.into(), item.into()))

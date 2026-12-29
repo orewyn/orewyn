@@ -29,6 +29,10 @@ pub struct ContainerLoot<'a> {
     pub table: &'a str,
     /// The loot seed. The seed 0 draws from the table's random sequence.
     pub seed: i64,
+    /// The luck of who opens it.
+    pub luck: f32,
+    /// The biome at the container.
+    pub biome: Option<&'a str>,
 }
 
 /// A block that broke, for the loot it drops.
