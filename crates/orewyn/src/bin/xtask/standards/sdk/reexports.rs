@@ -1,8 +1,8 @@
 //! What the SDK re-exports from `orewyn-shared` says which position it means by its type, as
 //! the SDK's own items do.
 //!
-//! `orewyn::chunks`, the chunk model that the SDK re-exports whole, is not followed. It has its
-//! own issue, #2506.
+//! An item of a module that the SDK re-exports whole, such as `orewyn::chunks`, is named with
+//! the path of its file.
 
 use std::collections::BTreeSet;
 
@@ -11,15 +11,21 @@ use quote::ToTokens;
 use syn::{Fields, ImplItem, Item, Signature, TraitItem, Type, UseTree, Visibility};
 
 use super::super::sources::Source;
+use super::Breach;
 use super::words::LOOSE;
 
 const SHARED: &str = "crates/orewyn-shared/src/";
-/// What the SDK renames to `orewyn::chunks`, and the generated bindings.
-const NOT_FOLLOWED: [&[&str]; 2] = [&["world"], &["guest"]];
+/// The generated bindings.
+const NOT_FOLLOWED: [&str; 1] = ["guest"];
 
 /// The items of `orewyn-shared` that the SDK re-exports and that name a position by an array or
 /// a tuple, and the re-exports that name nothing.
-pub(super) fn check(sdk: &[&Source], sources: &[Source], problems: &mut Vec<String>) -> Result<()> {
+pub(super) fn check(
+    sdk: &[&Source],
+    sources: &[Source],
+    found: &mut BTreeSet<Breach>,
+    problems: &mut Vec<String>,
+) -> Result<()> {
     let mut paths = BTreeSet::new();
     for source in sdk {
         let file =
@@ -38,8 +44,8 @@ pub(super) fn check(sdk: &[&Source], sources: &[Source], problems: &mut Vec<Stri
         .collect();
     for path in &paths {
         let parts: Vec<&str> = path.iter().map(String::as_str).collect();
-        if !NOT_FOLLOWED.contains(&parts.as_slice()) {
-            follow(&parts, &shared, problems)?;
+        if !NOT_FOLLOWED.contains(&parts.join("::").as_str()) {
+            follow(&parts, &shared, found, problems)?;
         }
     }
     Ok(())
@@ -68,33 +74,45 @@ fn flatten(tree: &UseTree, prefix: &mut Vec<String>, out: &mut BTreeSet<Vec<Stri
 }
 
 /// Checks what one path names: every item of a module, or the items of one name.
-fn follow(path: &[&str], shared: &[&Source], problems: &mut Vec<String>) -> Result<()> {
+fn follow(
+    path: &[&str],
+    shared: &[&Source],
+    found: &mut BTreeSet<Breach>,
+    problems: &mut Vec<String>,
+) -> Result<()> {
     let whole = under(path, shared);
     let (files, wanted) = match path.split_last() {
         Some((name, module)) if whole.is_empty() => (under(module, shared), Some(*name)),
         _ => (whole, None),
     };
-    let mut found = false;
+    let mut named = false;
     for source in files {
         let file =
             syn::parse_file(&source.text).with_context(|| format!("parsing {}", source.path))?;
         let mut loose = Vec::new();
-        found |= items(&file.items, wanted, &mut loose);
-        problems.extend(loose.into_iter().map(|item| {
-            format!(
-                "{}: the SDK re-exports `{item}`, which names a position by an array: use \
-                 `BlockPos`, `ChunkPos`, `Vec3` or `Rotation` (docs/design/coding-standards.md)",
-                source.path
-            )
-        }));
+        named |= items(&file.items, wanted, &mut loose);
+        let module = wanted.map_or_else(|| module_of(source), |_| String::new());
+        found.extend(
+            loose
+                .into_iter()
+                .map(|item| (format!("{module}{item}"), "position".to_owned())),
+        );
     }
-    if !found && wanted != Some("*") {
+    if !named && wanted != Some("*") {
         problems.push(format!(
             "orewyn-sdk: no item of orewyn-shared is `{}`",
             path.join("::")
         ));
     }
     Ok(())
+}
+
+/// The module path of a file, with a `::` behind it.
+fn module_of(source: &Source) -> String {
+    let path = source.path.strip_prefix(SHARED).unwrap_or(&source.path);
+    let path = path.strip_suffix(".rs").unwrap_or(path);
+    let path = path.strip_suffix("/mod").unwrap_or(path);
+    format!("{}::", path.replace('/', "::"))
 }
 
 /// The files of the module at `path`, its submodules too.
@@ -205,45 +223,4 @@ fn named(of: &str, ty: &Type, loose: &mut Vec<String>) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn source(path: &str, text: &str) -> Source {
-        Source {
-            path: path.to_owned(),
-            text: text.to_owned(),
-        }
-    }
-
-    #[test]
-    fn a_re_export_is_followed_to_its_array_positions() {
-        let sdk = source(
-            "crates/orewyn-sdk/src/lib.rs",
-            "pub use orewyn_shared::nbt;
-             pub use orewyn_shared::world::rays::{Ray, Gone};
-             pub use orewyn_shared::world as chunks;",
-        );
-        let shared = [
-            source(
-                "crates/orewyn-shared/src/nbt.rs",
-                "pub fn write(at: [i32; 3]) {} fn private(at: [i32; 3]) {}",
-            ),
-            source(
-                "crates/orewyn-shared/src/world/rays/mod.rs",
-                "pub struct Ray { pub from: Vec<[f64; 3]>, to: [f64; 3] }
-                 impl Ray { pub fn new(at: Vec3) -> (f32, f32) {} }
-                 pub struct Hit { pub at: [i32; 3] }",
-            ),
-        ];
-        let mut problems = Vec::new();
-        check(&[&sdk], &shared, &mut problems).unwrap();
-        let named: Vec<&str> = problems
-            .iter()
-            .filter_map(|p| p.split('`').nth(1))
-            .collect();
-        assert_eq!(
-            named,
-            ["write", "world::rays::Gone", "Ray::from", "Ray::new"]
-        );
-    }
-}
+mod tests;
