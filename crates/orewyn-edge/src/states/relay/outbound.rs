@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use super::Relay;
 use super::wire::{self, Signed};
-use crate::model::{ChatLine, ChatSender, Message, Text};
+use crate::model::{ChatLine, ChatSender, CommandMessage, Message, Text};
 use crate::net::auth::chat::{MAX_TRACKED, Signature};
 use crate::protocol::generated::play::clientbound::{DisguisedChat, PlayerChat};
 use crate::protocol::generated::types::FilterMask;
@@ -29,11 +29,20 @@ pub(crate) async fn deliver(
     if control.relay.muted {
         return Ok(());
     }
-    match line.by {
-        Some(sender) if verifiable(ctx, control, &sender) => {
-            player_chat(io, ctx, control, *sender).await
+    match (line.by, line.command) {
+        (Some(sender), command) if verifiable(ctx, control, &sender) => {
+            player_chat(io, ctx, control, *sender, command.as_deref()).await
         }
-        _ => disguised(io, control, line.line).await,
+        (_, Some(command)) => {
+            io.send(&DisguisedChat {
+                message: crate::edge::states::world::component(&Text::plain(
+                    command.content.clone(),
+                ))?,
+                chat_type: wire::command_type(ctx, &command)?,
+            })
+            .await
+        }
+        (_, None) => disguised(io, control, line.line).await,
     }
 }
 
@@ -43,7 +52,13 @@ pub(crate) async fn deliver(
 fn verifiable(ctx: &EdgeContext, control: &Control, sender: &ChatSender) -> bool {
     let session = ctx.roster.chat_session(sender.player).map(|s| s.session_id);
     let signed = sender.message.signed.as_ref().map(|s| s.session);
-    control.others.lists(sender.player) && session == signed
+    // A client breaks the chain of a sender whose messages arrive out of
+    // order, which one that a plugin sends on late would.
+    let in_order = sender.message.signed.as_ref().is_none_or(|s| {
+        let last = control.relay.shown.get(&sender.player);
+        last.is_none_or(|&(session, index)| session != s.session || index <= s.index)
+    });
+    control.others.lists(sender.player) && session == signed && in_order
 }
 
 async fn disguised(
@@ -64,13 +79,23 @@ async fn player_chat(
     ctx: &EdgeContext,
     control: &mut Control,
     sender: ChatSender,
+    command: Option<&CommandMessage>,
 ) -> Result<(), EdgeError> {
     // The session goes first, or the client cannot verify the message.
     let session = sender.message.signed.as_ref().map(|s| s.session);
     if session.is_some() && control.others.session_of(sender.player) != session {
         control.others.tell_sessions(io, ctx).await?;
     }
-    let chat_type = wire::bound_type(ctx, control, sender.form)?;
+    let chat_type = match command {
+        Some(command) => wire::command_type(ctx, command)?,
+        None => wire::bound_type(ctx, control, sender.form)?,
+    };
+    if let Some(s) = sender.message.signed.as_ref() {
+        control
+            .relay
+            .shown
+            .insert(sender.player, (s.session, s.index));
+    }
     let signed = sender
         .message
         .signed

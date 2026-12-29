@@ -2,8 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::PlayerCommand;
-
 use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -94,9 +92,9 @@ impl State {
                 Op::Points(op) => self.points_asked(op),
                 Op::Nbt(call) => self.nbt_call(*call),
                 Op::ItemSlots(call) => self.item_slots_call(*call),
-                Op::Message { entity, text } => {
+                Op::Tell { entity, command } => {
                     if self.clients.contains_key(&entity) {
-                        self.send_command(entity, PlayerCommand::Message(text));
+                        self.send_command(entity, *command);
                     }
                 }
                 op @ (Op::Console { .. } | Op::CommandSuccess(_) | Op::Suggest { .. }) => {

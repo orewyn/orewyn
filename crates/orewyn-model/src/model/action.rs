@@ -204,7 +204,7 @@ pub enum ClientAction {
     /// `orewyn:player/chat`: a chat message, as typed. It is never read as markup.
     Chat(crate::model::ChatMessage),
     /// `orewyn:player/command`: a command line, without its `/`.
-    Command(String),
+    Command(crate::model::CommandLine),
     /// `orewyn:player/command` of a click on a sign, which the kernel raises.
     SignCommand(SignCommand),
     /// `orewyn:player/custom-click`: a `custom` click event of a sign, a dialog or a text.

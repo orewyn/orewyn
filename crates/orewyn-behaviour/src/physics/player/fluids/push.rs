@@ -79,8 +79,9 @@ impl Step<'_> {
             blocks: self.blocks,
         };
         self.wet = fluids.survey(self.bounds(), [x, eye, z]);
-        // No current pushes a fish or a squid.
-        if self.body.flying || self.body.swims || self.body.drifts {
+        // No current pushes a squid, or most swimmers.
+        let held = self.body.swim.is_some_and(|s| !s.drifted);
+        if self.body.flying || held || self.body.drifts {
             return;
         }
         // The drive is that of what is no player.

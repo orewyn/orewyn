@@ -2,6 +2,7 @@
 //! value of each argument, with players and positions resolved, so that no
 //! plugin parses a line.
 
+use crate::model::CommandLine;
 use crate::model::command::{CommandSpec, Invocation, Part};
 
 use super::Source;
@@ -48,6 +49,7 @@ impl State {
             pattern,
             args,
             source,
+            message: None,
         }))
     }
 
@@ -55,6 +57,22 @@ impl State {
     /// that the player may run and every argument names something.
     pub(crate) fn command_call(&mut self, player: EntityId, line: &str) -> Option<CommandCall> {
         self.call_from(&self.source(Some(player)), line)
+    }
+
+    /// The same for a typed line, whose message is kept so that the plugin
+    /// can send it on.
+    pub(crate) fn typed_call(
+        &mut self,
+        player: EntityId,
+        typed: &CommandLine,
+    ) -> Option<CommandCall> {
+        let mut call = self.command_call(player, &typed.line)?;
+        call.message = typed.said.as_deref().map(|said| {
+            let sender = self.uuid_of(player).unwrap_or_default();
+            self.worlds.keep_message(sender, said);
+            said.id
+        });
+        Some(call)
     }
 
     /// The same for a line that a click on the sign at `pos` runs.

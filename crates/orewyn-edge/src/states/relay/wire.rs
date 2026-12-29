@@ -2,7 +2,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::model::{ChatForm, SignedChat, Span, Text};
+use crate::model::{ChatForm, CommandMessage, SignedChat, Span, Text};
 use crate::net::auth::chat::{Signature, SignatureCache};
 use crate::protocol::generated::types::{
     BoundChatType, ChatType, ChatTypeDecoration, ChatTypeParameter, MessageSignature,
@@ -110,6 +110,20 @@ pub(super) fn bound_type(
             })
         }
     }
+}
+
+/// The chat type of a message of a command, with the names it shows.
+pub(super) fn command_type(
+    ctx: &EdgeContext,
+    command: &CommandMessage,
+) -> Result<BoundChatType, EdgeError> {
+    let id = ctx.command_types.get(command.kind as usize);
+    let target = command.target.as_ref().map(component).transpose()?;
+    Ok(BoundChatType {
+        chat_type: IdOr::Id(id.copied().unwrap_or(ctx.chat_type)),
+        name: component(&command.name)?,
+        target_name: target,
+    })
 }
 
 /// A chat type that shows its content alone, for a line that is whole already.

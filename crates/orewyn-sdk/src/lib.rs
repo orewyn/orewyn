@@ -73,6 +73,7 @@ pub mod loot;
 pub mod manifest;
 pub mod maps;
 pub mod menus;
+pub mod message;
 pub mod mob_provider;
 pub mod mobs;
 pub mod nbt_data;

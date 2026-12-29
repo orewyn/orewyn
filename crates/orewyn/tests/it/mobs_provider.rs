@@ -3,6 +3,7 @@
 //! the mobs of its spawn lists appear by themselves.
 
 mod becomes;
+mod swimmers;
 
 use crate::common::clock::{InGame, hurry};
 use std::collections::BTreeSet;

@@ -45,7 +45,7 @@ impl State {
     }
 
     /// The player or mob that a plugin names by `id`.
-    fn named_target(&self, id: u128) -> Option<EntityId> {
+    pub(super) fn named_target(&self, id: u128) -> Option<EntityId> {
         let uuid = Uuid::from_u128(id);
         let player = self.players.get(&uuid).copied();
         player.or_else(|| self.entities.by_uuid.get(&uuid).copied())

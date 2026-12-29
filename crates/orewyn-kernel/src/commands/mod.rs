@@ -65,7 +65,7 @@ mod world;
 mod worldborder;
 
 use crate::model::command::{self, CommandSpec, Invocation};
-use crate::model::{ClientAction, SignCommand};
+use crate::model::{ClientAction, CommandLine, SignCommand};
 
 pub use asked::Asked;
 pub(crate) use asked::Runs;
@@ -160,6 +160,19 @@ impl State {
             }
         }
         self.run_from(&source, line)
+    }
+
+    /// Runs a line that a player typed, whose message their client may have
+    /// signed.
+    pub(crate) fn run_typed(
+        &mut self,
+        player: Option<EntityId>,
+        typed: &CommandLine,
+    ) -> Result<(), String> {
+        self.actions.saying.clone_from(&typed.said);
+        let ran = self.run_command(player, &typed.line);
+        self.actions.saying = None;
+        ran
     }
 
     /// Runs the command of a clicked sign.

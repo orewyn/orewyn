@@ -28,7 +28,7 @@ impl Step<'_> {
 
     /// Adds the input, turned to the yaw.
     pub(super) fn push(&mut self, speed: f32, [side, ahead]: [f32; 2]) {
-        let flight = self.body.flight.filter(|_| !self.body.swims);
+        let flight = self.body.flight.filter(|_| self.body.swim.is_none());
         let up = f64::from(flight.unwrap_or(0.0));
         let mut input = [f64::from(side), up, f64::from(ahead)];
         let length: f64 = input.iter().map(|v| v * v).sum();
@@ -95,7 +95,7 @@ impl Step<'_> {
             y = 0.2;
         }
         // A flying mob has no gravity, and the air slows it up and down as it does across.
-        let down = if self.body.flight.is_some() && !self.body.swims {
+        let down = if self.body.flight.is_some() && self.body.swim.is_none() {
             self.body.fall = 0.0;
             0.91
         } else {
@@ -231,8 +231,8 @@ impl Step<'_> {
         }
         let rise = self.body.velocity[1];
         if self.in_fluid() && !self.body.flying {
-            if self.wet.in_water() && self.body.swims {
-                self.swim(input);
+            if let Some(swim) = self.body.swim.filter(|_| self.wet.in_water()) {
+                self.swim(swim, input);
             } else if self.wet.in_water() {
                 self.water(input);
             } else {

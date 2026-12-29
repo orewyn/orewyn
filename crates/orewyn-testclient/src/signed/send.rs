@@ -3,11 +3,11 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::net::auth::chat::{Body, Link, Signature, checksum, signed_data};
-use crate::protocol::generated::play::serverbound::{Chat, ChatSessionUpdate};
+use crate::protocol::generated::play::serverbound::{Chat, ChatCommandSigned, ChatSessionUpdate};
 use crate::protocol::generated::types::{
-    ChatSessionData, LastSeenUpdate, MessageSignature, ProfilePublicKey,
+    ArgumentSignature, ChatSessionData, LastSeenUpdate, MessageSignature, ProfilePublicKey,
 };
-use crate::protocol::{BoundedString, FixedBitSet, PrefixedBytes, Uuid, VarInt};
+use crate::protocol::{BoundedString, FixedBitSet, PrefixedBytes, PrefixedVec, Uuid, VarInt};
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::{ClientError, unexpected};
 use crate::tools::testclient::signed::PlayerKey;
@@ -132,6 +132,65 @@ impl TestClient {
                 checksum: checksum(&seen),
             },
             message,
+        };
+        self.send_packet(&packet).await
+    }
+
+    /// Runs a command whose `name` argument, a `minecraft:message` of
+    /// `text`, is signed as the vanilla client signs it: with a chat session,
+    /// else without a signature.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn signed_command(
+        &mut self,
+        line: &str,
+        (name, text): (&str, &str),
+    ) -> Result<(), ClientError> {
+        self.signed_command_tampered(line, (name, text), Tamper::No)
+            .await
+    }
+
+    /// [`TestClient::signed_command`] with one thing wrong.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn signed_command_tampered(
+        &mut self,
+        line: &str,
+        (name, text): (&str, &str),
+        tamper: Tamper,
+    ) -> Result<(), ClientError> {
+        let (offset, bits, seen) = self.chat.tracker.update();
+        let timestamp = now();
+        self.chat.salt += 1;
+        let body = Body {
+            timestamp,
+            salt: self.chat.salt,
+            content: text,
+            last_seen: &seen,
+        };
+        let mut signature = self.sign(&body)?;
+        if let (Tamper::Signature, Some(bytes)) = (tamper, &mut signature) {
+            bytes[0] ^= 1;
+        }
+        let signatures = signature.map(|bytes| ArgumentSignature {
+            name: BoundedString::truncated(name),
+            signature: MessageSignature { bytes },
+        });
+        let packet = ChatCommandSigned {
+            command: BoundedString::truncated(line),
+            timestamp,
+            salt: self.chat.salt,
+            argument_signatures: PrefixedVec::new(signatures.into_iter().collect())
+                .map_err(unexpected)?,
+            last_seen: LastSeenUpdate {
+                offset: VarInt(offset),
+                acknowledged: FixedBitSet(bits),
+                checksum: checksum(&seen),
+            },
         };
         self.send_packet(&packet).await
     }

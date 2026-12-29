@@ -13,6 +13,8 @@ use crate::protocol::generated::types::{ChatSessionData, LastSeenUpdate};
 
 use crate::edge::context::EdgeContext;
 
+mod command;
+
 /// What a packet means for the connection.
 pub(crate) enum Read {
     /// Disconnect with this translation key.
@@ -32,12 +34,7 @@ impl Relay {
         }
         let read = match packet {
             Serverbound::Chat(c) => self.acknowledge(&c.last_seen),
-            Serverbound::ChatCommandSigned(c) => {
-                if let Some(chain) = &mut self.chain {
-                    chain.skip(c.argument_signatures.len());
-                }
-                self.acknowledge(&c.last_seen)
-            }
+            Serverbound::ChatCommandSigned(c) => self.acknowledge(&c.last_seen),
             Serverbound::ChatAck(a) => match self.seen.apply_offset(a.offset.0) {
                 Ok(()) => Some(Vec::new()),
                 Err(_) => None,
@@ -113,44 +110,63 @@ impl Relay {
         let text = chat.message.as_str();
         let signed = match &mut self.chain {
             Some(chain) if ctx.settings.chat.is_some() => {
-                Some(Box::new(sign(chain, chat, last_seen)?))
+                let message = Signing {
+                    text,
+                    timestamp: chat.timestamp,
+                    salt: chat.salt,
+                    signature: chat.signature.as_ref().map(|s| &s.bytes),
+                };
+                Some(Box::new(sign(chain, &message, last_seen)?))
             }
             _ if ctx.enforces_secure_chat() => return Err("chat.disabled.missingProfileKey"),
             _ => None,
         };
-        let id = getrandom::u64().unwrap_or_default();
         tracing::trace!(user.name = %profile.name, "a chat message was taken");
-        Ok(ChatMessage {
-            text: text.to_owned(),
-            id: Uuid::from_u64_pair(id, getrandom::u64().unwrap_or_default()),
-            signed,
-        })
+        Ok(message(text, signed))
     }
+}
+
+/// A message with an ID of its own.
+fn message(text: &str, signed: Option<Box<SignedChat>>) -> ChatMessage {
+    let id = getrandom::u64().unwrap_or_default();
+    ChatMessage {
+        text: text.to_owned(),
+        id: Uuid::from_u64_pair(id, getrandom::u64().unwrap_or_default()),
+        signed,
+    }
+}
+
+/// What a signature covers, but for the messages last seen.
+struct Signing<'a> {
+    text: &'a str,
+    timestamp: i64,
+    salt: i64,
+    signature: Option<&'a Signature>,
 }
 
 /// Checks the signature of a message against the chain of its player.
 fn sign(
     chain: &mut Chain,
-    chat: &Chat,
+    message: &Signing<'_>,
     last_seen: &[Signature],
 ) -> Result<SignedChat, &'static str> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let now = now.map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
     let body = Body {
-        timestamp: chat.timestamp,
-        salt: chat.salt,
-        content: chat.message.as_str(),
+        timestamp: message.timestamp,
+        salt: message.salt,
+        content: message.text,
         last_seen,
     };
-    let signature = chat.signature.as_ref().map(|s| &s.bytes);
+    let signature = message.signature;
     let index = chain
         .unpack(now, signature, &body)
         .map_err(crate::net::auth::chat::ChatError::translation_key)?;
     Ok(SignedChat {
         session: chain.session().id,
         index,
-        timestamp: chat.timestamp,
-        salt: chat.salt,
+        timestamp: message.timestamp,
+        salt: message.salt,
         signature: signature.map(|s| s.to_vec()).unwrap_or_default(),
         last_seen: last_seen.iter().map(|s| s.to_vec()).collect(),
     })
