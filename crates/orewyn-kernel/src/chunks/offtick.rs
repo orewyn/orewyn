@@ -18,6 +18,8 @@ pub(super) struct Offtick {
     sent: usize,
     /// In a replay: how many batches the next tick takes back, whatever the thread does.
     pub counted: Option<u32>,
+    /// The last commit of what a whole-file storage kept failed: the file lacks it.
+    pub uncommitted: bool,
 }
 
 impl WorldChunks {
@@ -26,12 +28,19 @@ impl WorldChunks {
     pub(super) fn save_beside(&mut self, pool: &Pool, only: Option<&[ChunkPos]>) {
         if !self.settings.beside_ticks {
             self.save(pool, only);
+            if only.is_none() {
+                self.commit_now();
+            }
             return;
         }
         let Some(storage) = self.providers.storage.clone() else {
             return;
         };
-        let batches = self.batches(only);
+        let batches = if storage.saves_whole() {
+            self.hand_over_for_commit(only)
+        } else {
+            self.batches(only)
+        };
         if batches.is_empty() {
             return;
         }
@@ -45,6 +54,9 @@ impl WorldChunks {
                         "the chunk writer did not start, saves run on the tick"
                     );
                     self.save(pool, only);
+                    if only.is_none() {
+                        self.commit_now();
+                    }
                     return;
                 }
             }
@@ -134,6 +146,10 @@ impl WorldChunks {
     /// Records what storage said about these versions, of a write on the tick or beside it.
     pub(super) fn written(&mut self, versions: Vec<(ChunkPos, u64)>, result: Result<(), String>) {
         let ok = result.is_ok();
+        // Only a commit states no chunk.
+        if versions.is_empty() {
+            self.offtick.uncommitted = !ok;
+        }
         for (pos, version) in versions {
             if let Some(e) = self.entries.get_mut(&pos) {
                 e.saving = false;

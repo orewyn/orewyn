@@ -2,6 +2,7 @@
 //! Anvil chunk, which `ChunkCodec` reads. What the model does not hold ends in `Chunk::opaque`.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use orewyn_anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
 use orewyn_model::model::world_upgrade::UPGRADE_CHUNK;
@@ -72,7 +73,7 @@ pub(super) fn read_body(
 /// Adds a chunk that the file must hold once.
 pub(super) fn insert(image: &mut WorldImage, chunk: Chunk) -> Result<(), String> {
     let pos = chunk.pos;
-    match image.chunks.insert(pos, chunk) {
+    match image.chunks.insert(pos, Arc::new(chunk)) {
         None => Ok(()),
         Some(_) => Err(format!("chunk ({}, {}) is there twice", pos.x, pos.z)),
     }

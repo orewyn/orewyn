@@ -12,7 +12,7 @@ Public API:
 - `write_atomic` and `read_within`, and in `file` the size limits and the opens that do not follow a link.
 - `zstd::{compress, decompress}`: bounded zstd.
 - `json`: JSON as NBT and back.
-- `WholeWorld`, `WorldFile` and `WorldImage`: a [`WorldStorage`](../orewyn-model/src/model/world_storage.rs) for a format that keeps a world in one file.
+- `WholeWorld`, `WorldFile` and `WorldImage`: a [`WorldStorage`](../orewyn-model/src/model/world_storage.rs) for a format that keeps a world in one file. It shares its chunks with the running world, and writes the file from a snapshot.
 - `region`: `RegionContainer`, what a region file does, with its chunk `Compression` and `RegionError`.
 - `upgrade`: `vanilla:upgrade`, the upgrade of old world data ([ADR-0109](../../docs/adr/ADR-0109-the-world-upgrade-contract.md)).
 
