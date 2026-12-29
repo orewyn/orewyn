@@ -553,7 +553,7 @@ The plugin of the test grows a crop on each pick, where vanilla grows it with a 
 | Mean | 1.06 ms | 1.42 ms |
 | Median | 1.21 ms | 1.84 ms |
 
-The clocks start in one tick, so a tick with due observers holds more than 256 starts only while they are built. The difference is the cost of the plugin with its calls and writes; it was not split further.
+The difference is what the calls and writes of the plugin cost. It was not split further.
 
 ## Against the vanilla server
 
