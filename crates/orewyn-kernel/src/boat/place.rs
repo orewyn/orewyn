@@ -8,7 +8,6 @@ use super::float::Sea;
 use super::{Boat, HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand};
 
 impl State {
@@ -31,7 +30,7 @@ impl State {
             && self.set_boat(player, kind, [yaw, pitch])
         {
             self.swing(player, hand);
-            self.count(player, StatType::Used, &item, 1);
+            self.used(player, &item);
             if self.game_mode(player) != GameMode::Creative {
                 self.inventory(player).use_one_of(hand, hotbar);
                 self.show_window(player);

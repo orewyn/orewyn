@@ -469,6 +469,39 @@ fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
 
 The counts are of the ticks since the last event of that player. A tick in which the client sent nothing raises none.
 
+### What a player did
+
+These events tell what has happened, also with `vanilla:statistics` off, so a plugin can do the counting. React to them, with `react = true` under the event in the manifest; nothing waits for an answer, so they hold nothing back ([ADR-1619](../../adr/ADR-1619-plugins-hear-what-a-player-did.md)). Each has `player`.
+
+| Event | SDK type | Fields | Raised when |
+|---|---|---|---|
+| `orewyn:player/used` | `PlayerUsed` | `item` | an item was used and did something |
+| `orewyn:player/crafted` | `PlayerCrafted` | `item`, `count` | a crafting slot, a station or a furnace gave something out, by a shift click too |
+| `orewyn:player/dropped` | `PlayerDropped` | `item`, `count` | a stack left as a drop: thrown, lost at death, or thrown out of a screen or a full inventory |
+| `orewyn:player/picked-up` | `PlayerPickedUp` | `item`, `count` | a stack went into the inventory; `count` is the whole stack, also when only a part fit |
+| `orewyn:player/mined` | `PlayerMined` | `block` | a block broken in survival dropped |
+| `orewyn:player/broke` | `PlayerBroke` | `item` | a tool or armour broke |
+| `orewyn:player/interacted` | `PlayerInteracted` | `act` | an interaction that vanilla counts, named as its statistic without `minecraft:`, such as `open_chest`, `pot_flower`, `enchant_item`, `animals_bred` or `sleep_in_bed` |
+| `orewyn:player/fell` | `PlayerFell` | `blocks` | a player landed after a fall, of any length |
+| `orewyn:player/hurt` | `PlayerHurt` | `blocked`, `resisted`, `absorbed`, `taken` | a blow cost health or was held back, in health points |
+| `orewyn:player/hit` | `PlayerHit` | `health`, `swing` | a player's blow cost another health; vanilla counts `damage_dealt` when `swing` |
+| `orewyn:player/died` | `PlayerDied` | `killer`: `Killer::None`, `Mob(id)` or `Player(handle)` | a player died |
+| `orewyn:player/quit` | `PlayerQuit` | | a player leaves; the handle still works, and a write in the handler is saved. A stop of the instance raises none |
+
+```rust
+# use orewyn::prelude::*;
+# struct Counter;
+# #[orewyn::handlers]
+# impl Counter {
+#[orewyn::react("orewyn:player/used")]
+fn used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUsed>) {
+    let _ = ctx.add_statistic(r.event.player, StatKind::Used, &r.event.item, 1);
+}
+# }
+```
+
+Getting off a vehicle is `orewyn:player/dismount` ([vehicles](#vehicles)), and a jump is `orewyn:player/jump`. In a scenario test, `.without("vanilla:statistics")` turns Orewyn's counting off.
+
 ### What blocks do by themselves
 
 | Event | SDK type | Fields | Cancel |

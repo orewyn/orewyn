@@ -1,0 +1,44 @@
+# The test plugin of the events that tell what a player did: it says each back.
+[[plugin]]
+id = "test:deeds"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:progress/read"]
+
+[plugin.events."orewyn:player/used"]
+react = true
+
+[plugin.events."orewyn:player/crafted"]
+react = true
+
+[plugin.events."orewyn:player/dropped"]
+react = true
+
+[plugin.events."orewyn:player/picked-up"]
+react = true
+
+[plugin.events."orewyn:player/mined"]
+react = true
+
+[plugin.events."orewyn:player/broke"]
+react = true
+
+[plugin.events."orewyn:player/interacted"]
+react = true
+
+[plugin.events."orewyn:player/fell"]
+react = true
+
+[plugin.events."orewyn:player/hurt"]
+react = true
+
+[plugin.events."orewyn:player/hit"]
+react = true
+
+[plugin.events."orewyn:player/died"]
+react = true
+
+[plugin.events."orewyn:player/quit"]
+react = true

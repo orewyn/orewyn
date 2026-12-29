@@ -1,5 +1,6 @@
 //! Events whose body is bytes.
 
+use super::fact_payloads::fact;
 use super::{
     AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, Event, ItemFlow,
     LootLoad, PlayerExertion, Raised, RecipeLoad, StatisticChange,
@@ -26,7 +27,7 @@ pub(super) fn custom(event: &str, payload: Vec<u8>) -> Raised {
         StatisticChange::NAME => {
             StatisticChange::from_payload(&payload).map(Raised::StatisticChange)
         }
-        _ => None,
+        _ => fact(event, &payload),
     };
     known.unwrap_or_else(|| Raised::Custom {
         event: event.into(),

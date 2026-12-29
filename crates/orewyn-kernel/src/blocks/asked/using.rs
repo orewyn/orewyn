@@ -10,7 +10,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::BlockDeed;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 
 pub(in crate::blocks) const USE_BUCKET: &str = "orewyn:player/use-bucket";
 pub(crate) const IGNITE: &str = "orewyn:player/ignite";
@@ -107,7 +106,7 @@ impl State {
         self.hand_out(player, spills, gives, eats);
         match source {
             Source::Item(clicked) => {
-                self.count(player, StatType::Used, item, 1);
+                self.used(player, item);
                 if let Some(block) = clicked {
                     self.block_deed(player, BlockDeed::ItemUsedOn, block, Some(&held));
                     self.block_deed(player, BlockDeed::Used, block, Some(&held));
@@ -121,7 +120,7 @@ impl State {
                 self.block_deed(player, BlockDeed::Used, block, Some(&held));
                 // Vanilla counts the use of an item that the block took or wore.
                 if !kept {
-                    self.count(player, StatType::Used, item, 1);
+                    self.used(player, item);
                 }
             }
         }

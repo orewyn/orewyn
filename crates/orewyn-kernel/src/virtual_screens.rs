@@ -12,7 +12,6 @@ use crate::model::{
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::FakeChange;
-use crate::model::statistics::StatType;
 
 /// The layer of the fakes that hold an editor's sign; no plugin has this ID.
 const LAYER: &str = "orewyn:sign-editor";
@@ -58,7 +57,7 @@ impl State {
         let (item, book) = (book.kind.name.clone(), book.clone());
         self.resolve_held_book(player, (hand, hotbar), &book);
         self.send_command(player, PlayerCommand::ReadBook(hand));
-        self.count(player, StatType::Used, &item, 1);
+        self.used(player, &item);
         true
     }
 

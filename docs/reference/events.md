@@ -144,6 +144,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/broke`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/chat`
 
 Raised with a world: yes.
@@ -221,6 +227,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/crafted`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/custom-click`
 
 Raised with a world: yes.
@@ -265,6 +277,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/died`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/dig`
 
 Raised with a world: yes.
@@ -286,6 +304,12 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/dropped`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
 
 ## `orewyn:player/edit-book`
 
@@ -348,6 +372,12 @@ Raised with a world: yes.
 | `amount` | int | value | override, set, modify | open: the field keeps its default |
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/fell`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/fish`
 
 Raised with a world: yes.
@@ -374,6 +404,18 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/hit`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/hurt`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/ignite`
 
 Raised with a world: yes.
@@ -389,6 +431,12 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/interacted`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
 
 ## `orewyn:player/join`
 
@@ -453,6 +501,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/mined`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/mount`
 
 Raised with a world: yes.
@@ -468,6 +522,12 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/payload`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/picked-up`
 
 Raised with a world: yes.
 
@@ -513,6 +573,12 @@ Raised with a world: yes.
 | `to` | string | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/push`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/quit`
 
 Raised with a world: yes.
 
@@ -678,6 +744,12 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/used`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
 
 ## `orewyn:player/vehicle-move`
 

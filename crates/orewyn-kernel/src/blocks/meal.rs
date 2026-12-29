@@ -60,7 +60,7 @@ impl State {
         if feeds {
             fighter.hunger.food = food;
         }
-        self.custom(player, "minecraft:eat_cake_slice", 1);
+        self.interacted(player, "eat_cake_slice");
         self.send_vitals(player);
     }
 

@@ -14,7 +14,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::testing::translated;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemEntity, ItemStack};
-use crate::model::statistics::StatType;
 use crate::model::{Hand, UseOnBlock};
 
 /// Keeps the random source of the way that a new mob looks apart from the others.
@@ -216,7 +215,7 @@ impl State {
         creative: bool,
     ) {
         self.swing(player, hand);
-        self.count(player, StatType::Used, &held.kind.name, 1);
+        self.used(player, &held.kind.name);
         if !creative {
             self.inventory(player).use_one_of(hand, hotbar);
             self.show_window(player);
