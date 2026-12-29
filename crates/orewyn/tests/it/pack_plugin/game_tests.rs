@@ -4,8 +4,9 @@ use std::path::Path;
 
 use super::started;
 use crate::block_based_tests::{pack, wired};
-use crate::common::building::{state, state_of};
-use crate::common::worlds::{message, seen};
+use crate::common::answers::seen_until;
+use crate::common::building::passes;
+use crate::common::worlds::message;
 use crate::test_command::endless;
 
 /// `acme:pass`, which passes at once, and `acme:slow`, which does not end by itself.
@@ -31,22 +32,21 @@ async fn a_plugin_runs_the_tests_of_data_packs_and_reads_their_results() {
         ),
     ] {
         ann.command(&format!("pack-game {line}")).await.unwrap();
-        let heard = seen(&mut ann, 600).await;
-        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+        let told = message(told);
+        seen_until(&mut ann, |heard| heard.contains(&told)).await;
     }
     // The structure is a step up and south of its test instance block.
-    assert_eq!(ann.block_at(0, 65, 4), state_of("test_block[mode=start]"));
+    passes(&mut ann, [0, 65, 4], "test_block[mode=start]").await;
 
     ann.command("pack-game clear").await.unwrap();
-    seen(&mut ann, 600).await;
-    assert_eq!(ann.block_at(0, 65, 4), state("air"));
-    assert_eq!(ann.block_at(0, 63, 3), state("air"));
+    passes(&mut ann, [0, 65, 4], "air").await;
+    passes(&mut ann, [0, 63, 3], "air").await;
 
     ann.command("pack-game run acme:slow").await.unwrap();
-    seen(&mut ann, 600).await;
+    // It runs once its structure stands.
+    passes(&mut ann, [0, 65, 4], "test_block[mode=start]").await;
     ann.command("pack-game stop").await.unwrap();
-    let heard = seen(&mut ann, 600).await;
     let stopped = message("ended 4 acme:slow true Stopped");
-    assert!(heard.contains(&stopped), "{heard:?}");
+    seen_until(&mut ann, |heard| heard.contains(&stopped)).await;
     instance.shutdown().await;
 }
