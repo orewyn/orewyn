@@ -44,6 +44,9 @@ async fn use_on_block(ann: &mut TestClient, name: &str) -> Vec<i32> {
 async fn a_punched_dragon_egg_jumps_away() {
     let (instance, mut ann) = with_block("survival", "dragon_egg").await;
     assert_blocks(&ann, &[(AT, state_of("dragon_egg"))]);
+    // An egg that jumps straight up falls back to where it was.
+    instance.command("setblock 2 64 0 stone");
+    seen(&mut ann, 500).await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
     let got = seen(&mut ann, 1_000).await;
     let trail = |s: &Seen| matches!(s, Seen::LevelEvent(TRAIL, (2, 63, 0), ..));
