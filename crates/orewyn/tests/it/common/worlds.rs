@@ -63,6 +63,24 @@ pub async fn until<T>(
     got
 }
 
+/// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
+/// that is `wrong`. There is nothing to wait for, so this wait is a fixed one.
+pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
+    let got = seen(client, ms).await;
+    let found: Vec<&Seen> = got.iter().filter(|s| wrong(s)).collect();
+    assert!(found.is_empty(), "{found:?}");
+}
+
+/// Waits `ms` milliseconds in which the client must go on to see what `holds`, such as a
+/// block that nothing may change.
+pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient) -> bool) {
+    assert!(holds(client), "it is not there: {:#?}", logs::lines());
+    for _ in 0..ms.div_ceil(100) {
+        seen(client, 100).await;
+        assert!(holds(client), "it did not stay: {:#?}", logs::lines());
+    }
+}
+
 /// What the client sees of others until `done` holds for all of it.
 pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     let read = async |c: &mut TestClient, time| c.others_for(time).await;
