@@ -6,9 +6,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::kernel::{Act, LONGEST_TAG, Sender, Worlds, is_tag_word};
-use crate::model::{
-    AttributesRead, BodyChange, EquipmentSlot, Hand, SwingAnimation, SwingKind,
-};
+use crate::model::{AttributesRead, BodyChange, EquipmentSlot, Hand, SwingAnimation, SwingKind};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_players;

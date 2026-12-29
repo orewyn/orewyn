@@ -21,6 +21,7 @@ mod rules;
 mod scene;
 mod seats;
 mod source;
+mod swings;
 mod tab_list;
 mod tab_overrides;
 mod waypoints;

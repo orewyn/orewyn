@@ -111,7 +111,6 @@ impl State {
             } => self.put_at(id, world, position, rotation),
             Act::Turn(rotation) => self.turn(id, rotation),
             Act::Remove if player.is_none() => self.remove_entity(id),
-            Act::Remove => {}
             Act::Kill if player.is_some() => self.change_body(id, killed()),
             Act::Kill => self.kill_entity(id),
             Act::Body(change) if player.is_some() => self.change_body(id, change),
@@ -128,7 +127,8 @@ impl State {
             Act::Swing { hand, animation } if player.is_some() || self.is_living(id) => {
                 self.show_swing(id, hand, animation);
             }
-            Act::Swing { .. } => {}
+            // A player stays, and only what lives has an arm.
+            Act::Remove | Act::Swing { .. } => {}
             Act::Tag { tag, add: true } => {
                 self.entities.tags.add(id, &tag);
             }

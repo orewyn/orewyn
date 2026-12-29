@@ -7,8 +7,8 @@ use crate::kernel::placed::PlacedEdit;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Fleet, Vehicle, chunk_at};
-use crate::model::{BodyChange, Hand, SwingAnimation};
 use crate::model::item::index_of;
+use crate::model::{BodyChange, Hand, SwingAnimation};
 use orewyn_shared::world::PlacedBody;
 
 impl State {

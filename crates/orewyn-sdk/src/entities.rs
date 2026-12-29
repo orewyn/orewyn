@@ -24,8 +24,6 @@ pub use data::EntityData;
 #[cfg(orewyn_worlds)]
 mod any;
 #[cfg(orewyn_worlds)]
-pub use any::SwingAnimation;
-#[cfg(orewyn_worlds)]
 mod choices;
 #[cfg(orewyn_worlds)]
 mod data;
@@ -57,6 +55,10 @@ mod placed;
 mod shoulder;
 #[cfg(orewyn_worlds)]
 mod spawn;
+#[cfg(orewyn_worlds)]
+mod swing;
+#[cfg(orewyn_worlds)]
+pub use swing::SwingAnimation;
 #[cfg(orewyn_worlds)]
 mod tags;
 #[cfg(orewyn_worlds)]

@@ -18,7 +18,6 @@ use crate::edge::io::Io;
 /// The entity event of the death animation.
 const DEATH_ANIMATION: i8 = 3;
 
-
 /// The progress that takes cracks away: any value over 9.
 const NO_CRACKS: u8 = u8::MAX;
 

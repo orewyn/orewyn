@@ -67,9 +67,9 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "kill" => ctx.kill_any(uuid),
         "remove" => ctx.remove_any(uuid),
         "dismount" => ctx.dismount_any(uuid),
-        "swing" => ctx.swing_any(uuid, Hand::Main, SwingAnimation::Whack, 6),
-        "stab" => ctx.swing_any(uuid, Hand::Off, SwingAnimation::Stab, 20),
-        "still" => ctx.swing_any(uuid, Hand::Main, SwingAnimation::None, 1),
+        "swing" => ctx.play_swing_any(uuid, Hand::Main, SwingAnimation::Whack, 6),
+        "stab" => ctx.play_swing_any(uuid, Hand::Off, SwingAnimation::Stab, 20),
+        "still" => ctx.play_swing_any(uuid, Hand::Main, SwingAnimation::None, 1),
         "tag" => ctx.add_tag_any(uuid, "marked"),
         "untag" => ctx.remove_tag_any(uuid, "marked"),
         "tags" => {

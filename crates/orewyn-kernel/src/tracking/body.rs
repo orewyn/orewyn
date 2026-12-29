@@ -96,26 +96,7 @@ impl Bodies {
         for &id in &self.deaths {
             out.watched(scene, tracker, id, || Tracked::Died(id.0));
         }
-        for &(id, off) in &self.swings {
-            let hand = if off { Hand::Off } else { Hand::Main };
-            let animation = SwingAnimation::default();
-            out.watched(scene, tracker, id, || swung(Some(id.0), hand, animation));
-        }
-        for &(id, hand, animation) in &self.asked {
-            out.watched(scene, tracker, id, || swung(Some(id.0), hand, animation));
-            let own = scene.sources.get(&id);
-            if matches!(own, Some(Source::Player(..))) {
-                out.then(id, swung(None, hand, animation));
-            }
-        }
-    }
-}
-
-fn swung(id: Option<u64>, hand: Hand, animation: SwingAnimation) -> Tracked {
-    Tracked::Swing {
-        id,
-        hand,
-        animation,
+        self.tell_swings(scene, tracker, out);
     }
 }
 
@@ -140,18 +121,6 @@ impl State {
         stack: Option<ItemStack>,
     ) {
         self.tracking.bodies.dressed.push((id, (slot, stack)));
-    }
-
-    /// Shows the others that a player swung an arm.
-    pub(crate) fn swing(&mut self, player: EntityId, hand: Hand) {
-        let off = hand == Hand::Off;
-        self.tracking.bodies.swings.insert((player, off));
-        self.melee_swung(player);
-    }
-
-    /// Plays a swing that a plugin asked for on a living entity or a player.
-    pub(crate) fn show_swing(&mut self, id: EntityId, hand: Hand, animation: SwingAnimation) {
-        self.tracking.bodies.asked.push((id, hand, animation));
     }
 
     /// Finds the slots that changed since the last tick.
