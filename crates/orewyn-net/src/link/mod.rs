@@ -23,6 +23,7 @@ mod limits;
 mod listener;
 mod name;
 pub mod token;
+mod validity;
 
 pub use connection::{Link, LinkReceiver, LinkSender, TrySendError};
 pub use endpoint::connect;

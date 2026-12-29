@@ -42,6 +42,7 @@ pub async fn connect(
             .map_err(|_| LinkError::BadHandshake("bad instance name"))?;
         let connector = TlsConnector::from(Arc::clone(&identity.client));
         let mut tls = TlsStream::from(connector.connect(server, tcp).await?);
+        identity.ca.check()?;
         let mut buf = BytesMut::new();
         write_hello(&mut tls, &handshake::encode_hello(versions)).await?;
         let answer = read_hello(&mut tls, &mut buf).await?;

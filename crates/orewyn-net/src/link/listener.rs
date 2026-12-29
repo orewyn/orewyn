@@ -17,12 +17,14 @@ use crate::net::link::handshake::{self, Reply, Versions};
 use crate::net::link::identity::Identity;
 use crate::net::link::limits::Limits;
 use crate::net::link::name::Role;
+use crate::net::link::validity::CaDates;
 use crate::net::places::{Place, Places};
 
 /// Accepts links from instances with one of the accepted roles.
 pub struct Listener {
     tcp: TcpListener,
     acceptor: TlsAcceptor,
+    ca: CaDates,
     accept: Vec<Role>,
     versions: Versions,
     limits: Limits,
@@ -49,6 +51,7 @@ impl Listener {
         Ok(Self {
             tcp: TcpListener::bind(addr).await?,
             acceptor: TlsAcceptor::from(Arc::clone(&identity.server)),
+            ca: identity.ca,
             accept: accept.to_vec(),
             versions,
             limits,
@@ -90,6 +93,7 @@ impl Listener {
                 tcp,
                 address,
                 acceptor: self.acceptor.clone(),
+                ca: self.ca,
                 accept: self.accept.clone(),
                 versions: self.versions,
                 limits: self.limits,
@@ -106,6 +110,7 @@ pub struct Incoming {
     tcp: TcpStream,
     address: SocketAddr,
     acceptor: TlsAcceptor,
+    ca: CaDates,
     accept: Vec<Role>,
     versions: Versions,
     limits: Limits,
@@ -132,6 +137,7 @@ impl Incoming {
         let open = async {
             self.tcp.set_nodelay(true)?;
             let mut tls = TlsStream::from(self.acceptor.accept(self.tcp).await?);
+            self.ca.check()?;
             let peer = peer_of(&tls)?;
             if !self.accept.contains(&peer.role) {
                 return Err(LinkError::PeerRefused(format!(

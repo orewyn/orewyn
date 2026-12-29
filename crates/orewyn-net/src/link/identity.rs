@@ -13,12 +13,14 @@ use rustls::{ClientConfig, RootCertStore, ServerConfig};
 use crate::net::link::error::LinkError;
 use crate::net::link::name::{InstanceName, Peer, Role};
 use crate::net::link::token::TokenSigner;
+use crate::net::link::validity::CaDates;
 
 /// This instance in its cluster: who it is, what it trusts and its key.
 #[derive(Clone)]
 pub struct Identity {
     name: InstanceName,
     role: Role,
+    pub(crate) ca: CaDates,
     pub(crate) client: Arc<ClientConfig>,
     pub(crate) server: Arc<ServerConfig>,
     signer: TokenSigner,
@@ -52,13 +54,14 @@ impl Identity {
     /// # Errors
     ///
     /// Fails if the certificate does not name an instance or the key does
-    /// not fit it.
+    /// not fit it. A CA outside its dates is refused at each link, not here.
     pub fn from_pem(ca: &[u8], cert: &[u8], key: &[u8]) -> Result<Self, LinkError> {
         let ca = CertificateDer::from_pem_slice(ca).map_err(|e| bad("CA certificate", e))?;
         let cert = CertificateDer::from_pem_slice(cert).map_err(|e| bad("certificate", e))?;
         let key = PrivateKeyDer::from_pem_slice(key).map_err(|e| bad("private key", e))?;
         let me = Peer::from_certificate(&cert)?;
         let signer = TokenSigner::new(key.secret_der())?;
+        let dates = CaDates::of(&ca)?;
         let mut roots = RootCertStore::empty();
         roots.add(ca).map_err(|e| bad("CA certificate", e))?;
         let roots = Arc::new(roots);
@@ -88,6 +91,7 @@ impl Identity {
         Ok(Self {
             name: me.name,
             role: me.role,
+            ca: dates,
             client: Arc::new(client),
             server: Arc::new(server),
             signer,
