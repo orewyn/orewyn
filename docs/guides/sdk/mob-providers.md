@@ -493,6 +493,8 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
 | `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling`. `copper_golem`: `idle`, `getting_item`, `getting_no_item`, `dropping_item`, `dropping_no_item`. `sniffer`: `idling`, `feeling_happy`, `scenting`, `sniffing`, `searching`, `digging`, `rising` |
 | `puff_state` | `number` | `pufferfish`: 0 small, 1 half puffed up, 2 puffed up. The mob's box grows with it, to 1.4 and 2 times |
+| `attach_face` | `name` | `shulker`: the side of the block that it sits on, `down` (the floor), `up`, `north`, `south`, `west` or `east` |
+| `peek` | `number` | `shulker`: how far it is open, 0 (shut) to 100 |
 | `weather_state` | `name` | `copper_golem`: `unaffected`, `exposed`, `weathered`, `oxidized` |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
@@ -514,6 +516,10 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `rolling`, `sneezing`, `on_back` | `flag` | `panda` |
 | `eating` | `flag` | `panda`, chewing what it holds in its main hand |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
+
+### Shulkers
+
+Nothing moves a shulker: no gravity, push or hit. Your mind places it with `teleport`, turns it with `attach_face` and opens it with `peek`. Its box reaches out of that side as far as it peeks, a shut one has 20 points of armour, and it sounds as it opens or shuts. When it opens and closes, and what it sits on, are your mind's to choose.
 
 A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity data, and clients see them.
 

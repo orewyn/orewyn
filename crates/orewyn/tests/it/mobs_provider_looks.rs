@@ -11,6 +11,7 @@ mod fox;
 mod giant;
 mod panda;
 mod parrot;
+mod shulker;
 mod sniffer;
 mod strider;
 
