@@ -169,7 +169,7 @@ mod calls {
         }
 
         /// One roll of `table` for a fishing line, as vanilla rolls a catch, such as
-        /// `minecraft:gameplay/fishing`. `tool` is the rod, `open_water` decides treasure and
+        /// `minecraft:gameplay/fishing`. `table` can also be written out as SNBT or JSON. `tool` is the rod, `open_water` decides treasure and
         /// `at` is where the bobber is.
         ///
         /// # Errors
@@ -193,7 +193,8 @@ mod calls {
             Ok(items.into_iter().map(|(_, item)| item).collect())
         }
 
-        /// One roll of `table` with the loot seed `seed` and no context: conditions on a
+        /// One roll of `table` with the loot seed `seed` and no context. `table` is an ID or a
+        /// written out table. Conditions on a
         /// tool, an entity or a place are false.
         ///
         /// # Errors

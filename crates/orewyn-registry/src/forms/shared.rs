@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 
+use crate::dialog::text as dialog;
 use crate::form::{Check, Field, Form, id, opt, req};
 
 pub(super) const ANY_INT: Form = Form::Int(i32::MIN as i64, i32::MAX as i64);
@@ -10,6 +11,15 @@ pub(super) const NUMBER: Form = Form::Num(f64::MIN, f64::MAX);
 pub(super) const POSITIVE: Form = Form::Num(f32::MIN_POSITIVE as f64, f64::MAX);
 pub(super) const IDENTIFIER: Form = Form::Id;
 pub(super) const BOOL: Form = Form::Bool;
+const FLAG: Form = Form::Custom(flag);
+
+/// A boolean, which the NBT of a dialog writes as 0 or 1.
+fn flag(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
+    if check.item.is_some() && matches!(value.as_i64(), Some(0 | 1)) {
+        return Ok(());
+    }
+    check.value(&BOOL, value)
+}
 pub(super) const UNIT: Form = Form::Num(0.0, 1.0);
 
 static SOUND_INLINE: [Field; 2] = [req("sound_id", &IDENTIFIER), opt("range", &NUMBER)];
@@ -50,7 +60,7 @@ fn text_colour(value: &Value, _: &mut Check<'_>) -> Result<(), String> {
         .ok_or_else(|| format!("`{value}` is no colour"))
 }
 
-static TEXT_FIELDS: [Field; 13] = [
+static TEXT_FIELDS: [Field; 18] = [
     opt("type", &Form::Word(&["text", "translatable", "keybind"])),
     opt("text", &Form::Str),
     opt("translate", &Form::Str),
@@ -59,11 +69,16 @@ static TEXT_FIELDS: [Field; 13] = [
     opt("with", &Form::List(&Form::Either(&[&NUMBER, &BOOL, &TEXT]))),
     opt("extra", &Form::Custom(extra)),
     opt("color", &Form::Custom(text_colour)),
-    opt("bold", &BOOL),
-    opt("italic", &BOOL),
-    opt("underlined", &BOOL),
-    opt("strikethrough", &BOOL),
-    opt("obfuscated", &BOOL),
+    opt("bold", &FLAG),
+    opt("italic", &FLAG),
+    opt("underlined", &FLAG),
+    opt("strikethrough", &FLAG),
+    opt("obfuscated", &FLAG),
+    opt("click_event", &Form::Custom(dialog::click)),
+    opt("hover_event", &Form::Custom(dialog::hover)),
+    opt("insertion", &Form::Custom(dialog::insertion)),
+    opt("font", &Form::Custom(dialog::font)),
+    opt("shadow_color", &Form::Custom(dialog::shadow)),
 ];
 
 fn extra(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
@@ -72,7 +87,7 @@ fn extra(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     parts.iter().try_for_each(|part| text(part, check))
 }
 
-/// A text component without events.
+/// A text component. Only that of a dialog has events.
 fn text(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     match value {
         Value::String(_) => Ok(()),
@@ -95,7 +110,7 @@ fn text(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     }
 }
 
-pub(super) const TEXT: Form = Form::Custom(text);
+pub(crate) const TEXT: Form = Form::Custom(text);
 
 /// The particles that have options of their own, which are checked only for those below.
 const WITH_OPTIONS: [&str; 24] = [

@@ -17,6 +17,8 @@ pub enum ExperienceCause {
     Enchanting,
     /// An anvil takes it.
     Anvil,
+    /// The `experience` command gives or takes it.
+    Command,
 }
 
 /// What a player is about to do.
