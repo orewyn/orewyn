@@ -135,8 +135,8 @@ pub struct PlayerBreakHanging {
 }
 
 /// `orewyn:world/break-entity`: an item frame, a painting or an armour stand is about to break,
-/// or a frame to lose its item, and no online player caused it. A cancel keeps it. One that lost
-/// its support is asked about again 100 ticks later.
+/// or a frame to lose its item. No online player caused it. A cancel keeps it. One that lost its
+/// support is asked about again 100 ticks later.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BreakEntity {
     /// The frame, the painting or the stand.
