@@ -4,6 +4,7 @@ use orewyn_shared::world::mobs::{Jet, MobAction};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 
 /// The entity event that starts a stroke of a squid's tentacles anew.
 const STROKE: i8 = 19;
@@ -65,6 +66,9 @@ impl State {
         e.living
             .iter_mut()
             .for_each(|body| body.drive = Some(action.drive));
+        if let Some(event) = action.level_event {
+            self.cue_at_mob(id, event);
+        }
         self.choose_target(id, action.target);
         self.act_with_items(id, &mut action);
         if !action.looks.is_empty() {
@@ -101,6 +105,14 @@ impl State {
         // Last, so that the old mob does what else its mind chose.
         if let Some(kind) = &action.becomes {
             self.become_kind(id, kind);
+        }
+    }
+
+    /// Plays the level event at the block of the mob.
+    fn cue_at_mob(&mut self, id: EntityId, event: i32) {
+        if let Some(e) = self.entities.all.get(&id) {
+            let (world, at) = (e.world().clone(), block_of(e.position));
+            self.level_event(&world, at, event, 0);
         }
     }
 

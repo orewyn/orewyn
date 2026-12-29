@@ -4,6 +4,7 @@
 use crate::vanilla::worldgen::math::java;
 use std::collections::BTreeMap;
 
+use orewyn_shared::world::tag::from_json;
 use orewyn_shared::world::{Compound, Tag};
 use serde_json::Value;
 
@@ -173,7 +174,7 @@ fn new_block_entity(entry: &Value) -> Result<Option<Compound>, DataError> {
     if entry.is_null() {
         return Ok(None);
     }
-    match Tag::from_json(entry) {
+    match from_json(entry) {
         Some(Tag::Compound(data)) => Ok(Some(data)),
         _ => Err(DataError::invalid("block_entities.json")),
     }

@@ -1,8 +1,9 @@
 //! A moving block as its block entity: vanilla's `minecraft:piston`.
 
+use orewyn_shared::nbt;
 use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{Moving, Side};
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::world::tag::{Compound, Tag};
 
 /// The type of the block entity of a moving block.
 const PISTON: &str = "minecraft:piston";
@@ -10,7 +11,7 @@ const PISTON: &str = "minecraft:piston";
 const CARRIED: &str = "orewyn:carried";
 
 pub(super) fn carried(nbt: &[u8]) -> Option<Compound> {
-    match binary::read(nbt).ok()?.remove(CARRIED) {
+    match nbt::read_unnamed(nbt).ok()?.remove(CARRIED) {
         Some(Tag::Compound(carried)) => Some(carried),
         _ => None,
     }
@@ -55,12 +56,12 @@ pub(super) fn encode(
     if let Some(carried) = carried {
         out.insert(CARRIED.to_owned(), Tag::Compound(carried));
     }
-    binary::write(&out)
+    nbt::write_unnamed(&out)
 }
 
 /// The moving block of a block entity, if it is one.
 pub(super) fn decode(registry: &BlockRegistry, nbt: &[u8]) -> Option<Moving> {
-    let c = binary::read(nbt).ok()?;
+    let c = nbt::read_unnamed(nbt).ok()?;
     if c.get("id") != Some(&Tag::String(PISTON.to_owned())) {
         return None;
     }
@@ -122,10 +123,10 @@ mod tests {
 
     fn saved(registry: &BlockRegistry, facing: Tag, progress: f32) -> Option<Moving> {
         let moving = Moving::new(0, Side::East, true, false);
-        let mut c = binary::read(&encode(registry, &moving, None)).ok()?;
+        let mut c = nbt::read_unnamed(&encode(registry, &moving, None)).ok()?;
         c.insert("facing".to_owned(), facing);
         c.insert("progress".to_owned(), Tag::Float(progress));
-        decode(registry, &binary::write(&c))
+        decode(registry, &nbt::write_unnamed(&c))
     }
 
     #[test]

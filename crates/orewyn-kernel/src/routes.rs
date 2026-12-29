@@ -1,4 +1,4 @@
-//! The table of the loaded plugins: who hears each event and who has work in every tick.
+//! The table of the loaded plugins: who hears each event, the tick among them.
 //! Building it also gives the plugins of a lane one inbox. It is built at start and at a reload, so that no tick looks at a plugin
 //! that has nothing to do
 //! ([ADR-0573](../../../docs/adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md)).
@@ -13,6 +13,7 @@ use crate::kernel::events::Catalog;
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::slot::lane::Lane;
 use crate::kernel::store::Store;
+use crate::kernel::tick::TICK;
 use crate::kernel::tick::beside::Beside;
 
 /// The plugins of one event.
@@ -28,8 +29,8 @@ struct Listeners {
 pub(crate) struct Routes {
     /// By event number.
     events: Vec<Listeners>,
-    /// The plugins with queries or a tick system, which every tick calls.
-    systems: Vec<usize>,
+    /// The plugins that hear the tick: they subscribe to [`TICK`] or have a tick system.
+    tick: Vec<usize>,
     /// The plugins that claim blocks.
     claimants: Vec<usize>,
     ids: BTreeMap<String, usize>,
@@ -55,8 +56,8 @@ impl Routes {
             slot.seat.state().compile(&slot.manifest.queries, store);
             slot.threads = threads.cloned();
             routes.listen(catalog, i, slot);
-            if !slot.manifest.queries.is_empty() || slot.ticks {
-                routes.systems.push(i);
+            if slot.ticks || slot.manifest.events.contains_key(TICK) {
+                routes.tick.push(i);
             }
             if !slot.manifest.blocks.is_empty() {
                 routes.claimants.push(i);
@@ -109,8 +110,9 @@ impl Routes {
         self.event(number).map_or(&[], |l| &l.react)
     }
 
-    pub(crate) fn systems(&self) -> &[usize] {
-        &self.systems
+    /// The plugins that hear the tick, in the order of the schedule.
+    pub(crate) fn tick_listeners(&self) -> &[usize] {
+        &self.tick
     }
 
     pub(crate) fn claimants(&self) -> &[usize] {

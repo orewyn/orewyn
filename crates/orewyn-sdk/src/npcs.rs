@@ -29,7 +29,7 @@ impl NpcForm {
         if let Some(data) = &self.display {
             values.extend(data.compound()?);
         }
-        Ok(orewyn_shared::world::tag::binary::write(&values))
+        Ok(orewyn_shared::nbt::write_unnamed(&values))
     }
 }
 

@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use orewyn_behaviour::progress::Fact;
-use orewyn_behaviour::progress::predicate::Pred;
+use orewyn_behaviour::progress::predicate::{ComponentTest, Pred};
+use orewyn_model::wire::{Nbt, NbtCompound, NbtList};
+use serde_json::Value;
 
 fn empty() -> Fact {
     Fact::Record(BTreeMap::new())
@@ -43,6 +45,22 @@ fn refute(pred: &Pred) -> Fact {
     }
 }
 
+/// The stored form of a component's value as a predicate writes it.
+fn stored(want: &Value) -> Option<Nbt> {
+    Some(match want {
+        Value::Object(map) => Nbt::Compound(
+            map.iter()
+                .try_fold(NbtCompound::new(), |c, (k, v)| Some(c.with(k, stored(v)?)))?,
+        ),
+        Value::Array(list) => {
+            let items = list.iter().map(stored).collect::<Option<_>>()?;
+            Nbt::List(NbtList::new(items).ok()?)
+        }
+        Value::String(text) => Nbt::String(text.clone()),
+        other => Nbt::Int(other.as_i64()?.try_into().ok()?),
+    })
+}
+
 /// Facts for which `pred` is true; `None` when it has a part Orewyn cannot check.
 pub fn satisfy(pred: &Pred) -> Option<Fact> {
     Some(match pred {
@@ -65,6 +83,15 @@ pub fn satisfy(pred: &Pred) -> Option<Fact> {
             let changed = items.first().cloned().unwrap_or_else(empty);
             Fact::record([("changed", changed), ("items", Fact::List(items))])
         }
+        Pred::Component(test) => Fact::Nbt(match test {
+            ComponentTest::Equals(want) => stored(want)?,
+            ComponentTest::Enchanted { ids, min, .. } => {
+                let id = ids.as_ref().and_then(|ids| ids.first());
+                let id = id.map_or("minecraft:mending", |id| id.as_str());
+                let level = Nbt::Double(min.unwrap_or(1.0));
+                Nbt::Compound(NbtCompound::new().with(id, level))
+            }
+        }),
         Pred::Unsupported { .. } => return None,
     })
 }

@@ -1,6 +1,7 @@
 //! The neutral [`Tag`] of generated data as NBT, and small NBT helpers that modules share.
 
 use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use orewyn_shared::nbt::{element_type, is_wrapped};
 use orewyn_shared::world::{Compound, Tag};
 
 /// The compound as NBT.
@@ -12,7 +13,7 @@ pub(crate) fn compound(values: &Compound) -> NbtCompound {
     out
 }
 
-/// The value as NBT. A list whose items differ in type becomes empty: no writer makes one.
+/// The value as NBT. A list whose items differ in type is wrapped, as vanilla writes it.
 pub(crate) fn nbt(value: &Tag) -> Nbt {
     match value {
         Tag::Byte(v) => Nbt::Byte(*v),
@@ -23,11 +24,24 @@ pub(crate) fn nbt(value: &Tag) -> Nbt {
         Tag::Double(v) => Nbt::Double(*v),
         Tag::ByteArray(v) => Nbt::ByteArray(v.clone()),
         Tag::String(v) => Nbt::String(v.clone()),
-        Tag::List(v) => list(v.iter().map(nbt).collect()),
+        Tag::List(v) => tag_list(v),
         Tag::Compound(v) => Nbt::Compound(compound(v)),
         Tag::IntArray(v) => Nbt::IntArray(v.clone()),
         Tag::LongArray(v) => Nbt::LongArray(v.clone()),
     }
+}
+
+/// A list in the form that vanilla writes it.
+fn tag_list(items: &[Tag]) -> Nbt {
+    let element = element_type(items);
+    let wrapped = |item: &Tag| {
+        if is_wrapped(element, item) {
+            Nbt::Compound(NbtCompound::new().with("", nbt(item)))
+        } else {
+            nbt(item)
+        }
+    };
+    list(items.iter().map(wrapped).collect())
 }
 
 /// A list of one type; no caller mixes them.

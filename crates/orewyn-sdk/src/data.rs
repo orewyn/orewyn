@@ -28,7 +28,7 @@ use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_shared::world::tag::{Compound, Tag};
+use orewyn_shared::world::tag::Tag;
 
 #[cfg(orewyn_worlds)]
 pub use calls::{Data, EntityName};
@@ -117,8 +117,7 @@ impl DataValue {
         }
     }
 
-    /// The NBT of the value. A list whose values differ in kind holds each in a compound
-    /// under the empty name, as vanilla writes such lists.
+    /// The NBT of the value.
     pub(crate) fn to_tag(&self) -> Tag {
         match self {
             Self::Bool(v) => Tag::Byte(i8::from(*v)),
@@ -126,7 +125,7 @@ impl DataValue {
             Self::Float(v) => Tag::Double(*v),
             Self::Text(v) => Tag::String(v.clone()),
             Self::Bytes(v) => Tag::ByteArray(v.iter().map(|b| b.cast_signed()).collect()),
-            Self::List(v) => Tag::List(list(v.iter().map(Self::to_tag).collect())),
+            Self::List(v) => Tag::List(v.iter().map(Self::to_tag).collect()),
             Self::Group(v) => {
                 Tag::Compound(v.iter().map(|(k, v)| (k.clone(), v.to_tag())).collect())
             }
@@ -144,7 +143,7 @@ impl DataValue {
             Tag::Double(v) => Self::Float(*v),
             Tag::String(v) => Self::Text(v.clone()),
             Tag::ByteArray(v) => Self::Bytes(v.iter().map(|b| b.cast_unsigned()).collect()),
-            Tag::List(v) => Self::List(items(v)?),
+            Tag::List(v) => Self::List(v.iter().map(Self::from_tag).collect::<Option<_>>()?),
             Tag::Compound(v) => Self::Group(
                 v.iter()
                     .map(|(k, v)| Some((k.clone(), Self::from_tag(v)?)))
@@ -152,36 +151,6 @@ impl DataValue {
             ),
             Tag::IntArray(_) | Tag::LongArray(_) => return None,
         })
-    }
-}
-
-/// The value inside `{"": value}`.
-fn wrapped(tag: &Tag) -> Option<&Tag> {
-    match tag {
-        Tag::Compound(c) if c.len() == 1 => c.get(""),
-        _ => None,
-    }
-}
-
-fn list(tags: Vec<Tag>) -> Vec<Tag> {
-    let kind = |t: &Tag| core::mem::discriminant(t);
-    let mixed = tags
-        .windows(2)
-        .any(|w| matches!(w, [a, b] if kind(a) != kind(b)));
-    // A list of groups that look wrapped is wrapped once more, so that it reads back.
-    let looks_wrapped = !tags.is_empty() && tags.iter().all(|t| wrapped(t).is_some());
-    if !mixed && !looks_wrapped {
-        return tags;
-    }
-    let wrap = |t| Tag::Compound(Compound::from([(String::new(), t)]));
-    tags.into_iter().map(wrap).collect()
-}
-
-fn items(tags: &[Tag]) -> Option<Vec<DataValue>> {
-    let unwrapped: Option<Vec<&Tag>> = tags.iter().map(wrapped).collect();
-    match unwrapped {
-        Some(inner) => inner.into_iter().map(DataValue::from_tag).collect(),
-        None => tags.iter().map(DataValue::from_tag).collect(),
     }
 }
 
@@ -211,10 +180,19 @@ from!(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use orewyn_shared::world::tag::Compound;
 
+    /// Through the bytes, which wrap a mixed list once, as vanilla does (#2562).
     fn there_and_back(value: &DataValue) {
+        let root = Compound::from([(String::from("v"), value.to_tag())]);
+        let bytes = orewyn_nbt::file::write_unnamed(&root);
+        let mixed = bytes.windows(8).any(|w| w == [10, 0, 0, 10, 0, 0, 4, 0]);
+        assert!(!mixed, "wrapped twice: {bytes:?}");
+        let read = orewyn_nbt::file::read_unnamed(&bytes).ok();
         assert_eq!(
-            DataValue::from_tag(&value.to_tag()),
+            read.as_ref()
+                .and_then(|r| r.get("v"))
+                .and_then(DataValue::from_tag),
             Some(value.clone()),
             "{value:?}"
         );

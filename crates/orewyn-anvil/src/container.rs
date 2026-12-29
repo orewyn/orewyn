@@ -6,7 +6,7 @@ use std::path::Path;
 
 pub use orewyn_storage::region::{Access, RegionContainer, RegionFormat};
 
-use crate::compression::Compression;
+use crate::compression::{Compression, PackedChunk};
 use crate::error::AnvilError;
 use crate::region::{ChunkData, RegionFile};
 
@@ -15,6 +15,7 @@ impl RegionFile {
     pub const FORMAT: RegionFormat = RegionFormat {
         extension: "mca",
         rewrites_whole: false,
+        takes_packed: true,
         open,
     };
 }
@@ -32,8 +33,8 @@ impl RegionContainer for RegionFile {
         Ok(Self::chunks(self))
     }
 
-    fn read_chunk(&mut self, x: i32, z: i32) -> Result<Option<Vec<u8>>, AnvilError> {
-        Self::read_chunk(self, x, z)
+    fn read_packed(&mut self, x: i32, z: i32) -> Result<Option<PackedChunk>, AnvilError> {
+        Self::read_packed(self, x, z)
     }
 
     fn write_chunks(
@@ -43,6 +44,15 @@ impl RegionContainer for RegionFile {
         timestamp: u32,
     ) -> Result<(), AnvilError> {
         Self::write_chunks(self, chunks, compression, timestamp)
+    }
+
+    fn write_packed(
+        &mut self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+    ) -> Result<(), AnvilError> {
+        Self::write_packed(self, chunks, compression, timestamp)
     }
 
     fn delete_chunk(&mut self, x: i32, z: i32) -> Result<(), AnvilError> {

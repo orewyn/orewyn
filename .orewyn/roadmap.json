@@ -10,7 +10,8 @@
         { "title": "Online and offline mode", "status": "built" },
         { "title": "Every packet encoded and decoded", "status": "built" },
         { "title": "Resource packs and forms", "status": "built" },
-        { "title": "Answering a ping during play", "status": "open" }
+        { "title": "Answering a ping during play", "status": "open" },
+        { "title": "One write a tick to each client", "status": "built" }
       ]
     },
     {
@@ -82,6 +83,7 @@
         { "title": "Spiders passing through cobwebs", "status": "built" },
         { "title": "The spawn cycle and its caps", "status": "built" },
         { "title": "Plugin entities", "status": "built" },
+        { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" }
       ]
     },
@@ -106,8 +108,10 @@
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
+        { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Removing a signed chat message", "status": "open" },
-        { "title": "Signatures of /msg and its kin", "status": "open" }
+        { "title": "Signatures of /msg and its kin", "status": "open" },
+        { "title": "Every argument form of the built-in commands", "status": "open" }
       ]
     },
     {
@@ -137,7 +141,16 @@
         { "title": "Compiling plugins before a start", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "open" },
-        { "title": "Plugins write JSON settings", "status": "open" }
+        { "title": "Plugins write JSON settings", "status": "open" },
+        { "title": "The time of each tick step", "status": "built" }
+      ]
+    },
+    {
+      "title": "Plugins",
+      "summary": "What plugin code is told, and when.",
+      "items": [
+        { "title": "The tick as an event a plugin subscribes to", "status": "built" },
+        { "title": "Tick handlers that never hold the tick", "status": "open" }
       ]
     }
   ]
