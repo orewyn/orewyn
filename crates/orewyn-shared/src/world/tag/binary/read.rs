@@ -3,9 +3,7 @@
 use super::NotACompound;
 use crate::world::prelude::{String, Vec};
 use crate::world::tag::{Compound, Tag};
-
-/// The deepest nesting of compounds and lists that is read, as deep as the instance takes.
-const MAX_DEPTH: usize = 512;
+use orewyn_nbt::{MAX_DEPTH, decode_string, take, take_array};
 
 /// Reads one network NBT compound, which must be all of `bytes`.
 ///
@@ -29,15 +27,11 @@ struct Reader<'a>(&'a [u8]);
 
 impl<'a> Reader<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8], NotACompound> {
-        let (head, rest) = self.0.split_at_checked(n).ok_or(NotACompound)?;
-        self.0 = rest;
-        Ok(head)
+        take(&mut self.0, n).map_err(|_| NotACompound)
     }
 
     fn array<const N: usize>(&mut self) -> Result<[u8; N], NotACompound> {
-        let (head, rest) = self.0.split_first_chunk().ok_or(NotACompound)?;
-        self.0 = rest;
-        Ok(*head)
+        take_array(&mut self.0).map_err(|_| NotACompound)
     }
 
     fn byte(&mut self) -> Result<u8, NotACompound> {
@@ -53,32 +47,10 @@ impl<'a> Reader<'a> {
         Ok(n)
     }
 
+    /// A plugin can write a longer form of a character than needed.
     fn string(&mut self) -> Result<String, NotACompound> {
         let n = u16::from_be_bytes(self.array()?);
-        let bytes = self.take(n.into())?;
-        let mut units = Vec::with_capacity(bytes.len());
-        let mut rest = Self(bytes);
-        while !rest.0.is_empty() {
-            let first = rest.byte()?;
-            let mut more = |high: u16| {
-                let next = rest.byte()?;
-                if next & 0xc0 == 0x80 {
-                    Ok((high << 6) | u16::from(next & 0x3f))
-                } else {
-                    Err(NotACompound)
-                }
-            };
-            units.push(match first {
-                0x00..=0x7f => u16::from(first),
-                0xc0..=0xdf => more(u16::from(first & 0x1f))?,
-                0xe0..=0xef => {
-                    let high = more(u16::from(first & 0x0f))?;
-                    more(high)?
-                }
-                _ => return Err(NotACompound),
-            });
-        }
-        String::from_utf16(&units).map_err(|_| NotACompound)
+        decode_string(self.take(n.into())?, false).ok_or(NotACompound)
     }
 
     fn many<T>(
@@ -125,5 +97,36 @@ impl<'a> Reader<'a> {
             12 => Tag::LongArray(self.many(8, |r| Ok(i64::from_be_bytes(r.array()?)))?),
             _ => return Err(NotACompound),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `compounds` compounds, one in the other under the root, around one byte.
+    fn nested(compounds: usize) -> Vec<u8> {
+        let mut bytes = vec![10];
+        for _ in 0..compounds {
+            bytes.extend([10, 0, 0]);
+        }
+        bytes.extend([1, 0, 0, 7]);
+        bytes.resize(bytes.len() + compounds + 1, 0);
+        bytes
+    }
+
+    #[test]
+    fn the_depth_limit_counts_every_value_under_the_root() {
+        assert!(read(&nested(MAX_DEPTH - 1)).is_ok());
+        assert_eq!(read(&nested(MAX_DEPTH)), Err(NotACompound));
+    }
+
+    #[test]
+    fn longer_forms_of_a_character_are_read_and_bytes_after_it_are_refused() {
+        // The string is a zero byte and `a` in two bytes.
+        let bytes = [10, 8, 0, 1, b'k', 0, 3, 0, 0xc1, 0xa1, 0];
+        let text = read(&bytes).map(|c| c.get("k") == Some(&Tag::String("\0a".into())));
+        assert_eq!(text, Ok(true));
+        assert_eq!(read(&[10, 0, 0]), Err(NotACompound));
     }
 }

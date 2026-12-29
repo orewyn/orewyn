@@ -45,6 +45,7 @@ test = ["dep:instance"]
 instance = { package = "orewyn", path = "../orewyn", default-features = false, features = ["harness"], optional = true }
 orewyn-macros = { path = "../orewyn-macros" }
 # The chunk model and the generated bindings; no I/O, no reader of the block report.
+orewyn-nbt = { path = "../orewyn-nbt" }
 orewyn-shared = { path = "../orewyn-shared", default-features = false, features = ["runtime"] }
 # Serde of `Uuid`.
 serde = { workspace = true, features = ["alloc"] }

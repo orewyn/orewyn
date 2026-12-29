@@ -28,6 +28,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn/src/bin` | The binaries `orewyn`, `cargo-orewyn` and `xtask` |
 | `crates/orewyn-testclient` | Client on the generated codecs; `orewyn::tools::testclient` (cargo feature `testclient`) |
 | `crates/orewyn-model` | What every other crate stands on: neutral types shared by the edge and the kernel (`model`), binary primitives and NBT (`wire`), the game version and the extraction stamp |
+| `crates/orewyn-nbt` | NBT, binary and text, NBT paths and the gzip wrapper, and the decode error of the wire; `orewyn_model::wire::nbt` and `orewyn_shared::nbt` |
 | `crates/orewyn-telemetry` | The names of the attributes of the log, checked by `cargo xtask check` ([telemetry](docs/design/telemetry.md)) |
 | `crates/orewyn-behaviour` | The vanilla behaviours that stay in the core: `worldgen` (noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `physics`, `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
 | `crates/orewyn/src/vanilla` | The vanilla providers that leave for plugins: `blocks`, `mobs`, `spawning`, `redstone` (circuit cases and vanilla recordings in `tests/vanilla/redstone/`); re-exports `orewyn-behaviour` |

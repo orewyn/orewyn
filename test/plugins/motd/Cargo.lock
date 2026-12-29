@@ -1949,6 +1949,7 @@ dependencies = [
  "orewyn-net",
  "orewyn-polar",
  "orewyn-protocol",
+ "orewyn-registry",
  "orewyn-schematic",
  "orewyn-shared",
  "orewyn-slime",
@@ -1968,6 +1969,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "sqlx",
+ "sqlx-core",
  "tempfile",
  "thiserror",
  "time",
@@ -2151,6 +2153,7 @@ dependencies = [
  "anyhow",
  "imbl",
  "orewyn-codegen",
+ "orewyn-nbt",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -2166,11 +2169,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-nbt"
+version = "0.0.1"
+dependencies = [
+ "libm",
+ "miniz_oxide 0.9.1",
+ "thiserror",
+]
+
+[[package]]
 name = "orewyn-net"
 version = "0.0.1"
 dependencies = [
  "aes",
  "aws-lc-rs",
+ "base64 0.22.1",
  "bytes",
  "cfb8",
  "getrandom 0.4.4",
@@ -2227,6 +2240,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-registry"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-storage",
+ "serde_json",
+]
+
+[[package]]
 name = "orewyn-schematic"
 version = "0.0.1"
 dependencies = [
@@ -2242,6 +2264,7 @@ version = "0.0.1"
 dependencies = [
  "orewyn",
  "orewyn-macros",
+ "orewyn-nbt",
  "orewyn-shared",
  "serde",
  "wit-bindgen 0.64.1",
@@ -2253,7 +2276,7 @@ version = "0.0.1"
 dependencies = [
  "dlmalloc",
  "libm",
- "miniz_oxide 0.9.1",
+ "orewyn-nbt",
  "serde",
  "serde_json",
  "thiserror",
@@ -2302,10 +2325,14 @@ dependencies = [
 name = "orewyn-testclient"
 version = "0.0.1"
 dependencies = [
+ "aws-lc-rs",
+ "base64 0.22.1",
+ "num-bigint",
  "orewyn-net",
  "orewyn-protocol",
  "orewyn-shared",
  "serde_json",
+ "sha1",
  "thiserror",
  "tokio",
  "uuid",

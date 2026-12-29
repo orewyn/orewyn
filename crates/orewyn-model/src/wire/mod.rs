@@ -9,7 +9,6 @@
 #![deny(clippy::indexing_slicing)]
 
 pub mod codec;
-pub mod error;
 pub mod nbt;
 mod string;
 
@@ -20,4 +19,5 @@ pub use codec::{
 pub use error::{DecodeError, DecodeErrorKind, DecodeResult};
 pub use nbt::snbt;
 pub use nbt::{MAX_DEPTH as NBT_MAX_DEPTH, MixedListError, Nbt, NbtCompound, NbtList, OptionalNbt};
+pub use orewyn_nbt::error;
 pub use string::{read_str, write_str};

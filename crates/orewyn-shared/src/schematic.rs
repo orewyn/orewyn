@@ -66,7 +66,7 @@ impl From<nbt::Error> for Error {
     fn from(e: nbt::Error) -> Self {
         match e {
             nbt::Error::Gzip(why) => Self::Gzip(why),
-            nbt::Error::Nbt(why) => Self::Nbt(why),
+            other => Self::Nbt(other.why()),
         }
     }
 }

@@ -2425,6 +2425,7 @@ dependencies = [
  "anyhow",
  "imbl",
  "orewyn-codegen",
+ "orewyn-nbt",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -2439,6 +2440,16 @@ dependencies = [
  "toml",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-nbt"
+version = "0.0.1"
+dependencies = [
+ "libm",
+ "miniz_oxide 0.9.1",
+ "proptest",
+ "thiserror",
 ]
 
 [[package]]
@@ -2536,6 +2547,7 @@ version = "0.0.1"
 dependencies = [
  "orewyn",
  "orewyn-macros",
+ "orewyn-nbt",
  "orewyn-sdk",
  "orewyn-shared",
  "proptest",
@@ -2551,7 +2563,7 @@ version = "0.0.1"
 dependencies = [
  "dlmalloc",
  "libm",
- "miniz_oxide 0.9.1",
+ "orewyn-nbt",
  "png",
  "proptest",
  "serde",

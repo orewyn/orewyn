@@ -142,11 +142,12 @@ pub use answer::{Answer, Ticket};
 pub use ctx::{Ctx, Query};
 pub use error::Error;
 pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests};
+pub use orewyn_nbt::file as nbt;
 /// The chunk model and the bytes that the world generator contract carries (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_shared::world as chunks;
 pub use orewyn_shared::world::{BlockPos, ChunkPos, Rotation, Vec3};
-pub use orewyn_shared::{nbt, schematic, structure_file};
+pub use orewyn_shared::{schematic, structure_file};
 pub use uuid::Uuid;
 
 /// What the macros expand to. Not for plugin code.

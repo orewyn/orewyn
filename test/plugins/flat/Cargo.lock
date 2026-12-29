@@ -139,10 +139,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-nbt"
+version = "0.0.1"
+dependencies = [
+ "libm",
+ "miniz_oxide",
+ "thiserror",
+]
+
+[[package]]
 name = "orewyn-sdk"
 version = "0.0.1"
 dependencies = [
  "orewyn-macros",
+ "orewyn-nbt",
  "orewyn-shared",
  "serde",
  "wit-bindgen",
@@ -154,7 +164,7 @@ version = "0.0.1"
 dependencies = [
  "dlmalloc",
  "libm",
- "miniz_oxide",
+ "orewyn-nbt",
  "thiserror",
  "wit-bindgen",
 ]

@@ -52,9 +52,7 @@ impl core::error::Error for Error {}
 
 impl From<nbt::Error> for Error {
     fn from(e: nbt::Error) -> Self {
-        match e {
-            nbt::Error::Gzip(why) | nbt::Error::Nbt(why) => Self::Format(why),
-        }
+        Self::Format(e.why())
     }
 }
 

@@ -9,9 +9,10 @@
 use super::sources::Source;
 
 /// What a plugin author reads: the SDK, its macros and what the SDK re-exports.
-const PUBLIC: [&str; 4] = [
+const PUBLIC: [&str; 5] = [
     "crates/orewyn-sdk/src/",
     "crates/orewyn-macros/src/",
+    "crates/orewyn-nbt/src/file",
     "crates/orewyn-shared/src/",
     "crates/orewyn/src/tools/harness/",
 ];

@@ -10,11 +10,11 @@ Purpose: the types that every other crate of an instance stands on, so that an e
 Public API:
 
 - [`model`](src/model/README.md): the neutral types that the edge and the kernel share.
-- [`wire`](src/wire/README.md): the binary primitives and NBT.
+- [`wire`](src/wire/README.md): the binary primitives, and NBT from [`orewyn-nbt`](../orewyn-nbt/README.md).
 - `version`: the game and protocol version, written by the build from `schema/java/version.toml`.
 - `extraction`: which extraction wrote the vanilla data. It hashes the sources of the extractor in `orewyn`.
 - `secret` and `toml_error`: text that `Debug` never shows, and how a broken TOML file is told.
 
 `orewyn` re-exports the modules, so `orewyn::model` stays.
 
-Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-shared` and `orewyn-telemetry`.
+Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-nbt`, `orewyn-shared` and `orewyn-telemetry`.
