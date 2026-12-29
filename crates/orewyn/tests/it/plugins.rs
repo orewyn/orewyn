@@ -78,6 +78,7 @@ mod point_claims;
 mod portal_search;
 mod portals;
 mod post_effects;
+mod precompile;
 mod progress;
 mod provider;
 mod pushes;

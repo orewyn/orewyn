@@ -9,6 +9,7 @@ use anyhow::{Context as _, bail};
 pub(crate) struct Args {
     pub(crate) config: Option<PathBuf>,
     pub(crate) check_plugins: bool,
+    pub(crate) compile: bool,
     pub(crate) metrics_out: Option<PathBuf>,
     pub(crate) record: Option<PathBuf>,
     pub(crate) replay: Option<PathBuf>,
@@ -33,6 +34,7 @@ pub(crate) fn parse_args() -> anyhow::Result<Args> {
             "replay" => out.replay = Some(file(&mut args, "replay needs a file")?),
             "--full" => out.full = true,
             "upgrade" => upgrade = true,
+            "compile" => out.compile = true,
             "restore" => {
                 out.restore = Some(args.next().context("restore needs the name of a backup")?);
             }
@@ -40,7 +42,7 @@ pub(crate) fn parse_args() -> anyhow::Result<Args> {
                 out.upgrade = Some(args.next().context("--world needs a world ID")?);
             }
             _ => bail!(
-                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn restore <backup> [--config <file>]\n       orewyn import <vanilla server folder> [--config <file>]"
+                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn compile [--config <file>]\n       orewyn restore <backup> [--config <file>]\n       orewyn import <vanilla server folder> [--config <file>]"
             ),
         }
     }
