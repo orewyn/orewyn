@@ -9,6 +9,7 @@ crates/orewyn/tests/it/commands_blocks.rs 1
 crates/orewyn/tests/it/commands_blocks/place.rs 1
 crates/orewyn/tests/it/commands_messages.rs 9
 crates/orewyn/tests/it/commands_typed.rs 3
+crates/orewyn/tests/it/commands_typed/online.rs 4
 crates/orewyn/tests/it/data_packs.rs 1
 crates/orewyn/tests/it/functions.rs 5
 crates/orewyn/tests/it/game_rules.rs 4

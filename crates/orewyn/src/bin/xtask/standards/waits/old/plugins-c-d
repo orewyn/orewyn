@@ -9,7 +9,6 @@ crates/orewyn/tests/it/plugins/data.rs 38
 crates/orewyn/tests/it/plugins/data/any_entity.rs 3
 crates/orewyn/tests/it/plugins/data/items.rs 1
 crates/orewyn/tests/it/plugins/data/vanilla.rs 2
-crates/orewyn/tests/it/plugins/database.rs 2
 crates/orewyn/tests/it/plugins/dialogs.rs 3
 crates/orewyn/tests/it/plugins/dialogs/types.rs 1
 crates/orewyn/tests/it/plugins/display.rs 6
