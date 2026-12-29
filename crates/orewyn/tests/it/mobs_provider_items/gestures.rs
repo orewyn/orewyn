@@ -1,13 +1,10 @@
 //! The iron golem of a plugin's world (`test:herd`): a client gets the entity event of each
 //! gesture that its mind asks for.
 
-use std::time::Duration;
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
-use orewyn::tools::testclient::{Other, TestClient};
-
-use crate::common::clock::InGame as _;
 use crate::common::plugins;
-use crate::common::worlds::join;
+use crate::common::worlds::{join, until};
 use crate::mobs_hurt::{next, spawned};
 
 const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
@@ -45,7 +42,11 @@ async fn a_client_sees_the_gestures_that_the_mind_of_a_golem_asks_for() {
 
     // A golem told to roar shows nothing.
     instance.command("give Ann bone");
-    let mut seen = ann.others_in(Duration::from_secs(1)).await.unwrap();
+    let told = |s: &Seen| matches!(s, Seen::LevelEvent(1025, ..));
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let heard = until(&mut ann, read, |got| got.iter().any(told)).await;
+    assert!(heard.iter().any(told), "{heard:?}");
+    let mut seen = Vec::new();
     for (item, event) in [("stick", ATTACK), ("poppy", OFFER), ("feather", TAKE_BACK)] {
         seen.extend(shows(&instance, &mut ann, item, golem, event).await);
     }

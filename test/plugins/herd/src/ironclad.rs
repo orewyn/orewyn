@@ -1,6 +1,7 @@
 //! The iron golem of `test:herd`, which stands where it is and shows what the item in the
 //! player's hand says, once each time they take it: it swings at a stick, offers a poppy at
-//! a poppy and puts it away at a feather. At a bone it is told to roar, which no golem does.
+//! a poppy and puts it away at a feather. At a bone it is told to roar, which no golem does,
+//! and plays a level event, so that the test knows when that was.
 
 use orewyn::chunks::mobs::{MobAction, MobGesture, MobMind, MobSenses, MobWorld};
 
@@ -23,6 +24,7 @@ impl MobMind for Ironclad {
         self.held = held;
         MobAction {
             gesture,
+            level_event: (gesture == Some(MobGesture::Roar)).then_some(1025),
             ..MobAction::facing(senses.yaw)
         }
     }
