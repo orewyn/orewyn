@@ -1,4 +1,4 @@
-//! Running the checkout's own `cargo orewyn`, for the template, skill and evaluation tasks.
+//! Running the checkout's own `cargo orewyn`, for the example tasks.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -34,7 +34,7 @@ pub fn deny_warnings(command: &mut Command) -> &mut Command {
 }
 
 /// The one target folder of every plugin crate that the check builds outside the
-/// workspace: templates, first-party plugins, examples of plugins and of skills.
+/// workspace: example plugins and first-party plugins.
 pub fn target_dir(root: &Path) -> PathBuf {
     root.join("target/nested")
 }
@@ -42,23 +42,41 @@ pub fn target_dir(root: &Path) -> PathBuf {
 /// Points the build that `command` starts at [`target_dir`], without debug info
 /// and incremental state: nobody debugs these builds, and together they are the
 /// largest part of the disk the check needs. Every nested build must use the
-/// same settings, or each set of settings compiles the engine once more. A
-/// `CARGO_INCREMENTAL` of the caller stays: a fresh runner keeps the state on purpose.
+/// same settings, or each set of settings compiles the engine once more.
 pub fn nested<'a>(root: &Path, command: &'a mut Command) -> &'a mut Command {
-    let incremental = std::env::var_os("CARGO_INCREMENTAL").unwrap_or_else(|| "0".into());
     command
         .env("CARGO_TARGET_DIR", target_dir(root))
         .env("CARGO_PROFILE_DEV_DEBUG", "0")
         .env("CARGO_PROFILE_TEST_DEBUG", "0")
-        .env("CARGO_INCREMENTAL", incremental)
+        .env("CARGO_INCREMENTAL", "0")
 }
 
-/// Gives the crate in `dir` the versions of the workspace's lock file. Cargo
-/// drops what the crate does not use and adds what only it uses. Without it a
-/// new copy resolves to whatever was released last, and compiles all of it.
-pub fn lock_like_workspace(root: &Path, dir: &Path) -> Result<()> {
-    fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"))
-        .with_context(|| format!("copying Cargo.lock to {}", dir.display()))?;
+/// Points the build of `plugin`, which has bindings of its own, at one build folder
+/// for all such plugins, so that the tools and dependencies of the SDK are compiled
+/// once. The bindings are an input of the SDK, so cargo would compile it again for
+/// each plugin on every run: the flag, which names the plugin, gives each its own.
+/// Like [`deny_warnings`], it makes a warning fail the build.
+pub fn with_bindings<'a>(root: &Path, command: &'a mut Command, plugin: &str) -> &'a mut Command {
+    deny_warnings(command)
+        .env(
+            "RUSTFLAGS",
+            format!("-D warnings --cfg=bindings_of=\"{plugin}\""),
+        )
+        .env("CARGO_BUILD_BUILD_DIR", target_dir(root).join("with-wit"))
+}
+
+/// Copies the crate in `from` to `to`, without what a build left there.
+pub fn copy_crate(from: &Path, to: &Path) -> Result<()> {
+    fs::create_dir_all(to).with_context(|| format!("creating {}", to.display()))?;
+    for entry in fs::read_dir(from).with_context(|| format!("reading {}", from.display()))? {
+        let entry = entry?;
+        let (path, target) = (entry.path(), to.join(entry.file_name()));
+        if !path.is_dir() {
+            fs::copy(&path, &target).with_context(|| format!("copying {}", path.display()))?;
+        } else if entry.file_name() != "target" {
+            copy_crate(&path, &target)?;
+        }
+    }
     Ok(())
 }
 

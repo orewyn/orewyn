@@ -12,6 +12,10 @@ The task needs Java 25 or newer and network access. It downloads the official se
 
 `extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `cargo xtask extract-data` again ([ADR-0411](../adr/ADR-0411-stale-vanilla-data-is-refused.md)).
 
+## Structure tags
+
+Structures are not in a synchronized registry, so no client gets their tags. `extract-data` copies `data/minecraft/tags/worldgen/structure`, and a plugin reads it through `host:vanilla-data` to answer `/locate structure #minecraft:village`.
+
 ## Structure templates
 
 The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR-0160](../adr/ADR-0160-structure-templates-are-extracted-as-json.md)).
@@ -28,7 +32,7 @@ The data generator does not write the structure templates. `extract-data` unpack
 
 `extract-data` also writes what the loot engine reads: `data/minecraft/loot_table/`, `predicate/` and `recipe/`, and `reports/items/`, the default components of every item. `orewyn::vanilla::loot` reads them ([loot](../design/loot.md)).
 
-It writes `data/minecraft/trial_spawner/` too, the configs that trial spawners name. orewyn does not run trial spawners: a plugin reads them through `host:vanilla-data`.
+It writes `data/minecraft/trial_spawner/` too, the configs that trial spawners name. Orewyn does not run trial spawners: a plugin reads them through `host:vanilla-data`.
 
 ## Captures
 
@@ -40,4 +44,4 @@ cargo xtask capture --accept-eula
 
 The task needs `extract-data` to have run first. It starts the vanilla server in `.cache/capture-<version>/` in offline mode on port 25599, which needs the [Minecraft EULA](https://aka.ms/MinecraftEULA): `--accept-eula` says you accept it. The test client then pings it, logs in, joins and plays for 10 seconds (`--seconds` changes this). Everything the server sends is written to `data/vanilla/<version>/captures/vanilla-server.bin`. `cargo test -p orewyn --test it captures` reads it.
 
-The recorded traffic is from the vanilla server to orewyn's test client, not to a vanilla client: serverbound packets are orewyn's own, so only clientbound packets are checked. The file format is described in `crates/orewyn-testclient/src/capture.rs`.
+The recorded traffic is from the vanilla server to Orewyn's test client, not to a vanilla client: serverbound packets are Orewyn's own, so only clientbound packets are checked. The file format is described in `crates/orewyn-testclient/src/capture.rs`.

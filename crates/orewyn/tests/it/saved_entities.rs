@@ -164,7 +164,7 @@ async fn a_dropped_stack_is_there_after_a_restart_and_is_picked_up() {
     instance.shutdown().await;
 }
 
-/// A pig as vanilla writes it, with a key that orewyn does not type.
+/// A pig as vanilla writes it, with a key that Orewyn does not type.
 fn vanilla_pig(uuid: Uuid) -> NbtCompound {
     NbtCompound::new()
         .with("id", Nbt::String("minecraft:pig".into()))

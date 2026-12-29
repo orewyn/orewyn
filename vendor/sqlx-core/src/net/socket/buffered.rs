@@ -9,7 +9,7 @@ use crate::io::{AsyncRead, AsyncReadExt, ProtocolDecode, ProtocolEncode};
 // Tokio, async-std, and std all use this as the default capacity for their buffered I/O.
 const DEFAULT_BUF_SIZE: usize = 8192;
 
-// orewyn: the longest message that is read, 4 MiB of values and what frames
+// Orewyn: the longest message that is read, 4 MiB of values and what frames
 // them (ADR-0648). MySQL, MariaDB and PostgreSQL all read through here.
 const MAX_MESSAGE: usize = 5 * 1024 * 1024;
 
@@ -28,7 +28,7 @@ pub struct WriteBuffer {
 pub struct ReadBuffer {
     read: BytesMut,
     available: BytesMut,
-    // orewyn: a message was refused, so the stream is in the middle of it.
+    // Orewyn: a message was refused, so the stream is in the middle of it.
     refused: bool,
 }
 
@@ -78,7 +78,7 @@ impl<S: Socket> BufferedSocket<S> {
         F: FnMut(&mut BytesMut) -> Result<ControlFlow<R, usize>, Error>,
     {
         loop {
-            // orewyn: after a refusal nothing more is read, also not what is
+            // Orewyn: after a refusal nothing more is read, also not what is
             // buffered, so the connection fails its next use and is closed.
             self.read_buf.check(0)?;
 
@@ -287,7 +287,7 @@ impl WriteBuffer {
 
 impl ReadBuffer {
     async fn read(&mut self, len: usize, socket: &mut impl Socket) -> io::Result<()> {
-        // orewyn: before anything is reserved for the message.
+        // Orewyn: before anything is reserved for the message.
         self.check(len)?;
 
         // Because of how `BytesMut` works, we should only be shifting capacity back and forth
@@ -314,7 +314,7 @@ impl ReadBuffer {
         Ok(())
     }
 
-    // orewyn: see `MAX_MESSAGE`.
+    // Orewyn: see `MAX_MESSAGE`.
     fn check(&mut self, len: usize) -> io::Result<()> {
         self.refused |= len > MAX_MESSAGE;
         if self.refused {

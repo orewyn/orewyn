@@ -9,7 +9,7 @@ pub enum Verdict {
     True,
     /// The condition does not hold.
     False,
-    /// orewyn cannot tell: a part is unsupported or a fact is not known.
+    /// Orewyn cannot tell: a part is unsupported or a fact is not known.
     Unknown,
 }
 

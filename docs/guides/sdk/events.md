@@ -11,7 +11,7 @@ sets = ["motd"]
 ```
 
 ```rust,ignore
-// templates/plugin/src/lib.rs
+// test/plugins/motd/src/lib.rs
 #[orewyn::on("orewyn:status/ping")]
 fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
 ```
@@ -559,7 +559,7 @@ To build a portal, keep the chunks loaded and set its blocks (`host:blocks/write
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;
@@ -1017,8 +1017,8 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 Write a method, get a command. Put `#[orewyn::command("...")]` on a method of the handlers block:
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
 #[orewyn::plugin]
 struct Warps;
 
@@ -1049,6 +1049,7 @@ impl Warps {
         Ok(text!("Sent {} players", who.len()))
     }
 }
+# fn main() {}
 ```
 
 That is all. Nothing is declared in `orewyn.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `stateful-world-plugin`) on `orewyn`.
@@ -1111,23 +1112,37 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 **Optional arguments** are written `[name:kind]`, after all others, and take an `Option`:
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Warps;
+# #[orewyn::handlers]
+# impl Warps {
     #[orewyn::command("back [spot:position]")]
     fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<Vec3>) -> Text {
         text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
     }
+# }
+# fn main() {}
 ```
 
 **Completions of your own.** A second method completes one argument with words that you know only when asked, such as the warps that players have made. The instance shows those that start with what is typed, at most 100. It needs `host:display/write`.
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Warps;
+# #[orewyn::handlers]
+# impl Warps {
+#     #[orewyn::command("home <name:word>")]
+#     fn home(&mut self, _ctx: &mut Ctx, _cmd: &Command, _name: &str) {}
     #[orewyn::suggests("home <name:word>", "name")]
     fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
         // A real plugin lists the homes of `at.player`.
         Vec::from([String::from("base")])
     }
+# }
+# fn main() {}
 ```
 
 `at.line` is the line so far, so the words can depend on the arguments before.
