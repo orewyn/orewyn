@@ -11,6 +11,7 @@ use crate::text::Text;
 
 /// A line of the hover list.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// twin type: the SDK's `Uuid` and the instance's are different types
 pub struct SampleEntry {
     /// The text of the line.
     pub name: String,
