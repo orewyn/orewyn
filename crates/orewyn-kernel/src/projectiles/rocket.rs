@@ -22,7 +22,7 @@ use crate::model::{Hand, MetadataValue, SoundCategory, UseOnBlock};
 pub(super) const ROCKET: &str = "minecraft:firework_rocket";
 /// The metadata indexes of the item and the angle.
 const ITEM: u8 = 8;
-const ANGLED: u8 = 10;
+pub(super) const ANGLED: u8 = 10;
 /// How far from the clicked face a rocket starts.
 const OFF_FACE: f64 = 0.15;
 /// Keeps the random source of rockets apart from those of the ticks.
@@ -32,8 +32,8 @@ const SALT: u64 = 0xF12E;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Rocket {
     /// Ticks that it has burnt, and the most that it burns.
-    life: u32,
-    lifetime: u32,
+    pub(super) life: u32,
+    pub(super) lifetime: u32,
     /// How many stars burst.
     pub(super) stars: usize,
     /// It is lit on its owner, who glides.
@@ -126,7 +126,7 @@ impl State {
             kind: Thrown::Rocket,
             flight: super::Flight::rocket(at, velocity, false),
             owner: Some(owner),
-            thrower: None,
+            thrower: self.uuid_of(owner),
             left_owner: false,
             calm: 0,
             gateway: Passage::default(),

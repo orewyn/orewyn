@@ -12,6 +12,8 @@ use crate::common;
 use common::building::{joined, start, world};
 use common::worlds::seen;
 
+mod inside;
+
 /// A player on a stone floor whose top is at y = 63.
 pub async fn standing(mode: &str) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
