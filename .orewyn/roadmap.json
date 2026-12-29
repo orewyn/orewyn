@@ -49,8 +49,8 @@
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Water and lava", "status": "built" },
-        { "title": "238 of 271 block classes behave as in vanilla", "status": "built" },
-        { "title": "One behaviour each of the other 33 block classes", "status": "open" }
+        { "title": "207 of 271 block classes behave as in vanilla", "status": "built" },
+        { "title": "Missing behaviour of the other 64 block classes", "status": "open" }
       ]
     },
     {
