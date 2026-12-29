@@ -2,6 +2,7 @@
 
 mod boat_rides;
 mod boats;
+mod boats_blocks;
 mod boats_named;
 mod boats_world;
 mod dispensed_minecarts;

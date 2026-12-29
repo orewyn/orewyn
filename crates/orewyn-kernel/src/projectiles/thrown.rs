@@ -20,6 +20,12 @@ pub(crate) enum Thrown {
     SmallFireball,
     /// Only a mob shoots one.
     LlamaSpit,
+    /// The fireball of a ghast. Only a mob shoots one, and a player can turn it back.
+    LargeFireball,
+    /// Only a mob shoots one.
+    WitherSkull,
+    /// The dangerous skull of a wither. It is a `wither_skull` to clients.
+    BlueWitherSkull,
 }
 
 impl Thrown {
@@ -54,6 +60,8 @@ impl Thrown {
             Self::ExperienceBottle => "experience_bottle",
             Self::SmallFireball => "small_fireball",
             Self::LlamaSpit => "llama_spit",
+            Self::LargeFireball => "fireball",
+            Self::WitherSkull | Self::BlueWitherSkull => "wither_skull",
         }
     }
 
@@ -77,6 +85,9 @@ impl Thrown {
             Self::ExperienceBottle => Flight::bottle(position, velocity),
             Self::SmallFireball => Flight::fireball(position, velocity),
             Self::LlamaSpit => Flight::spit(position, velocity),
+            Self::LargeFireball => Flight::large_fireball(position, velocity),
+            Self::WitherSkull => Flight::wither_skull(position, velocity),
+            Self::BlueWitherSkull => Flight::blue_wither_skull(position, velocity),
             Self::Snowball | Self::IceBall | Self::Egg | Self::EnderPearl => {
                 Flight::thrown(position, velocity)
             }
@@ -98,7 +109,10 @@ impl Thrown {
             | Self::LingeringPotion
             | Self::ExperienceBottle
             | Self::SmallFireball
-            | Self::LlamaSpit => 0,
+            | Self::LlamaSpit
+            | Self::LargeFireball
+            | Self::WitherSkull
+            | Self::BlueWitherSkull => 0,
         }
     }
 
@@ -108,6 +122,20 @@ impl Thrown {
             Self::WindCharge => 5,
             _ => 0,
         }
+    }
+
+    /// Whether it speeds up as it goes and explodes where it ends, as vanilla's
+    /// `LargeFireball` and `WitherSkull`.
+    pub(super) const fn explodes(self) -> bool {
+        matches!(
+            self,
+            Self::LargeFireball | Self::WitherSkull | Self::BlueWitherSkull
+        )
+    }
+
+    /// Whether it flies by itself until it meets something or leaves the world.
+    pub(super) const fn driven(self) -> bool {
+        self.explodes() || matches!(self, Self::WindCharge | Self::SmallFireball)
     }
 
     pub(super) const fn throw_sound(self) -> &'static str {
@@ -125,6 +153,8 @@ impl Thrown {
             Self::ExperienceBottle => "entity.experience_bottle.throw",
             Self::SmallFireball => "entity.blaze.shoot",
             Self::LlamaSpit => "entity.llama.spit",
+            Self::LargeFireball => "entity.ghast.shoot",
+            Self::WitherSkull | Self::BlueWitherSkull => "entity.wither.shoot",
         }
     }
 }
