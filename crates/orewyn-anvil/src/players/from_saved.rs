@@ -34,6 +34,7 @@ impl PlayerData {
             absorption: p.absorption,
             food: p.food,
             exposure: p.exposure,
+            shoulders: p.shoulders.clone(),
         }
     }
 }

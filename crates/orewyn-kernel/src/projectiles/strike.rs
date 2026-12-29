@@ -7,12 +7,10 @@ use crate::kernel::blocks::write::Editor;
 use orewyn_shared::world::behaviour::BlockView as _;
 
 impl Editor<'_> {
-    /// Tells the block that a projectile hit it. Returns whether it was a target.
-    pub(crate) fn struck(&mut self, hit: Struck, arrow: bool) -> bool {
-        let Some(state) = self.chunks.state(hit.block) else {
-            return false;
-        };
-        let mut target = false;
+    /// Tells the block that a projectile hit it. Returns the signal of a target.
+    pub(crate) fn struck(&mut self, hit: Struck, arrow: bool) -> Option<u8> {
+        let state = self.chunks.state(hit.block)?;
+        let mut target = None;
         self.live(state, |live, level| {
             target = live.projectile_hit(level, hit.block, hit.point, arrow);
         });

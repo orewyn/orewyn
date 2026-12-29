@@ -30,6 +30,7 @@ pub(super) fn mob_death_to_wit(call: MobDeathCall) -> wit::Body {
     wit::Body::EntityDeath(wit::EntityDeathRequest {
         entity: entity_to_wit(call.entity),
         killer: call.killer.map(handle_to_wit),
+        killer_mob: call.killer_mob.map(entity_to_wit),
         kind: call.kind,
         drops: drops_to_wit(call.drops),
         experience: call.experience,

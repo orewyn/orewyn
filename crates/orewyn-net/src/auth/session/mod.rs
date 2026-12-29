@@ -7,6 +7,7 @@
 #[cfg(any(test, feature = "fuzz"))]
 mod arbitrary;
 mod body;
+mod keys;
 mod lookup;
 mod profile;
 mod textures;
@@ -20,6 +21,7 @@ use crate::telemetry::spans;
 use crate::telemetry::{HttpResult, Instruments};
 #[cfg(any(test, feature = "fuzz"))]
 pub use arbitrary::read_answers;
+pub use keys::ServiceKeys;
 pub use profile::{Profile, ProfileProperty};
 use tracing::Instrument as _;
 use tracing::field::Empty;

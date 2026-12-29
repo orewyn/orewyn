@@ -34,8 +34,14 @@ pub(super) fn proxy_config(
 ) -> Config {
     let certificates = dir.display();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    // A test with a stand-in for Mojang's services runs in online mode.
+    let offline = if extra.contains("services-discovery-url") {
+        ""
+    } else {
+        "online-mode = false\n"
+    };
     Config::from_toml(&format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}mode = \"proxy\"\n\
+        "bind = \"127.0.0.1\"\nport = 0\n{offline}data-dir = {data:?}\n{extra}mode = \"proxy\"\n\
          [cluster]\nname = \"{name}\"\ncertificates = '{certificates}'\n{cluster}[cluster.games]\n{games}"
     ))
     .unwrap()

@@ -4,11 +4,11 @@ Preview: this API can still change.
 
 ## A plugin is a WebAssembly component
 
-`cargo orewyn build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the template's `clippy.toml` refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
+`cargo orewyn build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the `clippy.toml` of [getting started](getting-started.md) refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
 
 ## What a plugin does
 
-There is one kind of plugin. It may provide engine contracts, which are contracts that the core defines and calls, hear events, add commands and claim blocks, in any mix. The manifest lists what it uses. `templates/provider` shows one plugin that provides engine contracts and handles an event.
+There is one kind of plugin. It may provide engine contracts, which are contracts that the core defines and calls, hear events, add commands and claim blocks, in any mix. The manifest lists what it uses. `test/plugins/engines` shows one plugin that provides engine contracts and handles an event.
 
 ## The manifest and the code
 

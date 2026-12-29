@@ -69,6 +69,9 @@ pub(crate) async fn run(
     tokio::pin!(shutdown);
     let mut listed_elsewhere = ctx.shared.directory.subscribe();
     listed_elsewhere.mark_changed();
+    let mut sessions = ctx.roster.watch_chat_sessions();
+    control.relay.muted =
+        connection.client.chat_mode != "full" && !connection.client.chat_mode.is_empty();
     let start = Instant::now();
     let mut heard = start;
     let mut inbound = Inbound {
@@ -102,6 +105,7 @@ pub(crate) async fn run(
                     return Ok(next);
                 }
             }
+            Ok(()) = sessions.changed() => control.others.tell_sessions(io, ctx).await?,
             Ok(()) = listed_elsewhere.changed() => control.others.merge(io, ctx, profile.id).await?,
             _ = chunk_tick.tick(), if !moves.lost() && control.chunks.is_due() => control.chunks.pump(io, ctx).await?,
             _ = ticker.tick() => keep_alive(io, ctx, (start, heard), (&mut inbound.pending, &inbound.meter)).await?,

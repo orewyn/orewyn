@@ -32,6 +32,13 @@ macro_rules! __export_blocks {
                     $crate::rt::blocks::batch(target, seed, hook, &starts)
                 }
             )*
+            fn bone_meal(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::bone_meal(target, seed, at)
+            }
             fn step_ons(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,
