@@ -6,21 +6,32 @@
 use super::bungee;
 use crate::model::ClientInfo;
 use crate::protocol::generated::{configuration, play};
-use crate::protocol::{Packet, read_varint};
+use crate::protocol::{Packet, TextComponent, read_varint};
 
+use crate::edge::io::payload;
 use crate::edge::states::{client_info, configuration as configure};
 
 /// The operator level that may move players, as on a game instance.
 const LEVEL: u8 = 2;
 
+/// The state that the client of a carried player is in.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    #[default]
+    Configuration,
+    /// The instance ended configuration, which the client has not
+    /// acknowledged yet. It reads play packets already.
+    Finishing,
+    Play,
+    /// The instance sent the client back to configuration, which the client
+    /// has not acknowledged yet. It reads configuration packets already.
+    Leaving,
+}
+
 /// Where the client of a carried player is.
 #[derive(Debug, Default)]
 pub(super) struct Watch {
-    /// The client is in play, not in configuration.
-    playing: bool,
-    /// The instance sent the client back to configuration, which the client
-    /// has not acknowledged yet.
-    leaving: bool,
+    stage: Stage,
     /// The instance is between two bundle delimiters: the client holds the
     /// packets back and takes no `start_configuration` of the proxy's.
     bundling: bool,
@@ -40,7 +51,7 @@ pub(super) enum Said {
 impl Watch {
     /// Whether the proxy may take the client out of play now.
     pub(super) const fn in_play(&self) -> bool {
-        self.playing && !self.leaving
+        matches!(self.stage, Stage::Play)
     }
 
     /// Whether the proxy may move the client now.
@@ -48,14 +59,34 @@ impl Watch {
         self.in_play() && !self.bundling
     }
 
+    /// The packets that tell the client why its connection ends, in the state
+    /// that it reads in now.
+    pub(super) fn goodbye(&self, key: &str) -> Vec<Vec<u8>> {
+        let reason = TextComponent::translated(key);
+        if matches!(self.stage, Stage::Configuration | Stage::Leaving) {
+            return vec![payload(&configuration::clientbound::Disconnect { reason })];
+        }
+        let close = self
+            .bundling
+            .then(|| payload(&play::clientbound::BundleDelimiter));
+        let disconnect = payload(&play::clientbound::Disconnect { reason });
+        close.into_iter().chain([disconnect]).collect()
+    }
+
     /// Reads a frame of the instance.
     pub(super) fn instance_sent(&mut self, frame: &[u8]) -> Option<Said> {
+        let mut body = frame;
+        let id = read_varint(&mut body).ok()?;
         if !self.in_play() {
+            if self.stage == Stage::Configuration
+                && id == configuration::clientbound::FinishConfiguration::ID
+            {
+                self.stage = Stage::Finishing;
+            }
             return None;
         }
-        let mut body = frame;
-        match read_varint(&mut body).ok()? {
-            play::clientbound::StartConfiguration::ID => self.leaving = true,
+        match id {
+            play::clientbound::StartConfiguration::ID => self.stage = Stage::Leaving,
             play::clientbound::BundleDelimiter::ID => self.bundling = !self.bundling,
             id @ play::clientbound::CustomPayload::ID => {
                 let play::Clientbound::CustomPayload(p) =
@@ -82,9 +113,11 @@ impl Watch {
     ) -> Option<Said> {
         let mut body = frame;
         let id = read_varint(&mut body).ok()?;
-        if !self.playing {
+        if matches!(self.stage, Stage::Configuration | Stage::Finishing) {
             let packet = configuration::Serverbound::decode(id, body).ok()?;
-            self.playing = matches!(packet, configuration::Serverbound::FinishConfiguration(_));
+            if matches!(packet, configuration::Serverbound::FinishConfiguration(_)) {
+                self.stage = Stage::Play;
+            }
             if let configuration::Serverbound::CustomPayload(p) = &packet
                 && p.channel.as_str() == bungee::CHANNEL
             {
@@ -95,7 +128,7 @@ impl Watch {
         }
         // Only these are decoded: the rest of play is many and large.
         if id == play::serverbound::ConfigurationAcknowledged::ID {
-            (self.playing, self.leaving) = (false, false);
+            self.stage = Stage::Configuration;
         }
         let wanted = [
             play::serverbound::ChatCommand::ID,
@@ -130,77 +163,4 @@ impl Watch {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::edge::io::payload as frame;
-    use crate::protocol::{BoundedString, Identifier, RestBytes};
-
-    fn command(line: &str) -> Vec<u8> {
-        frame(&play::serverbound::ChatCommand {
-            command: BoundedString::truncated(line),
-        })
-    }
-
-    #[test]
-    fn the_channel_of_the_proxy_is_read_from_the_instance_and_kept_from_the_client() {
-        let (mut watch, mut info) = (Watch::default(), ClientInfo::default());
-        let done = frame(&configuration::serverbound::FinishConfiguration);
-        assert!(watch.client_sent(&done, 0, &mut info).is_none());
-
-        let sent = |channel: &str, data: &[u8]| {
-            frame(&play::clientbound::CustomPayload {
-                channel: Identifier::new(channel).unwrap(),
-                data: RestBytes::new(data.to_vec()).unwrap(),
-            })
-        };
-        let connect = b"\0\x07Connect\0\x05lobby";
-        let said = watch.instance_sent(&sent(bungee::CHANNEL, connect));
-        assert!(matches!(said, Some(Said::Instance(name)) if name == "lobby"));
-        // Another message, one that is cut off and no message at all.
-        for data in [&b"\0\x0aGetServers"[..], &connect[..10], b""] {
-            let said = watch.instance_sent(&sent(bungee::CHANNEL, data));
-            assert!(matches!(said, Some(Said::Nothing)));
-        }
-        assert!(watch.instance_sent(&sent("acme:hello", connect)).is_none());
-
-        let forged = frame(&play::serverbound::CustomPayload {
-            channel: Identifier::new(bungee::CHANNEL).unwrap(),
-            data: RestBytes::new(connect.to_vec()).unwrap(),
-        });
-        let said = watch.client_sent(&forged, 4, &mut info);
-        assert!(matches!(said, Some(Said::Nothing)));
-    }
-
-    #[test]
-    fn only_an_operator_in_play_moves_with_the_command() {
-        let (mut watch, mut info) = (Watch::default(), ClientInfo::default());
-        let done = frame(&configuration::serverbound::FinishConfiguration);
-        assert!(watch.client_sent(&done, 4, &mut info).is_none());
-        assert!(watch.in_play());
-
-        for (line, level) in [("instance lobby", 1), ("instance a b", 4), ("list", 4)] {
-            assert!(
-                watch
-                    .client_sent(&command(line), level, &mut info)
-                    .is_none()
-            );
-        }
-        let said = watch.client_sent(&command("instance lobby"), 2, &mut info);
-        assert!(matches!(said, Some(Said::Instance(name)) if name == "lobby"));
-
-        // Inside a bundle the client takes no move.
-        let delimiter = frame(&play::clientbound::BundleDelimiter);
-        watch.instance_sent(&delimiter);
-        assert!(!watch.movable());
-        watch.instance_sent(&delimiter);
-        assert!(watch.movable());
-
-        // The instance reconfigures the client: no move until it is back.
-        watch.instance_sent(&frame(&play::clientbound::StartConfiguration));
-        assert!(!watch.in_play());
-        let ack = frame(&play::serverbound::ConfigurationAcknowledged);
-        assert!(watch.client_sent(&ack, 4, &mut info).is_none());
-        assert!(watch.client_sent(&done, 4, &mut info).is_none());
-        assert!(watch.in_play());
-    }
-}
+mod tests;

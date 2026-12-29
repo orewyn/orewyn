@@ -2603,6 +2603,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-storage-conformance"
+version = "0.0.1"
+dependencies = [
+ "orewyn-anvil",
+ "orewyn-linear",
+ "orewyn-model",
+ "orewyn-polar",
+ "orewyn-shared",
+ "orewyn-slime",
+ "orewyn-storage",
+ "tempfile",
+]
+
+[[package]]
 name = "orewyn-telemetry"
 version = "0.0.1"
 dependencies = [

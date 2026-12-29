@@ -97,7 +97,6 @@ jobs:
     steps:
       - uses: $/.github/actions/prepare
         with:
-          history: "true"
           tools: nextest
           data: ${{ needs.gate.outputs.data }}
           build: tests
