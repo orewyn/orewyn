@@ -71,6 +71,8 @@ pub struct Memory {
     pub chunks: Mutex<BTreeMap<ChunkPos, Chunk>>,
     pub saves: AtomicUsize,
     pub fail_saves: AtomicUsize,
+    /// Locked by a test, it keeps every save waiting.
+    pub gate: Mutex<()>,
 }
 
 impl OldChunks for Memory {}
@@ -84,6 +86,7 @@ impl WorldStorage for Memory {
         Ok(positions.iter().map(|p| all.get(p).cloned()).collect())
     }
     fn save(&self, _: &str, chunks: &[Chunk]) -> Result<(), String> {
+        let _open = self.gate.lock().map_err(|e| e.to_string())?;
         if self.fail_saves.load(Ordering::Relaxed) > 0 {
             self.fail_saves.fetch_sub(1, Ordering::Relaxed);
             return Err("disk full".to_owned());

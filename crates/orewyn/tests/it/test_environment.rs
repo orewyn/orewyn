@@ -6,7 +6,8 @@ use crate::block_based_tests::pack;
 use crate::common;
 use crate::test_command::{endless, operator};
 
-use common::worlds::{message, seen};
+use common::movement::PATIENCE;
+use common::worlds::{message, messages_until, seen};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// The messages that follow a command, without the changes of the sky.
@@ -95,10 +96,11 @@ async fn a_test_that_ends_puts_the_environment_back() {
     says(&mut ann, "gamerule advance_time false").await;
     let before = settings(&mut ann).await;
 
-    // 20 ticks pass while the answer to the command is read.
-    let got = says(&mut ann, "test run acme:slow").await;
+    // A busy machine runs the 20 ticks late, so read up to the message that ends them.
+    ann.command("test run acme:slow").await.unwrap();
     let failed = "[red]acme:slow failed! Didn't succeed or fail within 20 ticks";
-    assert_eq!(got, [message("Running 1 test(s)..."), message(failed)]);
+    let got = messages_until(&mut ann, failed, PATIENCE).await;
+    assert_eq!(got, ["Running 1 test(s)...", failed]);
     assert_eq!(settings(&mut ann).await, before);
     instance.shutdown().await;
 }

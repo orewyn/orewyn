@@ -7,7 +7,8 @@ use std::path::Path;
 
 use common::building::{joined, start, state, state_of, world};
 use common::lists::Lists;
-use common::worlds::{message, seen};
+use common::movement::PATIENCE;
+use common::worlds::{message, messages_until, seen};
 use orewyn::instance::Instance;
 use orewyn::model::{Structure, StructureBlock};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -102,9 +103,9 @@ async fn a_stopped_test_reports_nothing() {
         [message("Running 1 test(s)...")]
     );
     // Left alone, the same test times out.
-    let got = says(&mut ann, "test runclosest").await;
-    assert_eq!(got, [message("Running 1 test(s)...")]);
+    ann.command("test runclosest").await.unwrap();
     let failed = "[red]acme:slow failed! Didn't succeed or fail within 40 ticks";
-    assert_eq!(seen(&mut ann, 2500).await, [message(failed)]);
+    let got = messages_until(&mut ann, failed, PATIENCE).await;
+    assert_eq!(got, ["Running 1 test(s)...", failed]);
     instance.shutdown().await;
 }
