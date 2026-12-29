@@ -43,6 +43,7 @@ pub fn capture() {
     });
 }
 
+#[allow(clippy::print_stderr, reason = "the output of a failed test")]
 fn tail() {
     let lines = lines();
     let from = lines.len().saturating_sub(SHOWN);
