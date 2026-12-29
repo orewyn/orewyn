@@ -47,7 +47,7 @@ impl State {
         owner.is_some_and(|owner| way.intersects(&owner))
     }
 
-    /// The players, mobs, carts, boats and end crystals that a thing can hit, with their boxes.
+    /// The players, mobs, carts, boats, end crystals, frames and paintings that a thing can hit, with their boxes.
     pub(super) fn in_the_way(&mut self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
         let near = self.entities.all.near(world, &shot.flight.way());
         // As in vanilla, arrows and tridents fly past whom their owner may not hurt.
@@ -85,6 +85,11 @@ impl State {
             .chain(carts)
             .chain(boats)
             .chain(crystals)
+            .chain(
+                self.hanging_boxes(world, shot.flight.way())
+                    .into_iter()
+                    .filter(|&(id, _)| !shot.has_passed(id)),
+            )
             .collect()
     }
 }

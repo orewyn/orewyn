@@ -61,6 +61,9 @@ impl State {
         if high && shot.kind == Thrown::WindCharge {
             self.wind_burst(world, at, RADIUS, PUSH, shot.owner, CAUSE);
         }
+        if high && shot.kind.explodes() {
+            self.hurting_explodes(world, at, shot);
+        }
         true
     }
 
@@ -89,6 +92,7 @@ impl State {
             self.projectile_hit(target, &blow);
             self.harm_vehicle(&world, target, Harm::hit(DAMAGE, shot.owner));
             self.hit_crystal(&world, target, shot.owner);
+            self.hit_hanging(&world, target, shot.owner);
         }
         if let Hit::Block(struck) = hit
             && let Some(chunks) = self.chunks.get(&world)

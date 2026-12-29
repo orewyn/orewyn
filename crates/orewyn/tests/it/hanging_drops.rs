@@ -1,6 +1,8 @@
 //! The game rule `entity_drops` and what hangs: with it off, a broken frame or painting leaves
 //! no item, as in vanilla.
 
+mod breaks;
+
 use std::time::Duration;
 
 use orewyn::instance::Instance;
