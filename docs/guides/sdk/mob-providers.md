@@ -330,7 +330,7 @@ let shot = MobAttack::Shoot(MobShot {
 |---|---|
 | `items` | Loose items that the type wants and that can be picked up now, nearest first: at most 8, within 16 blocks |
 | `held` | The item and count in the main hand |
-| `clicked` | The player and item of a click since the last tick |
+| `clicked` | The player and item of a click since the last tick. The item of an empty hand is `minecraft:air` |
 
 | `MobAction` | What happens |
 |---|---|
@@ -338,7 +338,10 @@ let shot = MobAttack::Shoot(MobShot {
 | `throw_item` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw_item` happens before a `take` |
 | `consumes` | One item of the main hand's stack is used up, as when the mob eats it. Nothing drops, and food effects, sounds and particles are not added. A `consumes` happens after a `throw_item` and before a `take` |
 | `keep` | What the main hand holds drops for certain when the mob dies, as what it took, and the mob no longer despawns. Set it while the mob holds an item that you put there with `ctx.equip_any` (`host:entities/any`), such as one from a chest. A mob keeps the chance until it throws the item |
-| `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. Creative mode keeps the item. `None` does nothing |
+| `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. `ClickAnswer::Give` puts one into the mob's empty main hand. `ClickAnswer::Take` gives the player what the mob holds. Creative mode keeps the item. `None` does nothing |
+| `wants` | This mob looks for these items from now on, not for the `wants` of its type. An empty list is none. At most 64. They are not saved |
+
+In `clicks`, `minecraft:air` (`EMPTY_HAND`) is an empty main hand and `*` (`ANY_CLICK`) is every item and the empty hand. A type with `*` takes every click of the main hand, so players cannot ride or feed it by hand.
 
 A click with a listed item goes to your mind and has no other use on the mob. Shears on a leashed mob, a name tag, a spawn egg and a lead still act first. Answer in the same tick that you see `clicked`: the click does not come again.
 
@@ -349,6 +352,55 @@ use orewyn::chunks::mobs::{ClickAnswer, MobAction};
 let action = MobAction {
     answer: senses.clicked.map(|_| ClickAnswer::Become("minecraft:milk_bucket".into())),
     take: senses.items.first().filter(|_| senses.held.is_none()).map(|i| i.id),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+### Hand a mob an item
+
+```rust,ignore
+use orewyn::chunks::mobs::{ClickAnswer, EMPTY_HAND, MobAction};
+
+// An empty hand takes back what the mob holds, and any item is handed to it.
+let answer = senses.clicked.map(|click| match click.item.as_str() {
+    EMPTY_HAND => ClickAnswer::Take,
+    _ => ClickAnswer::Give,
+});
+// It looks for more of what it holds.
+let held = senses.held.map(|h| h.item.clone());
+let action = MobAction {
+    answer,
+    wants: Some(held.into_iter().collect()),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+## Allays
+
+An allay flies by the vertical input of its drive, `drive.flight`, as a bee does, and takes no fall damage. Fetching, music and duplicates below are for any type.
+
+## Note blocks and jukeboxes
+
+| `MobSenses` | Holds |
+|---|---|
+| `note` | The nearest note block that played since the last tick, within 16 blocks (`NOTE_RANGE`) and with no wool between |
+| `jukebox` | The nearest jukebox that plays a song now, within 10 blocks (`JUKEBOX_RANGE`) |
+
+The mind decides what the mob does with them. To show one dancing, set the look `dancing`.
+
+## Duplicate
+
+Set `duplicate` to make another mob of this type where this one stands, without a second parent. The type needs a `breeding` rule. Both mobs then rest for its `rest` ticks, and `MobSenses::resting` says so. A baby or a resting mob makes none, so read `resting` before you use up the player's item.
+
+```rust,ignore
+use orewyn::chunks::mobs::{ClickAnswer, MobAction};
+
+let shard = senses.clicked.is_some_and(|c| c.item == "minecraft:amethyst_shard");
+let dancing = senses.jukebox.is_some();
+let duplicate = shard && dancing && !senses.resting;
+let action = MobAction {
+    duplicate,
+    answer: duplicate.then_some(ClickAnswer::Use),
     ..MobAction::facing(senses.yaw)
 };
 ```
@@ -402,6 +454,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `standing` | `flag` | `polar_bear`, reared up on its hind legs |
 | `playing_dead` | `flag` | `axolotl` |
 | `resting` | `flag` | `bat`, hanging from a ceiling |
+| `dancing` | `flag` | `allay` |
 | `rolling`, `sneezing`, `on_back` | `flag` | `panda` |
 | `eating` | `flag` | `panda`, chewing what it holds in its main hand |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
