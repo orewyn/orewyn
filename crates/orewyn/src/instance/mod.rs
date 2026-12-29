@@ -37,6 +37,7 @@ mod player_store;
 mod plugin_fetch;
 mod plugin_http;
 mod portal_links;
+mod precompile;
 mod pregen_file;
 mod rcon;
 pub mod redact;
@@ -61,6 +62,7 @@ pub use cluster::{
     protocol,
 };
 pub use crash::CrashReporter;
+pub use precompile::compile_plugins;
 pub use running::{Completer, Instance};
 pub use secret_files::warn_readable_secrets;
 pub use upgrade::{Upgraded, upgrade_world};

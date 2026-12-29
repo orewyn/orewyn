@@ -178,7 +178,30 @@ Without it the plugin runs with the limits above, and the log says what it asked
 
 A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. A plugin that keeps trapping is paused.
 
-## A plugin that keeps trapping
+## Compile plugins before a start
+
+The first start after an install or an upgrade compiles every package, and nobody can play until it ends. Compile them before:
+
+```sh
+orewyn compile --config orewyn.toml
+```
+
+The command compiles every package of `plugins.dir` into `plugins.cache-dir` and ends. It starts no world and runs nothing of a plugin. It fails when a package does not compile or the cache cannot be written. Run it while the old instance still runs, or while you build a container image:
+
+```dockerfile
+USER orewyn
+WORKDIR /srv/orewyn
+COPY --chown=orewyn orewyn.toml ./
+COPY --chown=orewyn plugins/ plugins/
+RUN orewyn compile
+```
+
+Run it as the user of the instance: the instance does not use a cache directory that another user owns, or that other users can write to. An entry works on another machine with the same kind of processor. These changes make it unusable, and the next start compiles again:
+
+- another version of Orewyn, with another version of Wasmtime
+- a processor with other features, or another operating system
+- a changed package
+
 
 The third trap within a minute (`traps-before-pause`) pauses the plugin for 1 second. Each further trap doubles the pause, up to 30 seconds. After 10 minutes without a trap, or a reload of the plugin, the count starts again. Each pause logs an error with the target `orewyn::alert`, and the status shows the plugin as paused and for how long ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
 
