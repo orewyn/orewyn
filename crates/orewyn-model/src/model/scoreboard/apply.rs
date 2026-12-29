@@ -1,7 +1,7 @@
 //! How one change alters the scoreboard and what the clients must be told of it.
 
-use super::{MAX_OBJECTIVES, MAX_SCORES, Objective, Score, ScoreChange, Scoreboard};
-use super::{ScoreboardUpdate as Update, Slot};
+use super::{Held, MAX_OBJECTIVES, MAX_SCORES, Objective, ObjectiveBasics, ObjectiveOption};
+use super::{Score, ScoreChange, ScoreLook, Scoreboard, ScoreboardUpdate as Update, Slot};
 
 impl Scoreboard {
     /// Applies one change and says what the clients must be told.
@@ -18,14 +18,23 @@ impl Scoreboard {
 
     fn change(&mut self, change: ScoreChange) -> Result<Vec<Update>, String> {
         match change {
-            ScoreChange::SetObjective(name, objective) => self.set_objective(name, objective),
+            ScoreChange::SetObjective(name, basics) => self.set_objective(name, basics),
+            ScoreChange::ObjectiveOption(name, option) => self.set_option(name, option),
+            ScoreChange::ScoreLook {
+                holder,
+                objective,
+                look,
+            } => self.change_score(holder, objective, |held| match look {
+                ScoreLook::Name(name) => held.looks.name = name,
+                ScoreLook::NumberFormat(format) => held.looks.number_format = format,
+            }),
             ScoreChange::RemoveObjective(name) => self.remove_objective(&name),
             ScoreChange::Score {
                 holder,
                 objective,
                 value,
                 add,
-            } => self.change_score(holder, objective, |s| set_or_add(s, value, add)),
+            } => self.change_score(holder, objective, |h| set_or_add(&mut h.score, value, add)),
             ScoreChange::RemoveScore(holder, objective) => {
                 Ok(self.remove_scores(&holder, objective.as_deref()))
             }
@@ -35,7 +44,7 @@ impl Scoreboard {
                 enabled,
             } => {
                 self.trigger(&objective)?;
-                self.change_score(holder, objective, |s| s.enabled = enabled)
+                self.change_score(holder, objective, |h| h.score.enabled = enabled)
             }
             ScoreChange::TakeTrigger {
                 holder,
@@ -57,27 +66,46 @@ impl Scoreboard {
     }
 
     fn trigger(&self, objective: &str) -> Result<(), String> {
-        if self.known(objective)?.trigger {
+        if self.known(objective)?.trigger() {
             Ok(())
         } else {
             Err(format!("`{objective}` is no trigger objective"))
         }
     }
 
-    fn set_objective(&mut self, name: String, objective: Objective) -> Result<Vec<Update>, String> {
+    fn set_objective(
+        &mut self,
+        name: String,
+        basics: ObjectiveBasics,
+    ) -> Result<Vec<Update>, String> {
         if !self.objectives.contains_key(&name) && self.objectives.len() >= MAX_OBJECTIVES {
             return Err(format!("at most {MAX_OBJECTIVES} objectives"));
         }
+        let objective = Objective::with(self.objectives.get(&name), basics);
+        Ok(self.keep(name, objective))
+    }
+
+    fn set_option(&mut self, name: String, option: ObjectiveOption) -> Result<Vec<Update>, String> {
+        let mut objective = self.known(&name)?.clone();
+        match option {
+            ObjectiveOption::Criterion(criterion) => objective.criterion = criterion,
+            ObjectiveOption::NumberFormat(format) => objective.number_format = format,
+            ObjectiveOption::AutoUpdate(on) => objective.auto_update = on,
+        }
+        Ok(self.keep(name, objective))
+    }
+
+    /// Keeps an objective and says what a client that has it must be told.
+    fn keep(&mut self, name: String, objective: Objective) -> Vec<Update> {
         self.objectives.insert(name.clone(), objective.clone());
-        Ok(if self.is_shown(&name) {
-            vec![Update::Objective {
-                name,
-                objective,
-                changed: true,
-            }]
-        } else {
-            Vec::new()
-        })
+        if !self.is_shown(&name) {
+            return Vec::new();
+        }
+        vec![Update::Objective {
+            name,
+            objective,
+            changed: true,
+        }]
     }
 
     fn remove_objective(&mut self, name: &str) -> Result<Vec<Update>, String> {
@@ -98,7 +126,7 @@ impl Scoreboard {
         &mut self,
         holder: String,
         objective: String,
-        change: impl FnOnce(&mut Score),
+        change: impl FnOnce(&mut Held),
     ) -> Result<Vec<Update>, String> {
         self.known(&objective)?;
         let new = self.score(&holder, &objective).is_none();
@@ -109,8 +137,7 @@ impl Scoreboard {
         let scores = self.scores.entry(objective.clone()).or_default();
         let score = scores.entry(holder.clone()).or_default();
         change(score);
-        let value = score.value;
-        Ok(self.scored(holder, objective, Some(value)))
+        Ok(self.scored(holder, objective))
     }
 
     fn take_trigger(
@@ -124,20 +151,23 @@ impl Scoreboard {
         if !self.score(&holder, &objective).is_some_and(|s| s.enabled) {
             return Err(format!("`{holder}` cannot use `{objective}` now"));
         }
-        self.change_score(holder, objective, |s| {
-            set_or_add(s, value, add);
-            s.enabled = false;
+        self.change_score(holder, objective, |h| {
+            set_or_add(&mut h.score, value, add);
+            h.score.enabled = false;
         })
     }
 
-    fn scored(&self, holder: String, objective: String, value: Option<i32>) -> Vec<Update> {
+    /// What a client is told of a score, or of its end.
+    fn scored(&self, holder: String, objective: String) -> Vec<Update> {
         if !self.is_shown(&objective) {
             return Vec::new();
         }
+        let held = self.scores.get(&objective).and_then(|s| s.get(&holder));
         vec![Update::Score {
+            value: held.map(|h| h.score.value),
+            looks: held.map(|h| h.looks.clone()).unwrap_or_default(),
             holder,
             objective,
-            value,
         }]
     }
 
@@ -150,7 +180,7 @@ impl Scoreboard {
         }
         self.held -= gone.len();
         gone.into_iter()
-            .flat_map(|o| self.scored(holder.to_owned(), o, None))
+            .flat_map(|o| self.scored(holder.to_owned(), o))
             .collect()
     }
 

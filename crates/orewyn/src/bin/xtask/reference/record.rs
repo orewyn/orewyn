@@ -78,11 +78,11 @@ pub fn record(
     batches: &[Batch],
     dimension: Dimension,
 ) -> Result<Outcome> {
-    let mut a = first.dimension(dimension.id, false)?;
-    let mut b = second.dimension(dimension.id, false)?;
+    let a = first.dimension(dimension.id, false)?;
+    let b = second.dimension(dimension.id, false)?;
     let world = WorldFolder::new(out);
     files::remove_dir(out)?;
-    let mut dst = world.dimension(dimension.id, true)?;
+    let dst = world.dimension(dimension.id, true)?;
     let targets: BTreeSet<_> = batches.iter().flat_map(Batch::chunks).collect();
     let mut order_dependent = BTreeSet::new();
     let mut order_dependent_blocks = BTreeSet::new();
@@ -124,8 +124,8 @@ fn entities(
     targets: &BTreeSet<(i32, i32)>,
     dimension: Dimension,
 ) -> Result<()> {
-    let mut a = from.entities(dimension.id, false)?;
-    let mut dst = to.entities(dimension.id, true)?;
+    let a = from.entities(dimension.id, false)?;
+    let dst = to.entities(dimension.id, true)?;
     for &(x, z) in targets {
         if let Some(chunk) = a.read_nbt(x, z)? {
             let mut bytes = Vec::new();

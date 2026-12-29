@@ -69,10 +69,10 @@ async fn refused_restore(mode: &str, reason: &str) {
         .put(V1, "orewyn_test_reload_counter_v2", &[manifest(&id)]);
     run.wait_for_log(&["rolled back", &id, reason]).await;
     // The old copy is still live, with its memory.
+    let after = run.motd().await;
     assert!(
-        run.motd()
-            .await
-            .contains(&format!("v1 frame {}", count + 1))
+        after.contains(&format!("v1 frame {}", count + 1)),
+        "{after}"
     );
     run.shutdown().await;
 }

@@ -8,10 +8,10 @@ use crate::kernel::pipeline::Kernel;
 
 impl State {
     pub(super) fn run_events(&mut self) {
-        let began = crate::kernel::replay::clock::now();
+        let began = crate::kernel::step_times::begin();
         let first = self.raise_all();
         self.deferred = self.run_chain(first);
-        self.stats.steps.add("events", began.elapsed());
+        self.stats.steps.add("events", began);
     }
 
     /// Runs the pipeline over `first` and returns what passed the generation limit.

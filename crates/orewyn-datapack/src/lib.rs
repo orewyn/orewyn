@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 pub use changes::{Changes, Loot};
 pub use content::{Content, Document};
 pub use dialog::Showing;
+pub use extra::ExtraTag;
 pub use source::{Found, read_file};
 pub use tags::Tags;
 
@@ -16,6 +17,7 @@ mod changes;
 mod classify;
 mod content;
 mod dialog;
+mod extra;
 mod index;
 mod meta;
 mod pack;

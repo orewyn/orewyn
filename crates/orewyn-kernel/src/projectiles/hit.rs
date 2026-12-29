@@ -3,7 +3,7 @@
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
-use super::launch::unit;
+use super::launch::{narrow, unit};
 use super::{Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
@@ -12,12 +12,16 @@ use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
-use crate::model::MetadataValue;
+use crate::model::{MetadataValue, SoundCategory};
 
-/// The entity event of a snowball or an egg that bursts.
+/// The entity event of a snowball, an ice ball or an egg that bursts.
 const BURST: i8 = 3;
 /// The metadata index of the age flag of an animal.
 const BABY: u8 = 16;
+/// The damage of an ice ball for each block a tick that it flies, as vanilla's `IceBall`.
+const ICE: f32 = 1.3;
+/// What a snowball does to a blaze, as vanilla's `Snowball`.
+const BLAZE: f32 = 3.0;
 /// What the spit of a llama does, as vanilla's `LlamaSpit`.
 const SPIT: f32 = 1.0;
 /// Keeps the random source of hits apart from those of the ticks.
@@ -42,11 +46,8 @@ impl State {
         let spit = shot.kind == Thrown::LlamaSpit;
         // Vanilla's spit does nothing without a living owner.
         if let Some(target) = target.filter(|_| bumps && (!spit || shot.owner.is_some())) {
-            let (kind, amount) = if spit {
-                ("spit", SPIT)
-            } else {
-                ("thrown", 0.0)
-            };
+            let kind = if spit { "spit" } else { "thrown" };
+            let amount = self.thrown_damage(shot, target);
             let thrown = Projectile {
                 attacker: shot.owner,
                 direct: Some(shot.kind.entity()),
@@ -61,8 +62,11 @@ impl State {
             self.harm_vehicle(&world, target, Harm::hit(amount, shot.owner));
             self.hit_crystal(&world, target, shot.owner);
         }
+        if shot.kind == Thrown::IceBall {
+            self.shatter(&world, at, &mut random);
+        }
         match shot.kind {
-            Thrown::Snowball => self.tracking.status(world.clone(), id, BURST),
+            Thrown::Snowball | Thrown::IceBall => self.tracking.status(world.clone(), id, BURST),
             Thrown::Egg => {
                 self.tracking.status(world.clone(), id, BURST);
                 let variant = self.chick_of(id);
@@ -82,6 +86,39 @@ impl State {
             | Thrown::LlamaSpit => {}
         }
         self.remove_entity(id);
+    }
+
+    /// What a thrown thing without a hit of its own does to `target`.
+    fn thrown_damage(&self, shot: &Shot, target: EntityId) -> f32 {
+        match shot.kind {
+            Thrown::LlamaSpit => SPIT,
+            Thrown::IceBall => {
+                let speed = shot
+                    .flight
+                    .velocity
+                    .iter()
+                    .map(|v| v * v)
+                    .sum::<f64>()
+                    .sqrt();
+                (narrow(speed) * ICE).ceil()
+            }
+            Thrown::Snowball => {
+                let kind = self.entities.all.get(&target).and_then(|e| e.kind.info());
+                if kind.is_some_and(|k| k.name == "blaze") {
+                    BLAZE
+                } else {
+                    0.0
+                }
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// The sound of an ice ball that breaks. A snowball makes none.
+    fn shatter(&mut self, world: &str, at: [f64; 3], random: &mut TickRandom) {
+        let pitch = 0.4 / (narrow(unit(random)) * 0.4 + 0.8);
+        let name = "entity.ice_ball.break";
+        self.sound_near(world, at, name, SoundCategory::Neutral, (0.5, pitch));
     }
 
     /// The variant of the chicks of the egg `id`, as its item says; `None` for the usual.

@@ -33,6 +33,9 @@ pub struct RegionFormat {
     pub extension: &'static str,
     /// Each write rewrites the whole file, so a save hands it all of its chunks at once.
     pub rewrites_whole: bool,
+    /// The caller compresses each chunk before it hands it over, with no hold on the file
+    /// ([`RegionContainer::write_packed`]). Without it, the file compresses for itself.
+    pub takes_packed: bool,
     /// Opens a file of this format.
     pub open: OpenRegion,
 }

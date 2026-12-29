@@ -3,7 +3,8 @@
 //! key is checked against the kind and turned into its index in the entity data
 //! of vanilla 26.4.
 
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::kernel::Worlds;
 use crate::kernel::entities::sizes::living_size;
@@ -51,7 +52,7 @@ pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, 
         return Err(failed(format!("at most {MAX_DATA} bytes of NPC look")));
     }
     let (number_of_kind, kind) = kind_of(kind)?;
-    let mut compound = binary::read(data).map_err(|_| failed("the look does not read"))?;
+    let mut compound = nbt::read_unnamed(data).map_err(|_| failed("the look does not read"))?;
     let mut form = NpcForm {
         kind: number_of_kind,
         // A client refuses a painting that faces down, the default: it faces south.
@@ -95,7 +96,7 @@ pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, 
             let key = rest.keys().next().cloned().unwrap_or_default();
             return Err(failed(format!("a `player` has no `{key}`")));
         }
-        let described = describe::metadata(worlds, kind, &binary::write(&rest))?;
+        let described = describe::metadata(worlds, kind, &nbt::write_unnamed(&rest))?;
         form.metadata.extend(described);
     }
     Ok(form)
@@ -103,7 +104,7 @@ pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, 
 
 /// The stack of an `item` entity, which is packed as that of an item display.
 fn dropped(worlds: &Worlds, stack: Tag) -> Result<Metadata, ContractError> {
-    let data = binary::write(&Compound::from([("item".to_owned(), stack)]));
+    let data = nbt::write_unnamed(&Compound::from([("item".to_owned(), stack)]));
     let value = describe::metadata(worlds, "item_display", &data)?.pop();
     let (_, value) = value.ok_or_else(|| refused("item", "item"))?;
     Ok((ITEM_STACK, value))

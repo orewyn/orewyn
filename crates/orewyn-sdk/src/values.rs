@@ -18,7 +18,8 @@ mod predicate;
 mod split;
 pub(crate) mod text;
 
-use orewyn_shared::world::tag::{Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::Tag;
 
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -35,7 +36,7 @@ impl Ctx {
     /// The text is no SNBT value or over 32 KiB, or the permission is missing.
     pub fn parse_snbt(&self, snbt: &str) -> Result<Tag, Error> {
         let bytes = crate::world::host::registry::read::snbt(snbt)?;
-        binary::read(&bytes)
+        nbt::read_unnamed(&bytes)
             .ok()
             .and_then(|mut held| held.remove("v"))
             .ok_or_else(|| Error::new("the instance sent a value that does not read"))
