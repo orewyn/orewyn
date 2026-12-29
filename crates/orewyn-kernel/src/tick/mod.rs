@@ -224,6 +224,7 @@ impl State {
         self.let_go();
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
         self.apply_recipe_edits();
+        self.apply_data_swap();
         // What entities and systems did to claimed blocks, still in this tick.
         self.run_claimed();
         self.worlds.seal_writes();

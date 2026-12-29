@@ -106,6 +106,24 @@ impl Advancements for Vanilla {
     }
 }
 
+/// What a reload of the data packs needs of the advancements that run.
+pub(crate) struct Reload(Arc<Shared>);
+
+impl Reload {
+    /// Reads the advancements of `content`, and gives what switches the book to them.
+    pub(crate) fn prepare(
+        &self,
+        config: &Config,
+        content: &orewyn_datapack::Content,
+    ) -> Result<impl FnOnce() + use<>, String> {
+        let shared = Arc::clone(&self.0);
+        let source = source(config, &shared.items, content).map_err(|e| e.to_string())?;
+        // A source that makes no catalogue keeps the old one.
+        source.catalogue([]).map_err(|e| e.to_string())?;
+        Ok(move || shared.book.replace(source))
+    }
+}
+
 /// The advancements of an instance; `None` when the data has none. A game instance
 /// of a cluster keeps them with the players it holds.
 pub(crate) fn of(
@@ -114,7 +132,7 @@ pub(crate) fn of(
     biomes: BiomeRegistry,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
     content: &orewyn_datapack::Content,
-) -> Option<Arc<dyn Advancements>> {
+) -> (Option<Arc<dyn Advancements>>, Option<Reload>) {
     let files = match shared {
         Some(holds) => {
             let holds: Box<dyn AdvancementFiles> = Box::new(holds.clone());
@@ -122,7 +140,11 @@ pub(crate) fn of(
         }
         None => files::local(config),
     };
-    Some(Arc::new(load(config, items, biomes, files, content)?))
+    let Some(Vanilla(shared)) = load(config, items, biomes, files, content) else {
+        return (None, None);
+    };
+    let reload = Reload(Arc::clone(&shared));
+    (Some(Arc::new(Vanilla(shared))), Some(reload))
 }
 
 /// The advancements of a replay: it reads the saved files and writes none.
@@ -138,6 +160,24 @@ pub(crate) fn replayed(
     Some(Arc::new(Vanilla(Arc::new(shared))))
 }
 
+/// The advancements of vanilla and the packs of `content`.
+fn source(
+    config: &Config,
+    items: &Arc<ItemData>,
+    content: &orewyn_datapack::Content,
+) -> Result<Source, crate::vanilla::progress::Error> {
+    let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
+    let source = Source::load(&config.data_dir.join(VERSION_NAME), &content.tags);
+    source.map(|s| {
+        let s = if parts.on(Part::Advancements) {
+            s
+        } else {
+            s.without_vanilla()
+        };
+        packs::over(s, items, &content.advancements)
+    })
+}
+
 fn load(
     config: &Config,
     items: &Arc<ItemData>,
@@ -145,16 +185,7 @@ fn load(
     files: Option<Box<dyn AdvancementFiles>>,
     content: &orewyn_datapack::Content,
 ) -> Option<Vanilla> {
-    let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
-    let source = Source::load(&config.data_dir.join(VERSION_NAME), &content.tags);
-    let source = source.map(|s| {
-        let s = if parts.on(Part::Advancements) {
-            s
-        } else {
-            s.without_vanilla()
-        };
-        packs::over(s, items, &content.advancements)
-    });
+    let source = source(config, items, content);
     let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
         Ok(book) => book,
         Err(e) => {

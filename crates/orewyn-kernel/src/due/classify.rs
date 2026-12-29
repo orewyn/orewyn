@@ -31,8 +31,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         C::Difficulty(_) => Held::Difficulty,
         C::Border(_) => Held::Border,
         C::Weather(_) => Held::Weather,
-        C::Time(TimeShown::Ticking { .. }) => Held::Ticking,
-        C::Time(TimeShown::Step(_)) => Held::TickStep,
+        C::Time(time) => return if_full_time(time),
         C::ServerLinks(_) => Held::ServerLinks,
         C::TabList { .. } => Held::TabList,
         C::Vanished(_) => Held::Vanished,
@@ -48,8 +47,6 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Chunks(_)
         | C::ChunkChanged(_)
         | C::FakeBlocks(_)
-        // The clock tells the time of its world every second.
-        | C::Time(TimeShown::World { .. })
         // What is heard or seen once, and would be wrong later.
         | C::LowDiskSpace
         | C::Effect(_)
@@ -64,6 +61,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Particles(_)
         | C::Particle { .. } => return IfFull::Drop,
         C::Statistics(_)
+        | C::Tags(_)
         // A patch that is lost stays missing on the client.
         | C::Map(_)
         | C::Travel(_)
@@ -104,6 +102,15 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::OpenBook(_)
         | C::ReadBook(_) => return IfFull::Keep,
     })
+}
+
+const fn if_full_time(time: &TimeShown) -> IfFull {
+    match time {
+        TimeShown::Ticking { .. } => IfFull::Due(Held::Ticking),
+        TimeShown::Step(_) => IfFull::Due(Held::TickStep),
+        // The clock tells the time of its world every second.
+        TimeShown::World { .. } => IfFull::Drop,
+    }
 }
 
 const fn if_full_combat(command: &CombatCommand) -> IfFull {

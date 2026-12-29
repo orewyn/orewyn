@@ -231,6 +231,7 @@ impl Control {
             PlayerCommand::Board(c) => self.board.run(io, *c).await,
             PlayerCommand::Map(update) => super::maps::send(io, *update).await,
             PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
+            PlayerCommand::Tags(tags) => super::tags::send(io, ctx, *tags).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)
             | PlayerCommand::HeldSlot(_)

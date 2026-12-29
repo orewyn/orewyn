@@ -163,6 +163,13 @@ async fn a_plugin_reads_who_rides_what_and_in_which_world() {
     instance.command("any dismount @e[type=pig]");
     reads(&instance, &mut ann, all, &alone).await;
 
+    // A minecart is in no selector, and is read by the UUID it is placed by.
+    instance.command("any dismount Ann");
+    instance.command("cart");
+    next(&mut ann, |s| !spawned(s, "minecart").is_empty()).await;
+    instance.command("board Ann minecart");
+    let carted = ["Ann in orewyn:world on minecart with []"];
+    reads(&instance, &mut ann, "riding Ann", &carted).await;
     instance.shutdown().await;
 }
 
@@ -173,7 +180,8 @@ async fn a_plugin_reads_a_rider_of_what_no_selector_names() {
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, _) = enter(&instance, "Ann").await;
 
-    // A boat is in no selector, so it is `?`. Ann places one and gets in by hand.
+    // A boat is in no selector, so it is read by the kind it was placed as. Ann places one
+    // and gets in by hand.
     instance.command("gamemode creative Ann");
     instance.command("fill 0 63 -4 8 63 4 stone");
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
@@ -187,7 +195,7 @@ async fn a_plugin_reads_a_rider_of_what_no_selector_names() {
     ann.use_entity(boat, InteractionHand::MainHand)
         .await
         .unwrap();
-    let boated = ["Ann in orewyn:world on ? with []"];
+    let boated = ["Ann in orewyn:world on oak_boat with []"];
     reads(&instance, &mut ann, "riding Ann", &boated).await;
     instance.shutdown().await;
 }

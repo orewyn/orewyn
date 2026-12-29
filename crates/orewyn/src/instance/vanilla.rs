@@ -100,7 +100,7 @@ mod statistics;
 mod tags;
 
 pub(crate) use statistics::statistic_keys;
-pub(crate) use tags::{loot, read};
+pub(crate) use tags::{loot, read, read_with};
 
 /// The ID of each map decoration type, which the markers of filled maps name.
 ///

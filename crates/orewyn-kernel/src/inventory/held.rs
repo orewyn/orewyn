@@ -31,7 +31,7 @@ impl State {
         }
         // A chest that nobody opened still has only the name of its loot table.
         if !matches!(kind, Kind::Shulker | Kind::Pot) {
-            self.unpack_loot(world, pos, kind);
+            self.unpack_loot(world, pos, kind, None);
         }
         let data = self.read_container(world, pos);
         let Some(chunks) = self.chunks.get(world) else {

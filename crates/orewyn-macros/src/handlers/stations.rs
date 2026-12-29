@@ -33,6 +33,9 @@ pub(super) fn station(role: &str, name: &syn::Ident) -> TokenStream {
         "beacon" => {
             quote! { fn beacon(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, beacon: &::orewyn::blocks::Beacon, near: &[::orewyn::blocks::Nearby]) -> ::orewyn::__private::Vec<::orewyn::blocks::Gift> { self.#name(ctx, level, at, beacon, near) } }
         }
+        "fill_loot" => {
+            quote! { fn fill_loot(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, fill: &::orewyn::blocks::ContainerFill) -> ::core::option::Option<::orewyn::loot::ContainerLoot> { self.#name(ctx, level, at, fill) } }
+        }
         _ => {
             quote! { fn conduit(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, frame: u8, near: &[::orewyn::blocks::Nearby]) -> ::orewyn::__private::Vec<::orewyn::blocks::Gift> { self.#name(ctx, level, at, frame, near) } }
         }

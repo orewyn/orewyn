@@ -6,6 +6,7 @@ mod actions;
 mod calls;
 mod composter;
 mod change;
+mod choice;
 mod container;
 mod entity_tick;
 mod hold;
@@ -22,6 +23,7 @@ mod updates;
 mod uses;
 
 pub use calls::ClaimedBlocks;
+pub use choice::ContainerChoice;
 pub use hold::HeldCall;
 pub(crate) use hold::{BlockHolding, HeldNote};
 pub use lent::Lent;
@@ -32,5 +34,5 @@ pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };
 pub use steps::Footstep;
-pub(crate) use table::{Claimed, Claims};
+pub(crate) use table::{Claimed, Claims, Start};
 pub use updates::side_of;

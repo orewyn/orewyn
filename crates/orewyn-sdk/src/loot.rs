@@ -33,6 +33,18 @@ pub struct LootStack {
     pub components: String,
 }
 
+/// What a container is filled with ([`Ctx::fill_loot`](crate::Ctx::fill_loot) and
+/// `#[orewyn::fill_loot]`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContainerLoot {
+    /// The loot table, such as `minecraft:chests/simple_dungeon`.
+    pub table: String,
+    /// The loot seed. The seed 0 draws from the random sequence of the table.
+    pub seed: i64,
+    /// The looter's luck. In a fill that you ask for, that of the opener is added.
+    pub luck: f32,
+}
+
 #[cfg(orewyn_worlds)]
 pub use context::{LootContext, LootMob};
 
@@ -44,13 +56,13 @@ mod calls {
     use alloc::string::{String, ToString};
     use alloc::vec::Vec;
 
-    use super::LootStack;
-    use crate::Vec3;
+    use super::{ContainerLoot, LootStack};
     use crate::ctx::Ctx;
     use crate::error::Error;
-    use crate::handles::WorldHandle;
+    use crate::handles::{PlayerHandle, WorldHandle};
     use crate::items::Item;
     use crate::world::host::loot::tables;
+    use crate::{BlockPos, Uuid, Vec3};
 
     fn stacks(lines: &str) -> Result<Vec<LootStack>, Error> {
         let stack = |line: &str| {
@@ -67,7 +79,66 @@ mod calls {
             .collect()
     }
 
+    fn wit(loot: &ContainerLoot) -> tables::ContainerLoot {
+        tables::ContainerLoot {
+            table: loot.table.clone(),
+            seed: loot.seed,
+            luck: loot.luck,
+        }
+    }
+
     impl Ctx {
+        /// Fills the container block at `at` as vanilla does, at the end of the tick. The loot
+        /// spreads over the free slots, and the block loses its loot table. `None` takes the
+        /// table and seed of the container itself, both halves of a large chest. With an
+        /// `opener` their luck counts, and they get the advancement trigger for container loot.
+        ///
+        /// # Errors
+        ///
+        /// A stale handle, or the permission is missing.
+        pub fn fill_loot(
+            &mut self,
+            world: WorldHandle,
+            at: BlockPos,
+            loot: Option<&ContainerLoot>,
+            opener: Option<PlayerHandle>,
+        ) -> Result<(), Error> {
+            let loot = loot.map(wit);
+            let opener = opener.map(PlayerHandle::to_wit);
+            let BlockPos { x, y, z } = at;
+            Ok(tables::fill(
+                world.to_wit(),
+                x,
+                y,
+                z,
+                loot.as_ref(),
+                opener,
+            )?)
+        }
+
+        /// As [`fill_loot`](Self::fill_loot), for a chest or hopper minecart or a chest boat.
+        ///
+        /// # Errors
+        ///
+        /// A stale handle, or the permission is missing.
+        pub fn fill_entity_loot(
+            &mut self,
+            world: WorldHandle,
+            uuid: Uuid,
+            loot: Option<&ContainerLoot>,
+            opener: Option<PlayerHandle>,
+        ) -> Result<(), Error> {
+            let loot = loot.map(wit);
+            let opener = opener.map(PlayerHandle::to_wit);
+            let uuid = uuid.to_string();
+            Ok(tables::fill_entity(
+                world.to_wit(),
+                &uuid,
+                loot.as_ref(),
+                opener,
+            )?)
+        }
+
         /// The vanilla table `table` as JSON, without any edit.
         ///
         /// # Errors
