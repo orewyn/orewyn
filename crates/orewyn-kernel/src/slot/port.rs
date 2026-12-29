@@ -120,6 +120,11 @@ pub enum Ask {
         /// The item in the hand.
         item: String,
     },
+    /// Bone meal reaches a claimed block.
+    BoneMeal {
+        /// Where the block is.
+        at: u64,
+    },
     /// A question of a station.
     Station {
         /// Where the block is.
@@ -133,8 +138,8 @@ pub enum Ask {
 pub enum Done {
     /// The hook ran.
     Hook,
-    /// Whether the plugin took the use.
-    Use(bool),
+    /// Whether the plugin took the use or the bone meal.
+    Taken(bool),
     /// The answer of the station.
     Station(StationAnswer),
 }
