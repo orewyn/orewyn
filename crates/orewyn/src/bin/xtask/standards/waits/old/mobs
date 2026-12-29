@@ -7,6 +7,7 @@ crates/orewyn/tests/it/mobs/creepers.rs 2
 crates/orewyn/tests/it/mobs/cubes.rs 4
 crates/orewyn/tests/it/mobs/curl.rs 1
 crates/orewyn/tests/it/mobs/gear.rs 1
+crates/orewyn/tests/it/mobs/mannequins.rs 7
 crates/orewyn/tests/it/mobs/no_ai.rs 3
 crates/orewyn/tests/it/mobs/trading.rs 3
 crates/orewyn/tests/it/mobs/zombies.rs 6
@@ -40,8 +41,9 @@ crates/orewyn/tests/it/mobs_provider_mounts.rs 2
 crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs 2
 crates/orewyn/tests/it/mobs_provider_mounts/taming.rs 2
 crates/orewyn/tests/it/mobs_provider_rules.rs 1
+crates/orewyn/tests/it/mobs_provider_rules/armor.rs 1
 crates/orewyn/tests/it/mobs_provider_rules/healing.rs 2
-crates/orewyn/tests/it/mobs_shot.rs 3
+crates/orewyn/tests/it/mobs_shot.rs 1
 crates/orewyn/tests/it/mobs_surroundings.rs 4
 crates/orewyn/tests/it/mobs_taming.rs 6
 crates/orewyn/tests/it/spawning.rs 2
