@@ -15,7 +15,8 @@ impl Ctx {
     /// Puts the entity with `uuid` at a position and rotation of a world, at the end of
     /// the tick. The UUID can be the [`Entity::uuid`](crate::cmd::Entity::uuid)
     /// that a selector names. This and the other `*_any` methods need `host:entities/any`, and do
-    /// nothing when no entity has the UUID by then.
+    /// nothing when no entity has the UUID by then. A minecart, boat or placed entity stays in
+    /// its world.
     ///
     /// ```
     /// use orewyn::cmd::Entity;

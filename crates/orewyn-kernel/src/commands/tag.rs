@@ -14,21 +14,18 @@ fn change(st: &mut State, by: &Source, who: &[EntityId], tag: &str, add: bool) {
         let why = "Expected whitespace to end one argument, but found trailing data";
         return st.reply(by, why);
     }
-    // The tags of a chunked entity are those of its saved data, which nothing writes yet.
-    let takes: Vec<EntityId> = who
-        .iter()
-        .copied()
-        .filter(|&id| st.chunked(id).is_none())
-        .collect();
-    let tags = &mut st.entities.tags;
-    let changed = takes.iter().filter(|&&id| {
-        if add {
-            tags.add(id, tag)
+    let mut changed = 0;
+    for &id in who {
+        // Those of a chunked entity are in its saved data.
+        let one = if st.chunked(id).is_some() {
+            st.tag_chunked(id, tag, add)
+        } else if add {
+            st.entities.tags.add(id, tag)
         } else {
-            tags.remove(id, tag)
-        }
-    });
-    let changed = changed.count();
+            st.entities.tags.remove(id, tag)
+        };
+        changed += usize::from(one);
+    }
     if changed == 0 {
         let why = if add {
             "Target either already has the tag or has too many tags"

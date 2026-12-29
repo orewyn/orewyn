@@ -14,7 +14,7 @@ use crate::placed_entities::put;
 use crate::plugins::any_mount::{carries, enter, reads, summon};
 
 /// The entity ID of the only `kind` that `client` shows, once it shows one.
-async fn id_of(client: &mut TestClient, kind: &str) -> i32 {
+pub(crate) async fn id_of(client: &mut TestClient, kind: &str) -> i32 {
     let wanted = entity_kind(kind);
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
