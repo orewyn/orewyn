@@ -429,7 +429,7 @@ The hook `block-entity-tick` calls you in every game tick for each claimed block
 
 A plugin runs monster spawners with `"minecraft:spawner" = ["block-entity-tick"]`. The hook does all that the core's spawner did:
 
-- `level.block_entity(at)` gives the settings of the spawner, and `level.set_block_entity` writes them. `orewyn::chunks::tag::binary` reads and writes the bytes.
+- `level.block_entity(at)` gives the settings of the spawner, and `level.set_block_entity` writes them. `orewyn::nbt::read_unnamed` and `write_unnamed` read and write the bytes.
 - `level.spawn_natural(kind, feet, yaw, data, light)` spawns a mob of the instance. It keeps the spawn rules of its type, or the `light` limits of the spawn data, and gets its spawn gear. The answer is `false` where the mob cannot appear. It needs `host:entities/write`.
 - `level.count_entities(kind, min, max)` counts the entities of a type in a box. It needs `host:entities/read`.
 - `level.effect(at, 2004, 0)` shows the smoke, and `level.event(at, 1, 0)` starts the spinning mob again.

@@ -34,7 +34,7 @@ fn entity_file(path: &Path) -> PathBuf {
 }
 
 pub(super) fn stored(path: &Path) -> Option<NbtCompound> {
-    let mut regions = WorldFolder::new(path).entities(OVERWORLD, false).unwrap();
+    let regions = WorldFolder::new(path).entities(OVERWORLD, false).unwrap();
     regions.read_nbt(HERE.x, HERE.z).unwrap()
 }
 

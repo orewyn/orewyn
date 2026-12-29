@@ -2,6 +2,7 @@
 //! them.
 
 mod anvil;
+mod blocked;
 mod bundles;
 mod chests;
 pub(crate) mod enchanting;

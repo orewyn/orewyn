@@ -5,7 +5,7 @@
 use crate::kernel::combat::Source;
 use crate::model::{
     AttributeKind, AttributeModifier, AttributesRead, BodyChange, CombatCommand, PlayerCommand,
-    Vitals,
+    SavedAttribute, Vitals, loaded_attributes, saved_attributes,
 };
 
 use crate::kernel::events::wire::ExperienceCause;
@@ -123,6 +123,24 @@ impl State {
         #[expect(clippy::cast_possible_truncation, reason = "1 to 1024")]
         let max = total.clamp(1.0, 1024.0) as f32;
         self.living(player).set_base_max_health(max);
+    }
+
+    /// What is saved of the attributes that plugins changed.
+    pub(crate) fn saved_player_attributes(&self, player: EntityId) -> Vec<SavedAttribute> {
+        let inventory = self.inventories.players.get(&player);
+        inventory.map_or_else(Vec::new, |i| saved_attributes(&i.bases, &i.modifiers))
+    }
+
+    /// Gives a player the attributes that were saved of it. A base that is the player's
+    /// own, as a vanilla file has many, is none that was set.
+    pub(crate) fn restore_attributes(&mut self, player: EntityId, saved: &[SavedAttribute]) {
+        let (mut bases, modifiers) = loaded_attributes(saved);
+        bases.retain(|name, base| {
+            AttributeKind::named(name).is_some_and(|a| a.base.to_bits() != base.to_bits())
+        });
+        let inventory = self.inventory(player);
+        (inventory.bases, inventory.modifiers) = (bases, modifiers);
+        self.keep_max_health(player);
     }
 
     /// The base value of an attribute: what a plugin set, or else `vanilla`.

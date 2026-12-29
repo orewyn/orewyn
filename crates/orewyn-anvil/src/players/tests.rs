@@ -21,6 +21,14 @@ fn home() -> RespawnPoint {
 }
 
 /// Vanilla's keys, and none for an empty shoulder.
+fn hearts() -> SavedAttribute {
+    SavedAttribute {
+        name: "max_health".to_owned(),
+        base: Some(30.0),
+        modifiers: Vec::new(),
+    }
+}
+
 fn assert_shoulders(raw: &NbtCompound) {
     let parrot = Nbt::Compound(parrot());
     assert_eq!(raw.get("ShoulderEntityRight"), Some(&parrot));
@@ -94,6 +102,7 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             enchantment_seed: -7,
         },
         shoulders: [None, Some(encode_to_vec(&parrot()))],
+        attributes: vec![hearts()],
     };
     world.write_player(uuid, &data, 1).unwrap();
     let path = world.player_dat(uuid);

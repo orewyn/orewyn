@@ -53,7 +53,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::interact]` | to decide on a click or a step | `event: &PlayerInteract` `-> Decisions<PlayerInteract>` |
 /// | `#[orewyn::command("pattern")]` | when a line matches the pattern | see `orewyn::cmd` |
 /// | `#[orewyn::suggests("pattern", "argument")]` | to complete an argument | see `orewyn::cmd` |
-/// | `#[orewyn::tick]` | every tick | none |
+/// | `#[orewyn::tick]` | for `orewyn:instance/tick`, which it subscribes to | none |
 /// | `#[orewyn::timer]` | when a timer is due | `name: &str` |
 /// | `#[orewyn::command_ran]` | when a line that the plugin ran has a result | `ran: &Ran` |
 /// | `#[orewyn::test_ended]` | when a game test that the plugin ran ended | `ended: &Ended` |

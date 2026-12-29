@@ -52,6 +52,7 @@ fn a_batch_round_trips() {
             number: 4,
             kind: String::from("cow"),
             seed: 7,
+            velocity: [0.1, -0.2, 0.3],
             id: 9,
             on_ground: true,
             breaks_doors: true,

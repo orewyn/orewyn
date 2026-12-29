@@ -1,7 +1,7 @@
 //! Zombies: a client is noticed, chased and bitten, the others are called when one is hurt,
 //! they burn in the sun unless they wear a helmet, break doors in a hard world and leave experience and their loot.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -97,6 +97,7 @@ async fn a_hurt_zombie_calls_one_that_did_not_see_the_player() {
 
 #[tokio::test]
 async fn a_zombie_burns_in_the_sun_and_not_in_water() {
+    hurry();
     let (instance, mut ann) = night("normal", "").await;
     instance.command("gamemode creative Ann");
     // A shaft that holds the second one in water, open to the sky.
@@ -155,6 +156,7 @@ async fn besieged(rules: &[&str]) -> (Instance, TestClient) {
 
 #[tokio::test]
 async fn a_door_breaker_of_a_hard_world_breaks_the_door_to_the_player() {
+    hurry();
     let (instance, mut ann) = besieged(&[]).await;
 
     // It gets to her only through the door.
@@ -164,6 +166,7 @@ async fn a_door_breaker_of_a_hard_world_breaks_the_door_to_the_player() {
 
 #[tokio::test]
 async fn a_door_stays_whole_while_mobs_may_not_grief() {
+    hurry();
     let (instance, mut ann) = besieged(&["mob_griefing false"]).await;
 
     // Longer than the walk to the door and the 12 seconds that it takes to break.
