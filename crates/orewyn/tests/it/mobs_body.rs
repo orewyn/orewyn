@@ -3,10 +3,10 @@
 //! is the same after its chunk unloads and after a restart.
 
 use crate::common::clock::{InGame, hurry};
+use crate::common::mobs::health_of;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -18,8 +18,6 @@ use common::building::{HOTBAR, joined, start_plugins, with_mobs, world};
 use common::mobs::removed;
 use common::{logs, plugins};
 
-/// The metadata index of health.
-const HEALTH: u8 = 9;
 const EAST: f32 = -90.0;
 const HEAD: u8 = 5;
 
@@ -44,18 +42,6 @@ async fn herd(instance: &Instance, ann: &mut TestClient, which: &str) -> i32 {
 
 async fn wait(ann: &mut TestClient, ms: u64) -> Vec<Other> {
     ann.others_in(Duration::from_millis(ms)).await.unwrap()
-}
-
-fn health(seen: &[Other], of: i32) -> Option<f32> {
-    let values = seen.iter().filter_map(|o| match o {
-        Other::Described { id, values } if *id == of => Some(values),
-        _ => None,
-    });
-    let mut health = values.flatten().filter_map(|(index, value)| match value {
-        EntityDataValue::Float { value } if *index == HEALTH => Some(*value),
-        _ => None,
-    });
-    health.next_back()
 }
 
 /// Whether the mob shows something on its head.
@@ -89,7 +75,7 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     ann.attack(cow).await.unwrap();
     let seen = wait(&mut ann, 1000).await;
     // The plugin made 3 of the 6 of the sword.
-    assert_eq!(health(&seen, cow), Some(97.0), "{seen:?}");
+    assert_eq!(health_of(&seen, cow), Some(97.0), "{seen:?}");
 
     instance.command("clear Ann");
     instance.command("give Ann bow");
@@ -202,7 +188,7 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     wait(&mut ann, 900).await;
     ann.attack(cow).await.unwrap();
     let seen = wait(&mut ann, 1000).await;
-    assert_eq!(health(&seen, cow), Some(97.0), "{seen:?}");
+    assert_eq!(health_of(&seen, cow), Some(97.0), "{seen:?}");
     instance.command("herd guard");
     let seen = next(&mut ann, |s| !spawned(s, "skeleton").is_empty()).await;
     let guard = spawned(&seen, "skeleton")[0];
@@ -221,7 +207,7 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     wait(&mut ann, 900).await;
     ann.attack(back).await.unwrap();
     let seen = wait(&mut ann, 1000).await;
-    assert_eq!(health(&seen, back), Some(94.0), "{seen:?}");
+    assert_eq!(health_of(&seen, back), Some(94.0), "{seen:?}");
     instance.shutdown().await;
 
     let (instance, mut ann) = start(&dir, &config).await;
@@ -240,6 +226,6 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     wait(&mut ann, 900).await;
     ann.attack(again).await.unwrap();
     let seen = wait(&mut ann, 1000).await;
-    assert_eq!(health(&seen, again), Some(91.0), "{seen:?}");
+    assert_eq!(health_of(&seen, again), Some(91.0), "{seen:?}");
     instance.shutdown().await;
 }

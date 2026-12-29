@@ -2,6 +2,7 @@
 //! fast as the plugin said, is put back when it is faster, and is thrown off when the plugin
 //! says so.
 
+mod falls;
 mod outfit;
 mod taming;
 
