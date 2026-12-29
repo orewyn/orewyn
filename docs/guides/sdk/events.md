@@ -94,7 +94,7 @@ A timer belongs to the plugin, so its name must say which world or player it is 
 
 ## Views
 
-All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
+All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write is sent at once and applied at the next point where the tick takes changes in, which is after the call for a call that the tick waits for. It does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
 
 With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.move_to_latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `move_to_latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The database of the plugin and the values that it stores on players are not part of a view: they are read as they are now.
 
@@ -800,11 +800,11 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 |---|---|---|---|
 | `orewyn:player/attack` | `PlayerAttack` | `player`, `seq`, `target` (`HitTarget`) | yes |
 | `orewyn:player/interact-entity` | `PlayerInteractEntity` | `player`, `seq`, `hand`, `target` (`HitTarget`) | yes |
-| `orewyn:player/damage` | `PlayerDamage` | `player`, `attacker`, `kind`, `damage`, `armor`, `toughness`, `armor_effectiveness`, `resistance`, `protection`, `absorption` | yes |
+| `orewyn:player/damage` | `PlayerDamage` | `player`, `attacker`, `attacker_mob`, `kind`, `damage`, `armor`, `toughness`, `armor_effectiveness`, `resistance`, `protection`, `absorption` | yes |
 
 A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEntity` has the `kind` (without `minecraft:`, such as `item_frame`), the `position`, the `width` and `height` of its hit box in blocks (both 0 for one with no hit box, such as a display; a player target has neither field, and an NPC that looks like a player is 0.6 by 1.8), the `uuid` (the nil UUID for a minecart), and the `plugin` and `number` of the plugin that spawned it (empty and 0 for any other entity). The UUID names it for [stored values](data.md#values-on-items-worlds-chunks-blocks-players-and-entities). An NPC is an entity of kind `player`. Armour stands, item frames, paintings, interaction entities, minecarts and mobs are all reached. A client sends one `interact-entity` for each hand that it tries. The events are what the client says: a hit or use out of reach is raised too and then does nothing.
 
-`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A cancel of `damage` or of `orewyn:world/entity-damage` takes all that the hit would have done: the effects of an arrow or of a plugin's mob, the fire of a Flame arrow or a fireball, and the lightning of Channeling.
+`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player, a mob or the surroundings. `attacker` names the player who did it. For a mob that bit, hit or shot the player, `attacker` is empty and `attacker_mob` is the mob, with its type, owner and `uuid`, the ID that a mind knows it by. For the surroundings both are empty and `kind` says what, such as `minecraft:lava`. All of them come, with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A cancel of `damage` or of `orewyn:world/entity-damage` takes all that the hit would have done: the effects of an arrow or of a plugin's mob, the fire of a Flame arrow or a fireball, and the lightning of Channeling.
 
 ### Death and respawn
 
@@ -1087,6 +1087,7 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:score_holder>`, `<x:score_holders>` (as vanilla: a name that need not be a player, a UUID or a [selector](../commands.md#selectors); `*` for everyone with a score, `score_holders` only) | `&str` or `String`; `&[String]` or `Vec<String>`. The names under which the [scoreboard](data.md#the-scoreboard) keeps them |
 | `<x:block_pos>` | `BlockPos` |
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
 | `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `Rotation`, `f64` |

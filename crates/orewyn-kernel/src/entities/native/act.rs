@@ -25,7 +25,7 @@ impl State {
     }
 
     /// Does what the mind of `id` chose in this tick.
-    pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
+    pub(super) fn act(&mut self, id: EntityId, mut action: MobAction) {
         // What rides something does not move itself: of its answer, only what it looks
         // like and what it turns into count.
         let riding = self
@@ -66,19 +66,11 @@ impl State {
             .iter_mut()
             .for_each(|body| body.drive = Some(action.drive));
         self.choose_target(id, action.target);
-        self.mob_carry(
-            id,
-            action.throw_item,
-            action.consumes,
-            action.take,
-            action.keep,
-        );
+        self.act_with_items(id, &mut action);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }
-        if let Some(mate) = action.mate {
-            self.breed(id, mate, action.baby.as_deref());
-        }
+        self.act_on_young(id, action.mate, action.baby.as_deref(), action.duplicate);
         if action.gathered {
             self.set_nectar(id, true);
         }
@@ -127,6 +119,30 @@ impl State {
         }
         if let Some(kind) = &action.becomes {
             self.become_kind(id, kind);
+        }
+    }
+
+    /// What the mob looks for, throws, uses up, takes and keeps.
+    fn act_with_items(&mut self, id: EntityId, action: &mut MobAction) {
+        if let Some(wants) = action.wants.take() {
+            self.set_wants(id, wants);
+        }
+        self.mob_carry(
+            id,
+            action.throw_item,
+            action.consumes,
+            action.take,
+            action.keep,
+        );
+    }
+
+    /// The baby that the mob has, and the copy that it makes of itself.
+    fn act_on_young(&mut self, id: EntityId, mate: Option<u128>, baby: Option<&str>, copy: bool) {
+        if let Some(mate) = mate {
+            self.breed(id, mate, baby);
+        }
+        if copy {
+            self.duplicate(id);
         }
     }
 

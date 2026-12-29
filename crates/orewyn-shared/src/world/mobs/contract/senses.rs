@@ -3,11 +3,13 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+mod view;
+
 use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
 use super::{MobForage, MobPeer, MobPlayer};
 use crate::world::db::Wire;
+use crate::world::mobs::MobNear;
 use crate::world::mobs::{MobAttributes, MobClick, MobItem, MobStack};
-use crate::world::mobs::{MobNear, MobSenses};
 
 /// The mobs of one world that act in a tick.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -95,52 +97,12 @@ pub struct MobSense {
     pub parents: Option<[MobAttributes; 2]>,
     /// The variant that it has, by name.
     pub variant: Option<String>,
-}
-
-impl MobBatch {
-    /// The senses of `mob`, which is one of this batch.
-    #[must_use]
-    pub fn senses<'a>(&'a self, mob: &'a MobSense) -> MobSenses<'a> {
-        MobSenses {
-            feet: mob.feet,
-            yaw: mob.yaw,
-            size: mob.size,
-            on_ground: mob.on_ground,
-            players: &self.players,
-            id: mob.id,
-            baby: mob.baby,
-            in_love: mob.in_love,
-            peers: self
-                .peers
-                .iter()
-                .find(|(kind, _)| *kind == mob.kind)
-                .map_or(&[], |(_, peers)| peers.as_slice()),
-            leash: mob.leash,
-            hurt: mob.hurt,
-            attacked: mob.attacked,
-            curled: mob.curled,
-            undead: &self.undead,
-            sitting: mob.sitting,
-            owner: mob.owner,
-            threat: mob.threat,
-            target: mob.target,
-            sees_target: mob.sees_target,
-            ignited: mob.ignited,
-            feared: &self.feared,
-            forage: mob.forage,
-            breaks_doors: mob.breaks_doors,
-            near: &mob.near,
-            hurt_by: mob.hurt_by,
-            items: &mob.items,
-            held: mob.held.as_ref(),
-            clicked: mob.clicked.as_ref(),
-            riders: &mob.riders,
-            tamed: mob.tamed,
-            attributes: mob.attributes,
-            parents: mob.parents,
-            variant: mob.variant.as_deref(),
-        }
-    }
+    /// It rests after a baby or a duplicate.
+    pub resting: bool,
+    /// The note block that played near it.
+    pub note: Option<[i32; 3]>,
+    /// The jukebox that plays near it.
+    pub jukebox: Option<[i32; 3]>,
 }
 
 impl Wire for MobSense {
@@ -164,6 +126,7 @@ impl Wire for MobSense {
             self.ignited,
             self.breaks_doors,
             self.tamed,
+            self.resting,
         ];
         let bits = flags
             .iter()
@@ -189,6 +152,8 @@ impl Wire for MobSense {
         self.attributes.put(out);
         self.parents.put(out);
         self.variant.put(out);
+        put_maybe(self.note, out);
+        put_maybe(self.jukebox, out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -215,6 +180,7 @@ impl Wire for MobSense {
             &mut mob.ignited,
             &mut mob.breaks_doors,
             &mut mob.tamed,
+            &mut mob.resting,
         ];
         for (n, flag) in flags.into_iter().enumerate() {
             *flag = bits & (1 << n) != 0;
@@ -242,6 +208,8 @@ impl Wire for MobSense {
         mob.attributes = Wire::take(input)?;
         mob.parents = Wire::take(input)?;
         mob.variant = Wire::take(input)?;
+        mob.note = maybe(input)?;
+        mob.jukebox = maybe(input)?;
         Some(mob)
     }
 }

@@ -33,8 +33,6 @@ impl Entry for Provider {
 
     fn tick(_input: TickInput) -> Result<TickOutput, String> {
         Ok(TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided: Vec::new(),
             verdict: None,
         })

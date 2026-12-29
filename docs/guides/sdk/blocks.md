@@ -99,6 +99,19 @@ A block that claims `bone-meal` hears bone meal from every source: a hand that `
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot and what it held. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
 
+A block that makes a sound plays it with `ctx.play_sound_at`, which every player near hears: closer than 16 blocks, or 16 times a volume above 1. It needs `host:display/write`, and a plugin plays at most 256 sounds a tick this way.
+
+```rust
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+fn extend_sound(ctx: &mut Ctx, level: &Level<'_>, at: BlockPos) -> Result<(), Error> {
+    let sound = Sound::new("block.piston.extend").category(SoundCategory::Block);
+    let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
+    ctx.play_sound_at(level.world(), &sound, centre)
+}
+```
+
 ## Move blocks over ticks
 
 A plugin can move blocks over several ticks, as a piston does ([ADR-0785](../../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). Claim the block that starts the move, and `minecraft:moving_piston`, which holds each block on its way:
@@ -381,6 +394,23 @@ fn pull(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
 All the ticks of one world come in one call, with one deadline and one limit of 32,768 writes. Keep the work of each block small. A trap keeps the writes that were made before it, and a paused plugin leaves its blocks still.
 
 Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. A minecart or boat with a chest is no block: reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
+
+### Containers without a screen
+
+`level.container`, `level.set_container`, `ctx.container`, `ctx.set_container` and `ctx.clear_container` also reach the blocks that hold items and have no screen ([ADR-2541](../../adr/ADR-2541-plugins-reach-containers-without-a-screen.md)):
+
+| Block | Slots | What a write does |
+|---|---|---|
+| Jukebox | 1 | A disc starts its song; an empty slot stops it |
+| Shelf | 3 | Players see the items |
+| Chiseled bookshelf | 6, each holds one item | The block shows which slots are full |
+| Decorated pot | 1 | The pot holds the stack |
+| Campfire | 4, each holds one item | New food starts to cook; a lit campfire drops what it becomes |
+| Composter | 1 | See below |
+
+A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter.
+
+As with a furnace, your plugin decides which items go where: the core does not stop a stone in a jukebox.
 
 ## Beds, job blocks and bells
 
