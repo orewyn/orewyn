@@ -102,7 +102,7 @@ impl State {
             self.projectile_hit_then(target, &blow, on_hit);
             self.harm_vehicle(&world, target, Harm::hit(DAMAGE, shot.owner));
             self.hit_crystal(&world, target, shot.owner);
-            self.hit_hanging(&world, target, shot.owner);
+            self.hit_hanging(&world, target, shot.owner, false);
         }
         if matches!(hit, Hit::Block(_)) {
             let at = shot.flight.position;
