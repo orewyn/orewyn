@@ -1,6 +1,6 @@
 //! What a claimed block asks of its plugin, and what the plugin answers.
 
-use crate::kernel::claims::{Answer as StationAnswer, Footstep, HeldCall, Question};
+use crate::kernel::claims::{Answer as StationAnswer, Footstep, HeldCall, KeepOut, Question};
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::behaviour::Held;
@@ -52,6 +52,17 @@ pub enum Ask {
         /// Where the block is.
         at: u64,
     },
+    /// A block with the claim `build` is set.
+    Build {
+        /// Where it is set.
+        at: u64,
+        /// Its state.
+        head: u32,
+        /// Who set it; none for a dispenser.
+        player: Option<Handle>,
+        /// The blocks that the player may not change.
+        keep_out: KeepOut,
+    },
     /// A question of a station.
     Station {
         /// Where the block is.
@@ -65,7 +76,7 @@ pub enum Ask {
 pub enum Done {
     /// The hook ran.
     Hook,
-    /// Whether the plugin took the use or the bone meal.
+    /// Whether the plugin took the use, the bone meal or the head.
     Taken(bool),
     /// What the dispenser pays, if the plugin used the item.
     Dispense(Option<Held>),
