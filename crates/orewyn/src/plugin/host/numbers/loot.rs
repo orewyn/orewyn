@@ -9,6 +9,7 @@ use orewyn_shared::world::loot::{FishingLoot, LootStack};
 mod context;
 mod fill;
 mod named;
+mod reads;
 
 use crate::kernel::{FillTarget, Worlds};
 use crate::model::item::ItemData;
