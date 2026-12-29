@@ -3,6 +3,7 @@
 mod balancer;
 mod certs;
 mod chat;
+mod chat_signed;
 mod configs;
 mod contracts;
 mod crashes;

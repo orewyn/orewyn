@@ -9,6 +9,7 @@ mod database;
 mod dimensions;
 mod faults;
 mod images;
+mod maps;
 mod paths;
 mod players;
 mod rays;

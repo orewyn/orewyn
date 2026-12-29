@@ -43,7 +43,7 @@ The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plu
 - `host:maps/write` makes a blank map of a world, so a plugin turns a used empty map into a filled one; the core does not ([ADR-0764](../adr/ADR-0764-a-plugin-makes-the-new-map.md)). It also draws into the saved drawing, or over it for one player, puts cursors on a map and reads what the map shows; `orewyn::maps::MapCanvas` turns text and pictures into map colours in the guest ([ADR-0770](../adr/ADR-0770-plugins-draw-on-maps.md)).
 - `host:tests/run` runs, resets, clears and stops the game tests of data packs and answers how each run ended ([ADR-0822](../adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
 - `host:inventory/read` and `host:inventory/write` read and change what players carry and what containers hold, and `host:menus@0.2.0` shows any item component ([ADR-0339](../adr/ADR-0339-plugins-change-inventories.md)).
-- `host:entities/read` and `write` spawn, read, move and remove entities of a plugin and attach its components to them; `orewyn:world/entity-spawned` and `entity-removed` tell of every entity that is no player, NPC or falling block ([ADR-0265](../adr/ADR-0265-plugin-entities.md)). `placed`, `turn-stand`, `dress-stand` and `set-frame` reach the placed entities, carts and boats by UUID ([ADR-0518](../adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). `spawn-item`, `spawn-experience` ([ADR-0747](../adr/ADR-0747-plugins-drop-experience-as-orbs.md)), `spawn-projectile`, `spawn-minecart`, `items`, `carts`, `take-item`, `move-item-into` and `push-cart`, with `host:blocks/write.spawn-tnt` and `spawn-falling-block`, make and reach what the core runs ([ADR-0692](../adr/ADR-0692-what-plugins-make-belongs-to-the-core.md)).
+- `host:entities/read` and `write` spawn, read, move and remove entities of a plugin and attach its components to them; `orewyn:world/entity-spawned` and `entity-removed` tell of every entity that is no player, NPC or falling block ([ADR-0265](../adr/ADR-0265-plugin-entities.md)). `placed`, `turn-stand`, `dress-stand` and `set-frame` reach the placed entities, carts and boats by UUID ([ADR-0518](../adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). `spawn-item`, `spawn-experience` ([ADR-0747](../adr/ADR-0747-plugins-drop-experience-as-orbs.md)), `spawn-projectile`, `spawn-minecart`, `spawn-minecart-from` ([ADR-2727](../adr/ADR-2727-a-plugin-places-a-minecart-from-its-item.md)), `items`, `carts`, `take-item`, `move-item-into` and `push-cart`, with `host:blocks/write.spawn-tnt` and `spawn-falling-block`, make and reach what the core runs ([ADR-0692](../adr/ADR-0692-what-plugins-make-belongs-to-the-core.md)).
 - `host:nbt` reads and changes the NBT of entities, players and command storage by path ([ADR-0727](../adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)).
 - `host:nbt/path` runs the same paths on a value that the plugin holds, such as the NBT of a block entity, and shows it as vanilla does ([ADR-0769](../adr/ADR-0769-plugins-use-nbt-paths-on-values-they-hold.md)).
 - `host:entities/any` acts on any player or entity by UUID, with a permission of its own ([ADR-0642](../adr/ADR-0642-plugins-act-on-any-entity.md)), and reads and changes their tags ([ADR-0672](../adr/ADR-0672-plugins-tag-any-entity.md)).
@@ -86,7 +86,7 @@ An engine contract is a contract that the core defines and calls. It is marked `
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
 - One ID fits an engine part and game logic that share state and are always on together. Several IDs under one parent in one crate fit a case where an admin must be able to turn the game logic off and keep the engine.
 
-`templates/provider` shows the one-ID layout. There are two test engine contracts, `test:engine-motion/api` and `test:engine-collision/api`; the first real one comes in the overworld milestone.
+`test/plugins/engines` shows the one-ID layout. There are two test engine contracts, `test:engine-motion/api` and `test:engine-collision/api`; the first real one comes in the overworld milestone.
 
 ## Worlds and plugins
 
@@ -266,7 +266,7 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 ## SDKs
 
-- Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR-0074](../adr/ADR-0074-the-sdk-is-a-preview.md)).
+- Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, examples; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR-0074](../adr/ADR-0074-the-sdk-is-a-preview.md)).
 - Java SDK: in the stable release if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after it. The Java plugin converter uses the same toolchain later.
 - The contract generator (`orewyn::tools::witgen`) makes the contract code, and the bindings of plugins that define their own contracts; `wit_bindgen::generate!` makes the bindings of the platform's worlds ([ADR-2599](../adr/ADR-2599-generated-contract-code-is-built.md)) ([ADR-0026](../adr/ADR-0026-contract-generator-output.md), [ADR-0071](../adr/ADR-0071-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR-0075](../adr/ADR-0075-dynamic-contracts-in-the-host.md)).
 
@@ -295,9 +295,5 @@ Toolchain status:
 - Output for WASI and the component model is a gap. Build it or wait for it.
 
 Each converted plugin gets a memory quota, because it carries Java runtime code.
-
-## Skills
-
-Agent skills for building plugins live in `skills/` ([ADR-0077](../adr/ADR-0077-skills-in-skills-with-symlinks.md)). `cargo orewyn new` installs them into a plugin crate ([ADR-0078](../adr/ADR-0078-installing-skills-with-cargo-orewyn-new.md)), and `cargo xtask skills` fails a commit when they fall behind the SDK ([ADR-0079](../adr/ADR-0079-the-skills-drift-check.md)). See the [skills guide](../guides/sdk/skills.md).
 
 A generator plugin is asked with its world's settings, and its calls run on spare copies with the deadline of a job ([ADR-0584](../adr/ADR-0584-plugin-generators-get-their-world-and-time.md)).

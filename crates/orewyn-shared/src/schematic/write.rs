@@ -1,5 +1,6 @@
 //! Writing a version 3 schematic, and the block entities that both directions share.
 
+use crate::world::BlockPos;
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -43,7 +44,7 @@ impl Schematic {
             width,
             height,
             length,
-            offset: [0; 3],
+            offset: BlockPos::default(),
             data_version,
             palette,
             indices,
@@ -89,7 +90,7 @@ impl Schematic {
             ("Width", dim(self.width)),
             ("Height", dim(self.height)),
             ("Length", dim(self.length)),
-            ("Offset", Tag::Ints(self.offset.to_vec())),
+            ("Offset", Tag::Ints(<[i32; 3]>::from(self.offset).to_vec())),
             ("Blocks", blocks),
             ("Entities", Tag::List(entities.collect::<Result<_, _>>()?)),
         ]);
@@ -121,7 +122,7 @@ fn varint(out: &mut Vec<u8>, mut value: u32) {
 
 fn entity(e: &BlockEntity) -> Result<Tag, Error> {
     Ok(compound([
-        ("Pos", Tag::Ints(e.pos.to_vec())),
+        ("Pos", Tag::Ints(<[i32; 3]>::from(e.pos).to_vec())),
         ("Id", Tag::String(e.id.clone())),
         ("Data", nbt::read_unnamed(&e.data)?),
     ]))
@@ -148,7 +149,7 @@ pub(super) fn read_block_entities(list: &Tag) -> Result<Vec<BlockEntity>, Error>
             _ => data.push(0),
         }
         Ok(BlockEntity {
-            pos,
+            pos: pos.into(),
             id: id.clone(),
             data,
         })

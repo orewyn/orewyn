@@ -74,7 +74,9 @@ impl State {
                 Some(STAND.into_iter().zip(worn).collect())
             }
             PlacedBody::Frame(frame) => Some(vec![(number::CONTAINER_0, stack(&frame.item))]),
-            PlacedBody::Painting { .. } | PlacedBody::Crystal { .. } => None,
+            PlacedBody::Painting { .. }
+            | PlacedBody::Crystal { .. }
+            | PlacedBody::Cushion { .. } => None,
         }
     }
 

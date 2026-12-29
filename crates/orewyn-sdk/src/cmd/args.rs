@@ -3,7 +3,9 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 pub use core::time::Duration;
+pub use orewyn_shared::world::Range;
 
+use crate::Uuid;
 use crate::Vec3;
 use crate::handles::PlayerHandle;
 
@@ -39,28 +41,11 @@ pub enum Arg {
     Absent,
 }
 
-/// The two ends of a range, such as `2..5`, `..5` or `3..`. A lone number is both ends.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Range {
-    /// The least value, if the range has one.
-    pub min: Option<f64>,
-    /// The greatest value, if the range has one.
-    pub max: Option<f64>,
-}
-
-impl Range {
-    /// Whether `value` is inside, both ends included.
-    #[must_use]
-    pub fn holds(&self, value: f64) -> bool {
-        self.min.is_none_or(|m| value >= m) && self.max.is_none_or(|m| value <= m)
-    }
-}
-
 /// An entity that a command names, as it was when the command ran.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entity {
     /// Its UUID.
-    pub uuid: String,
+    pub uuid: Uuid,
     /// Its type, such as `minecraft:zombie`.
     pub kind: String,
     /// Where it stood.
@@ -73,7 +58,7 @@ pub struct Entity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
     /// Their UUID.
-    pub uuid: String,
+    pub uuid: Uuid,
     /// Their name.
     pub name: String,
     /// Their handle, when they are online.

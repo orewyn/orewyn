@@ -7,16 +7,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::protocol::Uuid;
+use crate::tools::testclient::error::ClientError;
+use crate::tools::testclient::signed::{PlayerKey, ServiceKey};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 
-#[derive(Debug, Default)]
 struct State {
     joins: Mutex<BTreeMap<(String, String), Uuid>>,
     /// The players the stub knows, by their name in lower case.
     profiles: Mutex<BTreeMap<String, (String, Uuid)>>,
     down: AtomicBool,
+    /// The key that signs the chat keys of players.
+    services: ServiceKey,
 }
 
 fn locked<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -39,7 +42,12 @@ impl StubSessionService {
     pub async fn start() -> std::io::Result<Self> {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let addr = listener.local_addr()?;
-        let state = Arc::<State>::default();
+        let state = Arc::new(State {
+            services: ServiceKey::generate().map_err(std::io::Error::other)?,
+            joins: Mutex::default(),
+            profiles: Mutex::default(),
+            down: AtomicBool::default(),
+        });
         let shared = Arc::clone(&state);
         let task = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
@@ -64,6 +72,16 @@ impl StubSessionService {
     /// does when a vanilla client calls `join`.
     pub fn join(&self, name: &str, server_id: &str, id: Uuid) {
         locked(&self.state.joins).insert((name.to_owned(), server_id.to_owned()), id);
+    }
+
+    /// A chat key pair for `player` that the services signed until
+    /// `expires_at`, in milliseconds since 1970.
+    ///
+    /// # Errors
+    ///
+    /// Fails if no key can be made.
+    pub fn player_key(&self, player: Uuid, expires_at: i64) -> Result<PlayerKey, ClientError> {
+        PlayerKey::signed_by(&self.state.services, player, expires_at)
     }
 
     /// Makes every session check and lookup fail with 503, or work again.
@@ -94,6 +112,7 @@ async fn answer(mut stream: TcpStream, addr: SocketAddr, state: Arc<State>) {
         "/discovery" => ("200 OK", discovery(addr)),
         _ if state.down.load(Ordering::Relaxed) => ("503 Service Unavailable", String::new()),
         "/verify" => verify(query, &state),
+        "/player-keys" => ("200 OK", state.services.public_keys()),
         _ => path
             .strip_prefix("/profile/")
             .map(|name| profile(name, &state))
@@ -116,6 +135,9 @@ fn discovery(addr: SocketAddr) -> String {
         "environment": "stub",
         "product": "minecraft",
         "discovery": {
+            "authentication": { "endpoints": {
+                "getPublicKeys": { "uri": format!("http://{addr}/player-keys") },
+            } },
             "session": { "endpoints": {
                 "verify": { "uri": format!("http://{addr}/verify") },
                 "getProfileById": {

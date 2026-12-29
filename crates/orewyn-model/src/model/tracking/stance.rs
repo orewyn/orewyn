@@ -36,6 +36,9 @@ pub struct Stance {
     /// Lies flat under blocks too low to sneak under.
     #[serde(default)]
     pub crawling: bool,
+    /// The variants of the parrots on the left and the right shoulder.
+    #[serde(default)]
+    pub shoulders: [Option<u32>; 2],
 }
 
 /// What others see of the status effects of an entity.
@@ -60,6 +63,8 @@ const HAND_ACTIVE: i8 = 1;
 const OFF_HAND_ACTIVE: i8 = 2;
 /// The index of a living entity's sleeping position in its data.
 const SLEEPING_POS: u8 = 14;
+/// The indices of the parrots on a player's left and right shoulder.
+const SHOULDERS: [u8; 2] = [19, 20];
 
 impl Stance {
     /// Whether the body is the low one, 0.6 high: gliding, swimming, spinning or crawling.
@@ -100,7 +105,8 @@ impl Stance {
             None => 0,
         };
         let spin = if self.spinning { SPINNING } else { 0 };
-        vec![
+        let shoulders = SHOULDERS.into_iter().zip(self.shoulders);
+        let mut values = vec![
             (0, MetadataValue::Byte(flags)),
             (6, MetadataValue::Pose(pose)),
             (LIVING_FLAGS, MetadataValue::Byte(hand | spin)),
@@ -113,6 +119,8 @@ impl Stance {
             ),
             (11, MetadataValue::Bool(self.effects.ambient)),
             (SLEEPING_POS, MetadataValue::OptionalPos(self.sleeping)),
-        ]
+        ];
+        values.extend(shoulders.map(|(i, v)| (i, MetadataValue::OptionalNumber(v))));
+        values
     }
 }

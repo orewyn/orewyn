@@ -125,6 +125,19 @@ pub struct Source {
     pub piercing: bool,
     /// The weapon is in `#knocks_back_players_even_with_zero_damage`, such as a snowball.
     pub zero_knocks_back: bool,
+    /// The arrow that hits, for the advancements of its kills.
+    pub arrow: Option<ArrowShot>,
+}
+
+/// An arrow that a blow comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArrowShot {
+    /// The number of its entity.
+    pub entity: u64,
+    /// Whether a crossbow shot it.
+    pub crossbow: bool,
+    /// Whether it flies on through what it hits.
+    pub pierces: bool,
 }
 
 impl Source {
@@ -141,6 +154,7 @@ impl Source {
             disable_blocking_seconds: 0.0,
             piercing: false,
             zero_knocks_back: false,
+            arrow: None,
         }
     }
 

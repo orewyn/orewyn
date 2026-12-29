@@ -21,7 +21,7 @@ impl Ctx {
     ///
     /// fn take(ctx: &mut Ctx, world: WorldHandle, bees: &[Entity]) -> Result<(), Error> {
     ///     for bee in bees {
-    ///         ctx.take_into_hive(world, [0, 64, 0], bee.uuid.parse()?, 600)?;
+    ///         ctx.take_into_hive(world, [0, 64, 0], bee.uuid, 600)?;
     ///     }
     ///     Ok(())
     /// }

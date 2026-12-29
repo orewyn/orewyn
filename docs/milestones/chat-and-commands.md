@@ -14,7 +14,7 @@ Check the rest of this prompt against what was built, and against the [roadmap](
 
 ---
 
-You are a senior Rust engineer. You build the chat and commands milestone of Orewyn, on top of the fluids and portals milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the chat and commands milestone of Orewyn, on top of the fluids and portals milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: players chat and run commands, operators have vanilla levels, plugins add commands with completion, and a minigame needs no outside tool.
 
@@ -87,7 +87,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/plugins.md` (commands, permissions), a commands guide, `docs/guides/configure.md`, `docs/glossary.md` (operator level).
-- Skills: a new skill `orewyn-commands`; `orewyn-game-logic` covers chat.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -98,7 +97,7 @@ Integration tests assert what a client observes.
 - [ ] Chat and each listed command work with a vanilla client.
 - [ ] ~~A lobby and match minigame example runs with blocks, menus and commands.~~ Dropped with the example plugins ([ADR-0212](../adr/ADR-0212-no-example-plugins.md)).
 - [ ] A plugin checks a named permission, and the admin can change its level.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 
