@@ -6,7 +6,6 @@ use std::sync::Arc;
 use orewyn_shared::world::{ChunkPos, PlacedBody};
 
 use super::MapShelf;
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::map::MapFrame;
 
@@ -25,12 +24,12 @@ const fn turned(facing: u8) -> i32 {
 }
 
 impl State {
-    /// Keeps the markers of the frames in step with the loaded frames, and returns who sees
+    /// Keeps the markers of the frames in step with the loaded frames, and notes who sees
     /// which framed map.
-    pub(super) fn tick_framed_maps(&mut self, atlas: &MapShelf) -> BTreeSet<(i32, EntityId)> {
+    pub(super) fn tick_framed_maps(&mut self, atlas: &MapShelf) {
+        // Between two looks, what the last one saw stands.
         if !self.tick.is_multiple_of(PACE) {
-            // Between two looks, the holders that frames made stay.
-            return self.charts.holders.keys().copied().collect();
+            return;
         }
         let framed = self.framed_maps(atlas);
         let mut seen = BTreeSet::new();
@@ -42,7 +41,7 @@ impl State {
             Self::hang_map(atlas, world, *id, frames);
         }
         self.unhang_maps(atlas, &framed);
-        seen
+        self.charts.framed = seen;
     }
 
     /// The loaded frames that hold a map, by world and map.

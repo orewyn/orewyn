@@ -20,17 +20,20 @@ pub enum TagKind {
     DamageType,
     /// Biome tags.
     Biome,
+    /// Enchantment tags.
+    Enchantment,
     /// Registries without tags, such as recipes or loot tables.
     None,
 }
 
 impl TagKind {
-    const DIRS: [(Self, &'static str); 5] = [
+    const DIRS: [(Self, &'static str); 6] = [
         (Self::Item, "item"),
         (Self::Block, "block"),
         (Self::EntityType, "entity_type"),
         (Self::DamageType, "damage_type"),
         (Self::Biome, "worldgen/biome"),
+        (Self::Enchantment, "enchantment"),
     ];
 }
 

@@ -2,6 +2,7 @@
 
 mod advancements;
 mod number_providers;
+mod plugins;
 mod registry;
 mod rules;
 

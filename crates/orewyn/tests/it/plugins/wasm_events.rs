@@ -6,7 +6,8 @@ use crate::common;
 use common::plugins::{self, pings, stage};
 use common::status::wait_for;
 
-const DEFINES: &str = r#"[queries.players]
+const DEFINES: &str = r#"[events."orewyn:instance/tick"]
+[queries.players]
 read = ["host:player/profile"]
 [events."test:defines/step"]
 sets = ["count"]

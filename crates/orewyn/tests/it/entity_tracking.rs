@@ -3,6 +3,8 @@
 
 use crate::common;
 
+mod writes;
+
 use common::clients::only;
 use common::worlds::{join, others as seen};
 use orewyn::instance::Instance;

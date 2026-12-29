@@ -1,29 +1,57 @@
 //! The breath of mobs that swim: who holds it where, who takes it anew, and the flopping of a
 //! fish on land.
 
+use orewyn_model::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::ticks::TickRandom;
 
-use crate::kernel::combat::{Exposure, MAX_AIR, Surroundings};
+use crate::kernel::combat::{DROWNS_AT, Exposure, MAX_AIR, Surroundings};
 use crate::kernel::entities::walkers::{AMPHIBIANS, DIVERS, WADERS};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 
-/// The ticks under water that one of the air of an [`Exposure`] lasts: with them, its
-/// [`MAX_AIR`] lasts the 4,800 ticks of vanilla's dolphin.
-const LASTS: u64 = 16;
+/// The most air of vanilla's dolphin.
+const DIVER_AIR: i32 = 4_800;
 
-/// One tick of the breath of a diver: at the surface it takes all its air at once, and under
-/// water most ticks use none of it. Once the air is gone, it drowns as others do.
+/// The most air that a mob of this type holds, in ticks.
+pub(super) fn max_air(kind: &str) -> i32 {
+    if DIVERS.contains(&kind) {
+        DIVER_AIR
+    } else {
+        MAX_AIR
+    }
+}
+
+/// Writes the air of a diver into `nbt`, which is saved with it, as vanilla's `Air`.
 ///
-/// `ponytail:` its air is saved on the scale of a player, so vanilla loads a dolphin with less
-/// than it can hold, which surfaces sooner. Upgrade path: the most air of each type, here and
-/// in the saved `Air`.
-fn dive(exposure: &mut Exposure, at: &mut Surroundings, tick: u64) {
+/// `ponytail:` only a diver's: the other mobs are saved without their air, and vanilla loads
+/// them with all of it. Upgrade path: the most air of every type in [`max_air`], such as the
+/// 6,000 of an axolotl.
+pub(crate) fn write_air(kind: &str, exposure: &Exposure, nbt: &mut Vec<u8>) {
+    if !DIVERS.contains(&kind) {
+        return;
+    }
+    let mut entity = NbtCompound::decode_stored(&mut nbt.as_slice()).unwrap_or_default();
+    let air = i16::try_from(exposure.air).unwrap_or(i16::MAX);
+    entity.insert("Air", Nbt::Short(air));
+    *nbt = encode_to_vec(&entity);
+}
+
+/// Takes up the `Air` of the saved `nbt` of a diver.
+pub(crate) fn read_air(kind: &str, mut nbt: &[u8], exposure: &mut Exposure) {
+    if !DIVERS.contains(&kind) {
+        return;
+    }
+    let entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
+    if let Some(Nbt::Short(air)) = entity.get("Air") {
+        exposure.air = i32::from(*air).clamp(DROWNS_AT, exposure.max_air);
+    }
+}
+
+/// At the surface a diver takes all its air at once.
+fn dive(exposure: &mut Exposure, at: &Surroundings) {
     if !at.eyes_in_water {
-        exposure.air = MAX_AIR;
-    } else if exposure.air > 0 && !tick.is_multiple_of(LASTS) {
-        (at.water_breathing, at.holds_air) = (true, true);
+        exposure.air = exposure.max_air;
     }
 }
 
@@ -40,7 +68,7 @@ impl State {
         };
         let is = |types: &[&str]| e.kind.info().is_some_and(|k| types.contains(&k.name));
         if is(DIVERS) {
-            return dive(&mut e.wounds.exposure, at, tick);
+            return dive(&mut e.wounds.exposure, at);
         }
         if is(AMPHIBIANS) || is(WADERS) || !(swims || drifts) {
             return;
@@ -84,15 +112,15 @@ mod tests {
 
     #[test]
     fn a_diver_holds_its_breath_for_4800_ticks_and_then_drowns_each_second() {
-        let mut exposure = Exposure::default();
+        let mut exposure = Exposure::holding(max_air("dolphin"));
         let harmed: Vec<u64> = (1..=4_860)
             .filter(|&tick| {
-                let mut at = Surroundings {
+                let at = Surroundings {
                     eyes_in_water: true,
                     water: true,
                     ..Surroundings::default()
                 };
-                dive(&mut exposure, &mut at, tick);
+                dive(&mut exposure, &at);
                 !exposure.tick_as(&at, tick, -1).is_empty()
             })
             .collect();

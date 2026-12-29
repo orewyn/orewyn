@@ -166,23 +166,55 @@ fn empty(value: &Nbt) -> bool {
     }
 }
 
+#[allow(
+    clippy::unneeded_field_pattern,
+    reason = "a new field of a chunk must not compile until its loss is decided"
+)]
 pub(super) fn losses(chunk: &Chunk) -> Vec<&'static str> {
-    if chunk.status != Status::Full {
+    // Every field is named, so that a new one does not compile until it is decided here.
+    let Chunk {
+        // Written, or what the file's reader already knows.
+        pos: _,
+        dimension: _,
+        sections: _,
+        heightmaps: _,
+        block_entities: _,
+        formats: _,
+        // A ticket is held by a mob. The mobs are lost, so their points are free again.
+        claims: _,
+        status,
+        light,
+        ticks,
+        falling,
+        minecarts,
+        boats,
+        placed,
+        entities,
+        data,
+        // Read below, through `opaque`.
+        opaque: _,
+    } = chunk;
+    if *status != Status::Full {
         return vec!["partly generated chunks"];
     }
     let mut lost = Vec::new();
-    if light::lost(&chunk.light) {
+    if light::lost(light) {
         lost.push("light below and above the build height");
     }
-    if !chunk.ticks.is_empty() {
+    if !ticks.is_empty() {
         lost.push("scheduled ticks");
     }
-    if chunk.placed.iter().flatten().next().is_some()
-        || chunk.entities.iter().flatten().next().is_some()
-    {
+    let held = [
+        falling.as_ref().map(Vec::len),
+        minecarts.as_ref().map(Vec::len),
+        boats.as_ref().map(Vec::len),
+        placed.as_ref().map(Vec::len),
+        entities.as_ref().map(Vec::len),
+    ];
+    if held.into_iter().flatten().any(|count| count > 0) {
         lost.push("entities");
     }
-    if !chunk.data.is_empty() {
+    if !data.is_empty() {
         lost.push("plugin data");
     }
     let Ok(extra) = opaque(chunk) else {

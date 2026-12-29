@@ -16,7 +16,7 @@ use crate::classify::{File, classify};
 use crate::tags::{Builder, Tags, valid};
 
 /// The longest tag, recipe, loot or advancement file of a pack that is read.
-const MAX_DOCUMENT: u64 = 1 << 20;
+pub(crate) const MAX_DOCUMENT: u64 = 1 << 20;
 
 /// One recipe file.
 #[derive(Debug)]
@@ -70,8 +70,8 @@ fn left_out(file: &str, why: &str) {
 }
 
 #[derive(Default)]
-struct Reading {
-    tags: Builder,
+pub(crate) struct Reading {
+    pub(crate) tags: Builder,
     recipes: BTreeMap<String, Document>,
     loot: Loot,
     advancements: Changes,
@@ -80,7 +80,7 @@ struct Reading {
 }
 
 impl Reading {
-    fn vanilla(&mut self, version: &Path, packs: &Packs) -> io::Result<()> {
+    pub(crate) fn vanilla(&mut self, version: &Path, packs: &Packs) -> io::Result<()> {
         let mut files = Vec::new();
         for folder in ["tags", "recipe"] {
             let name = format!("data/minecraft/{folder}");
@@ -145,13 +145,27 @@ impl Reading {
     }
 
     /// Takes a file that changes what vanilla gives into the digest.
-    fn mix(&mut self, name: &str, bytes: Option<&Vec<u8>>) {
+    pub(crate) fn mix(&mut self, name: &str, bytes: Option<&Vec<u8>>) {
         let mut hasher = DefaultHasher::new();
         (self.digest, name, bytes).hash(&mut hasher);
         self.digest = hasher.finish().max(1);
     }
 
-    fn pack(&mut self, name: &str, found: io::Result<Vec<u8>>, known: &dyn Fn(&str, &str) -> bool) {
+    pub(crate) fn finish(self) -> Content {
+        Content {
+            tags: self.tags.finish(self.digest),
+            recipes: self.recipes,
+            loot: self.loot,
+            advancements: self.advancements,
+        }
+    }
+
+    pub(crate) fn pack(
+        &mut self,
+        name: &str,
+        found: io::Result<Vec<u8>>,
+        known: &dyn Fn(&str, &str) -> bool,
+    ) {
         let Some(file) = classify(name) else {
             return;
         };
@@ -210,19 +224,7 @@ impl Content {
         packs: &Packs,
         known: &dyn Fn(&str, &str) -> bool,
     ) -> io::Result<Self> {
-        let mut reading = Reading::default();
-        reading.vanilla(version, packs)?;
-        packs.each(
-            |name| classify(name).is_some(),
-            MAX_DOCUMENT,
-            |name, found| reading.pack(name, found, known),
-        );
-        Ok(Self {
-            tags: reading.tags.finish(reading.digest),
-            recipes: reading.recipes,
-            loot: reading.loot,
-            advancements: reading.advancements,
-        })
+        Ok(Self::load_with(version, packs, known, &[])?.0)
     }
 
     /// The tags and recipes of the vanilla data alone.

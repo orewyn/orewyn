@@ -23,7 +23,9 @@ use crate::{flag_value, workspace_root};
 const NOTICE: &str = include_str!("NOTICE");
 
 /// Reports that Orewyn uses.
-const REPORTS: [&str; 4] = [
+const REPORTS: [&str; 5] = [
+    // The commands of vanilla, which the audit compares its table with.
+    "commands.json",
     "packets.json",
     "blocks.json",
     "registries.json",

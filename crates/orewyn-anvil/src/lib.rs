@@ -45,7 +45,7 @@ mod world;
 
 // The paths that the modules here know the shared parts of region files by.
 mod compression {
-    pub(super) use orewyn_storage::region::{Compression, MAX_DECOMPRESSED};
+    pub(super) use orewyn_storage::region::{Compression, MAX_DECOMPRESSED, PackedChunk};
 }
 mod error {
     pub(super) use orewyn_storage::region::{RegionError as AnvilError, same_version};

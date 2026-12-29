@@ -93,7 +93,9 @@ pub(crate) fn prepare(
     let packages = discover(&settings.dir)?;
     let (manifests, origins, native_map) = collect(&packages, natives)?;
     crate::plugin::host::collect::warn_removed_keys(&manifests);
-    let off = initial_off(&manifests, settings)?;
+    let mut off = initial_off(&manifests, settings)?;
+    let refused = pipeline.registry_data.refused.iter();
+    off.extend(refused.map(|(id, r)| (id.clone(), r.why.clone())));
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let spares = spares::room(&manifests, &graph.enabled, &pipeline.regions);
     let engine = make_engine(settings, &graph, spares)?;

@@ -100,31 +100,49 @@ impl State {
         }));
     }
 
-    /// Calls each plugin that has queries, a tick system, a message or a due timer, once.
+    /// Calls each plugin that hears the tick, has a message or has a due timer, once.
     pub(crate) fn run_systems(&mut self) {
         self.deliver_timers();
-        let mut due: BTreeSet<usize> = self.routes.systems().iter().copied().collect();
+        let mut due: BTreeSet<usize> = self.routes.tick_listeners().iter().copied().collect();
+        let hearing = due.clone();
         due.extend(self.inboxes.keys().filter_map(|id| self.routes.slot(id)));
-        let mut jobs = Vec::new();
-        for i in due {
-            let Some(slot) = self.slots.get(i).filter(|s| !s.pause.is_paused()) else {
-                continue;
-            };
-            let messages = self
-                .inboxes
-                .remove(slot.manifest.id.as_str())
-                .unwrap_or_default();
-            jobs.push(Job {
-                slot: i,
-                kind: PluginCall::Tick,
-                fill: Box::new(move |input| input.messages = messages),
-            });
-        }
+        let jobs = due
+            .into_iter()
+            .filter_map(|i| self.system_job(i, hearing.contains(&i)))
+            .collect();
         for (i, result) in self.run_jobs(jobs) {
             let raised = self.accept(i, result.unwrap_or_default());
             self.defer_raised(raised);
         }
         // Only now has every plugin had the tick in which it reads what it fetched.
         self.worlds.drop_fetched();
+    }
+
+    /// The call of the plugin in `slot` at the end of the tick, with the tick event when it
+    /// `hears` it. A paused plugin gets none, and neither does one whose late handler still
+    /// runs and has no message: its ticks add up in the next event.
+    fn system_job(&mut self, slot: usize, hears: bool) -> Option<Job> {
+        let plugin = self.slots.get_mut(slot)?;
+        let id = plugin.manifest.id.as_str();
+        let behind =
+            plugin.pause.is_paused() || (plugin.lane.stalled() && !self.inboxes.contains_key(id));
+        let ticked = hears
+            .then(|| plugin.take_tick(self.tick, !behind))
+            .flatten();
+        if behind {
+            return None;
+        }
+        let messages = self
+            .inboxes
+            .remove(plugin.manifest.id.as_str())
+            .unwrap_or_default();
+        Some(Job {
+            slot,
+            kind: PluginCall::Tick,
+            fill: Box::new(move |input| {
+                input.messages = messages;
+                input.ticked = ticked;
+            }),
+        })
     }
 }
