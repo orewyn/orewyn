@@ -571,6 +571,17 @@ The demand passes what 4 cores make between 4 and 8 players who all fly: the pac
 
 The plugin of the test grows a crop on each pick, where vanilla grows it with a chance, so it writes more blocks than the native rule; most of the call is the blocks that it sets, which cost the kernel the same natively. A tick that only reads, as for ripe crops, costs about 0.1 µs for each pick. The claim holds every state of wheat, so ripe crops are still sent to the plugin, which the native rule does not tick.
 
+## Clocks that a plugin runs
+
+100 observer clocks, which are 200 observers, measured on 2026-12-29 on the real kernel with a release build (4 cores, without link-time optimisation), with one player, over 1,000 ticks. The test `clock_cost` in `crates/orewyn/tests/it/claimed_blocks/cut.rs` runs it: once with the core's observers and once with `test:crops` claiming them.
+
+| Time of a whole tick | Core | Plugin |
+|---|---|---|
+| Mean | 1.06 ms | 1.42 ms |
+| Median | 1.21 ms | 1.84 ms |
+
+The difference is what the calls and writes of the plugin cost. It was not split further.
+
 ## Against the vanilla server
 
 The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. Measure it with [gauge](https://github.com/orewyn/gauge), which runs Orewyn and vanilla.
