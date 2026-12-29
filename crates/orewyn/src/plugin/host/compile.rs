@@ -1,6 +1,6 @@
 //! Compiles packages, several at the same time, through the cache when there is one, and says
 //! of each where its code came from
-//! ([ADR-0341](../../../../../docs/adr/ADR-0341-packages-compile-at-the-same-time.md)).
+//! ([ADR-2995](../../../../../docs/adr/ADR-2995-packages-compile-at-the-same-time.md)).
 
 use std::time::Duration;
 
