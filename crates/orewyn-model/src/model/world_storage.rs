@@ -1,6 +1,7 @@
 //! World storage: the trait between the kernel and the built-in storages
 //! ([ADR-0478](../../../../docs/adr/ADR-0478-world-storage-lives-in-the-instance.md)).
 
+use crate::model::saving::Saving;
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::preset::Preset;
@@ -74,6 +75,17 @@ pub trait WorldStorage: OldChunks {
     ///
     /// Returns a message if a chunk cannot be written.
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String>;
+
+    /// [`Self::save`] for chunks that a running world shares. A storage that only reads them
+    /// takes them as they are; the default copies them.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::save`].
+    fn save_shared(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
+        let whole: Vec<Chunk> = chunks.iter().map(Saving::whole).collect();
+        self.save(world, &whole)
+    }
 
     /// Keeps a spawn point and its yaw and pitch that were set while the world runs. A storage
     /// that keeps no spawn point does nothing, which is the default.

@@ -8,12 +8,13 @@ use orewyn_shared::world::{Chunk, ChunkPos};
 use super::entry::Entry;
 use super::world::{Report, WorldChunks};
 use crate::kernel::tick::pool::Pool;
+use crate::model::saving::{Held, Saving};
 
 /// Chunks that one storage call saves.
 const SAVE_BATCH: usize = 32;
 
 struct Batch {
-    chunks: Vec<Chunk>,
+    chunks: Vec<Saving>,
     versions: Vec<(ChunkPos, u64)>,
     result: Option<Result<(), String>>,
 }
@@ -34,17 +35,23 @@ impl WorldChunks {
         }
     }
 
+    /// What only the world holds of a chunk, which a save writes with it.
+    fn held(&self, pos: ChunkPos) -> Held {
+        // Only a chunk that reached `full` has handed its falling blocks to the world.
+        let full = self.entries.get(&pos).is_some_and(|e| e.reported);
+        Held {
+            ticks: self.held_ticks(pos),
+            inhabited_time: self.held_inhabited(pos),
+            falling: self.falls.saved(pos).filter(|_| full),
+            minecarts: self.carts.saved(pos).filter(|_| full),
+            boats: self.boats.saved(pos).filter(|_| full),
+        }
+    }
+
     /// A copy of a chunk with what only the world holds written into it.
     pub(super) fn to_save(&self, pos: ChunkPos, chunk: &Chunk) -> Chunk {
         let mut chunk = chunk.clone();
-        self.save_ticks(pos, &mut chunk);
-        self.save_inhabited(pos, &mut chunk);
-        // Only a chunk that reached `full` has handed its falling blocks to the world.
-        if self.entries.get(&pos).is_some_and(|e| e.reported) {
-            self.falls.save(pos, &mut chunk);
-            self.carts.save(pos, &mut chunk);
-            self.boats.save(pos, &mut chunk);
-        }
+        self.held(pos).apply(&mut chunk);
         chunk
     }
 
@@ -83,14 +90,20 @@ impl WorldChunks {
         let mut batches: Vec<Batch> = snapshot
             .chunks(size)
             .map(|part| Batch {
-                chunks: part.iter().map(|(p, _, c)| self.to_save(*p, c)).collect(),
+                chunks: part
+                    .iter()
+                    .map(|(p, _, c)| Saving {
+                        chunk: Arc::clone(c),
+                        held: self.held(*p),
+                    })
+                    .collect(),
                 versions: part.iter().map(|(p, v, _)| (*p, *v)).collect(),
                 result: None,
             })
             .collect();
         let world = self.ctx.world.clone();
         pool.map(&mut batches, |b| {
-            b.result = Some(storage.save(&world, &b.chunks));
+            b.result = Some(storage.save_shared(&world, &b.chunks));
         });
         for b in batches {
             match b.result {
