@@ -14,7 +14,9 @@ use orewyn_shared::world::game_rules::{
 
 use crate::model::{CombatCommand, DeathMessage, Experience, GameMode, PlayerCommand};
 
-use crate::kernel::combat::{CombatData, DamageKind, DamageType, death_experience, death_message};
+use crate::kernel::combat::{
+    CombatData, DamageKind, DamageType, Source, death_experience, death_message,
+};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -105,7 +107,7 @@ impl State {
     fn kill(
         &mut self,
         player: EntityId,
-        kind: DamageKind,
+        last: Source,
         killer: Option<EntityId>,
         keep: Option<bool>,
     ) {
@@ -127,12 +129,12 @@ impl State {
         if rules.bool(ENDER_PEARLS_VANISH_ON_DEATH) {
             self.vanish_pearls(player);
         }
-        self.count_death(player, killer);
+        self.count_death(player, killer, last);
         self.end_effects(player);
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };
-        let Some(kind) = data.damage_type(kind) else {
+        let Some(kind) = data.damage_type(last.kind) else {
             return;
         };
         let message = self.message_of(&data, kind, self.player_name(player), killer);

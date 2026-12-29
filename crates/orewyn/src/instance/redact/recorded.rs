@@ -109,10 +109,12 @@ fn hide_request(request: &mut Request) {
 
 /// Hides what a player typed.
 fn hide_line(acted: &mut Acted) {
-    if let ClientAction::Chat(line)
-    | ClientAction::Command(line)
-    | ClientAction::Suggest { line, .. } = &mut acted.action
-    {
+    if let ClientAction::Chat(said) = &mut acted.action {
+        said.text = text(&said.text);
+        // A signature covers the text.
+        said.signed = None;
+    }
+    if let ClientAction::Command(line) | ClientAction::Suggest { line, .. } = &mut acted.action {
         *line = text(line);
     }
 }

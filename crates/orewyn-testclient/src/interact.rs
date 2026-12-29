@@ -3,14 +3,12 @@
 
 use crate::protocol::generated::play::serverbound::ClientCommand;
 use crate::protocol::generated::play::serverbound::{
-    AcceptTeleportation, ChangeGameMode, Chat, ChatCommand, CommandSuggestion, CustomPayload,
+    AcceptTeleportation, ChangeGameMode, ChatCommand, CommandSuggestion, CustomPayload,
     PlayerAbilities, PlayerAction, Pong, Punch, SetCarriedItem, UseItem,
 };
 use crate::protocol::generated::types::ClientCommandAction;
-use crate::protocol::generated::types::{
-    BlockFace, GameType, InteractionHand, LastSeenUpdate, PlayerActionKind,
-};
-use crate::protocol::{BoundedString, FixedBitSet, Identifier, Position, RestBytes, VarInt};
+use crate::protocol::generated::types::{BlockFace, GameType, InteractionHand, PlayerActionKind};
+use crate::protocol::{BoundedString, Identifier, Position, RestBytes, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::{ClientError, unexpected};
@@ -33,26 +31,6 @@ impl TestClient {
             z,
             y_rot: 0.0,
             x_rot: 0.0,
-        })
-        .await
-    }
-
-    /// Sends a chat message, unsigned, as a client with no chat session does.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn say(&mut self, message: &str) -> Result<(), ClientError> {
-        self.send_packet(&Chat {
-            message: BoundedString::truncated(message),
-            timestamp: 0,
-            salt: 0,
-            signature: None,
-            last_seen: LastSeenUpdate {
-                offset: VarInt(0),
-                acknowledged: FixedBitSet::default(),
-                checksum: 0,
-            },
         })
         .await
     }

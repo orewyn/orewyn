@@ -87,6 +87,11 @@ fn tame_of(data: &NbtCompound) -> Option<([u8; 16], bool)> {
     Some((owner, data.get("Sitting") == Some(&Nbt::Byte(1))))
 }
 
+/// A type without `minecraft:`.
+fn unprefixed(id: &str) -> &str {
+    id.strip_prefix("minecraft:").unwrap_or(id)
+}
+
 impl ItemStack {
     fn component(&self, key: &str) -> Option<Nbt> {
         let components = NbtCompound::decode_stored(&mut &*self.components).ok()?;
@@ -108,10 +113,30 @@ impl ItemStack {
         }
         let id = entity.get("id").and_then(Nbt::as_str);
         Some(ItemEntity {
-            kind: id.map(|id| id.strip_prefix("minecraft:").unwrap_or(id).to_owned()),
+            kind: id.map(|id| unprefixed(id).to_owned()),
             named: entity.get("CustomName").is_some(),
             nbt: encode_to_vec(&entity),
         })
+    }
+
+    /// The entity NBT that the item gives an entity of the type `kind`: its custom name,
+    /// and over that its `entity_data` if that is for this type, as vanilla. `None` if it
+    /// says nothing.
+    #[must_use]
+    pub fn data_for(&self, kind: &str) -> Option<Vec<u8>> {
+        let mut entity = NbtCompound::new();
+        if let Some(name) = self.component("minecraft:custom_name") {
+            entity.insert("CustomName", name);
+        }
+        let data = self.component("minecraft:entity_data");
+        let data = data.as_ref().and_then(Nbt::as_compound).filter(|data| {
+            let id = data.get("id").and_then(Nbt::as_str);
+            id.is_some_and(|id| unprefixed(id) == unprefixed(kind))
+        });
+        for (key, value) in data.into_iter().flat_map(NbtCompound::iter) {
+            entity.insert(key.to_owned(), value.clone());
+        }
+        (!entity.is_empty()).then(|| encode_to_vec(&entity))
     }
 
     /// The name that the item gives what it names.
@@ -164,4 +189,42 @@ impl CustomName {
 #[must_use]
 pub fn flag_nbt(key: &str) -> Vec<u8> {
     encode_to_vec(&NbtCompound::new().with(key, Nbt::Byte(1)))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::model::item::ItemKind;
+
+    fn cart(data_of: &str) -> ItemStack {
+        let data = NbtCompound::new()
+            .with("id", Nbt::String(data_of.into()))
+            .with("CustomName", Nbt::String("Data".into()));
+        let components = NbtCompound::new()
+            .with("minecraft:custom_name", Nbt::String("Item".into()))
+            .with("minecraft:entity_data", Nbt::Compound(data));
+        ItemStack {
+            kind: Arc::new(ItemKind::plain("minecraft:minecart", 1, 1)),
+            count: 1,
+            damage: 0,
+            components: encode_to_vec(&components).into(),
+        }
+    }
+
+    fn name(stack: &ItemStack) -> Option<String> {
+        let nbt = stack.data_for("minecraft:minecart")?;
+        let entity = NbtCompound::decode_stored(&mut &*nbt).ok()?;
+        entity
+            .get("CustomName")
+            .and_then(Nbt::as_str)
+            .map(str::to_owned)
+    }
+
+    #[test]
+    fn entity_data_counts_only_for_its_type() {
+        assert_eq!(name(&cart("minecart")).as_deref(), Some("Data"));
+        assert_eq!(name(&cart("minecraft:pig")).as_deref(), Some("Item"));
+    }
 }

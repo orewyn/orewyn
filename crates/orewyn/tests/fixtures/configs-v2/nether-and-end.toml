@@ -1,0 +1,31 @@
+# The three vanilla dimensions in one save.
+config-version = 2
+motd = "orewyn with three dimensions"
+
+[worlds]
+default = "orewyn:world"
+
+[worlds."orewyn:world"]
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
+game-mode = "survival"
+path      = "worlds/world"
+
+[worlds."orewyn:world_nether"]
+type      = "minecraft:the_nether"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
+path      = "worlds/world"        # the same save: dimensions/minecraft/the_nether
+
+[worlds."orewyn:world_the_end"]
+type      = "minecraft:the_end"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
+path      = "worlds/world"        # the same save: dimensions/minecraft/the_end
+spawn     = [0.5, 128.0, 0.5]

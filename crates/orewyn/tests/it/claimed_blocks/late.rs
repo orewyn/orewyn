@@ -79,6 +79,10 @@ impl ClaimedBlocks for Sleeper {
         Ok(())
     }
 
+    fn bone_meal(&mut self, _: &Lent, _: u64, _: u64) -> Result<bool, PluginFault> {
+        Ok(false)
+    }
+
     fn block_use(
         &mut self,
         level: &Lent,

@@ -1,4 +1,4 @@
-//! The structures of the loaded chunks, for the spawn cycle.
+//! The structures of the loaded chunks, for the spawn cycle and advancements.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -109,7 +109,7 @@ impl WorldChunks {
     }
 
     /// The starts that reach `chunk`, of those that have been read.
-    pub(super) fn starts_at(&self, chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
+    pub(crate) fn starts_at(&self, chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
         let Some(here) = self.structures.0.get(&chunk) else {
             return Vec::new();
         };

@@ -1,4 +1,4 @@
-//! What a mob does when it breeds, is tamed, is sheared, eats grass or lays. The core keeps
+//! What a mob does when it breeds, is tamed or healed, is sheared, eats grass or lays. The core keeps
 //! the body. In a world whose mobs are a plugin's, these are the rules of that plugin
 //! ([ADR-0730](../../../../../docs/adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md)).
 
@@ -23,6 +23,11 @@ pub struct MobRules {
     /// The babies of its tamed ones are born without an owner. A type without it gives them
     /// the owner of a parent.
     pub wild_young: bool,
+    /// Food that heals a tamed one that is hurt. One that eats it is healed before it falls
+    /// in love.
+    pub healing: Vec<Healing>,
+    /// Only a tamed one takes food. A wild one neither falls in love nor grows by any.
+    pub tamed_food: bool,
     /// Shears take something from it.
     pub shearing: Option<Shearing>,
     /// What a bite of grass does.
@@ -57,6 +62,15 @@ pub struct Taming {
     /// The mob only comes to trust players, as an ocelot: it gets no owner and takes no
     /// order to sit. Its mind is told that it is tamed.
     pub trusts: bool,
+}
+
+/// An item that heals a tamed mob, and by how much.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Healing {
+    /// The item, as `namespace:name`. It does not have to be one that the type eats.
+    pub item: String,
+    /// The health that one of it gives back, in half hearts. At least 1.
+    pub health: u16,
 }
 
 /// What shears take from a grown mob of a type. A sheep, a snow golem and a bogged show that
@@ -108,10 +122,12 @@ impl MobRules {
             (1..=MAX_TYPE_ITEMS).contains(&t.items.len())
                 && t.items.iter().all(|i| fits(i))
                 && t.one_in > 0
-        }) && self
-            .shearing
-            .as_ref()
-            .is_none_or(|s| fits(&s.table) && s.becomes.as_deref().is_none_or(fits))
+        }) && self.healing.len() <= MAX_TYPE_ITEMS
+            && self.healing.iter().all(|h| fits(&h.item) && h.health > 0)
+            && self
+                .shearing
+                .as_ref()
+                .is_none_or(|s| fits(&s.table) && s.becomes.as_deref().is_none_or(fits))
             && self
                 .laying
                 .as_ref()

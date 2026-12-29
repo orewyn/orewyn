@@ -27,7 +27,7 @@ impl Profiles {
     #[orewyn::command("whois <id:word>")]
     fn whois(&mut self, ctx: &mut Ctx, cmd: &Command, id: &str) -> Result<(), Error> {
         let player = cmd.player()?;
-        let ticket = ctx.look_up_profile_by_id(id)?;
+        let ticket = ctx.look_up_profile_by_id(id.parse()?)?;
         self.open.push((ticket, player));
         Ok(())
     }

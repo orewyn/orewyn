@@ -13,7 +13,7 @@ impl Wire for Listener {
         match self.ear {
             Ear::Block(position) => {
                 0u8.put(out);
-                <[i32; 3]>::from(position).put(out);
+                position.put(out);
             }
             Ear::Mob(number) => {
                 1u8.put(out);
@@ -25,7 +25,7 @@ impl Wire for Listener {
         let id = u32::take(input)?;
         let range = u8::take(input)?;
         let ear = match u8::take(input)? {
-            0 => Ear::Block(<[i32; 3]>::take(input)?.into()),
+            0 => Ear::Block(Wire::take(input)?),
             1 => Ear::Mob(u32::take(input)?),
             _ => return None,
         };

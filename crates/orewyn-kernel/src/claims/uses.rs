@@ -40,7 +40,7 @@ impl State {
         };
         let taken = self.lend(&world, owner, ask);
         self.run_claimed();
-        matches!(taken, Some(Done::Use(true)))
+        matches!(taken, Some(Done::Taken(true)))
     }
 
     /// A use with the off hand, which reaches only the plugin that claims the block.

@@ -38,6 +38,7 @@ mod rcon;
 mod seen;
 mod seen_scoreboard;
 mod shown;
+mod signed;
 mod spectate;
 mod stance;
 mod status;
@@ -78,6 +79,7 @@ pub use play::{Joined, KeptAlive};
 pub use rcon::Rcon;
 pub use seen::Seen;
 pub use seen_scoreboard::SeenScoreboard;
+pub use signed::{ChatKind, ChatReceived, PlayerKey, Tamper};
 pub use stub::StubSessionService;
 
 /// The protocol crate, so tests can name packets and types without

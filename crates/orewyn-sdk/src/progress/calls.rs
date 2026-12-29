@@ -1,10 +1,11 @@
 //! The methods of `Ctx` for a player's progress.
 
-use alloc::format;
+use alloc::string::ToString;
 use alloc::vec::Vec;
 
 use super::{Advancement, Frame, StatKind, advancement_of};
 use crate::BlockPos;
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -116,12 +117,12 @@ impl Ctx {
     pub fn raise_villager_trade(
         &mut self,
         player: PlayerHandle,
-        villager: u128,
+        villager: Uuid,
         item: &Item,
     ) -> Result<(), Error> {
         let mut stack = Vec::new();
         pack(&mut stack, 0, Some(item))?;
-        let villager = format!("{villager:032x}");
+        let villager = villager.to_string();
         Ok(write::villager_trade(player.to_wit(), &villager, &stack)?)
     }
 

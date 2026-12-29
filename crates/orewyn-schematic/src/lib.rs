@@ -9,7 +9,7 @@ mod entities;
 
 use orewyn_model::wire::{Nbt, NbtCompound};
 use orewyn_shared::schematic::{BlockEntity, Error, MAX_VOLUME, Schematic};
-use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos};
+use orewyn_shared::world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 /// Why a schematic was not made.
 #[derive(Debug, thiserror::Error)]
@@ -123,7 +123,7 @@ fn block_entities(
                 return None;
             };
             Some(BlockEntity {
-                pos: [e.pos.x - min[0], e.pos.y - min[1], e.pos.z - min[2]],
+                pos: BlockPos::new(e.pos.x - min[0], e.pos.y - min[1], e.pos.z - min[2]),
                 id: id.clone(),
                 data: e.nbt.clone(),
             })

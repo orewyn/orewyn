@@ -66,6 +66,11 @@ interface behaviour {
   /// Those of one world that landed on a claimed block after a fall.
   fall-ons: func(target: world-handle, seed: u64, falls: list<footstep>) -> result<_, string>;
 
+  /// Bone meal reaches a claimed block: from a hand that `use-block` did not take, a
+  /// dispenser or a plugin. True if the block took it, which uses up one bone meal and shows
+  /// its particles.
+  bone-meal: func(target: world-handle, seed: u64, at: u64) -> result<bool, string>;
+
   /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side
   /// `face` (down, up, north, south, west, east), with the off hand if `off-hand`. True if
   /// the plugin took the use; else it goes on as for any block.

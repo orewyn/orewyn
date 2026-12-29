@@ -70,6 +70,9 @@ forwarded! {
         id: u8,
         param: u8,
     );
+    /// See [`BlockHandlers::bone_meal`].
+    #[cfg(orewyn_blocks)]
+    fn bone_meal(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos) -> bool;
     /// See [`BlockHandlers::moving_tick`].
     #[cfg(orewyn_blocks)]
     fn moving_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);

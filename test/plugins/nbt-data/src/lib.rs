@@ -15,7 +15,7 @@ use orewyn::cmd::Entity;
 use orewyn::cmd::Later;
 use orewyn::nbt_data::{Compound, DataTarget, Edited, Tag, TagEdit};
 use orewyn::prelude::*;
-use orewyn::{Answer, Ticket};
+use orewyn::{Answer, Ticket, Uuid};
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -58,9 +58,9 @@ impl Data {
 }
 
 /// The UUID of the one entity that a selector named.
-fn one(who: &[Entity]) -> Result<&str, Error> {
+fn one(who: &[Entity]) -> Result<Uuid, Error> {
     let first = who.first().ok_or_else(|| Error::new("nobody"))?;
-    Ok(&first.uuid)
+    Ok(first.uuid)
 }
 
 #[orewyn::handlers]

@@ -69,16 +69,7 @@ pub struct BlockProperties {
     pub fluid_map_color: u8,
 }
 
-/// What an item gives when eaten.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Food {
-    /// The hunger points it restores.
-    pub nutrition: u32,
-    /// The saturation it restores.
-    pub saturation: f32,
-    /// Whether a player who is not hungry can eat it.
-    pub always_eat: bool,
-}
+pub use orewyn_shared::world::Food;
 
 /// The properties of an item.
 #[derive(Debug, Clone, PartialEq)]
