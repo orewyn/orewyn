@@ -1,6 +1,6 @@
 use super::*;
 use crate::model::Text;
-use crate::model::board::TeamRules;
+use crate::model::board::{TeamRules, Who};
 use crate::model::selector::Range;
 
 fn objective(trigger: bool) -> ObjectiveBasics {
@@ -110,6 +110,7 @@ fn a_holder_is_on_one_team_and_leaves_it_with_the_team() {
         color: "red".into(),
         friendly_fire: false,
         rules: TeamRules::default(),
+        death_messages: Who::Everyone,
     });
     let mut board = Scoreboard::default();
     let set = |name: &str| ScoreChange::Team(TeamChange::Set(name.into(), team.clone()));
