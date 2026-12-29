@@ -158,6 +158,10 @@ pub struct Fights {
     pub tamed_health: f32,
 }
 
+/// How close to its flower or its hive a bee leaves its path and flies straight, as vanilla
+/// does: a path may end a block short of where it must be.
+const CLOSE: f64 = 1.8;
+
 /// Where a goal wants the mob to walk.
 #[derive(Debug, Clone, PartialEq)]
 enum Wanted {
@@ -168,6 +172,8 @@ enum Wanted {
     Hover(Vec<([i32; 3], i32)>),
     /// The feet of someone.
     Follow([f64; 3], f32),
+    /// In a straight line through the air to a place at most [`CLOSE`] away, with no path.
+    Straight([f64; 3], f32),
     /// Nowhere: stop.
     Stay,
     /// At once to the first of these blocks that it can stand on.

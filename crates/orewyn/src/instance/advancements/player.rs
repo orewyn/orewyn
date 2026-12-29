@@ -130,7 +130,7 @@ impl PlayerAdvancements for Player {
     fn happen(&mut self, doer: &Doer, deed: &Deed) -> Vec<Earned> {
         let catalogue = &self.catalogue;
         let mut completed = Vec::new();
-        for event in facts::events(&self.shared.biomes, doer, deed) {
+        for event in facts::events(&self.shared.biomes, &self.shared.items, doer, deed) {
             // ponytail: conditions that only loot code could check stay undecided.
             let outcome = self.progress.handle(catalogue, &event, now(), &NoExternal);
             completed.extend(outcome.completed);

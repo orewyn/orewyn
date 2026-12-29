@@ -4,7 +4,6 @@ use crate::vanilla::progress::{Fact, TriggerEvent};
 impl Pred {
     /// Checks the condition against `fact`, which is part of `event`.
     #[must_use]
-    // complexity: 25, from before the limit (#1446)
     pub fn test(&self, fact: &Fact, event: &TriggerEvent, external: &dyn External) -> Verdict {
         let sub = |p: &Pred, f: &Fact| p.test(f, event, external);
         match self {
@@ -20,29 +19,12 @@ impl Pred {
                 Fact::Absent => Verdict::False,
                 _ => Verdict::Unknown,
             },
-            Self::Is(set) => leaf(fact, |f| match f {
-                Fact::Id(id) => Some(set.contains(id)),
-                _ => None,
-            }),
-            Self::Holds(set) => leaf(fact, |f| match f {
-                Fact::List(l) => Some(
-                    l.iter()
-                        .any(|f| matches!(f, Fact::Id(i) if set.contains(i))),
-                ),
-                _ => None,
-            }),
-            Self::Text(want) => leaf(fact, |f| match f {
-                Fact::Text(text) => Some(text == want.as_ref()),
-                _ => None,
-            }),
-            Self::Bool(want) => leaf(fact, |f| match f {
-                Fact::Bool(b) => Some(b == want),
-                _ => None,
-            }),
-            Self::Range { min, max } => leaf(fact, |f| match f {
-                Fact::Number(n) => Some(min.is_none_or(|m| *n >= m) && max.is_none_or(|m| *n <= m)),
-                _ => None,
-            }),
+            Self::Is(_)
+            | Self::Holds(_)
+            | Self::Text(_)
+            | Self::Bool(_)
+            | Self::Component(_)
+            | Self::Range { .. } => leaf(fact, |f| self.value(f)),
             Self::Each { parts, distinct } => leaf_verdict(fact, |f| match f {
                 Fact::List(list) => each(parts, list, *distinct, event, external),
                 _ => Verdict::Unknown,
@@ -50,6 +32,24 @@ impl Pred {
             Self::Inventory(parts) => inventory(parts, fact, event, external),
             Self::Unsupported { part, raw } => external.test(part, raw, event),
         }
+    }
+
+    /// What a condition on one value says of `fact`; `None` when the fact is of another
+    /// kind.
+    fn value(&self, fact: &Fact) -> Option<bool> {
+        Some(match (self, fact) {
+            (Self::Is(set), Fact::Id(id)) => set.contains(id),
+            (Self::Holds(set), Fact::List(l)) => l
+                .iter()
+                .any(|f| matches!(f, Fact::Id(i) if set.contains(i))),
+            (Self::Text(want), Fact::Text(text)) => text == want.as_ref(),
+            (Self::Bool(want), Fact::Bool(b)) => b == want,
+            (Self::Component(test), Fact::Nbt(value)) => test.holds(value),
+            (Self::Range { min, max }, Fact::Number(n)) => {
+                min.is_none_or(|m| *n >= m) && max.is_none_or(|m| *n <= m)
+            }
+            _ => return None,
+        })
     }
 }
 

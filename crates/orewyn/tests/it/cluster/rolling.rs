@@ -27,6 +27,7 @@ use super::proxy_stop::{arrive, sent_to};
 use super::service::service_config;
 use crate::common::flat::start as start_instance;
 use crate::common::lists::{Lists, offline, run};
+use crate::common::ports::reserved;
 
 const GAMES: [&str; 2] = ["game-1", "game-2"];
 const PROXIES: [&str; 2] = ["proxy-1", "proxy-2"];
@@ -67,9 +68,9 @@ impl Running {
             balancer: balancer(Arc::clone(&up)).await,
             ops: Lists::new("rolling-upgrade"),
             service: None,
-            service_address: "127.0.0.1:0".to_owned(),
+            service_address: reserved().to_string(),
             games: [None, None],
-            links: ["127.0.0.1:0".to_owned(), "127.0.0.1:0".to_owned()],
+            links: [reserved().to_string(), reserved().to_string()],
             proxies: [None, None],
             up,
             dir,
@@ -88,7 +89,6 @@ impl Running {
         let mut config = service_config(&self.dir, &self.service_address);
         release(&mut config, old);
         let service = Service::start(&config).await.unwrap();
-        self.service_address = service.local_addr().to_string();
         self.service = Some(service);
     }
 
@@ -100,7 +100,6 @@ impl Running {
         release(&mut config, old);
         let game = start_instance(&config).await;
         service_linked(&game).await;
-        self.links[n] = game.local_addr().to_string();
         self.games[n] = Some(game);
     }
 

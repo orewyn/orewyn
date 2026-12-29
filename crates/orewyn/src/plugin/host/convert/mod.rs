@@ -105,6 +105,7 @@ fn query_to_wit(q: QueryInput) -> wit::QueryResult {
 pub fn input_to_wit(input: TickInput) -> wit::TickInput {
     wit::TickInput {
         tick: input.tick,
+        ticked: input.ticked,
         queries: input.queries.into_iter().map(query_to_wit).collect(),
         decide: input.decide.into_iter().map(events::batch_to_wit).collect(),
         react: input

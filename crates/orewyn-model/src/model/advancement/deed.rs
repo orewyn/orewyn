@@ -1,13 +1,8 @@
 //! What players do, as the kernel tells their advancements.
 
-/// A stack as advancements look at it: the item's name and the count.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct DeedItem {
-    /// `minecraft:stick`.
-    pub name: String,
-    /// How many.
-    pub count: u8,
-}
+mod item;
+
+pub use item::DeedItem;
 
 /// A block as advancements look at it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
