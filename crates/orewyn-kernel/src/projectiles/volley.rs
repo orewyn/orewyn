@@ -43,6 +43,7 @@ impl State {
             MobProjectile::Snowball => Thrown::Snowball,
             MobProjectile::SmallFireball => Thrown::SmallFireball,
             MobProjectile::LlamaSpit => Thrown::LlamaSpit,
+            MobProjectile::Trident => Thrown::Trident,
         };
         let Some(entity) = EntityKind::by_name(kind.entity()) else {
             return;
@@ -56,7 +57,12 @@ impl State {
         let velocity = way.map(|v| {
             (v / length + scatter * (unit(&mut random) - unit(&mut random))) * f64::from(shot.speed)
         });
-        let arrow = (kind == Thrown::Arrow).then(Arrow::default);
+        let arrow = matches!(kind, Thrown::Arrow | Thrown::Trident).then(Arrow::default);
+        // A thrown trident sounds of the drowned that throws it, not of a player's.
+        let sound = match kind {
+            Thrown::Trident => "entity.drowned.shoot",
+            _ => kind.throw_sound(),
+        };
         let metadata = match kind {
             Thrown::SmallFireball => vec![(SHARED, MetadataValue::Byte(ON_FIRE))],
             _ => Vec::new(),
@@ -75,7 +81,6 @@ impl State {
             potion: None,
         };
         self.add_shot(&world, (SALT, made), new);
-        let sound = kind.throw_sound();
         self.sound_near(&world, feet, sound, SoundCategory::Hostile, (1.0, 1.0));
     }
 }

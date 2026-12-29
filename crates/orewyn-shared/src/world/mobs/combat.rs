@@ -75,6 +75,8 @@ pub enum MobProjectile {
     SmallFireball,
     /// The spit of a llama.
     LlamaSpit,
+    /// A trident, as a drowned throws it. Nobody can pick it up.
+    Trident,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that

@@ -130,7 +130,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee, the parrot, the fish and the axolotl, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee, the parrot, the fish, the axolotl and the drowned, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
@@ -240,7 +240,7 @@ The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-pr
 | Target | A player or mob by its ID, or nobody | Drops one that dies, leaves, goes into creative or spectator, or a player in peaceful |
 | Senses | | Who hit the mob, and up to 8 living mobs of other types near it |
 | Hit | Damage, effects, and when | Difficulty, armour, knockback, the death message |
-| Shot | Arrow, snowball, small fireball or llama spit, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
+| Shot | Arrow, snowball, small fireball, llama spit or trident, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
 | Looks | Variant, colour, pose and state that change ([ADR-0726](../adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)) | Checks them against the type, shows them to every client and saves them |
 
 ## Vanilla mobs
@@ -274,6 +274,8 @@ Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee hol
 The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn-kernel/src/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. An animal that is hurt flashes, is knocked back, leaves love and panics; a wolf that a player hurts gets [angry](#anger) and does not run. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
 
 **Axolotls** have a body that swims as a fish's does and walks on land, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0767](../adr/ADR-0767-a-provider-can-run-axolotls.md)). They never drown or flop.
+
+**Drowned** have a body that walks, also on the floor of water, and swims as a fish's does while their drive has a flight. They have no mind in `vanilla:mobs`: a provider runs them ([ADR-2750](../adr/ADR-2750-a-provider-can-run-drowned.md)). They never drown, and show the swimming pose while they swim under water.
 
 **Parrots** have a body that walks and flies, with no mind in `vanilla:mobs`: a provider runs them. A parrot that nothing flies sinks slowly and takes no fall damage.
 

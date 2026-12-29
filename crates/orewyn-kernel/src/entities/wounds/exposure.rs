@@ -13,57 +13,21 @@ use orewyn_contracts::BlockHook;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::mob_size;
+use super::shown::{show_exposure, show_swimming};
 use crate::kernel::combat::{CombatData, MAX_AIR, Source, Surroundings, fall_damage};
+use crate::kernel::entities::goats;
 use crate::kernel::entities::sizes::living_size;
-use crate::kernel::entities::walkers::AMPHIBIANS;
-use crate::kernel::entities::{Entity, goats};
+use crate::kernel::entities::walkers::breathes_anywhere;
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Effect, MetadataValue, SoundCategory};
+use crate::model::{Effect, SoundCategory};
 
 /// The ticks before fire catches on an entity that is no player, as in vanilla.
 const FIRE_IMMUNE: i32 = -1;
-/// The metadata index of the shared flags, the bit of the flames in it, and the index of the
-/// ticks frozen.
-const FLAGS: u8 = 0;
-const ON_FIRE: i8 = 0x01;
-const FROZEN: u8 = 7;
 /// The mobs that act of the entity type tag `#fall_damage_immune`.
 const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
-
-/// Shows the flames and the frost of a mob where its clients see something else, as after a
-/// load, which keeps what was shown but not the fire and the cold.
-fn show_exposure(e: &mut Entity) {
-    let shown = |wanted: u8| {
-        e.metadata
-            .iter()
-            .find(|(i, _)| *i == wanted)
-            .map(|(_, v)| v)
-    };
-    let flags = match shown(FLAGS) {
-        Some(MetadataValue::Byte(flags)) => *flags,
-        _ => 0,
-    };
-    let frozen = match shown(FROZEN) {
-        Some(MetadataValue::Int(ticks)) => *ticks,
-        _ => 0,
-    };
-    let flames = if e.wounds.exposure.burning() {
-        ON_FIRE
-    } else {
-        0
-    };
-    let wanted = (flags & !ON_FIRE) | flames;
-    if wanted != flags {
-        e.describe(vec![(FLAGS, MetadataValue::Byte(wanted))]);
-    }
-    let cold = e.wounds.exposure.frozen;
-    if cold != frozen {
-        e.describe(vec![(FROZEN, MetadataValue::Int(cold))]);
-    }
-}
 
 impl State {
     /// One tick of what the surroundings do to each mob that a player keeps active.
@@ -118,7 +82,7 @@ impl State {
         let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swims, b.drifts)) else {
             return;
         };
-        let amphibian = e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
+        let amphibian = e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
         if amphibian || !(swims || drifts) {
             return;
         }
@@ -170,7 +134,8 @@ impl State {
         }
         let has = |effect| e.wounds.effects.get(effect).is_some();
         at.water_breathing |= has(Effect::WaterBreathing) || has(Effect::ConduitPower);
-        at.water_breathing |= e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
+        at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
+        show_swimming(e, at.eyes_in_water);
         let harms = e.wounds.exposure.tick_as(&at, age, FIRE_IMMUNE);
         show_exposure(e);
         for (kind, amount) in harms {

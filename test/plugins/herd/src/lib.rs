@@ -10,8 +10,8 @@
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
-//! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
-//! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
+//! breeds on buckets of tropical fish: see [`Axolotl`]. A drowned swims, wades and throws a
+//! trident: see [`Drowned`]. A zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
 //! weathered: see [`Golem`]. A parrot flies: see [`Parrot`].
 
 #![no_std]
@@ -24,6 +24,7 @@ mod bronco;
 mod changeling;
 mod cross;
 mod dresser;
+mod drowned;
 mod fox;
 mod golem;
 mod hunter;
@@ -50,6 +51,7 @@ use bronco::Bronco;
 use changeling::Changeling;
 use cross::{Mare, eats};
 use dresser::Dresser;
+use drowned::Drowned;
 use fox::Fox;
 use golem::Golem;
 use hunter::Hunter;
@@ -250,6 +252,7 @@ impl Herd {
             "pufferfish",
             "zombie",
             "copper_golem",
+            "drowned",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -287,6 +290,7 @@ impl Herd {
             }
             Some(match kind {
                 "axolotl" => Box::new(Axolotl),
+                "drowned" => Box::new(Drowned::default()),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
                     still: true,
