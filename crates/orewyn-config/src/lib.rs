@@ -70,7 +70,7 @@ pub use management::{
 };
 pub use network::is_loopback;
 pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
-pub use plugin_values::{add_key, plugin_tree, plugin_values};
+pub use plugin_values::{SETTINGS_FILES, add_key, plugin_tree, plugin_values, settings_file};
 pub use plugins::{
     ApprovedFile, Gone, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile,
 };
