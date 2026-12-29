@@ -20,6 +20,8 @@ pub struct Source {
     tags: Tags,
     /// How many of vanilla's [`without_vanilla`](Self::without_vanilla) took away.
     dropped: usize,
+    /// The names that data packs give or take away.
+    packs: BTreeSet<Id>,
 }
 
 /// One advancement file, kept as text: a tree of JSON values takes several
@@ -89,6 +91,7 @@ impl Source {
             files,
             tags,
             dropped: 0,
+            packs: BTreeSet::new(),
         })
     }
 
@@ -108,6 +111,7 @@ impl Source {
         given: impl IntoIterator<Item = (Id, Option<&'a Value>)>,
     ) -> Self {
         for (id, value) in given {
+            self.packs.insert(id.clone());
             match value {
                 Some(value) => self.files.insert(id, File::of(value)),
                 None => self.files.remove(&id),
@@ -120,6 +124,12 @@ impl Source {
     #[must_use]
     pub fn dropped(&self) -> usize {
         self.dropped
+    }
+
+    /// Whether a data pack gives the advancement `id` or takes it away.
+    #[must_use]
+    pub fn packs_say(&self, id: &Id) -> bool {
+        self.packs.contains(id)
     }
 
     /// Whether `value` is an advancement whose every condition can be checked.
@@ -210,6 +220,7 @@ mod tests {
             files: BTreeMap::new(),
             tags: Tags::default(),
             dropped: 0,
+            packs: BTreeSet::new(),
         };
         let at = |parent: Option<&str>| {
             let mut v = json!({"criteria": {"a": {"trigger": "minecraft:impossible"}}});

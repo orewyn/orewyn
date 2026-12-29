@@ -5,6 +5,7 @@ use crate::common;
 use crate::common::clock::InGame;
 
 use common::building::providers;
+use common::folders::pack_meta;
 
 use common::plugins;
 use common::reload;
@@ -124,6 +125,43 @@ async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
     assert!(!told.says("vanilla's"), "{told:?}");
 
     running.instance.command("give Ann stick");
+    let told = heard(&mut ann, 2000).await;
+    assert!(
+        told.toasts.iter().any(|t| t == "minecraft:mine"),
+        "{told:?}"
+    );
+    running.shutdown().await;
+}
+
+/// A pack's `minecraft:mine`, which an apple earns, holds over the plugin's, which a stick
+/// earns.
+#[tokio::test]
+async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
+    let mut dir = plugins::package_of("orewyn_test_advancements");
+    dir.toggles.push(("vanilla:advancements".to_owned(), false));
+    let world = dir.path.join("world");
+    pack_meta(&world, "p");
+    let file = world.join("datapacks/p/data/minecraft/advancement/mine.json");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let apple = r#"{"display": {"icon": {"id": "minecraft:apple"}, "title": "Apple",
+            "description": "Have an apple"},
+        "criteria": {"have": {"trigger": "minecraft:inventory_changed",
+            "conditions": {"items": [{"items": "minecraft:apple"}]}}}}"#;
+    std::fs::write(file, apple).unwrap();
+    let path = world.display().to_string();
+    let extra = format!("{WORLD}storage = \"vanilla:anvil\"\npath = {path:?}\n");
+    let running = reload::start_on(dir, &extra, "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    heard(&mut ann, 1000).await;
+
+    running.instance.command("give Ann stick");
+    let told = heard(&mut ann, 2000).await;
+    assert!(told.earned(), "{told:?}");
+    assert!(
+        !told.toasts.iter().any(|t| t == "minecraft:mine"),
+        "{told:?}"
+    );
+    running.instance.command("give Ann apple");
     let told = heard(&mut ann, 2000).await;
     assert!(
         told.toasts.iter().any(|t| t == "minecraft:mine"),
