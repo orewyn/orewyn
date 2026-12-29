@@ -143,7 +143,7 @@
         { "title": "Many plugins compile at the same time", "status": "open" },
         { "title": "Compiling plugins before a start", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
-        { "title": "Plugin settings in YAML", "status": "open" },
+        { "title": "Plugin settings in YAML", "status": "built" },
         { "title": "Plugins write JSON settings", "status": "open" },
         { "title": "The time of each tick step", "status": "built" }
       ]
