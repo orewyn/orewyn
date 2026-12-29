@@ -40,6 +40,7 @@ lz4_flex = { version = "0.11", default-features = false }
 md-5 = "0.11.0"
 miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 png = "0.18.1"
+postcard = { version = "1.2.0", default-features = false, features = ["alloc"] }
 proc-macro2 = "1.0.107"
 opentelemetry = { version = "0.33.1", default-features = false }
 opentelemetry-http = { version = "0.33.1", default-features = false }

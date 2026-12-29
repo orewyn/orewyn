@@ -20,6 +20,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn-registry` | The registry entries that data packs add to what clients get: their checks and limits |
 | `crates/orewyn-storage-conformance` | The suite that every world storage passes: Anvil, Linear, Polar, Slime |
 | `crates/orewyn-polar` | The Polar world format |
+| `crates/orewyn-prepared` | The container of `data/vanilla/<version>/prepared.bin`, the tables that a start makes once and keeps |
 | `crates/orewyn-schematic` | A box of a stored world as a Sponge schematic |
 | `crates/orewyn-slime` | The Slime world format |
 | `crates/orewyn-anvil` | The Anvil world folder of Java Edition: region files, chunk codec, players, saved data, structure templates |

@@ -39,6 +39,7 @@ mod plugin_fetch;
 mod plugin_http;
 mod portal_links;
 mod precompile;
+mod prepared;
 mod pregen_file;
 mod rcon;
 pub mod redact;

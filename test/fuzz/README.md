@@ -29,6 +29,8 @@ The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `
 `slime_world` fuzzes the reader of Slime worlds, both as a file and behind the compression.
 `linear_region` fuzzes the Linear reader, both layouts behind their signatures.
 
+`prepared_file` fuzzes the reader of the prepared data file, and the decoder of its block registry section.
+
 `polar_file` fuzzes the Polar reader (any bytes are an error or a world that can be written and read again).
 
 `structure_file` fuzzes the readers of structure templates and schematics (NBT, gzip NBT and JSON). `chunk_codec` fuzzes what reads a stored chunk past NBT: the chunk model, entities and points of interest.
