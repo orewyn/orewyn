@@ -71,20 +71,21 @@ impl<'a> Flow<'a> {
 
     /// `names` now hold what `words` held, and what the waits since `before` gave.
     fn bind(&mut self, names: &BTreeSet<String>, words: &BTreeSet<String>, before: usize) {
-        let from: Vec<usize> = self
+        let given: Vec<Given> = self
             .given
             .iter()
             .filter(|g| !g.names.is_disjoint(words))
             .map(|g| g.line)
             .chain(self.waits.iter().skip(before).copied())
+            .map(|line| Given {
+                line,
+                names: names.clone(),
+            })
             .collect();
-        for given in &mut self.given {
-            given.names.retain(|name| !names.contains(name));
+        for old in &mut self.given {
+            old.names.retain(|name| !names.contains(name));
         }
-        self.given.extend(from.into_iter().map(|line| Given {
-            line,
-            names: names.clone(),
-        }));
+        self.given.extend(given);
     }
 
     /// A closure or a block that runs at a time of its own.

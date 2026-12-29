@@ -3,13 +3,15 @@
 //! side; `/setblock` empties one and `test:crops` the other
 //! ([ADR-0561](../../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
+use std::time::Instant;
+
 use orewyn::tools::testclient::TestClient;
 
 use crate::common::building::{joined, passes, place, start_plugins, world};
 use crate::common::logs;
+use crate::common::movement::PATIENCE;
 use crate::common::plugins::stage;
-use crate::common::worlds::{seen, stays};
-use crate::plugin_world_settings::read_until;
+use crate::common::worlds::seen;
 
 /// The x of the build that the core empties, and of the one that the plugin empties.
 const NATIVE: i32 = -12;
@@ -31,11 +33,17 @@ fn read(client: &TestClient, x0: i32) -> Vec<Option<u32>> {
     all
 }
 
-/// Waits until both builds look the same, and checks that they go on to.
+/// Waits until both builds look the same and go on to for a second. One may be a few ticks
+/// ahead of the other while the water still flows.
 async fn alike(ann: &mut TestClient) {
-    let alike = |c: &TestClient| read(c, NATIVE) == read(c, PLUGIN);
-    read_until(ann, alike).await;
-    stays(ann, 1000, alike).await;
+    let deadline = Instant::now() + PATIENCE;
+    let mut same = 0;
+    while same < 10 {
+        let (native, plugin) = (read(ann, NATIVE), read(ann, PLUGIN));
+        same = if native == plugin { same + 1 } else { 0 };
+        assert!(Instant::now() < deadline, "{native:?} is not {plugin:?}");
+        seen(ann, 100).await;
+    }
 }
 
 #[tokio::test]
