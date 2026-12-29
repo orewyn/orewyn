@@ -1,4 +1,6 @@
 //! The way in for the fuzz targets (`test/fuzz`) to readers that have no public API.
+//!
+//! test surface: the fuzz targets call these.
 
 use std::future::Future as _;
 use std::path::Path;
