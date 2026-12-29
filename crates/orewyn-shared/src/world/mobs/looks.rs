@@ -29,12 +29,18 @@ impl MobLooks {
     }
 
     /// Sets a key that is on or off: `sitting`, `sleeping`, `tamed`, `sheared`, `charged`,
-    /// `pumpkin`, `standing`, `resting`, `dancing` or `playing_dead`. A fox also has `crouching`,
-    /// `interested`, `pouncing` and `faceplanted`. A panda also has `eating`, `rolling`,
-    /// `sneezing` and `on_back`. A strider has `cold`. Monsters have `aggressive`, `celebrating`,
-    /// `charging_crossbow`, `drinking` and `charging`.
+    /// `pumpkin`, `standing`, `resting`, `dancing` or `playing_dead`.
     ///
-    /// A guardian has `moving`. An enderman has `angry`, which opens its mouth.
+    /// A fox also has `crouching`, `interested`, `pouncing` and `faceplanted`. A panda also has
+    /// `eating`, `rolling`, `sneezing` and `on_back`. A strider has `cold`.
+    ///
+    /// A bee has `angry` and `stung`, which has lost its sting. A cat has `lying` and `relaxed`,
+    /// and a creaking `active` and `crumbling`.
+    ///
+    /// Monsters have `aggressive`, `celebrating`, `charging_crossbow`, `drinking` and `charging`.
+    /// A guardian has `moving`.
+    ///
+    /// An enderman has `angry`, which opens its mouth.
     #[must_use]
     pub fn flag(mut self, key: &str, on: bool) -> Self {
         self.0.insert(key.into(), Tag::Byte(on.into()));
@@ -42,7 +48,7 @@ impl MobLooks {
     }
 
     /// Sets a key that takes a number: the `level` of a villager, the `puff_state` of a
-    /// pufferfish or the `peek` of a shulker.
+    /// pufferfish or the `peek` of a shulker. A warden has `anger`, from 0 to 150.
     ///
     /// The `carried_block` of an enderman is a block state ID, and 0 is none.
     #[must_use]

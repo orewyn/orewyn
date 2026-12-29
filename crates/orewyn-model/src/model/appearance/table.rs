@@ -9,6 +9,7 @@ use orewyn_shared::world::tag::{Compound, Tag};
 use crate::model::{Metadata, MetadataValue, VariantRegistry};
 
 mod combat;
+mod moods;
 mod states;
 
 use super::names::{
@@ -39,6 +40,8 @@ pub enum Out {
     Int,
     /// A yes or no.
     Bool,
+    /// A yes or no of being angry, as the game time at which the anger ends.
+    AngerEnd,
     /// The state of an armadillo, an enum of its own on the wire.
     ArmadilloState,
     /// A block state ID, or 0 for none.
@@ -143,20 +146,6 @@ fn colours(kind: &str, key: &str) -> Option<Row> {
     })
 }
 
-/// What a panda does: its eat counter, which clients count on from 1, and its flags. Its
-/// genes are data of the entity (`MainGene`, `HiddenGene`), which shows them.
-fn panda(key: &str) -> Option<Row> {
-    let flag = match key {
-        "eating" => return Some(int(20, Form::Flag(1))),
-        "sneezing" => 0x02,
-        "rolling" => 0x04,
-        "sitting" => 0x08,
-        "on_back" => 0x10,
-        _ => return None,
-    };
-    Some(byte(23, Form::Flag(flag)))
-}
-
 /// Where a key of a kind goes, and what it takes. A villager's keys are those
 /// of [`villager`], and those of displays are those of `describe`.
 #[must_use]
@@ -176,7 +165,6 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         | ("allay", "dancing")
         // A guardian that moves draws its spikes in and beats its tail.
         | ("guardian" | "elder_guardian", "moving") => boolean(16),
-        ("panda", _) => return panda(key),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
         ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {
             byte(18, Form::Flag(0x04))
@@ -197,6 +185,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("armor_stand", "no_base_plate") => byte(15, Form::Flag(0x08)),
         _ => {
             return combat::row(kind, key)
+                .or_else(|| moods::row(kind, key))
                 .or_else(|| states::row(kind, key))
                 .or_else(|| colours(kind, key));
         }

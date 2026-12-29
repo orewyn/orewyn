@@ -34,6 +34,7 @@ pub(crate) fn reload_context(
         services: Arc::clone(&pipeline.services),
         settings: pipeline.reload,
         config_path: pipeline.config_path.clone(),
+        server_properties: pipeline.server_properties.clone(),
         events: pipeline.events.clone(),
         tx,
         initial,

@@ -38,7 +38,12 @@ impl Dresser {
                 .name("variant", "siamese")
                 .name("collar_color", "blue")
                 .flag("tamed", true)
-                .flag("sitting", true),
+                .flag("sitting", true)
+                .flag("lying", true)
+                .flag("relaxed", true),
+            "bee" => looks.flag("angry", true).flag("stung", true),
+            "creaking" => looks.flag("active", true).flag("crumbling", true),
+            "warden" => looks.number("anger", 80),
             "creeper" => looks.flag("charged", true),
             // A grass block without snow.
             "enderman" => looks.number("carried_block", 9).flag("angry", true),
@@ -59,6 +64,16 @@ impl Dresser {
             _ => return None,
         };
         let undressed = match kind {
+            "bee" => MobLooks::default()
+                .flag("angry", false)
+                .flag("stung", false),
+            "cat" => MobLooks::default()
+                .flag("lying", false)
+                .flag("relaxed", false),
+            "creaking" => MobLooks::default()
+                .flag("active", false)
+                .flag("crumbling", false),
+            "warden" => MobLooks::default().number("anger", 0),
             "enderman" => MobLooks::default()
                 .number("carried_block", 0)
                 .flag("angry", false),

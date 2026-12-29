@@ -2,12 +2,12 @@
 
 use crate::instance::vanilla::{extracted, json};
 use crate::model::world_storage::WorldStorage;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
-use crate::config::{Config, FLAT_GENERATOR};
+use crate::config::{Config, FLAT_GENERATOR, RegionCompression, WorldSettings};
 use crate::flat::FlatGenerator;
-use crate::storage::anvil::{LinearRegion, RegionFile, RegionFormat};
+use crate::storage::anvil::{Compression, LinearRegion, RegionFile, RegionFormat};
 use anyhow::Context as _;
 use orewyn_shared::world::behaviour::BlockBehaviour;
 use orewyn_shared::world::physics::Physics;
@@ -92,9 +92,8 @@ fn storages(
             // Saved worlds are Anvil worlds.
             || (id == ANVIL && config.worlds.max_saved > 0);
         if wants && !p.storages.contains_key(id) {
-            let keep = config.worlds.keep_upgrade_backup;
-            let links = &config.worlds.allowed_links;
-            let storage = storage(id, &config.data_dir, blocks, biomes, keep, links)?;
+            let worlds = &config.worlds;
+            let storage = storage(id, &config.data_dir, blocks, biomes, worlds)?;
             p.storages.insert(id.to_owned(), storage);
         }
     }
@@ -107,8 +106,7 @@ pub(crate) fn storage(
     data_dir: &Path,
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
-    keep_upgrade_backup: bool,
-    allowed_links: &[PathBuf],
+    worlds: &WorldSettings,
 ) -> anyhow::Result<Arc<dyn WorldStorage>> {
     anyhow::ensure!(
         STORAGES.contains(&id),
@@ -129,8 +127,7 @@ pub(crate) fn storage(
         }
         _ => {
             let format = folder_format(id).unwrap_or(RegionFile::FORMAT);
-            let anvil =
-                anvil_storage(data_dir, blocks, biomes, keep_upgrade_backup, allowed_links)?;
+            let anvil = anvil_storage(data_dir, blocks, biomes, worlds)?;
             Arc::new(anvil.with_region_format(format))
         }
     })
@@ -155,18 +152,23 @@ pub(crate) fn anvil_storage(
     data_dir: &Path,
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
-    keep_upgrade_backup: bool,
-    allowed_links: &[PathBuf],
+    worlds: &WorldSettings,
 ) -> anyhow::Result<crate::storage::anvil::AnvilStorage> {
     let version = data_version(data_dir)?;
     let upgrade = crate::storage::anvil::Upgrade::new(
         Arc::new(crate::storage::upgrade::VanillaUpgrade::new(version)),
-        keep_upgrade_backup,
+        worlds.keep_upgrade_backup,
     );
+    let compression = match worlds.region_file_compression {
+        RegionCompression::Deflate => Compression::Zlib,
+        RegionCompression::Lz4 => Compression::Lz4,
+        RegionCompression::None => Compression::None,
+    };
     Ok(
         crate::storage::anvil::AnvilStorage::new(chunk_codec(blocks, biomes, version))
             .with_upgrade(upgrade)
-            .with_allowed_links(allowed_links.to_vec()),
+            .with_allowed_links(worlds.allowed_links.clone())
+            .with_compression(compression),
     )
 }
 

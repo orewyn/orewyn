@@ -13,6 +13,7 @@ mod enderman;
 mod fireproof;
 mod fox;
 mod giant;
+mod moods;
 mod panda;
 mod parrot;
 mod shulker;
