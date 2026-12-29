@@ -91,6 +91,6 @@ impl<'de> Deserialize<'de> for BlockRegistry {
                 })
             })
             .collect::<Result<_, D::Error>>()?;
-        Self::from_states(stored.names, states).map_err(D::Error::custom)
+        Self::from_parts(stored.names, states).map_err(D::Error::custom)
     }
 }

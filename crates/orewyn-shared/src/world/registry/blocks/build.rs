@@ -33,7 +33,7 @@ impl BlockRegistry {
     /// # Errors
     ///
     /// Fails if a state names a block that is not there, or there are too many states.
-    pub(super) fn from_states(
+    pub(super) fn from_parts(
         names: Vec<String>,
         states: Vec<StateInfo>,
     ) -> Result<Self, WorldError> {

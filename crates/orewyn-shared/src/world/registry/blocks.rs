@@ -87,7 +87,7 @@ impl BlockRegistry {
             }
             states.push(info);
         }
-        Self::from_states(names, states)
+        Self::from_parts(names, states)
     }
 
     /// The number of block states.
