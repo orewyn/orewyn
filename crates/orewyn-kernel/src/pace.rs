@@ -138,7 +138,10 @@ impl State {
             }
         }
         pace.held.store(held, Ordering::SeqCst);
-        held
+        // In lockstep an answer of the database is in the next tick, as a chunk is in its own
+        // ([ADR-3030](../../../docs/adr/ADR-3030-the-harness-waits-for-database-answers.md)).
+        // Not part of the flag: the harness reads that as the hold that it asked for.
+        held || (self.cfg.held_start && self.worlds.awaits_answers())
     }
 
     /// Tells each client that the tick is over: every command before the mark is of this tick or
