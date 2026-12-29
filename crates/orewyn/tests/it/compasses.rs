@@ -5,7 +5,8 @@ use crate::common;
 use common::beds::{die_and_respawn, killer, stand, target, walk_to_ann};
 use common::building::{start, world};
 use common::inventory::{Player, some};
-use common::worlds::seen;
+use common::status::online;
+use common::worlds::seen_until;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, Stack};
 
@@ -35,10 +36,15 @@ async fn a_lodestone_binds_one_compass_until_it_is_gone() {
     bob.until(|p| held(p, FIRST) == some("compass", 2)).await;
 
     bob.client.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
-    let got = seen(&mut bob.client, 1_000).await;
     let locked = |s: &Seen| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.lodestone_compass.lock");
-    assert!(got.iter().any(locked), "{got:?}");
     let earned = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("use_lodestone"));
+    let second = some("compass", 1);
+    let split =
+        |s: &Seen| matches!(s, Seen::Screen(s) if s.window == 0 && s.at(FIRST + 1) == second);
+    let all =
+        |got: &[Seen]| got.iter().any(locked) && got.iter().any(earned) && got.iter().any(split);
+    let got = seen_until(&mut bob.client, all).await;
+    assert!(got.iter().any(locked), "{got:?}");
     assert!(got.iter().any(earned), "{got:?}");
     let screen = got.iter().rev().find_map(|s| match s {
         Seen::Screen(s) if s.window == 0 => Some(s.clone()),
@@ -74,12 +80,12 @@ async fn a_client_hears_where_it_died_on_respawn_and_on_the_next_join() {
     let id = target(&mut ann).await.unwrap();
 
     walk_to_ann(&mut bob).await;
-    die_and_respawn(&mut ann, &mut bob, id).await;
+    die_and_respawn(&mut ann, &mut bob, id, |_| true).await;
     let died = Some(("orewyn:world".to_owned(), [5, 63, 0]));
     assert_eq!(bob.last_death, died);
 
     drop(bob);
-    seen(&mut ann, 500).await;
+    online(&instance, 1).await;
     let bob = stand(&instance, "Bob", 0.5).await;
     assert_eq!(bob.last_death, died);
     instance.shutdown().await;

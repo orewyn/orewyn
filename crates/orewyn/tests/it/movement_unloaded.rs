@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use common::clients::only;
 use common::flat::{Flat, flat};
-use common::movement::{PATIENCE, setbacks, teleport, walk, walk_until};
-use common::worlds::{join, seen};
+use common::movement::{PATIENCE, setbacks, teleport, walk_until};
+use common::worlds::{join, round_trip};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{Chunk, Status, StatusPlan};
@@ -62,14 +62,13 @@ async fn flying_into_chunks_that_are_still_loading_does_not_set_back() {
     let (mut ann, _) = join(&instance, "Ann").await;
     // The 5 x 5 view without its column beyond the frontier.
     assert!(ann.wait_for_chunks(20, PATIENCE).await.unwrap());
-    seen(&mut ann, 500).await;
+    // The client has read what the join sends, such as where it stands.
+    round_trip(&mut ann, "Ann").await;
 
-    let east = [8.5, 16.5, 24.5, 32.5, 40.5, 48.5].map(|x| [x, 130.0, 0.5]);
-    let got = walk(&mut ann, &east).await;
-    assert_eq!(setbacks(&mut ann, &got).await, [], "{got:?}");
-
-    // The moves counted: a jump too far is refused from where the flight ended.
-    let got = walk_until(&mut ann, &[[148.5, 130.0, 0.5]], teleport).await;
+    // East over the frontier, then a jump too far. The one setback is from where the flight
+    // ended: no move of the flight was refused, and every one counted.
+    let east = [8.5, 16.5, 24.5, 32.5, 40.5, 48.5, 148.5].map(|x| [x, 130.0, 0.5]);
+    let got = walk_until(&mut ann, &east, teleport).await;
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(48.5, 130.0, 0.5)],
