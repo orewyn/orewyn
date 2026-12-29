@@ -38,6 +38,6 @@ runs:
         # The archive leaves out this folder, which cargo makes for the tests.
         mkdir -p target/tmp
         all=(--no-fail-fast)
-        case "$GITHUB_EVENT_NAME" in pull_request | merge_group) all=() ;; esac
+        if [ "$GITHUB_EVENT_NAME" = pull_request ]; then all=(); fi
         cargo nextest run --archive-file shards/tests.tar.zst --extract-to . --extract-overwrite \
           "${all[@]}" -E "$(cat "shards/shard-$SHARD")"

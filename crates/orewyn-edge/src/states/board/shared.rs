@@ -2,10 +2,12 @@
 //! player take the slot until the plugin clears them.
 
 use crate::model::board::ScoreSlot;
-use crate::model::scoreboard::{Objective, ScoreboardUpdate, Slot};
+use crate::model::scoreboard::{NumberFormat, Objective, ScoreboardUpdate, Slot};
 use crate::protocol::generated::play::clientbound::{ResetScore, SetDisplayObjective, SetScore};
-use crate::protocol::generated::types::{ObjectiveDisplay, ObjectiveRenderType};
-use crate::protocol::{VarInt, marker};
+use crate::protocol::generated::types::{
+    NumberFormat as Format, ObjectiveDisplay, ObjectiveRenderType,
+};
+use crate::protocol::{Nbt, VarInt, marker};
 
 use super::{Board, name, remove_objective, send_objective};
 use crate::edge::error::EdgeError;
@@ -43,13 +45,14 @@ impl Board {
                 holder,
                 objective,
                 value: Some(value),
+                looks,
             } => {
                 io.send(&SetScore {
                     owner: name(&holder),
                     objective: name(&objective),
                     score: VarInt(value),
-                    display: None,
-                    number_format: None,
+                    display: looks.name.as_ref().map(component).transpose()?,
+                    number_format: format(looks.number_format.as_ref())?,
                 })
                 .await
             }
@@ -57,6 +60,7 @@ impl Board {
                 holder,
                 objective,
                 value: None,
+                ..
             } => {
                 io.send(&ResetScore {
                     owner: name(&holder),
@@ -137,6 +141,19 @@ fn display(objective: &Objective) -> Result<ObjectiveDisplay, EdgeError> {
         } else {
             ObjectiveRenderType::Integer
         },
-        number_format: None,
+        number_format: format(objective.number_format.as_ref())?,
+    })
+}
+
+fn format(format: Option<&NumberFormat>) -> Result<Option<Format>, EdgeError> {
+    Ok(match format {
+        None => None,
+        Some(NumberFormat::Blank) => Some(Format::Blank),
+        Some(NumberFormat::Styled(text)) => Some(Format::Styled {
+            style: Nbt::Compound(NumberFormat::style(text)),
+        }),
+        Some(NumberFormat::Fixed(text)) => Some(Format::Fixed {
+            value: component(text)?,
+        }),
     })
 }

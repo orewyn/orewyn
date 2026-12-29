@@ -55,13 +55,31 @@ impl RegionFile {
         compression: Compression,
         timestamp: u32,
     ) -> Result<(), AnvilError> {
+        let packed: Vec<_> = chunks
+            .iter()
+            .map(|&(x, z, nbt)| (x, z, compression.compress(nbt)))
+            .collect();
+        let packed: Vec<ChunkData<'_>> = packed
+            .iter()
+            .map(|(x, z, data)| (*x, *z, data.as_slice()))
+            .collect();
+        self.write_packed(&packed, compression, timestamp)
+    }
+
+    /// [`Self::write_chunks`] with data that is already compressed with `compression`.
+    pub(crate) fn write_packed(
+        &mut self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+    ) -> Result<(), AnvilError> {
         let mut latest = BTreeMap::new();
-        for &(x, z, nbt) in chunks {
-            latest.insert(slot(x, z)?, (x, z, nbt));
+        for &(x, z, data) in chunks {
+            latest.insert(slot(x, z)?, (x, z, data));
         }
         let mut staged = Vec::with_capacity(latest.len());
-        for (i, (x, z, nbt)) in latest {
-            staged.push(self.stage(i, (x, z), &compression.compress(nbt), compression)?);
+        for (i, (x, z, data)) in latest {
+            staged.push(self.stage(i, (x, z), data, compression)?);
         }
         self.sync()?;
         for chunk in &staged {
@@ -91,7 +109,8 @@ impl RegionFile {
     ) -> Result<Staged, AnvilError> {
         let sectors = (payload.len() + 5).div_ceil(SECTOR_BYTES);
         let external = sectors >= MAX_INLINE_SECTORS;
-        let mut buffer = Vec::new();
+        let mut buffer = std::mem::take(&mut self.buffer);
+        buffer.clear();
         if external {
             buffer.extend_from_slice(&1u32.to_be_bytes());
             buffer.push(compression.id() | EXTERNAL);
@@ -112,7 +131,9 @@ impl RegionFile {
         buffer.resize(count * SECTOR_BYTES, 0);
         let old = self.valid_entry(index);
         let offset = self.sectors.allocate(count);
-        self.write_at(offset * SECTOR_BYTES, &buffer)?;
+        let written = self.write_at(offset * SECTOR_BYTES, &buffer);
+        self.buffer = buffer;
+        written?;
         let location = u32::try_from(offset << 8 | count).map_err(|_| {
             AnvilError::corrupt(self.chunk_name(x, z), "the region file is too large")
         })?;

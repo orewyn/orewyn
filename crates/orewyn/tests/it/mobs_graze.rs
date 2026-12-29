@@ -1,7 +1,7 @@
 //! Sheep that eat grass: a client shears a pen of them and sees one lower its head, the
 //! grass go and its wool come back.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -110,6 +110,7 @@ async fn a_shorn_sheep_eats_a_grass_block_and_can_be_shorn_again() {
 
 #[tokio::test]
 async fn a_sheep_eats_the_short_grass_that_it_stands_in() {
+    hurry();
     let mut pen = pen().await;
     pen.instance.command("setblock 2 62 0 dirt");
     pen.instance.command("setblock 2 63 0 short_grass");
@@ -123,6 +124,7 @@ async fn a_sheep_eats_the_short_grass_that_it_stands_in() {
 
 #[tokio::test]
 async fn without_mob_griefing_the_grass_stays_and_the_wool_comes_back() {
+    hurry();
     let mut pen = pen().await;
     pen.instance.command("gamerule mob_griefing false");
     pen.instance.command("setblock 2 62 0 grass_block");

@@ -1,6 +1,8 @@
 //! What players do, told to their advancements
 //! ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
+use std::sync::Arc;
+
 use orewyn_shared::world::behaviour::BlockView as _;
 use uuid::Uuid;
 
@@ -38,6 +40,8 @@ pub(crate) fn item(stack: &ItemStack) -> DeedItem {
     DeedItem {
         name: stack.kind.name.clone(),
         count: stack.count,
+        damage: stack.damage,
+        components: Arc::clone(&stack.components),
     }
 }
 
@@ -148,6 +152,7 @@ impl State {
                 Deed::FilledBucket(DeedItem {
                     name: item,
                     count: 1,
+                    ..DeedItem::default()
                 })
             });
         }

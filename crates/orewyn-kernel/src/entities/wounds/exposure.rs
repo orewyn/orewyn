@@ -3,12 +3,12 @@
 //! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)). The
 //! world border hurts only players, as vanilla does.
 //!
-//! `ponytail:` fire, air and falls are not saved with the mob, a burning mob neither looks
+//! `ponytail:` fire, falls and, but for a diver, air are not saved with the mob, a burning mob neither looks
 //! for water nor melts powder snow, and sweet berry bushes scratch only players. Upgrade
-//! path: the `Fire`, `Air` and `fall_distance` tags, the panic goal of 26.4.1, and the
+//! path: the `Fire`, `Air` (see [`super::breath`]) and `fall_distance` tags, the panic goal of 26.4.1, and the
 //! player code of [`crate::kernel::environment`] for any body.
 
-use crate::kernel::entities::Role;
+use crate::kernel::entities::{Entity, Role};
 use orewyn_contracts::BlockHook;
 
 use super::{
@@ -159,8 +159,13 @@ impl State {
         let Some(mob) = self.mob_at(id) else {
             return;
         };
-        let counted = fallen * landing.shorter + landing.extra;
-        let mut damage = fall_damage(&mob.living, counted, landing.softer);
+        let (safer, worse) = self
+            .entities
+            .all
+            .get(&id)
+            .map_or((0.0, 1.0), Entity::heeded_fall);
+        let counted = fallen * landing.shorter + landing.extra - safer;
+        let mut damage = fall_damage(&mob.living, counted, landing.softer * worse);
         if kind == Some("goat") {
             damage -= goats::FALL_REDUCTION;
         }

@@ -20,6 +20,10 @@ impl Vehicle for Cart {
         &self.nbt
     }
 
+    fn nbt_mut(&mut self) -> &mut Vec<u8> {
+        &mut self.nbt
+    }
+
     fn saved(&self) -> SavedCart {
         SavedCart {
             kind: self.kind,

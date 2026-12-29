@@ -3,13 +3,17 @@
 
 use crate::common;
 
+use common::movement::PATIENCE;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use common::worlds::{TWO_WORLDS, join, messages_until};
 use orewyn::instance::Instance;
 
-async fn visit(instance: &Instance, name: &str) -> Vec<orewyn::tools::testclient::Seen> {
+/// Joins as `name` and waits for the plugin to tell them `count`: it answers only after it
+/// has written the visit, which takes as long as the disk of the test machine does.
+pub(crate) async fn visit(instance: &Instance, name: &str, count: &str) {
     let (mut client, _) = join(instance, name).await;
-    seen(&mut client, 1500).await
+    let said = messages_until(&mut client, count, PATIENCE).await;
+    assert_eq!(said.last().map(String::as_str), Some(count), "{said:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -22,7 +26,7 @@ async fn two_instances_count_their_visitors_in_one_database() {
     let dir = plugins::package_of("orewyn_test_database");
     let first = plugins::start(&dir, &extra).await;
     let second = plugins::start(&dir, &extra).await;
-    assert!(visit(&first, "Ann").await.contains(&message("visit 1")));
-    assert!(visit(&second, "Bob").await.contains(&message("visit 2")));
+    visit(&first, "Ann", "visit 1").await;
+    visit(&second, "Bob", "visit 2").await;
     std::fs::remove_file(shared).unwrap();
 }

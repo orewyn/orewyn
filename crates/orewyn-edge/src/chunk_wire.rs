@@ -85,13 +85,14 @@ fn mark(mask: &mut [u8], i: usize, bit: u8) {
 
 fn light_part(
     layer: &[SectionLight],
+    wanted: impl Fn(usize) -> bool,
 ) -> Result<(BitSet, BitSet, Vec<PrefixedBytes<2048>>), EdgeError> {
     let (mut set, mut empty) = (
         vec![0u8; layer.len().div_ceil(8)],
         vec![0u8; layer.len().div_ceil(8)],
     );
     let mut data = Vec::new();
-    for (i, s) in layer.iter().enumerate() {
+    for (i, s) in layer.iter().enumerate().filter(|&(i, _)| wanted(i)) {
         let bit = 1u8 << (i % 8);
         let bytes = match s {
             SectionLight::Unlit => continue,
@@ -121,20 +122,25 @@ fn sent_sky(layer: &[SectionLight]) -> &[SectionLight] {
     layer.get(..sent).unwrap_or(layer)
 }
 
-/// The light of a light update: every layer that is given, the open sky as well, because a
-/// client keeps what it holds for a layer that is left out. A dimension without sky light
-/// sends neither sky mask, as the vanilla server does.
-pub(crate) fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
+/// The light of a light update: the layers whose bits are set in the masks, the open sky as
+/// well, because a client keeps what it holds for a layer that is left out. A dimension without
+/// sky light sends neither sky mask, as the vanilla server does.
+pub(crate) fn changed_light(
+    light: &ChunkLight,
+    sky_light: bool,
+    (sky_mask, block_mask): (u64, u64),
+) -> Result<LightData, EdgeError> {
     let sky: &[SectionLight] = if sky_light { &light.sky } else { &[] };
-    layers(sky, &light.block)
+    let set = |mask: u64| move |i: usize| i < 64 && mask & (1 << i) != 0;
+    layers((sky, set(sky_mask)), (&light.block, set(block_mask)))
 }
 
 fn layers(
-    sky_layer: &[SectionLight],
-    block_layer: &[SectionLight],
+    (sky_layer, sky_wanted): (&[SectionLight], impl Fn(usize) -> bool),
+    (block_layer, block_wanted): (&[SectionLight], impl Fn(usize) -> bool),
 ) -> Result<LightData, EdgeError> {
-    let (sky, sky_empty, sky_data) = light_part(sky_layer)?;
-    let (block, block_empty, block_data) = light_part(block_layer)?;
+    let (sky, sky_empty, sky_data) = light_part(sky_layer, sky_wanted)?;
+    let (block, block_empty, block_data) = light_part(block_layer, block_wanted)?;
     let list = |v| PrefixedVec::new(v).map_err(|_| bad("light sections"));
     Ok(LightData {
         sky_y_mask: sky,
@@ -189,7 +195,7 @@ pub fn level_chunk(
             block_entities: PrefixedVec::new(block_entities::list(chunk, reg))
                 .map_err(|_| bad("block entities"))?,
         },
-        light: layers(sky, &chunk.light.block)?,
+        light: layers((sky, |_| true), (&chunk.light.block, |_| true))?,
     })
 }
 

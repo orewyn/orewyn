@@ -3,11 +3,10 @@
 //! know it by a number that tracking gave it. Selectors find them and plugins seat them
 //! ([ADR-2734](../../../../../docs/adr/ADR-2734-selectors-and-riding-reach-chunk-entities.md)).
 
+mod act;
 mod moving;
+mod tags;
 
-use std::collections::BTreeSet;
-
-use orewyn_model::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::SavedPlaced;
 use uuid::Uuid;
 
@@ -161,18 +160,5 @@ impl State {
             (CUSTOM_NAME, MetadataValue::OptionalText(name)) => Some(name.to_plain()),
             _ => None,
         })
-    }
-
-    /// The tags of its saved data, such as those of a map of vanilla.
-    pub(crate) fn chunked_tags(&self, id: EntityId) -> BTreeSet<String> {
-        let nbt = self.chunked_nbt(id).unwrap_or_default();
-        let Ok(entity) = NbtCompound::decode_stored(&mut &*nbt) else {
-            return BTreeSet::new();
-        };
-        let Some(Nbt::List(tags)) = entity.get("Tags") else {
-            return BTreeSet::new();
-        };
-        let words = tags.items().iter().filter_map(Nbt::as_str);
-        words.map(str::to_owned).collect()
     }
 }
