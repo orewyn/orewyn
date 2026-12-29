@@ -26,10 +26,12 @@ mod count;
 mod place;
 mod point;
 mod respawn;
+mod slayer;
 mod split;
 mod totem;
 
 pub(crate) use ask::DEATH;
+pub(crate) use slayer::Slayer;
 
 /// Ticks that others see a dead player fall, before it is gone, as vanilla.
 const FALLING_TICKS: u64 = 20;
@@ -112,7 +114,7 @@ impl State {
         &mut self,
         player: EntityId,
         last: Source,
-        killer: Option<EntityId>,
+        killer: Option<Slayer>,
         keep: Option<bool>,
     ) {
         let Some(world) = self.members.get(&player).cloned() else {
@@ -133,7 +135,7 @@ impl State {
         if rules.bool(ENDER_PEARLS_VANISH_ON_DEATH) {
             self.vanish_pearls(player);
         }
-        self.count_death(player, killer, last);
+        self.count_death(player, killer.as_ref(), last);
         // They act when the body goes, which is after the effects end.
         let effects = self.living(player).effects.clone();
         self.deaths.lingering.insert(player, effects);
@@ -144,7 +146,7 @@ impl State {
         let Some(kind) = data.damage_type(last.kind) else {
             return;
         };
-        let message = self.message_of(&data, kind, self.player_name(player), killer);
+        let message = self.message_of(&data, kind, self.player_name(player), killer.as_ref());
         tracing::info!(
             "{} died: {} {:?}",
             message.args[0],
@@ -174,18 +176,17 @@ impl State {
         data: &CombatData,
         kind: &DamageType,
         victim: String,
-        killer: Option<EntityId>,
+        killer: Option<&Slayer>,
     ) -> DeathMessage {
-        let there =
-            |k: &EntityId| self.members.contains_key(k) || self.entities.all.get(k).is_some();
-        // A killer that was removed since the hit has no name to fill the message of the
+        // A killer that was gone before the hit has no name to fill the message of the
         // type with.
+        let unnamed = killer.is_some_and(|k| k.name.is_none());
         let generic = data.kind("generic").and_then(|k| data.damage_type(k));
-        let kind = match (killer.is_some_and(|k| !there(&k)), generic) {
+        let kind = match (unnamed, generic) {
             (true, Some(generic)) => generic,
             _ => kind,
         };
-        let killer = killer.filter(there).map(|k| self.entity_name(k));
+        let killer = killer.and_then(|k| k.name.clone());
         death_message(kind, victim, killer)
     }
 
@@ -209,7 +210,8 @@ impl State {
         let Some(kind) = data.damage_type(kind) else {
             return;
         };
-        let message = self.message_of(&data, kind, self.entity_name(mob), killer);
+        let killer = self.slayer(killer);
+        let message = self.message_of(&data, kind, self.entity_name(mob), killer.as_ref());
         let told = CombatCommand::Announce(message);
         self.send_command(owner, PlayerCommand::Combat(told));
     }

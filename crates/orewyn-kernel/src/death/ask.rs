@@ -13,14 +13,16 @@ use crate::kernel::events::wire::{Body, Datum, LifeCall};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+use super::Slayer;
+
 pub(crate) const DEATH: &str = "orewyn:player/death";
 const RESPAWN: &str = "orewyn:player/respawn";
 
 /// A death that waits for the plugins.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(super) struct Dying {
     last: Source,
-    killer: Option<EntityId>,
+    killer: Option<Slayer>,
     raised: bool,
 }
 
@@ -46,7 +48,7 @@ impl super::Deaths {
 
 impl State {
     /// A player has no health left.
-    pub(crate) fn die(&mut self, player: EntityId, last: Source, killer: Option<EntityId>) {
+    pub(crate) fn die(&mut self, player: EntityId, last: Source, killer: Option<Slayer>) {
         if !self.members.contains_key(&player) || self.deaths.is_dead(player) {
             return;
         }
@@ -101,7 +103,8 @@ impl State {
             dying.raised = true;
             let kind = data.as_ref().and_then(|d| d.damage_type(dying.last.kind));
             let kind = kind.map(|t| format!("minecraft:{}", t.name));
-            calls.push((DEATH, player, dying.killer, kind.unwrap_or_default()));
+            let killer = dying.killer.as_ref().map(|k| k.id);
+            calls.push((DEATH, player, killer, kind.unwrap_or_default()));
         }
         let asked = |r: &Returning| matches!(r, Returning::Asked);
         let waiting: Vec<EntityId> = self

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use crate::kernel::combat::{ArrowShot, Source};
+use crate::kernel::death::Slayer;
 use crate::kernel::entities::Blaster;
 use crate::kernel::store::EntityId;
 use crate::model::EffectInstance;
@@ -64,6 +65,8 @@ pub(crate) struct Blow {
     pub source: Source,
     pub amount: f32,
     pub attacker: Option<EntityId>,
+    /// The attacker as it was at the hit, for the death of a player.
+    pub slayer: Option<Slayer>,
     pub push: Option<Push>,
     /// A velocity along the ground that is added after the knockback.
     pub shove: Option<[f64; 2]>,
@@ -90,6 +93,7 @@ impl Blow {
             source,
             amount,
             attacker: None,
+            slayer: None,
             push: None,
             shove: None,
             critical: None,

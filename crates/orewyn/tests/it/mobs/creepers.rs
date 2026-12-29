@@ -2,7 +2,7 @@
 //! one hits twice as far, griefing keeps or
 //! takes the blocks, and a cat drives one off.
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::{InGame, count_ticks, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -11,7 +11,11 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
-use common::building::{joined, start, state};
+use crate::statistics::Screen;
+use common::building::{joined, providers, start, state};
+use common::clients::only;
+use common::plugins;
+use common::worlds::seen;
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -28,13 +32,19 @@ async fn beside(data: &str, rules: &[&str]) -> (Instance, TestClient, i32) {
     for rule in rules {
         instance.command(&format!("gamerule {rule}"));
     }
-    let mut ann = joined(&instance, "Ann").await;
+    let (ann, creeper) = next_to(&instance, data).await;
+    (instance, ann, creeper)
+}
+
+/// The same on a running instance.
+async fn next_to(instance: &Instance, data: &str) -> (TestClient, i32) {
+    let mut ann = joined(instance, "Ann").await;
     instance.command("gamemode creative Ann");
     instance.command("give Ann flint_and_steel");
     instance.command(&format!("summon creeper 1.5 63 0.5 {data}"));
     let seen = next(&mut ann, |s| !spawned(s, "creeper").is_empty()).await;
     let creeper = spawned(&seen, "creeper")[0];
-    (instance, ann, creeper)
+    (ann, creeper)
 }
 
 fn described(seen: &[Other], id: i32, index: u8) -> Vec<EntityDataValue> {
@@ -94,6 +104,36 @@ async fn a_charged_creeper_explodes_twice_as_far() {
     let died = fought.iter().any(|f| matches!(f, Fought::Died(_)));
     assert!(died, "{fought:#?}");
     instance.shutdown().await;
+}
+
+/// Plugins decide the hit and the death after it, so both wait until the creeper is gone.
+#[tokio::test]
+async fn a_death_that_plugins_decide_names_the_creeper() {
+    for plugin in ["test:sturdy", "test:death-keep"] {
+        let dir = only(plugin);
+        let config = plugins::config(&dir, &config(None));
+        let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+            .await
+            .inspect(count_ticks)
+            .unwrap();
+        // Charged, so that one blast kills with full health.
+        let (mut ann, creeper) = next_to(&instance, "{powered:1b}").await;
+        let (_, fought) = light(&instance, &mut ann, creeper).await;
+        let message = "death.attack.explosion(Ann,Creeper)";
+        assert!(
+            fought.contains(&Fought::Died(message.to_owned())),
+            "{plugin}: {fought:#?}"
+        );
+        ann.respawn().await.unwrap();
+        seen(&mut ann, 1_500).await;
+        let screen = Screen::ask(&mut ann).await;
+        assert_eq!(
+            screen.of("killed_by", "minecraft:entity_type", "creeper"),
+            Some(1),
+            "{plugin}"
+        );
+        instance.shutdown().await;
+    }
 }
 
 /// Whether the dirt beside the creeper is still there after it went off.
