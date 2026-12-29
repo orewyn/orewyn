@@ -157,6 +157,40 @@ mod calls {
             Ok(run::clear(world.to_wit(), &bytes(at))?)
         }
 
+        /// Says why [`Ctx::run_test`] with this `test` would not start now, so that a
+        /// command answers at once, as `/test` does. `test` is an ID. For a block that is
+        /// there, read the ID from its block entity.
+        ///
+        /// # Errors
+        ///
+        /// The reason in vanilla's words, a stale handle or a missing permission.
+        #[allow(
+            clippy::unused_self,
+            reason = "a call to the host goes through the context"
+        )]
+        pub fn check_test(
+            &self,
+            world: WorldHandle,
+            at: impl Into<BlockPos>,
+            test: &str,
+        ) -> Result<(), Error> {
+            Ok(run::check(world.to_wit(), &bytes(at), test)?)
+        }
+
+        /// Whether the function of a test environment runs the command that asks. Such a
+        /// command cannot run, reset, clear or stop tests.
+        ///
+        /// # Errors
+        ///
+        /// When the permission is missing.
+        #[allow(
+            clippy::unused_self,
+            reason = "a call to the host goes through the context"
+        )]
+        pub fn in_test_environment(&self) -> Result<bool, Error> {
+            Ok(run::in_environment()?)
+        }
+
         /// Stops the tests of every world.
         ///
         /// # Errors

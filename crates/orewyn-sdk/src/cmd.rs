@@ -218,6 +218,40 @@ impl Command<'_> {
         ctx.run_line(source, line, self.console.unwrap_or(0), tag)
     }
 
+    /// Runs a function or a function tag as part of this command, as the built-in
+    /// `function` does ([`Ctx::run_function`]). A command that waits for a result, and has
+    /// none, gets what the function returns, or 0.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn run_function(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        function: &str,
+        arguments: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        let console = self.console.unwrap_or(0);
+        ctx.run_function_for(source, function, arguments, console, tag)
+    }
+
+    /// Runs `line` and ends the function that runs this command, with the result of the
+    /// line, as `return run <line>` does. Outside a function it runs the line.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn return_run(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        line: &str,
+    ) -> Result<(), Error> {
+        ctx.return_line(source, line, self.console.unwrap_or(0))
+    }
+
     /// Sends what a command method returned, and tells the instance of a failure.
     #[doc(hidden)]
     pub fn __answer(&self, ctx: &mut Ctx, out: impl IntoReply) {

@@ -10,6 +10,7 @@ use orewyn_shared::world::spawning::SpawnView;
 use super::Source;
 use crate::kernel::drops::block_of;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::IN_ENVIRONMENT;
 use crate::model::command::Invocation;
 use crate::model::{TestDefinition, TestInstance, full_id};
 
@@ -80,7 +81,7 @@ fn clear_all(st: &mut State, by: &Source, radius: i32) -> Result<String, String>
 pub(super) fn test(st: &mut State, by: &Source, i: &Invocation) {
     // A setup or teardown that ran or stopped tests would undo the run that it belongs to.
     if st.functions.in_environment {
-        return st.reply(by, "A test environment function cannot run or stop tests");
+        return st.reply(by, IN_ENVIRONMENT);
     }
     // The order of the syntaxes in the table.
     let outcome = match i.syntax {

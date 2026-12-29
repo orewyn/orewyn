@@ -16,19 +16,37 @@ use super::Source;
 use crate::kernel::tick::State;
 
 pub(super) fn function(st: &mut State, by: &Source, i: &Invocation) {
-    let name = i.arg("name");
-    let arguments = match Some(i.arg("arguments")).filter(|a| !a.is_empty()) {
-        Some(text) => match Arguments::parse(text) {
-            Ok(arguments) => Some(arguments),
-            Err(why) => return st.reply(by, &why),
-        },
-        None => None,
-    };
-    st.function_scope(by, |st| {
-        if let Err(why) = st.call_function(by, name, arguments.as_ref(), None) {
-            st.reply(by, &why);
-        }
-    });
+    st.call_typed(by, i.arg("name"), i.arg("arguments"));
+}
+
+impl State {
+    /// Runs the function or tag `name` with the macro arguments `text`, and tells `by` why
+    /// not. `false` when it did not run.
+    fn call_typed(&mut self, by: &Source, name: &str, text: &str) -> bool {
+        let arguments = match Some(text).filter(|a| !a.is_empty()).map(Arguments::parse) {
+            Some(Ok(arguments)) => Some(arguments),
+            Some(Err(why)) => {
+                self.reply(by, &why);
+                return false;
+            }
+            None => None,
+        };
+        let mut ran = true;
+        self.function_scope(by, |st| {
+            if let Err(why) = st.call_function(by, name, arguments.as_ref(), None) {
+                st.reply(by, &why);
+                ran = false;
+            }
+        });
+        ran
+    }
+
+    /// [`Self::call_typed`] of a line that a plugin asked for: the ID, a space and the
+    /// arguments.
+    pub(super) fn run_function(&mut self, by: &Source, line: &str) -> bool {
+        let (name, arguments) = line.split_once(' ').unwrap_or((line, ""));
+        self.call_typed(by, name, arguments)
+    }
 }
 
 /// `return <value>`, `return fail` and `return run <command>`: ends the function that runs

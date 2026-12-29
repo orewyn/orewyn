@@ -165,6 +165,7 @@
         { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
+        { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
         { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },

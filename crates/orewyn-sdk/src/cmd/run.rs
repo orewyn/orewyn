@@ -65,6 +65,93 @@ impl Ctx {
         self.run_line(source, line, 0, tag)
     }
 
+    /// Runs a function or a function tag as `source` says, as the built-in `function` does,
+    /// also while a plugin takes that name. `function` is an ID, with `#` for a tag, and
+    /// `arguments` is the SNBT compound of a macro, or empty. A `return` in it ends it.
+    /// With a `tag` other than 0, `#[orewyn::command_ran]` gets what it returns. For a
+    /// function that a waiting command runs, use [`Command::run_function`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    ///
+    /// [`Command::run_function`]: super::Command::run_function
+    pub fn run_function(
+        &mut self,
+        source: &CommandSource,
+        function: &str,
+        arguments: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        self.run_function_for(source, function, arguments, 0, tag)
+    }
+
+    #[allow(
+        clippy::unused_self,
+        reason = "a call to the host goes through the context"
+    )]
+    pub(crate) fn run_function_for(
+        &mut self,
+        source: &CommandSource,
+        function: &str,
+        arguments: &str,
+        console: u32,
+        tag: u32,
+    ) -> Result<(), Error> {
+        let [sender, executor] = uuids(source);
+        let place = place(source);
+        Ok(crate::world::host::commands::run::function(
+            function,
+            arguments,
+            &sender,
+            &executor,
+            &source.world,
+            &place,
+            source.level,
+            source.heard as u8,
+            console,
+            tag,
+        )?)
+    }
+
+    /// Ends the function that runs the plugin's command with `value`, as `return <value>`
+    /// does; `return fail` is 0. Outside a function nothing happens.
+    ///
+    /// # Errors
+    ///
+    /// The permission is missing.
+    #[allow(
+        clippy::unused_self,
+        reason = "a call to the host goes through the context"
+    )]
+    pub fn return_value(&mut self, value: i32) -> Result<(), Error> {
+        Ok(crate::world::host::commands::run::return_value(value)?)
+    }
+
+    #[allow(
+        clippy::unused_self,
+        reason = "a call to the host goes through the context"
+    )]
+    pub(crate) fn return_line(
+        &mut self,
+        source: &CommandSource,
+        line: &str,
+        console: u32,
+    ) -> Result<(), Error> {
+        let [sender, executor] = uuids(source);
+        let place = place(source);
+        Ok(crate::world::host::commands::run::return_run(
+            line,
+            &sender,
+            &executor,
+            &source.world,
+            &place,
+            source.level,
+            source.heard as u8,
+            console,
+        )?)
+    }
+
     #[allow(
         clippy::unused_self,
         reason = "a call to the host goes through the context"

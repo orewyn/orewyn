@@ -23,6 +23,21 @@ const MAX_RUNS: u32 = 1 << 16;
 /// The level of a line that no waiting command stands behind: that of a function.
 const LEVEL: u8 = 2;
 
+/// What a plugin asks of a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AskKind {
+    /// Run it as a command.
+    Line,
+    /// Resolve its words for the source (`resolve`).
+    Resolve,
+    /// It is a function or tag and its arguments: run it as the built-in `function` does.
+    Function,
+    /// End the function that runs the plugin's command with what the line gives.
+    ReturnRun,
+    /// End it with this value. There is no line.
+    Return(i32),
+}
+
 /// A line that a plugin asks to run.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Asked {
@@ -48,8 +63,8 @@ pub struct Asked {
     pub console: u32,
     /// The number of the answer; 0 asks for none.
     pub tag: u32,
-    /// `line` is words to resolve for the source, not a command (`resolve`).
-    pub resolve: bool,
+    /// What to do with `line`.
+    pub kind: AskKind,
 }
 
 /// A player of level 3 or 4 typed a command of a plugin: the plugin may run lines for them
@@ -165,6 +180,7 @@ impl State {
     /// Runs a line for its plugin and returns its result, 0 when it failed, and the last
     /// thing that it told its source.
     fn run_line(&mut self, by: &Source, ask: &Asked) -> (i32, String) {
+        let function = ask.kind == AskKind::Function;
         let outer = std::mem::replace(&mut self.asked.said, (ask.tag != 0).then(String::new));
         let before = self.functions.outcome.take();
         // The console's own command keeps what this one says.
@@ -174,12 +190,19 @@ impl State {
         }
         let run = |st: &mut Self| {
             // Why it did not run has been said.
-            if !st.charge_function(1) || st.run_part(by, &ask.line).is_err() {
+            let ran = st.charge_function(1)
+                && if function {
+                    st.run_function(by, &ask.line)
+                } else {
+                    st.run_part(by, &ask.line).is_ok()
+                };
+            if !ran {
                 st.functions.outcome = Some(0);
             }
         };
-        // Only a line with a tag has someone who waits for what its functions return.
-        let returned = if ask.tag == 0 {
+        // Only a line with a tag, or a function for a command that waits, has someone who
+        // waits for what its functions return.
+        let returned = if ask.tag == 0 && !function {
             run(self);
             None
         } else {
@@ -190,6 +213,10 @@ impl State {
             self.consoles.add(ask.console, &ask.plugin, &said);
         }
         let said = self.functions.outcome.take();
+        if function {
+            let value = returned.unwrap_or(0);
+            self.consoles.result_of(ask.console, &ask.plugin, value);
+        }
         let result = returned.or(said).unwrap_or(1);
         self.functions.outcome = before;
         let told = std::mem::replace(&mut self.asked.said, outer);
@@ -219,9 +246,13 @@ impl State {
         self.asked.count += 1;
         let before = std::mem::replace(&mut self.asked.by, ask.plugin.clone());
         let by = self.asked_source(ask);
-        if ask.resolve {
+        if ask.kind == AskKind::Resolve {
             let answer = self.resolve_words(&by, ask);
             self.answer_asked(ask, RESOLVED, answer);
+        } else if let AskKind::Return(value) = ask.kind {
+            self.return_from(value);
+        } else if ask.kind == AskKind::ReturnRun {
+            self.return_run(&by, ask.line.trim_start_matches('/'));
         } else {
             let (result, said) = self.run_line(&by, ask);
             if ask.tag != 0 {

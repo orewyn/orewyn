@@ -191,7 +191,54 @@ mod calls {
             Ok(write::remove_boss_bar(player.to_wit(), bar)?)
         }
 
-        /// Takes the title off the screen.
+        /// Shows `title` alone, with the subtitle and the times that the player has.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn set_title(&mut self, player: PlayerHandle, title: &Text) -> Result<(), Error> {
+            Ok(write::set_title(player.to_wit(), &title.to_wire())?)
+        }
+
+        /// Sets the subtitle of the title that shows next.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn set_subtitle(&mut self, player: PlayerHandle, subtitle: &Text) -> Result<(), Error> {
+            Ok(write::set_subtitle(player.to_wit(), &subtitle.to_wire())?)
+        }
+
+        /// Sets the times of the player's titles. `times` is fade in, stay and fade out, in
+        /// ticks.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn set_title_times(
+            &mut self,
+            player: PlayerHandle,
+            times: [u32; 3],
+        ) -> Result<(), Error> {
+            let [fade_in, stay, fade_out] = times;
+            Ok(write::title_times(
+                player.to_wit(),
+                fade_in,
+                stay,
+                fade_out,
+            )?)
+        }
+
+        /// Takes the title off the screen and keeps the times, as `/title clear` does.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn hide_title(&mut self, player: PlayerHandle) -> Result<(), Error> {
+            Ok(write::hide_title(player.to_wit())?)
+        }
+
+        /// Takes the title off the screen and sets the times back, as `/title reset` does.
         ///
         /// # Errors
         ///

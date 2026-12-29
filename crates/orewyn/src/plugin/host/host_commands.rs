@@ -4,7 +4,7 @@ use crate::plugin::host::host_worlds::done;
 use uuid::Uuid;
 
 use crate::kernel::events::wire::Heard;
-use crate::kernel::{Asked, Sender, Worlds};
+use crate::kernel::{AskKind, Asked, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
 
@@ -68,7 +68,7 @@ fn asked(
         heard: Heard::All,
         console,
         tag,
-        resolve: false,
+        kind: AskKind::Line,
     })
 }
 
@@ -116,7 +116,7 @@ pub(crate) fn call(
                 Value::U32(tag),
             ],
         ) => Asked {
-            resolve: true,
+            kind: AskKind::Resolve,
             ..asked(
                 by,
                 [text, sender, executor, world],
@@ -125,6 +125,67 @@ pub(crate) fn call(
                 *level,
             )?
         },
+        (
+            "function",
+            [
+                Value::Str(name),
+                Value::Str(arguments),
+                Value::Str(sender),
+                Value::Str(executor),
+                Value::Str(world),
+                Value::Bytes(at),
+                Value::U8(level),
+                Value::U8(heard),
+                Value::U32(console),
+                Value::U32(tag),
+            ],
+        ) => {
+            if name.contains(' ') {
+                return Err(failed("a function ID has no space"));
+            }
+            let line = format!("{name} {arguments}");
+            Asked {
+                heard: heard_of(*heard),
+                kind: AskKind::Function,
+                ..asked(
+                    by,
+                    [&line, sender, executor, world],
+                    at,
+                    [*console, *tag],
+                    *level,
+                )?
+            }
+        }
+        (
+            "return-run",
+            [
+                Value::Str(line),
+                Value::Str(sender),
+                Value::Str(executor),
+                Value::Str(world),
+                Value::Bytes(at),
+                Value::U8(level),
+                Value::U8(heard),
+                Value::U32(console),
+            ],
+        ) => Asked {
+            heard: heard_of(*heard),
+            kind: AskKind::ReturnRun,
+            ..asked(
+                by,
+                [line, sender, executor, world],
+                at,
+                [*console, 0],
+                *level,
+            )?
+        },
+        ("return-value", [Value::S32(value)]) => {
+            let none = String::new();
+            Asked {
+                kind: AskKind::Return(*value),
+                ..asked(by, [&none, &none, &none, &none], &[0; 40], [0, 0], 0)?
+            }
+        }
         _ => return Err(bad(function)),
     };
     done(worlds.run_command(by, ask))

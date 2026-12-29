@@ -55,6 +55,18 @@ pub(crate) fn call(
             );
             Ok(Value::S32(value))
         }
+        ("host:progress/read", "recipe-changes", [Value::Str(name), Value::Bool(give)]) => {
+            let items = worlds.item_data().map_err(failed)?;
+            let book = &items.recipes.book;
+            let names = book.named(name);
+            let names = names.ok_or_else(|| failed(format!("the recipe book has no `{name}`")))?;
+            let changes = names
+                .iter()
+                .filter(|n| book.id(n).is_some() && row.recipes.contains(**n) != *give);
+            Ok(Value::U32(
+                u32::try_from(changes.count()).unwrap_or(u32::MAX),
+            ))
+        }
         ("host:progress/write", "grant" | "revoke", [Value::Str(id), Value::Str(criterion)]) => {
             let known = state(id)?;
             let criterion = Some(criterion.clone()).filter(|c| !c.is_empty());
