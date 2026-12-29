@@ -25,6 +25,31 @@ Rules:
 
 GitHub Actions runs every test that a change can break for each pull request that is ready, and every test on main after each push of code, split over runners ([ADR-2654](../adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [ADR-3057](../adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md), [guide](../guides/github-actions.md#the-shards)). Every test also runs once a night. A changed crate runs its whole suite and that of every crate that depends on it. A changed test file runs the test modules that reach it.
 
+## Models
+
+A model checker walks every state that a small concurrent state machine can reach, and a broken rule prints the shortest path of steps to it ([ADR-3259](../adr/ADR-3259-a-model-checker-walks-the-concurrent-state-machines.md)). Tests and replays see only the orders that happen to run.
+
+| Machine | Test | Crate |
+|---|---|---|
+| Version handshake of the link | `model_of_the_version_handshake` | `orewyn-net` |
+| Backpressure of the link | `model_of_the_backpressure` | `orewyn-net` |
+| Plugin scheduler: the inbox of a lane | `model_of_the_plugin_scheduler` | `orewyn-kernel` |
+| Merge of decisions and its retries | `model_of_the_merge_of_decisions` | `orewyn-kernel` |
+
+Run one with `cargo nextest run -p <crate> --all-features --lib <test>`.
+
+A new state machine needs a model when both of these apply:
+
+- Two or more parties (tasks, threads, instances or plugins) take steps in an order that the code does not fix.
+- A wrong order can lose, repeat or reorder something, leave two parties with different answers, or stop progress.
+
+A change to a modelled machine changes its model in the same pull request. To write a model:
+
+- Call the real code for each step. Where it sits between locks or sockets, move the decision into a plain function that both use.
+- State each rule apart from the code that it checks, so that the model does not repeat a bug.
+- Add a `sometimes` rule for each case that the model is meant to reach, so that a model that reaches nothing fails.
+- Keep the bounds small. A model runs in seconds.
+
 ## Waiting
 
 A test waits until what it expects is there, and gives up only after a long limit. `cargo xtask check` refuses a fixed wait that an assertion relies on ([ADR-3032](../adr/ADR-3032-the-check-refuses-fixed-waits-in-tests.md)). The helpers are in `crates/orewyn/tests/it/common`:
