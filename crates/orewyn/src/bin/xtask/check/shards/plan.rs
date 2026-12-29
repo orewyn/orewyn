@@ -18,7 +18,7 @@ const MOST: u64 = 20;
 const MOST_OF_A_CHANGE: u64 = 4;
 /// These run alone on their runner (`.config/nextest.toml`), so they cost the
 /// time of every worker.
-const ALONE: [&str; 2] = ["gate::", "kernel::real_clock::"];
+const ALONE: [&str; 1] = ["kernel::real_clock::"];
 
 /// One test, and the milliseconds that it is expected to take.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn a_test_that_runs_alone_costs_every_worker() {
-        assert_eq!(test("gate::a", 5).load(), 20_000);
+        assert_eq!(test("kernel::real_clock::a", 5).load(), 20_000);
         let config = std::fs::read_to_string(crate::workspace_root().join(".config/nextest.toml"));
         let config = config.unwrap();
         for module in ALONE {

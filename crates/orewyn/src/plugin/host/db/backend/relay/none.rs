@@ -1,4 +1,4 @@
-//! Where there are no Unix sockets, for which orewyn is built for development
+//! Where there are no Unix sockets, for which Orewyn is built for development
 //! only: the drivers connect by themselves, without a limit.
 
 use std::time::Duration;

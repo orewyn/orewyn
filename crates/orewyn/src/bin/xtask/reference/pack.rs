@@ -18,7 +18,7 @@ pub fn write(world: &Path, vanilla_data: &Path, data_format: u64) -> Result<()> 
     fs::write(
         pack.join("pack.mcmeta"),
         json!({"pack": {
-            "description": "orewyn reference chunks: no features",
+            "description": "Orewyn reference chunks: no features",
             "min_format": data_format,
             "max_format": data_format,
         }})

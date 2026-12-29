@@ -8,10 +8,10 @@ use orewyn::tools::testclient::protocol::{PROTOCOL_VERSION, VERSION_NAME};
 
 #[tokio::test]
 async fn status_shows_motd_version_and_counts() {
-    let instance = common::start("motd = \"Hello from orewyn\"\nmax-players = 7").await;
+    let instance = common::start("motd = \"Hello from Orewyn\"\nmax-players = 7").await;
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let status = client.status().await.unwrap();
-    assert_eq!(status["description"]["text"], "Hello from orewyn");
+    assert_eq!(status["description"]["text"], "Hello from Orewyn");
     assert_eq!(status["version"]["name"], VERSION_NAME);
     assert_eq!(status["version"]["protocol"], PROTOCOL_VERSION);
     assert_eq!(status["players"]["max"], 7);

@@ -6,7 +6,7 @@ The `sqlx` drivers for MySQL, MariaDB and PostgreSQL reserve memory for a whole 
 
 ## Decision
 
-- orewyn uses sqlx from crates.io. No copy of a dependency is in the repository. This replaces ADR-0648.
+- Orewyn uses sqlx from crates.io. No copy of a dependency is in the repository. This replaces ADR-0648.
 - The drivers connect to a Unix socket of the host. A relay behind it connects to the server and passes the bytes on, within a limit. Over the limit it closes the connection.
 - PostgreSQL: the relay reads the length in front of each message and refuses one over 5 MiB before the driver sees the length. It does the TLS with the server itself, with the TLS code of the driver and the modes and certificates of the URL.
 - MySQL and MariaDB: the server may send 6 MiB before the driver sends again. TLS stays between the driver and the server, because the login differs without it, so the relay counts bytes and reads none.

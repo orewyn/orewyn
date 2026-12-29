@@ -1,6 +1,6 @@
 //! Preview: this API can still change.
 //!
-//! The test harness for orewyn plugins. It runs a real core with real plugins in one process, with
+//! The test harness for Orewyn plugins. It runs a real core with real plugins in one process, with
 //! simulated players on the real protocol. It tests what a player or another plugin can observe. It
 //! is not a mock of the host.
 //!
