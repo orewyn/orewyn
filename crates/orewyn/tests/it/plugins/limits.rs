@@ -102,9 +102,8 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
         &[pings("test:slow", &["motd"], &[], "")],
     )]);
     let mut config = plugins::config(&dir, "[plugin-limits]\nsoft-deadline-ms = 1\n");
-    // Longer than a config file allows: the hard deadline is wall-clock time, and no load on
-    // the test machine may turn this slow answer into a trap.
-    config.plugin_limits.hard_deadline = Duration::from_secs(10);
+    // No load on the test machine may turn this slow answer into a trap.
+    plugins::patient(&mut config);
     let instance = orewyn::instance::Instance::start(&config)
         .await
         .inspect(count_ticks)
