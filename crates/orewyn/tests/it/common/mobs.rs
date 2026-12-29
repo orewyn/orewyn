@@ -1,7 +1,8 @@
 //! What clients see of mobs and of what they drop.
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, ItemStack};
+use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
+use orewyn::tools::testclient::protocol::generated::types::ItemStack;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::plugins;
@@ -86,4 +87,19 @@ pub async fn herd_world() -> (Instance, TestClient) {
     let instance = plugins::start(&dir, config).await;
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
+}
+
+/// The health that a viewer was last told a mob has.
+pub fn health_of(seen: &[Other], of: i32) -> Option<f32> {
+    /// The metadata index of health.
+    const HEALTH: u8 = 9;
+    let values = seen.iter().filter_map(|o| match o {
+        Other::Described { id, values } if *id == of => Some(values),
+        _ => None,
+    });
+    let mut health = values.flatten().filter_map(|(index, value)| match value {
+        EntityDataValue::Float { value } if *index == HEALTH => Some(*value),
+        _ => None,
+    });
+    health.next_back()
 }
