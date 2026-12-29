@@ -45,6 +45,7 @@ mod offspring;
 mod op;
 pub(crate) mod outfit;
 mod parts;
+mod pet_armor;
 mod plugins;
 mod points;
 mod rules;

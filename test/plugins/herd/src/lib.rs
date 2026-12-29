@@ -43,8 +43,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ANY_CLICK, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses,
-    MobType, MobWorld, Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    ANY_CLICK, BodyArmor, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses,
+    MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -118,7 +118,7 @@ fn taming(kind: &str) -> Option<Taming> {
     })
 }
 
-/// A wolf that one bone always tames, a sheep that gives a pumpkin to shears, and a goat
+/// A wolf that one bone always tames and that wears wolf armor, a sheep that gives a pumpkin to shears, and a goat
 /// that every time spawns with a helmet.
 fn rules(kind: &str) -> MobRules {
     MobRules {
@@ -151,6 +151,14 @@ fn rules(kind: &str) -> MobRules {
             .into_iter()
             .collect(),
         tamed_food: kind == "wolf",
+        armor: (kind == "wolf").then(|| BodyArmor {
+            items: Vec::from(["minecraft:wolf_armor".to_string()]),
+            repairs: Vec::from([Repair {
+                item: "minecraft:armadillo_scute".to_string(),
+                durability: 8,
+                sound: "item.wolf_armor.repair".to_string(),
+            }]),
+        }),
         ..MobRules::default()
     }
 }
