@@ -93,6 +93,8 @@ pub enum MetadataValue {
     NoItem,
     /// The words of a text display.
     Text(Text),
+    /// Plain words, such as the command of a command block minecart.
+    String(Arc<str>),
     /// A block state ID, of a block display.
     BlockState(i32),
     /// Who an entity belongs to, such as the owner of a tamed animal.

@@ -17,6 +17,7 @@ mod looks;
 mod monster;
 mod mount;
 mod native;
+mod projectiles;
 mod provider;
 mod rules;
 mod tame;
@@ -43,6 +44,7 @@ pub use native::{
     Curl, Graze, Jet, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses, MobSurroundings,
     MobWorld,
 };
+pub use projectiles::{projectile_bit, projectile_set};
 pub use provider::{NativeMobs, RemoteMobs};
 pub use rules::{
     BodyArmor, Breeding, Grazing, Healing, Laying, MobRules, Repair, Shearing, Taming,

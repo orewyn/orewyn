@@ -84,7 +84,13 @@ impl Control {
         let mut shown = self.others.shown.iter();
         let (&target, _) = shown.find(|(_, (id, _))| *id == used.entity.0)?;
         let hand = interact::hand(used.hand);
-        Some(ClientAction::UseEntity { target, hand })
+        #[expect(clippy::cast_possible_truncation, reason = "a height of a few blocks")]
+        let height = used.location.to_xyz().1 as f32;
+        Some(ClientAction::UseEntity {
+            target,
+            hand,
+            height,
+        })
     }
 
     /// The commands about the client's own body in a fight.

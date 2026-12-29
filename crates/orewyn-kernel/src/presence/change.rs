@@ -35,6 +35,8 @@ impl State {
             ClientChange::Gliding => self.ask_glide(entity),
             ClientChange::Paddling { left, right } => self.paddle_boat(entity, [left, right]),
             ClientChange::VehicleInventory => self.open_vehicle_inventory(entity),
+            ClientChange::Pushing(on) => self.body(entity).pushing = on,
+            ClientChange::RidingJump(charged) => self.dash(entity, charged),
         }
     }
 

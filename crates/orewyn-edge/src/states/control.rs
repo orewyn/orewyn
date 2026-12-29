@@ -237,7 +237,7 @@ impl Control {
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
             | PlayerCommand::TestStatus { .. }
-            | PlayerCommand::OpenSignEditor { .. }
+            | PlayerCommand::BlockScreen(_)
             | PlayerCommand::OpenBook(_)
             | PlayerCommand::ReadBook(_)
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,

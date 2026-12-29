@@ -20,6 +20,8 @@ mod biomes;
 pub(crate) mod cauldron;
 pub mod causes;
 mod click_block;
+mod command_block;
+pub(crate) use command_block::COMMAND_BLOCKS;
 mod contacts;
 mod daylight;
 mod destroy;

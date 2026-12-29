@@ -17,6 +17,16 @@ const IMPULSE: f64 = 1.0;
 /// How high above its footing a mount may be besides its jump: a step and room.
 const REACH: f64 = 1.25;
 
+/// The ticks from a dash to the next, as the client counts them.
+pub(crate) const DASH_TICKS: u64 = 55;
+/// The blocks a tick that vanilla's dash adds for each point of `movement_speed`.
+const DASH_FORWARD: f64 = 22.2222;
+/// What vanilla's dash multiplies the jump strength by.
+const DASH_UP: f64 = 1.4285;
+/// The blocks that a dash carries a mount for each block a tick that it starts at. Air drag
+/// alone ends at about 11.
+const DASH_REACH: f64 = 8.0;
+
 /// What one mount may still do.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Reins {
@@ -26,6 +36,19 @@ pub(crate) struct Reins {
     left: f64,
     /// The height that it last stood or swam at.
     footing: f64,
+    /// The dash that it is in.
+    leap: Option<Leap>,
+}
+
+/// What a dash lets a mount do besides.
+#[derive(Debug, Clone, Copy)]
+struct Leap {
+    /// The tick in which it ends.
+    until: u64,
+    /// The blocks that it may move on top.
+    left: f64,
+    /// The strength of its jump.
+    jump: f64,
 }
 
 /// Why a move is refused.
@@ -42,12 +65,22 @@ impl Reins {
             tick,
             left: cap(mount),
             footing: height,
+            leap: None,
         }
     }
 
     /// The mount stands on something at `height`.
     pub(crate) fn stands_at(&mut self, height: f64) {
         self.footing = height;
+    }
+
+    /// The mount dashes in `tick` with a jump that was charged to `amount`, of 1.
+    pub(crate) fn leap(&mut self, mount: &Mount, tick: u64, amount: f64) {
+        self.leap = Some(Leap {
+            until: tick + DASH_TICKS,
+            left: mount.speed * DASH_FORWARD * DASH_REACH * amount,
+            jump: mount.jump.max(mount.jump * DASH_UP * amount),
+        });
     }
 
     /// Takes the move from `from` to `to`, whose end is on a floor or in a liquid when
@@ -67,13 +100,24 @@ impl Reins {
         let flies = mount.flight.is_some();
         let climb = if flies { dy } else { 0.0 };
         let way = dx.hypot(dz).hypot(climb);
-        if way > self.left {
+        let leap = self.leap.filter(|l| tick < l.until);
+        let spare = leap.map_or(0.0, |l| l.left);
+        if way > self.left + spare {
             return Err(TooFar::Fast);
         }
-        if !flies && dy > 0.0 && to[1] - self.footing > apex(mount.jump) + REACH {
+        if !flies
+            && dy > 0.0
+            && to[1] - self.footing > apex(leap.map_or(mount.jump, |l| l.jump)) + REACH
+        {
             return Err(TooFar::High);
         }
-        self.left -= way;
+        // What the walk does not cover is of the dash.
+        let walked = way.min(self.left);
+        self.left -= walked;
+        self.leap = leap.map(|l| Leap {
+            left: l.left - (way - walked),
+            ..l
+        });
         if supported {
             self.footing = to[1];
         }

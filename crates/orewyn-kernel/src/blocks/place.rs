@@ -46,7 +46,8 @@ impl State {
             && !(sneaking && held.is_some());
         if opens
             && self.reaches(player, used.block)
-            && (self.use_claimed(player, used, held.as_ref())
+            && (self.click_command_block(player, used.block)
+                || self.use_claimed(player, used, held.as_ref())
                 || self.use_block(player, used, hotbar, held.as_ref())?)
         {
             self.swing(player, used.hand);

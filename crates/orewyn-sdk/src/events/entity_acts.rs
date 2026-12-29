@@ -124,21 +124,22 @@ pub struct PlayerEditStand {
     pub item: String,
 }
 
-/// `orewyn:player/break-hanging`: a player is about to break an item frame or a painting.
+/// `orewyn:player/break-hanging`: a player is about to break an item frame, a painting or an
+/// armour stand.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerBreakHanging {
     /// The player.
     pub player: PlayerHandle,
-    /// The frame or the painting.
+    /// The frame, the painting or the stand.
     pub target: TargetEntity,
 }
 
 /// `orewyn:world/break-entity`: something is about to break with no act of a player at it. A
 /// cancel keeps it.
 ///
-/// It asks about an item frame or a painting that no online player harms. One that lost its
-/// support is asked about again 100 ticks later. It also asks about a boat, a minecart or an end
-/// crystal that an explosion would harm, whoever caused it.
+/// It asks about an item frame, a painting or an armour stand that no online player harms. One
+/// that lost its support is asked about again 100 ticks later. It also asks about a boat, a
+/// minecart or an end crystal that an explosion would harm, whoever caused it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BreakEntity {
     /// The entity.

@@ -113,10 +113,10 @@ async fn tag(instance: &Instance, ann: &mut TestClient) {
     }
 }
 
-/// Teleports each, and pushes what has a velocity.
+/// Teleports each, and pushes what has a velocity. The stand falls to the floor.
 async fn move_all(instance: &Instance, ann: &mut TestClient) {
     instance.command("any teleport @e[type=armor_stand]");
-    until_at(ann, "armor_stand", |at| at == (6.5, 64.0, 6.5)).await;
+    until_at(ann, "armor_stand", |at| at == (6.5, 63.0, 6.5)).await;
     for kind in ["minecart", "oak_boat"] {
         instance.command(&format!("any teleport @e[type={kind}]"));
         until_at(ann, kind, |(x, _, z)| (x, z) == (6.5, 6.5)).await;
@@ -167,7 +167,7 @@ async fn acts_and_tags_reach_carts_boats_and_stands() {
     for kind in KINDS {
         id_of(&mut ann, kind).await;
     }
-    until_at(&mut ann, "armor_stand", |at| at == (6.5, 64.0, 6.5)).await;
+    until_at(&mut ann, "armor_stand", |at| at == (6.5, 63.0, 6.5)).await;
     let tags = "any tags @e[type=armor_stand]";
     told(&instance, &mut ann, tags, "minecraft:armor_stand [fleet]").await;
 

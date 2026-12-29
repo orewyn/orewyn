@@ -29,12 +29,25 @@ impl State {
         world: &str,
         name: &str,
         position: [f64; 3],
+        burst: ([f32; 3], f32),
+        count: u32,
+    ) {
+        let style = ParticleStyle::plain(name);
+        self.styled_particles_near(world, &style, position, burst, count);
+    }
+
+    /// As [`particles_near`](Self::particles_near), for a particle with options.
+    pub(crate) fn styled_particles_near(
+        &mut self,
+        world: &str,
+        style: &ParticleStyle,
+        position: [f64; 3],
         (spread, speed): ([f32; 3], f32),
         count: u32,
     ) {
         for player in self.players_near(None, world, position, SEEN) {
             let command = PlayerCommand::Particle {
-                style: ParticleStyle::plain(name),
+                style: style.clone(),
                 position,
                 spread,
                 speed,

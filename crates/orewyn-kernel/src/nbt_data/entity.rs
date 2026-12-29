@@ -16,6 +16,12 @@ impl State {
         call: &NbtCall,
     ) -> Result<Option<Vec<u8>>, String> {
         let id = self.any_by_uuid(uuid);
+        // A cart is no entity of the store.
+        if id.is_none()
+            && let Some(done) = self.cart_data_call(uuid, call)
+        {
+            return done;
+        }
         let saved = id.and_then(|id| Some((id, self.record(id)?)));
         let (id, saved) = saved.ok_or_else(|| format!("no entity {uuid}"))?;
         let health = self.entities.all.get(&id).and_then(|e| self.health_of(e));

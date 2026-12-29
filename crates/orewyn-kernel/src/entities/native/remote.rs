@@ -58,6 +58,8 @@ impl State {
                     .filter_map(|&rider| self.uuid_of(rider))
                     .map(|u| u.as_u128())
                     .collect();
+                let driver = self.entities.riding.riders(id).first();
+                mob.pushed = driver.is_some_and(|d| self.bodies.get(d).is_some_and(|b| b.pushing));
                 Some(mob)
             })
             .collect();

@@ -87,6 +87,21 @@ pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bo
     until(client, read, done).await
 }
 
+/// What the client sees of others until `done` holds, and what was on its way by then: a cow
+/// that is summoned after it comes last.
+pub async fn watch(
+    instance: &Instance,
+    client: &mut TestClient,
+    done: impl Fn(&[Other]) -> bool,
+) -> Vec<Other> {
+    let mut got = others_until(client, &done).await;
+    assert!(done(&got), "{got:?}");
+    instance.command("summon cow -8 63 -8 {NoAI:1b}");
+    let after = others_until(client, |got| super::mobs::spawned(got, "cow") > 0).await;
+    got.extend(after);
+    got
+}
+
 /// What the client sees of others in the next `ms` milliseconds.
 pub async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
     let read = async |c: &mut TestClient, time| c.others_for(time).await;

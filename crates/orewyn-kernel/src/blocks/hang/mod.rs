@@ -1,10 +1,11 @@
 //! Placing an armour stand, an item frame, a painting or an end crystal from its item
 //! ([ADR-0262](../../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 //!
-//! A frame or a painting takes the custom name of its item, and gives it back when it breaks.
+//! What is placed takes the custom name of its item, and gives it back when it breaks. A stand
+//! also takes the `entity_data` of its item.
 //!
-//! `ponytail:` the `entity_data` of the item is not applied. Upgrade path: with the components
-//! of spawn eggs (milestone 0.3.3).
+//! `ponytail:` frames and paintings do not take the `entity_data` of their item. Upgrade path:
+//! as for stands.
 
 mod asking;
 mod crystal;
@@ -84,6 +85,8 @@ impl State {
         let mut planned = planned.ok_or("there is no room for it")?;
         if planned.entity.hangs().is_some() {
             planned.entity.nbt = self.name_of_hanging(player, used.hand, hotbar);
+        } else if matches!(planned.entity.body, PlacedBody::Stand(_)) {
+            planned.entity = self.stand_of_item(player, (used.hand, hotbar), planned.entity);
         }
         if let Some((block, face)) = planned.entity.hangs() {
             let at = (block, face);

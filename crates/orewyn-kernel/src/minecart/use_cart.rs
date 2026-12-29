@@ -37,7 +37,7 @@ impl State {
     }
 
     /// The number of the cart that clients know as `target`, in the player's world.
-    fn cart_of(&self, player: EntityId, target: u64) -> Option<(String, u64)> {
+    pub(crate) fn cart_of(&self, player: EntityId, target: u64) -> Option<(String, u64)> {
         let world = self.members.get(&player)?;
         let number = self.tracking.cart_number(world, target)?;
         Some((world.clone(), number))
@@ -89,7 +89,8 @@ impl State {
                 };
                 self.stoke_cart(player, &world, number, slot);
             }
-            CartKind::Plain | CartKind::Tnt { .. } => {}
+            // The client opens the screen of a command cart by itself.
+            CartKind::Plain | CartKind::Command | CartKind::Tnt { .. } => {}
         }
     }
 

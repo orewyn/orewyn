@@ -161,6 +161,7 @@ impl Wire for MobAnswer {
         u8::from(a.keep).put(out);
         a.level_event.put(out);
         put_one_of(a.gesture, &MobGesture::ALL, out);
+        a.turns_away.put(out);
         a.aims.put(out);
     }
 
@@ -224,6 +225,7 @@ impl Wire for MobAnswer {
             keep: u8::take(input)? != 0,
             level_event: Wire::take(input)?,
             gesture: one_of(&MobGesture::ALL, input)?,
+            turns_away: Wire::take(input)?,
             aims: Wire::take(input)?,
         };
         Some(Self { number, action })
