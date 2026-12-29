@@ -53,7 +53,7 @@ impl DataFormat for VanillaContainers {
     }
 }
 
-/// Takes out of an entity and its riders what only orewyn keeps.
+/// Takes out of an entity and its riders what only Orewyn keeps.
 fn unmark(data: &mut NbtCompound) {
     data.remove("orewyn");
     if let Some(Nbt::List(riders)) = data.get("Passengers") {

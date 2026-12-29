@@ -1,6 +1,6 @@
 # Telemetry
 
-How to get logs, metrics and traces out of orewyn, and what to watch. orewyn uses the [OpenTelemetry](https://opentelemetry.io/) model and names, so any tool that reads Prometheus or OTLP works.
+How to get logs, metrics and traces out of Orewyn, and what to watch. Orewyn uses the [OpenTelemetry](https://opentelemetry.io/) model and names, so any tool that reads Prometheus or OTLP works.
 
 | Signal | By default | Where it can go |
 |---|---|---|
@@ -8,7 +8,7 @@ How to get logs, metrics and traces out of orewyn, and what to watch. orewyn use
 | Metrics | Off | A Prometheus endpoint, a collector over OTLP (HTTP or gRPC), or both |
 | Traces | Off | A collector over OTLP (HTTP or gRPC) |
 
-orewyn sends nothing anywhere until you say where. What the names mean is in the reference: [metrics](../reference/metrics.md) and [attributes](../reference/telemetry.md). How telemetry is designed, and how to add some, is in the [telemetry design](../design/telemetry.md).
+Orewyn sends nothing anywhere until you say where. What the names mean is in the reference: [metrics](../reference/metrics.md) and [attributes](../reference/telemetry.md). How telemetry is designed, and how to add some, is in the [telemetry design](../design/telemetry.md).
 
 ## Which one to look at
 

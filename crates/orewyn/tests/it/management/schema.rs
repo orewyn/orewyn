@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::common::management::connect;
 use crate::management::{start, table};
 
-/// What vanilla serves and orewyn does not. The operations guide lists each
+/// What vanilla serves and Orewyn does not. The operations guide lists each
 /// under the differences from vanilla, with the reason.
 const NOT_SERVED: [&str; 4] = [
     "minecraft:notification/world/upgrade_failed",

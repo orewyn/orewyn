@@ -29,7 +29,7 @@ With the same permission a plugin reads more about the instance:
 | `ctx.tick_rate()` | The ticks a second the instance aims for, 20 unless a plugin set another, or fewer when the average tick takes too long for it |
 | `ctx.max_players()` | The player limit |
 | `ctx.running_plugins()` | The IDs of the plugins that run, sorted; one that traps disabled is not in it |
-| `ctx.orewyn_version()`, `ctx.minecraft_version()` | The versions of orewyn and of the game |
+| `ctx.orewyn_version()`, `ctx.minecraft_version()` | The versions of Orewyn and of the game |
 
 The values do not change within a tick, and a replay gives the recorded tick time. A plugin can do less work when the tick is late:
 
@@ -444,7 +444,7 @@ const LINE: &str = "Coins: {test:economy/balance|0} Rank: {test:missing/rank|non
 let line = ctx.fill_placeholders(player, LINE);
 ```
 
-`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [cooper](https://github.com/orewyn/cooper/blob/main/docs/guides/cooper.md#values-of-other-plugins): the value cannot add a tag.
+`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [Cooper](https://github.com/orewyn/cooper/blob/main/docs/guides/cooper.md#values-of-other-plugins): the value cannot add a tag.
 
 ## The scoreboard
 
@@ -591,7 +591,7 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 # let _ = house;
 ```
 
-`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
 
 To take them away again, as an undo does, place them with `ctx.restore_entities_tagged(world, at, &schematic.entities, tag)` and remove them with `ctx.remove_restored_entities(world, tag)`. The tag is a number that you choose, such as one for each paste; another plugin's same number names other entities. It is saved with each entity, so it works after a restart. A removal takes no drops and reaches the chunks that are loaded; call it once `ctx.building()` shows that the paste is done ([ADR-0520](../../adr/ADR-0520-a-plugin-removes-what-it-restored-by-tag.md)).
 
@@ -1031,7 +1031,7 @@ fn heal(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
 - Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
-- A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
+- A player's changes are also written to the player file. Keys that Orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 
 ### Answer a command after a read
@@ -1422,7 +1422,7 @@ A frame holds at most 8192 dots and 64 different particles; `Frame::dropped` cou
 
 ## Formatted text
 
-`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
+`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
 
 ## Clicks, hovers, translations and fonts
 

@@ -1,6 +1,6 @@
 [package]
 name = "orewyn-sdk"
-description = "The guest SDK for orewyn plugins written in Rust (preview). Plugin code writes `use orewyn::prelude::*`."
+description = "The guest SDK for Orewyn plugins written in Rust (preview). Plugin code writes `use orewyn::prelude::*`."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
