@@ -94,6 +94,9 @@ pub(crate) fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
     if f.commands.permissions.values().any(|l| *l > 4) {
         return Err(value("commands.permissions", "a level is 0 to 4"));
     }
+    if f.function_permission_level > 4 {
+        return Err(value("function-permission-level", "a level is 0 to 4"));
+    }
     Ok(())
 }
 

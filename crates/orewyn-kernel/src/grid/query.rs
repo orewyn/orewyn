@@ -60,23 +60,6 @@ impl SpatialGrid {
         out.sort_unstable();
     }
 
-    /// Fills `out` with the entities at most `radius` blocks from `center`,
-    /// in ID order. A negative radius matches nothing.
-    pub fn within_radius(&self, center: [f64; 3], radius: f64, out: &mut Vec<EntityId>) {
-        out.clear();
-        if radius < 0.0 || radius.is_nan() {
-            return;
-        }
-        let (min, max) = around(center, radius);
-        let limit = radius * radius;
-        self.visit_box(min, max, |id, p| {
-            if distance_squared(p, center) <= limit {
-                out.push(id);
-            }
-        });
-        out.sort_unstable();
-    }
-
     /// The closest entity that `accept` takes, at most `max_radius` blocks
     /// from `center`. Of two at the same distance, the lower ID wins.
     #[must_use]

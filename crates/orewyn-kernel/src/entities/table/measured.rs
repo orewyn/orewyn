@@ -31,6 +31,7 @@ impl MeasuredEntities {
 
     /// The same from a read of every entity, as the steps did before.
     #[must_use]
+    // test surface: the baseline that a benchmark compares `near` with.
     pub fn read_all(&self, area: &Aabb) -> Vec<EntityId> {
         self.0.read_near(area)
     }

@@ -15,6 +15,7 @@ Public API:
 - `KEYS`: the documented list of keys, used by `cargo xtask docs`.
 - `ConfigError`.
 - `ChatSigning`: the values of `chat-signing`, in `Config::chat_signing`.
+- `Config::load_beside(path, properties)` and `Config::load_or_create_beside`: the config file over a `server.properties`, which the binary uses at each start ([ADR-2818](../../docs/adr/ADR-2818-the-config-wins-over-server-properties.md)). `ServerProperties` names what was applied, hidden and left out, and `Config::from_toml_over` joins it again at a reload.
 - `import(server, properties)`: a config from a vanilla `server.properties`, for `orewyn import` ([configure](../../docs/guides/configure.md#start-from-a-vanilla-server)).
 
 Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-model` and `orewyn-shared`.

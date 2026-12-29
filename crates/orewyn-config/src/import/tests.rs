@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use super::{import, properties};
-use crate::config::{ChatSigning, Config, ProxyConnections};
+use crate::config::{ChatSigning, Config, ProxyConnections, RegionCompression};
 
 const FRESH: &str = include_str!("../../tests/fixtures/vanilla-server/server.properties");
 
@@ -54,6 +54,25 @@ fn prevent_proxy_connections_is_carried() {
 }
 
 #[test]
+fn region_file_compression_is_carried() {
+    for (value, compression) in [
+        ("deflate", RegionCompression::Deflate),
+        ("lz4", RegionCompression::Lz4),
+        ("none", RegionCompression::None),
+    ] {
+        let (config, not_carried) = config(&format!("region-file-compression={value}\n"));
+        assert_eq!(config.worlds.region_file_compression, compression);
+        assert!(not_carried.is_empty(), "{not_carried:?}");
+    }
+    let (config, not_carried) = config("region-file-compression=zstd\n");
+    assert_eq!(
+        config.worlds.region_file_compression,
+        RegionCompression::Deflate
+    );
+    assert_eq!(not_carried, ["region-file-compression"]);
+}
+
+#[test]
 fn no_property_of_a_fresh_server_is_unknown() {
     let imported = import(Path::new("/srv/vanilla"), FRESH).unwrap();
     let unknown: Vec<_> = imported
@@ -68,13 +87,15 @@ fn no_property_of_a_fresh_server_is_unknown() {
 fn changed_properties_are_carried() {
     let text = "motd=Caf\\u00e9\nserver-port=25000\nview-distance=6\nlevel-type=minecraft\\:flat\n\
                 generator-settings={\"layers\"\\:[{\"block\"\\:\"minecraft\\:sand\",\"height\"\\:3}]}\n\
-                enable-rcon=true\nrcon.password=hunter2hunter2\nmax-tick-time=-1\nnonsense=1\n";
+                enable-rcon=true\nrcon.password=hunter2hunter2\nmax-tick-time=-1\nnonsense=1\n\
+                function-permission-level=3\n";
     let (config, not_carried) = config(text);
     assert_eq!(config.motd, "Café");
     assert_eq!(config.bind.port(), 25000);
     assert_eq!(config.worlds.view_distance, 6);
     assert!(config.rcon.is_some());
     assert_eq!(config.max_tick_time, None);
+    assert_eq!(config.function_permission_level, 3);
     assert_eq!(not_carried, ["enable-rcon", "nonsense"]);
 }
 
@@ -101,12 +122,8 @@ fn what_cannot_be_carried_is_named() {
 fn the_reasons_say_what_orewyn_does() {
     let imported = import(Path::new("/srv/vanilla"), FRESH).unwrap();
     for (name, says) in [
-        ("function-permission-level", "level 2"),
         ("initial-enabled-packs", "`level.dat`"),
-        ("chat-spam-threshold-seconds", "10 seconds"),
-        ("command-spam-threshold-seconds", "10 seconds"),
         ("max-chained-neighbor-updates", "1000000"),
-        ("region-file-compression", "`deflate`"),
     ] {
         let why = imported.not_carried.iter().find(|(n, _)| n == name);
         assert!(
@@ -160,4 +177,14 @@ proptest::proptest! {
         let _ = import(server, &text);
         let _ = import(server, &format!("{key}={value}\n{text}"));
     }
+}
+
+/// orewyn/orewyn#2841: both spam limits are carried, and vanilla's "off" stays off.
+#[test]
+fn the_spam_limits_are_carried_over() {
+    let (config, not_carried) =
+        config("chat-spam-threshold-seconds=30\ncommand-spam-threshold-seconds=-1\n");
+    assert_eq!(config.chat_spam_threshold_seconds, 30);
+    assert_eq!(config.command_spam_threshold_seconds, 0);
+    assert!(not_carried.is_empty(), "{not_carried:?}");
 }

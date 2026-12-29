@@ -46,6 +46,37 @@ async fn a_player_who_floods_the_chat_is_disconnected() {
     instance.shutdown().await;
 }
 
+/// orewyn/orewyn#2841: the two limits are keys of the config. With 1 second the first
+/// message is one too many; with 0 nothing is.
+#[tokio::test]
+async fn chat_and_commands_take_their_own_spam_limits() {
+    for (chat, commands) in [(1, 0), (0, 1)] {
+        let config = format!(
+            "online-mode = false\nchat-spam-threshold-seconds = {chat}\n\
+             command-spam-threshold-seconds = {commands}\n"
+        );
+        let instance = common::start(&config).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        for _ in 0..30 {
+            if commands == 0 {
+                ann.command("help").await.unwrap();
+            } else {
+                ann.say("hi").await.unwrap();
+            }
+        }
+        // Still connected: the limit that is off let all thirty through.
+        heard(&mut ann).await;
+        // The instance may close the connection before the send returns.
+        let _ = if chat == 1 {
+            ann.say("one").await
+        } else {
+            ann.command("help").await
+        };
+        assert!(kicked(&mut ann, "disconnect.spam").await);
+        instance.shutdown().await;
+    }
+}
+
 #[tokio::test]
 async fn a_plugin_cancels_changes_and_formats_chat_and_picks_who_hears_it() {
     let instance = plugins::start(&only("test:chat"), TWO_WORLDS).await;

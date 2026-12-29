@@ -1,11 +1,11 @@
 //! Books and signs. A text that no filter changed is stored as it is.
 
 use crate::protocol::generated::types::{
-    FilterableString, FilterableText, FilterableTitle, SignText, WrittenBookContent,
+    DyeColor, FilterableString, FilterableText, FilterableTitle, SignText, WrittenBookContent,
 };
 use crate::protocol::{Nbt, NbtCompound, PrefixedVec, TextComponent, VarInt};
 
-use crate::edge::components::form::{Field, Form, Opt, Or, Req, Std, Stored, record};
+use crate::edge::components::form::{Always, Field, Form, Opt, Or, Req, Std, Stored, record};
 use crate::edge::components::registries::Registries;
 use crate::edge::components::values::Each;
 
@@ -64,6 +64,6 @@ impl Form<[TextComponent; 4]> for Lines {
 record!(SignText {
     messages: Req(Lines),
     filtered_messages: Opt(Lines),
-    color: Req(Std),
-    has_glowing_text: Req(Std),
+    color: Always(Or(DyeColor::Black, Std)),
+    has_glowing_text: Always(Or(false, Std)),
 });
