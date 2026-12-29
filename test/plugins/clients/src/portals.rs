@@ -44,3 +44,17 @@ impl Send {
         let _ = ctx.tell(r.event.player, &text);
     }
 }
+
+/// Tells a traveller where its travel settled on, and decides nothing.
+#[orewyn::plugin(id = "test:portal-watch")]
+#[derive(Default)]
+pub(crate) struct Watch;
+
+#[orewyn::handlers(id = "test:portal-watch")]
+impl Watch {
+    #[orewyn::react("orewyn:player/portal")]
+    fn travelled(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPortal>) {
+        let text = format!("{:?} portal would lead to {}", r.event.portal, r.event.to);
+        let _ = ctx.tell(r.event.player, &text);
+    }
+}
