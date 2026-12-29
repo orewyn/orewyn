@@ -10,12 +10,13 @@ use orewyn::instance::{Instance, restore_backup};
 use orewyn::storage::backup;
 
 use crate::common;
+use crate::plugins::database::visit;
 use crate::saved_worlds;
 use common::building::{joined, start, world};
 use common::logs;
 use common::plugins;
 use common::templates::expect;
-use common::worlds::{join, message, seen};
+use common::worlds::{join, seen};
 use orewyn::tools::testclient::Seen;
 
 /// The flat test world in `dir`, backed up beside it.
@@ -190,11 +191,6 @@ async fn a_restored_backup_holds_the_database_of_the_plugins() {
         folder(dir.path()),
         dir.path().join("plugins.db").display()
     );
-    let visit = async |instance: &Instance, name: &str, count: &str| {
-        let (mut client, _) = join(instance, name).await;
-        let seen = seen(&mut client, 1500).await;
-        assert!(seen.contains(&message(count)), "{seen:?}");
-    };
     let instance = plugins::start(&plugin, &text).await;
     visit(&instance, "Ann", "visit 1").await;
     answers(&instance, "backup", "Made the backup ").await;
