@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Step 1, the POI index, is built ([ADR-0278](../ad
 
 ---
 
-You are a senior Rust engineer. You build the villagers and raids milestone of Orewyn, on top of the End mobs milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the villagers and raids milestone of Orewyn, on top of the End mobs milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: villages live: villagers work, sleep, breed and trade with vanilla prices, and raids come.
 
@@ -68,7 +68,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/ai.md`, `docs/guides/worlds.md` (POI files), `docs/glossary.md` (point of interest).
-- Skills: `orewyn-game-logic` (trade and raid events).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -77,7 +76,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes.
 - [ ] Trading, breeding and raids work as vanilla.
 - [ ] Every mob type in the registry has its plugin and test. The coverage table has only types that are not mobs left open, each with its later milestone (minecarts: pistons and minecarts; fishing bobber: loot and stations; lightning: weather and sleep).
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

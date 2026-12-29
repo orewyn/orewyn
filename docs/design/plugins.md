@@ -86,7 +86,7 @@ An engine contract is a contract that the core defines and calls. It is marked `
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
 - One ID fits an engine part and game logic that share state and are always on together. Several IDs under one parent in one crate fit a case where an admin must be able to turn the game logic off and keep the engine.
 
-`templates/provider` shows the one-ID layout. There are two test engine contracts, `test:engine-motion/api` and `test:engine-collision/api`; the first real one comes in the overworld milestone.
+`test/plugins/engines` shows the one-ID layout. There are two test engine contracts, `test:engine-motion/api` and `test:engine-collision/api`; the first real one comes in the overworld milestone.
 
 ## Worlds and plugins
 
@@ -266,7 +266,7 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 ## SDKs
 
-- Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR-0074](../adr/ADR-0074-the-sdk-is-a-preview.md)).
+- Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, examples; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR-0074](../adr/ADR-0074-the-sdk-is-a-preview.md)).
 - Java SDK: in the stable release if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after it. The Java plugin converter uses the same toolchain later.
 - The contract generator (`orewyn::tools::witgen`) makes the contract code, and the bindings of plugins that define their own contracts; `wit_bindgen::generate!` makes the bindings of the platform's worlds ([ADR-2599](../adr/ADR-2599-generated-contract-code-is-built.md)) ([ADR-0026](../adr/ADR-0026-contract-generator-output.md), [ADR-0071](../adr/ADR-0071-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR-0075](../adr/ADR-0075-dynamic-contracts-in-the-host.md)).
 
@@ -295,9 +295,5 @@ Toolchain status:
 - Output for WASI and the component model is a gap. Build it or wait for it.
 
 Each converted plugin gets a memory quota, because it carries Java runtime code.
-
-## Skills
-
-Agent skills for building plugins live in `skills/` ([ADR-0077](../adr/ADR-0077-skills-in-skills-with-symlinks.md)). `cargo orewyn new` installs them into a plugin crate ([ADR-0078](../adr/ADR-0078-installing-skills-with-cargo-orewyn-new.md)), and `cargo xtask skills` fails a commit when they fall behind the SDK ([ADR-0079](../adr/ADR-0079-the-skills-drift-check.md)). See the [skills guide](../guides/sdk/skills.md).
 
 A generator plugin is asked with its world's settings, and its calls run on spare copies with the deadline of a job ([ADR-0584](../adr/ADR-0584-plugin-generators-get-their-world-and-time.md)).

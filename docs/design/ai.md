@@ -189,7 +189,7 @@ Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` o
 
 `Walk` is simpler than vanilla: it does not cut corners, does not look ahead past a node and does not notice that it is stuck. A new path every few ticks stands in for that.
 
-The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
+The worm example (`test/plugins/worm`) shows it; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
 
 ## Gear
 

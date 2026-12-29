@@ -6,7 +6,7 @@ Status: done on 2026-12-22 (planned on 2026-12-21). `vanilla:end` matches the va
 
 ---
 
-You are a senior Rust engineer. You build the End milestone of Orewyn, on top of the Nether milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the End milestone of Orewyn, on top of the Nether milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: an admin adds an End world with one config table, and a vanilla client sees the same End that the vanilla server makes for the same seed: the central island, the obsidian spikes, the outer islands and their chorus plants, block for block, except structures and what the dragon fight builds.
 
@@ -57,7 +57,6 @@ Integration tests assert what a client observes.
 
 - Update `docs/design/worlds.md`, `docs/guides/worlds.md` (add an End world), `README.md`, `docs/design/roadmap.md` (mark done when it is), `cargo xtask docs`.
 - Update `docs/design/parity.md`: the chunks that the dragon fight changes and how the check skips them.
-- Skills: none, unless a skill names the supported dimension types.
 - An ADR for each decision. At least: what the recorder does with the dragon fight's blocks.
 
 ## Acceptance criteria
