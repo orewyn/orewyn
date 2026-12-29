@@ -1,6 +1,6 @@
 {
   "product": "orewyn",
-  "milestones": [
+  "areas": [
     {
       "title": "Protocol",
       "summary": "The latest Java version joins, in online or offline mode.",

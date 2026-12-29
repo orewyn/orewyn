@@ -142,6 +142,6 @@ This repository follows a template with [copier](https://copier.readthedocs.io/)
 | Issue templates, one for each kind of change | `.github/ISSUE_TEMPLATE/` ([how to open an issue](CONTRIBUTING.md#issues)) |
 | Generated reference | `docs/reference/` (via `cargo xtask docs`) |
 | Terms | `docs/glossary.md` |
-| Roadmap that the website loads: milestones, their points, each `built` or `open` | `.orewyn/roadmap.json`; a change that finishes a point sets it to `built` |
+| Roadmap that the website loads: areas of the game, their points, each `built` or `open` | `.orewyn/roadmap.json`; a change that finishes a point sets it to `built`. It is never complete: with the last open point, add what comes next |
 | Crate purpose and API | `crates/<crate>/README.md` |
 | Schema format | `schema/README.md` |
