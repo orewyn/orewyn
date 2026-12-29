@@ -64,8 +64,7 @@ async fn a_plugin_places_a_cushion_that_is_reached_sat_on_kept_and_removed() {
 
     let sit = "board Ann cushion";
     carries(&instance, &mut ann, sit, placed, &[own]).await;
-    // Not a selector's entity, so the seat is `?`.
-    let seated = ["Ann in orewyn:world on ? with []"];
+    let seated = ["Ann in orewyn:world on cushion with []"];
     reads(&instance, &mut ann, "riding Ann", &seated).await;
     let off = "any dismount Ann";
     carries(&instance, &mut ann, off, placed, &[]).await;

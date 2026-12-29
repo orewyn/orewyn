@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use orewyn::net::link::{Role, certs};
 use orewyn::protocol::generated::{login, play};
-use orewyn::protocol::{Packet, State};
+use orewyn::protocol::{Decode, Encode, Packet, State};
 use orewyn::tools::testclient::{Captured, LoginOutcome, Seen, TestClient};
 
 use super::external::external;
@@ -46,6 +46,20 @@ fn moves_nothing(payload: &[u8]) -> bool {
     payload.first() == id.as_ref() && payload.ends_with(&[0; 6])
 }
 
+/// An unsigned chat line is stamped with the time that it is relayed.
+fn untimed(payload: Vec<u8>, state: State) -> Vec<u8> {
+    let id = u8::try_from(play::clientbound::PlayerChat::ID).ok();
+    if state != State::Play || payload.first() != id.as_ref() {
+        return payload;
+    }
+    let mut rest = &payload[1..];
+    let mut chat = play::clientbound::PlayerChat::decode(&mut rest).unwrap();
+    chat.body.timestamp = 0;
+    let mut out = vec![payload[0]];
+    chat.encode(&mut out);
+    out
+}
+
 /// The frames that say the same on every run: not those that carry a clock,
 /// a random session or the pace of the chunk batches, or that only a clock sends.
 fn comparable(frames: Vec<Captured>) -> Vec<(u8, Vec<u8>)> {
@@ -69,7 +83,7 @@ fn comparable(frames: Vec<Captured>) -> Vec<(u8, Vec<u8>)> {
         .map(|f| {
             let state =
                 u8::from(f.state == State::Play) + 2 * u8::from(f.state == State::Configuration);
-            (state, f.payload)
+            (state, untimed(f.payload, f.state))
         })
         .collect();
     // When a chunk batch goes out depends on the client's pace.

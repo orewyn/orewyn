@@ -85,7 +85,7 @@ fn reversed_compound(compound: &NbtCompound) -> NbtCompound {
 /// The item, count and components of the next stack that the client is told is in `FIRST`.
 async fn told(ann: &mut Player) -> (i32, i32, Vec<DataComponent>) {
     loop {
-        let packet = ann.client.recv_packet("the stack", Clientbound::decode);
+        let packet = ann.client.recv_play();
         let stack = match packet.await.unwrap() {
             Clientbound::ContainerSetSlot(s) if s.slot == FIRST => s.item,
             Clientbound::ContainerSetContent(c) if c.container_id.0 == 0 => {

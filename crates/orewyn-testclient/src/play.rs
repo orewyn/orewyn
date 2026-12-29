@@ -173,8 +173,12 @@ impl TestClient {
         }
     }
 
-    /// The next play packet.
-    pub(crate) async fn recv_play(&mut self) -> Result<Clientbound, ClientError> {
+    /// The next play packet, with what it says kept track of and answered.
+    ///
+    /// # Errors
+    ///
+    /// A lost connection, or a packet that does not decode or breaks the protocol.
+    pub async fn recv_play(&mut self) -> Result<Clientbound, ClientError> {
         let p = self
             .recv_packet("a play packet", Clientbound::decode)
             .await?;

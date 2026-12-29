@@ -124,5 +124,7 @@ impl State {
             let raised = self.accept(i, result.unwrap_or_default());
             self.defer_raised(raised);
         }
+        // Only now has every plugin had the tick in which it reads what it fetched.
+        self.worlds.drop_fetched();
     }
 }
