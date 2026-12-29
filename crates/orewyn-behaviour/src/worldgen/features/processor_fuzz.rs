@@ -36,7 +36,7 @@ fn library() -> Result<Library, DataError> {
     let shared = Shared {
         heights: HeightPredicates::new(&registry, &blocks),
         fluids: Tags::of(&orewyn_datapack::Tags::default(), "fluid"),
-        registry,
+        registry: registry.into(),
         blocks,
     };
     Ok(Library::new(Arc::new(shared), WorldgenData::new(nowhere)))

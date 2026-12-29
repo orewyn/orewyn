@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::model::appearance::DYES;
-use crate::model::item::{Equip, Food, ItemKind, ItemTable, Tool, ToolRule};
+use crate::model::item::{Equip, Food, ItemKind, ItemTable, Resists, Tool, ToolRule};
 use anyhow::Context as _;
 use serde_json::Value;
 
@@ -164,6 +164,13 @@ fn brewing_uses(components: &Value) -> u16 {
         .map_or(0, |row| row.1)
 }
 
+fn resists(components: &Value) -> Resists {
+    let types = components
+        .get("minecraft:damage_resistant")
+        .and_then(|r| r.get("types")?.as_str());
+    Resists::named(types)
+}
+
 fn fuel(components: &Value) -> u32 {
     let time = components
         .get("minecraft:cooking_fuel")
@@ -212,6 +219,7 @@ pub(super) fn load(
             .and_then(Value::as_str)
             .map(str::to_owned);
         item.food = food(c);
+        item.resists = resists(c);
         item.modifiers = super::modifiers::of(c).with_context(|| name.clone())?;
         item.remainder = REMAINDERS
             .iter()

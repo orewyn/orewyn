@@ -13,7 +13,7 @@ use crate::protocol::generated::types::{
     UntrustedItemStack,
 };
 use crate::protocol::{BoundedString, Delimited, Patch, VarInt};
-use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::{BlockPos, ChunkPos};
 
 use crate::tools::testclient::chunks::{View, block_entities};
 use crate::tools::testclient::client::TestClient;
@@ -181,7 +181,12 @@ impl View {
 
     fn set(&mut self, [x, y, z]: [i32; 3], state: u32) {
         if let Some(chunk) = self.chunks.get_mut(&ChunkPos::of_block(x, z)) {
-            chunk.set_block(x, y, z, state);
+            let old = chunk.set_block(x, y, z, state);
+            if let (Some(old), Some(blocks)) = (old, &self.replaced)
+                && blocks.block_name(old) != blocks.block_name(state)
+            {
+                chunk.block_entities.remove(&BlockPos { x, y, z });
+            }
         }
     }
 }

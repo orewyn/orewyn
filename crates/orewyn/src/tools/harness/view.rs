@@ -32,6 +32,18 @@ impl View {
             .collect()
     }
 
+    /// The block entities that `player` observed, as `x,y,z type data`, `x,y,z none` or `unloaded`, in
+    /// step order.
+    #[must_use]
+    pub fn block_entities(&self, player: &str) -> Vec<&str> {
+        self.log
+            .of_kind("block-entity")
+            .into_iter()
+            .filter(|o| o.subject == player)
+            .map(|o| o.value.as_str())
+            .collect()
+    }
+
     /// The colours of the map `id` as `player` was sent them, row by row from north to
     /// south, 0 where nothing was sent. A `map-data` observation holds what each update
     /// brought.
