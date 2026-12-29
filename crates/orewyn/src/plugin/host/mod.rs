@@ -17,6 +17,7 @@ mod claim_call;
 mod clock;
 mod cluster_serve;
 mod collect;
+mod compile_threads;
 mod convert;
 mod copy;
 mod copy_calls;
