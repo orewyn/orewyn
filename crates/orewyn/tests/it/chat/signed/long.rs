@@ -17,9 +17,7 @@ async fn start(stub: &StubSessionService, lists: &Lists) -> orewyn::instance::In
     lists.write("ops.json", &ops);
     let extra = "max-packets-per-second = 100000\n";
     let toml = format!("{}{}{extra}", online(stub), lists.toml());
-    let instance = common::start(&toml).await;
-    tokio::time::sleep(Duration::from_secs(1)).await;
-    instance
+    common::start(&toml).await
 }
 
 /// Reads until `count` signed lines arrived, each verified on the way.

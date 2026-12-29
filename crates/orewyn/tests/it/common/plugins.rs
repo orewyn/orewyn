@@ -164,6 +164,13 @@ pub fn config(dir: &Dir, extra: &str) -> Config {
     config
 }
 
+/// Lets every call of `config` run for 10 s, longer than a config file allows, for a test that
+/// is not about deadlines. Both are wall-clock time, and a call over the hang deadline traps
+/// however long the hard one is.
+pub fn patient(config: &mut Config) {
+    config.plugin_limits = config.plugin_limits.raised(Some(10_000), None);
+}
+
 /// The TOML text of [`config`].
 pub fn config_text(dir: &Dir, extra: &str) -> String {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
