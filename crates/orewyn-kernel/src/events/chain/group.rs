@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use orewyn_contracts::EventDef;
 
-use super::{Chain, Driver, FaultKind, closed_cancels};
+use super::{Chain, Driver, FaultKind, closed_cancels, unanswered};
 use crate::kernel::events::resolve::{Decided, resolve};
 use crate::kernel::events::state::{Applying, Event, Raised, Resolved, Work};
 
@@ -55,6 +55,7 @@ impl<D: Driver> Chain<'_, D> {
                 dropped: BTreeMap::new(),
                 resolution,
                 closed_by: by.into_iter().collect(),
+                unanswered: unanswered(&decide.faults, i),
             };
             resolved.push(e.resolve(work, insp, tick));
         }
