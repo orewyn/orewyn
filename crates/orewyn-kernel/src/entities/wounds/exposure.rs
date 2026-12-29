@@ -90,6 +90,8 @@ impl State {
         at.water_breathing |= gills;
         at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
         show_swimming(e, at.eyes_in_water);
+        // Only a burning mob uses up a cauldron.
+        at.cauldron = at.cauldron.filter(|_| e.wounds.exposure.burning());
         let mut harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
         // Vanilla puts a fire immune mob out at once, so it shows no flames.
         if e.kind.info().is_some_and(|k| fire_immune(k.name)) {
@@ -97,6 +99,13 @@ impl State {
         }
         strider::weather(e, &at, &mut harms);
         show_exposure(e);
+        let world = e.world().clone();
+        if let Some(pos) = at.cauldron {
+            self.lower_cauldron(&world, pos);
+        }
+        if at.wither_rose {
+            self.wither_mob(id);
+        }
         for (kind, amount) in harms {
             self.hurt_mob(data, id, kind, amount);
         }

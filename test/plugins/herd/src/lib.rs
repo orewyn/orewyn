@@ -15,7 +15,8 @@
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
 //! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
 //! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. A camel sits
-//! and stands: see [`Camel`].
+//! and stands: see [`Camel`]. Spiders and cave spiders run south, into any wall in the way: see
+//! [`Climber`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -26,6 +27,7 @@ mod axolotl;
 mod bronco;
 mod camel;
 mod changeling;
+mod climber;
 mod cross;
 mod dolphin;
 mod dresser;
@@ -59,6 +61,7 @@ use axolotl::Axolotl;
 use bronco::Bronco;
 use camel::Camel;
 use changeling::Changeling;
+use climber::Climber;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
 use dresser::Dresser;
@@ -242,7 +245,10 @@ impl Herd {
     #[orewyn::on("orewyn:player/damage")]
     fn hurt(&mut self, ctx: &mut Ctx, e: &PlayerDamage) -> Decisions<PlayerDamage> {
         if let Some(mob) = &e.attacker_mob {
-            ctx.info(format!("hurt by {} {} {:032x}", mob.kind, e.kind, mob.uuid.0));
+            ctx.info(format!(
+                "hurt by {} {} {:032x}",
+                mob.kind, e.kind, mob.uuid.0
+            ));
         }
         Decisions::new()
     }
@@ -313,6 +319,8 @@ impl Herd {
             "evoker",
             "witch",
             "piglin",
+            "spider",
+            "cave_spider",
         ];
         // With health, the fire immune types of vanilla can be hurt.
         let fire_immune = [
@@ -328,7 +336,12 @@ impl Herd {
             "zoglin",
             "zombified_piglin",
         ];
-        let all: Vec<_> = kinds.iter().chain(&fire_immune).copied().map(kind).collect();
+        let all: Vec<_> = kinds
+            .iter()
+            .chain(&fire_immune)
+            .copied()
+            .map(kind)
+            .collect();
         Ok(types(&all))
     }
 
@@ -385,6 +398,7 @@ impl Herd {
                 "copper_golem" => Box::new(Golem),
                 "parrot" => Box::new(Parrot::default()),
                 "strider" => Box::<Strider>::default(),
+                "spider" | "cave_spider" => Box::new(Climber),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",
