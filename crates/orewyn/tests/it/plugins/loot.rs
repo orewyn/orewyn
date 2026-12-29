@@ -1,9 +1,12 @@
 //! `host:loot`: a plugin changes loot tables in `orewyn:loot/load`, and a client is told what
-//! a roll gives. It also drops what it rolls with a tool and for a mob.
+//! a roll gives. It also drops what it rolls with a tool and for a mob, and computes number
+//! providers.
 
 use crate::common;
+use crate::pack_content::put;
 
 use common::building::{joined, start_plugins, world};
+use common::folders::pack_meta;
 use common::plugins;
 use common::reload;
 use common::worlds::{join, seen};
@@ -91,5 +94,23 @@ async fn a_plugin_drops_what_a_block_gives_to_a_tool_and_what_a_mob_gives() {
         assert!(loose.contains(item), "{item}: {loose}");
     }
     assert!(!loose.contains("minecraft:string"), "{loose}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_computes_the_providers_of_vanilla_a_pack_and_its_own() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("world");
+    pack_meta(&path, "p");
+    let seven = r#"{"type": "minecraft:add", "inputs": [3, 4]}"#;
+    put(&path, "t/context_int_provider/seven.json", seven);
+    let dir = plugins::package_of("orewyn_test_loot");
+    let instance = start_plugins(&dir, &world("creative", 0.5, Some(&path))).await;
+    let mut ann = joined(&instance, "Ann").await;
+
+    let said = answer(&mut ann, "computed").await;
+    // The default context, a blast furnace and a pig.
+    let want = "1600 1 7 0, 800 2 7 0, 1600 1 7 1, the number cannot be computed";
+    assert!(said.contains(want), "{said}");
     instance.shutdown().await;
 }

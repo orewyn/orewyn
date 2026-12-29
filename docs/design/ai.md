@@ -287,6 +287,8 @@ A mob of a type that vanilla makes fire immune takes nothing from what burns, be
 
 **Dolphins** have a body that swims as a fish's does but breathes air, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0776](../adr/ADR-0776-a-provider-can-run-dolphins.md)). They never flop. A dolphin holds its breath for 4,800 ticks, takes all its air at once at the surface, and its air is saved as vanilla's `Air`.
 
+**Giants** and **frostbites** have a body that walks, with no mind in `vanilla:mobs`: a provider runs them.
+
 **Parrots** have a body that walks and flies, with no mind in `vanilla:mobs`: a provider runs them. A parrot that nothing flies sinks slowly and takes no fall damage.
 
 **Striders** have a body that walks on land and on the surface of lava, with no mind in `vanilla:mobs`: a provider runs them ([ADR-2595](../adr/ADR-2595-a-provider-can-run-striders.md)). Nothing that burns hurts one, and water and rain do. The look `cold` shows one shaking and purple.

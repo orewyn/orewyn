@@ -31,6 +31,10 @@ The context is plain borrowed data: tool, block state, block entity components, 
 
 `all_of`, `any_of`, `inverted`, named predicates, `match_block`, `match_tool`, `survives_explosion`, `killed_by_player`, `random_chance`, `random_chance_with_enchanted_bonus`, `table_bonus`, `entity_properties`, `damage_source_properties`, `location_check`. These are the conditions the vanilla tables use; predicates support the keys those tables use.
 
+## Number providers
+
+A plugin computes any number provider of vanilla and the packs, or one that it writes out, as `/compute` does (`compute/`). The providers are the files of `context_int_provider/` and `context_float_provider/`, which `extract-data` copies. The arithmetic is Java's: a whole number that overflows or a float that is not finite is an error. A loot table itself reads `constant`, `uniform` and `binomial` only.
+
 ## Functions
 
 `set_count`, `limit_count`, `apply_bonus`, `enchanted_count_increase`, `explosion_decay`, `set_damage`, `set_potion`, `set_stew_effect`, `set_ominous_bottle_amplifier`, `set_instrument`, `set_name`, `set_components`, `copy_components`, `copy_state`, `set_enchantments`, `enchant_randomly`, `enchant_with_levels`, `furnace_smelt`, `exploration_map`, `filtered`, `discard`, `sequence`.

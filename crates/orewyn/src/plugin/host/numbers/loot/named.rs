@@ -1,7 +1,8 @@
 //! `host:loot/tables.test` and `modify`: the predicates and item modifiers that a plugin
 //! names.
 
-use orewyn_shared::world::loot::{LootStack, Named};
+use orewyn_model::wire::nbt::{Nbt, snbt};
+use orewyn_shared::world::loot::{AskedLoot, AskedScores, LootBook, LootStack, Named, Refused};
 
 use super::context::{Asked, Context, in_world};
 use crate::kernel::Worlds;
@@ -9,10 +10,15 @@ use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
 use crate::plugin::host::numbers::{Id, Import, handle};
+use orewyn_storage::json::to_json;
 
 /// The arguments of `modify`: the world, the item modifier, the stacks, the context and
 /// the seed.
 type Modify = (Id, String, Vec<u8>, Context, i64);
+
+/// The arguments of `integer` and `float`: the world, the number provider, the context, the
+/// score holder and the seed.
+type Compute = (Id, String, Context, Option<String>, i64);
 
 pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
@@ -38,7 +44,71 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             };
             modify(worlds, handle(world), &stacks, &asked)
         }),
+        "integer" => import.answer(|call, (world, text, context, holder, seed): Compute| {
+            let (worlds, by) = call.by();
+            let text = written(&text);
+            let asked = Asked {
+                plugin: by.plugin,
+                table: &text,
+                context: &context,
+                seed,
+            };
+            let kind = Named::IntProvider;
+            compute(
+                worlds,
+                handle(world),
+                &asked,
+                kind,
+                holder.as_deref(),
+                |b, l, s| b.int(l, s),
+            )
+        }),
+        "float" => import.answer(|call, (world, text, context, holder, seed): Compute| {
+            let (worlds, by) = call.by();
+            let text = written(&text);
+            let asked = Asked {
+                plugin: by.plugin,
+                table: &text,
+                context: &context,
+                seed,
+            };
+            let kind = Named::FloatProvider;
+            compute(
+                worlds,
+                handle(world),
+                &asked,
+                kind,
+                holder.as_deref(),
+                |b, l, s| b.float(l, s),
+            )
+        }),
         _ => return None,
+    })
+}
+
+/// A written provider as JSON: SNBT is turned into it. A name stays as it is.
+fn written(text: &str) -> String {
+    let snbt = snbt::parse(text).ok();
+    let json = snbt.map(|c| to_json(&Nbt::Compound(c)).to_string());
+    json.unwrap_or_else(|| text.to_owned())
+}
+
+fn compute<T>(
+    worlds: &Worlds,
+    world: Handle,
+    asked: &Asked<'_>,
+    kind: Named,
+    holder: Option<&str>,
+    f: impl FnOnce(&dyn LootBook, AskedLoot<'_>, AskedScores<'_>) -> Result<T, Refused>,
+) -> Result<T, ContractError> {
+    in_world(worlds, world, asked, Some(kind), |book, _, loot| {
+        let board = worlds.scoreboard().map_err(failed)?;
+        let read = |holder: &str, objective: &str| board.score(holder, objective).map(|s| s.value);
+        let scores = AskedScores {
+            holder,
+            read: &read,
+        };
+        f(book, loot, scores).map_err(failed)
     })
 }
 
