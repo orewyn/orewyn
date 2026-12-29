@@ -289,6 +289,33 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
 
+### The start of an instance
+
+One void world, no plugin, release build of 4a4ef3d, 4-core x86-64 cloud machine, files in the page cache. The instance listens after 703 ms (median of nine starts) and uses 700 ms of processor time, so it runs on one thread. The instructions up to the start of the plugin host, under callgrind (5.27 G in all; the rows do not overlap):
+
+| Part of the start | Instructions | Share |
+|---|---|---|
+| `BlockRegistry::from_report`, twice | 1.47 G | 28 % |
+| `StateRegistry::load`, twice | 1.51 G | 29 % |
+| Items and recipes (`item_data::load`) | 0.45 G | 9 % |
+| Advancements | 0.32 G | 6 % |
+| Tags and recipe files (`Content::load`) | 0.19 G | 4 % |
+| The rest: behaviour, light and shape reports, registries, tables made from tags | 1.33 G | 25 % |
+
+What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
+
+| Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
+|---|---|---|---|---|---|
+| Items, 1,686 files | 3.0 ms | 4.1 ms | 3.8 ms | 1.7 ms | 0.2 ms |
+| Advancements, 1,919 files | 4.2 ms | 4.4 ms | 3.8 ms | 2.3 ms | 0.2 ms |
+| Recipes, 2,107 files | 3.5 ms | 2.1 ms | 2.1 ms | 1.2 ms | 0.2 ms |
+| Loot tables and predicates, 1,476 files | 2.1 ms | 3.0 ms | 2.7 ms | 1.7 ms | 0.1 ms |
+| Tags, 913 files | 1.9 ms | 0.9 ms | 0.8 ms | 0.7 ms | 0.1 ms |
+| `blocks.json` | 0.7 ms | 33.1 ms | 28.1 ms | 14.6 ms | 0.4 ms |
+| Other reports, `network.json` and biomes, 77 files | 0.7 ms | 43.7 ms | 42.1 ms | 20.1 ms | 0.5 ms |
+
+All of it is 16 ms of reading and 91 ms of parsing when each file is parsed once. The rest of the start is parsing a file again and building the tables. The start is to listen within 100 ms, with the tables in a prepared file ([ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
+
 ### Memory
 
 What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) changed. Release build, system allocator, 4 cores, the default vanilla world with seed 1, view distance 8. "Resident" is the peak resident size of the process; "in use" is what the allocator has handed out (`malloc_stats`).
