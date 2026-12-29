@@ -2,7 +2,7 @@
 
 Preview: this API can still change.
 
-A mob of a plugin is an entity that the plugin spawned and runs. It looks like a vanilla type; what it does is the plugin's code. `cargo orewyn new my-mob --template mob` gives a working one, the worm: it walks to the nearest player around walls and lava, wanders, and goes away when nobody is near. More worms come by themselves in the dark.
+A mob of a plugin is an entity that the plugin spawned and runs. It looks like a vanilla type; what it does is the plugin's code. The [worm example](../../../test/plugins/worm) is a working one: it walks to the nearest player around walls and lava, wanders, and goes away when nobody is near. More worms come by themselves in the dark.
 
 | Part | Call | Permission |
 |---|---|---|
@@ -218,4 +218,4 @@ The cycle despawns its mobs by their category: all but `creature` go far from pl
 
 ## Test
 
-A scenario runs your mob in an [arena](testing.md#test-a-mob-in-the-arena): a flat floor where you build walls, make the mob with your command and assert where it got to and by when. The mob template's `tests/scenario.rs` shows the worm walking around a wall to a player.
+A scenario runs your mob in an [arena](testing.md#test-a-mob-in-the-arena): a flat floor where you build walls, make the mob with your command and assert where it got to and by when. The worm example's `tests/scenario.rs` shows the worm walking around a wall to a player.
