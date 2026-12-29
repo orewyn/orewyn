@@ -196,7 +196,7 @@ impl Crops {
 
     #[orewyn::bone_meal]
     fn fed(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {
-        mark(ctx, level, at, "minecraft:copper_block");
+        mark(ctx, level, at, "minecraft:waxed_copper_block");
         true
     }
 
