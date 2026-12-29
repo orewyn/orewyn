@@ -92,7 +92,7 @@ impl State {
             return self.end_or_pierce(id, shot, pierces);
         }
         if self.hit_crystal(&world, target, shot.owner)
-            || self.hit_hanging(&world, target, shot.owner)
+            || self.hit_hanging(&world, target, shot.owner, true)
         {
             return self.end_or_pierce(id, shot, pierces);
         }

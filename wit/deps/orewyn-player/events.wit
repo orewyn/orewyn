@@ -647,7 +647,7 @@ interface events {
     item: string,
   }
 
-  /// A player about to break a frame or a painting: the body of
+  /// A player about to break a frame, a painting or an armour stand: the body of
   /// `orewyn:player/break-hanging`.
   record hanging-break {
     player: player-handle,

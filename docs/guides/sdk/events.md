@@ -772,7 +772,8 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 - `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
-- `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only).
+- `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only). A swap on a stand is one `Put`, and a name tag is a `Put` of `minecraft:name_tag`.
+- `break-hanging` is an item frame, a painting or an armour stand. A stand raises it at each hit of a hand, also the first, which only wobbles it.
 
 ```rust
 use orewyn::prelude::*;

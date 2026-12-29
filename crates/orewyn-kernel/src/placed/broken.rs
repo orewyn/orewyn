@@ -1,11 +1,11 @@
 //! What breaks a frame or a painting besides a swing: a shot, a blast and the loss of what
-//! holds it, as vanilla's `ItemFrame` and `Painting`.
+//! holds it, as vanilla's `ItemFrame` and `Painting`; and a shot or a blast on a stand.
 
 use orewyn_shared::world::game_rules::{ENTITY_DROPS, MOB_GRIEFING};
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::{PlacedBody, SavedPlaced};
+use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand};
 
-use super::{Change, PlacedChange};
+use super::{Change, PlacedChange, breakable};
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use crate::kernel::structure_blocks::placed_box;
@@ -14,14 +14,17 @@ use crate::model::item::{CustomName, ItemStack, has_flag};
 use crate::model::{GameMode, Hand, SoundCategory};
 
 impl State {
-    /// The frames and paintings of `world` in `space` that a shot can meet, with their boxes.
+    /// The stands, frames and paintings of `world` in `space` that a shot can meet, with their
+    /// boxes.
     pub(crate) fn hanging_boxes(&self, world: &str, space: Aabb) -> Vec<(EntityId, Aabb)> {
         let chunks = self.chunks.get(world).into_iter();
         let chunks = chunks.flat_map(crate::kernel::chunks::WorldChunks::placed_chunks);
         let mut found = Vec::new();
         for chunk in chunks {
             for placed in chunk.placed.iter().flatten() {
-                if placed.hangs().is_none() {
+                let stands =
+                    matches!(&placed.body, PlacedBody::Stand(s) if s.flags & Stand::MARKER == 0);
+                if placed.hangs().is_none() && !stands {
                     continue;
                 }
                 let body = placed_box(placed, self.hanging_size(placed));
@@ -36,24 +39,41 @@ impl State {
     }
 
     /// A shot of `owner` met what clients know as `target`: a frame with an item loses it, and
-    /// an empty one and a painting break. `false` if nothing hangs there that it can harm.
+    /// an empty one and a painting break. A stand breaks if the shot is `deadly` to one, as
+    /// arrows and fireballs are. `false` if nothing is there that it can harm.
     pub(crate) fn hit_hanging(
         &mut self,
         world: &str,
         target: EntityId,
         owner: Option<EntityId>,
+        deadly: bool,
     ) -> bool {
         let uuid = self.placed_uuid(world, target);
         let placed = uuid.and_then(|uuid| self.placed_by_uuid(world, uuid));
-        let Some(placed) = placed.filter(|p| p.hangs().is_some()) else {
+        let Some(placed) = placed else {
             return false;
+        };
+        let stand = match &placed.body {
+            PlacedBody::Stand(stand) if deadly => Some(stand),
+            _ if placed.hangs().is_some() => None,
+            _ => return false,
         };
         let mob = owner.is_some_and(|o| self.entities.all.get(&o).is_some());
         if !self.may_harm_hanging(world, &placed, owner, mob) {
             return false;
         }
         let filled = matches!(&placed.body, PlacedBody::Frame(f) if !f.item.is_empty());
-        let change = if filled {
+        let player = owner.filter(|o| self.members.contains_key(o));
+        let mode = player.map(|p| self.mode_of(p));
+        let creative = mode == Some(GameMode::Creative);
+        if stand.is_some_and(|s| !breakable(&placed, s, creative))
+            || stand.is_some() && mode == Some(GameMode::Adventure)
+        {
+            return false;
+        }
+        let change = if stand.is_some() {
+            Change::Shot
+        } else if filled {
             Change::Knock
         } else {
             Change::Destroy
@@ -99,6 +119,9 @@ impl State {
         } else if let (Change::Knock, PlacedBody::Frame(frame)) = (change, &placed.body) {
             // A frame whose item cannot be read keeps it.
             let _ = self.knock_out(world, placed.clone(), frame.clone(), false);
+        } else if matches!(placed.body, PlacedBody::Stand(_)) {
+            let itself = matches!(change, Change::Shot);
+            self.break_stand(world, placed, Some(itself));
         } else {
             self.break_hanging(world, placed, false);
         }

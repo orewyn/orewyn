@@ -123,12 +123,13 @@ pub struct PlayerEditStand {
     pub item: String,
 }
 
-/// `orewyn:player/break-hanging`: a player is about to break an item frame or a painting.
+/// `orewyn:player/break-hanging`: a player is about to break an item frame, a painting or an
+/// armour stand.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerBreakHanging {
     /// The player.
     pub player: PlayerHandle,
-    /// The frame or the painting.
+    /// The frame, the painting or the stand.
     pub target: TargetEntity,
 }
 

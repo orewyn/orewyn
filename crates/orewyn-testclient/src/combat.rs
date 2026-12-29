@@ -187,10 +187,24 @@ impl TestClient {
         entity: i32,
         hand: InteractionHand,
     ) -> Result<(), ClientError> {
+        self.use_entity_at(entity, hand, 0.0).await
+    }
+
+    /// Uses an entity with a hand, `height` above its feet.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn use_entity_at(
+        &mut self,
+        entity: i32,
+        hand: InteractionHand,
+        height: f64,
+    ) -> Result<(), ClientError> {
         self.send_packet(&Interact {
             entity: VarInt(entity),
             hand,
-            location: LpVec3::default(),
+            location: LpVec3::from_xyz(0.0, height, 0.0),
             secondary_action: false,
         })
         .await

@@ -11,7 +11,7 @@ use crate::common::building::{item, joined, start, world};
 use crate::common::clock::hurry;
 use crate::common::inventory::Player;
 use crate::common::mobs::{dropped, removed, spawned};
-use crate::common::worlds::{others_until, until};
+use crate::common::worlds::{others_until, until, watch};
 use crate::hanging_drops::hang;
 
 /// Towards the frame and towards the painting beside it, from the spawn point.
@@ -57,17 +57,6 @@ async fn scene(drops: bool) -> Scene {
     }
 }
 
-/// What Bob sees until `done` holds, and what was on its way by then: a cow that is summoned
-/// after it comes last.
-async fn watch(s: &mut Scene, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
-    let mut got = others_until(&mut s.bob.client, &done).await;
-    assert!(done(&got), "{got:?}");
-    s.instance.command("summon cow -8 63 -8 {NoAI:1b}");
-    let after = others_until(&mut s.bob.client, |got| spawned(got, "cow") > 0).await;
-    got.extend(after);
-    got
-}
-
 /// That what was dropped is each of `items`, or nothing with `entity_drops` off.
 fn assert_dropped(got: &[Other], drops: bool, items: &[&str]) {
     let mut found = dropped(got);
@@ -83,7 +72,10 @@ async fn support_goes(drops: bool) {
     s.instance.command("setblock 0 63 2 air");
     s.instance.command("setblock 1 63 1 stone");
     let gone = [s.frame, s.painting];
-    let got = watch(&mut s, |got| gone.iter().all(|&id| removed(got, id))).await;
+    let got = watch(&s.instance, &mut s.bob.client, |got| {
+        gone.iter().all(|&id| removed(got, id))
+    })
+    .await;
     assert_dropped(&got, drops, &["item_frame", "diamond", "painting"]);
     s.instance.shutdown().await;
 }
@@ -95,14 +87,14 @@ async fn a_snowball_meets(drops: bool) {
     let (frame, painting) = (s.frame, s.painting);
     // The first knocks the diamond out of the frame, and the second breaks it.
     throw(&mut s, AT_THE_FRAME, 10).await;
-    let got = watch(&mut s, |got| described(got, frame)).await;
+    let got = watch(&s.instance, &mut s.bob.client, |got| described(got, frame)).await;
     assert!(!removed(&got, frame), "{got:?}");
     assert_dropped(&got, drops, &["diamond"]);
     throw(&mut s, AT_THE_FRAME, 11).await;
-    let got = watch(&mut s, |got| removed(got, frame)).await;
+    let got = watch(&s.instance, &mut s.bob.client, |got| removed(got, frame)).await;
     assert_dropped(&got, drops, &["item_frame"]);
     throw(&mut s, AT_THE_PAINTING, 12).await;
-    let got = watch(&mut s, |got| removed(got, painting)).await;
+    let got = watch(&s.instance, &mut s.bob.client, |got| removed(got, painting)).await;
     assert_dropped(&got, drops, &["painting"]);
     s.instance.shutdown().await;
 }
@@ -124,7 +116,10 @@ async fn an_explosion_reaches(drops: bool) {
     s.instance.command("setblock 3 63 0 tnt");
     s.instance.command("setblock 3 63 -1 redstone_block");
     let gone = [s.frame, s.painting];
-    let got = watch(&mut s, |got| gone.iter().all(|&id| removed(got, id))).await;
+    let got = watch(&s.instance, &mut s.bob.client, |got| {
+        gone.iter().all(|&id| removed(got, id))
+    })
+    .await;
     // The blocks that it breaks drop too, so only these are looked for.
     let found = dropped(&got);
     for name in ["item_frame", "diamond", "painting"] {
