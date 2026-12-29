@@ -20,7 +20,8 @@ runs:
     - uses: $/.github/actions/prepare
       id: prepare
       with:
-        history: "true"
+        # Only a pull request asks what changed, to pick its tests.
+        history: ${{ github.event_name == 'pull_request' }}
         tools: nextest
         data: ${{ inputs.data }}
         build: tests

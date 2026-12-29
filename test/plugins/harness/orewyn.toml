@@ -11,6 +11,8 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 
 [plugin.events."orewyn:world/player-entered"]
 [plugin.events."orewyn:player/menu-click"]
+[plugin.events."orewyn:player/toggle-sprint"]
+react = true
 
 [plugin.queries.here]
 read = ["host:player/position"]

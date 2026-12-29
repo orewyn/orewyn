@@ -19,9 +19,10 @@ impl State {
     }
 
     /// The mobs that can be hurt whose box is within reach, with it.
-    pub(super) fn mobs_around(&self, world: &str, reach: &Aabb) -> Vec<(EntityId, Aabb)> {
-        let near = self.entities.all.of(world);
-        near.filter_map(|(&id, e)| {
+    pub(super) fn mobs_around(&mut self, world: &str, reach: &Aabb) -> Vec<(EntityId, Aabb)> {
+        let near = self.entities.all.near(world, reach).into_iter();
+        near.filter_map(|id| {
+            let e = self.entities.all.get(&id)?;
             let (width, height) = mob_size(e)?;
             let body = Aabb::of_entity(e.position, width, height);
             let hurtable = reach.intersects(&body) && self.mob_at(id).is_some();

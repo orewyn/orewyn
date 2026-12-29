@@ -1,0 +1,21 @@
+# Beside the shards: each of these tests would compile the SDK from nothing in a
+# shard. Here they start from what main built for them (ADR-2715).
+name: Run the tests that run cargo
+description: Runs the tests that run cargo, from the build of main
+
+inputs:
+  data:
+    description: The key of the cache with the vanilla data
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/prepare
+      with:
+        tools: nextest
+        data: ${{ inputs.data }}
+        build: tests
+    - name: Run the tests
+      shell: bash
+      run: cargo xtask shards --cargo-tests
