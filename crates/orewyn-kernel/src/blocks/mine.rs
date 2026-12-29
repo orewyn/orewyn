@@ -16,7 +16,7 @@ impl State {
         if self.watched(BREAK_BLOCK) {
             return self.hold_break(player, pos, None);
         }
-        self.break_block(player, pos, false)
+        self.break_block(player, pos, false, false)
     }
 
     /// Breaks a block in survival mode, at once unless a plugin decides on it.
@@ -38,7 +38,7 @@ impl State {
         let block = self.block_name_at(player, pos);
         // Rolled before the block goes and the tool wears.
         let gives = harvests.then(|| self.experience_at(player, pos)).flatten();
-        self.break_block(player, pos, harvests)?;
+        self.break_block(player, pos, harvests, harvests)?;
         if let Some((world, points)) = gives {
             self.drop_experience(&world, pos, points);
         }
@@ -82,12 +82,15 @@ impl State {
         self.show_window(player);
     }
 
-    /// Breaks a block for a player. `harvests` is whether it drops loot: never in creative.
+    /// Breaks a block for a player. `drops` is whether it drops its loot, and `destroys`
+    /// whether vanilla harvests it, which a plugin that decides the drops does not change.
+    /// Both are false in creative.
     pub(super) fn break_block(
         &mut self,
         player: EntityId,
         pos: Pos,
-        harvests: bool,
+        drops: bool,
+        destroys: bool,
     ) -> Result<(), String> {
         self.may_use_game_master(player, &[], Some(pos))?;
         let creative = self.game_mode(player) == crate::model::GameMode::Creative;
@@ -95,6 +98,7 @@ impl State {
             self.crack_pot(player, &world, pos);
             self.empty_container(&world, pos, creative);
         }
+        let silk = self.holds_silk_touch(player);
         let held = self.inventories.players.get(&player).and_then(|i| i.held());
         let sheared = held.is_some_and(|h| h.kind.name == "minecraft:shears");
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
@@ -105,8 +109,11 @@ impl State {
         let changed = self.blocks.changed.entry(world.clone()).or_default();
         let mut editor = Editor::new(chunks, changed);
         let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
-        let air = editor.chunks.air();
-        let left = editor.left_behind(state, air);
+        let left = editor.left_by_player(pos, state, destroys, silk);
+        let cracked = destroys && editor.is_turtle_egg(state);
+        if !creative {
+            editor.prime_unstable(pos, state, player);
+        }
         editor.live(state, |live, level| {
             live.will_destroy(level, pos, sheared, !creative);
         });
@@ -124,7 +131,7 @@ impl State {
             }
         }
         // Without a harvest the other half drops nothing either.
-        if !harvests {
+        if !drops {
             let others = editor.changed.broken.split_off(broken_before);
             let others = others.into_iter().filter(|(_, s)| block(*s) != broken);
             let others: Vec<_> = others.collect();
@@ -135,13 +142,23 @@ impl State {
             let cue = Cue::new(pos, effect).except(Some(player));
             editor.changed.cues.push(cue);
         }
+        // Vanilla shows the egg that it takes to the digger too.
+        if cracked
+            && editor.is_turtle_egg(left)
+            && let Some(effect) = Effect::broken(state)
+        {
+            editor.changed.cues.push(Cue::new(pos, effect));
+        }
         let world = world.clone();
         // The block is gone, so what it was decides whether it is heard.
         if !self.vibrations.quiet(&world) && !self.dampens(&world, state) {
             let at = centre(pos);
             self.vibrate(&world, Vibration::BlockDestroy, at, Some(player), &[]);
         }
-        if harvests {
+        if cracked {
+            self.hear_egg_break(&world, pos);
+        }
+        if drops {
             self.drop_block(&world, pos, state, Some(player), None);
         }
         Ok(())

@@ -44,6 +44,7 @@ pub mod neighbors;
 pub(crate) mod pistons;
 pub(crate) mod place;
 mod place_cart;
+mod player_destroy;
 mod protect;
 mod put;
 mod sign;

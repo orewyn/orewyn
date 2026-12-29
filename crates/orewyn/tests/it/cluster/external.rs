@@ -15,6 +15,7 @@ use orewyn::tools::testclient::{LoginOutcome, Pumped, TestClient};
 use super::messages::{WAIT, games_of, start_proxy};
 use super::play::join;
 use crate::common;
+use crate::common::ports::reserved;
 use common::lists::{Lists, offline, run};
 use common::packages::package_of;
 use common::plugins::Dir;
@@ -91,10 +92,7 @@ async fn a_player_of_a_proxy_plays_on_an_external_instance() {
     let ops = Lists::new("external");
     let lobby = external(&offline(&ops, "max-players = 1\n")).await;
     let online = external(&ops.toml()).await;
-    let closed_port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap();
+    let closed_port = reserved();
     let externals = [
         ("lobby", at(lobby.local_addr())),
         ("online", at(online.local_addr())),
