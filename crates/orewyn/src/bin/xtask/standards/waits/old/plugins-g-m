@@ -1,5 +1,4 @@
 crates/orewyn/tests/it/plugins/gateways.rs 9
-crates/orewyn/tests/it/plugins/generator_search.rs 3
 crates/orewyn/tests/it/plugins/hide.rs 24
 crates/orewyn/tests/it/plugins/hide/outline.rs 8
 crates/orewyn/tests/it/plugins/http.rs 1
@@ -10,7 +9,7 @@ crates/orewyn/tests/it/plugins/item_events.rs 4
 crates/orewyn/tests/it/plugins/item_flow.rs 2
 crates/orewyn/tests/it/plugins/life.rs 14
 crates/orewyn/tests/it/plugins/links.rs 11
-crates/orewyn/tests/it/plugins/loot.rs 5
+crates/orewyn/tests/it/plugins/loot.rs 6
 crates/orewyn/tests/it/plugins/made.rs 4
 crates/orewyn/tests/it/plugins/menus.rs 3
 crates/orewyn/tests/it/plugins/message_clicks.rs 3

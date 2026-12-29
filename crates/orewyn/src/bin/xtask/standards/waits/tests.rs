@@ -111,3 +111,28 @@ fn a_line_that_is_no_entry_or_comes_twice_is_a_problem() {
     );
     assert_eq!(problems.len(), 3, "{problems:?}");
 }
+
+/// Two pull requests that merged at the same time leave main with a wait that no list has.
+#[test]
+fn a_wait_that_the_code_of_main_has_may_be_listed() {
+    let repository = tempfile::tempdir().unwrap();
+    let root = repository.path();
+    let git = |args: &[&str]| {
+        let done = crate::standards::git(root).args(args).output().unwrap();
+        assert!(done.status.success(), "{done:?}");
+    };
+    let wait = "seen(&mut ann, 500).await;\nassert!(ann.has());\n";
+    fs::write(root.join("a.rs"), format!("async fn a() {{\n{wait}}}")).unwrap();
+    git(&["init", "-q"]);
+    git(&["add", "."]);
+    let who = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
+    git(&[&who[..], &["commit", "-q", "--no-verify", "-m", "a"]].concat());
+
+    let listed = counts(&[("a.rs", 1), ("new.rs", 1)]);
+    let main = with_code_of_main(root, "HEAD", counts(&[("b.rs", 2)]), &listed).unwrap();
+    assert_eq!(main, counts(&[("a.rs", 1), ("b.rs", 2)]));
+    let mut problems = Vec::new();
+    grown(&main, &listed, |_| true, &mut problems);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].starts_with("new.rs: "));
+}

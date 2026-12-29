@@ -3,7 +3,7 @@ crates/orewyn/tests/it/beds.rs 11
 crates/orewyn/tests/it/block_drops.rs 10
 crates/orewyn/tests/it/block_drops/buckets.rs 3
 crates/orewyn/tests/it/block_drops/experience.rs 3
-crates/orewyn/tests/it/block_hands.rs 8
+crates/orewyn/tests/it/block_hands.rs 6
 crates/orewyn/tests/it/block_ticks.rs 4
 crates/orewyn/tests/it/block_uses.rs 3
 crates/orewyn/tests/it/blocks.rs 2
