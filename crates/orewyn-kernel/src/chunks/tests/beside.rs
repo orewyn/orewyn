@@ -20,6 +20,7 @@ const PATIENCE: Duration = Duration::from_secs(30);
 fn beside() -> Settings {
     Settings {
         beside_ticks: true,
+        max_chained_neighbor_updates: 1_000_000,
         ..settings()
     }
 }

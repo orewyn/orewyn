@@ -37,7 +37,7 @@ pub struct WorldChunks {
     pub(super) ctx: WorldCtx,
     pub(crate) providers: Providers,
     pub(super) pipeline: Pipeline,
-    pub(super) settings: Settings,
+    pub(crate) settings: Settings,
     /// Whether changed chunks are saved between ticks.
     pub(crate) autosave: bool,
     /// A backup copies the files: nothing is written until it is done.

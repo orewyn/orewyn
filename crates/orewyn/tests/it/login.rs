@@ -1,5 +1,7 @@
 //! Login: what a client sees in offline and online mode, and the refusals.
 
+mod address;
+
 use crate::common;
 
 use orewyn::instance::Instance;
