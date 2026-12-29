@@ -10,6 +10,7 @@ mod effects;
 mod exposure;
 mod ink;
 mod kinds;
+mod landing;
 mod loot;
 mod shown;
 mod strider;
