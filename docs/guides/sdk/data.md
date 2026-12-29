@@ -67,6 +67,33 @@ ctx.step_ticks(5)?;
 
 Each change applies during the tick and shows in `ctx.ticking()` from the next one. None is saved: a restarted instance ticks 20 times a second ([ADR-0646](../../adr/ADR-0646-plugins-control-the-ticks.md)).
 
+## Who is online
+
+`ctx.players()` lists every player who is online, in any world, ordered by name. Each entry has the `handle`, `name`, `uuid`, `world`, `position`, `yaw` and `pitch`, as the last tick left them. It needs `host:players/read` and a `world-plugin` or `stateful-world-plugin` crate. No query in the manifest is needed.
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &mut Ctx, arena: WorldHandle) -> Result<(), Error> {
+if let Some(player) = ctx.player_named("Alex")? {
+    ctx.send_nearby_message(player.world, player.position, 30.0, "Alex is here")?;
+}
+ctx.send_world_message(arena, "The match starts")?;
+ctx.send_message_for_all("A new match is open")?;
+# Ok(())
+# }
+```
+
+| Call | What it does |
+|---|---|
+| `ctx.player_named(name)` | The player with this name, whatever its capitals |
+| `ctx.player_by_uuid(uuid)` | The player with this UUID |
+| `ctx.players_near(world, point, radius)` | The players of a world at most `radius` blocks from a point |
+| `ctx.send_message_for_all(text)` | A system message to everyone |
+| `ctx.send_world_message(world, text)` | A system message to the players of a world |
+| `ctx.send_nearby_message(world, point, radius, text)` | A system message to the players near a point |
+
+The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
@@ -117,9 +144,22 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 |---|---|---|
 | `ctx.test_predicate(world, id, &context)` | whether the predicate holds | `host:loot/write` |
 | `ctx.modify_item(world, id, &item, &context)` | what the item modifier makes of the item, or `None` | `host:loot/write` |
+| `ctx.compute_int(world, provider, &context, holder)`, `compute_float` | the value of a [number provider](#number-providers) | `host:loot/write` |
 | `ctx.show_named_dialog(player, id)` | shows the dialog | `host:dialogs/write` |
 
-The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. Neither call changes the world.
+The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. None of these calls changes the world.
+
+#### Number providers
+
+A number provider is the number that `/compute` gives. `provider` is the ID of one of vanilla or a data pack, such as `minecraft:cooking/time_coal`, or one that is written out as JSON or SNBT, such as `{type:'minecraft:add',inputs:[1,2]}`. The call fails where vanilla's command fails, such as for a division by 0.
+
+| For | Set in the context |
+|---|---|
+| the default context | nothing, or `at` |
+| a block | `block`, and `at` for conditions on the blocks around it |
+| an entity | `mob` with what you know of it, and `holder` with its score holder |
+
+A `score` provider reads the scoreboard. `minecraft:storage` and `minecraft:environment_attribute` providers are not computed yet.
 
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 

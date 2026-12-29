@@ -126,7 +126,7 @@ pub enum PlayerCommand {
     /// Chunks that left the view, as `(x, z)`.
     Forget(Vec<(i32, i32)>),
     /// Blocks changed in a chunk that the client has.
-    ChunkChanged(Box<ChunkChange>),
+    ChunkChanged(std::sync::Arc<ChunkChange>),
     /// Fake blocks of this player that change.
     FakeBlocks(Box<crate::model::FakeBlocks>),
     /// The crack of digging on a block (a stage above 9 is none), under its own negative ID.

@@ -58,6 +58,11 @@ impl LootTables {
         }
         library.packs(What::Predicate, &content.loot.predicates);
         library.packs(What::Modifier, &content.loot.modifiers);
+        for what in [What::IntProvider, What::FloatProvider] {
+            library.vanilla(what, read_folder(&minecraft.join(what.folder()))?);
+        }
+        library.packs(What::IntProvider, &content.loot.int_providers);
+        library.packs(What::FloatProvider, &content.loot.float_providers);
         let files = read_folder(&minecraft.join("loot_table"))?;
         Self::from_json(data, library, files, &content.loot.tables)
     }
@@ -155,6 +160,8 @@ fn check_named(data: &LootData, library: &mut Library) -> Result<(), LootError> 
         match what {
             What::Predicate => drop(parser.named(name, name)?),
             What::Modifier => drop(parser.modifier(name, name)?),
+            What::IntProvider => drop(parser.named_provider::<i32>(name, name)?),
+            What::FloatProvider => drop(parser.named_provider::<f32>(name, name)?),
         }
     }
     let broken = parser.opening.broken();
