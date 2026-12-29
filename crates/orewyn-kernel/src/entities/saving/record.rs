@@ -132,6 +132,7 @@ impl State {
             content,
             age: loose.age,
             delay: loose.delay,
+            pricks: 0,
         })
     }
 }

@@ -32,7 +32,7 @@ A dispenser places one on the water in front of it ([redstone](redstone.md#dropp
 
 ### What acts on a boat
 
-- Blows of players, arrows, tridents, thrown things, fire charges, wind charges, explosions and lightning hit it, and so do fire, lava and cactus that its box reaches into. A shooter cannot hit the boat that they sit in.
+- Blows of players, arrows, tridents, thrown things, fire charges, wind charges, explosions and lightning hit it, and so do fire, lava and cactus that its box reaches into. A lily pad that its box reaches into breaks into its item. A shooter cannot hit the boat that they sit in.
 - A player, a mob or another boat that touches it pushes it while nobody sits in it, and it pushes mobs away.
 - A mob that is narrower than the boat and does not live in water gets into a free seat, unless a player steers or the boat is under water. A player who gets in after it takes the first seat.
 - A bubble column moves it after 60 ticks: down, which throws the riders off, or up.

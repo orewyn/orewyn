@@ -71,6 +71,7 @@ mod end_world;
 mod entity_tracking;
 mod environment;
 mod environment_hazards;
+mod environment_inside;
 mod experience_bottles;
 mod explosions;
 mod eyeblossoms;

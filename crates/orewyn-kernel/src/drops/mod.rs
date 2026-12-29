@@ -47,6 +47,8 @@ pub(crate) struct Loose {
     pub age: u32,
     /// Ticks until a player can pick it up.
     pub delay: u32,
+    /// Ticks that a cactus has pricked it.
+    pub pricks: u8,
 }
 
 impl Loose {

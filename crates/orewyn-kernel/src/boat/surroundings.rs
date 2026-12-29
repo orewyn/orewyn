@@ -1,9 +1,10 @@
-//! What the blocks around a boat do to it each tick: fire, lava and cactus hurt it, and a bubble
-//! column throws it up or pulls it down.
+//! What the blocks around a boat do to it each tick: fire, lava and cactus hurt it, a bubble
+//! column throws it up or pulls it down, and it breaks the lily pads that it reaches into.
 
-use orewyn_shared::world::behaviour::BlockView as _;
+use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 
 use super::{Boat, HEIGHT, WIDTH};
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Harm, block_of, hazards};
@@ -73,6 +74,26 @@ fn column_under(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Option<bool> {
     None
 }
 
+/// The lily pads that the box of a boat at `position` reaches into.
+fn lily_pads(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Vec<Pos> {
+    let half = WIDTH / 2.0;
+    let low = block_of([x - half, y, z - half]);
+    let high = block_of([x + half, y + HEIGHT, z + half]);
+    let mut found = Vec::new();
+    for bx in low[0]..=high[0] {
+        for by in low[1]..=high[1] {
+            for bz in low[2]..=high[2] {
+                let state = chunks.state([bx, by, bz]);
+                let name = state.and_then(|s| chunks.registry()?.block_name(s));
+                if name == Some("minecraft:lily_pad") {
+                    found.push([bx, by, bz]);
+                }
+            }
+        }
+    }
+    found
+}
+
 impl State {
     /// Harms and moves the boat `number` of `world` by the blocks that it is in. `carries`
     /// says whether a player sits in it.
@@ -84,8 +105,16 @@ impl State {
             return;
         };
         let touched = hazards(chunks, boat.position, WIDTH, HEIGHT);
+        let pads = lily_pads(chunks, boat.position);
         let thrown = boat.bubble(column_under(chunks, boat.position), carries);
         chunks.boats.put(number, boat);
+        if !pads.is_empty() {
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            let mut editor = Editor::new(chunks, changed);
+            for pos in pads {
+                editor.destroy(pos);
+            }
+        }
         if thrown {
             self.eject(world, number);
         }

@@ -18,6 +18,7 @@ mod fall_deeds;
 mod footing;
 mod gas;
 mod hazards;
+mod inside;
 pub(crate) mod surroundings;
 
 impl State {
@@ -60,6 +61,11 @@ impl State {
             at.water_breathing = true;
             at.holds_air = true;
         }
+        // Only a burning player uses up a cauldron, and only one who may change it.
+        let burning = self.exposure(player).burning();
+        at.cauldron = at
+            .cauldron
+            .filter(|&pos| burning && self.may_change_all(player, [pos]).is_ok());
         let age = self.tick;
         let exposure = self.exposure(player);
         let before = *exposure;
@@ -73,6 +79,12 @@ impl State {
             self.melt_powder_snow(player);
         }
         self.show_exposure(player, &before, &after);
+        if let Some(pos) = at.cauldron {
+            self.lower_cauldron_of(player, pos);
+        }
+        if at.wither_rose {
+            self.wither_player(player);
+        }
         for (kind, amount) in harms {
             self.harm(player, kind, amount);
         }

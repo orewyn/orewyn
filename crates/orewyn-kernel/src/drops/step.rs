@@ -14,6 +14,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::hazards;
 
 /// The width and height of an item and of an orb.
 pub(super) const ITEM: f64 = 0.25;
@@ -27,6 +28,8 @@ pub(crate) fn size_of(loose: &Loose) -> f64 {
     }
 }
 const ORB: f64 = 0.5;
+/// The ticks of a cactus that end a loose entity: its health, at 1 damage a tick.
+const PRICKS: u8 = 5;
 /// Ticks after which a loose entity goes.
 const LIFE: u32 = 6000;
 /// Vanilla's gravity, and drag in the air.
@@ -148,6 +151,13 @@ impl State {
             let physics = chunks.providers.physics.as_ref().map(Arc::clone);
             physics.is_none_or(|p| fly(e, orb, chunks, &*p))
         });
+        let size = if orb { ORB } else { ITEM };
+        let pricked = chunks.is_some_and(|c| hazards(c, e.position, size, size).cactus);
+        let pricks = e.loose.as_mut().map_or(0, |loose| {
+            loose.pricks = loose.pricks.saturating_add(u8::from(pricked));
+            loose.pricks
+        });
+        let kept = kept && pricks < PRICKS;
         if age >= LIFE || !kept {
             let cause = if kept {
                 Cause::Destroyed
