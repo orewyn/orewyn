@@ -164,6 +164,7 @@ impl Config {
     ///
     /// Fails on a bad value.
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
+        let broadcast_to_ops = broadcast_to_ops(&f);
         let bind = admin::address("bind", &f.bind, f.port)?;
         refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
@@ -212,7 +213,7 @@ impl Config {
             white_list: f.white_list,
             sessions,
             play,
-            broadcast_to_ops: broadcast_to_ops(&f),
+            broadcast_to_ops,
             commands: f.commands,
             function_permission_level: f.function_permission_level,
             log: crate::config::log::settings(f.log)?,
