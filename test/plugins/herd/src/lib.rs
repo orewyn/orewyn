@@ -16,8 +16,8 @@
 //! hand and shows that it weathered: see [`Golem`]. An iron golem swings and offers a poppy: see
 //! [`Ironclad`]. A parrot flies: see [`Parrot`]. A strider walks over lava: see [`Strider`]. A
 //! dolphin swims and leaps: see [`Dolphin`]. Spiders and cave spiders run south, into any wall in
-//! the way: see [`Climber`]. Guardians,
-//! turtles, frogs, tadpoles and nautiluses swim: see [`Swimmer`].
+//! the way: see [`Climber`]. Guardians, turtles, frogs, tadpoles and nautiluses swim: see
+//! [`Swimmer`]. An ender dragon hovers and flies: see [`Dragon`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -30,6 +30,7 @@ mod changeling;
 mod climber;
 mod cross;
 mod dolphin;
+mod dragon;
 mod dresser;
 mod flapper;
 mod drowned;
@@ -65,6 +66,7 @@ use changeling::Changeling;
 use climber::Climber;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
+use dragon::Dragon;
 use dresser::Dresser;
 use flapper::Flapper;
 use drowned::Drowned;
@@ -169,6 +171,7 @@ fn rules(kind: &str) -> MobRules {
                 durability: 8,
                 sound: "item.wolf_armor.repair".to_string(),
             }]),
+            shears_off: Some("item.armor.unequip_wolf".to_string()),
         }),
         ..MobRules::default()
     }
@@ -390,6 +393,7 @@ impl Herd {
                 "allay" => Box::new(Fetcher::default()),
                 "axolotl" => Box::new(Axolotl),
                 "dolphin" => Box::new(Dolphin),
+                "ender_dragon" => Box::new(Dragon),
                 "drowned" => Box::new(Drowned::default()),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,

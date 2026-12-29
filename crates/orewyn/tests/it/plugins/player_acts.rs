@@ -131,14 +131,18 @@ async fn a_sign_takes_the_text_that_the_answer_leaves() {
 
 #[tokio::test]
 async fn experience_is_gained_as_the_answer_says() {
-    for (id, total) in [(SEE, 10), (CHANGE, 3), (STOP, 0)] {
+    // The plugin gives 10 points, then the command does: both are asked about.
+    for (id, total) in [(SEE, 20), (CHANGE, 6), (STOP, 0)] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         ann.client.say("experience").await.unwrap();
+        instance.command("xp add Ann 10");
         let got = told(&mut ann).await;
         let has = ann.experience.map_or(0, |(_, total)| total);
         assert_eq!(has, total, "{id} {got:?}");
         let heard = got.contains(&"experience 10 ExperienceCause::Plugin".to_owned());
         assert_eq!(heard, id == SEE, "{got:?}");
+        let command = got.contains(&"experience 10 ExperienceCause::Command".to_owned());
+        assert_eq!(command, id == SEE, "{got:?}");
         instance.shutdown().await;
     }
 }

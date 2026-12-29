@@ -22,11 +22,26 @@ const SKIN_PARTS: u8 = 16;
 /// Kernel IDs count up from 1, and so do the IDs that the edge gives to players: entities that
 /// are not players take theirs from the upper half.
 const OBJECT_IDS: i32 = 0x4000_0000;
+/// The client IDs that each entity has, itself and its parts
+/// ([ADR-2884](../../../../docs/adr/ADR-2884-the-ender-dragon-flies-and-is-hit-in-parts.md)).
+///
+/// `ponytail:` the IDs of two entities meet after 2^26 of them. Upgrade path: a table of
+/// the IDs that a client shows.
+const PART_IDS: i32 = 16;
+const DRAGON_PARTS: i32 = 8;
 
 /// The client's ID of an entity that is not a player: the same for every client.
 pub(super) fn object_id(id: u64) -> i32 {
     let low = id.to_le_bytes();
-    OBJECT_IDS | (i32::from_le_bytes([low[0], low[1], low[2], low[3]]) & (OBJECT_IDS - 1))
+    let spaced = i32::from_le_bytes([low[0], low[1], low[2], low[3]]).wrapping_mul(PART_IDS);
+    OBJECT_IDS | (spaced & (OBJECT_IDS - 1))
+}
+
+/// The entity that the client ID `id` is a part of, and whether that part is its head
+/// or neck. The client numbers the parts of an ender dragon after it, those two first.
+pub(super) fn part_of(id: i32) -> Option<(i32, bool)> {
+    let part = id & (PART_IDS - 1);
+    (id & OBJECT_IDS != 0 && (1..=DRAGON_PARTS).contains(&part)).then(|| (id - part, part <= 2))
 }
 
 pub(super) fn data(

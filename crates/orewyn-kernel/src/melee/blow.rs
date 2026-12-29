@@ -55,6 +55,8 @@ pub(crate) struct OnHit {
     pub arrow: Option<ArrowShot>,
     /// What a mob that attacks heals when the hit kills.
     pub heals: f32,
+    /// It hits the head or the neck of an ender dragon, which takes it whole.
+    pub head: bool,
 }
 
 /// One hit that may happen.

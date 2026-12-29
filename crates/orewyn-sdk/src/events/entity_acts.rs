@@ -133,17 +133,23 @@ pub struct PlayerBreakHanging {
     pub target: TargetEntity,
 }
 
-/// `orewyn:world/break-entity`: an item frame or a painting is about to break, or a frame to lose
-/// its item, and no online player caused it. A cancel keeps it. One that lost its support is
-/// asked about again 100 ticks later.
+/// `orewyn:world/break-entity`: something is about to break with no act of a player at it. A
+/// cancel keeps it.
+///
+/// It asks about an item frame or a painting that no online player harms. One that lost its
+/// support is asked about again 100 ticks later. It also asks about a boat, a minecart or an end
+/// crystal that an explosion would harm, whoever caused it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BreakEntity {
-    /// The frame or the painting.
+    /// The entity.
     pub target: TargetEntity,
     /// What breaks it.
     pub cause: BreakCause,
     /// `Item` when a shot only knocks the item out of a frame, else `All`.
     pub loss: BreakLoss,
+    /// The online player who caused the explosion of a boat, a minecart or a crystal, if one
+    /// did.
+    pub player: Option<PlayerHandle>,
 }
 
 /// `orewyn:player/place-hanging`: a player is about to hang an item frame or a painting.

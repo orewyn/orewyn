@@ -155,7 +155,7 @@ impl State {
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             // An event names what is hit; what has no name is hit without one.
             let named = match action {
-                ClientAction::Attack { target } => self.hit_target(player, target).is_some(),
+                ClientAction::Attack { target, .. } => self.hit_target(player, target).is_some(),
                 _ => true,
             };
             if self.actions.queues(seen && named, player, &action, tick) {

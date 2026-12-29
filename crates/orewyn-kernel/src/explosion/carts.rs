@@ -2,8 +2,8 @@
 
 use orewyn_shared::world::physics::{Aabb, Physics};
 
-use super::Blast;
 use super::entities::{EYES, Impact, impact};
+use super::{Blast, Blasted};
 use crate::kernel::boat;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::minecart::HEIGHT;
@@ -48,7 +48,7 @@ impl State {
                 push: hit.push,
                 ..Harm::default()
             };
-            self.damage_boat(world, number, harm);
+            self.blast_harm(world, Blasted::Boat(number, harm), blast.owner);
         }
     }
 
@@ -64,7 +64,7 @@ impl State {
                 by: blast.owner,
                 push: hit.push,
             };
-            self.damage_cart(world, number, harm);
+            self.blast_harm(world, Blasted::Cart(number, harm), blast.owner);
         }
     }
 
@@ -78,19 +78,28 @@ impl State {
             return;
         };
         for (number, hit) in reached(chunks, blast, &*physics) {
-            let Some(at) = chunks.carts.shove(number, hit.push.map(|v| v * multiplier)) else {
-                continue;
-            };
-            chunks.touch(chunk_at(at));
+            chunks.push_cart(number, hit.push.map(|v| v * multiplier));
         }
         for (number, hit) in reached_boats(chunks, blast, &*physics) {
-            let Some(boat) = chunks.boats.get_mut(number) else {
-                continue;
-            };
-            let push = hit.push.map(|v| v * multiplier);
-            boat.velocity = std::array::from_fn(|a| boat.velocity[a] + push[a]);
+            chunks.push_boat(number, hit.push.map(|v| v * multiplier));
+        }
+    }
+}
+
+impl WorldChunks {
+    /// Adds `way` to the speed of the cart `number`.
+    pub(super) fn push_cart(&mut self, number: u64, way: [f64; 3]) {
+        if let Some(at) = self.carts.shove(number, way) {
+            self.touch(chunk_at(at));
+        }
+    }
+
+    /// Adds `way` to the speed of the boat `number`.
+    pub(super) fn push_boat(&mut self, number: u64, way: [f64; 3]) {
+        if let Some(boat) = self.boats.get_mut(number) {
+            boat.velocity = std::array::from_fn(|a| boat.velocity[a] + way[a]);
             let at = chunk_at(boat.position);
-            chunks.touch(at);
+            self.touch(at);
         }
     }
 }

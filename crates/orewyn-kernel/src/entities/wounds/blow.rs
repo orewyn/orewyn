@@ -9,6 +9,7 @@ use super::shape::mob_box;
 use super::{ATTACKED, CREDIT, PANIC, Wounds};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance};
 use crate::kernel::entities::Cube;
+use crate::kernel::entities::dragon::is_dragon;
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::hunger::Exertion;
@@ -34,7 +35,7 @@ impl State {
     pub(crate) fn attack_mob(
         &mut self,
         attacker: EntityId,
-        target: EntityId,
+        (target, head): (EntityId, bool),
         queued: Option<Option<u64>>,
     ) -> bool {
         let Some(mob) = self.mob_at(target) else {
@@ -47,13 +48,14 @@ impl State {
         let may = mode != GameMode::Spectator
             && !self.deaths.is_dead(attacker)
             && self.members.get(&attacker) == Some(&mob.world)
-            && self.attack_reaches(attacker, body);
+            && self.reaches_mob(attacker, (target, head), body);
         let Some(data) = self.player_settings.combat.clone().filter(|_| may) else {
             return true;
         };
         self.sync_held(attacker);
         let since = queued.unwrap_or_else(|| self.since_reset(attacker));
-        if let Some(blow) = self.swing_at(&data, attacker, (target, &mob.living), since) {
+        if let Some(mut blow) = self.swing_at(&data, attacker, (target, &mob.living), since) {
+            blow.on_hit.head = head;
             self.wound(&data, mob, &blow);
         }
         self.melee_swung(attacker);
@@ -120,6 +122,7 @@ impl State {
             raised_shield: None,
         };
         let amount = self.past_shell(blow.target, blow.amount);
+        let amount = self.past_scales(blow, amount);
         mob.living
             .prepare(data, blow.source, amount, &stance, difficulty)
     }
@@ -189,7 +192,7 @@ impl State {
         e.disturbed();
         let health = mob.living.health;
         let before = e.velocity;
-        if let Some(velocity) = velocity.filter(|_| !e.is_anchored()) {
+        if let Some(velocity) = velocity.filter(|_| !e.is_anchored() && !is_dragon(e)) {
             (e.velocity, e.pushed) = (velocity, true);
         }
         let kind = data.damage_type(blow.source.kind);

@@ -156,6 +156,8 @@ pub struct Mover {
     pub drifts: bool,
     /// Lava holds it up and it walks on it as on land, as vanilla's striders do.
     pub strides: bool,
+    /// It flies through blocks and fluids, which never stop it, as vanilla's ender dragon.
+    pub ghost: bool,
     /// For a mob that climbs walls, as vanilla's spiders do: whether its last move ran into
     /// one, which lets it climb in this tick. Cobwebs do not hold it. `None` for every other body.
     pub clings: Option<bool>,
@@ -207,6 +209,7 @@ impl Mover {
             swim: None,
             drifts: false,
             strides: false,
+            ghost: false,
             clings: None,
             jump_delay: 0,
             fall: 0.0,

@@ -87,6 +87,8 @@ pub enum MobProjectile {
     BlueWitherSkull,
     /// The fireball of the ender dragon, which leaves a cloud of its breath that harms.
     DragonFireball,
+    /// The wind charge of a breeze, which pushes further than a player's.
+    BreezeWindCharge,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that

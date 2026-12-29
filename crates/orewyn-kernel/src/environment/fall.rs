@@ -141,7 +141,7 @@ impl State {
         }
         let exposure = self.exposure(player);
         let mut fallen = std::mem::take(&mut exposure.fallen);
-        if let Some(burst) = exposure.blown_from {
+        if let Some(burst) = exposure.blown_from.filter(|b| b.spares_fall) {
             fallen = fallen.min((burst.from[1] - to[1]).max(0.0));
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
