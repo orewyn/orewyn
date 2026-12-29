@@ -6,6 +6,7 @@
 
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
+use super::climb::{LIFT, SPEED_UP};
 use super::numbers::{AIR, Motion, Numbers};
 use super::struck::{Hit, Struck};
 
@@ -48,6 +49,22 @@ impl Flight {
         let [x, y, z] = self.position;
         let at = [x, y - self.numbers.sunk, z];
         Aabb::of_entity(at, self.numbers.size, self.numbers.size)
+    }
+
+    /// A box around all that it can meet in its next tick: what [`Flight::advance`] may
+    /// add to the velocity before the way, and the most that the box of an entity grows.
+    #[must_use]
+    pub(super) fn way(&self) -> Aabb {
+        let Numbers {
+            gravity, thrust, ..
+        } = self.numbers;
+        let far = self
+            .velocity
+            .map(|v| v.abs() * SPEED_UP + gravity.abs() + thrust + LIFT + f64::from(MARGIN));
+        Aabb {
+            min: std::array::from_fn(|a| self.position[a] - far[a]),
+            max: std::array::from_fn(|a| self.position[a] + far[a]),
+        }
     }
 
     /// Moves on by one tick among the blocks and the boxes of the entities it can hit. What

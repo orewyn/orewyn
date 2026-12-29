@@ -46,8 +46,8 @@ impl Server {
         args: &[&str],
     ) -> Result<Self> {
         fs::create_dir_all(dir)?;
-        // The caller passed --accept-eula: the person running the task
-        // accepts the Minecraft EULA for this local, throwaway server.
+        // The person running the task has accepted the Minecraft EULA, with
+        // --accept-eula or their eula.txt; this is for the throwaway server.
         fs::write(dir.join("eula.txt"), "eula=true\n")?;
         fs::write(
             dir.join("server.properties"),
