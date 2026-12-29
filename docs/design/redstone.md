@@ -268,7 +268,8 @@ A leaf that an entity stands on turns unstable, then partial after 10 ticks and 
 A piston checks its signal when a neighbour changes and queues a block event. The events run
 after the scheduled ticks; clients get each event and move the arm themselves. The blocks that
 move are `moving_piston` blocks with a `minecraft:piston` block entity, saved as vanilla saves it,
-and arrive after two ticks. Slime and honey blocks stick as in vanilla, the two not to each
+and arrive after two ticks. The block entity
+that travels with a moved block, a chest's items or loot table, is never sent to clients. Slime and honey blocks stick as in vanilla, the two not to each
 other, and a piston moves at most twelve blocks
 ([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). A plugin that claims the piston moves blocks with the same moving blocks and block events
 ([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)), and asks before a move, so that

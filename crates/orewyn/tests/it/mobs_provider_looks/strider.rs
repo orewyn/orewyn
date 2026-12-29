@@ -66,18 +66,20 @@ async fn a_strider_walks_over_lava_and_land_shows_cold_and_only_water_hurts_it()
 }
 
 #[tokio::test]
-async fn a_strider_follows_a_path_over_lava_around_a_wall() {
+async fn a_strider_finds_its_way_around_a_wall_that_goes_up_across_its_path() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
     instance.command("summon strider 2.5 63 3.5");
     let seen = next(&mut ann, |s| spawned(s, "strider").len() == 1).await;
     let strider = spawned(&seen, "strider")[0];
-    // A wall across the lake with its only near gap in the east, so that straight on ends
-    // at the wall.
     instance.command("fill 0 62 2 8 62 12 lava");
-    instance.command("fill -8 62 7 6 64 7 stone");
     instance.command("give Ann map");
     let on_lava = |p: (f64, f64, f64)| (p.1 - 62.5).abs() < 0.01;
+    let set_off = |p: (f64, f64, f64)| p.2 > 4.0 && on_lava(p);
+    next(&mut ann, |s| at(s, strider).is_some_and(set_off)).await;
+    // A wall across the lake with its only near gap in the east, built after the strider
+    // set off, so that the path it has ends at the wall.
+    instance.command("fill -8 62 7 6 64 7 stone");
     let in_gap = |p: (f64, f64, f64)| p.0 > 7.0 && (p.2 - 7.5).abs() < 1.0 && on_lava(p);
     next(&mut ann, |s| at(s, strider).is_some_and(in_gap)).await;
     let across = |p: (f64, f64, f64)| p.0 < 4.0 && p.2 > 10.5 && on_lava(p);
