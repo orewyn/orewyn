@@ -158,7 +158,7 @@ fn boat<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> b
     let (Some(kind), Some(chunks)) = (BoatKind::of(&stack.kind.name), store.chunks()) else {
         return false;
     };
-    chunks.dispense_boat(pos, facing, kind, yaw(facing))
+    chunks.dispense_boat(pos, facing, kind, stack.custom_name().as_ref(), yaw(facing))
 }
 
 /// Gives the placed shulker box what the item kept, such as its contents and its name.
