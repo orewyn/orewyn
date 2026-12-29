@@ -1,6 +1,7 @@
 //! Whether a mob may appear where a spawner puts it, for the spawners of the core and for
 //! those of plugins.
 
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::physics::Aabb;
@@ -99,11 +100,12 @@ pub(crate) fn may_appear(
         let others = entities.of(world).filter_map(|(_, e)| body_of(e));
         players.chain(others).collect()
     });
+    let standing: Vec<Vec3> = players.iter().map(|&p| p.into()).collect();
     let cycle = Cycle {
         seed: view.seed(),
         tick: around.tick,
         day_time: around.day_time,
-        players,
+        players: &standing,
         mobs: &[],
         rules: &[],
         bodies,
@@ -112,7 +114,7 @@ pub(crate) fn may_appear(
         border: around.border,
         monsters: true,
     };
-    spawning.spawner_allows(view, &cycle, kind, feet, light.is_some())
+    spawning.spawner_allows(view, &cycle, kind, feet.into(), light.is_some())
 }
 
 /// The entities of type `kind` whose box reaches into `area`.
@@ -125,7 +127,7 @@ pub(crate) fn count_in(
 ) -> i32 {
     let size = view.providers.spawning.as_ref();
     let size = size.and_then(|s| s.size(kind));
-    let (width, height) = size.unwrap_or_default();
+    let [width, height] = size.unwrap_or_default();
     let found = entities.of(world).filter(|(_, e)| {
         e.kind.info().is_some_and(|i| i.name == kind)
             && area.intersects(&Aabb::of_entity(e.position, width, height))

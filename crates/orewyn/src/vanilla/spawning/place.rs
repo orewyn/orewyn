@@ -117,7 +117,7 @@ impl Place<'_> {
         let players = self.cycle.players;
         players
             .iter()
-            .any(|p| distance_sq(*p, centre) < blocks * blocks)
+            .any(|p| distance_sq((*p).into(), centre) < blocks * blocks)
     }
 
     /// Whether the placement type of the mob allows the position.

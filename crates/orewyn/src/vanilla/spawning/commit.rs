@@ -41,11 +41,11 @@ impl Run<'_> {
             let roll = roll(self.cycle, feet);
             let block = feet.map(|c| d2i(c.floor()));
             self.spawning
-                .looks(self.view, &kind.name, block, roll, group)
+                .looks(self.view, &kind.name, block.into(), roll, group)
         });
         self.spawned.push(NewMob {
             kind: kind.name.clone(),
-            position: feet,
+            position: feet.into(),
             yaw,
             width: kind.width,
             height: kind.height,

@@ -63,7 +63,7 @@ impl State {
             self.staged.despawn(&mut self.store, world, id);
             return None;
         }
-        let mut entity = Entity::new(world.to_owned(), uuid, kind, mob.position);
+        let mut entity = Entity::new(world.to_owned(), uuid, kind, mob.position.into());
         if let Some(key) = &owner {
             entity.owner = Some(key.clone());
             self.entities.owned.insert(key.clone(), id);
@@ -81,7 +81,7 @@ impl State {
         // A plugin's mob looks as the plugin says, not as vanilla draws it.
         if entity.owner.is_none() {
             let looks = mob.looks.clone().unwrap_or_else(|| {
-                self.looks_at(world, &mob.kind, mob.position, random.next_u64())
+                self.looks_at(world, &mob.kind, mob.position.into(), random.next_u64())
             });
             entity.describe(shown(&mob.kind, &looks));
             if looks.baby {
@@ -101,7 +101,13 @@ impl State {
         };
         let spawning = view.providers.spawning.as_ref();
         spawning.map_or_else(Looks::default, |s| {
-            s.looks(view, kind, block_of(position), roll, &mut Group::default())
+            s.looks(
+                view,
+                kind,
+                block_of(position).into(),
+                roll,
+                &mut Group::default(),
+            )
         })
     }
 

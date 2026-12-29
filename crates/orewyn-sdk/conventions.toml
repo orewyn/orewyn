@@ -146,14 +146,6 @@ items = [
     "world::physics::mover::Mover::stuck",
     "world::physics::mover::Mover::support",
     "world::physics::mover::Mover::velocity",
-    "world::spawning::Counted::position",
-    "world::spawning::Cycle::players",
-    "world::spawning::Cycle::spawn_point",
-    "world::spawning::NewMob::position",
-    "world::spawning::Spawning::idle_step",
-    "world::spawning::Spawning::looks",
-    "world::spawning::Spawning::size",
-    "world::spawning::Spawning::spawner_allows",
 ]
 
 [[pending]]
