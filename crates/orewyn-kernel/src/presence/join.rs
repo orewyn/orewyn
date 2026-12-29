@@ -55,6 +55,7 @@ impl State {
             self.restore_player(entity, saved);
         }
         self.join_game_mode(entity, saved.is_some());
+        self.send_post_effects(entity);
         if saved.is_none() {
             self.spread_joined(entity);
         }

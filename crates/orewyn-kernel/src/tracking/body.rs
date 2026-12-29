@@ -12,7 +12,7 @@ use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{GEAR_SLOTS, ItemStack};
-use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, Tracked};
+use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, SwingAnimation, Tracked};
 use orewyn_shared::world::behaviour::Pos;
 
 /// What a player holds and wears, in the order of [`GEAR_SLOTS`].
@@ -52,6 +52,8 @@ pub(super) struct Bodies {
     /// The arms that swung since the last tick: one swing for each, however many the client
     /// sent.
     pub(super) swings: BTreeSet<(EntityId, bool)>,
+    /// The swings that plugins asked for, which a player also sees of itself.
+    pub(super) asked: Vec<(EntityId, Hand, SwingAnimation)>,
     cracks: BTreeMap<EntityId, Crack>,
     /// The hurts since the last tick.
     pub(super) hurts: Vec<(EntityId, Hurt)>,
@@ -94,10 +96,7 @@ impl Bodies {
         for &id in &self.deaths {
             out.watched(scene, tracker, id, || Tracked::Died(id.0));
         }
-        for &(id, off) in &self.swings {
-            let hand = if off { Hand::Off } else { Hand::Main };
-            out.watched(scene, tracker, id, || Tracked::Swing { id: id.0, hand });
-        }
+        self.tell_swings(scene, tracker, out);
     }
 }
 
@@ -122,13 +121,6 @@ impl State {
         stack: Option<ItemStack>,
     ) {
         self.tracking.bodies.dressed.push((id, (slot, stack)));
-    }
-
-    /// Shows the others that a player swung an arm.
-    pub(crate) fn swing(&mut self, player: EntityId, hand: Hand) {
-        let off = hand == Hand::Off;
-        self.tracking.bodies.swings.insert((player, off));
-        self.melee_swung(player);
     }
 
     /// Finds the slots that changed since the last tick.

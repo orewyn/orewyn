@@ -175,3 +175,12 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         formats,
     })
 }
+
+/// Takes the light sections that an update holds.
+pub(super) fn merge(old: &mut [SectionLight], new: Vec<SectionLight>) {
+    for (old, new) in old.iter_mut().zip(new) {
+        if new != SectionLight::Unlit {
+            *old = new;
+        }
+    }
+}

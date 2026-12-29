@@ -133,6 +133,8 @@ pub struct SavedCloud {
     pub color: Option<u32>,
     /// What the durations are multiplied by, as `potion_duration_scale`.
     pub scale: f32,
+    /// It shows the breath of a dragon, as a `custom_particle` of `minecraft:dragon_breath`.
+    pub breath: bool,
 }
 
 /// By the bits of the numbers.
@@ -149,8 +151,8 @@ impl PartialEq for SavedCloud {
                     other.duration,
                     other.again,
                 )
-            && (&self.potion, &self.effects, self.color)
-                == (&other.potion, &other.effects, other.color)
+            && (&self.potion, &self.effects, self.color, self.breath)
+                == (&other.potion, &other.effects, other.color, other.breath)
     }
 }
 

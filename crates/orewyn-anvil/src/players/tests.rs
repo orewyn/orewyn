@@ -78,6 +78,7 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             selected: 4,
         },
         tags: vec!["red".to_owned()],
+        post_effects: vec!["minecraft:blur".to_owned()],
         respawn: Some(home()),
         last_death: Some(died()),
         waypoint: WaypointIcon {

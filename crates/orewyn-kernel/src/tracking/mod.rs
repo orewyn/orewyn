@@ -21,6 +21,7 @@ mod rules;
 mod scene;
 mod seats;
 mod source;
+mod swings;
 mod tab_list;
 mod tab_overrides;
 mod waypoints;
@@ -188,6 +189,7 @@ impl State {
         self.show_cameras(&mut outbox);
         self.show_waypoints(&players, &mut outbox);
         self.tracking.bodies.swings.clear();
+        self.tracking.bodies.asked.clear();
         self.tracking.bodies.hurts.clear();
         for (entity, commands) in outbox.into_commands() {
             self.send_command(entity, PlayerCommand::Others(commands));

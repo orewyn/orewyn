@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::{SavedCloud, SavedEffect, SavedEntity, SavedRocket};
 use uuid::Uuid;
 
-use super::cloud::{Cloud, OPAQUE, PARTICLE, RADIUS, WAITING};
+use super::cloud::{Cloud, OPAQUE};
 use super::rocket::Rocket;
 use super::{Projectiles, Shot};
 use crate::kernel::combat::Potion;
@@ -14,7 +14,7 @@ use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, PotionContents};
-use crate::model::{EffectInstance, Metadata, MetadataValue};
+use crate::model::{EffectInstance, Metadata};
 
 impl Projectiles {
     /// Whether the entity is a cloud that runs.
@@ -39,6 +39,7 @@ impl Projectiles {
             effects: cloud.effects.iter().map(SavedEffect::from).collect(),
             color: Some(cloud.color & !OPAQUE),
             scale: 1.0,
+            breath: cloud.breath,
         })
     }
 }
@@ -120,6 +121,7 @@ fn revive_cloud(saved: &SavedCloud) -> (Cloud, Vec<Metadata>) {
         thrower,
         effects: potion.scaled_effects(),
         color: potion.color,
+        breath: saved.breath,
         age: saved.age,
         wait: saved.wait,
         duration: saved.duration,
@@ -129,10 +131,6 @@ fn revive_cloud(saved: &SavedCloud) -> (Cloud, Vec<Metadata>) {
         radius_on_use: saved.radius_on_use,
         victims: BTreeMap::new(),
     };
-    let told = vec![
-        (RADIUS, MetadataValue::Float(cloud.radius)),
-        (WAITING, MetadataValue::Bool(cloud.age < cloud.wait)),
-        (PARTICLE, MetadataValue::Tint(cloud.color | OPAQUE)),
-    ];
+    let told = cloud.told();
     (cloud, told)
 }
