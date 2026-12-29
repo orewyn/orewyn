@@ -132,10 +132,17 @@ fn a_stacked_pull_request_is_checked_for_its_own_change() {
     assert!(!workflow("ci").contains("  pull_request:\n    branches:"));
     let base = "run: git update-ref refs/remotes/origin/main HEAD^1\n";
     assert!(action("prepare").contains(base));
-    for name in ["lint", "build-tests"] {
+    let histories = [
+        ("lint", "history: \"true\"\n"),
+        (
+            "build-tests",
+            "history: ${{ github.event_name == 'pull_request' }}\n",
+        ),
+    ];
+    for (name, history) in histories {
         let action = action(name);
         let (before, _) = action.split_once("--changed").unwrap();
-        assert!(before.contains("history: \"true\"\n"), "{name}");
+        assert!(before.contains(history), "{name}");
     }
 }
 

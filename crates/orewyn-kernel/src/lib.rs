@@ -196,7 +196,7 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
 pub use worlds::Seen;
-pub use worlds::{Job, PointSearch, Scene, Searchable};
+pub use worlds::{Awaited, Job, PointSearch, Scene, Searchable};
 pub use worlds::{Reading, Sent};
 
 pub use blocks::causes::{AskedTick, Deed};
