@@ -74,6 +74,10 @@ impl GameEdge {
 
     pub(super) fn unlink(&self) {}
 
+    pub(super) fn added(&self, _: String, _: Vec<(String, Vec<u8>)>) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     pub(super) fn view(&self, _: GameView) -> anyhow::Result<()> {
         Ok(())
     }
