@@ -1,4 +1,4 @@
-# ADR-0377. The steps of a tick are timed only with the `metrics` feature
+# ADR-2931. The steps of a tick are timed only with the `metrics` feature
 
 ## Context
 
