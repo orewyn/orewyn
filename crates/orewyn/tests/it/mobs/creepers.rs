@@ -106,8 +106,12 @@ async fn a_charged_creeper_explodes_twice_as_far() {
     let (instance, mut ann, creeper) = beside("{powered:1b}", &[]).await;
     let (_, fought) = light(&instance, &mut ann, creeper).await;
 
-    let died = fought.iter().any(|f| matches!(f, Fought::Died(_)));
-    assert!(died, "{fought:#?}");
+    let message = fought.iter().find_map(|f| match f {
+        Fought::Died(message) => Some(message.as_str()),
+        _ => None,
+    });
+    let blown_up = Some("death.attack.explosion.player(Ann,Creeper)");
+    assert_eq!(message, blown_up, "{fought:#?}");
     instance.shutdown().await;
 }
 
@@ -141,7 +145,10 @@ async fn a_death_that_plugins_decide_names_the_creeper() {
         let (mut ann, creeper) = next_to(&instance, "{powered:1b}").await;
         ignite(&instance, &mut ann, creeper).await;
         let message = died(&mut ann).await;
-        assert_eq!(message, "death.attack.explosion(Ann,Creeper)", "{plugin}");
+        assert_eq!(
+            message, "death.attack.explosion.player(Ann,Creeper)",
+            "{plugin}"
+        );
         ann.respawn().await.unwrap();
         let screen = Screen::ask(&mut ann).await;
         assert_eq!(
