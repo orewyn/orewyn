@@ -138,7 +138,7 @@ impl State {
             let sent = shown.entry(flight.world.clone()).or_default();
             if sent.len() < MAX_STYLES {
                 let ticks = u32::try_from(flight.travels).unwrap_or(u32::MAX).max(1);
-                sent.push((flight.heard.position, flight.to, ticks));
+                sent.push((flight.heard.position.into(), flight.to, ticks));
             }
         }
         for (world, sent) in shown {

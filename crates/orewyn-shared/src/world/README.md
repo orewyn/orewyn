@@ -17,6 +17,7 @@ Public API:
 - `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../../../docs/design/database.md)).
 - `provider`: the typed trait `WorldGenerator` that native generators implement, and `OldChunks`, which a generator blends with.
 - `Tag` and `Compound`: typed data with the types of NBT, which a generator writes without an NBT codec (the data of a block entity); `Tag::from_json` reads the typed JSON of extracted data.
+- `Food`, `Range` (of a command argument or a selector option), `Score` and `ListedAdvancement`: one type each for the SDK and the instance. The feature `serde` adds the serde derives of those that the instance stores or sends.
 - `seed_from_text`: the seed of a config text, as vanilla reads it.
 - `ticks`: the scheduled ticks of a chunk (`ChunkTicks`, `SavedTick`, `TickPriority`), the random source of a tick (`TickRandom`) and what a tick does (`Reaction`).
 

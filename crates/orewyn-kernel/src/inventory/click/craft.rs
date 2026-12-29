@@ -155,7 +155,7 @@ impl Board<'_> {
         }
     }
 
-    fn result(&self) -> Option<ItemStack> {
+    pub(super) fn result(&self) -> Option<ItemStack> {
         let at = self.grid.as_ref()?.result;
         self.slots
             .get(at)?

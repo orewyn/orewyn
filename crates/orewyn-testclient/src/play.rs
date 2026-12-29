@@ -34,6 +34,8 @@ pub struct Joined {
     pub position: (f64, f64, f64),
     /// Whether the join packet shows a hardcore world.
     pub hardcore: bool,
+    /// Whether the join packet says that chat must be signed.
+    pub enforces_secure_chat: bool,
 }
 
 /// How a keep-alive run ended.
@@ -65,6 +67,7 @@ impl TestClient {
                         l.spawn.game_type,
                         l.spawn.dimension.to_string(),
                         l.hardcore,
+                        l.enforces_secure_chat,
                     ));
                 }
                 Clientbound::GameEvent(e) if e.event == 13 => {
@@ -84,7 +87,7 @@ impl TestClient {
                 Clientbound::PlayerPosition(p) => {
                     self.accept_position(&p).await?;
                     let pos = &p.change.position;
-                    let (entity_id, game_type, dimension, hardcore) = joined
+                    let (entity_id, game_type, dimension, hardcore, enforces_secure_chat) = joined
                         .ok_or_else(|| ClientError::Unexpected("position before login".into()))?;
                     return Ok(Joined {
                         entity_id,
@@ -94,6 +97,7 @@ impl TestClient {
                         own_mode_at_load_start,
                         position: (pos.x, pos.y, pos.z),
                         hardcore,
+                        enforces_secure_chat,
                     });
                 }
                 _ => {}
@@ -216,6 +220,7 @@ impl TestClient {
     async fn take(&mut self, p: Clientbound) -> Result<Clientbound, ClientError> {
         self.entities.follow(&p);
         self.observe(&p).await?;
+        self.follow_chat(&p).await?;
         Ok(p)
     }
 }

@@ -1,5 +1,6 @@
 //! What a test asserts on.
 
+use crate::tools::harness::describe;
 use crate::tools::harness::observe::{Observation, ObservationLog};
 
 /// What a test asserts on: the observation log of the run.
@@ -29,6 +30,20 @@ impl View {
             .filter(|o| o.subject == player)
             .map(|o| o.value.as_str())
             .collect()
+    }
+
+    /// The colours of the map `id` as `player` was sent them, row by row from north to
+    /// south, 0 where nothing was sent. A `map-data` observation holds what each update
+    /// brought.
+    #[must_use]
+    pub fn map_colors(&self, player: &str, id: i32) -> Vec<u8> {
+        let mut picture = describe::map::blank();
+        for seen in self.log.of_kind("map-data") {
+            if seen.subject == player {
+                describe::map::apply(&mut picture, id, &seen.value);
+            }
+        }
+        picture
     }
 
     /// The server list looks, in order of the steps that asked.

@@ -199,7 +199,7 @@ async fn values_on_a_player_are_read_and_written_while_it_is_away() {
         say(&mut bob, &format!("pset {nobody}")).await,
         "no player with this UUID has been here"
     );
-    assert_eq!(say(&mut bob, "pread Ann").await, "`Ann` is no UUID");
+    assert_eq!(say(&mut bob, "pread Ann").await, "`Ann` is not a UUID");
     // Ann comes back and leaves again: her save keeps the values.
     let (client, _) = join(&instance, "Ann").await;
     drop(client);

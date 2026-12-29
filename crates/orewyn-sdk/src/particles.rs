@@ -21,8 +21,8 @@ pub use frame::{Dot, Frame, MAX_DOTS, MAX_STYLES};
 
 use alloc::borrow::Cow;
 
+use crate::Vec3;
 use crate::text::Rgb;
-use crate::vec3::Vec3;
 
 /// The options of a particle.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]

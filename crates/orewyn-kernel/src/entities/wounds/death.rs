@@ -15,8 +15,8 @@ use crate::kernel::events::wire::{Body, MobDeathCall};
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::EquipmentSlot;
 use crate::model::item::ItemStack;
-use crate::model::{Deed, EquipmentSlot};
 
 /// The event of a mob that has no health left.
 pub(super) const MOB_DEATH: &str = "orewyn:world/entity-death";
@@ -103,7 +103,7 @@ impl State {
         let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
         self.tracking.status(world.clone(), id, DIES);
         if let Some((killer, kind)) = killer.zip(kind) {
-            self.deed(killer, || Deed::Killed(kind));
+            self.kill_deeds(killer, &kind, last);
         }
         self.release(id);
         self.free_points(id);
@@ -132,8 +132,10 @@ impl State {
                 let named = damage.map_or_else(String::new, |t| format!("minecraft:{}", t.name));
                 let spoils = self.spoils(id, killer, last);
                 let seq = self.melee.numbered.take();
+                let by_mob = killer.and_then(|k| self.entities.all.get(&k));
                 let call = MobDeathCall {
                     entity,
+                    killer_mob: by_mob.and_then(event_entity),
                     killer: killer
                         .filter(|k| self.members.contains_key(k))
                         .map(|k| self.handles.ensure(k)),

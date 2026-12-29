@@ -1,6 +1,7 @@
 //! The calls that open, read and close menus.
 
 use alloc::format;
+use alloc::string::ToString;
 use alloc::vec::Vec;
 
 use super::{Menu, MenuItem, Station, TradeMenu};
@@ -95,7 +96,7 @@ impl Ctx {
                 write::open_trades(player, number, mob, &title, &items, &offers, level, xp)?;
             }
             EntityName::Uuid(uuid) => {
-                let uuid = format!("{uuid:032x}");
+                let uuid = uuid.to_string();
                 write::open_trades_on(player, number, &uuid, &title, &items, &offers, level, xp)?;
             }
             EntityName::Spawned(Some(_), _) => {

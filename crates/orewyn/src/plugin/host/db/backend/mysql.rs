@@ -3,6 +3,7 @@ use sqlx::mysql::{MySqlArguments, MySqlConnectOptions, MySqlPoolOptions, MySqlRo
 use sqlx::query::Query;
 use sqlx::{AssertSqlSafe, MySql, MySqlPool, Row as _, TypeInfo as _, ValueRef as _};
 
+use super::relay::{self, Relay};
 use super::{Abandon, run_batch};
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
@@ -14,8 +15,22 @@ pub(super) async fn open(
     url: &str,
     schema: Option<&str>,
     limits: &Limits,
+) -> Result<(MySqlPool, Option<Relay>), Error> {
+    let (options, relay) = relay::mysql(options(url)?, limits.timeout)?;
+    match connect(options, schema, limits).await {
+        Ok(pool) => Ok((pool, relay)),
+        Err(error) => Err(match relay {
+            Some(relay) => relay.explain(error),
+            None => error,
+        }),
+    }
+}
+
+async fn connect(
+    mut options: MySqlConnectOptions,
+    schema: Option<&str>,
+    limits: &Limits,
 ) -> Result<MySqlPool, Error> {
-    let mut options = options(url)?;
     let pools = MySqlPoolOptions::new()
         .max_connections(limits.connections)
         .acquire_timeout(limits.timeout);

@@ -8,6 +8,7 @@ use uuid::Uuid;
 use crate::kernel::EntityId;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::item_flow::{Cause, Holder};
+use crate::kernel::shoulders::ShoulderMove;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::chunk_at;
 use crate::model::item::{ItemStack, SummonData};
@@ -66,6 +67,8 @@ pub enum EntityDeed {
         at: [f64; 3],
         /// Which one.
         kind: CartKind,
+        /// The entity NBT that its item gives it.
+        data: Option<Vec<u8>>,
     },
     /// A mob, as `summon` makes it.
     Summon {
@@ -108,6 +111,15 @@ pub enum EntityDeed {
         /// The ticks that it is to stay, as vanilla's `min_ticks_in_hive`.
         min_ticks: u32,
     },
+    /// A parrot onto a player's shoulder, or back off it.
+    Shoulder {
+        /// The player.
+        player: EntityId,
+        /// The left shoulder, not the right.
+        left: bool,
+        /// Which way.
+        way: ShoulderMove,
+    },
     /// A bee out of a beehive.
     LeaveHive {
         /// The block of the hive.
@@ -143,8 +155,8 @@ impl State {
             } if self.loaded_at(world, at) => {
                 self.plugin_shot(world, at, velocity, &item, by);
             }
-            EntityDeed::Cart { at, kind } if self.loaded_at(world, at) => {
-                self.plugin_cart(world, at, kind);
+            EntityDeed::Cart { at, kind, data } if self.loaded_at(world, at) => {
+                self.plugin_cart(world, at, kind, data.as_deref());
             }
             EntityDeed::LeaveHive {
                 hive,
@@ -179,6 +191,9 @@ impl State {
                 uuid,
                 min_ticks,
             } => self.plugin_enter_hive(world, hive, uuid, min_ticks),
+            EntityDeed::Shoulder { player, left, way } => {
+                self.plugin_shoulder(world, player, left, way);
+            }
             EntityDeed::Tnt { pos, fuse, by } => self.plugin_tnt(world, pos, fuse, by),
             EntityDeed::FallingBlock { pos, state } => self.plugin_fall(world, pos, state),
             EntityDeed::Take { uuid, count } => self.take_loose(world, uuid, count),
