@@ -12,6 +12,7 @@ mod step;
 mod tnt;
 mod weigh;
 
+pub(crate) use step::SIZE as FALL_SIZE;
 pub(crate) use tnt::FUSE;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -109,6 +110,14 @@ impl Fallers {
                 f.velocity = std::array::from_fn(|a| f.velocity[a] + by[a]);
             }
         }
+    }
+
+    /// Adds `way` to the speed of the block `id`. Returns its chunk, which has a change to
+    /// save.
+    pub(crate) fn shove(&mut self, id: u64, way: [f64; 3]) -> Option<ChunkPos> {
+        let f = self.all.get_mut(&id)?;
+        f.velocity = std::array::from_fn(|a| f.velocity[a] + way[a]);
+        Some(chunk_at(f.position))
     }
 
     fn add(&mut self, faller: Faller) {

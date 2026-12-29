@@ -15,7 +15,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Gravity;
 
 /// The width and height of a falling block.
-pub(super) const SIZE: f64 = 0.98;
+pub(crate) const SIZE: f64 = 0.98;
 /// Vanilla's gravity and air drag.
 pub(super) const GRAVITY: f64 = 0.04;
 pub(super) const DRAG: f64 = 0.98;
