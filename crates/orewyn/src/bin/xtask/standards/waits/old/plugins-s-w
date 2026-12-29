@@ -1,0 +1,10 @@
+crates/orewyn/tests/it/plugins/screenless.rs 10
+crates/orewyn/tests/it/plugins/settings_json.rs 6
+crates/orewyn/tests/it/plugins/sounds.rs 1
+crates/orewyn/tests/it/plugins/tab_list.rs 9
+crates/orewyn/tests/it/plugins/travel.rs 3
+crates/orewyn/tests/it/plugins/vanilla_recipes.rs 14
+crates/orewyn/tests/it/plugins/vanish.rs 2
+crates/orewyn/tests/it/plugins/waypoints.rs 6
+crates/orewyn/tests/it/plugins/worlds.rs 2
+crates/orewyn/tests/it/plugins/worlds_more.rs 2

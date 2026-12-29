@@ -95,12 +95,9 @@ async fn a_claimed_furnace_cooks_what_its_plugin_says_also_after_a_restart() {
 
     let instance = start_in(&dir, &save).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    ann.wait(12_000).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
-    ann.wait(300).await;
-    assert_eq!(ann.screen().at(0), None);
-    assert_eq!(ann.screen().at(2), some("diamond", 2));
+    ann.until_shows(&[(0, None), (2, some("diamond", 2))]).await;
     // Taking the output pays the plugin's experience: two points for each of the two.
     let window = ann.window();
     ann.click(window, 2, 0, ContainerInput::QuickMove).await;
@@ -120,11 +117,9 @@ async fn a_hopper_takes_what_a_claimed_furnace_made() {
          {Slot:1b,id:\"minecraft:coal\",count:1}]}",
     );
     ann.wait(300).await;
-    ann.wait(8_000).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
-    ann.wait(300).await;
-    assert_eq!(ann.screen().at(0), some("diamond", 1));
+    ann.until_shows(&[(0, some("diamond", 1))]).await;
     instance.shutdown().await;
 }
 
@@ -140,13 +135,11 @@ async fn a_claimed_stand_brews_what_its_plugin_says() {
     // bottle slot.
     put(&mut ann, 32, 3).await;
     ann.until(|p| p.data.get(&2) == Some(&60)).await;
-    ann.wait(4_000).await;
-    assert_eq!(ann.screen().at(0), some("lava_bucket", 1));
-    assert_eq!(ann.screen().at(3), None);
-    assert_eq!(
-        ann.client.block_at(BLOCK[0], BLOCK[1], BLOCK[2]),
-        state_of("brewing_stand[has_bottle_0=true,has_bottle_1=false,has_bottle_2=false]")
-    );
+    ann.until_shows(&[(0, some("lava_bucket", 1)), (3, None)])
+        .await;
+    let bottles = "brewing_stand[has_bottle_0=true,has_bottle_1=false,has_bottle_2=false]";
+    ann.until(|p| p.client.block_at(BLOCK[0], BLOCK[1], BLOCK[2]) == state_of(bottles))
+        .await;
     instance.shutdown().await;
 }
 
@@ -177,9 +170,8 @@ async fn a_claimed_table_offers_and_takes_what_its_plugin_says() {
     let window = ann.window();
     ann.client.click_button(window, 2).await.unwrap();
     ann.until(|p| p.experience == Some((23, 0))).await;
-    ann.wait(400).await;
-    assert_eq!(ann.screen().at(0), some("iron_sword", 1));
-    assert_eq!(ann.screen().at(1), some("lapis_lazuli", 2));
+    ann.until_shows(&[(0, some("iron_sword", 1)), (1, some("lapis_lazuli", 2))])
+        .await;
     instance.shutdown().await;
 }
 
@@ -194,12 +186,10 @@ async fn a_hopper_beside_a_claimed_stand_fills_the_fuel_slot() {
         "setblock 1 63 0 hopper[facing=east]{Items:[{Slot:0b,id:\"minecraft:blaze_powder\",\
          count:1}]}",
     );
-    ann.wait(1_000).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
-    ann.wait(300).await;
-    assert_eq!(ann.screen().at(0), None);
     // The stand takes the powder as fuel at once: twenty uses.
-    assert_eq!(ann.data.get(&1), Some(&20), "{:?}", ann.data);
+    ann.until(|p| p.shows(&[(0, None)]) && p.data.get(&1) == Some(&20))
+        .await;
     instance.shutdown().await;
 }

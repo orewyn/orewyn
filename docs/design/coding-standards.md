@@ -192,7 +192,8 @@ Which signal to use, names, levels, cost and privacy are in [telemetry.md](telem
 
 - **check** (`fuzz targets`): every target of `test/fuzz` builds. They are outside the workspace, so clippy does not see a signature that no longer matches ([ADR-0647](../adr/ADR-0647-the-check-builds-every-fuzz-target.md)).
 - A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (`cargo xtask commit-msg`).
-- **review**: a test waits for what must happen, never for a fixed time (`next_seen` and `others_until` in `tests/it/common`): a busy machine answers later than any window. A plugin test instance gives each call 250 ms (`plugins::HARD_DEADLINE`), so that load does not turn a long call into a trap.
+- **check** (`fixed waits in tests`): a test waits for what must happen, never for a fixed time: a busy machine answers later than any window ([ADR-3032](../adr/ADR-3032-the-check-refuses-fixed-waits-in-tests.md)). It refuses a fixed wait (`seen`, `Player::wait`, `others_in`, `sleep` and the like) that an assertion relies on. [What to write instead](testing.md#waiting) is in the testing guide. The old ones are in the lists of `crates/orewyn/src/bin/xtask/standards/waits/old/`, which only get shorter.
+- **review**: a plugin test instance gives each call 250 ms (`plugins::HARD_DEADLINE`), so that load does not turn a long call into a trap.
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.
 - **review**: never skip, ignore or weaken a test to make a check pass. `#[ignore]` is for measurements and carries its reason.
 - Tests may `unwrap`, `expect`, `panic` and print (`clippy.toml`); a test file states that with a reasoned `allow`.

@@ -116,9 +116,8 @@ async fn a_map_without_saved_data_is_not_copied() {
     ann.click(window, 33, 0, ContainerInput::QuickMove).await;
     ann.until(|p| p.screen().at(1) == some("map", 1)).await;
     // No result comes of the two, so there is nothing to wait for but the time.
-    ann.wait(400).await;
-    assert_eq!(ann.screen().at(0), some("filled_map", 1));
-    assert_eq!(ann.screen().at(2), None);
+    let unmade = [(0, some("filled_map", 1)), (2, None)];
+    ann.stays(400, |p| p.shows(&unmade)).await;
     instance.shutdown().await;
 }
 

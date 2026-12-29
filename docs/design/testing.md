@@ -25,6 +25,23 @@ Rules:
 
 GitHub Actions runs every test that a change can break for each pull request that is ready, and every test for each group of the merge queue, split over runners ([ADR-2654](../adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [guide](../guides/github-actions.md#the-shards)). Every test also runs once a night. A changed crate runs its whole suite and that of every crate that depends on it. A changed test file runs the test modules that reach it.
 
+## Waiting
+
+A test waits until what it expects is there, and gives up only after a long limit. `cargo xtask check` refuses a fixed wait that an assertion relies on ([ADR-3032](../adr/ADR-3032-the-check-refuses-fixed-waits-in-tests.md)). The helpers are in `crates/orewyn/tests/it/common`:
+
+| The test expects | Helper |
+|---|---|
+| Something the client sees | `worlds::until`, `others_until`, `messages_until`, `next_seen` |
+| A block | `building::passes`, `templates::expect` |
+| Slots of the open container | `Player::until_shows` |
+| Anything else that a player holds or was told | `Player::until` |
+| That something does not come | `worlds::nothing_for` |
+| That something does not change | `worlds::stays`, `Player::stays` |
+
+To expect that something does not come, first wait for the last thing that does, then call `nothing_for` or `stays`. Never make a fixed wait longer to make a test pass.
+
+When you change a test in a file that a list in `crates/orewyn/src/bin/xtask/standards/waits/old/` names, lower its count there.
+
 ## Kinds of test
 
 - **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests it wrote ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). The instances of the `orewyn` tests tick 20 times a second. A test that only waits for timers of the game calls `common::clock::hurry`: its instances tick five times as fast, the ticks of a wait run back to back, and ticks too slow for 20 a second fail it ([ADR-2652](../adr/ADR-2652-a-test-asks-for-the-fast-clock.md)).

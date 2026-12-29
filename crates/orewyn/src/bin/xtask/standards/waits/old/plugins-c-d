@@ -1,0 +1,17 @@
+crates/orewyn/tests/it/plugins/camera.rs 1
+crates/orewyn/tests/it/plugins/changes.rs 23
+crates/orewyn/tests/it/plugins/clients.rs 10
+crates/orewyn/tests/it/plugins/command_levels.rs 4
+crates/orewyn/tests/it/plugins/command_values.rs 16
+crates/orewyn/tests/it/plugins/connection.rs 3
+crates/orewyn/tests/it/plugins/console_commands.rs 1
+crates/orewyn/tests/it/plugins/data.rs 38
+crates/orewyn/tests/it/plugins/data/any_entity.rs 3
+crates/orewyn/tests/it/plugins/data/items.rs 1
+crates/orewyn/tests/it/plugins/data/vanilla.rs 2
+crates/orewyn/tests/it/plugins/database.rs 2
+crates/orewyn/tests/it/plugins/dialogs.rs 3
+crates/orewyn/tests/it/plugins/dialogs/types.rs 1
+crates/orewyn/tests/it/plugins/display.rs 6
+crates/orewyn/tests/it/plugins/display/richtext.rs 3
+crates/orewyn/tests/it/plugins/displays.rs 1

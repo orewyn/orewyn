@@ -27,6 +27,7 @@ mod test_layout;
 mod twin_types;
 mod twins;
 mod unused;
+mod waits;
 
 use std::fs;
 use std::path::Path;
@@ -45,7 +46,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
          complexity, copied code, twin functions, twin types, unused code, repeated allows, unreached files, long \
-         forms, test layout, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
+         forms, test layout, fixed waits in tests, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
          the oldest link version, conflict markers)"
     );
     let mut problems = Vec::new();
@@ -86,6 +87,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     locks::check(root, &mut problems)?;
     skips::check(root, members, &mut problems)?;
     telemetry::check(root, members, &mut problems)?;
+    waits::check(root, &sources, &mut problems)?;
     naming::check(root, &mut problems)?;
     independence::check(root, &mut problems)?;
     releases::check(root, full, &mut problems)?;
@@ -112,6 +114,13 @@ pub(crate) fn git(root: &Path) -> Command {
         command.env_remove(name);
     }
     command
+}
+
+/// What git prints in `root`, or `None` when it fails.
+fn git_text(root: &Path, args: &[&str]) -> Result<Option<String>> {
+    let output = git(root).args(args).output()?;
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    Ok(output.status.success().then_some(text))
 }
 
 /// Reads and parses one manifest.

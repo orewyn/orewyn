@@ -13,7 +13,7 @@ use crate::common::clients::only_in;
 use crate::common::inventory::{Player, some};
 use crate::common::logs;
 use crate::common::plugins::{Dir, packages_of, stage};
-use crate::common::worlds::seen;
+use crate::common::worlds::{nothing_for, seen, stays, until};
 use crate::plugin_world_settings::read_until;
 use crate::redstone::item_at;
 
@@ -57,18 +57,18 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     instance.command("setblock 1 63 0 redstone_block");
 
     // The block event is what makes a client slide the blocks.
-    let got = ann.client.seen_for(Duration::from_secs(2)).await.unwrap();
     let block = registry_id("block", "piston");
     let slid = Seen::BlockEvent((2, 63, 0), 0, 5, block);
-    assert!(got.contains(&slid), "{got:?} {:#?}", logs::lines());
     let extend = |s: &Seen| {
         matches!(s, Seen::PlayedSound { name, category, at, .. }
             if name == "minecraft:block.piston.extend" && category == "Block"
                 && *at == (2.5, 63.5, 0.5))
     };
-    assert!(got.iter().any(extend), "{got:?}");
-    let far = bob.seen_for(Duration::from_millis(500)).await.unwrap();
-    assert!(!far.iter().any(extend), "{far:?}");
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let both = |got: &[Seen]| got.contains(&slid) && got.iter().any(extend);
+    let got = until(&mut ann.client, read, both).await;
+    assert!(both(&got), "{got:?} {:#?}", logs::lines());
+    nothing_for(&mut bob, 500, extend).await;
     passes(&mut ann.client, [4, 63, 0], "chest").await;
     passes(&mut ann.client, [3, 63, 0], "air").await;
     passes(
@@ -151,11 +151,14 @@ async fn a_cancelled_piston_event_stops_a_claimed_piston() {
         instance.command(&format!("setblock {} 63 0 redstone_block", x - 1));
     }
     passes(&mut ann, [4, 63, 0], "stone").await;
-    seen(&mut ann, 2_000).await;
-    for (x, block) in [(-5, "piston[facing=east]"), (-4, "stone"), (-3, "air")] {
-        let got = ann.block_at(x, 63, 0);
-        assert_eq!(got, state_of(block), "at {x}: {:#?}", logs::lines());
-    }
+    let still = [(-5, "piston[facing=east]"), (-4, "stone"), (-3, "air")];
+    let still = still.map(|(x, block)| (x, state_of(block)));
+    stays(&mut ann, 2_000, |c| {
+        still
+            .iter()
+            .all(|&(x, state)| c.block_at(x, 63, 0) == state)
+    })
+    .await;
     instance.shutdown().await;
 }
 
