@@ -70,7 +70,7 @@ async fn a_player_switches_instances_and_keeps_the_connection() {
     let (x, y, z) = MARK;
     let set = format!("setblock {x} {y} {z} minecraft:stone");
     ann.command(&set).await.unwrap();
-    passes(&mut ann, [x, y, z], "minecraft:stone").await;
+    passes(&mut ann, [x, y, z], "stone").await;
 
     let got = told(&mut ann, "instance game-9", "no instance named").await;
     let unknown = message("There is no instance named game-9 to move to.");
