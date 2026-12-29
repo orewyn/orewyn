@@ -8,9 +8,11 @@ mod left_behind;
 
 use crate::common;
 
-use common::building::{dig, item, joined, seen_until_ack, start, world};
+use common::building::{
+    dig, inventory, item, joined, passes, seen_until_ack, start, state, state_of, world,
+};
 use common::logs;
-use common::worlds::seen;
+use common::worlds::{nothing_for, seen_for_ticks, seen_until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
@@ -28,24 +30,41 @@ fn dropped(got: &[Seen]) -> Vec<i32> {
         .collect()
 }
 
+fn item_drop(s: &Seen) -> bool {
+    matches!(s, Seen::Dropped(Dropped::Item(..)))
+}
+
+/// What dropped, once `n` items are there, `got` included, and no more follow.
+async fn drops(ann: &mut TestClient, mut got: Vec<Seen>, n: usize) -> Vec<i32> {
+    let have = dropped(&got).len();
+    got.extend(seen_until(ann, |_, more| have + dropped(more).len() >= n).await);
+    nothing_for(ann, 1_000, item_drop).await;
+    dropped(&got)
+}
+
 async fn with(mode: &str, held: Option<&str>) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     if let Some(held) = held {
         instance.command(&format!("give Ann {held}"));
+        let holds = |got: &[Seen]| inventory(got).is_some_and(|s| s.at(36).is_some());
+        seen_until(&mut ann, |_, got| holds(got)).await;
     }
-    seen(&mut ann, 300).await;
     (instance, ann)
 }
 
-/// Digs the block at [`AT`], long enough for stone by hand, and returns what dropped.
-async fn mine(ann: &mut TestClient) -> Vec<i32> {
+/// Digs the block at [`AT`], long enough for stone by hand, and returns the `n` items that
+/// dropped.
+async fn mine(instance: &Instance, ann: &mut TestClient, n: usize) -> Vec<i32> {
     dig(ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
-    let mut got = seen(ann, 8_000).await;
+    let mut got = seen_until_ack(ann, 1).await;
+    got.extend(seen_for_ticks(instance, ann, 160).await);
     dig(ann, PlayerActionKind::StopDestroyBlock, AT, 2).await;
     got.extend(seen_until_ack(ann, 2).await);
-    dropped(&got)
+    let air = state("air");
+    got.extend(seen_until(ann, |c, _| c.block_at(AT[0], AT[1], AT[2]) == air).await);
+    drops(ann, got, n).await
 }
 
 #[tokio::test]
@@ -57,8 +76,9 @@ async fn stone_drops_cobblestone_only_for_a_pickaxe() {
     ] {
         let (instance, mut ann) = with("survival", held).await;
         instance.command("setblock 2 63 0 stone");
-        seen(&mut ann, 300).await;
-        assert_eq!(mine(&mut ann).await, want, "{held:?}");
+        passes(&mut ann, AT, "stone").await;
+        let got = mine(&instance, &mut ann, want.len()).await;
+        assert_eq!(got, want, "{held:?}");
         instance.shutdown().await;
     }
 }
@@ -69,8 +89,8 @@ async fn a_torch_drops_when_the_block_under_it_goes() {
     let (instance, mut ann) = with("survival", None).await;
     instance.command("setblock 2 63 0 dirt");
     instance.command("setblock 2 64 0 torch");
-    seen(&mut ann, 300).await;
-    let mut got = mine(&mut ann).await;
+    passes(&mut ann, [2, 64, 0], "torch").await;
+    let mut got = mine(&instance, &mut ann, 2).await;
     got.sort_unstable();
     let mut want = [item("dirt"), item("torch")];
     want.sort_unstable();
@@ -83,19 +103,19 @@ async fn nothing_drops_in_creative_or_with_the_rule_off() {
     hurry();
     let (instance, mut ann) = with("creative", None).await;
     instance.command("setblock 2 63 0 dirt");
-    seen(&mut ann, 300).await;
+    passes(&mut ann, AT, "dirt").await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
-    assert_eq!(
-        dropped(&seen_until_ack(&mut ann, 1).await),
-        Vec::<i32>::new()
-    );
+    let mut got = seen_until_ack(&mut ann, 1).await;
+    let air = state("air");
+    got.extend(seen_until(&mut ann, |c, _| c.block_at(AT[0], AT[1], AT[2]) == air).await);
+    assert_eq!(drops(&mut ann, got, 0).await, Vec::<i32>::new());
     instance.shutdown().await;
 
     let (instance, mut ann) = with("survival", None).await;
     instance.command("gamerule block_drops false");
     instance.command("setblock 2 63 0 dirt");
-    seen(&mut ann, 300).await;
-    assert_eq!(mine(&mut ann).await, Vec::<i32>::new());
+    passes(&mut ann, AT, "dirt").await;
+    assert_eq!(mine(&instance, &mut ann, 0).await, Vec::<i32>::new());
     instance.shutdown().await;
 }
 
@@ -117,9 +137,9 @@ async fn setblock_and_fill_destroy_spill_a_container() {
             instance.command(&format!(
                 r#"setblock 2 63 0 {block}{{Items:[{{Slot:0b,id:"minecraft:diamond",count:3}}]}}"#
             ));
-            seen(&mut ann, 300).await;
+            passes(&mut ann, AT, block).await;
             instance.command(command);
-            let mut got = dropped(&seen(&mut ann, 1_000).await);
+            let mut got = drops(&mut ann, Vec::new(), names.len()).await;
             got.sort_unstable();
             let mut want: Vec<i32> = names.iter().map(|n| item(n)).collect();
             want.sort_unstable();
@@ -135,10 +155,13 @@ async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
     for (fluid, want) in [("water", vec![item("torch")]), ("lava", Vec::new())] {
         let (instance, mut ann) = with("survival", None).await;
         instance.command("setblock 3 63 0 torch");
-        seen(&mut ann, 300).await;
+        passes(&mut ann, [3, 63, 0], "torch").await;
         instance.command(&format!("setblock 4 63 0 {fluid}"));
-        // Lava flows every 30 ticks.
-        assert_eq!(dropped(&seen(&mut ann, 4_000).await), want, "{fluid}");
+        // The fluid takes the torch's place: lava flows every 30 ticks.
+        let torch = state_of("torch");
+        let got = seen_until(&mut ann, |c, _| c.block_at(3, 63, 0) != torch).await;
+        let got = drops(&mut ann, got, want.len()).await;
+        assert_eq!(got, want, "{fluid}");
         instance.shutdown().await;
     }
 }
@@ -148,8 +171,15 @@ async fn leaves_that_decay_drop_their_loot() {
     let (instance, mut ann) = with("survival", None).await;
     instance.command("gamerule random_tick_speed 4096");
     instance.command("fill 2 64 -3 8 68 3 oak_leaves[distance=7,persistent=false]");
-    let got = dropped(&seen(&mut ann, 4_000).await);
     let loot = [item("oak_sapling"), item("stick"), item("apple")];
+    let air = state("air");
+    let decayed = |c: &TestClient| {
+        (2..=8).all(|x| (64..=68).all(|y| (-3..=3).all(|z| c.block_at(x, y, z) == air)))
+    };
+    let got = seen_until(&mut ann, |c, got| !dropped(got).is_empty() && decayed(c)).await;
+    let other = |s: &Seen| matches!(s, Seen::Dropped(Dropped::Item(_, stack)) if !loot.contains(&stack.item));
+    nothing_for(&mut ann, 1_000, other).await;
+    let got = dropped(&got);
     assert!(!got.is_empty(), "245 leaves drop something");
     assert!(got.iter().all(|i| loot.contains(i)), "{got:?}");
     instance.shutdown().await;

@@ -2,8 +2,7 @@
 
 use crate::common;
 
-use common::building::{joined, state, state_of};
-use common::worlds::seen;
+use common::building::{handled, joined, passes, state, state_of};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::{
@@ -45,7 +44,7 @@ async fn set_at(client: &mut TestClient, pos: Position, name: &str, pool: &str, 
         placement_priority: VarInt(1),
     };
     client.send_packet(&screen).await.unwrap();
-    seen(client, 600).await;
+    handled(client).await;
 }
 
 async fn generate(client: &mut TestClient, levels: i32, keep_jigsaws: bool) {
@@ -55,7 +54,7 @@ async fn generate(client: &mut TestClient, levels: i32, keep_jigsaws: bool) {
         keep_jigsaws,
     };
     client.send_packet(&press).await.unwrap();
-    seen(client, 1500).await;
+    handled(client).await;
 }
 
 /// A text of the block entity at `at`.
@@ -90,7 +89,7 @@ async fn a_screen_is_kept_and_generate_places_the_piece() {
         "minecraft:bottom",
     )
     .await;
-    seen(&mut ann, 200).await;
+    handled(&mut ann).await;
     assert_eq!(held(&ann, AT, "pool"), None, "Bob is no operator");
 
     set(
@@ -110,7 +109,7 @@ async fn a_screen_is_kept_and_generate_places_the_piece() {
     }
 
     generate(&mut bob, 0, false).await;
-    seen(&mut ann, 200).await;
+    handled(&mut ann).await;
     assert_eq!(ann.block_at(1, 64, 2), state("air"), "Bob is no operator");
     assert_eq!(held(&ann, AT, "name").as_deref(), Some("acme:start"));
     instance.shutdown().await;
@@ -124,6 +123,7 @@ async fn generate_places_the_piece_and_turns_or_keeps_its_jigsaws() {
     let (instance, mut ann) = placed("jigsaw-final").await;
     set(&mut ann, pool, "minecraft:bottom").await;
     generate(&mut ann, 0, false).await;
+    passes(&mut ann, [1, 63, 2], "cobblestone").await;
     assert_eq!(ann.block_at(1, 63, 2), state_of("cobblestone"));
     instance.shutdown().await;
 
