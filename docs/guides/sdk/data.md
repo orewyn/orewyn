@@ -117,9 +117,22 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 |---|---|---|
 | `ctx.test_predicate(world, id, &context)` | whether the predicate holds | `host:loot/write` |
 | `ctx.modify_item(world, id, &item, &context)` | what the item modifier makes of the item, or `None` | `host:loot/write` |
+| `ctx.compute_int(world, provider, &context, holder)`, `compute_float` | the value of a [number provider](#number-providers) | `host:loot/write` |
 | `ctx.show_named_dialog(player, id)` | shows the dialog | `host:dialogs/write` |
 
-The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. Neither call changes the world.
+The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. None of these calls changes the world.
+
+#### Number providers
+
+A number provider is the number that `/compute` gives. `provider` is the ID of one of vanilla or a data pack, such as `minecraft:cooking/time_coal`, or one that is written out as JSON or SNBT, such as `{type:'minecraft:add',inputs:[1,2]}`. The call fails where vanilla's command fails, such as for a division by 0.
+
+| For | Set in the context |
+|---|---|
+| the default context | nothing, or `at` |
+| a block | `block`, and `at` for conditions on the blocks around it |
+| an entity | `mob` with what you know of it, and `holder` with its score holder |
+
+A `score` provider reads the scoreboard. `minecraft:storage` and `minecraft:environment_attribute` providers are not computed yet.
 
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 

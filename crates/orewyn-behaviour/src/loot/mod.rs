@@ -7,6 +7,7 @@
 
 mod book;
 mod budget;
+mod compute;
 mod condition;
 mod context;
 mod data;

@@ -50,7 +50,7 @@ impl Condition {
             }
             Self::EntityProperties(target, predicate) => {
                 let entity: Option<&Entity<'_>> = match target {
-                    Target::This => context.this_entity,
+                    Target::This | Target::Computed => context.this_entity,
                     Target::Attacker => context.attacker,
                     Target::DirectAttacker => context.direct_attacker,
                 };
