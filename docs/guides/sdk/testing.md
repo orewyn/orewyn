@@ -30,7 +30,7 @@ In a workspace it applies the name to every plugin crate, and a crate with no ma
 
 ## Vanilla data
 
-The instance of a test needs the vanilla data of an orewyn checkout: run `cargo xtask extract-data` in one, with Java 25. `cargo orewyn test` finds the data of the SDK's checkout, or of the checkout that built `cargo-orewyn`, so a plugin that takes the SDK by git needs nothing more. To use another folder, or to run plain `cargo test`, set `OREWYN_DATA_DIR` to a `data/vanilla` folder ([ADR-0481](../../adr/ADR-0481-the-harness-takes-the-data-folder-from-the-environment.md)).
+The instance of a test needs the vanilla data of an Orewyn checkout: run `cargo xtask extract-data` in one, with Java 25. `cargo orewyn test` finds the data of the SDK's checkout, or of the checkout that built `cargo-orewyn`, so a plugin that takes the SDK by git needs nothing more. To use another folder, or to run plain `cargo test`, set `OREWYN_DATA_DIR` to a `data/vanilla` folder ([ADR-0481](../../adr/ADR-0481-the-harness-takes-the-data-folder-from-the-environment.md)).
 
 ## The scenario
 

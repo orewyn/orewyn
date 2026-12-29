@@ -6,7 +6,7 @@ Status: planned on 2026-12-21, partly built on 2026-12-22. Built: the item stack
 
 ---
 
-You are a senior Rust engineer. You build the inventories milestone of orewyn, on top of the breaking and placing milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the inventories milestone of Orewyn, on top of the breaking and placing milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a player has a survival inventory, uses chests, crafting and furnaces as in vanilla, and keeps items across restarts; plugins see and can stop what happens in real containers.
 

@@ -6,7 +6,7 @@ Status: in progress (planned on 2026-12-21). Starts, references, terrain adaptat
 
 ---
 
-You are a senior Rust engineer. You build the structures milestone of orewyn, on top of the End milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the structures milestone of Orewyn, on top of the End milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: with `generate-structures` on, every chunk in the overworld, the Nether and the End matches vanilla for the same seed, structures included. After this milestone, Tier 1 world generation is complete.
 
@@ -59,7 +59,7 @@ Integration tests assert what a client observes.
 - With `structures = false`, the parity sets of the overworld, Nether and End milestones still pass.
 - The parity check runs a sample of each `structures` set in `cargo xtask check` (not `--fast`); `cargo xtask parity --set structures --full` runs them all.
 - The structure lookup returns the reference positions of the nearest village and stronghold for three seeds.
-- A world saved by orewyn with structures opens in vanilla, and vanilla's `/locate` finds the same structures.
+- A world saved by Orewyn with structures opens in vanilla, and vanilla's `/locate` finds the same structures.
 
 ## Benchmarks
 

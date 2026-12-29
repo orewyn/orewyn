@@ -61,6 +61,6 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "enforce-secure-chat",
-        doc: "Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start.",
+        doc: "Require signed chat. Orewyn sends chat as unsigned messages, so `true` is refused at start.",
     },
 ];

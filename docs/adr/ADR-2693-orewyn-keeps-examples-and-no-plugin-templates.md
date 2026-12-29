@@ -1,10 +1,10 @@
-# ADR-2693. orewyn keeps example plugins and no plugin template
+# ADR-2693. Orewyn keeps example plugins and no plugin template
 
 Replaces [ADR-0073](ADR-0073-the-template-set.md) and [ADR-0696](ADR-0696-cargo-orewyn-takes-the-templates-from-its-checkout.md). [ADR-2674](ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md) already replaced [ADR-0078](ADR-0078-installing-skills-with-cargo-orewyn-new.md).
 
 ## Context
 
-The owner decided that orewyn/orewyn holds no `templates/` folder, that a template belongs in orewyn/template, and that `cargo orewyn new` goes. orewyn/template is private, so an author cannot depend on it.
+The owner decided that Orewyn holds no `templates/` folder, that a template belongs in orewyn/template, and that `cargo orewyn new` goes. orewyn/template is private, so an author cannot depend on it.
 
 ## Decision
 

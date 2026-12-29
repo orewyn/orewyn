@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Runs beside the overworld milestone. Done so far:
 
 ---
 
-You are a senior Rust engineer. You build the player control milestone of orewyn, on top of the agent skills milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the player control milestone of Orewyn, on top of the agent skills milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a plugin can act on a player's connection. It can kick a player with a reason, move a player back to a position (a setback), read and change the game mode and abilities, read what the client said about itself in configuration, read the connection's latency, and read its own settings from the instance config.
 

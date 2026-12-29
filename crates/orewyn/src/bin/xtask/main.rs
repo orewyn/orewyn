@@ -1,15 +1,13 @@
-//! Developer tasks for orewyn. Run with `cargo xtask <task>`.
+//! Developer tasks for Orewyn. Run with `cargo xtask <task>`.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
 
-mod bench;
 mod capture;
 mod cargo_orewyn;
 mod check;
 mod codegen;
 mod commit_msg;
-mod compare;
 mod docs;
 mod engine_plugins;
 mod events;
@@ -49,8 +47,6 @@ tasks:
                           build the tests (--changed: those that a change can break) and split them over runners, for GitHub Actions
   test-times <run id>     write .config/test-times.toml, which balances the shards, from a run of every test
   merge <number>          merge a pull request through the merge queue, once its checks pass
-  bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
-  bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
@@ -62,7 +58,6 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
-  compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
       --dimension <name>  overworld (default) or nether
@@ -110,8 +105,6 @@ fn main() -> Result<()> {
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "reference-upgrades" => upgrades::run(rest),
-        "bench" => bench::run(rest),
-        "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "examples" => examples::run(),
         "sync-locks" => standards::sync_locks(&workspace_root()),

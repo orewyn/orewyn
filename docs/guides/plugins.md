@@ -22,7 +22,7 @@ dir = "plugins"
 
 ## Turn off parts of vanilla survival
 
-orewyn still holds most of vanilla survival itself. Each part has an ID under `[plugins]`, so an instance that needs none of it, such as one for a minigame, turns it off. All are on by default ([ADR-0555](../adr/ADR-0555-each-part-of-survival-has-a-switch.md)).
+Orewyn still holds most of vanilla survival itself. Each part has an ID under `[plugins]`, so an instance that needs none of it, such as one for a minigame, turns it off. All are on by default ([ADR-0555](../adr/ADR-0555-each-part-of-survival-has-a-switch.md)).
 
 ```toml
 [plugins]

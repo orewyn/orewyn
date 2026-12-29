@@ -6,7 +6,7 @@ Status: in progress. Built: the service instance mode, which game instances link
 
 ---
 
-You are a senior Rust engineer. You build the cluster services milestone of orewyn, on top of the external instances milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the cluster services milestone of Orewyn, on top of the external instances milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: players keep their data when they change instance, chat reaches the whole cluster, and plugins share state across instances.
 

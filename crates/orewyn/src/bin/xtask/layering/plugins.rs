@@ -1,5 +1,5 @@
 //! Test plugins live outside the workspace, under `test/plugins/`. They may depend
-//! on `orewyn-sdk` and `orewyn-shared` and on no other orewyn crate. An example
+//! on `orewyn-sdk` and `orewyn-shared` and on no other Orewyn crate. An example
 //! ([`EXAMPLES`]) may depend on the SDK only. The harness links the instance,
 //! so both turn the SDK's feature `test` on in their dev-dependencies alone
 //! ([ADR-0068](../../../docs/adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
@@ -12,7 +12,7 @@ use anyhow::Result;
 use crate::examples::EXAMPLES;
 use crate::files;
 
-/// The orewyn crates that a test plugin may use.
+/// The Orewyn crates that a test plugin may use.
 const PLUGIN_CRATES: [&str; 2] = ["orewyn-sdk", "orewyn-shared"];
 
 /// True when a plugin may have `name`.
@@ -62,7 +62,7 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
     Ok(errors)
 }
 
-/// The one orewyn crate that an example may use.
+/// The one Orewyn crate that an example may use.
 const SDK_CRATE: &str = "orewyn-sdk";
 
 fn examples(root: &Path) -> Result<Vec<String>> {

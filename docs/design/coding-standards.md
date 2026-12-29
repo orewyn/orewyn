@@ -1,16 +1,16 @@
 # Coding standards
 
-This file says how orewyn's Rust is written and which check enforces each rule. [principles.md](principles.md) holds the design principles; this file turns them into rules that a machine can check. A rule without a check is marked **review**: a reviewer or an agent applies it by hand until a check exists.
+This file says how Orewyn's Rust is written and which check enforces each rule. [principles.md](principles.md) holds the design principles; this file turns them into rules that a machine can check. A rule without a check is marked **review**: a reviewer or an agent applies it by hand until a check exists.
 
 The order of preference for a new rule is: the type system, a lint, a `cargo xtask check` step, a test, and only then prose ([ADR-0097](../adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 
 ## The picture of the best project
 
-A change to orewyn is good when all of this holds:
+A change to Orewyn is good when all of this holds:
 
 1. **Wrong code does not compile.** States, IDs and units are types. A value that passed a boundary is valid for the rest of its life.
 2. **The compiler and clippy carry the rules.** The lint set lives in one place, every crate inherits it, and every exception states its reason next to the code.
-3. **No hidden cost.** A reader sees each allocation, each deep copy and each lock. Hot paths reuse buffers and are covered by a benchmark with a recorded growth curve.
+3. **No hidden cost.** A reader sees each allocation, each deep copy and each lock. Hot paths reuse buffers and are covered by a benchmark.
 4. **Memory is bounded.** Every queue, cache, buffer and length has a limit. Nothing is leaked on purpose. Shared ownership is the exception and is visible as `Arc::clone`.
 5. **Failure is a value.** Libraries return typed errors that say what failed and with which input. Nothing panics outside tests.
 6. **Behaviour is pinned by tests that observe what a client observes**, bugs by a regression test that failed first, and vanilla parity by reference data.
@@ -20,16 +20,16 @@ A change to orewyn is good when all of this holds:
 
 ## The name
 
-The project is **orewyn**, written in lower case everywhere: in prose, at the start of a sentence, in headings and titles, and in text a player or an admin sees. Code follows the casing its language asks for, and only there: `OrewynExports` for a type, `OREWYN_PACKAGE` for a constant or an environment variable. The check step "coding standards" refuses a capitalised `orewyn`.
+The project is **Orewyn**. A product name starts with a capital wherever a person reads it: in prose, in headings and titles, and in text a player or an admin sees ([ADR-2676](../adr/ADR-2676-product-names-are-capitalised.md)). Identifiers stay as their language or tool writes them: `orewyn` for a command, a crate, a path, a URL, a config key or a plugin ID, `OrewynExports` for a type, `OREWYN_PACKAGE` for a constant or an environment variable. The check step "coding standards" refuses a lower-case product name in Markdown prose outside `docs/adr/`.
 
 ## Where the rules are enforced
 
 | Guardrail | Where | What it holds |
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
-| The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
-| No cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names cooper and no Rust file uses its paths ([ADR-0386](../adr/ADR-0386-the-sdk-stands-without-cooper.md)) |
-| Standalone | `cargo xtask check`, step "coding standards" | No tracked file or path names a product built on orewyn ([principles](principles.md#standalone)) |
+| The name | `cargo xtask check`, step "coding standards" | No Markdown prose writes a product name in lower case, and no tracked file or path holds the old name ([the name](#the-name)) |
+| No Cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names Cooper and no Rust file uses its paths ([ADR-0386](../adr/ADR-0386-the-sdk-stands-without-cooper.md)) |
+| Standalone | `cargo xtask check`, step "coding standards" | No tracked file or path names a product built on Orewyn ([principles](principles.md#standalone)) |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR-0162](../adr/ADR-0162-plugin-builds-deny-warnings.md)) |
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
@@ -158,7 +158,7 @@ The items that broke a rule before it existed are in `crates/orewyn-sdk/conventi
 
 ## Efficiency
 
-- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)).
+- **review**: measure before optimising, and keep the measurement: a hot path has a criterion bench. After a change to it, run the benchmark and compare; no check does it for you ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)).
 - **review**: in a hot path, size a collection with `with_capacity` when the size is known, reuse a buffer with `clear()` instead of allocating a new one, and pass `&mut Vec<T>` to fill instead of returning a new vector from a loop.
 - **lint** (`or_fun_call`, `format_push_string`, `iter_with_drain`, `set_contains_or_insert`, `trivially_copy_pass_by_ref`, `verbose_file_reads`): no work or allocation for a value that may not be used.
 - **lint** (`iter_on_single_items`, `iter_on_empty_collections`, `needless_type_cast`, `read_zero_byte_vec`, `unnecessary_struct_initialization`): no array, cast or copy of a struct made only to be taken apart again, and no read into a buffer of no length.

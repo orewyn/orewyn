@@ -57,7 +57,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
 | Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
-| Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (overworld milestone). |
+| Reference chunk | A chunk recorded from the vanilla server, to compare Orewyn's generation with (overworld milestone). |
 | Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR-0166](adr/ADR-0166-pure-combat-rules.md)). `orewyn:player/damage` carries them ([ADR-0266](adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). |
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Active section | A section in the footprint of a player or a chunk ticket, or of a circuit that reaches into one. |
@@ -116,21 +116,17 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Default world | The world that players join. The config names it; with no `[worlds]` table it is `orewyn:world`, a flat world of `orewyn:flat`. |
 | Persistent world | A world from the config. It lives as long as the instance. |
 | Temporary world | A void world that a plugin with `host:worlds/manage` creates and unloads at run time. |
-| Swarm | The simulated players of the benchmark tool, one async task each, driving an instance over the protocol. |
-| Scenario | One stressor run at several sizes, with the instance it needs and the groups of players ([reference](reference/bench.md)). |
-| Behaviour | A script of steps (join, leave, ping, send, move) on a simulated player's clock. |
-| Growth curve | The fit of the cost of a metric against the size of a scenario; its class is constant, linear or quadratic. |
-| Gate | The check in `cargo xtask check` that fails on a worse curve, a counter or time rise over its margin, or a codec failure. |
+| Swarm | The simulated players of the tests, one async task each, driving an instance over the protocol. |
+| Behaviour | A script of steps (join, leave, ping, send, move) on the clock of a player of the swarm. |
 | Management protocol | The vanilla Minecraft Server Management Protocol: JSON-RPC 2.0 over WebSocket, with a secret ([guide](guides/operations.md#management-protocol)). |
 | Query | The vanilla UDP protocol that server lists and monitoring tools read an instance with ([guide](guides/operations.md#query)). Not a kernel query. |
 | RCON | The vanilla remote console protocol: a password, then command lines ([guide](guides/operations.md)). |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
-| Baseline | The unit costs of one machine, kept in `target/orewyn-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
 | Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn::storage::anvil`. |
 | Linear | A region format that compresses the chunks of a region together. The storage `linear:storage`. |
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |
-| Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
+| Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. ([guide](guides/sdk/testing.md)). |
 | Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR-0072](adr/ADR-0072-the-observation-log.md)). |
 | Structure | A built thing that the generator places across chunks, such as a village or a stronghold. |
 | Structure set | Vanilla's group of structures that share one placement: the chunks that may hold a start, and how one structure is drawn. |

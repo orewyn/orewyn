@@ -10,7 +10,7 @@ publish = false
 
 [workspace.dependencies]
 # Preview: git or path dependencies only. The path points at this
-# checkout of orewyn.
+# checkout of Orewyn.
 orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["plugin"] }
 
 [profile.release]

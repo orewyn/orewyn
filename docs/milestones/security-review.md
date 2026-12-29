@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. The default for permission approval is done ([ADR
 
 ---
 
-You are a senior Rust engineer. You build the security review milestone of orewyn, on top of the operations milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the security review milestone of Orewyn, on top of the operations milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: the platform has been reviewed against its threat model and no known serious issue is open.
 

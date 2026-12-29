@@ -2,7 +2,7 @@
 
 Preview: this API can still change.
 
-This guide takes you from nothing to a plugin that runs in an instance and a test that passes. You need the Rust toolchain of this repository (`rust-toolchain.toml` installs the `wasm32-wasip2` target) and a checkout of orewyn. The crate is not on crates.io: during the preview you use a path or git dependency ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
+This guide takes you from nothing to a plugin that runs in an instance and a test that passes. You need the Rust toolchain of this repository (`rust-toolchain.toml` installs the `wasm32-wasip2` target) and a checkout of Orewyn. The crate is not on crates.io: during the preview you use a path or git dependency ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
 
 ## 1. Install cargo-orewyn
 
@@ -33,7 +33,7 @@ crate-type = ["cdylib", "rlib"]
 [workspace]
 
 [dependencies]
-# Preview: the SDK is not on crates.io. Name a commit of orewyn, or a `path` into a checkout.
+# Preview: the SDK is not on crates.io. Name a commit of Orewyn, or a `path` into a checkout.
 orewyn = { package = "orewyn-sdk", git = "https://github.com/orewyn/orewyn", rev = "<commit>", default-features = false, features = ["plugin"] }
 
 [dev-dependencies]
@@ -200,7 +200,7 @@ cargo orewyn test                     # builds, then runs tests/ with the harnes
 
 With access to [orewyn/template](https://github.com/orewyn/template), which is private, `copier copy --data kind=plugin https://github.com/orewyn/template.git my-plugin` makes a whole plugin repository instead, with checks and workflows.
 
-The crates in `test/plugins/` of orewyn are larger examples: `greeting` (a provider of a contract and its consumer), `engines` (one plugin that provides engine contracts, with a caller for its tests) and `worm` (a [mob](mobs.md) of a plugin).
+The crates in `test/plugins/` of Orewyn are larger examples: `greeting` (a provider of a contract and its consumer), `engines` (one plugin that provides engine contracts, with a caller for its tests) and `worm` (a [mob](mobs.md) of a plugin).
 
 ## 3. Read the plugin
 

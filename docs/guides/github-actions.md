@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Pull requests, the merge queue and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`benchmark.yml`](../../.github/workflows/benchmark.yml) runs a benchmark that you pick ([guide](benchmarks.md#run-a-benchmark-on-github)). Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
+Pull requests, the merge queue and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
 
 ## The code scan
 
@@ -51,11 +51,11 @@ Every test runs in the merge queue, once a night on main, and when someone start
 | `tests.rs`, or a file under `src/**/tests/` | The unit tests of its crate |
 | A file under `tests/it/` | The test modules that reach it, also over other helpers. A changed `main.rs` or a file that defines a macro: the whole binary |
 | A test plugin | The test modules that name its package. When none does, every suite that loads plugins |
-| `wit/`, `schema/`, `bench/`, `.github/`, `docs/guides/` | What names the file or its folder, as if that had changed |
+| `wit/`, `schema/`, `.github/`, `docs/guides/` | What names the file or its folder, as if that had changed |
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
-The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
+The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about three minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
 cargo xtask test-times <run id>
@@ -71,7 +71,7 @@ A pull request of a stack, whose base is another branch, runs the same checks, a
 
 A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs. `Result` runs in pull requests and in the merge queue, not after a merge.
 
-Lint, Build the tests and the examples start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Build the tests builds the test plugins without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 40 GB. It keeps a build only from a job that passed. Lint builds without the compiler's incremental state, so that both builds fit in the cache. The nightly run restores no build.
+Lint, Build the tests and the examples start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. Build the tests builds the test plugins without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 10 GB. It keeps a build only from a job that passed. Build the tests and the examples optimise every crate but `orewyn` ([ADR-2704](../adr/ADR-2704-the-tests-on-github-run-on-optimised-libraries.md)): a change to a library takes longer to build, and its tests need a third of the processor time. No job keeps the compiler's incremental state, and the test programs hold no symbols, because every job that starts from the build downloads all of it ([ADR-2675](../adr/ADR-2675-the-build-of-main-holds-no-incremental-state.md)). A crash in a test on GitHub therefore shows no function names: run the test locally to see them. The nightly run restores no build.
 
 GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It, `End replaced queue runs` and `Stop a run that cannot merge` are the only jobs of the check that may write, and none runs code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0695](../adr/ADR-0695-a-build-is-saved-after-the-recordings-are-used.md)).
 

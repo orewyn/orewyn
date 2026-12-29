@@ -8,12 +8,12 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-# This crate is its own workspace: it builds outside the orewyn and test plugin workspaces.
+# This crate is its own workspace: it builds outside the Orewyn and test plugin workspaces.
 [workspace]
 
 [dependencies]
 # Preview: git or path dependencies only. The path points at this
-# checkout of orewyn; to use git, write
+# checkout of Orewyn; to use git, write
 #   orewyn = { package = "orewyn-sdk", git = "https://github.com/orewyn/orewyn", rev = "<commit>", ... }
 orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["world-plugin"] }
 

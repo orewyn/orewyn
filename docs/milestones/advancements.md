@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Advancements are awarded, sent and saved, for the
 
 ---
 
-You are a senior Rust engineer. You build the advancements milestone of orewyn, on top of the loot and stations milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the advancements milestone of Orewyn, on top of the loot and stations milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: players earn advancements, gather statistics and use the recipe book, in vanilla's formats.
 

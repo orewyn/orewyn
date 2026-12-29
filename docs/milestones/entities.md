@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Built so far: tracking and the spatial grid ([ADR
 
 ---
 
-You are a senior Rust engineer. You build the entities milestone of orewyn, on top of the chat and commands milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the entities milestone of Orewyn, on top of the chat and commands milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: the world holds entities that players see move: dropped items, experience orbs, display entities and simple hanging entities, saved as vanilla saves them.
 
@@ -27,7 +27,7 @@ In scope:
 - Entity types from the registry, their metadata, spawn, move, teleport, remove, velocity and passengers.
 - A spatial grid for each region, and tracking with vanilla ranges and update rates.
 - Item entities: drop, merge, pick up, despawn. Experience orbs and the player experience bar.
-- Display entities (block, item, text) and interaction entities. Holograms: `cooper` computes the layout and stays pure, an SDK wrapper spawns it ([cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md)).
+- Display entities (block, item, text) and interaction entities. Holograms: `cooper` computes the layout and stays pure, an SDK wrapper spawns it ([Cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md)).
 - Armour stands, item frames, paintings: placed, shown and saved. Clicks and hits on them come with the combat milestone. Leash knots come with leashing in [passive mobs](passive-mobs.md) ([ADR-0394](../adr/ADR-0394-leash-knots-come-with-leashing.md)).
 - Anvil entity files read and written; unknown entities are kept unchanged. Entity data from 1.18 on is upgraded, which the world upgrades milestone left to this one.
 - Entities in templates and schematics, which the temporary worlds milestone and the SDK kit left to this milestone.

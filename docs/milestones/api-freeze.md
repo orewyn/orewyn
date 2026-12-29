@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. In part: the config schema version and its upgrad
 
 ---
 
-You are a senior Rust engineer. You build the API freeze milestone of orewyn, on top of the Java SDK milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the API freeze milestone of Orewyn, on top of the Java SDK milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: the contracts and SDK are frozen, the docs are complete, and release candidates run on real servers.
 
