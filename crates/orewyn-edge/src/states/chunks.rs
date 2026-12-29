@@ -13,7 +13,6 @@ use crate::protocol::generated::play::clientbound::{
     SetChunkCacheRadius, SetSimulationDistance,
 };
 use crate::protocol::{VarInt, marker};
-use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::Chunk;
 
 use crate::edge::context::EdgeContext;
@@ -86,11 +85,8 @@ impl ChunkOut {
                 let distance = VarInt(i32::try_from(chunks).unwrap_or(2));
                 io.send(&SetSimulationDistance { distance }).await
             }
-            PlayerCommand::ChunkChanged(c) => {
-                let reg = ctx.settings.blocks.as_deref();
-                self.changed(io, &c, reg).await
-            }
-            PlayerCommand::FakeBlocks(f) => self.fake(io, ctx.settings.blocks.as_deref(), *f).await,
+            PlayerCommand::ChunkChanged(c) => self.changed(io, ctx, &c).await,
+            PlayerCommand::FakeBlocks(f) => self.fake(io, ctx, *f).await,
             PlayerCommand::Blocks(blocks) => {
                 self.fakes.predicted(&blocks);
                 block_view::blocks(io, &self.fakes.unhidden(&blocks)).await
@@ -169,20 +165,26 @@ impl ChunkOut {
     async fn changed(
         &mut self,
         io: &mut Io<marker::Play>,
-        change: &ChunkChange,
-        reg: Option<&BlockRegistry>,
+        ctx: &EdgeContext,
+        change: &Arc<ChunkChange>,
     ) -> Result<(), EdgeError> {
         let queued = self.outbox.iter_mut().find(|c| c.pos == change.chunk.pos);
-        match queued {
-            Some(c) => {
-                *c = Arc::clone(&change.chunk);
-                Ok(())
-            }
-            None if self.fakes.touches(change.chunk.pos) => {
-                block_view::changes(io, &self.fakes.filter(change), reg).await
-            }
-            None => block_view::changes(io, change, reg).await,
+        if let Some(c) = queued {
+            *c = Arc::clone(&change.chunk);
+            return Ok(());
         }
+        let frames = if self.fakes.touches(change.chunk.pos) {
+            // What this client is told differs from what the others are told.
+            block_view::change_frames(ctx, &self.fakes.filter(change))?.into()
+        } else {
+            ctx.changes
+                .frame(change, || {
+                    block_view::change_frames(ctx, change).map_err(|e| e.to_string())
+                })
+                .map_err(EdgeError::Setup)?
+        };
+        io.queue_frame(&frames);
+        io.flush().await
     }
 
     /// Whether a tick has something to do: chunks wait and the client answered the last batch.

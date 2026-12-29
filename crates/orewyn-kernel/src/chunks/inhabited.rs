@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use orewyn_shared::world::{Chunk, ChunkPos};
+use orewyn_shared::world::ChunkPos;
 
 use super::world::WorldChunks;
 
@@ -44,12 +44,9 @@ impl WorldChunks {
         self.inhabited.times.clone()
     }
 
-    /// Writes the counted time into a copy of a chunk that is about to be saved.
-    pub(super) fn save_inhabited(&self, pos: ChunkPos, chunk: &mut Chunk) {
-        if let Some(&time) = self.inhabited.times.get(&pos) {
-            // Data that is no compound is kept as it is.
-            let _ = chunk.set_inhabited_time(time);
-        }
+    /// The counted time of a chunk that is about to be saved.
+    pub(super) fn held_inhabited(&self, pos: ChunkPos) -> Option<u64> {
+        self.inhabited.times.get(&pos).copied()
     }
 
     /// Marks those of these chunks whose time grew as changed. Time alone does not rewrite a

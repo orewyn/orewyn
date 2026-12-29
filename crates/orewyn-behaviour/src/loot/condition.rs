@@ -18,6 +18,8 @@ pub(crate) enum Target {
     This,
     Attacker,
     DirectAttacker,
+    /// `target_entity`: the entity that a number is computed for.
+    Computed,
 }
 
 #[derive(Clone, Debug)]

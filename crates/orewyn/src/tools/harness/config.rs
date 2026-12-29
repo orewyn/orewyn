@@ -93,8 +93,10 @@ raise-limits = true"
 /// world, the first. A restart keeps every world.
 fn saved_in(plan: &Plan, save: &Path, worlds: &[String], world: &str) -> Option<String> {
     let index = worlds.iter().position(|id| id == world)?;
-    let players = plan.player_storage == PlayerStorage::DefaultWorld && index == 0;
-    let kept = players || plan.restarts();
+    let players = plan.player_storage == PlayerStorage::DefaultWorld;
+    // Data packs are read from the folder of the default world.
+    let packs = !plan.data_pack.is_empty();
+    let kept = ((players || packs) && index == 0) || plan.restarts();
     kept.then(|| save.join(index.to_string()).display().to_string())
 }
 

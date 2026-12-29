@@ -129,6 +129,8 @@ pub struct Plan {
     pub(crate) settings: Vec<(String, String, String)>,
     /// Parts of vanilla survival that are off, such as `vanilla:fishing`.
     pub(crate) without: Vec<String>,
+    /// `(path, contents)` of the data pack of the default world.
+    pub(crate) data_pack: Vec<(String, Vec<u8>)>,
     pub(crate) steps: u64,
     pub(crate) script: Vec<(u64, Scripted)>,
     pub(crate) reload_at: Option<u64>,
@@ -166,6 +168,7 @@ impl Plan {
             personas: BTreeMap::new(),
             settings: Vec::new(),
             without: Vec::new(),
+            data_pack: Vec::new(),
             steps: 10,
             script: Vec::new(),
             reload_at: None,
