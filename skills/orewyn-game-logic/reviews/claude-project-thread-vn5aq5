@@ -1,0 +1,8 @@
+crates/orewyn-macros/src/handlers.rs 33173890153a9f96
+crates/orewyn-macros/src/handlers/dispatch.rs e799f35bc4c4050a
+crates/orewyn-macros/src/lib.rs 52e8f1a5a976d91a
+crates/orewyn-sdk/src/data_packs.rs 9f7499fe056d775d
+crates/orewyn-sdk/src/plugin.rs 3d0dd8bc2f989e1e
+crates/orewyn-sdk/src/rt/instance.rs bbb658e3b7f26d46
+crates/orewyn-sdk/src/rt/messages.rs 4f5b3cbe2842cdc4
+docs/guides/sdk/data.md 8b11f0fb244782d5
