@@ -2,7 +2,7 @@
 //! ([ADR-0256](../../../../docs/adr/ADR-0256-equipment-swings-and-cracks.md)).
 
 use crate::edge::states::position::position;
-use crate::model::{EquipmentSlot, Equipped, Hand, pack_degrees};
+use crate::model::{EquipmentSlot, Equipped, Hand, SwingKind, pack_degrees};
 use crate::protocol::generated::play::clientbound::TakeItemEntity;
 use crate::protocol::generated::play::clientbound::{
     BlockDestruction, EntityEvent, MoveEntityRot, RotateHead, SetEquipment, SwingAnimation,
@@ -17,12 +17,6 @@ use crate::edge::io::Io;
 
 /// The entity event of the death animation.
 const DEATH_ANIMATION: i8 = 3;
-
-/// The ticks of vanilla's default swing.
-///
-/// `ponytail:` every item swings as an empty hand does. Upgrade path: the `swing_animation`
-/// component, with the item components of 0.3.
-const SWING_TICKS: i32 = 6;
 
 /// The progress that takes cracks away: any value over 9.
 const NO_CRACKS: u8 = u8::MAX;
@@ -86,6 +80,7 @@ pub(super) async fn swing(
     io: &mut Io<marker::Play>,
     entity: i32,
     hand: Hand,
+    animation: crate::model::SwingAnimation,
 ) -> Result<(), EdgeError> {
     let hand = match hand {
         Hand::Main => InteractionHand::MainHand,
@@ -95,8 +90,12 @@ pub(super) async fn swing(
         entity: VarInt(entity),
         hand,
         animation: SwingStyle {
-            kind: SwingAnimationType::Whack,
-            duration: VarInt(SWING_TICKS),
+            kind: match animation.kind {
+                SwingKind::None => SwingAnimationType::None,
+                SwingKind::Whack => SwingAnimationType::Whack,
+                SwingKind::Stab => SwingAnimationType::Stab,
+            },
+            duration: VarInt(i32::try_from(animation.ticks).unwrap_or(i32::MAX)),
         },
     })
     .await
