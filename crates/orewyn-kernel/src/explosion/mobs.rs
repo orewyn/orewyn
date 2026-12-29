@@ -43,15 +43,15 @@ impl State {
     pub(super) fn hurt_mobs(&mut self, world: &str, blast: Blast, physics: &dyn Physics) {
         let data = self.player_settings.combat.clone();
         let kind = data.and_then(|d| d.kind(damage_type(blast)));
+        let near = self.entities.all.near(world, &blast.reach());
         let (Some(kind), Some(chunks)) = (kind, self.chunks.get(world)) else {
             return;
         };
-        let blows: Vec<Blow> = self
-            .entities
-            .all
-            .iter()
-            .filter(|&(&id, e)| e.world() == world && blast.mob != Some(id))
-            .filter_map(|(&id, e)| {
+        let blows: Vec<Blow> = near
+            .into_iter()
+            .filter(|&id| blast.mob != Some(id))
+            .filter_map(|id| {
+                let e = self.entities.all.get(&id)?;
                 let (width, height) = mob_size(e)?;
                 let body = Aabb::of_entity(e.position, width, height);
                 let hit = impact(blast, chunks, physics, e.position, height * EYES, body)?;

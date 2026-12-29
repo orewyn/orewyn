@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use crate::common;
 
+use crate::mobs_hurt::next;
 use common::building::{
     HOTBAR, assert_blocks, dig, inventory, item, joined, start, state_of, world,
 };
@@ -43,6 +44,9 @@ async fn use_on_block(ann: &mut TestClient, name: &str) -> Vec<i32> {
 async fn a_punched_dragon_egg_jumps_away() {
     let (instance, mut ann) = with_block("survival", "dragon_egg").await;
     assert_blocks(&ann, &[(AT, state_of("dragon_egg"))]);
+    // An egg that jumps straight up falls back to where it was.
+    instance.command("setblock 2 64 0 stone");
+    seen(&mut ann, 500).await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
     let got = seen(&mut ann, 1_000).await;
     let trail = |s: &Seen| matches!(s, Seen::LevelEvent(TRAIL, (2, 63, 0), ..));
@@ -64,9 +68,23 @@ async fn shears_take_honeycomb_from_a_full_beehive() {
 
 #[tokio::test]
 async fn an_axe_wakes_the_golem_of_a_copper_statue() {
-    let (instance, mut ann) = with_block("creative", "copper_golem_statue").await;
-    let spawned = use_on_block(&mut ann, "iron_axe").await;
-    assert_eq!(spawned, [entity_kind("copper_golem")]);
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    // A random tick would weather the statue, and the axe would then scrape it instead.
+    instance.command("gamerule random_tick_speed 0");
+    instance.command("setblock 2 63 0 copper_golem_statue");
+    ann.set_creative_slot(HOTBAR, item("iron_axe"))
+        .await
+        .unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
+    ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
+    // A busy machine answers later than any fixed window.
+    let golem = entity_kind("copper_golem");
+    next(&mut ann, |s| {
+        s.iter()
+            .any(|o| matches!(o, Other::Spawned { kind, .. } if *kind == golem))
+    })
+    .await;
     assert_blocks(&ann, &[(AT, state_of("air"))]);
     instance.shutdown().await;
 }

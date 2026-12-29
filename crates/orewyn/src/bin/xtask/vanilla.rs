@@ -11,12 +11,20 @@ use serde_json::Value;
 use crate::reference::server::Server;
 use crate::{flag_value, workspace_root};
 
-/// Fails unless the caller accepts the Minecraft EULA. `what` needs it.
+/// Fails unless the caller accepts the Minecraft EULA, with `--accept-eula` or with
+/// `eula=true` in the `eula.txt` of the working folder. `what` needs it.
 pub(crate) fn accept_eula(args: &[String], what: &str) -> Result<()> {
+    accept_eula_in(Path::new("."), args, what)
+}
+
+fn accept_eula_in(dir: &Path, args: &[String], what: &str) -> Result<()> {
+    let file = dir.join("eula.txt");
     ensure!(
-        args.iter().any(|a| a == "--accept-eula"),
+        args.iter().any(|a| a == "--accept-eula")
+            || fs::read_to_string(&file).is_ok_and(|t| orewyn::config::eula_accepted(&t)),
         "the {what} needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-         pass --accept-eula to accept it"
+         pass --accept-eula to accept it, or set eula=true in {}",
+        file.display()
     );
     Ok(())
 }
@@ -92,5 +100,44 @@ impl Recorder {
         fs::write(&out, serde_json::to_string_pretty(&recording?)? + "\n")?;
         eprintln!("wrote {}", out.display());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "tests fail loudly")]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn eula_txt_of_the_folder_answers_for_the_flag() {
+        for (text, accepted) in [
+            (Some("#By changing this...\neula=true\n"), true),
+            (Some("eula=TRUE\r\n"), true),
+            (Some("eula=false\n"), false),
+            (Some(""), false),
+            (None, false),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            if let Some(text) = text {
+                fs::write(dir.path().join("eula.txt"), text).unwrap();
+            }
+            let answer = accept_eula_in(dir.path(), &[], "vanilla server");
+            assert_eq!(answer.is_ok(), accepted, "{text:?}");
+            if let Err(why) = answer {
+                let why = why.to_string();
+                for part in ["eula.txt", "--accept-eula", "https://aka.ms/MinecraftEULA"] {
+                    assert!(why.contains(part), "{why}");
+                }
+            }
+            let flag = ["--accept-eula".to_owned()];
+            assert!(accept_eula_in(dir.path(), &flag, "vanilla server").is_ok());
+        }
+    }
+
+    #[test]
+    fn an_eula_txt_that_cannot_be_read_accepts_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("eula.txt")).unwrap();
+        assert!(accept_eula_in(dir.path(), &[], "vanilla server").is_err());
     }
 }

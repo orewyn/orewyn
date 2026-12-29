@@ -1,6 +1,9 @@
 //! The work that runs beside the tick for a plugin: how much of each kind one plugin has
 //! open, and the ticket that its answer carries.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, PoisonError};
+
 use super::{Sender, Worlds, lock_err};
 
 /// A kind of work that answers in a later tick.
@@ -44,7 +47,31 @@ impl Job {
     }
 }
 
+/// Held by a database request until its answer is in the kernel's queue.
+#[derive(Debug)]
+pub struct Awaited(Arc<AtomicUsize>);
+
+impl Drop for Awaited {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 impl Worlds {
+    /// Counts an answer of the database as on its way, until the result is dropped.
+    #[must_use]
+    pub fn await_answer(&self) -> Awaited {
+        let q = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        q.awaited.fetch_add(1, Ordering::SeqCst);
+        Awaited(Arc::clone(&q.awaited))
+    }
+
+    /// Whether an answer of the database is on its way.
+    pub(crate) fn awaits_answers(&self) -> bool {
+        let q = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        q.awaited.load(Ordering::SeqCst) > 0
+    }
+
     /// Counts one more job of a plugin and gives its ticket.
     ///
     /// # Errors

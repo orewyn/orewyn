@@ -1,25 +1,26 @@
-# Lint and every test: for each change in the merge queue, once a night on main,
-# and when someone starts the workflow by hand. A change without code needs none of
-# them in the queue. ci.yml checks the pull request before. The steps are in
+# Lint and every test on main: after each push of code, once a night, and when
+# someone starts the workflow by hand. ci.yml checks the pull request before, and
+# this run finds two changes that pass alone and fail together. The steps are in
 # .github/actions, and docs/guides/github-actions.md says why it is built so.
 name: Full sweep
 
 on:
-  # The merge queue waits for Result on each group that it builds.
-  merge_group:
-    types: [checks_requested]
+  # A push without code starts no run, so it never takes the place of one that
+  # waits. The paths are those of needed-jobs.sh.
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", ".github/ISSUE_TEMPLATE/**", LICENSE]
   schedule:
     - cron: "13 1 * * *"
   workflow_dispatch:
 
-# Each job asks for what it needs. None but `stop` and `end-replaced-runs`, which
-# build no code of the repository, gets more than reading.
+# Each job asks for what it needs, and none gets more than reading.
 permissions: {}
 
-# Each run goes on by itself: end-replaced-runs ends those of the queue that
-# nothing waits for.
+# Of the runs that pushes start, the running one ends first and only the latest of
+# those that wait runs, with all that main then holds. The other runs go on.
 concurrency:
-  group: full-sweep-${{ github.run_id }}
+  group: full-sweep-${{ github.event_name == 'push' && 'push' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -43,18 +44,6 @@ jobs:
     steps:
       - id: gate
         uses: $/.github/actions/gate
-
-  # Ends the runs of the merge queue that it has replaced. It needs no other job.
-  end-replaced-runs:
-    name: End replaced queue runs
-    if: ${{ !github.event.repository.private && github.event_name == 'merge_group' }}
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      actions: write # Cancels runs.
-      contents: read # Lists the branches of the queue.
-    steps:
-      - uses: $/.github/actions/end-replaced-runs
 
   lint:
     name: Lint
@@ -126,9 +115,8 @@ jobs:
     permissions:
       contents: read
     strategy:
-      # The first failure ends the others: the change cannot merge. At night every
-      # job reports, so one run shows all that is broken.
-      fail-fast: ${{ github.event_name == 'merge_group' }}
+      # Every job reports, so one run shows all that is broken.
+      fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.build.outputs.shards) }}
     steps:
@@ -137,6 +125,22 @@ jobs:
           shard: ${{ matrix.shard }}
           data: ${{ needs.gate.outputs.data }}
           recordings: ${{ needs.gate.outputs.key }}
+
+  # The tests that run cargo, which no shard runs. It runs whenever the tests do.
+  cargo:
+    name: Tests that run cargo
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      needs.data.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/run-cargo-tests
+        with:
+          data: ${{ needs.gate.outputs.data }}
 
   # What a change can break beside the tests. It builds for itself, so it starts
   # together with the build of the tests.
@@ -151,9 +155,8 @@ jobs:
     permissions:
       contents: read
     strategy:
-      # The first failure ends the others: the change cannot merge. At night every
-      # job reports, so one run shows all that is broken.
-      fail-fast: ${{ github.event_name == 'merge_group' }}
+      # Every job reports, so one run shows all that is broken.
+      fail-fast: false
       matrix:
         example: [Doc tests, Compile errors of the SDK]
     steps:
@@ -162,28 +165,12 @@ jobs:
           example: ${{ matrix.example }}
           data: ${{ needs.gate.outputs.data }}
 
-  # A change whose Lint failed cannot merge, so its tests end at once. Result
-  # still runs in a cancelled run, and fails: nothing then waits for the tests.
-  stop:
-    name: Stop a run that cannot merge
-    needs: lint
-    if: ${{ failure() && github.event_name == 'merge_group' }}
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      actions: write # Cancels this run.
-    steps:
-      - env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/cancel"
-
-  # The one result that a ruleset requires, here and in ci.yml. It runs even when
-  # another job did not, because GitHub counts a skipped job as passed.
+  # One result for the run, as in ci.yml. It runs even when another job did not,
+  # because GitHub counts a skipped job as passed.
   result:
     name: Result
     if: ${{ always() && !github.event.repository.private }}
-    needs: [gate, lint, build, plugins, test, examples]
+    needs: [gate, lint, build, plugins, test, cargo, examples]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

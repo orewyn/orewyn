@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::time::Duration;
 
+use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::storage::anvil::poi::{PoiChunk, PoiSection};
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
@@ -13,7 +14,7 @@ use orewyn_shared::world::behaviour::Pos;
 use crate::common;
 use common::building::{assert_blocks, joined, state, state_of};
 use common::logs;
-use common::portals::{INSIDE, arrives, becomes, build_frame, click, light, save, start};
+use common::portals::{INSIDE, arrives, becomes, build_frame, click, light, rested, save, start};
 use common::worlds::seen;
 
 /// Where the client stands in it.
@@ -24,9 +25,9 @@ async fn enter(client: &mut TestClient, (x, y, z): (f64, f64, f64)) {
 }
 
 /// Steps out of the portal that the client arrived in and back into it.
-async fn step_out_and_in(client: &mut TestClient, (x, y, z): (f64, f64, f64)) {
+async fn step_out_and_in(instance: &Instance, client: &mut TestClient, (x, y, z): (f64, f64, f64)) {
     client.move_to(x, y, z + 1.5).await.unwrap();
-    seen(client, 1200).await;
+    rested(instance, client).await;
     client.move_to(x, y, z).await.unwrap();
 }
 
@@ -85,7 +86,7 @@ async fn a_player_lights_a_portal_travels_and_returns_to_the_same_one() {
     let quiet = seen(&mut ann, 1500).await;
     assert!(!quiet.iter().any(|s| matches!(s, Seen::Respawn { .. })));
 
-    step_out_and_in(&mut ann, nether.position).await;
+    step_out_and_in(&instance, &mut ann, nether.position).await;
     let back = arrives(&mut ann).await;
     assert_eq!(back.dimension, "orewyn:world");
     assert_near(back.position, STAND);
@@ -165,7 +166,7 @@ async fn worlds_that_name_each_other_are_linked_across_folders() {
     enter(&mut ann, STAND).await;
     let nether = arrives(&mut ann).await;
     assert_eq!(nether.dimension, "orewyn:nether");
-    step_out_and_in(&mut ann, nether.position).await;
+    step_out_and_in(&instance, &mut ann, nether.position).await;
     let back = arrives(&mut ann).await;
     assert_eq!(back.dimension, "orewyn:world");
     assert_near(back.position, STAND);
@@ -219,6 +220,7 @@ async fn twelve_eyes_open_an_end_portal_and_one_in_the_end_leads_back() {
 
     click(&mut ann, "blaze_rod", [101, 48, 0], BlockFace::Up).await;
     becomes(&mut ann, [101, 49, 0], state("end_portal")).await;
+    rested(&instance, &mut ann).await;
     enter(&mut ann, (101.5, 49.0, 0.5)).await;
     for _ in 0..600 {
         let next = ann.next_seen(Duration::from_millis(100)).await.unwrap();
