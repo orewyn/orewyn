@@ -241,6 +241,41 @@ interface events {
     lines: list<string>,
   }
 
+  /// The kind of a command block, which is its block.
+  enum command-block-mode {
+    chain,
+    repeating,
+    impulse,
+  }
+
+  /// What only the screen of a command block sets.
+  record command-block {
+    position: block-position,
+    mode: command-block-mode,
+    /// Whether it runs only after the block behind it succeeded.
+    conditional: bool,
+    /// Whether it runs without redstone.
+    always-active: bool,
+  }
+
+  /// Whose screen a command was set on.
+  variant command-holder {
+    block(command-block),
+    /// The UUID of a command block minecart.
+    cart(string),
+  }
+
+  /// A command that an operator in creative mode set. The instance keeps nothing of it.
+  record command-set {
+    holder: command-holder,
+    /// The ID of the world.
+    %world: string,
+    /// The command as typed.
+    command: string,
+    /// Whether the screen keeps the last output.
+    track-output: bool,
+  }
+
   /// A click in a message that a plugin sent with a plugin click.
   record message-click {
     /// The ID of the plugin that sent the message.
@@ -650,11 +685,40 @@ interface events {
     item: string,
   }
 
-  /// A player about to break a frame or a painting: the body of
+  /// A player about to break a frame, a painting or an armour stand: the body of
   /// `orewyn:player/break-hanging`.
   record hanging-break {
     player: player-handle,
     target: target-entity,
+  }
+
+  /// What is about to break an entity.
+  enum break-cause {
+    explosion,
+    /// A shot of a mob, a dispenser or an absent player.
+    projectile,
+    /// Nothing holds it, or a block is in its box.
+    support,
+  }
+
+  /// What breaking an entity would take away.
+  enum break-loss {
+    /// The entity, with what it holds.
+    all,
+    /// Only the item in a frame.
+    item,
+  }
+
+  /// An entity about to break, the body of `orewyn:world/break-entity`: a frame, a painting or an
+  /// armour stand with no online player behind it, or a boat, a minecart or an end crystal that an
+  /// explosion would harm.
+  record entity-break {
+    target: target-entity,
+    cause: break-cause,
+    loss: break-loss,
+    /// The online player who caused the explosion of a boat, a minecart or a crystal, if one
+    /// did.
+    player: option<player-handle>,
   }
 
   /// A player about to hang a frame or a painting: the body of
@@ -785,6 +849,8 @@ interface events {
     swap-hands,
     /// `orewyn:player/sign-answer`.
     sign-answer(sign-answer),
+    /// `orewyn:player/set-command`.
+    set-command(command-set),
   }
 
   /// A game mode, by its vanilla name.
@@ -1073,6 +1139,7 @@ interface events {
     plugin,
     enchanting,
     anvil,
+    command,
   }
 
   /// A player gains or loses experience.

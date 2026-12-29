@@ -61,13 +61,19 @@ impl State {
     /// `ponytail:` of the rest, only `NoAI` is run; what the NBT says of anything else, such as
     /// health, is kept and not run. Upgrade path: with what the kernel runs of saved mobs.
     pub(crate) fn wear(&mut self, id: EntityId, kind: &str, nbt: Vec<u8>) {
-        let format = self.player_settings.items.format.as_ref();
-        let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
-        let gear = self.gear_of(kind, &nbt);
         // A command or a spawn egg made what it wears.
+        let gear = self.gear_of(kind, &nbt);
         for stack in gear.iter().flat_map(|g| g.items.iter().flatten()) {
             self.command_made(stack);
         }
+        self.wear_made(id, kind, nbt);
+    }
+
+    /// [`wear`](Self::wear) for what nothing made now, such as the mob of a bucket.
+    pub(super) fn wear_made(&mut self, id: EntityId, kind: &str, nbt: Vec<u8>) {
+        let format = self.player_settings.items.format.as_ref();
+        let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
+        let gear = self.gear_of(kind, &nbt);
         let nbt = self.entities.tags.take_from(id, nbt);
         let Some(entity) = self.entities.all.get_mut(&id) else {
             return;

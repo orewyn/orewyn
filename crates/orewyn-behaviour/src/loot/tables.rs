@@ -83,10 +83,10 @@ impl LootTables {
         all.extend(changed.iter().map(|(n, f)| (Id::clone(n), f.clone())));
         // A table that is left out keeps its place while the others are read, empty, so
         // that what names it gets nothing from it.
-        let index = all.keys().map(Id::clone).zip(0..).collect();
+        let mut index: BTreeMap<Id, usize> = all.keys().map(Id::clone).zip(0..).collect();
         let mut parser = Parser {
             predicates: Predicates::new(&library, &data),
-            tables: index,
+            tables: &index,
             charged: false,
         };
         let mut gone = BTreeSet::new();
@@ -112,7 +112,6 @@ impl LootTables {
                 }
             });
         }
-        let mut index = parser.tables;
         check_cycles(&tables, &index, &changed)?;
         index.retain(|name, _| !gone.contains(name));
         let changed = changed

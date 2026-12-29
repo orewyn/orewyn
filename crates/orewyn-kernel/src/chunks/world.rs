@@ -7,7 +7,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::provider::WorldCtx;
-use orewyn_shared::world::{BlockPos, ChunkPos, SavedEntity, Status};
+use orewyn_shared::world::{BlockPos, ChunkPos, SavedEntity};
 
 use super::Providers;
 use super::entry::Entry;
@@ -97,6 +97,8 @@ pub struct WorldChunks {
     pub(crate) boats: Boats,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
+    /// What is remembered of armour stands between ticks, by UUID.
+    pub(crate) stands: BTreeMap<[u8; 16], crate::kernel::placed::StandState>,
     /// The chunks whose stored entities the kernel has still to take up.
     pub(super) arrived: Vec<ChunkPos>,
     /// The chunks whose entity list the kernel writes, each with the stored ones that it
@@ -113,6 +115,8 @@ pub struct WorldChunks {
     pub(super) engines: Arc<super::jobs::Engines>,
     /// The steps that run beside the ticks.
     pub(super) flights: super::flights::Flights,
+    /// The saves under way.
+    pub(super) offtick: super::offtick::Offtick,
     /// Saves that failed since they were last counted.
     pub(super) save_failures: u64,
     /// Whether the view distance changed since the world loaded.
@@ -165,6 +169,7 @@ impl WorldChunks {
             carts: Carts::default(),
             boats: Boats::default(),
             placed: BTreeSet::new(),
+            stands: BTreeMap::new(),
             arrived: Vec::new(),
             populated: BTreeMap::new(),
             blasts: orewyn_random::LegacyRandom::new(seed),
@@ -173,6 +178,7 @@ impl WorldChunks {
             held: super::held::Held::default(),
             engines,
             flights: super::flights::Flights::default(),
+            offtick: super::offtick::Offtick::default(),
             save_failures: 0,
             view_changed: false,
         };
@@ -218,33 +224,12 @@ impl WorldChunks {
         self.set_viewers(viewers);
         self.load(pool);
         self.advance(pool);
+        self.collect_writes();
         let report = Report {
             ready: std::mem::take(&mut self.ready).into_iter().collect(),
             unloaded: Vec::new(),
             generated: std::mem::take(&mut self.generated).into_iter().collect(),
         };
         (report, self.leaving_now())
-    }
-
-    /// Books a chunk that changed: whether it still has steps to take, and whether it is new at
-    /// `full`.
-    pub(super) fn changed(&mut self, pos: ChunkPos) {
-        self.requeue(pos);
-        let Some(e) = self.entries.get_mut(&pos) else {
-            return;
-        };
-        let full = e.chunk.as_ref().is_some_and(|c| c.status == Status::Full);
-        if full && !e.reported {
-            e.reported = true;
-            self.ready.insert(pos);
-            self.open_ticks(pos);
-            self.open_moving(pos);
-            self.open_falls(pos);
-            self.open_carts(pos);
-            self.open_boats(pos);
-            self.open_placed(pos);
-            self.open_entities(pos);
-            self.open_circuits(pos);
-        }
     }
 }

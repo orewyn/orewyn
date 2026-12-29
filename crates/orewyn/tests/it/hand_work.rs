@@ -11,6 +11,8 @@ use common::building::{HOTBAR, item};
 use common::farm::{acting_farm, farm, farm_with, has, led, untied};
 use common::mobs::{byte, dropped, spawned};
 
+mod worn;
+
 /// The inventory slot of the first hotbar slot.
 const HELD: usize = HOTBAR as usize;
 /// The metadata index of the looks of a sheep.

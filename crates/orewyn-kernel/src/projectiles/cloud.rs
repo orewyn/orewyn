@@ -1,6 +1,5 @@
-//! The area effect cloud of a lingering potion, as vanilla's `AreaEffectCloud`.
-//!
-//! `ponytail:` clouds are not saved; upgrade path: the entity files of issue 191.
+//! The area effect cloud of a lingering potion or a dragon fireball, as vanilla's `AreaEffectCloud`.
+//! It is saved with its chunk (module `airborne`).
 
 use std::collections::BTreeMap;
 
@@ -13,7 +12,7 @@ use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{EffectInstance, MetadataValue};
+use crate::model::{EffectInstance, Metadata, MetadataValue};
 
 /// The metadata indices of the radius, of whether it still waits, and of its particle.
 const RADIUS: u8 = 8;
@@ -21,7 +20,7 @@ const WAITING: u8 = 9;
 const PARTICLE: u8 = 10;
 /// The numbers of a cloud of a lingering potion.
 const START_RADIUS: f32 = 3.0;
-const DURATION: u32 = 600;
+const DURATION: i32 = 600;
 const WAIT: u32 = 10;
 const RADIUS_PER_TICK: f32 = -START_RADIUS / 600.0;
 const RADIUS_ON_USE: f32 = -0.5;
@@ -33,19 +32,46 @@ const AGAIN: u32 = 20;
 /// What a cloud does of an instant effect.
 const INSTANT_SCALE: f64 = 0.5;
 /// The alpha of a particle colour, which a custom colour does not have.
-const OPAQUE: u32 = 0xff00_0000;
+pub(super) const OPAQUE: u32 = 0xff00_0000;
 /// Keeps the UUIDs of clouds apart from those of throws.
 const SALT: u64 = 0xC10D;
 
 #[derive(Debug, Clone)]
-pub(super) struct Cloud {
-    owner: Option<EntityId>,
+pub(crate) struct Cloud {
+    pub(super) owner: Option<EntityId>,
+    /// The player who threw what left it, who may leave and come back.
+    pub(super) thrower: Option<Uuid>,
     /// The effects, with their durations already scaled.
-    effects: Vec<EffectInstance>,
-    age: u32,
-    radius: f32,
+    pub(super) effects: Vec<EffectInstance>,
+    pub(super) color: u32,
+    /// It shows the breath of a dragon instead of its colour.
+    pub(super) breath: bool,
+    pub(super) age: u32,
+    pub(super) wait: u32,
+    /// Ticks that it lasts after the wait, where -1 never ends.
+    pub(super) duration: i32,
+    pub(super) again: u32,
+    pub(super) radius: f32,
+    pub(super) radius_per_tick: f32,
+    pub(super) radius_on_use: f32,
     /// The age at which each player can be affected again.
-    victims: BTreeMap<EntityId, u32>,
+    pub(super) victims: BTreeMap<EntityId, u32>,
+}
+
+impl Cloud {
+    /// What clients are told of it.
+    pub(super) fn told(&self) -> Vec<Metadata> {
+        let particle = if self.breath {
+            MetadataValue::DragonBreath
+        } else {
+            MetadataValue::Tint(self.color | OPAQUE)
+        };
+        vec![
+            (RADIUS, MetadataValue::Float(self.radius)),
+            (WAITING, MetadataValue::Bool(self.age < self.wait)),
+            (PARTICLE, particle),
+        ]
+    }
 }
 
 impl State {
@@ -54,8 +80,29 @@ impl State {
         world: &str,
         at: [f64; 3],
         owner: Option<EntityId>,
+        thrower: Option<Uuid>,
         potion: &Potion,
     ) {
+        let cloud = Cloud {
+            owner,
+            thrower,
+            effects: potion.scaled_effects(),
+            color: potion.color,
+            breath: false,
+            age: 0,
+            wait: WAIT,
+            duration: DURATION,
+            again: AGAIN,
+            radius: START_RADIUS,
+            radius_per_tick: RADIUS_PER_TICK,
+            radius_on_use: RADIUS_ON_USE,
+            victims: BTreeMap::new(),
+        };
+        self.add_cloud(world, at, cloud);
+    }
+
+    /// Puts a new cloud at `at`.
+    pub(super) fn add_cloud(&mut self, world: &str, at: [f64; 3], cloud: Cloud) {
         let Some(kind) = EntityKind::by_name("area_effect_cloud") else {
             return;
         };
@@ -63,21 +110,10 @@ impl State {
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let uuid = Uuid::from_u64_pair(hash, self.projectiles.made);
         let mut entity = Entity::new(world.to_owned(), uuid, kind, at);
-        entity.metadata = vec![
-            (RADIUS, MetadataValue::Float(START_RADIUS)),
-            (WAITING, MetadataValue::Bool(true)),
-            (PARTICLE, MetadataValue::Tint(potion.color | OPAQUE)),
-        ];
+        entity.metadata = cloud.told();
         let id = self.staged.spawn(&mut self.store, world);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
-        let cloud = Cloud {
-            owner,
-            effects: potion.scaled_effects(),
-            age: 0,
-            radius: START_RADIUS,
-            victims: BTreeMap::new(),
-        };
         self.projectiles.clouds.insert(id, cloud);
     }
 
@@ -98,10 +134,10 @@ impl State {
             let (world, at) = (entity.world().clone(), entity.position);
             if self.tick_cloud(&world, at, &mut cloud) {
                 if let Some(e) = self.entities.all.get_mut(&id) {
-                    if cloud.age == WAIT {
+                    if cloud.age == cloud.wait {
                         e.describe(vec![(WAITING, MetadataValue::Bool(false))]);
                     }
-                    if cloud.age >= WAIT {
+                    if cloud.age >= cloud.wait {
                         e.describe(vec![(RADIUS, MetadataValue::Float(cloud.radius))]);
                     }
                 }
@@ -114,14 +150,15 @@ impl State {
 
     /// One tick of a cloud at `at`. False once it is gone.
     fn tick_cloud(&mut self, world: &str, at: [f64; 3], cloud: &mut Cloud) -> bool {
-        cloud.age += 1;
-        if cloud.age >= WAIT + DURATION {
+        cloud.age = cloud.age.saturating_add(1);
+        let lasts = u32::try_from(cloud.duration).ok();
+        if lasts.is_some_and(|d| cloud.age >= cloud.wait.saturating_add(d)) {
             return false;
         }
-        if cloud.age < WAIT {
+        if cloud.age < cloud.wait {
             return true;
         }
-        cloud.radius += RADIUS_PER_TICK;
+        cloud.radius += cloud.radius_per_tick;
         if cloud.radius < LEAST_RADIUS {
             return false;
         }
@@ -129,24 +166,28 @@ impl State {
             return true;
         }
         let age = cloud.age;
+        let thrown = cloud.thrower.and_then(|t| self.players.get(&t).copied());
+        let owner = thrown.or(cloud.owner);
         cloud.victims.retain(|_, again| age < *again);
         let body = Aabb::of_entity(at, f64::from(cloud.radius) * 2.0, HEIGHT);
         for player in self.inside(world, at, cloud.radius, &body) {
             if cloud.victims.contains_key(&player) {
                 continue;
             }
-            cloud.victims.insert(player, age + AGAIN);
+            cloud
+                .victims
+                .insert(player, age.saturating_add(cloud.again));
             for effect in &cloud.effects {
                 if self.deaths.is_dead(player) {
                     break;
                 }
                 if effect.effect.is_instant() {
-                    self.instant(player, cloud.owner, at, effect, INSTANT_SCALE);
+                    self.instant(player, owner, at, effect, INSTANT_SCALE);
                 } else {
                     self.affect(player, effect.clone());
                 }
             }
-            cloud.radius += RADIUS_ON_USE;
+            cloud.radius += cloud.radius_on_use;
             if cloud.radius < LEAST_RADIUS {
                 return false;
             }

@@ -137,11 +137,13 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 | Component migration, 10,000 rows | 1.0 ms |
 | Start of 10 plugins, cold compilation cache | 419 ms |
 | Start of 10 plugins, warm cache | 7 ms |
+| Start of 8 different packages, cold cache, one core (as before) | 5.5 s |
+| Start of 8 different packages, cold cache, four cores | 1.8 s |
 | Periodic save every tick, 1 KiB / 1 MiB / 15 MiB of state | +0.03 / +0.19 / +3.5 ms a tick |
 
 - The pause is linear in the size of the state, about 1.9 ms for each MiB. A state near `state-max-mib` (16) is over the default `budget-ms` (25), so that reload is rolled back; raise `budget-ms` (below 50, a tick) or keep the state small.
 - The migration runs once for all rows of a component. 10,000 rows of 4 bytes cost 1 ms, so it is far from the budget. `ponytail:` split large migrations across ticks if a benchmark ever shows otherwise.
-- The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
+- The ten plugins are one component with ten manifests, so they are ten packages to compile when cold. The row of 8 different packages is newer and from another 4-core machine than the rows above it: the medians of five runs, one core with `taskset -c 0` ([ADR-2995](../adr/ADR-2995-packages-compile-at-the-same-time.md)).
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
 - One large package compiles on all cores ([ADR-2780](../adr/ADR-2780-packages-compile-on-a-pool-of-their-own.md)). `fallow.wasm` (5.4 MB) on a 4-core cloud machine: 7.8 s at a start on one core (`taskset -c 0`), 2.5 s on four. At a reload it compiles on two threads in 4.1 s; the instance, with no player online, kept 20 ticks a second, no tick took over 1 ms, and the tick thread waited 0 ms for a core.
 - These are measured by hand with the bench above and recorded here. See the milestone report.
@@ -276,9 +278,17 @@ The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the si
 | Time of the tick that saves (99th percentile) | 0.38 ms |
 | Allocations, allocated bytes | about 1,050, 800 KB |
 
-These figures are from before a save shared the chunk and wrote its NBT from the model ([ADR-2924](../adr/ADR-2924-a-save-shares-the-chunk-and-streams-its-nbt.md)). The storage now makes 26 allocations of 9.6 KB for a flat chunk, held by `crates/orewyn-anvil/tests/save_alloc.rs`; `world:save` has not been run again.
+These figures are from before two changes. A save now shares the chunk and writes its NBT from the model ([ADR-2924](../adr/ADR-2924-a-save-shares-the-chunk-and-streams-its-nbt.md)): the storage makes 26 allocations of 9.6 KB for a flat chunk, held by `crates/orewyn-anvil/tests/save_alloc.rs`. The periodic save and the save of a chunk that leaves also run beside the ticks, on one writer thread for each world ([ADR-2953](../adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)), so the tick only shares the changed chunks with that thread. `world:save` has not been run again.
 
-The curve is linear. A save runs inside the tick on the pool, so the tick waits for it: 1,024 changed chunks make one tick of about 390 ms. Vanilla writes its saves off the tick. Saves off the tick are the next step for this cost.
+What the tick pays for a save, measured in the kernel alone with a storage that keeps chunks in memory, 30 saves of every loaded chunk, release build:
+
+| Changed chunks | On the tick (median) | Beside the ticks (median) |
+|---|---|---|
+| 225 | 0.31 ms | 0.05 ms |
+| 841 | 1.20 ms | 0.25 ms |
+| 1,521 | 2.02 ms | 0.39 ms |
+
+That is about 0.3 µs of tick time for each changed chunk. A tick can still wait for a disk: a chunk that loads from a region file that the writer is writing waits for that write, and a chunk that changed again while it left memory is written on the tick.
 
 ### CPU and memory of the tick
 
@@ -439,6 +449,7 @@ CPU for each tick, whole instance:
 
 - A player's simulated area costs about 3 ms a tick, so one core holds about 16 areas in a 50 ms tick if nothing else runs.
 - A cow costs about 7 µs a tick.
+- A cow whose mind is in a plugin, through `orewyn:mobs/api`, costs about 14 µs a tick at 800 cows, against 10 µs built in, in a later run of both on the same kind of machine ([ADR-1771](../adr/ADR-1771-the-built-in-mobs-do-not-cross-the-contract.md)).
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 

@@ -2,6 +2,7 @@
 //! fast as the plugin said, is put back when it is faster, and is thrown off when the plugin
 //! says so.
 
+mod falls;
 mod outfit;
 mod taming;
 
@@ -13,7 +14,7 @@ use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreati
 use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, UntrustedItemStack};
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{HOTBAR, item};
+use crate::common::building::{HOTBAR, item, joined};
 use crate::common::plugins;
 use crate::common::worlds::{entity_kind, join, others_until};
 
@@ -26,7 +27,8 @@ async fn world() -> (Instance, TestClient) {
          generator = \"test:flat\"\nphysics = \"vanilla:physics\"\nmobs = \"test:herd\"\n\
          spawn = [0.5, 63.0, 0.5]\n";
     let instance = plugins::start(&dir, config).await;
-    let (ann, _) = join(&instance, "Ann").await;
+    // `fill` is refused while a chunk of its box is not loaded, and it is asked for only once.
+    let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
 

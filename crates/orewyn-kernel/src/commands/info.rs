@@ -1,6 +1,7 @@
-//! `help`, `list` and `seed`.
+//! `help`, `list`, `seed` and `version`.
 
 use crate::model::command::{ArgKind, Invocation, Part, usage};
+use orewyn_model::version::VERSION_NAME;
 
 use super::Source;
 use crate::kernel::tick::State;
@@ -70,4 +71,17 @@ pub(super) fn seed(st: &mut State, by: &Source, _: &Invocation) {
         |seed| format!("Seed: [{seed}]"),
     );
     st.answer(by, &message);
+}
+
+/// What the instance runs. No feedback rule hides it, as vanilla's `/version` is not hidden.
+pub(super) fn version(st: &mut State, by: &Source, _: &Invocation) {
+    let lines = [
+        format!("Minecraft version: {VERSION_NAME}"),
+        format!("Orewyn version: {}", env!("CARGO_PKG_VERSION")),
+        format!("Orewyn commit: {}", st.commands.commit),
+    ];
+    st.functions.outcome.get_or_insert(1);
+    for line in lines {
+        st.say_to(by, &line);
+    }
 }

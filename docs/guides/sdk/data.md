@@ -138,7 +138,7 @@ With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-
 
 The functions need no `ctx`, so a world generator and a job call them too, and decide may. A file is at most 16 MiB. A link that leaves its pack is an error.
 
-A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla:
+A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla. An item modifier and a dialog may also be [written out](#written-out-values):
 
 | Call | Does | Permission |
 |---|---|---|
@@ -148,6 +148,18 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 | `ctx.show_named_dialog(player, id)` | shows the dialog | `host:dialogs/write` |
 
 The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. None of these calls changes the world.
+
+#### Written out values
+
+As vanilla's arguments, these take the value itself as SNBT or JSON in place of an ID ([ADR-2859](../../adr/ADR-2859-plugins-write-out-loot-data-and-dialogs.md)). A text that starts with `{` or `[` is a value, of at most 64 KiB.
+
+| Call | Value |
+|---|---|
+| `ctx.roll_loot_with`, `roll_loot`, `roll_fishing` | a loot table, such as `{pools:[{rolls:1,entries:[{type:item,name:apple}]}]}` |
+| `ctx.modify_item` | an item modifier, such as `[{type:set_count,count:3}]` |
+| `ctx.show_named_dialog` | a dialog, such as `{type:notice,title:"Hi"}`, which may lead to the dialogs of packs |
+
+A wrong value is an error that names the fault, such as `the dialog: notice: `title` is missing`. A dialog is checked in full before it is sent, so a client never gets one that it cannot read. The `score`, `selector`, `nbt` and `object` text contents are refused.
 
 #### Number providers
 
@@ -159,7 +171,15 @@ A number provider is the number that `/compute` gives. `provider` is the ID of o
 | a block | `block`, and `at` for conditions on the blocks around it |
 | an entity | `mob` with what you know of it, and `holder` with its score holder |
 
-A `score` provider reads the scoreboard. `minecraft:storage` and `minecraft:environment_attribute` providers are not computed yet.
+A `score` provider reads the scoreboard.
+
+A `storage` provider reads one number from command storage, such as `{type:'minecraft:storage',storage:'acme:arena',path:'round'}`. It gives its `fallback`, else 0, if the path does not select one number. A change that the plugin asked for is there from the next call of the plugins.
+
+An `environment_attribute` provider gives the value of an [environment attribute](https://minecraft.wiki/w/Environment_attribute) in the world, as a float. No attribute is a whole number, so `compute_int` refuses the provider, as vanilla does.
+
+- Set `at` in the context. Without it, a positional attribute gives its default. `gameplay/sky_light_level` is not positional.
+- The biome at `at` counts only if its chunk is loaded.
+- A biome that a pack or a plugin adds changes the attribute as its file says.
 
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 
@@ -641,6 +661,15 @@ fn paint(ctx: &mut Ctx) -> Result<(), Error> {
 - `ctx.set_waypoint(player, color, style)` replaces both. `color` is `0xRRGGBB`, or `None` for the colour that the client picks. `style` is a key in the client's waypoint style assets, such as `minecraft:default` or `bowtie`, of at most 256 bytes.
 - The change is shown from the next tick and is kept with the player's data, as `/waypoint modify` keeps it. A read in the same call still gives the old waypoint.
 
+## Post effects
+
+A plugin sets the shaders that change what a player sees, as `/posteffect` does. To read needs `host:players/state`, to change needs `host:players/change`.
+
+- `ctx.add_post_effect` puts an effect after those on the screen. One that is on it stays where it is. `ctx.remove_post_effect` takes one away and `ctx.clear_post_effects` all of them.
+- An effect is a `namespace:path` of at most 256 bytes, and a screen holds at most 1024. The client draws the effects that its resource packs have.
+- The client gets the list after each change, and after each join, respawn and world change. The effects are kept with the player's data as vanilla's `post_effects`, so they stay over a death and a restart.
+- A change applies after the plugin calls of the tick. A read in the same call still gives the old list.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
@@ -1061,7 +1090,7 @@ fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## TNT, items, projectiles, falling blocks and minecarts
 
-A plugin makes the things that the core runs. Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world, except a firework rocket, and has no number of your plugin.
+A plugin makes the things that the core runs. Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world and has no number of your plugin.
 
 ```rust
 use orewyn::prelude::*;
@@ -1316,13 +1345,14 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID, saved in the same way. |
 | `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
+| `play_swing_any` | Swings an arm of a player or a living entity, an armour stand too, with the hand, `SwingAnimation` and duration in ticks that `/swing` takes. A player sees their own ([ADR-2856](../../adr/ADR-2856-plugins-swing-any-living-entity.md)). |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
 | `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `mount_any`, `dismount_any`, `riding_any` and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `play_swing_any` (armour stands), `mount_any`, `dismount_any`, `riding_any` and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
 
 ### Eyes
 

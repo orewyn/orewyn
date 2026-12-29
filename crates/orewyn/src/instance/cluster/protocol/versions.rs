@@ -3,11 +3,10 @@
 use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
-/// The version of the messages of this release. 21 added
-/// [`ToProxy::Added`](super::ToProxy::Added), 22
+/// The version of the messages of this release. 22 added [`PlayerCommand::PostEffects`], 23
 /// [`ChatLine::command`](crate::model::ChatLine::command) and
 /// [`PlayerCommand::DeleteChat`].
-pub const VERSION: Version = Version(22);
+pub const VERSION: Version = Version(23);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -34,7 +33,9 @@ pub(crate) const SIGNED_CHAT: Version = Version(20);
 
 /// The first version whose proxy shows a message of a command under its chat
 /// type: an older one shows a signed one as public chat.
-pub(crate) const COMMAND_CHAT: Version = Version(22);
+pub(crate) const COMMAND_CHAT: Version = Version(23);
+/// The first version with [`PlayerCommand::PostEffects`].
+const POST_EFFECTS: Version = Version(22);
 
 /// The first version of a service link that carries chat.
 pub(crate) const CHATTING: Version = Version(14);
@@ -91,6 +92,7 @@ pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
         PlayerCommand::OpenBook(_) => BOOKS,
         PlayerCommand::ReadBook(_) => HELD_BOOKS,
         PlayerCommand::DeleteChat(_) => COMMAND_CHAT,
+        PlayerCommand::PostEffects(_) => POST_EFFECTS,
         PlayerCommand::OpenMenu(menu) if menu.screen.is_some() => MENU_SCREENS,
         PlayerCommand::Message(text) if text.has_plugin_click() => MESSAGE_CLICKS,
         _ => return true,

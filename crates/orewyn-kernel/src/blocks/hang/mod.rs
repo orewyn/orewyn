@@ -1,8 +1,11 @@
 //! Placing an armour stand, an item frame, a painting or an end crystal from its item
 //! ([ADR-0262](../../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 //!
-//! `ponytail:` the `entity_data` and `custom_name` of the item are not applied. Upgrade path:
-//! with the components of spawn eggs (milestone 0.3.3).
+//! What is placed takes the custom name of its item, and gives it back when it breaks. A stand
+//! also takes the `entity_data` of its item.
+//!
+//! `ponytail:` frames and paintings do not take the `entity_data` of their item. Upgrade path:
+//! as for stands.
 
 mod asking;
 mod crystal;
@@ -10,6 +13,7 @@ mod frame;
 mod geometry;
 mod id;
 mod stand;
+mod survive;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
@@ -19,7 +23,7 @@ use crate::kernel::entity_acts::PLACE_HANGING;
 use crate::model::item::PaintingKind;
 use id::uuid;
 
-use crate::model::{NamedSound, SoundCategory, UseOnBlock};
+use crate::model::{Hand, NamedSound, SoundCategory, UseOnBlock};
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
@@ -78,7 +82,12 @@ impl State {
             _ => self.plan_frame(chunks, used.block, face, glowing, &mut random),
         };
         // An error resends the inventory, in which the client may have taken one.
-        let planned = planned.ok_or("there is no room for it")?;
+        let mut planned = planned.ok_or("there is no room for it")?;
+        if planned.entity.hangs().is_some() {
+            planned.entity.nbt = self.name_of_hanging(player, used.hand, hotbar);
+        } else if matches!(planned.entity.body, PlacedBody::Stand(_)) {
+            planned.entity = self.stand_of_item(player, (used.hand, hotbar), planned.entity);
+        }
         if let Some((block, face)) = planned.entity.hangs() {
             let at = (block, face);
             let asked = self.ask_plugins(PLACE_HANGING, |st| {
@@ -96,6 +105,13 @@ impl State {
             self.show_window(player);
         }
         Ok(true)
+    }
+
+    /// The entity NBT that names a frame or a painting as its item is named.
+    fn name_of_hanging(&mut self, player: EntityId, hand: Hand, hotbar: u8) -> Vec<u8> {
+        let stack = self.held_in(player, hand, hotbar);
+        let name = stack.and_then(|s| s.custom_name());
+        name.and_then(|n| n.on_entity(&[])).unwrap_or_default()
     }
 
     fn add_entity(&mut self, player: EntityId, planned: Planned) -> Result<(), String> {

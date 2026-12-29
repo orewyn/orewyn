@@ -93,6 +93,8 @@ pub enum MetadataValue {
     NoItem,
     /// The words of a text display.
     Text(Text),
+    /// Plain words, such as the command of a command block minecart.
+    String(Arc<str>),
     /// A block state ID, of a block display.
     BlockState(i32),
     /// Who an entity belongs to, such as the owner of a tamed animal.
@@ -132,6 +134,8 @@ pub enum MetadataValue {
     OptionalNumber(Option<u32>),
     /// The coloured particles of an area effect cloud, as `0xAARRGGBB`.
     Tint(u32),
+    /// The breath of a dragon, the particle of the cloud that its fireball leaves.
+    DragonBreath,
     /// The particles of status effects, as [`crate::model::Effect::bit`]s.
     EffectParticles {
         /// The effects that show.

@@ -6,6 +6,7 @@
 
 use super::sizes::living_size;
 use crate::kernel::entity_acts::SHEAR;
+use crate::kernel::inventory::Wanted;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -149,11 +150,22 @@ impl State {
         let Some(filled) = kind.and_then(|k| ItemStack::new(k, 1)) else {
             return;
         };
+        self.give_filled(player, slot, filled, once);
+    }
+
+    /// [`fill`](Self::fill) with a stack that is made already, such as a mob's bucket.
+    pub(super) fn give_filled(
+        &mut self,
+        player: EntityId,
+        slot: usize,
+        filled: ItemStack,
+        once: bool,
+    ) {
         self.made_flow(&filled, crate::kernel::item_flow::Cause::Crafted);
         if self.mode_of(player) == GameMode::Creative {
             if !once {
                 self.store_or_drop(player, filled);
-            } else if self.count_items(player, Some(filled.kind.id)) == 0 {
+            } else if self.count_items(player, &Wanted::Item(filled.kind.id)) == 0 {
                 // What does not fit is lost, as in vanilla.
                 let _ = self.store(player, filled);
             }

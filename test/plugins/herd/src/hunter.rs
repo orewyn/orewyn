@@ -2,7 +2,10 @@
 //! does: a carrot, hit the player; a potato, hit a cow; a stick of bamboo, shoot the player;
 //! a feather, spit at the player;
 //! a spider eye, shoot the player with an arrow that poisons and hits harder;
-//! wheat, go for nobody. With an empty hand it hits back at whoever hurt it.
+//! a fire charge, a wither skeleton skull or a nether star, shoot the player with a large
+//! fireball or a black or a blue wither skull; dragon's breath, shoot a dragon fireball at the
+//! player; a breeze rod, shoot the player with the wind charge of a breeze; wheat, go for nobody.
+//! With an empty hand it hits back at whoever hurt it.
 
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -18,6 +21,11 @@ const BETWEEN: u32 = 30;
 /// How near a hit must be, squared.
 const REACH: f64 = 2.5 * 2.5;
 const SPIDER_EYE: &str = "minecraft:spider_eye";
+const FIRE_CHARGE: &str = "minecraft:fire_charge";
+const SKULL: &str = "minecraft:wither_skeleton_skull";
+const STAR: &str = "minecraft:nether_star";
+const BREATH: &str = "minecraft:dragon_breath";
+const ROD: &str = "minecraft:breeze_rod";
 
 #[derive(Debug, Default)]
 pub struct Hunter {
@@ -36,7 +44,10 @@ impl MobMind for Hunter {
         };
         let (target, at) = match (held, player) {
             (
-                Some("minecraft:carrot" | "minecraft:bamboo" | "minecraft:feather" | SPIDER_EYE),
+                Some(
+                    "minecraft:carrot" | "minecraft:bamboo" | "minecraft:feather" | SPIDER_EYE
+                    | FIRE_CHARGE | SKULL | STAR | BREATH | ROD,
+                ),
                 Some(p),
             ) => (MobTarget::Entity(p.id), Some(p.feet)),
             (Some("minecraft:potato"), _) => {
@@ -56,6 +67,12 @@ impl MobMind for Hunter {
             Some("minecraft:bamboo") => player.map(|p| shot(p, MobProjectile::Arrow)),
             Some(SPIDER_EYE) => player.map(poisoned),
             Some("minecraft:feather") => player.map(|p| shot(p, MobProjectile::LlamaSpit)),
+            // Vanilla's ghast starts its fireball this slowly, and it speeds up.
+            Some(FIRE_CHARGE) => player.map(|p| shot_at(p, MobProjectile::LargeFireball, 0.1)),
+            Some(SKULL) => player.map(|p| shot_at(p, MobProjectile::WitherSkull, 0.6)),
+            Some(STAR) => player.map(|p| shot_at(p, MobProjectile::BlueWitherSkull, 0.6)),
+            Some(BREATH) => player.map(|p| shot_at(p, MobProjectile::DragonFireball, 0.6)),
+            Some(ROD) => player.map(|p| shot_at(p, MobProjectile::BreezeWindCharge, 0.7)),
             _ => near(at).then(hit),
         });
         if attack.is_some() {
@@ -71,11 +88,15 @@ impl MobMind for Hunter {
 
 /// A flat shot at the body of `player`.
 fn shot(player: &MobPlayer, projectile: MobProjectile) -> MobAttack {
+    shot_at(player, projectile, 1.6)
+}
+
+fn shot_at(player: &MobPlayer, projectile: MobProjectile, speed: f32) -> MobAttack {
     let [x, _, z] = player.feet;
     MobAttack::Shoot(MobShot {
         projectile,
         at: [x, player.eye_y - 0.4, z],
-        speed: 1.6,
+        speed,
         spread: 0.0,
         damage: 0.0,
         effects: Vec::new(),

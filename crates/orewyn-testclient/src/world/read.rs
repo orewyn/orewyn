@@ -1,7 +1,8 @@
 //! Reading what the instance shows.
 
 use super::{
-    ClientError, Clientbound, Duration, NetError, Pending, Seen, TestClient, markup, simple,
+    ClientError, Clientbound, Duration, NetError, Pending, Seen, TestClient, changes, markup,
+    simple,
 };
 use crate::tools::testclient::protocol::generated::play::clientbound::{
     UpdateAdvancements, UpdateTags,
@@ -82,11 +83,11 @@ impl TestClient {
                         || crate::tools::testclient::dialog::seen(&mut self.dialog, &other);
                     let menu = menu.or(written);
                     let chat = || self.chat.shown(&other);
-                    if let Some(seen) = menu
+                    let seen = menu
                         .or_else(dialog)
                         .or_else(chat)
-                        .or_else(|| simple(&other))
-                    {
+                        .or_else(|| simple(&other));
+                    if let Some(seen) = seen.filter(|s| changes(&mut self.view.affected, s)) {
                         return Ok(Some(seen));
                     }
                 }

@@ -3,9 +3,14 @@
 //!
 //! A shorn sheep grows its wool back when it eats (`grazing`).
 //!
-//! `ponytail:` a shorn bogged stays shorn, and the flower of a copper golem and the block of
-//! a sulfur cube stay. Upgrade path: taking the saddle and body armour off a mob (issue 1298). No burst of particles when a mooshroom turns into a cow. Upgrade path: a
-//! particle effect of the kernel.
+//! Shears also take the block of a sulfur cube and the poppy of a copper golem, which each
+//! wears as gear. The owner of a pet takes its armour off (`pet_armor`).
+//!
+//! `ponytail:` a shorn bogged stays shorn, and only a poppy comes off a copper golem, also where
+//! a data pack adds to `#shearable_from_copper_golem`. Upgrade path: item tags in the kernel.
+//! The saddle and the armour of a mount stay on. Upgrade path: a rule of its provider.
+//! No burst of particles when a mooshroom turns into a cow. Upgrade path: a particle effect of
+//! the kernel.
 
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::Pos;
@@ -14,8 +19,8 @@ use orewyn_shared::world::physics::Aabb;
 use super::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::ItemStack;
-use crate::model::{GameMode, MetadataValue, SoundCategory};
+use crate::model::item::{DROP_CHANCE, ItemStack, index_of};
+use crate::model::{EquipmentSlot, GameMode, MetadataValue, SoundCategory};
 
 /// The metadata index and bit of a shorn sheep; the low bits are its colour.
 pub(super) const SHORN: (u8, i8) = (18, 0x10);
@@ -23,6 +28,16 @@ pub(super) const SHORN: (u8, i8) = (18, 0x10);
 pub(super) const PUMPKIN: (u8, i8) = (16, 0x10);
 /// The metadata index of a shorn bogged.
 pub(super) const BOGGED_SHORN: u8 = 16;
+
+/// The gear slot whose item shears take from a mob of the type.
+pub(super) fn sheared_slot(kind: &str) -> Option<EquipmentSlot> {
+    match kind {
+        "sulfur_cube" => Some(EquipmentSlot::Body),
+        // The antenna of a copper golem is its saddle slot.
+        "copper_golem" => Some(EquipmentSlot::Saddle),
+        _ => None,
+    }
+}
 
 /// The byte of the synchronised data at `index`, else `unset`.
 pub(super) fn byte(e: &Entity, index: u8, unset: i8) -> i8 {
@@ -121,12 +136,21 @@ impl State {
             return;
         };
         let height = living_size(kind).map_or(0.0, |s| f64::from(s.1));
+        let worn = sheared_slot(kind);
         let eyes = living_size(kind).map_or(0.0, |s| f64::from(s.2));
         let wool = byte(e, SHORN.0, 0);
         let pumpkin = byte(e, PUMPKIN.0, PUMPKIN.1);
         let becomes = self.mob_rules(world, kind).shearing.and_then(|s| s.becomes);
-        let sound = format!("entity.{kind}.shear");
-        self.sound_near(world, at, &sound, by, (1.0, 1.0));
+        // A sulfur cube makes its own sound as it lets go, as loud as its size.
+        let (sound, by, volume) = match kind {
+            "sulfur_cube" => (
+                "entity.sulfur_cube.eject".to_owned(),
+                SoundCategory::Neutral,
+                0.8,
+            ),
+            _ => (format!("entity.{kind}.shear"), by, 1.0),
+        };
+        self.sound_near(world, at, &sound, by, (volume, 1.0));
         let up = match kind {
             "sheep" => {
                 self.redress(id, SHORN.0, MetadataValue::Byte(wool | SHORN.1));
@@ -141,8 +165,14 @@ impl State {
                 self.redress(id, BOGGED_SHORN, MetadataValue::Bool(true));
                 height
             }
+            // The top of a grown cube, which holds a block.
+            "sulfur_cube" => height * 2.0,
+            "copper_golem" => 1.5,
             _ => height,
         };
+        if let Some(slot) = worn {
+            self.empty_slot(id, slot);
+        }
         if let Some(becomes) = becomes {
             self.turn_into(id, &becomes);
         }
@@ -176,6 +206,14 @@ impl State {
         let neutral = SoundCategory::Neutral;
         self.sound_near(world, at, "entity.armadillo.brush", neutral, (1.0, 1.0));
         true
+    }
+
+    /// Empties a gear slot, whose next item drops by the usual chance again.
+    fn empty_slot(&mut self, id: EntityId, slot: EquipmentSlot) {
+        self.set_gear(id, slot, None);
+        if let Some(gear) = self.entities.all.get_mut(&id).and_then(|e| e.gear.as_mut()) {
+            gear.chances[index_of(slot)] = DROP_CHANCE;
+        }
     }
 
     fn redress(&mut self, id: EntityId, index: u8, value: MetadataValue) {

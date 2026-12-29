@@ -12,7 +12,7 @@ use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{MetadataValue, SoundCategory};
+use crate::model::{Metadata, MetadataValue, SoundCategory};
 
 /// The fewest ticks between two shots of one mob, which bounds what a mind puts in the air.
 const BETWEEN_SHOTS: u64 = 5;
@@ -20,6 +20,29 @@ const BETWEEN_SHOTS: u64 = 5;
 const BELOW_EYES: f64 = 0.1;
 /// Keeps the random source of these shots apart from that of throws.
 const SALT: u64 = 0x0076_6f6c;
+/// The metadata index of the blue of a wither skull.
+pub(super) const DANGEROUS: u8 = 8;
+
+/// How loud vanilla shoots it.
+const fn volume(kind: Thrown) -> f32 {
+    match kind {
+        Thrown::LargeFireball | Thrown::DragonFireball => 10.0,
+        Thrown::WitherSkull | Thrown::BlueWitherSkull => 2.0,
+        Thrown::BreezeWindCharge => 1.5,
+        _ => 1.0,
+    }
+}
+
+/// What clients are told of a shot of `kind`, with the potion of a tipped arrow.
+fn look(kind: Thrown, potion: Option<&Potion>) -> Vec<Metadata> {
+    match kind {
+        Thrown::SmallFireball | Thrown::LargeFireball => {
+            vec![(SHARED, MetadataValue::Byte(ON_FIRE))]
+        }
+        Thrown::BlueWitherSkull => vec![(DANGEROUS, MetadataValue::Bool(true))],
+        _ => potion.map(colour).into_iter().collect(),
+    }
+}
 
 impl State {
     /// Shoots from the mob `id` what `shot` says. A shot with a number that no shot can
@@ -46,6 +69,11 @@ impl State {
             MobProjectile::SmallFireball => Thrown::SmallFireball,
             MobProjectile::LlamaSpit => Thrown::LlamaSpit,
             MobProjectile::Trident => Thrown::Trident,
+            MobProjectile::LargeFireball => Thrown::LargeFireball,
+            MobProjectile::WitherSkull => Thrown::WitherSkull,
+            MobProjectile::BlueWitherSkull => Thrown::BlueWitherSkull,
+            MobProjectile::DragonFireball => Thrown::DragonFireball,
+            MobProjectile::BreezeWindCharge => Thrown::BreezeWindCharge,
         };
         let Some(entity) = EntityKind::by_name(kind.entity()) else {
             return;
@@ -78,10 +106,7 @@ impl State {
             Thrown::Trident => "entity.drowned.shoot",
             _ => kind.throw_sound(),
         };
-        let metadata = match kind {
-            Thrown::SmallFireball => vec![(SHARED, MetadataValue::Byte(ON_FIRE))],
-            _ => potion.iter().map(|p| colour(p)).collect(),
-        };
+        let metadata = look(kind, potion.as_deref());
         let new = NewShot {
             kind,
             entity,
@@ -96,6 +121,12 @@ impl State {
             potion,
         };
         self.add_shot(&world, (SALT, made), new);
-        self.sound_near(&world, feet, sound, SoundCategory::Hostile, (1.0, 1.0));
+        self.sound_near(
+            &world,
+            feet,
+            sound,
+            SoundCategory::Hostile,
+            (volume(kind), 1.0),
+        );
     }
 }

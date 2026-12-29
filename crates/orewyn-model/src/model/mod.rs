@@ -22,6 +22,7 @@ mod client_info;
 mod cluster_said;
 mod combat;
 pub mod command;
+mod command_block;
 mod criteria;
 mod dialog;
 mod difficulty;
@@ -130,6 +131,7 @@ pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo, Steering};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
+pub use command_block::{CommandBlockMode, CommandHolder, CommandSet};
 pub use criteria::AdvancementCriteria;
 pub use dialog::{
     AfterAction, ButtonAction, DIALOG_BODY, DIALOG_BUTTONS, DIALOG_BYTES, DIALOG_COMMAND,
@@ -159,7 +161,9 @@ pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
 pub use identifier::{full_id, is_identifier};
 pub use instance_facts::InstanceFacts;
-pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
+pub use interaction::{
+    Dig, DigStage, Face, Hand, Payload, SwingAnimation, SwingKind, UseItem, UseOnBlock,
+};
 pub use jigsaw_block::{JigsawBlockFormat, JigsawScreen, JigsawSettings};
 pub use leash::LeashHolder;
 #[cfg(feature = "instance")]
@@ -195,7 +199,7 @@ pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use ride::{DismountReason, Ride, VehicleMove};
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
-pub use screens::{BOOK_PAGES, BookView, SignAnswer};
+pub use screens::{BOOK_PAGES, BlockScreen, BookView, SignAnswer};
 pub use setting::{Setting, SettingName};
 pub use sign::{
     SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit,

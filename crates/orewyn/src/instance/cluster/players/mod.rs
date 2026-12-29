@@ -111,8 +111,15 @@ impl PlayerHolds {
 
     /// A player waits to join another instance with the key `wanted`, which
     /// this one holds. Their newest login wins, as in vanilla.
+    ///
+    /// The notice can be late: of a hold that has ended, while the player is
+    /// back and their new stay still claims them. It arrives before the answer
+    /// to that claim, so a player who is not held is left alone. Whoever waits
+    /// claims again, and is heard once the player is held.
     pub(in crate::instance) fn wanted(&self, wanted: &str) {
-        if let (Some(uuid), Some(give_up)) = (player(wanted), self.0.give_up.get()) {
+        if let (Some(uuid), Some(give_up)) = (player(wanted), self.0.give_up.get())
+            && lock(&self.0.holds).contains_key(&uuid)
+        {
             give_up(uuid);
         }
     }
@@ -148,3 +155,6 @@ impl PlayerHolds {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

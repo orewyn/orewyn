@@ -1,6 +1,5 @@
 //! What the kernel tells the edge about a player.
 use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo};
-
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
@@ -63,13 +62,8 @@ pub enum PlayerCommand {
         /// The completions.
         found: crate::model::command::Suggestions,
     },
-    /// Open the sign editor on one face of a sign.
-    OpenSignEditor {
-        /// The sign.
-        pos: [i32; 3],
-        /// Whether it is the front face.
-        front: bool,
-    },
+    /// The screen of a block.
+    BlockScreen(crate::model::BlockScreen),
     /// What a test instance block's screen shows; `None` as the test for one that is not known.
     TestStatus {
         /// The test that is typed in.
@@ -174,6 +168,8 @@ pub enum PlayerCommand {
     },
     /// What this player sees in place of the world's time, weather or border.
     Environment(crate::model::EnvironmentChange),
+    /// Every post effect that is on the player's screen from now on.
+    PostEffects(Vec<String>),
     /// Takes a boss bar away.
     RemoveBossBar(uuid::Uuid),
     /// Changes the sidebar, a team or the numbers beside names.
@@ -190,7 +186,7 @@ pub enum PlayerCommand {
     ShowDialog(Box<crate::model::Dialog>),
     /// Shows the dialog with this ID in the dialog registry (`/dialog show`).
     ShowRegistryDialog(i32),
-    /// Shows the first of these encoded dialogs (NBT); a [`DIALOG_LINK`](crate::model::DIALOG_LINK) click picks another.
+    /// The first of these dialogs (encoded NBT) is shown; [`DIALOG_LINK`](super::DIALOG_LINK).
     ShowInlineDialog(Vec<(String, Vec<u8>)>),
     /// Closes the dialog: a plugin's own, or with `None` whatever is shown.
     CloseDialog(Option<crate::model::menu::MenuId>),

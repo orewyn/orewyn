@@ -3,10 +3,10 @@
 pub(super) use super::entry::Builtin;
 use super::entry::builtins;
 use super::{
-    backup, blocks, dialog, difficulty, effect, execute, fill, forceload, function, game_test,
-    gamerule, info, items, lists, locate, message, moderation, operations, place, players,
-    pregenerate, profiler, recipes, sound, summon, tag, talk, transfer, waypoint, weather, world,
-    worldborder,
+    backup, blocks, dialog, difficulty, effect, execute, experience, fill, forceload, function,
+    game_test, gamerule, info, items, lists, locate, message, moderation, operations, place,
+    players, pregenerate, profiler, recipes, sound, summon, tag, talk, transfer, waypoint, weather,
+    world, worldborder,
 };
 
 builtins! {
@@ -71,11 +71,16 @@ builtins! {
         "clear <targets:entities>",
         "clear <targets:entities> <effect:word>"
     ];
+    "experience" ["xp"] 2 experience::experience, "Gives, sets and asks experience", [
+        "add <targets:players> <amount:int>", "add <targets:players> <amount:int> <unit:points|levels>",
+        "set <targets:players> <amount:int(0..2147483647)>", "set <targets:players> <amount:int(0..2147483647)> <unit:points|levels>",
+        "query <target:player> <unit:points|levels>"
+    ];
     "clear" [] 2 items::clear, "Takes items from players", [
         "",
         "<targets:players>",
-        "<targets:players> <item:word>",
-        "<targets:players> <item:word> <count:int(0..6400)>"
+        "<targets:players> <item:item_predicate>",
+        "<targets:players> <item:item_predicate> <count:int(0..6400)>"
     ];
     "recipe" [] 2 recipes::recipe, "Gives or takes recipes of the recipe book", [
         "give <targets:players> <recipe:word>",
@@ -150,6 +155,7 @@ builtins! {
         "<name:word> <targets:players>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
+    "version" [] 0 info::version, "Shows the versions that the instance runs", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [
         "set <marker:day|noon|night|midnight>",
         "set <ticks:int(0..2147483647)>",

@@ -583,7 +583,7 @@ What entered waits for 60 seconds and then goes through; an ender pearl is held 
 |---|---|---|---|
 | `orewyn:player/portal` | `PlayerPortal` | `player`, `portal` (`PortalKind`), `block`, `to` | yes |
 
-It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. Cancel to keep the player where it is, or name another world:
+It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. With [`vanilla:portals`](../plugins.md#turn-off-parts-of-vanilla-survival) off, `to` still names the linked world. Cancel to keep the player where it is, or name another world:
 
 ```rust
 use orewyn::prelude::*;
@@ -600,7 +600,7 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. When `to` stays empty, the portal leads nowhere. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. While a plugin watches the event, a travel starts one tick later than in vanilla.
 
-A plugin can also run the whole travel: watch this event, find the partner portal, and move the player.
+A plugin can also run the whole travel: set `"vanilla:portals" = false`, then watch this event, find the partner portal and move the player. With the part off Orewyn moves no player and builds nothing for a travel, whatever `to` holds. Use `react` to learn where an uncancelled travel settled: `r.values("to")` holds the world that another plugin set, and is empty when none did, so `r.event.to` counts. A target that does not exist, or a Nether that the game rules bar, still refuses the travel, and then there is no reaction.
 
 - `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 128, and a plugin searches at most 4 times in one tick. Nothing is generated.
 - `ctx.locate_point` gives only the nearest one, at most 256 blocks away ([nearest point](data.md#find-biomes-and-points-of-interest)).
@@ -765,14 +765,18 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:world/projectile-hit` | `ProjectileHit` | `projectile`, `shooter`, `impact` | `cancel` |
 | `orewyn:player/edit-stand` | `PlayerEditStand` | `player`, `target`, `action`, `item` | `cancel` |
 | `orewyn:player/break-hanging` | `PlayerBreakHanging` | `player`, `target` | `cancel` |
+| `orewyn:world/break-entity` | `BreakEntity` | `target`, `cause`, `loss`, `player` | `cancel` |
 | `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
 
+- `shear-entity` is also raised when the owner of a tamed mob takes its armour off with shears. `drops` is then the armour.
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
 - To run fishing yourself, see [Run fishing](#run-fishing).
 - `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
-- `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only).
+- `break-entity` is a frame, a painting or an armour stand that no online player breaks, or a boat, a minecart or an end crystal that an explosion would harm. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused to a frame, painting or stand raises `break-hanging` or `edit-stand` instead. A boat, a minecart and an end crystal are asked about for each explosion, also one that a player caused: `player` then names them. A cancel keeps them from the harm and not from the push, and a kept TNT minecart is not lit.
+- `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only). A swap on a stand is one `Put`, and a name tag is a `Put` of `minecraft:name_tag`.
+- `break-hanging` is an item frame, a painting or an armour stand. A stand raises it at each hit of a hand, also the first, which only wobbles it.
 
 ```rust
 use orewyn::prelude::*;
@@ -805,6 +809,26 @@ A reel brings up what hangs on the line. It raises `fishing_rod_hooked` and coun
 | `bite`, `end_bite` | `host:players/change` |
 | `roll_fishing` | `host:loot/write` |
 | `has_collision`, `rains_at` | `host:blocks/read` |
+
+### Command blocks and their minecart
+
+The instance runs no command block. A plugin does. `orewyn:player/set-command` (`PlayerSetCommand`, a `react` handler) is what an operator in creative mode sets on the screen of a command block or of a command block minecart. The instance refuses everyone else first. While no plugin watches the event, the screen gets no data and nothing changes.
+
+| Field | Value |
+|---|---|
+| `holder` | `CommandHolder::Block` with `pos`, `mode`, `conditional` and `always_active`, or `CommandHolder::Cart` with the UUID of the cart |
+| `world` | The ID of the world |
+| `command` | The command as typed |
+| `track_output` | Whether the screen keeps the last output |
+
+The instance keeps nothing of what was set. The plugin does this:
+
+- For a block, write the block state with `ctx.set_blocks` and the block entity (`Command`, `TrackOutput`, `auto`, `SuccessCount`, `LastOutput`) with `ctx.set_block_entities`.
+- For a cart, write `Command`, `TrackOutput`, `SuccessCount` and `LastOutput` with `ctx.merge_data_tag` on the UUID ([NBT](data.md#nbt-of-entities-players-and-storage)). `ctx.fetch_data` gives where it is.
+- Run the command with `ctx.run_command` and a `CommandSource::server(world)` whose `position` is the block or the cart. It has no executor and level 2. `Ran` gives the result and the output.
+- `SuccessCount` is the signal that a comparator reads, from the block and from the cart on a detector rail. `LastOutput` is what the screen shows.
+
+The test plugin [`command-blocks`](../../../test/plugins/command-blocks/src/lib.rs) does this for one run. When it runs (redstone, repeat, chains and the minecart on a powered activator rail) is up to the plugin.
 
 ### Sleep and respawn points
 
@@ -1235,7 +1259,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 **Result:** `return run` and `execute` read a number from a command: 1 when the method returns no error, 0 when it returns one. `cmd.set_result(ctx, n)` gives another, as a command that counts does. What the method changes is applied before the next line of a function runs. Both need `host:display/write`. Only the plugin of a command reaches its answer and result: what another plugin says to its number goes to the log only.
 
-**Running a command:** `cmd.run(ctx, source, line, tag)` runs a line as `execute` does, after the method returns. Start from `cmd.source()` and change what differs: the executor, the place, the world, who hears it. Outside a command, `ctx.run_command(&CommandSource::server(world), line, tag)` does the same. With a `tag` other than 0, a method with `#[orewyn::command_ran]` gets a `Ran` with the tag, the result and `success()`; a line run for a waiting command passes its result on with `ctx.command_result(console, result)` when `ran.console` is `Some`. A result is what `return run` would read. Both need `host:commands/run`; `command_result` needs `host:display/write`. For a line with a tag that calls functions, such as `function #acme:start`, the result is the sum of what they return. A function that they call does not count. Without a returned value the result is 1, or 0 when the line failed.
+**Running a command:** `cmd.run(ctx, source, line, tag)` runs a line as `execute` does, after the method returns. Start from `cmd.source()` and change what differs: the executor, the place, the world, who hears it. Outside a command, `ctx.run_command(&CommandSource::server(world), line, tag)` does the same. With a `tag` other than 0, a method with `#[orewyn::command_ran]` gets a `Ran` with the tag, the result and `success()`; a line run for a waiting command passes its result on with `ctx.command_result(console, result)` when `ran.console` is `Some`. A result is what `return run` would read. Both need `host:commands/run`; `command_result` needs `host:display/write`. For a line with a tag that calls functions, such as `function #acme:start`, the result is the sum of what they return. A function that they call does not count. Without a returned value the result is 1, or 0 when the line failed. `ran.output` is the text of the last message that the line said, also when the source hears nothing, or an empty string.
 
 The level is the lowest of what `source` says and what the line may have. That is 2, except when an operator of level 3 or 4 typed a command of this plugin, or one waits for it on standard input, RCON or a function: then it is theirs, so `cmd.run(ctx, &source, "ban Bob", 0)` bans for an operator of level 3 and does not for anyone below. A typed command gives its level in the tick in which it was typed and to that sender only; a line run later, from a task or a saved source, has level 2 at most. A command that runs commands goes at most 32 deep and a tick runs at most 65,536 lines; a line past the limit is not run, is logged and gets no answer. The lines of a plugin also run at most 64 commands of plugins in a tick, its own and others', by whatever way the line reaches them, such as `execute as` or `function`: one over that does not run and has the result 0, and the sender is told once. A plugin gets at most 64 answers in a tick, and the rest come in the next ticks, in order. A command that waited for such a line has ended by then, so its `command_result` does nothing, and the level it gave is gone. While 65,536 answers of a plugin wait, none of its lines run.
 

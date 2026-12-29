@@ -3,9 +3,15 @@
 use orewyn_shared::world::{CartKind, SavedCart};
 use uuid::Uuid;
 
+use crate::kernel::entities::Gravity;
 use crate::kernel::minecart::{Cart, chunk_at};
+use crate::kernel::nbt_data::NbtCall;
 use crate::kernel::tick::State;
-use crate::kernel::vehicle::Fleet;
+use crate::kernel::vehicle::{Fleet, ShownName, Vehicle};
+use crate::model::Applied;
+
+/// The keys of a cart that a change cannot touch: what and where it is, and its riders.
+const FIXED: [&str; 6] = ["UUID", "Passengers", "id", "Pos", "Motion", "Rotation"];
 
 impl State {
     pub(crate) fn plugin_cart(
@@ -32,6 +38,54 @@ impl State {
         }
     }
 
+    /// `host:nbt` on a cart: reads or changes its saved compound. `None` without a cart of
+    /// this UUID. Which cart it is, and where, stay.
+    pub(crate) fn cart_data_call(
+        &mut self,
+        uuid: Uuid,
+        call: &NbtCall,
+    ) -> Option<Result<Option<Vec<u8>>, String>> {
+        let (world, number) = self.cart_with_uuid(uuid)?;
+        Some(self.change_cart(&world, number, call))
+    }
+
+    fn cart_with_uuid(&self, uuid: Uuid) -> Option<(String, u64)> {
+        self.chunks.iter().find_map(|(world, chunks)| {
+            let mut all = chunks.carts.iter();
+            let found = all.find(|&(n, _)| Fleet::<Cart>::uuid(world, n) == uuid);
+            found.map(|(n, _)| (world.clone(), n))
+        })
+    }
+
+    fn change_cart(
+        &mut self,
+        world: &str,
+        number: u64,
+        call: &NbtCall,
+    ) -> Result<Option<Vec<u8>>, String> {
+        let format = self.player_settings.items.format.clone();
+        let format = format.ok_or("this instance has no vanilla data")?;
+        let chunks = self.chunks.get_mut(world);
+        let chunks = chunks.ok_or("the world of the cart is gone")?;
+        let cart = chunks.carts.get_mut(number).ok_or("the cart is gone")?;
+        let saved = cart.saved();
+        let data = format
+            .cart_data(&saved)
+            .ok_or("the cart cannot be written")?;
+        let new = match call.apply(&data, &FIXED)? {
+            Applied::Answer(answer) => return Ok(Some(answer)),
+            Applied::Unchanged => return Ok(None),
+            Applied::Changed(new, _) => new,
+        };
+        let new = format
+            .cart_of_data(&new)
+            .ok_or("a cart cannot be read from it")?;
+        cart.describe(new.kind, new.nbt);
+        let at = chunk_at(cart.position);
+        chunks.touch(at);
+        Ok(None)
+    }
+
     pub(crate) fn push_cart(&mut self, world: &str, uuid: Uuid, velocity: [f64; 3]) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
@@ -41,5 +95,16 @@ impl State {
         if let Some(cart) = found.and_then(|number| chunks.carts.get_mut(number)) {
             cart.velocity = velocity;
         }
+    }
+}
+
+impl Cart {
+    /// Takes what a plugin wrote into its saved data.
+    fn describe(&mut self, kind: CartKind, nbt: Vec<u8>) {
+        self.kind = kind;
+        self.gravity = Gravity::stored(&nbt);
+        self.nbt = nbt;
+        self.name = ShownName::default();
+        self.redescribed = true;
     }
 }

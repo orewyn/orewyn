@@ -101,6 +101,22 @@ fn villager(kind: u8, profession: u8, level: u8) -> EntityDataValue {
     }
 }
 
+/// A text, or plain words such as a command.
+fn words(value: &MetadataValue) -> Result<EntityDataValue, EdgeError> {
+    Ok(match value {
+        MetadataValue::OptionalText(text) => EntityDataValue::OptionalComponent {
+            value: Some(component(text)?),
+        },
+        MetadataValue::Text(text) => EntityDataValue::Component {
+            value: component(text)?,
+        },
+        MetadataValue::String(text) => EntityDataValue::String {
+            value: crate::protocol::BoundedString::truncated(text),
+        },
+        _ => EntityDataValue::OptionalComponent { value: None },
+    })
+}
+
 pub(super) fn value(
     ctx: &EdgeContext,
     value: &MetadataValue,
@@ -131,19 +147,16 @@ pub(super) fn value(
         MetadataValue::Pose(pose) => EntityDataValue::Pose {
             value: wire_pose(pose),
         },
-        MetadataValue::OptionalText(ref text) => EntityDataValue::OptionalComponent {
-            value: Some(component(text)?),
-        },
-        MetadataValue::NoText => EntityDataValue::OptionalComponent { value: None },
+        MetadataValue::OptionalText(_)
+        | MetadataValue::NoText
+        | MetadataValue::Text(_)
+        | MetadataValue::String(_) => words(value)?,
         MetadataValue::Variant(registry, ref name) => variant(ctx, registry, name),
         MetadataValue::Villager {
             kind,
             profession,
             level,
         } => villager(kind, profession, level),
-        MetadataValue::Text(ref text) => EntityDataValue::Component {
-            value: component(text)?,
-        },
         MetadataValue::BlockState(state) => EntityDataValue::BlockState {
             value: VarInt(state),
         },
@@ -169,6 +182,9 @@ pub(super) fn value(
         },
         MetadataValue::Dye(color) => dye(color),
         MetadataValue::Tint(color) => tint(color),
+        MetadataValue::DragonBreath => EntityDataValue::Particle {
+            value: crate::protocol::generated::types::Particle::DragonBreath { power: 1.0 },
+        },
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),
         },

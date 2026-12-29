@@ -35,6 +35,8 @@ struct Reader<'a> {
     set: Vec<String>,
     held: usize,
     bytes: usize,
+    /// The dialog that is shown first, when it is written out and no file has it.
+    written: Option<Value>,
 }
 
 /// `name` with its namespace.
@@ -67,21 +69,44 @@ impl Packs {
         showing: &Showing<'_>,
     ) -> Option<Result<Vec<(String, Value)>, String>> {
         let name = full(name);
-        self.has_dialog(&name).then(|| {
-            let mut reader = Reader {
-                packs: self,
-                showing,
-                open: Vec::new(),
-                set: vec![name],
-                held: 0,
-                bytes: 0,
-            };
-            reader.all()
-        })
+        self.has_dialog(&name)
+            .then(|| Reader::new(self, showing, name, None).all())
+    }
+
+    /// The dialog `written`, which no pack holds, with the dialogs of the packs that it
+    /// leads to, as [`Packs::dialog`] gives them. The first has an empty ID.
+    ///
+    /// # Errors
+    ///
+    /// As a dialog of a pack: it lacks a `type` or a `title`, names a dialog that is not
+    /// there or holds too many.
+    pub fn written_dialog(
+        &self,
+        written: Value,
+        showing: &Showing<'_>,
+    ) -> Result<Vec<(String, Value)>, String> {
+        Reader::new(self, showing, String::new(), Some(written)).all()
     }
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
+    fn new(
+        packs: &'a Packs,
+        showing: &'a Showing<'a>,
+        first: String,
+        written: Option<Value>,
+    ) -> Self {
+        Self {
+            packs,
+            showing,
+            open: Vec::new(),
+            set: vec![first],
+            held: 0,
+            bytes: 0,
+            written,
+        }
+    }
+
     fn all(&mut self) -> Result<Vec<(String, Value)>, String> {
         let mut out = Vec::new();
         while let Some(name) = self.set.get(out.len()).cloned() {
@@ -100,17 +125,10 @@ impl Reader<'_> {
         if self.open.len() >= MAX_DEPTH || self.held > MAX_DIALOGS {
             return Err(why(&"it holds too many dialogs"));
         }
-        let file = file(name).ok_or_else(|| why(&"its name is no ID"))?;
-        let top = self.packs.copies(&file).checked_sub(1);
-        let bytes = top.and_then(|top| self.packs.read_copy(&file, top, MAX_FILE));
-        let bytes = bytes
-            .ok_or_else(|| why(&"it is not there"))?
-            .map_err(|e| why(&e))?;
-        self.bytes = self.bytes.saturating_add(bytes.len());
-        if self.bytes > MAX_BYTES {
-            return Err(why(&"its dialogs are too large"));
-        }
-        let mut dialog: Value = serde_json::from_slice(&bytes).map_err(|e| why(&e))?;
+        let mut dialog = match self.written.take() {
+            Some(written) => written,
+            None => self.file(name)?,
+        };
         // `ponytail:` the client checks the rest, as it does for a dialog in a sign.
         // Upgrade path: parse the whole form of vanilla's codec here.
         let has = |key: &str| dialog.get(key).is_some();
@@ -121,6 +139,22 @@ impl Reader<'_> {
         let walked = self.walk(&mut dialog);
         self.open.pop();
         walked.map(|()| dialog)
+    }
+
+    /// The dialog that the packs give for `name`.
+    fn file(&mut self, name: &str) -> Result<Value, String> {
+        let why = |e: &dyn std::fmt::Display| format!("the dialog `{name}`: {e}");
+        let file = file(name).ok_or_else(|| why(&"its name is no ID"))?;
+        let top = self.packs.copies(&file).checked_sub(1);
+        let bytes = top.and_then(|top| self.packs.read_copy(&file, top, MAX_FILE));
+        let bytes = bytes
+            .ok_or_else(|| why(&"it is not there"))?
+            .map_err(|e| why(&e))?;
+        self.bytes = self.bytes.saturating_add(bytes.len());
+        if self.bytes > MAX_BYTES {
+            return Err(why(&"its dialogs are too large"));
+        }
+        serde_json::from_slice(&bytes).map_err(|e| why(&e))
     }
 
     /// Looks for the dialogs that `value` names.

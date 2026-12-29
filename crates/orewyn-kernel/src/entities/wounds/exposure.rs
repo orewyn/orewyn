@@ -3,12 +3,12 @@
 //! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)). The
 //! world border hurts only players, as vanilla does.
 //!
-//! `ponytail:` fire, falls and, but for a diver, air are not saved with the mob, a burning mob neither looks
-//! for water nor melts powder snow, and sweet berry bushes scratch only players. Upgrade
-//! path: the `Fire`, `Air` (see [`super::breath`]) and `fall_distance` tags, the panic goal of 26.4.1, and the
-//! player code of [`crate::kernel::environment`] for any body.
+//! `ponytail:` a burning mob neither looks for water nor melts powder snow, and sweet berry
+//! bushes scratch only players. Upgrade path: the panic goal of 26.4.1, and the player code of
+//! [`crate::kernel::environment`] for any body.
 
-use crate::kernel::entities::{Entity, Role};
+use crate::kernel::entities::Role;
+use crate::kernel::entities::dragon;
 use orewyn_contracts::BlockHook;
 
 use super::{
@@ -17,8 +17,7 @@ use super::{
     shown::{show_exposure, show_swimming},
     strider,
 };
-use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
-use crate::kernel::entities::goats;
+use crate::kernel::combat::{CombatData, Source, Surroundings};
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entities::walkers::breathes_anywhere;
 use crate::kernel::environment::surroundings::Cells;
@@ -29,8 +28,6 @@ use crate::model::Effect;
 
 /// The ticks before fire catches on an entity that is no player, as in vanilla.
 const FIRE_IMMUNE: i32 = -1;
-/// The mobs that act of the entity type tag `#fall_damage_immune`.
-const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
 
 impl State {
     /// One tick of what the surroundings do to each mob that a player keeps active.
@@ -71,6 +68,8 @@ impl State {
         let mut at = cells.around(feet, width, height);
         cells.above(&mut at, feet, size);
         let e = self.entities.all.get(&id)?;
+        // A dragon flies through blocks, so none suffocates it.
+        at.suffocating &= !dragon::is_dragon(e);
         at.magma = e.on_ground && e.vehicle.is_none() && cells.magma_under(feet);
         Some(at)
     }
@@ -93,6 +92,8 @@ impl State {
         at.water_breathing |= gills;
         at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
         show_swimming(e, at.eyes_in_water);
+        // Only a burning mob uses up a cauldron.
+        at.cauldron = at.cauldron.filter(|_| e.wounds.exposure.burning());
         let mut harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
         // Vanilla puts a fire immune mob out at once, so it shows no flames.
         if e.kind.info().is_some_and(|k| fire_immune(k.name)) {
@@ -100,6 +101,13 @@ impl State {
         }
         strider::weather(e, &at, &mut harms);
         show_exposure(e);
+        let world = e.world().clone();
+        if let Some(pos) = at.cauldron {
+            self.lower_cauldron(&world, pos);
+        }
+        if at.wither_rose {
+            self.wither_mob(id);
+        }
         for (kind, amount) in harms {
             self.hurt_mob(data, id, kind, amount);
         }
@@ -110,7 +118,6 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let kind = e.kind.info().map(|i| i.name);
         if e.wounds.exposure.fallen <= 0.0 && drop <= 0.0 {
             return;
         }
@@ -150,28 +157,8 @@ impl State {
         let (world, at) = (e.world().clone(), e.position);
         self.thudded(&world, id, at);
         self.footstep(id, at, BlockHook::FallOn, fallen);
-        if kind.is_some_and(|name| FALL_IMMUNE.contains(&name)) {
-            return;
-        }
-        let Some(data) = self.player_settings.combat.clone() else {
-            return;
-        };
-        let Some(mob) = self.mob_at(id) else {
-            return;
-        };
-        let (safer, worse) = self
-            .entities
-            .all
-            .get(&id)
-            .map_or((0.0, 1.0), Entity::heeded_fall);
-        let counted = fallen * landing.shorter + landing.extra - safer;
-        let mut damage = fall_damage(&mob.living, counted, landing.softer * worse);
-        if kind == Some("goat") {
-            damage -= goats::FALL_REDUCTION;
-        }
-        if damage > 0.0 {
-            self.hurt_mob(&data, id, landing.kind, damage);
-        }
+        let counted = fallen * landing.shorter + landing.extra;
+        self.fall_on_mob(id, counted, landing);
     }
 
     pub(crate) fn hurt_mob(&mut self, data: &CombatData, id: EntityId, kind: &str, amount: f32) {

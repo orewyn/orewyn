@@ -1,5 +1,5 @@
 //! What the surroundings do to a player, one tick at a time: fire, lava, water, air, magma,
-//! campfires, powder snow, cactus, suffocation, the void and the world border. The numbers and
+//! campfires, powder snow, cactus, wither roses, cauldrons, suffocation, the void and the world border. The numbers and
 //! their order are vanilla's.
 
 /// The most air a player holds, in ticks.
@@ -43,6 +43,10 @@ pub struct Surroundings {
     pub campfire: Option<f32>,
     /// The body touches a cactus.
     pub cactus: bool,
+    /// The body is in a wither rose.
+    pub wither_rose: bool,
+    /// The cauldron whose water or powder snow the body is in.
+    pub cauldron: Option<[i32; 3]>,
     /// The body is in powder snow.
     pub powder_snow: bool,
     /// Leather armour is worn, which keeps the cold out.
@@ -84,6 +88,8 @@ pub struct Burst {
     pub until: u64,
     /// The type of what set it off.
     pub cause: &'static str,
+    /// Whether a fall after it counts only from where it began.
+    pub spares_fall: bool,
 }
 
 impl Default for Exposure {
@@ -182,7 +188,7 @@ impl Exposure {
             self.fire = self.fire.max(LAVA_SECONDS);
             harms.push(("lava", 4.0));
         }
-        if at.water || at.rain || at.powder_snow {
+        if at.water || at.rain || at.powder_snow || at.cauldron.is_some() {
             self.fire = self.fire.min(0);
         }
         if at.fire.is_none() && !at.lava && self.fire <= 0 {

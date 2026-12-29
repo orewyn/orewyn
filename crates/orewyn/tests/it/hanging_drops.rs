@@ -1,6 +1,8 @@
 //! The game rule `entity_drops` and what hangs: with it off, a broken frame or painting leaves
 //! no item, as in vanilla.
 
+mod breaks;
+
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -32,7 +34,7 @@ async fn hit(ann: &mut Player, bob: &mut Player, id: i32) -> (Vec<Other>, Vec<St
 
 /// Gives Ann one `name`, uses it on the north face of the block at `at`, and returns the
 /// entity that Bob sees appear.
-async fn hang(
+pub(crate) async fn hang(
     instance: &Instance,
     (ann, bob): (&mut Player, &mut Player),
     (name, at): (&str, [i32; 3]),

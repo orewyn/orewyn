@@ -66,6 +66,7 @@ impl State {
             };
             self.harm_vehicle(&world, target, harm);
             self.hit_crystal(&world, target, shot.owner);
+            self.hit_hanging(&world, target, shot.owner, shot.owner.is_some());
         }
         if let Hit::Block(struck) = hit
             && let Some(face) = face(struck, shot.flight.velocity)

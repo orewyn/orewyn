@@ -7,9 +7,11 @@
 //! `entries` is one name, or several split by spaces, where `*` stands for any text, so
 //! that one row covers a family such as `*_wool`. `state` is `done`, with its evidence in
 //! the note, `none` for what nobody builds, with the reason in the note, or the open issue
-//! as `<repository>#<number>`. `cargo xtask docs` writes the page from the tables alone;
+//! as `<repository>#<number>`. A row `entries | =class` points at the row of that block class
+//! in `blocks.txt`, for items that place their block. `cargo xtask docs` writes the page from the tables alone;
 //! the tests compare each table with the registry of the extracted vanilla data.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
@@ -34,6 +36,8 @@ pub enum Entries {
     Commands,
     /// The mobs: the living entities of `reports/spawn.json` that have a mind.
     Mobs,
+    /// The block classes: the first class of each block in `reports/block_classes.json`.
+    BlockClasses,
 }
 
 impl Entries {
@@ -42,9 +46,13 @@ impl Entries {
             Self::Registry(name) => format!("The registry `{name}`"),
             Self::Commands => "The commands of `reports/commands.json`, aliases included".into(),
             Self::Mobs => "The living entities of `reports/spawn.json` that have a mind".into(),
+            Self::BlockClasses => "The block classes of `reports/block_classes.json`".into(),
         }
     }
 }
+
+/// The block rows, which item rows point at.
+const BLOCKS: &str = include_str!("blocks.txt");
 
 /// Every table of the page. A new one is a file here and a line in this list.
 pub const TABLES: &[Table] = &[
@@ -68,6 +76,16 @@ pub const TABLES: &[Table] = &[
         entries: Entries::Mobs,
         text: include_str!("mob-minds.txt"),
     },
+    Table {
+        title: "Blocks",
+        entries: Entries::BlockClasses,
+        text: BLOCKS,
+    },
+    Table {
+        title: "Items",
+        entries: Entries::Registry("minecraft:item"),
+        text: include_str!("items.txt"),
+    },
 ];
 
 /// Where an entry stands.
@@ -81,7 +99,20 @@ struct Row<'a> {
     entries: Vec<&'a str>,
     owner: &'a str,
     state: State<'a>,
-    note: &'a str,
+    note: Cow<'a, str>,
+}
+
+/// The row of the block class `class`, for `entries` that place such a block.
+fn pointed<'a>(entries: &'a str, class: &str, root: &Path) -> Result<Row<'a>> {
+    let block = rows(BLOCKS, root)?
+        .into_iter()
+        .find(|row| row.entries.contains(&class))
+        .with_context(|| format!("no block row for {class}"))?;
+    Ok(Row {
+        entries: entries.split_whitespace().collect(),
+        note: format!("Places its block: see the row of `{class}`").into(),
+        ..block
+    })
 }
 
 fn state(text: &str) -> Result<State<'_>> {
@@ -100,6 +131,11 @@ fn state(text: &str) -> Result<State<'_>> {
 
 fn row<'a>(line: &'a str, root: &Path) -> Result<Row<'a>> {
     let fields: Vec<&str> = line.split('|').map(str::trim).collect();
+    if let [entries, pointer] = fields[..]
+        && let Some(class) = pointer.strip_prefix('=')
+    {
+        return pointed(entries, class, root);
+    }
     let [entries, owner, stands, note] = fields[..] else {
         bail!("a row is `entries | owner | state | note`");
     };
@@ -121,7 +157,7 @@ fn row<'a>(line: &'a str, root: &Path) -> Result<Row<'a>> {
         entries: entries.split_whitespace().collect(),
         owner,
         state,
-        note,
+        note: note.into(),
     })
 }
 

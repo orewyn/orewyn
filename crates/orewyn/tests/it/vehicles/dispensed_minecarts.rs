@@ -20,7 +20,7 @@ async fn a_dispenser_puts_each_kind_of_cart_on_a_rail_and_else_throws_it_out() {
         ("hopper_minecart", "rail", Some(0.1)),
         ("tnt_minecart", "rail", Some(0.1)),
         ("minecart", "air", None),
-        ("command_block_minecart", "rail", None),
+        ("command_block_minecart", "rail", Some(0.1)),
     ];
     let x = |i: usize| 2 + 3 * i32::try_from(i).unwrap();
     for (i, (item, front, _)) in cases.iter().enumerate() {

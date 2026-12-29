@@ -216,6 +216,9 @@ world = true
 [event."orewyn:player/sign-answer"]
 world = true
 
+[event."orewyn:player/set-command"]
+world = true
+
 [event."orewyn:player/message-click"]
 world = true
 
@@ -268,7 +271,8 @@ timeout = "open"
 world = true
 
 # A player is about to travel through a Nether or end portal. A cancel keeps them where they
-# are; `to` starts as the linked world, and is empty when there is none.
+# are; `to` starts as the linked world, and is empty when there is none. With `vanilla:portals`
+# off the travel is not done, and plugins run it.
 [event."orewyn:player/portal"]
 world = true
 
@@ -699,7 +703,7 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
-# A player is about to break an item frame or a painting.
+# A player is about to break an item frame, a painting or an armour stand.
 [event."orewyn:player/break-hanging"]
 world = true
 

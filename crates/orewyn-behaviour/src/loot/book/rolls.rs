@@ -9,6 +9,7 @@ use serde_json::{Map, Value};
 
 use super::State;
 use super::asked::Surroundings;
+use crate::vanilla::loot::compute;
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
 use crate::vanilla::loot::entry::LootTable;
 use crate::vanilla::loot::fill::fill;
@@ -16,6 +17,9 @@ use crate::vanilla::loot::item::{Components, Id, ItemStack, id};
 use crate::vanilla::loot::random::{LootRandom, RandomSequences};
 use crate::vanilla::loot::tables::LootTables;
 use crate::vanilla::worldgen::random::LegacyRandom;
+
+/// The sequence of a written table without one of its own.
+pub(super) const WRITTEN_SEQUENCE: &str = "minecraft:loot";
 
 /// The player of a roll, as far as conditions ask.
 pub(super) fn player<'a>() -> Entity<'a> {
@@ -85,6 +89,12 @@ pub(super) fn of_world<'a>(
         .or_insert_with(|| RandomSequences::new(world_seed))
 }
 
+/// The table of `text` if it is written out as JSON, `None` if `text` names one.
+pub(super) fn written(tables: &LootTables, text: &str) -> Result<Option<LootTable>, Refused> {
+    let parsed = compute::written(text).map(|json| tables.written(&json));
+    parsed.transpose().map_err(|e| e.to_string())
+}
+
 /// The table `name`; the refusal names it when there is none.
 pub(super) fn found<'a>(tables: &'a LootTables, name: &Id) -> Result<&'a LootTable, Refused> {
     let table = tables.get(name);
@@ -94,8 +104,11 @@ pub(super) fn found<'a>(tables: &'a LootTables, name: &Id) -> Result<&'a LootTab
 impl State {
     /// [`LootBook::roll`](orewyn_shared::world::loot::LootBook::roll).
     pub(super) fn lines(&self, table: &str, seed: i64) -> Result<String, Refused> {
-        let name = id(table);
-        let table = found(&self.tables, &name)?;
+        let written = written(&self.tables, table)?;
+        let table = match &written {
+            Some(table) => table,
+            None => found(&self.tables, &id(table))?,
+        };
         let mut out = Vec::new();
         let mut random = LegacyRandom::new(seed);
         let context = LootContext::default();
@@ -138,8 +151,13 @@ impl State {
 
     /// The roll of a fishing catch.
     pub(super) fn fishing(&mut self, loot: FishingLoot<'_>) -> Result<Vec<LootStack>, Refused> {
-        let name = id(loot.table);
-        let table = found(&self.tables, &name)?;
+        let written = written(&self.tables, loot.table)?;
+        let (table, name) = if let Some(table) = &written {
+            (table, id(WRITTEN_SEQUENCE))
+        } else {
+            let name = id(loot.table);
+            (found(&self.tables, &name)?, name)
+        };
         let sequences = match loot.plugin {
             Some(plugin) => asked(&mut self.asked, plugin, loot.world, loot.world_seed),
             None => of_world(&mut self.sequences, loot.world, loot.world_seed),

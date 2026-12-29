@@ -54,7 +54,9 @@ pub struct LootContext<'a> {
 }
 
 impl Ctx {
-    /// The stacks of one roll of `table` with `context`. Nothing appears in the world: drop
+    /// The stacks of one roll of `table` with `context`. `table` is an ID or a table written
+    /// out as SNBT or JSON, such as
+    /// `{pools:[{rolls:1,entries:[{type:item,name:apple}]}]}`. Nothing appears in the world: drop
     /// them with [`spawn_item`](Ctx::spawn_item) or hand them out. Needs `host:loot/write`.
     ///
     /// ```
@@ -129,8 +131,10 @@ impl Ctx {
         )?)
     }
 
-    /// What the item modifier `modifier` of vanilla or a data pack makes of `item`, as
-    /// `item modify` does, or `None` if nothing is left. It puts nothing in the world.
+    /// What the item modifier `modifier` makes of `item`, as `item modify` does. `modifier` is
+    /// an ID of vanilla or a data pack, or is written out as SNBT or JSON, such as
+    /// `{type:set_count,count:3}`. The answer is
+    /// `None` if nothing is left. It puts nothing in the world.
     ///
     /// # Errors
     ///

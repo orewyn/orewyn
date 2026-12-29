@@ -1,16 +1,17 @@
 //! `host:loot/tables.test` and `modify`: the predicates and item modifiers that a plugin
 //! names.
 
-use orewyn_model::wire::nbt::{Nbt, snbt};
-use orewyn_shared::world::loot::{AskedLoot, AskedScores, LootBook, LootStack, Named, Refused};
+use orewyn_model::wire::nbt::path::NbtPath;
+use orewyn_shared::world::loot::{AskedLoot, AskedReads, LootBook, LootStack, Named, Refused};
 
 use super::context::{Asked, Context, in_world};
+use super::reads::{Sky, Stored};
 use crate::kernel::Worlds;
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
 use crate::plugin::host::numbers::{Id, Import, handle};
-use orewyn_storage::json::to_json;
+use crate::plugin::host::written::written;
 
 /// The arguments of `modify`: the world, the item modifier, the stacks, the context and
 /// the seed.
@@ -36,6 +37,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         ),
         "modify" => import.answer(|call, (world, name, stacks, context, seed): Modify| {
             let (worlds, by) = call.by();
+            let name = written("the item modifier", &name).map_err(failed)?;
             let asked = Asked {
                 plugin: by.plugin,
                 table: &name,
@@ -46,7 +48,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "integer" => import.answer(|call, (world, text, context, holder, seed): Compute| {
             let (worlds, by) = call.by();
-            let text = written(&text);
+            let text = written("the number provider", &text).map_err(failed)?;
             let asked = Asked {
                 plugin: by.plugin,
                 table: &text,
@@ -65,7 +67,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "float" => import.answer(|call, (world, text, context, holder, seed): Compute| {
             let (worlds, by) = call.by();
-            let text = written(&text);
+            let text = written("the number provider", &text).map_err(failed)?;
             let asked = Asked {
                 plugin: by.plugin,
                 table: &text,
@@ -86,29 +88,27 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     })
 }
 
-/// A written provider as JSON: SNBT is turned into it. A name stays as it is.
-fn written(text: &str) -> String {
-    let snbt = snbt::parse(text).ok();
-    let json = snbt.map(|c| to_json(&Nbt::Compound(c)).to_string());
-    json.unwrap_or_else(|| text.to_owned())
-}
-
 fn compute<T>(
     worlds: &Worlds,
     world: Handle,
     asked: &Asked<'_>,
     kind: Named,
     holder: Option<&str>,
-    f: impl FnOnce(&dyn LootBook, AskedLoot<'_>, AskedScores<'_>) -> Result<T, Refused>,
+    f: impl FnOnce(&dyn LootBook, AskedLoot<'_>, AskedReads<'_>) -> Result<T, Refused>,
 ) -> Result<T, ContractError> {
     in_world(worlds, world, asked, Some(kind), |book, _, loot| {
         let board = worlds.scoreboard().map_err(failed)?;
-        let read = |holder: &str, objective: &str| board.score(holder, objective).map(|s| s.value);
-        let scores = AskedScores {
+        let score = |holder: &str, objective: &str| board.score(holder, objective).map(|s| s.value);
+        let stored = Stored::default();
+        let storage = |id: &str, path: &NbtPath| stored.number(worlds, id, path);
+        let sky = Sky::read(worlds, world, &loot, asked)?;
+        let reads = AskedReads {
             holder,
-            read: &read,
+            score: &score,
+            storage: &storage,
+            environment: sky.asked(),
         };
-        f(book, loot, scores).map_err(failed)
+        f(book, loot, reads).map_err(failed)
     })
 }
 

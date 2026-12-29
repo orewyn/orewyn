@@ -19,6 +19,8 @@ const SNIFFER: &[&str] = &[
     "digging",
     "rising",
 ];
+/// The sides in the order of vanilla's numbers.
+const FACES: &[&str] = &["down", "up", "north", "south", "west", "east"];
 const WEATHER: &[&str] = &["unaffected", "exposed", "weathered", "oxidized"];
 
 /// Where a state of a kind goes, and what it takes.
@@ -27,6 +29,7 @@ pub(super) fn row(kind: &str, key: &str) -> Option<Row> {
         ("armadillo", "state") => (18, ARMADILLO, Out::ArmadilloState),
         ("copper_golem", "weather_state") => (16, WEATHER, Out::WeatheringCopperState),
         ("copper_golem", "state") => (17, COPPER_GOLEM, Out::CopperGolemState),
+        ("shulker", "attach_face") => (16, FACES, Out::Direction),
         ("sniffer", "state") => (18, SNIFFER, Out::SnifferState),
         _ => return None,
     };

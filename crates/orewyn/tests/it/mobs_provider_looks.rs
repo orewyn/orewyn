@@ -4,13 +4,16 @@
 
 mod axolotl;
 mod bat;
+mod climber;
 mod combat;
 mod dolphin;
+mod dragon;
 mod fireproof;
 mod fox;
 mod giant;
 mod panda;
 mod parrot;
+mod shulker;
 mod sniffer;
 mod strider;
 

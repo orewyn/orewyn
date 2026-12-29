@@ -45,7 +45,7 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:advancements` | Vanilla's advancements. Those of plugins stay, and plugins may then [add under `minecraft:`](sdk/events.md#advancements). |
 | `vanilla:statistics` | Counting vanilla's statistics. Plugins still change statistics. |
 | `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
-| `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and the links between worlds, so no portal travels. |
+| `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and portal travel. Death and `/execute in` also stop following the links between worlds. Plugins still hear [`orewyn:player/portal`](sdk/events.md#portal-travel) with the linked world, and can run the travel. |
 | `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. A plugin that [claims the loot](sdk/blocks.md#containers-with-a-loot-table) of a container still fills it. What a broken block or a killed mob drops stays. |
 | `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. A plugin can [run fishing](sdk/events.md#run-fishing). |
 | `vanilla:hives` | Bees going into hives and coming out by themselves, and shears and bottles taking the honey of a full hive. A broken hive still lets its bees out. A plugin can [run hives](sdk/data.md#beehives). |
@@ -213,7 +213,30 @@ Without it the plugin runs with the limits above, and the log says what it asked
 
 A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. A plugin that keeps trapping is paused.
 
-## A plugin that keeps trapping
+## Compile plugins before a start
+
+The first start after an install or an upgrade compiles every package, and nobody can play until it ends. Compile them before:
+
+```sh
+orewyn compile --config orewyn.toml
+```
+
+The command compiles every package of `plugins.dir` into `plugins.cache-dir` and ends. It starts no world and runs nothing of a plugin. It fails when a package does not compile or the cache cannot be written. Run it while the old instance still runs, or while you build a container image:
+
+```dockerfile
+USER orewyn
+WORKDIR /srv/orewyn
+COPY --chown=orewyn orewyn.toml ./
+COPY --chown=orewyn plugins/ plugins/
+RUN orewyn compile
+```
+
+Run it as the user of the instance: the instance does not use a cache directory that another user owns, or that other users can write to. An entry works on another machine with the same kind of processor. These changes make it unusable, and the next start compiles again:
+
+- another version of Orewyn, with another version of Wasmtime
+- a processor with other features, or another operating system
+- a changed package
+
 
 The third trap within a minute (`traps-before-pause`) pauses the plugin for 1 second. Each further trap doubles the pause, up to 30 seconds. After 10 minutes without a trap, or a reload of the plugin, the count starts again. Each pause logs an error with the target `orewyn::alert`, and the status shows the plugin as paused and for how long ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
 
@@ -308,8 +331,9 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `orewyn:player/fish` | none | A line is about to be cast, get a bite, lose it or be reeled in (`state`). Cancel it, or change the `catch` and the `experience` |
 | `orewyn:player/shoot` | none | A player is about to shoot or throw. Cancel it and nothing leaves; `speed` changes how fast |
 | `orewyn:world/projectile-hit` | none | A projectile is about to hit a block or an entity. Cancel it and the hit has no effects |
-| `orewyn:player/edit-stand` | none | A player is about to put an item on an armour stand or item frame, take one or turn it. Cancel it and both stay as they were |
-| `orewyn:player/break-hanging`, `place-hanging` | none | A player is about to break or hang a frame or painting. Cancel it and nothing changes |
+| `orewyn:player/edit-stand` | none | A player is about to put an item on an armour stand or item frame, take one or turn it, or to name a stand. Cancel it and both stay as they were |
+| `orewyn:player/break-hanging`, `place-hanging` | none | A player is about to break a frame, painting or armour stand, or to hang a frame or painting. Cancel it and nothing changes |
+| `orewyn:world/break-entity` | none | A frame, painting or armour stand is about to break, or a frame to lose its item, and no online player caused it; or an explosion is about to harm a boat, minecart or end crystal (`cause`, `loss`, `player`). Cancel it and it stays |
 | `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
 | `orewyn:player/pickup-item` | none | A player is about to pick up an item, an arrow or a trident. Cancel it and it stays where it is |
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |

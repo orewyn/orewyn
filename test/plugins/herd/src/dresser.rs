@@ -1,7 +1,11 @@
 //! The mind of a mob whose looks the tests change. It stands, a bat in the air, and while a
 //! player holds a feather it dresses as its type says. A pig asks for a variant that only wolves
 //! have, and a pufferfish puffs up. A panda takes its dress off again while a player holds a bone.
-//! A sniffer digs, and rises for a bone. In love, it names another sniffer in love as its mate.
+//! A shulker sits on a wall and opens, and shuts for a bone.
+//! A shut shulker turns arrows away until it opens. For a clock it shuts and asks to turn a cow
+//! away, which is no projectile. A sniffer digs, and rises for a bone. In love, it names another sniffer in love as its mate.
+
+use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld};
 use orewyn::chunks::physics::Drive;
@@ -12,6 +16,8 @@ pub struct Dresser {
     /// What it shows while a player holds a bone.
     undressed: MobLooks,
     drive: Drive,
+    /// A shulker, which turns arrows away while it is shut.
+    turns: bool,
 }
 
 impl Dresser {
@@ -42,11 +48,13 @@ impl Dresser {
             "panda" => panda(true),
             "pig" => looks.name("variant", "ashen"),
             "pufferfish" => looks.number("puff_state", 2),
+            "shulker" => looks.name("attach_face", "north").number("peek", 100),
             "sniffer" => looks.name("state", "digging"),
             _ => return None,
         };
         let undressed = match kind {
             "panda" => panda(false),
+            "shulker" => MobLooks::default().number("peek", 0),
             "sniffer" => MobLooks::default().name("state", "rising"),
             _ => MobLooks::default(),
         };
@@ -54,6 +62,7 @@ impl Dresser {
             looks,
             undressed,
             drive,
+            turns: kind == "shulker",
         })
     }
 }
@@ -73,6 +82,16 @@ impl MobMind for Dresser {
             action.looks = self.looks.clone();
         } else if holds("minecraft:bone") {
             action.looks = self.undressed.clone();
+        }
+        if self.turns {
+            if holds("minecraft:feather") {
+                action.turns_away = Some(Vec::new());
+            } else if holds("minecraft:bone") {
+                action.turns_away = Some(Vec::from(["arrow".into()]));
+            } else if holds("minecraft:clock") {
+                action.looks = self.undressed.clone();
+                action.turns_away = Some(Vec::from(["arrow".into(), "cow".into()]));
+            }
         }
         action
     }

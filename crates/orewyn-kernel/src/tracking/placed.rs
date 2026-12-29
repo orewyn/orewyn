@@ -174,7 +174,7 @@ impl State {
     }
 
     /// The custom name in the entity NBT of a stand, and whether it always shows.
-    fn stand_name(&self, nbt: &[u8]) -> Vec<Metadata> {
+    pub(crate) fn stand_name(&self, nbt: &[u8]) -> Vec<Metadata> {
         let format = self.player_settings.items.format.as_ref();
         let format = format.filter(|_| !nbt.is_empty());
         let mut named = format

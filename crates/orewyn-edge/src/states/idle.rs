@@ -60,7 +60,9 @@ impl Idle {
             | P::ContainerButtonClick(_)
             | P::BundleItemSelected(_)
             | P::PlaceRecipe(_)
-            | P::SignUpdate(_) => true,
+            | P::SignUpdate(_)
+            | P::SetCommandBlock(_)
+            | P::SetCommandMinecart(_) => true,
             _ => false,
         };
         if acted {

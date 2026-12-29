@@ -21,6 +21,7 @@ pub(super) use equipment::{dress_stand, fill_frame};
 mod plugin_data;
 mod points;
 mod registries;
+mod retrogen;
 mod sections;
 mod status;
 mod stream;
@@ -30,20 +31,17 @@ mod ticks;
 use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ticks::ChunkTicks;
 use orewyn_shared::world::{Chunk, ChunkPos, Dimension};
+use retrogen::Retrogen;
 
 pub(super) use extras::write_opaque;
 pub use generated::take_entities;
-pub(crate) use minecart::cart_with;
+pub(crate) use minecart::{cart as cart_of, cart_with, compound as cart_compound};
 pub(crate) use placed::stand_with;
 pub use registries::Registries;
 pub(super) use registries::block_state;
+pub(crate) use retrogen::needs_biomes;
 pub use structure::structure_compound;
 pub(super) use structure::structure_entity;
-
-/// Whether reading this chunk makes its biomes from the 4x4x4 ones.
-pub(crate) fn needs_biomes(nbt: &NbtCompound) -> bool {
-    noise_biomes::finished_status(nbt).is_some()
-}
 
 use crate::error::AnvilError;
 
@@ -89,20 +87,24 @@ impl ChunkCodec {
                 expected: self.data_version,
             });
         }
+        let retrogen = Retrogen::of(nbt);
+        // What a chunk from before 1.18 stores for its old height is made again.
+        let old_height = matches!(retrogen, Some(Retrogen::BelowZero(_)));
+        let no_y_pos = old_height && nbt.get("yPos").is_none();
         let min_section = self.dimension.min_y >> 4;
-        if int(nbt, "yPos", &what)? != min_section {
+        if !no_y_pos && int(nbt, "yPos", &what)? != min_section {
             return Err(bad(
                 &what,
                 "yPos is not the lowest chunk section of the dimension",
             ));
         }
-        // An upgraded chunk that only lacks its biomes is finished by reading it.
-        let finished = noise_biomes::finished_status(nbt);
-        let status = finished
+        // Reading does what a `retrogen` asks for, so the chunk has its target status.
+        let status = retrogen
+            .map(Retrogen::status)
             .or_else(|| nbt.get("status").and_then(Nbt::as_str))
             .and_then(status::from_name)
             .ok_or_else(|| bad(&what, "the status is missing or unknown"))?;
-        let lit = matches!(nbt.get("isLightOn"), Some(Nbt::Byte(1)));
+        let lit = !old_height && matches!(nbt.get("isLightOn"), Some(Nbt::Byte(1)));
         let entries = match nbt.get("sections") {
             Some(Nbt::List(l)) => l.items(),
             _ => return Err(bad(&what, "sections is missing")),
@@ -120,14 +122,18 @@ impl ChunkCodec {
             dimension: self.dimension,
             status,
             sections,
-            heightmaps: extras::read_heightmaps(nbt.get("Heightmaps"), self.dimension, &what)?,
+            heightmaps: extras::read_heightmaps(
+                nbt.get("Heightmaps").filter(|_| !old_height),
+                self.dimension,
+                &what,
+            )?,
             light,
             block_entities: extras::read_block_entities(nbt.get("block_entities"), &what)?,
             ticks: ChunkTicks {
                 blocks: ticks::read(nbt.get("block_ticks"), ChunkPos { x, z }, &what)?,
                 fluids: ticks::read(nbt.get("fluid_ticks"), ChunkPos { x, z }, &what)?,
             },
-            opaque: extras::read_opaque(&rest, finished.map(|_| "retrogen")),
+            opaque: extras::read_opaque(&rest, retrogen.map(|_| "retrogen")),
             falling,
             minecarts,
             boats,

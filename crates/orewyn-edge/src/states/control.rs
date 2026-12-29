@@ -191,8 +191,8 @@ impl Control {
             PlayerCommand::ResourcePack(c) => self.packs.run(io, c).await,
             PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
             PlayerCommand::Difficulty(d) => difficulty::show(io, d).await,
-            PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
-            PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
+            c @ (PlayerCommand::Kick(_) | PlayerCommand::Disconnect(_)) => kick::end(io, c).await,
+            PlayerCommand::PostEffects(e) => world::post_effects(io, &e).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
             PlayerCommand::Travel(travel) => super::travel::send(io, travel).await,
             PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
@@ -237,7 +237,7 @@ impl Control {
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
             | PlayerCommand::TestStatus { .. }
-            | PlayerCommand::OpenSignEditor { .. }
+            | PlayerCommand::BlockScreen(_)
             | PlayerCommand::OpenBook(_)
             | PlayerCommand::ReadBook(_)
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,

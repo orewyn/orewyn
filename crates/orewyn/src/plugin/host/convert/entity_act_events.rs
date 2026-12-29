@@ -1,9 +1,11 @@
-//! The events of a player's acts on entities and of projectiles, from the kernel's types to
+//! The events of acts on entities and of projectiles, from the kernel's types to
 //! the bindings.
 
 use super::client::{block as position, entity_to_wit, target_to_wit};
 use super::events::{drops_to_wit, handle_to_wit};
-use crate::kernel::events::wire::{EntityAct, EntityActCall, FishState, Impact, StandAction};
+use crate::kernel::events::wire::{
+    BreakCause, BreakLoss, EntityAct, EntityActCall, FishState, Impact, StandAction,
+};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 
@@ -129,6 +131,24 @@ fn hanging_to_wit(act: EntityAct) -> wit::Body {
             item,
             block: position(block),
             face: face(at),
+        }),
+        EntityAct::BreakEntity {
+            target,
+            cause,
+            loss,
+            player,
+        } => wit::Body::BreakEntity(pe::EntityBreak {
+            target: entity_to_wit(&target),
+            cause: match cause {
+                BreakCause::Explosion => pe::BreakCause::Explosion,
+                BreakCause::Projectile => pe::BreakCause::Projectile,
+                BreakCause::Support => pe::BreakCause::Support,
+            },
+            loss: match loss {
+                BreakLoss::All => pe::BreakLoss::All,
+                BreakLoss::Item => pe::BreakLoss::Item,
+            },
+            player: player.map(handle_to_wit),
         }),
         // The kinds above come through the two functions before.
         _ => wit::Body::Custom(Vec::new()),

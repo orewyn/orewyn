@@ -26,7 +26,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `playsound <sound> [<source> [<players> [<x y z> [<volume> [<pitch> [<min volume>]]]]]]` | 2 | Plays a [sound](#sounds) |
 | `stopsound <players> [<source or *> [<sound>]]` | 2 | Stops [sounds](#sounds) |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet. The item may have [components](#item-components) |
-| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
+| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; `<item>` is a name or an item predicate as in vanilla, such as the tag `#minecraft:planks`. A count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
@@ -36,6 +36,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md#game-mode-spawn-and-flight), also after a restart; with `force-gamemode` the players online take it too |
 | `effect give <targets> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<targets> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
+| `experience add <players> <amount> [points|levels]`, `experience set <players> <amount> [points|levels]`, `experience query <player> points|levels` (`xp`) | 2 | [Gives, sets and asks experience](#experience) |
 | `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
@@ -112,6 +113,10 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 ## Status effects
 
 `effect give` takes the name of an effect with or without `minecraft:`, such as `speed`. Without a time it lasts 30 seconds, and `infinite` never ends. The amplifier is the level minus one, 0 to 255. Effects change movement, combat and health as in vanilla and stay over a new join. `effect` reaches players and the mobs that have health, so `effect give @e[type=wolf] instant_damage 1 10` kills the wolves. A mob also gets effects from [potions and tipped arrows](../design/ai.md#potions-and-effects). Food gives and removes effects too: a golden apple, rotten flesh, milk.
+
+## Experience
+
+`experience add` takes points unless you say `levels`; a negative amount takes experience away, and a player who has less loses all of it. `experience set alice 30 levels` puts alice at level 30 and keeps the part of the next level. `set` in points fills that part, and only takes fewer points than the level holds. `query` answers the level, or the points into it. A plugin that watches [`orewyn:player/experience`](sdk/events.md) hears `add` with the cause `Command`, and can change or cancel it; `set` raises no event.
 
 ## Selectors
 

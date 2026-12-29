@@ -23,7 +23,7 @@ impl Sim {
     }
 
     fn take_blocks(&mut self, center: [f64; 3], radius: f32, spares: bool) {
-        let taken = crate::kernel::explosion::taken(&mut self.chunks, center, radius, spares);
+        let taken = crate::kernel::explosion::taken(&mut self.chunks, center, radius, spares, None);
         let air = self.chunks.air();
         let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
         for pos in taken {

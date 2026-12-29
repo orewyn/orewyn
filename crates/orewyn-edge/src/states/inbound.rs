@@ -188,7 +188,8 @@ fn other(
         .or_else(|| testing::action(packet))
         .or_else(|| structure_block::action(packet))
         .or_else(|| jigsaw_block::action(packet))
-        .or_else(|| sign::action(packet));
+        .or_else(|| sign::action(packet))
+        .or_else(|| control.command_screen(packet));
     if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
         return (!acted(ctx, profile, action)).then_some(Refused::Invalid);
     }

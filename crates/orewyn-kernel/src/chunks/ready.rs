@@ -9,6 +9,28 @@ use super::tiles::Tile;
 use super::world::WorldChunks;
 
 impl WorldChunks {
+    /// Books a chunk that changed: whether it still has steps to take, and whether it is new at
+    /// `full`.
+    pub(super) fn changed(&mut self, pos: ChunkPos) {
+        self.requeue(pos);
+        let Some(e) = self.entries.get_mut(&pos) else {
+            return;
+        };
+        let full = e.chunk.as_ref().is_some_and(|c| c.status == Status::Full);
+        if full && !e.reported {
+            e.reported = true;
+            self.ready.insert(pos);
+            self.open_ticks(pos);
+            self.open_moving(pos);
+            self.open_falls(pos);
+            self.open_carts(pos);
+            self.open_boats(pos);
+            self.open_placed(pos);
+            self.open_entities(pos);
+            self.open_circuits(pos);
+        }
+    }
+
     fn action(&self, status: Status) -> Action {
         let plan = self.pipeline.plan.as_ref();
         let step = plan.and_then(|p| {

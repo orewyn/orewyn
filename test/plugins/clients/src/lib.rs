@@ -66,7 +66,7 @@ use message_click::Buttons;
 use npc::Guide;
 use npc_acts::Actor;
 use packs::Packs;
-use portals::{Send, Stop};
+use portals::{Send, Stop, Watch};
 use rest::{KeepInBed, NoRest};
 use richevents::RichEvents;
 use richtext::RichText;
@@ -488,6 +488,7 @@ orewyn::export!(
     Stop,
     LightningStop,
     Send,
+    Watch,
     NoRest,
     KeepInBed,
     Sounds,
