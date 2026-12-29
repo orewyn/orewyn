@@ -154,7 +154,7 @@ impl Text {
 
     /// A click raises `orewyn:player/message-click` with `id` and `data`, at most
     /// `uses` times within `lasts`. Only in a message that you send with
-    /// [`Ctx::tell_styled`](crate::Ctx::tell_styled), and only for its receiver.
+    /// [`Ctx::tell`](crate::Ctx::tell), and only for its receiver.
     ///
     /// ```
     /// use core::time::Duration;

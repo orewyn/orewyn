@@ -6,6 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::ChunkPos;
 
 use super::mock::{Memory, Test};
+use super::writes::{Spill, spilling, whole};
 use super::{Pool, providers, run, settings, world};
 use crate::model::tickets::{Ticket, TicketKind};
 
@@ -14,6 +15,21 @@ fn ticket(kind: TicketKind) -> Ticket {
         kind,
         chunk: ChunkPos { x: 20, z: 20 },
         ticks_left: kind.timeout().unwrap_or(0),
+    }
+}
+
+#[test]
+fn the_chunks_of_one_forceload_are_one_request_and_decorate_side_by_side() {
+    let generator = Arc::new(Spill::default());
+    let mut w = spilling(&generator, &Arc::default(), 0, true);
+    let area = |x: i32| (0..8).map(move |z| ChunkPos { x, z });
+    let chunks: Vec<ChunkPos> = (0..8).flat_map(area).collect();
+    assert_eq!(w.force(chunks.clone()), chunks);
+    assert_eq!(w.kept.requests, 1);
+    // Terrain, the four turns, and the last step with its light.
+    run(&mut w, &Pool::single(), &[], 8);
+    for pos in chunks {
+        whole(&w, pos);
     }
 }
 

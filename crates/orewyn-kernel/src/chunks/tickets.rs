@@ -105,8 +105,18 @@ impl WorldChunks {
         self.remove_shape(viewer, &shape);
     }
 
-    /// Counts the chunks of `shape` around `viewer` as wanted.
+    /// Counts the chunks of `shape` around `viewer` as wanted, as one request.
     pub(super) fn add_shape(&mut self, viewer: ChunkPos, shape: &Shape) {
+        let needed = self.count_shape(viewer, shape);
+        self.place(needed);
+    }
+
+    /// [`Self::add_shape`] without the request: returns what has to be placed.
+    pub(super) fn count_shape(
+        &mut self,
+        viewer: ChunkPos,
+        shape: &Shape,
+    ) -> Vec<(ChunkPos, Status)> {
         for (offset, status) in &shape.0 {
             let pos = at(viewer, *offset);
             let e = self.entries.entry(pos).or_insert_with(|| {
@@ -117,11 +127,10 @@ impl WorldChunks {
             let near = distance(viewer, pos).min(e.queued.unwrap_or(u64::MAX));
             queue(&mut self.behind, pos, e, near);
         }
-        let needed = shape
-            .0
-            .iter()
-            .map(|(offset, status)| (at(viewer, *offset), *status));
-        self.place(needed);
+        let needed = shape.0.iter();
+        needed
+            .map(|(offset, status)| (at(viewer, *offset), *status))
+            .collect()
     }
 
     /// Takes back what [`Self::add_shape`] counted.

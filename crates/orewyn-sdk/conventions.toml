@@ -4,20 +4,9 @@
 
 [[pending]]
 rule = "text"
-issue = 2069
+issue = 3217
 items = [
-    "Ctx::action_bar",
-    "Ctx::answer_console",
-    "Ctx::below_name",
-    "Ctx::boss_bar",
     "Ctx::kick",
-    "Ctx::scored_sidebar",
-    "Ctx::sidebar",
-    "Ctx::tab_header",
-    "Ctx::tab_header_all",
-    "Ctx::tell",
-    "Ctx::tell_styled",
-    "Ctx::title",
 ]
 
 [[pending]]
@@ -53,7 +42,6 @@ items = [
     "Ctx::tab_header",
     "Ctx::tab_header_all",
     "Ctx::team",
-    "Ctx::tell_styled",
     "Ctx::title",
 ]
 
