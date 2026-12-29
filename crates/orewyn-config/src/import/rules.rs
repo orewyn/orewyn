@@ -88,10 +88,6 @@ const WITHOUT: &[(&str, &str)] = &[
         "Orewyn does not compare the address with Mojang's",
     ),
     (
-        "region-file-compression",
-        "Orewyn writes chunks with `deflate`, and reads every compression of vanilla",
-    ),
-    (
         "status-contact-details",
         "Orewyn does not send contact details",
     ),
@@ -108,6 +104,17 @@ fn chat_signing(draft: &mut Draft) {
     if let Some(required) = draft.flag("enforce-secure-profile") {
         let signing = if required { "require" } else { "relay" };
         draft.set(&["chat-signing"], signing);
+    }
+}
+
+fn region_compression(draft: &mut Draft) {
+    if let Some(value) = draft.take("region-file-compression") {
+        if ["deflate", "lz4", "none"].contains(&value.as_str()) {
+            draft.set(&["worlds", "region-file-compression"], value);
+        } else {
+            let why = format!("`{value}` is not `deflate`, `lz4` or `none`");
+            draft.note("region-file-compression", why);
+        }
     }
 }
 
@@ -134,6 +141,7 @@ pub(super) fn apply(draft: &mut Draft) {
         draft.set(&["gamemode"], mode);
     }
     chat_signing(draft);
+    region_compression(draft);
     // Vanilla turns both off with a negative number; Orewyn with 0.
     for (name, key) in [
         ("max-tick-time", "max-tick-time-ms"),

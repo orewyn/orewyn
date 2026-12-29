@@ -34,6 +34,7 @@ mod plugins;
 mod preset;
 mod proxy_protocol;
 mod query;
+mod region_compression;
 mod regions;
 mod reload;
 mod replay;
@@ -76,6 +77,7 @@ pub use plugins::{
 };
 pub use preset::{FlatTable, PRESETS};
 pub use query::QueryFile;
+pub use region_compression::RegionCompression;
 pub use regions::{RegionSettings, RegionsFile, TickFile};
 pub use reload::{ReloadFile, ReloadSettings};
 pub use replay::{ReplayFile, ReplaySettings};

@@ -20,6 +20,7 @@
       "summary": "Vanilla worlds load, save and upgrade.",
       "items": [
         { "title": "Anvil worlds load and save", "status": "built" },
+        { "title": "A choice of region file compression", "status": "built" },
         { "title": "Overworld, Nether and End", "status": "built" },
         { "title": "Light", "status": "built" },
         { "title": "Worlds from 1.18 and newer upgrade as they open", "status": "built" },

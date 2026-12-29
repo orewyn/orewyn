@@ -36,6 +36,7 @@ pub struct Regions {
     create: bool,
     read_only: bool,
     format: RegionFormat,
+    compression: Compression,
     files: Mutex<OpenFiles>,
 }
 
@@ -46,6 +47,7 @@ impl Regions {
             create,
             read_only: false,
             format: RegionFile::FORMAT,
+            compression: Compression::Zlib,
             files: Mutex::default(),
         }
     }
@@ -63,6 +65,20 @@ impl Regions {
     pub fn with_format(mut self, format: RegionFormat) -> Self {
         self.format = format;
         self
+    }
+
+    /// The same folder, whose writers compress chunks with `compression`.
+    #[must_use]
+    pub const fn with_compression(mut self, compression: Compression) -> Self {
+        self.compression = compression;
+        self
+    }
+
+    /// What the writers of this folder compress chunks with. Every chunk says how it is
+    /// stored, so chunks written another way stay readable.
+    #[must_use]
+    pub const fn compression(&self) -> Compression {
+        self.compression
     }
 
     /// Fails if the folder holds region files of another format: reading past them

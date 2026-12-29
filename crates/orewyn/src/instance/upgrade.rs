@@ -42,14 +42,8 @@ pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
     let report = vanilla::read_blocks(&config.data_dir)?;
     let sync = vanilla::load(&config.data_dir, &report)?;
     let (blocks, biomes) = vanilla::registries(&config.data_dir, &report, &sync)?;
-    let storage = first_party::anvil_storage(
-        &config.data_dir,
-        &blocks,
-        &biomes,
-        config.worlds.keep_upgrade_backup,
-        &config.worlds.allowed_links,
-    )?
-    .with_region_format(format);
+    let storage = first_party::anvil_storage(&config.data_dir, &blocks, &biomes, &config.worlds)?
+        .with_region_format(format);
     // The lock is held until the last region file is written.
     let (jobs, _lock) = storage.upgrade_jobs(&world.path)?;
     let workers = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);

@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use super::{import, properties};
-use crate::config::{ChatSigning, Config};
+use crate::config::{ChatSigning, Config, RegionCompression};
 
 const FRESH: &str = include_str!("../../tests/fixtures/vanilla-server/server.properties");
 
@@ -44,6 +44,25 @@ fn enforce_secure_profile_becomes_chat_signing() {
         assert_eq!(config.chat_signing, signing);
         assert!(not_carried.is_empty(), "{not_carried:?}");
     }
+}
+
+#[test]
+fn region_file_compression_is_carried() {
+    for (value, compression) in [
+        ("deflate", RegionCompression::Deflate),
+        ("lz4", RegionCompression::Lz4),
+        ("none", RegionCompression::None),
+    ] {
+        let (config, not_carried) = config(&format!("region-file-compression={value}\n"));
+        assert_eq!(config.worlds.region_file_compression, compression);
+        assert!(not_carried.is_empty(), "{not_carried:?}");
+    }
+    let (config, not_carried) = config("region-file-compression=zstd\n");
+    assert_eq!(
+        config.worlds.region_file_compression,
+        RegionCompression::Deflate
+    );
+    assert_eq!(not_carried, ["region-file-compression"]);
 }
 
 #[test]
@@ -99,7 +118,6 @@ fn the_reasons_say_what_orewyn_does() {
         ("chat-spam-threshold-seconds", "10 seconds"),
         ("command-spam-threshold-seconds", "10 seconds"),
         ("max-chained-neighbor-updates", "1000000"),
-        ("region-file-compression", "`deflate`"),
     ] {
         let why = imported.not_carried.iter().find(|(n, _)| n == name);
         assert!(

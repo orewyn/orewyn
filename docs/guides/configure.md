@@ -22,6 +22,17 @@ The command reads the folder of a vanilla server and writes a config (`orewyn.to
 
 The command changes nothing in the vanilla folder and overwrites no file.
 
+## Compression of region files
+
+`worlds.region-file-compression` (vanilla: `region-file-compression`, default `"deflate"`) says how chunks are stored in the region files of `vanilla:anvil` worlds:
+
+```toml
+[worlds]
+region-file-compression = "lz4"
+```
+
+`"lz4"` takes less processor time and more disk space than `"deflate"`, and `"none"` stores chunks as they are. The key applies to what is written from then on. A chunk that is already stored keeps its compression until it changes, and the instance reads all of them, so you do not convert a world. `linear:storage` always compresses its terrain with zstd; its entity and point of interest files follow the key. `orewyn import` carries the property over.
+
 ## Who can join
 
 | Key | What it decides |
