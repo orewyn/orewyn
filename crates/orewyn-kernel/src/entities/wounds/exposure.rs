@@ -89,6 +89,8 @@ impl State {
         at.water_breathing |= has(Effect::WaterBreathing) || has(Effect::ConduitPower);
         at.water_breathing |= gills;
         at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
+        // A vex goes through blocks, so none smothers it.
+        at.suffocating &= e.kind.info().is_none_or(|k| k.name != "vex");
         show_swimming(e, at.eyes_in_water);
         // Only a burning mob uses up a cauldron.
         at.cauldron = at.cauldron.filter(|_| e.wounds.exposure.burning());

@@ -10,7 +10,19 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The mobs that act of the entity type tag `#fall_damage_immune`.
-const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
+const FALL_IMMUNE: [&str; 11] = [
+    "bat",
+    "bee",
+    "blaze",
+    "breeze",
+    "chicken",
+    "ghast",
+    "happy_ghast",
+    "magma_cube",
+    "parrot",
+    "phantom",
+    "wither",
+];
 
 impl State {
     /// Hurts a mob that landed after a fall that counts `fallen` blocks. A fall that hurts

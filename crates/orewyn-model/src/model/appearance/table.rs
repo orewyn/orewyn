@@ -181,6 +181,8 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("snow_golem", "pumpkin") => byte(16, Form::Flag(0x10)),
         ("slime" | "magma_cube" | "sulfur_cube", "size") => int(18, Form::Int(1, 127)),
         ("phantom", "size") => int(16, Form::Int(0, 64)),
+        // The ticks of the Wither's blue start, which vanilla counts down from 220.
+        ("wither", "invulnerable") => int(19, Form::Int(0, 220)),
         ("armor_stand", "small") => byte(15, Form::Flag(0x01)),
         ("armor_stand", "arms") => byte(15, Form::Flag(0x04)),
         ("armor_stand", "no_base_plate") => byte(15, Form::Flag(0x08)),

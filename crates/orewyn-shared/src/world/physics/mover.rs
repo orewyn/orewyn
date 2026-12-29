@@ -1,7 +1,9 @@
 //! A body that moves by itself from tick to tick: what the client of a player
 //! keeps between two moves.
 
+mod aloft;
 mod keys;
+pub use aloft::Aloft;
 pub use keys::Keys;
 
 /// What a fish whose eyes are under water adds upwards in each tick.
@@ -171,6 +173,8 @@ pub struct Mover {
     pub drifts: bool,
     /// Lava holds it up and it walks on it as on land, as vanilla's striders do.
     pub strides: bool,
+    /// How it moves through the air.
+    pub aloft: Aloft,
     /// The ticks until it can jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -219,6 +223,7 @@ impl Mover {
             swims: false,
             drifts: false,
             strides: false,
+            aloft: Aloft::Plain,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,

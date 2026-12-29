@@ -14,22 +14,24 @@
 //! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
 //! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
-//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`].
+//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. Ghasts, phantoms,
+//! vexes, blazes, breezes and the Wither fly: see [`Aviator`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+mod aviator;
 mod axolotl;
 mod bronco;
 mod changeling;
 mod cross;
 mod dolphin;
 mod dresser;
-mod flapper;
 mod drowned;
 mod fetcher;
+mod flapper;
 mod fox;
 mod golem;
 mod hunter;
@@ -44,8 +46,9 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ANY_CLICK, BodyArmor, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses,
-    MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    ANY_CLICK, BodyArmor, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules,
+    MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList, SpawnPlace,
+    Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -53,15 +56,16 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::{Ctx, Decisions, PlayerDamage};
 use orewyn::world::host::types::handles::WorldHandle;
 
+use aviator::Aviator;
 use axolotl::Axolotl;
 use bronco::Bronco;
 use changeling::Changeling;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
 use dresser::Dresser;
-use flapper::Flapper;
 use drowned::Drowned;
 use fetcher::Fetcher;
+use flapper::Flapper;
 use fox::Fox;
 use golem::Golem;
 use hunter::Hunter;
@@ -233,7 +237,10 @@ impl Herd {
     #[orewyn::on("orewyn:player/damage")]
     fn hurt(&mut self, ctx: &mut Ctx, e: &PlayerDamage) -> Decisions<PlayerDamage> {
         if let Some(mob) = &e.attacker_mob {
-            ctx.info(format!("hurt by {} {} {:032x}", mob.kind, e.kind, mob.uuid.0));
+            ctx.info(format!(
+                "hurt by {} {} {:032x}",
+                mob.kind, e.kind, mob.uuid.0
+            ));
         }
         Decisions::new()
     }
@@ -274,6 +281,8 @@ impl Herd {
             "cow",
             "dolphin",
             "sheep",
+            "breeze",
+            "phantom",
             "skeleton",
             "wolf",
             "creeper",
@@ -318,7 +327,12 @@ impl Herd {
             "zoglin",
             "zombified_piglin",
         ];
-        let all: Vec<_> = kinds.iter().chain(&fire_immune).copied().map(kind).collect();
+        let all: Vec<_> = kinds
+            .iter()
+            .chain(&fire_immune)
+            .copied()
+            .map(kind)
+            .collect();
         Ok(types(&all))
     }
 
@@ -355,6 +369,9 @@ impl Herd {
                     return Some(Box::new(Flapper::new(dresser)));
                 }
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
+            }
+            if let Some(aviator) = Aviator::new(kind) {
+                return Some(Box::new(aviator) as Box<dyn MobMind>);
             }
             Some(match kind {
                 "allay" => Box::new(Fetcher::default()),

@@ -97,6 +97,7 @@
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
+        { "title": "Flying mobs for plugins: ghasts, phantoms, vexes, blazes, breezes and the Wither", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },

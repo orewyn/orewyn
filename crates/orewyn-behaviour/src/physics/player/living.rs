@@ -19,8 +19,7 @@ impl Step<'_> {
         self.body.fall = 0.0;
     }
 
-    /// One tick of a living entity that is no player: it has no keys to sneak, sprint or swim with,
-    /// and keeps its pose. A squid only moves; out of water gravity pulls it straight down.
+    /// One tick of a squid: it only moves, and out of water gravity pulls it straight down.
     pub(super) fn drift(&mut self) {
         if !self.wet.in_water() {
             let y = self.body.velocity[1];
@@ -29,12 +28,15 @@ impl Step<'_> {
         self.shift(self.body.velocity);
     }
 
+    /// One tick of a living entity that is no player: it has no keys to sneak, sprint or swim
+    /// with, and keeps its pose.
     fn live(&mut self, drive: Drive) {
         self.body.drive = Some(drive);
         self.body.keys.jump = drive.jump;
         self.body.flight = drive.flight;
         self.body.in_powder_snow = false;
         self.soak();
+        self.damp();
         self.advance(self.body.keys);
         self.float();
         self.freeze();

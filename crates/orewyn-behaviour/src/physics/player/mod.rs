@@ -6,6 +6,7 @@
 //! than a block a tick skips the blocks in the middle of it. Upgrade path: each gets
 //! a recorded course when the instance has it.
 
+mod aloft;
 mod boosts;
 mod effects;
 mod fluids;
@@ -15,7 +16,7 @@ mod moving;
 mod steer;
 mod travel;
 
-use orewyn_shared::world::physics::{Aabb, BlockReader, Keys, Mover, Pose};
+use orewyn_shared::world::physics::{Aabb, Aloft, BlockReader, Keys, Mover, Pose};
 
 use self::effects::Cold;
 use self::fluids::Wet;
@@ -164,7 +165,10 @@ impl Step<'_> {
             self.body.gliding = !self.body.on_ground && !self.body.flying && self.body.glider;
         }
         self.travel(input);
-        self.effects();
+        // No block does anything to what goes through it.
+        if self.body.aloft != Aloft::Ghosts {
+            self.effects();
+        }
     }
 
     fn update_swimming(&mut self) {
