@@ -23,6 +23,8 @@ pub(crate) enum Met {
 pub(crate) struct Wait {
     /// A hit waits for them.
     pub(super) waiting: bool,
+    /// What it hit was the head or the neck of an ender dragon.
+    pub(super) head: bool,
     /// Those that it flies through because they refused the hit.
     pub(super) passed: Vec<EntityId>,
 }
@@ -169,12 +171,16 @@ impl State {
             Met::Block(struck) => Hit::Block(struck),
         };
         match (shot.arrow.is_some(), target) {
-            (false, _) if shot.kind == Thrown::WindCharge => {
+            (false, _) if shot.kind.gusts() => {
                 return self.wind_charge_hit(id, &shot, hit, target);
             }
             (false, _) if shot.kind == Thrown::SmallFireball => {
                 return self.fireball_hit(id, &shot, hit, target);
             }
+            (false, _) if shot.kind == Thrown::DragonFireball => {
+                return self.dragon_fireball_hit(id, &shot);
+            }
+            (false, _) if shot.kind.explodes() => return self.hurting_hit(id, &shot, target),
             (false, _) if shot.kind == Thrown::ExperienceBottle => {
                 return self.break_bottle(id, &shot, hit);
             }

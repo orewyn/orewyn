@@ -13,7 +13,7 @@ use crate::kernel::tick::State;
 use crate::model::{Applied, DataAction, HostReply, NbtPath};
 use orewyn_contracts::logs::{self, Quote};
 
-pub(crate) use storage::{CommandStorages, Storages};
+pub(crate) use storage::SharedStorages;
 
 use crate::kernel::worlds::{Op, Sender, Worlds};
 
@@ -47,7 +47,7 @@ pub(crate) struct NbtCall {
 
 impl NbtCall {
     /// Runs the action of the call on the data of its target.
-    fn apply(&self, data: &[u8], fixed: &[&str]) -> Result<Applied, String> {
+    pub(crate) fn apply(&self, data: &[u8], fixed: &[&str]) -> Result<Applied, String> {
         let done = self.action.apply(&self.path, data, fixed);
         done.map_err(|why| why.to_string())
     }

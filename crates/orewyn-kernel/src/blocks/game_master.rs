@@ -1,10 +1,10 @@
-//! Vanilla's game master blocks: only a creative player of operator level 2 or more places or
-//! breaks them. Plugins write them as they like.
+//! Vanilla's game master blocks: only a creative player of operator level 2 or more places,
+//! breaks or changes them. Plugins write them as they like.
 
 use std::sync::Arc;
 
-use crate::model::GameMode;
 use crate::model::item::ContainerFormat;
+use crate::model::{BlockDeed, GameMode};
 use orewyn_shared::world::behaviour::BlockView;
 
 use crate::kernel::chunks::WorldChunks;
@@ -56,7 +56,7 @@ impl State {
             .copied()
             .chain(broken.and_then(|pos| chunks.state(pos)))
             .any(|s| is_game_master(chunks, s));
-        if found && !(self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2) {
+        if found && !self.is_game_master_player(player) {
             return Err("only an operator in creative mode uses this block".to_owned());
         }
         Ok(())
@@ -71,8 +71,38 @@ impl State {
         name: &str,
     ) -> Option<String> {
         let world = self.members.get(&player)?.clone();
-        let may = self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2;
+        let may = self.is_game_master_player(player);
         (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
+    }
+
+    /// A click on a light block: an operator raises its level by one, and 15 turns to 0.
+    /// Anyone else changes nothing and places nothing against it. Returns whether the block is a
+    /// light.
+    pub(super) fn click_light(&mut self, player: EntityId, pos: [i32; 3], hotbar: u8) -> bool {
+        let Some(world) = self.members.get(&player).cloned() else {
+            return false;
+        };
+        if self.name_of_block(&world, pos) != Some("minecraft:light") {
+            return false;
+        }
+        let level = self.chunks.get(&world).and_then(|chunks| {
+            let state = chunks.registry()?.state(chunks.state(pos)?)?;
+            let mut pairs = state.pairs();
+            pairs.find(|p| p.0 == "level")?.1.parse::<u8>().ok()
+        });
+        if let Some(level) = level
+            && self.is_game_master_player(player)
+        {
+            self.set_property(&world, pos, "level", &((level + 1) % 16).to_string());
+            let held = self.inventory(player).hotbar(hotbar).cloned();
+            self.block_deed(player, BlockDeed::Used, pos, held.as_ref());
+        }
+        true
+    }
+
+    /// Whether the player is a creative player of operator level 2 or more.
+    pub(crate) fn is_game_master_player(&mut self, player: EntityId) -> bool {
+        self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2
     }
 
     /// The format of the items and block entities of a world.
@@ -82,7 +112,6 @@ impl State {
 
     /// Whether the player may apply an item's `block_entity_data` to a block entity of a type.
     pub(crate) fn may_set_data(&mut self, player: EntityId, block_entity: &str) -> bool {
-        !OP_DATA.contains(&block_entity)
-            || (self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2)
+        !OP_DATA.contains(&block_entity) || self.is_game_master_player(player)
     }
 }

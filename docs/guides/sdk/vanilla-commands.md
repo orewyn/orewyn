@@ -1,6 +1,6 @@
 # The vanilla commands and the calls they need
 
-A plugin can provide the vanilla commands: it takes their names ([events](events.md#commands)), and they run from players, signs, standard input, RCON, `execute` and functions. This page names, for each command that a plugin may take, the call that does its work, and the issue of each thing that the SDK cannot do yet. Command blocks do not run yet ([#1363](https://github.com/orewyn/orewyn/issues/1363)).
+A plugin can provide the vanilla commands: it takes their names ([events](events.md#commands)), and they run from players, signs, standard input, RCON, `execute` and functions. This page names, for each command that a plugin may take, the call that does its work, and the issue of each thing that the SDK cannot do yet. Command blocks run commands only through a plugin ([command blocks](events.md#command-blocks-and-their-minecart)).
 
 The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whitelist commands, `save-all`, `save-off`, `save-on`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`. A plugin cannot take these names.
 
@@ -24,12 +24,12 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
 | `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; scheduled ticks with `ctx.scheduled_ticks` and `schedule_ticks`; biomes with `ctx.biomes` and `set_biomes` | |
-| `compute` | `ctx.compute_int`, `compute_float` ([number providers](data.md#number-providers)) | `minecraft:storage` and `minecraft:environment_attribute` providers |
+| `compute` | `ctx.compute_int`, `compute_float` ([number providers](data.md#number-providers)) | |
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs::packs` and `ctx.reload_data_packs` ([switch and reload packs](data.md#switch-and-reload-packs)) | |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
-| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla; `close_dialog` for the first kind | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
+| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla and for one that is [written out](data.md#written-out-values); `close_dialog` for the first kind | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: `fetch_data` |
@@ -42,14 +42,15 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
 | `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |
-| `item` | entities: `ctx.fetch_item_slots`, `set_item_slot` ([every item slot](data.md#every-item-slot)); blocks: `set_container`, `container` | `item modify` with `ctx.modify_item` |
+| `item` | entities: `ctx.fetch_item_slots`, `set_item_slot` ([every item slot](data.md#every-item-slot)); blocks: `set_container`, `container` | `item modify` with `ctx.modify_item`, which takes a [written out](data.md#written-out-values) modifier |
 | `kill` | `ctx.kill_any` | |
 | `locate` | `ctx.locate_structure`, `ctx.locate_biome`, `ctx.locate_point` | |
-| `loot` | `ctx.roll_loot_with`, `roll_fishing`, `give_items`, `set_slot`, `spawn_item` | |
+| `loot` | `ctx.roll_loot_with`, `roll_fishing`, which take a [written out](data.md#written-out-values) table, `give_items`, `set_slot`, `spawn_item` | |
 | `me`, `msg`, `say` | a `<x:message>` argument and `ctx.send_player_message` to each reader, which keeps the player's signature ([events](events.md#commands)) | |
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [Fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities`. `structures::saved` reads what a structure block saved | |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_at`, `play_sound_from`, `stop_sound` | |
+| `posteffect` | `ctx.post_effects`, `add_post_effect`, `remove_post_effect`, `clear_post_effects` ([post effects](data.md#post-effects)); whether a change does anything, which the answer of vanilla says, from the list before it | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
 | `ride` | `ctx.mount_any`, `dismount_any`, and `riding_any` for its messages ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
@@ -61,6 +62,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `spectate` | `ctx.spectate`, `stop_spectating` ([camera](events.md#camera)); refuse a player who is no spectator, as vanilla does | |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any`; to keep teams together, `ctx.team_of` | |
 | `summon` | `ctx.summon` for a mob with its NBT, `strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | |
+| `swing` | `ctx.play_swing_any`, which does nothing to what is not living; refuse a selection with nothing living, as vanilla does | |
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
 | `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message`; `deathMessageVisibility` is `Team::death_messages` ([teams](data.md#teams)) | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |

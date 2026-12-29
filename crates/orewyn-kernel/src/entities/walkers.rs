@@ -3,18 +3,19 @@
 //!
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
-//! where they are: those that fly but the allay, the bat, the bee and the parrot, those that swim
-//! but the fish, the squids, the axolotl, the dolphin and the drowned, those that walk on lava, the shulker
+//! where they are: those that fly but the allay, the bat, the bee, the ender dragon and the
+//! parrot, those that swim but the fish, the squids, the axolotl, the dolphin and the drowned,
+//! those that walk on lava
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
 /// ignore,
 /// [`Drive::flight`](orewyn_shared::world::physics::Drive::flight).
-pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "parrot"];
+pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "ender_dragon", "parrot"];
 
 /// The flyers that stay where they are until a mind drives them: gravity would take them
 /// out of the air.
-pub(super) const HOVERERS: [&str; 2] = ["allay", "bat"];
+pub(super) const HOVERERS: [&str; 3] = ["allay", "bat", "ender_dragon"];
 
 /// The walkers that swim as a fish does and walk on land, as the axolotl of 26.4.1: they breathe
 /// in water, never flop and no current pushes them.
@@ -32,10 +33,17 @@ pub(super) const DIVERS: &[&str] = &["dolphin"];
 /// floor of water, as the drowned of 26.4.1. They breathe in water.
 pub(super) const WADERS: &[&str] = &["drowned"];
 
+/// The walkers that climb the walls they run into, as `Spider` of 26.4.1.
+pub(super) const CLIMBERS: &[&str] = &["cave_spider", "spider"];
+
 /// Whether a mob of this type lives in water and out of it.
 pub(super) fn breathes_anywhere(name: &str) -> bool {
     AMPHIBIANS.contains(&name) || WADERS.contains(&name)
 }
+
+/// The walkers that nothing moves, as the shulker of 26.4.1: no gravity, push or hit does.
+/// They have a body so that a mind is asked for them.
+pub(super) const ANCHORED: &[&str] = &["shulker"];
 
 /// Name and step height.
 pub(super) const WALKERS: &[(&str, f32)] = &[
@@ -61,6 +69,8 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("dolphin", 0.6),
     ("donkey", 1.0),
     ("drowned", 0.6),
+    // Flies through everything, and is hit in parts.
+    ("ender_dragon", 0.6),
     ("enderman", 1.0),
     ("endermite", 0.6),
     ("evoker", 0.6),
@@ -95,6 +105,8 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("ravager", 1.0),
     ("salmon", 0.6),
     ("sheep", 0.6),
+    // Stays where its mind puts it.
+    ("shulker", 0.6),
     ("silverfish", 0.6),
     ("skeleton", 0.6),
     ("skeleton_horse", 1.0),

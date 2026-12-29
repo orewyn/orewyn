@@ -38,6 +38,11 @@ pub(crate) const HEIGHT: f64 = 0.7_f32 as f64;
 /// Whether a furnace cart burns, after the two display fields of a cart.
 const HAS_FUEL: u8 = 13;
 
+/// The UUID of the cart `number` of `world`.
+pub(crate) fn uuid_of(world: &str, number: u64) -> uuid::Uuid {
+    Fleet::<Cart>::uuid(world, number)
+}
+
 /// What one move of a cart ran into.
 #[derive(Debug, Clone, Copy, Default)]
 struct Impact {
@@ -63,6 +68,8 @@ pub(crate) struct Cart {
     pub wobble: Wobble,
     /// What the last move ran into.
     impact: Impact,
+    /// A plugin wrote its data, and its clients have yet to hear of it.
+    pub redescribed: bool,
     /// Who lit a TNT cart, for its explosion. No save keeps it.
     owner: Option<EntityId>,
     /// What the saved entity had that the kernel does not read.
@@ -84,6 +91,7 @@ impl Cart {
             flipped: false,
             wobble: Wobble::default(),
             impact: Impact::default(),
+            redescribed: false,
             owner: None,
             nbt: Vec::new(),
             name: ShownName::default(),

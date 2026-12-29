@@ -5,6 +5,7 @@ use crate::kernel::entities::Role;
 
 mod blow;
 mod breath;
+mod burst;
 mod death;
 mod effects;
 mod exposure;
@@ -12,12 +13,12 @@ mod ink;
 mod kinds;
 mod landing;
 mod loot;
+mod shape;
 mod shown;
 mod strider;
 
-pub(crate) use blow::mob_size;
-pub(crate) use breath::{read_air, write_air};
 pub(crate) use death::{Blaster, Dying, Fallen};
+pub(crate) use shape::{mob_box, mob_size};
 
 use crate::kernel::combat::{Exposure, MAX_AIR};
 use crate::kernel::store::EntityId;
@@ -129,6 +130,7 @@ impl State {
             if gone {
                 let world = e.world().clone();
                 self.tracking.status(world, id, POOF);
+                self.mob_effects_go(id);
                 self.split_cube(id);
                 self.remove_entity(id);
             }

@@ -31,6 +31,10 @@ pub(super) struct Entry {
     /// Rises with each change; a save records the version that it wrote.
     pub version: u64,
     pub saved: u64,
+    /// The writer holds it: it is neither written again nor unloaded until that is done.
+    pub saving: bool,
+    /// The `leaves_at` for which it went to the writer as a leaving chunk.
+    pub left: Option<u64>,
     pub reported: bool,
     /// Something in it changed: a copy and a read-only world keep it in memory.
     pub written: bool,
@@ -40,6 +44,11 @@ pub(super) struct Entry {
 }
 
 impl Entry {
+    /// Whether storage does not have the chunk as it is now.
+    pub fn is_unsaved(&self) -> bool {
+        !self.failed && self.chunk.is_some() && self.version != self.saved
+    }
+
     /// The chunk to write into: the write is noted, so that a save takes it.
     pub fn edit(&mut self) -> Option<&mut Chunk> {
         let chunk = self.chunk.as_mut()?;

@@ -52,7 +52,7 @@ impl State {
                         }
                         .map(Box::new),
                         target: match action {
-                            ClientAction::Attack { target }
+                            ClientAction::Attack { target, .. }
                             | ClientAction::UseEntity { target, .. } => {
                                 self.hit_target(entity, target)
                             }
@@ -126,10 +126,16 @@ impl State {
                 self.swap_hands(player, slot);
             }
             ClientAction::Swing => self.swing(player, Hand::Main),
-            ClientAction::Attack { target } => self.melee_attack(player, *target, Some(e.seq)),
-            ClientAction::UseEntity { target, hand } => {
+            ClientAction::Attack { target, head } => {
+                self.melee_attack(player, (*target, *head), Some(e.seq));
+            }
+            &ClientAction::UseEntity {
+                target,
+                hand,
+                height,
+            } => {
                 let slot = self.take_queued_slot(e.seq);
-                self.use_entity(player, *target, *hand, slot);
+                self.use_entity(player, target, (hand, height), slot);
             }
             ClientAction::UseItem(u) => {
                 if e.click.as_ref().is_some_and(|c| c.after_click)
@@ -215,6 +221,6 @@ impl State {
 fn only_plugins(action: &ClientAction) -> bool {
     matches!(
         action,
-        ClientAction::SignCommand(_) | ClientAction::CustomClick(_)
+        ClientAction::SignCommand(_) | ClientAction::CustomClick(_) | ClientAction::SetCommand(_)
     )
 }

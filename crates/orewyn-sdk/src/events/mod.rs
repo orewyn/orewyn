@@ -64,6 +64,7 @@ mod resource_pack;
 mod rest;
 mod ride;
 mod screen;
+mod set_command;
 mod sign_answer;
 mod status;
 mod use_item;
@@ -113,9 +114,9 @@ pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use drops::{Droppable, Experienced};
 pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
 pub use entity_acts::{
-    FishState, Impact, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity,
-    PlayerPlaceHanging, PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
-    StandAction,
+    BreakCause, BreakEntity, BreakLoss, FishState, Impact, PlayerBreakHanging, PlayerEditStand,
+    PlayerFish, PlayerLeashEntity, PlayerPlaceHanging, PlayerShearEntity, PlayerShoot,
+    PlayerUnleashEntity, ProjectileHit, StandAction,
 };
 pub use exertion::PlayerExertion;
 pub use facts::{
@@ -150,6 +151,7 @@ pub use recipe::RecipeLoad;
 pub use resource_pack::{PackState, PlayerResourcePack};
 pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
 pub use ride::{DismountReason, PlayerDismount, PlayerMount, PlayerVehicleMove};
+pub use set_command::{CommandBlockMode, CommandHolder, PlayerSetCommand};
 pub use sign_answer::PlayerSignAnswer;
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};

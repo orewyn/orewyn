@@ -28,7 +28,10 @@ impl Cart {
         match self.kind {
             CartKind::Chest => Some(Kind::Rows("minecraft:chest_minecart")),
             CartKind::Hopper { .. } => Some(Kind::Hopper),
-            CartKind::Plain | CartKind::Furnace { .. } | CartKind::Tnt { .. } => None,
+            CartKind::Plain
+            | CartKind::Command
+            | CartKind::Furnace { .. }
+            | CartKind::Tnt { .. } => None,
         }
     }
 
@@ -48,8 +51,12 @@ impl Cart {
         cargo::take_loot(&mut self.nbt, items)
     }
 
-    /// The comparator signal of its slots. `None` for a cart that holds nothing.
+    /// The signal of its slots, or of its command. `None` for a cart with neither.
     pub(crate) fn signal(&self, items: Option<&ItemData>) -> Option<u8> {
+        if self.kind == CartKind::Command {
+            let format = items.and_then(|i| i.format.as_ref());
+            return Some(format.map_or(0, |f| f.success_count(&self.nbt)));
+        }
         let (_, size) = self.holds()?.entity()?;
         let held = items.map(|i| self.contents(i).items).unwrap_or_default();
         Some(fill_signal(held.iter().map(|i| &i.1), usize::from(size)))
@@ -73,7 +80,7 @@ impl Cart {
         };
         self.velocity = match self.kind {
             // An empty cart. What a rider changes of it is for the plugin that rides carts.
-            CartKind::Plain | CartKind::Tnt { .. } => drag(SLOW),
+            CartKind::Plain | CartKind::Command | CartKind::Tnt { .. } => drag(SLOW),
             CartKind::Chest | CartKind::Hopper { .. } => {
                 let keep = f64::from(self.container_drag(water, items));
                 [vx * keep, 0.0, vz * keep]

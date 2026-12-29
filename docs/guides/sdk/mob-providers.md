@@ -12,6 +12,8 @@ physics = "vanilla:physics"
 mobs = "test:herd"
 ```
 
+Only a world of the config can name a provider. A [temporary world](../worlds.md#templates-and-copies) has none, so its mobs stand still.
+
 The manifest provides the contract and asks for the blocks and paths that the minds need:
 
 ```toml manifest
@@ -64,7 +66,7 @@ let sheep = MobType {
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound, which can be empty | Set `lays` |
-| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), and what repairs them | |
+| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), what repairs them, and whether shears take it off | |
 | `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
 - A baby takes its looks from a parent of its type. Food makes it grow faster.
@@ -111,7 +113,11 @@ let wolf = MobType {
 
 ## Armour of a tamed mob
 
-Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`. A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
+Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`.
+
+Set `shears_off` to let the owner take the armour off with shears. It drops as it is, the shears wear by one, and the sound of `shears_off` plays. As in vanilla, nothing happens while the owner sneaks, and armour with the curse of binding comes off only in creative mode. Plugins that watch [`orewyn:player/shear-entity`](events.md) are asked first, with the armour as the drop. Without `shears_off`, the armour comes off only when it wears out or the mob dies.
+
+A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
 
 ```rust,ignore
 use orewyn::chunks::mobs::{BodyArmor, Repair};
@@ -123,6 +129,7 @@ let armor = BodyArmor {
         durability: 8,
         sound: "item.wolf_armor.repair".into(),
     }],
+    shears_off: Some("item.armor.unequip_wolf".into()),
 };
 ```
 
@@ -167,7 +174,7 @@ let action = MobAction {
 - The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
 - A baby that turns into a type with no babies is grown.
 - The mob's own type, and a name that is not a mob, change nothing.
-- A mob that rides something is asked too. Of its answer, only `looks` and `becomes` count.
+- A mob that rides something is asked too. Of its answer, only `looks`, `becomes` and [`turns_away`](#turn-projectiles-away) count.
 
 ## Mounts
 
@@ -330,9 +337,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small fireball, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, breeze wind charge, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. A `BreezeWindCharge` does 1 damage to whom it hits and bursts further than the charge of a player, and a fall after it is not spared. A player who hits it sends it the way they look. A breeze of vanilla shoots at 0.7 blocks a tick, with a spread of 5 less 4 for each step of difficulty above peaceful. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 
@@ -370,6 +377,32 @@ let shot = MobAttack::Shoot(MobShot {
 | `sees_target` | Whether the mob sees them |
 
 `hurt_by` is about the mob itself. For a pet that fights what attacks its owner, listen to [`orewyn:player/damage`](events.md), whose `attacker_mob` names the mob that hurt a player, and give the ID to the mind of the pet as its target.
+
+## Turn projectiles away
+
+Set `turns_away` to have projectiles of these types do no harm to the mob, as a shut shulker does with arrows in vanilla. An arrow bounces off it. A snowball or a fireball ends on it, and the fireball still explodes. The mob is not hurt, does not flash, and no `orewyn:world/entity-damage` is raised.
+
+```rust,ignore
+use orewyn::chunks::mobs::MobAction;
+
+// Shut, it turns arrows and tridents away.
+let types = if self.shut {
+    vec!["arrow".into(), "spectral_arrow".into(), "trident".into()]
+} else {
+    Vec::new()
+};
+let action = MobAction {
+    turns_away: Some(types),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- A name is the entity type of a projectile, with or without `minecraft:`. An arrow with an effect of a tip is an `arrow`; a `spectral_arrow` is its own type.
+- The list holds until you set another. An empty list is none, and `None` changes nothing.
+- A mob that rides something or has `NoAI` keeps it too.
+- A change counts from the hits after your answer.
+- A list with a name that is no projectile, or with more than 64 names, is refused and logged. The rest of your answer applies.
+- The list is not saved, so say it again for a mob that loads.
 
 ## Items and clicks
 
@@ -469,6 +502,34 @@ let rules = MobRules {
 
 Mobs of the spawn cycle, new chunks, spawn eggs and spawners get it, and mobs of `/summon` without data. Mobs that a plugin owns do not. The gear drops with the usual chance of 8.5% and is saved.
 
+## Gestures
+
+A gesture is what a client plays once, such as the swing of an attack. It is not a [look](#looks): set `gesture` in the `MobAction` of the tick in which it happens, and leave it `None` after.
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, MobGesture};
+
+// An iron golem swings its arm as it hits.
+let action = MobAction {
+    gesture: hits.then_some(MobGesture::Attack),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+| `MobGesture` | Types | What clients show |
+|---|---|---|
+| `Attack` | `iron_golem`, `hoglin`, `zoglin`, `ravager`, `warden` | The swing of an attack and its sound |
+| `OfferFlower` | `iron_golem` | A poppy in its hand, for up to 20 seconds |
+| `TakeBackFlower` | `iron_golem` | The poppy put away |
+| `Stun` | `ravager` | Stunned for 2 seconds |
+| `Roar` | `ravager` | A roar. Clients near push their own players away |
+| `ShakeTendrils` | `warden` | Shaking tendrils |
+| `SonicBoom` | `warden` | A sonic boom |
+
+- A gesture changes nothing in the world. The hit, the damage and the push of other mobs are your mind's to do.
+- A client that sees the mob later does not get it.
+- A type that does not have the gesture shows nothing, and the instance logs it.
+
 ## Looks
 
 `looks` of a `MobAction` changes what clients see of the mob. Set only what changes: a key that you leave out keeps its value. A client that joins later sees the same, and the looks are saved with the mob. A new mob has vanilla's looks for its place until your mind changes them.
@@ -493,6 +554,8 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
 | `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling`. `copper_golem`: `idle`, `getting_item`, `getting_no_item`, `dropping_item`, `dropping_no_item`. `sniffer`: `idling`, `feeling_happy`, `scenting`, `sniffing`, `searching`, `digging`, `rising` |
 | `puff_state` | `number` | `pufferfish`: 0 small, 1 half puffed up, 2 puffed up. The mob's box grows with it, to 1.4 and 2 times |
+| `attach_face` | `name` | `shulker`: the side of the block that it sits on, `down` (the floor), `up`, `north`, `south`, `west` or `east` |
+| `peek` | `number` | `shulker`: how far it is open, 0 (shut) to 100 |
 | `weather_state` | `name` | `copper_golem`: `unaffected`, `exposed`, `weathered`, `oxidized` |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
@@ -514,6 +577,10 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `rolling`, `sneezing`, `on_back` | `flag` | `panda` |
 | `eating` | `flag` | `panda`, chewing what it holds in its main hand |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
+
+### Shulkers
+
+Nothing moves a shulker: no gravity, push or hit. Your mind places it with `teleport`, turns it with `attach_face` and opens it with `peek`. Its box reaches out of that side as far as it peeks, a shut one has 20 points of armour, and it sounds as it opens or shuts. When it opens and closes, and what it sits on, are your mind's to choose. Arrows hurt a shut one too: a mind cannot turn them away yet ([#3189](https://github.com/orewyn/orewyn/issues/3189)).
 
 A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity data, and clients see them.
 

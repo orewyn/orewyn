@@ -1,7 +1,7 @@
 //! The host contracts `host:players`: messages, and a player's body
 //! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
-use crate::kernel::{ClientOp, Sender, Worlds};
+use crate::kernel::{ClientOp, PostEffectChange, Sender, Worlds};
 use crate::model::{
     AttributeKind, AttributeModifier, BodyChange, Effect, EffectInstance, MAX_VELOCITY, Operation,
     Text, Vitals, WaypointIcon, full_id, is_identifier,
@@ -158,7 +158,7 @@ pub(super) fn damage(kind: &str, amount: f32) -> Result<BodyChange, ContractErro
     Ok(BodyChange::Damage(kind, amount))
 }
 
-/// The longest style ID, so that one plugin cannot make a packet that no client reads.
+/// The longest style or post effect ID, so that no plugin makes a packet that no client reads.
 const MAX_STYLE: usize = 256;
 
 pub(super) fn set_waypoint(color: Option<u32>, style: &str) -> Result<ClientOp, ContractError> {
@@ -169,6 +169,18 @@ pub(super) fn set_waypoint(color: Option<u32>, style: &str) -> Result<ClientOp, 
         .filter(|id| id.len() <= MAX_STYLE)
         .ok_or_else(|| failed(format!("a style is an ID of at most {MAX_STYLE} bytes")))?;
     Ok(ClientOp::Waypoint(Box::new(WaypointIcon { style, color })))
+}
+
+pub(super) fn post_effect(
+    effect: String,
+    change: fn(String) -> PostEffectChange,
+) -> Result<ClientOp, ContractError> {
+    if effect.len() > MAX_STYLE || !is_identifier(&effect) {
+        return Err(failed(format!(
+            "a post effect is a `namespace:path` of at most {MAX_STYLE} bytes"
+        )));
+    }
+    Ok(ClientOp::PostEffects(change(effect)))
 }
 
 /// The name of a damage type without its namespace, and an amount in range.

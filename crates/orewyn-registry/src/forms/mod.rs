@@ -7,7 +7,7 @@ mod effects;
 mod enchantment;
 mod entity;
 mod predicate;
-mod shared;
+pub(crate) mod shared;
 
 use crate::form::{Field, Form, opt, req};
 

@@ -3,12 +3,12 @@
 //! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)). The
 //! world border hurts only players, as vanilla does.
 //!
-//! `ponytail:` fire, falls and, but for a diver, air are not saved with the mob, a burning mob neither looks
-//! for water nor melts powder snow, and sweet berry bushes scratch only players. Upgrade
-//! path: the `Fire`, `Air` (see [`super::breath`]) and `fall_distance` tags, the panic goal of 26.4.1, and the
-//! player code of [`crate::kernel::environment`] for any body.
+//! `ponytail:` a burning mob neither looks for water nor melts powder snow, and sweet berry
+//! bushes scratch only players. Upgrade path: the panic goal of 26.4.1, and the player code of
+//! [`crate::kernel::environment`] for any body.
 
 use crate::kernel::entities::Role;
+use crate::kernel::entities::dragon;
 use orewyn_contracts::BlockHook;
 
 use super::{
@@ -68,6 +68,8 @@ impl State {
         let mut at = cells.around(feet, width, height);
         cells.above(&mut at, feet, size);
         let e = self.entities.all.get(&id)?;
+        // A dragon flies through blocks, so none suffocates it.
+        at.suffocating &= !dragon::is_dragon(e);
         at.magma = e.on_ground && e.vehicle.is_none() && cells.magma_under(feet);
         Some(at)
     }
@@ -90,6 +92,8 @@ impl State {
         at.water_breathing |= gills;
         at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
         show_swimming(e, at.eyes_in_water);
+        // Only a burning mob uses up a cauldron.
+        at.cauldron = at.cauldron.filter(|_| e.wounds.exposure.burning());
         let mut harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
         // Vanilla puts a fire immune mob out at once, so it shows no flames.
         if e.kind.info().is_some_and(|k| fire_immune(k.name)) {
@@ -97,6 +101,13 @@ impl State {
         }
         strider::weather(e, &at, &mut harms);
         show_exposure(e);
+        let world = e.world().clone();
+        if let Some(pos) = at.cauldron {
+            self.lower_cauldron(&world, pos);
+        }
+        if at.wither_rose {
+            self.wither_mob(id);
+        }
         for (kind, amount) in harms {
             self.hurt_mob(data, id, kind, amount);
         }

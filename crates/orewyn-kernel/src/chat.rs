@@ -9,7 +9,8 @@ use line::{FORMAT, line_of};
 use crate::model::{ChatLine, ChatMessage, ClientAction, ClusterSaid, PlayerCommand, Text};
 use orewyn_contracts::logs::{self, Quote};
 
-use crate::kernel::events::resolve::{Defaults, Resolution};
+use crate::kernel::events::resolve::Defaults;
+use crate::kernel::events::state::Work;
 use crate::kernel::events::wire::{ClientEvent, Datum};
 use crate::kernel::players::PROFILE;
 use crate::kernel::store::EntityId;
@@ -102,7 +103,8 @@ impl State {
     }
 
     /// A message with the result of its event.
-    pub(crate) fn finish_chat(&mut self, e: &ClientEvent, res: &Resolution) {
+    pub(crate) fn finish_chat(&mut self, e: &ClientEvent, work: &Work) {
+        let res = &work.resolution;
         let ClientAction::Chat(said) = &e.action else {
             return;
         };
@@ -133,7 +135,9 @@ impl State {
         }
         let line = self.chat_line(sender, said, &message, &format);
         // A plugin that says who reads a line means players of this instance.
-        if decided {
+        // One that did not answer may have meant to say so
+        // ([ADR-3197](../../../docs/adr/ADR-3197-a-line-stays-when-its-readers-are-unknown.md)).
+        if decided || work.unanswered.contains("recipients") {
             self.deliver_chat(&recipients, &line);
         } else {
             self.deliver_to_cluster(&line);

@@ -1,5 +1,4 @@
-//! A connection that another login replaced, whose command queue the kernel closed
-//! before the connection looked.
+//! What a client gets when a connection ends before it has joined the world.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -10,7 +9,10 @@ use tokio_util::sync::CancellationToken;
 use super::*;
 use crate::edge::context::{Auth, EdgeSettings};
 use crate::edge::io::payload;
-use crate::model::{ClientInfo, LiveTags, RegistrySync, Spawns, WorldSet, edge_channel};
+use crate::edge::states::world::component;
+use crate::model::{
+    ClientInfo, LiveTags, Message, RegistrySync, Spawns, Text, WorldSet, edge_channel,
+};
 use crate::net::{Connection, ConnectionConfig};
 use crate::protocol::generated::play::clientbound::Disconnect;
 use crate::protocol::{TextComponent, Uuid};
@@ -61,9 +63,13 @@ fn context() -> EdgeContext {
     .unwrap()
 }
 
-/// Runs a replaced connection whose queue holds `queued` and is closed, and returns the last
-/// packet that its client got before the connection closed.
-async fn last_packet(ctx: &EdgeContext, queued: Option<PlayerCommand>) -> Option<Vec<u8>> {
+/// Runs a connection whose queue holds `queued` and is closed, and returns the last packet
+/// that its client got before the connection closed.
+async fn last_packet(
+    ctx: &EdgeContext,
+    queued: Option<PlayerCommand>,
+    replaced: CancellationToken,
+) -> Option<Vec<u8>> {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let (client, accepted) = tokio::join!(TcpStream::connect(addr), listener.accept());
@@ -75,8 +81,6 @@ async fn last_packet(ctx: &EdgeContext, queued: Option<PlayerCommand>) -> Option
         queue.try_send(command).unwrap();
     }
     drop(queue);
-    let replaced = CancellationToken::new();
-    replaced.cancel();
     let profile = Profile {
         id: Uuid::from_u128(7),
         name: "Twin".to_owned(),
@@ -94,7 +98,7 @@ async fn last_packet(ctx: &EdgeContext, queued: Option<PlayerCommand>) -> Option
         let mut io = Io::carried(server);
         let end = End { commands, replaced };
         let result = run(&mut io, ctx, &profile, end, &mut connection, 1).await;
-        assert!(result.is_err(), "a replaced connection does not move");
+        assert!(result.is_err(), "an ended connection does not move");
     };
     // The client closes once it has read everything, so that the connection does not linger.
     let read = async move {
@@ -105,6 +109,13 @@ async fn last_packet(ctx: &EdgeContext, queued: Option<PlayerCommand>) -> Option
         last
     };
     tokio::join!(play, read).1
+}
+
+/// The token of a connection that another login replaced.
+fn replaced() -> CancellationToken {
+    let token = CancellationToken::new();
+    token.cancel();
+    token
 }
 
 fn duplicate_login() -> Vec<u8> {
@@ -118,13 +129,29 @@ async fn a_replaced_connection_is_told_why_when_its_queue_closed_too() {
     let ctx = context();
     let taken = PlayerCommand::Combat(CombatCommand::LastDeath(None));
     for attempt in 0..TIMES {
-        let last = last_packet(&ctx, Some(taken.clone())).await;
+        let last = last_packet(&ctx, Some(taken.clone()), replaced()).await;
         assert_eq!(last, Some(duplicate_login()), "attempt {attempt}");
     }
 }
 
 #[tokio::test]
 async fn a_connection_replaced_before_the_kernel_took_it_is_told_why() {
-    let last = last_packet(&context(), None).await;
+    let last = last_packet(&context(), None, replaced()).await;
     assert_eq!(last, Some(duplicate_login()));
+}
+
+#[tokio::test]
+async fn a_kick_as_the_first_command_tells_the_client_why() {
+    let kick = PlayerCommand::Kick(Text::plain("over there"));
+    let last = last_packet(&context(), Some(kick), CancellationToken::new()).await;
+    let reason = component(&Text::plain("over there")).unwrap();
+    assert_eq!(last, Some(payload(&Disconnect { reason })));
+}
+
+#[tokio::test]
+async fn a_disconnect_as_the_first_command_tells_the_client_why() {
+    let disconnect = PlayerCommand::Disconnect(Message::key("multiplayer.disconnect.kicked"));
+    let last = last_packet(&context(), Some(disconnect), CancellationToken::new()).await;
+    let reason = TextComponent::translated("multiplayer.disconnect.kicked");
+    assert_eq!(last, Some(payload(&Disconnect { reason })));
 }

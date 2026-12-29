@@ -2,23 +2,29 @@
 //! ([ADR-0271](../../../../docs/adr/ADR-0271-explosions.md)). An explosion finds its blocks, then
 //! hurts and pushes what is near, then takes the blocks.
 
+mod asked;
 mod blocks;
 mod carts;
 mod crystals;
 mod entities;
 mod exposure;
+mod hanging;
 mod mobs;
 mod rays;
 mod resistance;
 mod wind;
+
+use std::sync::Arc;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
 use rays::reach;
 
+pub(crate) use asked::Blasted;
 pub(crate) use blocks::taken;
 pub(crate) use rays::TNT_RADIUS;
+pub(crate) use wind::BREEZE_CHARGE;
 
 /// The most explosions of one tick; the rest wait for the next one.
 const MAX_PER_TICK: usize = 128;
@@ -32,7 +38,7 @@ pub(crate) struct Blast {
     pub decay: bool,
     /// The player who caused it.
     pub owner: Option<EntityId>,
-    /// The mob that explodes, which its own explosion spares.
+    /// The mob that explodes, which its own explosion spares, or the one whose shot does.
     pub mob: Option<EntityId>,
     /// The type of the entity that explodes, unless it is the mob.
     pub entity: Option<&'static str>,
@@ -51,6 +57,8 @@ pub(crate) struct ToBlocks {
     pub sets_fire: bool,
     /// Hurts and pushes, and takes no block.
     pub keeps_blocks: bool,
+    /// Holds no block up to more than a blue wither skull does, but the wither immune ones.
+    pub withers: bool,
 }
 
 impl State {
@@ -73,7 +81,16 @@ impl State {
             return;
         };
         debug_assert!(reach(blast.radius).is_finite());
-        let exploded = taken(chunks, blast.center, blast.radius, blast.spares_rails);
+        let tags = Arc::clone(&self.commands.block_tags);
+        let immune = tags.get("minecraft:wither_immune");
+        let softens = immune.filter(|_| blast.to_blocks.withers);
+        let exploded = taken(
+            chunks,
+            blast.center,
+            blast.radius,
+            blast.spares_rails,
+            softens,
+        );
         let pushed = self.hurt_by(world, blast);
         self.show_explosion(world, blast, exploded.len(), &pushed);
         let from = block_of(blast.center);

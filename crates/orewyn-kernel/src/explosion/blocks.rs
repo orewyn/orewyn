@@ -1,5 +1,7 @@
 //! What an explosion does to blocks: the rays, the event, the loot and the TNT that it lights.
 
+use std::collections::BTreeSet;
+
 use orewyn_random::{LegacyRandom, RandomSource as _};
 use orewyn_shared::world::behaviour::{BlockView as _, Flags, Pos};
 use orewyn_shared::world::ticks::Cause;
@@ -16,6 +18,8 @@ use crate::kernel::vehicle::block_of;
 
 /// The fuse of TNT that an explosion lit: from an eighth to three eighths of the usual one.
 const SHORT_FUSE: (u16, i32) = (10, 20);
+/// The most that a block resists a blue wither skull.
+const WITHERED: f32 = 0.8;
 
 /// The positions that an explosion takes in the world as it is now, air included.
 pub(crate) fn taken(
@@ -23,6 +27,7 @@ pub(crate) fn taken(
     center: [f64; 3],
     radius: f32,
     spares_rails: bool,
+    softens: Option<&BTreeSet<String>>,
 ) -> Vec<Pos> {
     let mut random = std::mem::replace(&mut chunks.blasts, LegacyRandom::new(0));
     // A rail, or what a rail lies on.
@@ -47,6 +52,11 @@ pub(crate) fn taken(
                 spared.push(pos);
                 return Met::Block(0.0);
             }
+            let soft = softens.filter(|immune| {
+                let name = chunks.block_name_at(pos);
+                name.is_some_and(|name| !immune.contains(name))
+            });
+            let resistance = resistance.map(|r| soft.map_or(r, |_| r.min(WITHERED)));
             resistance.map_or(Met::Air, Met::Block)
         },
     );

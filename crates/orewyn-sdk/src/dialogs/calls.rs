@@ -192,13 +192,15 @@ impl Ctx {
         Ok(write::show(player.to_wit(), number, &out)?)
     }
 
-    /// Shows a dialog by its ID, such as `acme:welcome`: one of a data pack or of vanilla.
+    /// Shows a dialog of a data pack or of vanilla by its ID, such as `acme:welcome`. It also
+    /// takes one that is written out, such as `{type:notice,title:"Hi"}`.
     /// The instance hears no answer to it: its buttons do what the file says. A dialog
     /// of a pack can hold the dialogs that it leads to, but not lead back to one of them.
     ///
     /// # Errors
     ///
-    /// When the handle is stale, there is no such dialog, or its file cannot be shown.
+    /// When the handle is stale, there is no such dialog, or its file cannot be shown. Also
+    /// when the written one is wrong, which the message says.
     pub fn show_named_dialog(&mut self, player: PlayerHandle, dialog: &str) -> Result<(), Error> {
         Ok(write::show_named(player.to_wit(), dialog)?)
     }

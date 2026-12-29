@@ -1,13 +1,17 @@
-//! What a player does by hand with an armour stand, an item frame or a painting: put an item on it,
-//! turn it or take it, and break what hangs.
-//!
-//! `ponytail:` a stand gives up its pieces from the head down, not by the height of the
-//! click, does not swap a piece for another, and is not broken. Upgrade path: the place of
-//! the click from the interact packet, and the health of a stand.
+//! What a player does by hand with an armour stand, an item frame or a painting: put an item on
+//! it, turn it, take it or swap it, name a stand, and break what is placed; what a shot, a
+//! blast or a lost support breaks of it ([ADR-2869](../../../../docs/adr/ADR-2869-hanging-entities-break-as-in-vanilla.md),
+//! [ADR-2868](../../../../docs/adr/ADR-2868-armour-stands-break-and-fall.md)); and how stands
+//! fall.
 
 mod apply;
+mod broken;
 mod change;
+mod falling;
 mod plugins;
+mod stand;
+mod swap;
+mod unprompted;
 
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand};
@@ -19,12 +23,12 @@ use crate::model::item::{Equip, index_of};
 use crate::model::{GameMode, Hand};
 
 pub(crate) use change::{Change, PlacedChange};
+pub(crate) use falling::StandState;
 pub use plugins::PlacedEdit;
+pub(crate) use stand::breakable;
+pub(crate) use unprompted::Unprompted;
 
-/// The slot of the main hand in [`Stand::equipment`], and the order in which a stand is
-/// undressed.
-const MAIN_HAND: usize = 0;
-const UNDRESS: [usize; 6] = [5, 4, 3, 2, 0, 1];
+const NAME_TAG: &str = "minecraft:name_tag";
 
 impl State {
     /// The placed entity that `player` sees as `id` and can reach, and its world.
@@ -64,7 +68,7 @@ impl State {
         &mut self,
         player: EntityId,
         target: EntityId,
-        hand: Hand,
+        (hand, height): (Hand, f32),
         queued: Option<u8>,
     ) -> bool {
         let Some((world, placed)) = self.reached(player, target, false) else {
@@ -76,17 +80,19 @@ impl State {
             PlacedBody::Frame(frame) if !frame.item.is_empty() => Some(Change::Turn),
             PlacedBody::Frame(_) => held.as_ref().map(|_| Change::Fill),
             PlacedBody::Stand(stand) if stand.flags & Stand::MARKER == 0 => {
-                self.stand_change(player, stand, held.as_ref().map(|(slot, _)| *slot))
+                let slot = held.as_ref().map(|(slot, _)| *slot);
+                self.stand_change(player, (&placed, stand), slot, height)
             }
             _ => return false,
         };
         if let Some(change) = change {
             let change = PlacedChange {
+                world,
                 uuid: placed.uuid,
                 change,
                 held: self.held_as(player, hand, hotbar),
             };
-            self.change_placed(player, &world, &change);
+            self.change_placed(player, &change);
         }
         true
     }
@@ -95,26 +101,26 @@ impl State {
     fn stand_change(
         &mut self,
         player: EntityId,
-        stand: &Stand,
+        (placed, stand): (&SavedPlaced, &Stand),
         slot: Option<usize>,
+        height: f32,
     ) -> Option<Change> {
-        let filled = |at: usize| stand.equipment.get(at).is_some_and(|s| !s.is_empty());
-        let Some(slot) = slot else {
-            return UNDRESS
-                .into_iter()
-                .find(|&at| filled(at))
-                .map(Change::Undress);
+        let stack = match slot {
+            Some(slot) => Some(self.inventory(player).own.get(slot)?.as_ref()?),
+            None => None,
         };
-        let stack = self.inventory(player).own.get(slot)?.as_ref()?;
-        let equip = stack.kind.equip;
-        let at = equip.map_or(MAIN_HAND, |e| index_of(e.into()));
-        // A hand is shut on a stand without arms.
-        let hand = matches!(equip, None | Some(Equip::OffHand));
-        let shut = hand && stand.flags & Stand::ARMS == 0;
-        (!shut && !filled(at)).then_some(Change::Dress(at))
+        if let Some(stack) = stack.filter(|s| s.kind.name == NAME_TAG) {
+            return stack.custom_name().map(|_| Change::Name);
+        }
+        let worn_at = stack.map(|s| {
+            let equip = s.kind.equip;
+            equip.map_or(swap::MAIN_HAND, |e: Equip| index_of(e.into()))
+        });
+        let locks = stand::locks(placed, stand);
+        swap::slot_of(stand, locks, worn_at, height).map(Change::Swap)
     }
 
-    /// Returns whether `target` is a frame or a painting, which a swing then hits.
+    /// Returns whether `target` is a stand, a frame or a painting, which a swing then hits.
     pub(crate) fn attack_placed(&mut self, player: EntityId, target: EntityId) -> bool {
         let Some((world, placed)) = self.reached(player, target, true) else {
             return false;
@@ -122,14 +128,16 @@ impl State {
         let change = match &placed.body {
             PlacedBody::Frame(frame) if !frame.item.is_empty() => Change::Empty,
             PlacedBody::Frame(_) | PlacedBody::Painting { .. } => Change::Break,
+            PlacedBody::Stand(_) => Change::Hit,
             _ => return false,
         };
         let change = PlacedChange {
+            world,
             uuid: placed.uuid,
             change,
             held: self.held_as(player, Hand::Main, 0),
         };
-        self.change_placed(player, &world, &change);
+        self.change_placed(player, &change);
         true
     }
 }

@@ -1,9 +1,7 @@
 //! Boats and rafts ([ADR-0500](../../../../docs/adr/ADR-0500-boats-and-riding.md)). The client of
 //! the rider who steers moves a boat, and the kernel checks the move; an empty boat floats,
-//! falls and slides here (`AbstractBoat`).
-//!
-//! `ponytail:` boats take no fall damage and break no lily pads. Upgrade path: boats as
-//! entities of the kernel's entity store.
+//! falls and slides here (`AbstractBoat`). As in vanilla, a fall harms neither a boat nor its
+//! riders ([ADR-2871](../../../../docs/adr/ADR-2871-boats-break-lily-pads-and-take-no-fall-damage.md)).
 
 mod crowd;
 mod dispenser;

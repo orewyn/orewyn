@@ -6,6 +6,8 @@ use std::time::{Duration, Instant};
 
 use crate::common;
 
+mod stands;
+
 use common::building::{HOTBAR, acked, item, joined, place, start, world};
 use common::inventory::{Player, some};
 use common::plugins;

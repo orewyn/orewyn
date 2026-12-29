@@ -1,0 +1,166 @@
+//! A shulker that the plugin of a world's mobs (`test:herd`) puts on a wall and opens.
+
+use std::path::Path;
+
+use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::{BlockFace, EntityDataValue};
+use orewyn::tools::testclient::{Other, TestClient};
+
+use super::{WORLD, started, value};
+use crate::bows::shoot;
+use crate::common::worlds::join;
+use crate::common::{logs, plugins};
+use crate::mobs_hurt::{next, spawned};
+
+/// The indices of the side that it sits on and of how far it peeks.
+const FACE: u8 = 16;
+const PEEK: u8 = 17;
+
+/// Whether the shulker of `seen` is on a north wall and peeks this far.
+fn on_the_wall(seen: &[Other], peeks: i8) -> bool {
+    let Some(&mob) = spawned(seen, "shulker").first() else {
+        return false;
+    };
+    matches!(
+        value(seen, mob, FACE),
+        Some(EntityDataValue::Direction {
+            value: BlockFace::North
+        })
+    ) && matches!(
+        value(seen, mob, PEEK),
+        Some(EntityDataValue::Byte { value }) if *value == peeks
+    )
+}
+
+#[tokio::test]
+async fn a_client_sees_a_shulker_on_a_wall_open_and_shut() {
+    let dir = tempfile::tempdir().unwrap();
+    let (instance, mut ann) = started(&dir.path().join("world")).await;
+    // In the air, where it stays: nothing moves it.
+    instance.command("summon shulker 2.5 66 2.5");
+    let mut seen = next(&mut ann, |s| !spawned(s, "shulker").is_empty()).await;
+    instance.command("give Ann feather");
+    let before = seen.clone();
+    seen.extend(
+        next(&mut ann, |s| {
+            on_the_wall(&[before.as_slice(), s].concat(), 100)
+        })
+        .await,
+    );
+    instance.command("clear Ann");
+    instance.command("give Ann bone");
+    let before = seen.clone();
+    seen.extend(
+        next(&mut ann, |s| {
+            on_the_wall(&[before.as_slice(), s].concat(), 0)
+        })
+        .await,
+    );
+    let mob = spawned(&seen, "shulker")[0];
+    let moved = seen
+        .iter()
+        .any(|o| matches!(o, Other::Moved { id, position, .. } if *id == mob && position.1 < 65.9));
+    assert!(!moved, "{seen:#?}");
+    instance.shutdown().await;
+}
+
+/// Towards positive x and down at the shulker, three blocks away.
+const AT_THE_SHULKER: (f32, f32) = (-90.0, 18.0);
+
+/// A shulker of health on the floor, which `test:mob-events` watches. Ann stands west of it
+/// with a bow, and Bob holds what its mind is shown.
+struct Range {
+    instance: Instance,
+    ann: TestClient,
+    _bob: TestClient,
+    mob: i32,
+}
+
+async fn range(world: &Path) -> Range {
+    let dir = plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+        "orewyn_test_mob_events",
+    ]);
+    let config = format!("{WORLD}path = {:?}\n", world.display());
+    let instance = plugins::start(&dir, &config).await;
+    logs::capture();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (bob, _) = join(&instance, "Bob").await;
+    // Out of the way of the arrows.
+    instance.command("tp Bob 0.5 63 4.5");
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    instance.command("give Ann bow");
+    instance.command("give Ann arrow 8");
+    instance.command("summon shulker 3.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "shulker").is_empty()).await;
+    let mob = spawned(&seen, "shulker")[0];
+    Range {
+        instance,
+        ann,
+        _bob: bob,
+        mob,
+    }
+}
+
+impl Range {
+    /// Has Bob hold `item` until the shulker peeks `peeks`, so that its mind has seen it.
+    async fn show(&mut self, item: &str, peeks: i8) {
+        let mob = self.mob;
+        self.instance.command(&format!("give Bob {item}"));
+        next(&mut self.ann, |s| {
+            matches!(value(s, mob, PEEK), Some(EntityDataValue::Byte { value }) if *value == peeks)
+        })
+        .await;
+        self.instance.command("clear Bob");
+    }
+
+    /// Ann shoots an arrow at the shulker. What she sees until `done`.
+    async fn shoot_until(&mut self, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+        shoot(&mut self.ann, AT_THE_SHULKER, 1100).await;
+        next(&mut self.ann, done).await
+    }
+}
+
+/// Whether the arrow of `seen` lies on the floor.
+fn landed(seen: &[Other]) -> Option<(f64, f64, f64)> {
+    let arrow = *spawned(seen, "arrow").first()?;
+    super::at(seen, arrow).filter(|at| at.1 < 63.1)
+}
+
+#[tokio::test]
+async fn an_arrow_bounces_off_a_mob_that_turns_arrows_away_until_it_no_longer_does() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut range = range(&dir.path().join("world")).await;
+    range.show("feather", 100).await;
+    range.show("bone", 0).await;
+
+    let seen = range.shoot_until(|s| landed(s).is_some()).await;
+    assert!(!seen.contains(&Other::Damaged(range.mob)), "{seen:#?}");
+    // One that missed lies far behind the shulker.
+    assert!(landed(&seen).unwrap().0 < 3.0, "{seen:#?}");
+    assert!(!logs::has_line(&["hit ", "shulker"]));
+
+    range.show("feather", 100).await;
+    let mob = range.mob;
+    range
+        .shoot_until(|s| s.contains(&Other::Damaged(mob)))
+        .await;
+    assert!(logs::has_line(&["hit ", "shulker"]));
+    range.instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_list_with_what_is_no_projectile_is_refused_and_the_rest_applies() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut range = range(&dir.path().join("world")).await;
+    range.show("feather", 100).await;
+    // It shuts, so the rest of the answer applies.
+    range.show("clock", 0).await;
+    assert!(logs::has_line(&["what a mob turns away refused"]));
+    let mob = range.mob;
+    range
+        .shoot_until(|s| s.contains(&Other::Damaged(mob)))
+        .await;
+    range.instance.shutdown().await;
+}

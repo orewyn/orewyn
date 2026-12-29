@@ -58,3 +58,14 @@ pub(crate) fn check_plugins(config: &Config) -> anyhow::Result<()> {
         std::process::exit(1)
     }
 }
+
+/// Fills the plugin cache of `config`.
+#[allow(
+    clippy::print_stdout,
+    reason = "the report is the output of this command"
+)]
+pub(crate) fn compile(config: &Config) -> anyhow::Result<()> {
+    let packages = orewyn::instance::compile_plugins(config)?;
+    println!("{packages} plugin packages are in the cache");
+    Ok(())
+}

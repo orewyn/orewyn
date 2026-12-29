@@ -1,6 +1,6 @@
 //! The flights of one tick.
 
-use crate::kernel::entities::Role;
+use crate::kernel::entities::{Role, dragon};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::BlockView;
@@ -94,6 +94,7 @@ impl State {
             return;
         }
         self.find_owner(id, &mut shot);
+        shot.calm = shot.calm.saturating_sub(1);
         if shot.rocket.is_some() {
             return self.step_rocket(id, &world, shot);
         }
@@ -101,8 +102,7 @@ impl State {
         if shot.returns() && shot.owner.is_some() {
             return self.step_return(id, &world, shot);
         }
-        let driven = matches!(shot.kind, Thrown::WindCharge | Thrown::SmallFireball);
-        if driven && self.left_world(id, &world, &shot) {
+        if shot.kind.driven() && self.left_world(id, &world, &shot) {
             return;
         }
         if shot.flight.stuck {
@@ -130,6 +130,7 @@ impl State {
             return;
         }
         if let Some(hit) = hit {
+            shot.wait.head = self.meets_head(hit, &targets, &boxes);
             let met = match hit {
                 Hit::Entity(index) => targets.get(index).copied().map(Met::Entity),
                 Hit::Block(struck) => Some(Met::Block(struck)),
@@ -154,6 +155,19 @@ impl State {
             return;
         }
         self.keep_shot(id, shot);
+    }
+
+    /// Whether the box that a shot met is the head or the neck of an ender dragon.
+    fn meets_head(&self, hit: Hit, targets: &[EntityId], boxes: &[Aabb]) -> bool {
+        let Hit::Entity(index) = hit else {
+            return false;
+        };
+        let target = targets.get(index);
+        let parts = target.and_then(|t| dragon::parts(self.entities.all.get(t)?));
+        let met = boxes.get(index);
+        parts
+            .zip(met)
+            .is_some_and(|(parts, met)| parts[..dragon::BARE].contains(met))
     }
 
     /// The entities that a shot can hit on its way, and their boxes. A spent arrow hits none.

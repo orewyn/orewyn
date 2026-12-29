@@ -7,4 +7,5 @@ mod zoom;
 pub use temperature::BiomeTemperature;
 pub(crate) use temperature::biome_info_noise;
 
+pub(crate) use zoom::zoomed_quart;
 pub use zoom::{ChunkBiomes, obfuscate_seed};

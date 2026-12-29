@@ -1,6 +1,6 @@
 //! The keys of how a monster fights and celebrates.
 
-use super::{Form, Row, boolean, byte};
+use super::{Form, Row, boolean, byte, int};
 
 /// The spells in the order of vanilla's numbers.
 const SPELLS: &[&str] = &[
@@ -10,6 +10,21 @@ const SPELLS: &[&str] = &[
     "wololo",
     "disappear",
     "blindness",
+];
+
+/// The phases of the ender dragon, in the order of vanilla's numbers.
+const DRAGON_PHASES: &[&str] = &[
+    "holding_pattern",
+    "strafe_player",
+    "landing_approach",
+    "landing",
+    "takeoff",
+    "sitting_flaming",
+    "sitting_scanning",
+    "sitting_attacking",
+    "charging_player",
+    "dying",
+    "hovering",
 ];
 
 /// Where a combat pose of a kind goes, and what it takes.
@@ -31,6 +46,8 @@ pub(super) fn row(kind: &str, key: &str) -> Option<Row> {
         ("piglin", "dancing") => boolean(19),
         ("evoker" | "illusioner", "spell") => byte(17, Form::Choice(SPELLS, 0)),
         ("vex", "charging") => byte(16, Form::Flag(0x01)),
+        // A client takes a dragon that it was told nothing of to hover.
+        ("ender_dragon", "phase") => int(16, Form::Choice(DRAGON_PHASES, 0)),
         _ => return None,
     })
 }

@@ -32,9 +32,9 @@ pub(super) fn unit(random: &mut TickRandom) -> f64 {
     (random.next_u64() >> 40) as f64 / f64::from(1_u32 << 24)
 }
 
-/// The way that a player with `yaw` and `pitch` throws at `speed`, scattered as vanilla does.
-/// `lift` raises the way alone, as vanilla's potions are thrown upwards.
-fn aim(yaw: f32, pitch: f32, lift: f32, speed: f64, random: &mut TickRandom) -> [f64; 3] {
+/// The way that a look of `yaw` and `pitch` goes, one block long. `lift` raises it alone, as
+/// vanilla's potions are thrown upwards.
+pub(super) fn way_of(yaw: f32, pitch: f32, lift: f32) -> [f64; 3] {
     let up = f64::from((pitch + lift) * RADIANS);
     let (yaw, pitch) = (f64::from(yaw * RADIANS), f64::from(pitch * RADIANS));
     let way = [
@@ -43,7 +43,12 @@ fn aim(yaw: f32, pitch: f32, lift: f32, speed: f64, random: &mut TickRandom) -> 
         f64::from(cos(yaw) * cos(pitch)),
     ];
     let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
-    way.map(|v| (v / length + SCATTER * (unit(random) - unit(random))) * speed)
+    way.map(|v| v / length)
+}
+
+/// The way that a player throws at `speed`, scattered as vanilla does.
+fn aim(yaw: f32, pitch: f32, lift: f32, speed: f64, random: &mut TickRandom) -> [f64; 3] {
+    way_of(yaw, pitch, lift).map(|v| (v + SCATTER * (unit(random) - unit(random))) * speed)
 }
 
 /// What a player is about to send into the air.

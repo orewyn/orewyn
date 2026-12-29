@@ -16,7 +16,7 @@ use crate::edge::error::EdgeError;
 mod biomes;
 pub(crate) use biomes::packet as chunk_biomes;
 mod block_entities;
-pub(crate) use block_entities::update as block_entity_update;
+pub(crate) use block_entities::{update as block_entity_update, whole as block_entity_whole};
 
 /// The heightmaps that the vanilla server sends.
 const SENT: [HeightmapKind; 3] = [

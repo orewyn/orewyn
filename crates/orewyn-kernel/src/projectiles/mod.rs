@@ -1,25 +1,28 @@
 //! What is in the air: thrown snowballs, ice balls, eggs, ender pearls, potions, bottles o'
-//! enchanting and wind charges, small fireballs, firework rockets, the arrows of bows and crossbows, tridents
+//! enchanting and wind charges, fireballs, dragon fireballs, wither skulls, firework rockets, the arrows of bows and crossbows, tridents
 //! and the bobbers of fishing rods
 //! ([ADR-0398](../../../../docs/adr/ADR-0398-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
 //!
-//! All but firework rockets are saved with their chunk (module `saving`).
+//! All but the bobbers are saved with their chunk (module `saving`).
 //!
 //! `ponytail:` water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
 
 mod affect;
+mod airborne;
 mod ammo;
 mod arrow;
 mod blocks;
 mod bottle;
 mod bow;
+mod breath;
 mod channeling;
 mod climb;
 mod cloud;
 mod crossbow;
+mod deflect;
 mod dispensed;
 mod enchanted;
 mod fireball;
@@ -28,6 +31,7 @@ mod flight;
 mod gateway;
 mod glider;
 mod hit;
+mod hurting;
 mod impact;
 mod launch;
 mod loyalty;
@@ -77,6 +81,8 @@ pub(crate) struct Shot {
     thrower: Option<uuid::Uuid>,
     /// It has been clear of its thrower, whom it can hit from then on.
     left_owner: bool,
+    /// Ticks of flight before a hit can turn it.
+    calm: u8,
     pub(crate) arrow: Option<Arrow>,
     rocket: Option<rocket::Rocket>,
     /// What a thrown potion or a tipped arrow does, read off the item when it was thrown.

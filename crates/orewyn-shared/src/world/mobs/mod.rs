@@ -10,12 +10,14 @@ mod attributes;
 mod combat;
 mod contract;
 mod fuse;
+mod gesture;
 mod items;
 mod life;
 mod looks;
 mod monster;
 mod mount;
 mod native;
+mod projectiles;
 mod provider;
 mod rules;
 mod tame;
@@ -29,6 +31,7 @@ pub use combat::{
 };
 pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;
+pub use gesture::MobGesture;
 pub use items::{
     ANY_CLICK, ClickAnswer, EMPTY_HAND, GearSlot, ITEMS_RANGE, JUKEBOX_RANGE, MAX_TYPE_ITEMS,
     MOB_ITEMS, MobClick, MobItem, MobStack, NOTE_RANGE, SpawnGear,
@@ -41,6 +44,7 @@ pub use native::{
     Curl, Graze, Jet, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses, MobSurroundings,
     MobWorld,
 };
+pub use projectiles::{projectile_bit, projectile_set};
 pub use provider::{NativeMobs, RemoteMobs};
 pub use rules::{
     BodyArmor, Breeding, Grazing, Healing, Laying, MobRules, Repair, Shearing, Taming,

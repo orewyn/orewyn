@@ -136,6 +136,10 @@ impl State {
             if let (Some(click), Some(answer)) = (clicks.get(&id), &action.answer) {
                 self.answer_click(id, click, answer);
             }
+            // Of the body, not of the AI: also one that rides or has `NoAI`.
+            if let Some(names) = &action.turns_away {
+                self.set_turns_away(id, names);
+            }
             if self.entities.all.get(&id).is_some_and(|e| e.no_ai) {
                 self.act_without_ai(id, &action);
             } else {

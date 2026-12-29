@@ -2,6 +2,9 @@
 //! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
 //! shoot an arrow whose kill is its own, and spit at them as a llama does. A sitting pet that is hurt stands up.
 
+mod breeze;
+mod hurting;
+
 use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 

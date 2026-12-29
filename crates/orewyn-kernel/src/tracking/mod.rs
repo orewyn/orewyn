@@ -21,6 +21,7 @@ mod rules;
 mod scene;
 mod seats;
 mod source;
+mod swings;
 mod tab_list;
 mod tab_overrides;
 mod waypoints;
@@ -186,6 +187,7 @@ impl State {
         self.show_cameras(&mut outbox);
         self.show_waypoints(&players, &mut outbox);
         self.tracking.bodies.swings.clear();
+        self.tracking.bodies.asked.clear();
         self.tracking.bodies.hurts.clear();
         for (entity, commands) in outbox.into_commands() {
             self.send_command(entity, PlayerCommand::Others(commands));
@@ -217,6 +219,11 @@ impl Tracking {
     /// Tells those who see the mount `id` of `world`, at the next pass, how fast it is now.
     pub(crate) fn attributes(&mut self, world: String, id: EntityId) {
         self.builds.push((world, id));
+    }
+
+    /// Tells those who see an entity, at the next pass, this data of it.
+    pub(crate) fn redescribe(&mut self, id: EntityId, data: Vec<crate::model::Metadata>) {
+        self.bodies.redescribed.push(id, data);
     }
 
     /// Shows the others, at the next pass, that an entity was hurt.

@@ -1,14 +1,18 @@
-//! The predicates and item modifiers that a plugin names, of vanilla or of a data pack
+//! The predicates and item modifiers that a plugin names, of vanilla or of a data pack, and
+//! the item modifiers and number providers that it writes out
 //! ([loot](../../../../docs/design/loot.md)).
 //!
 //! `ponytail:` the file is parsed for each call. Upgrade path: keep what it was parsed to.
 
-use orewyn_shared::world::loot::{AskedLoot, AskedScores, LootStack, Named, Refused};
+use std::sync::Arc;
+
+use orewyn_shared::world::loot::{AskedLoot, AskedReads, LootStack, Named, Refused};
 
 use super::State;
 use super::rolls::{neutral, tool};
-use crate::vanilla::loot::compute::{self, Number, Provider, Scores};
+use crate::vanilla::loot::compute::{self, Number, Provider, Reads};
 use crate::vanilla::loot::condition::{Condition, Predicates};
+use crate::vanilla::loot::environment::Attribute;
 use crate::vanilla::loot::function::Function;
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::roll::Env;
@@ -19,9 +23,14 @@ impl State {
         parser.named(name, name).map_err(|e| e.to_string())
     }
 
-    fn modifier(&self, name: &Id) -> Result<Function, Refused> {
+    /// The item modifier that `text` names or writes out.
+    fn modifier(&self, text: &str) -> Result<Function, Refused> {
         let parser = Predicates::new(&self.tables.library, &self.tables.data);
-        parser.modifier(name, name).map_err(|e| e.to_string())
+        let parsed = match compute::written(text) {
+            Some(value) => parser.function(&value, "item modifier"),
+            None => parser.modifier(&id(text), text),
+        };
+        parsed.map_err(|e| e.to_string())
     }
 
     /// The provider that `text` names or writes out.
@@ -38,7 +47,7 @@ impl State {
     pub(super) fn number<T: Number>(
         &mut self,
         loot: &AskedLoot<'_>,
-        scores: AskedScores<'_>,
+        reads: AskedReads<'_>,
     ) -> Result<T, Refused> {
         let provider = self.provider::<T>(loot.table)?;
         // A written provider draws from one sequence of the plugin.
@@ -46,9 +55,13 @@ impl State {
             Some(_) => id("minecraft:compute"),
             None => id(loot.table),
         };
-        let scores = Scores {
-            holder: scores.holder,
-            read: scores.read,
+        let environment = Arc::clone(&self.environment);
+        let attribute = |a: &Attribute| environment.value(a, reads.environment);
+        let reads = Reads {
+            holder: reads.holder,
+            score: reads.score,
+            storage: reads.storage,
+            attribute: &attribute,
         };
         self.in_context(loot, &sequence, |tables, context, random| {
             let env = &mut Env {
@@ -56,7 +69,7 @@ impl State {
                 context,
                 random,
             };
-            provider.get(env, &scores)
+            provider.get(env, &reads)
         })
         .ok_or_else(|| "the number cannot be computed".to_owned())
     }
@@ -66,7 +79,7 @@ impl State {
         let mut out = Vec::new();
         match what {
             Named::Predicate => self.predicate(&id(name))?.offsets(&mut out),
-            Named::Modifier => self.modifier(&id(name))?.offsets(&mut out),
+            Named::Modifier => self.modifier(name)?.offsets(&mut out),
             Named::IntProvider => self.provider::<i32>(name)?.offsets(&mut out),
             Named::FloatProvider => self.provider::<f32>(name)?.offsets(&mut out),
         }
@@ -94,8 +107,12 @@ impl State {
         loot: AskedLoot<'_>,
         stacks: &[LootStack],
     ) -> Result<Vec<LootStack>, Refused> {
-        let name = id(loot.table);
-        let modifier = self.modifier(&name)?;
+        let modifier = self.modifier(loot.table)?;
+        // A written modifier draws from one sequence of the plugin.
+        let name = match compute::written(loot.table) {
+            Some(_) => id("minecraft:item_modifier"),
+            None => id(loot.table),
+        };
         Ok(self.in_context(&loot, &name, |tables, context, random| {
             let data = &tables.data;
             let mut env = Env {

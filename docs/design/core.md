@@ -23,7 +23,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Blocks | Placing, breaking, support and shape, doors and gates by hand, signs, chests, flowing water and lava, falling blocks, TNT and explosions, the queue of block ticks | Growth, decay, fire spread, oxidation, dripstone; circuits, pistons, hoppers, dispensers |
 | Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, smithing tables, anvils, grindstones, looms, cartography tables and beacons; the new map of a used empty map |
 | Players | Health, using food and drink, effects, experience, death, respawn, game modes | Hunger, what food gives, healing by food, starving; beds and anchors as respawn points |
-| Combat | Damage stages, armour, enchantments in a fight, shields, melee, projectiles | |
+| Combat | Damage stages, armour, enchantments in a fight, shields, melee, projectiles and how they bounce | Which projectiles a mob turns away, and when ([ADR-3182](../adr/ADR-3182-the-mind-of-a-mob-says-which-projectiles-it-turns-away.md)) |
 | Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders; the contract for mobs, the claim `build` that makes mobs of blocks | The mind of a mob, breeding, taming, trading, hives, the patterns of golems |
 | Services for mobs | Paths, sensors, movement, the spawn cycle with its caps and despawning | Which mob spawns where, spawners |
 | Data packs | Finding and ordering the packs of a world, their tags, recipes, loot tables, predicates, item modifiers, advancements and structures, and reading any of their files for a plugin (tags, recipes and structures are read, the rest is decided and not built: [ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)) | World generation, dialogs and functions from packs |
@@ -32,7 +32,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Progress | The engine for advancements, storing and showing statistics, the recipe book | The vanilla advancements, counting the vanilla statistics, recipe unlocks |
 | Time and weather | The time and weather of a world as values that are set and shown, game rules, the border | The day cycle, weather that changes by itself, sleeping through the night |
 | Travel | Moving a player between worlds, the portal event | Building, lighting and linking portals |
-| Commands | The registry, permissions, argument types and selectors; the commands that operate the instance: `help`, `list`, `stop`, `op`, `deop`, `kick`, bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer`, `setidletimeout` | The vanilla commands that change a game, such as `give`, `fill`, `time` and `execute`; functions and command blocks |
+| Commands | The registry, permissions, argument types and selectors; the commands that operate the instance: `help`, `list`, `stop`, `op`, `deop`, `kick`, bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer`, `setidletimeout`; `version`, which a plugin may replace | The vanilla commands that change a game, such as `give`, `fill`, `time` and `execute`; functions and command blocks |
 
 ## Rules
 

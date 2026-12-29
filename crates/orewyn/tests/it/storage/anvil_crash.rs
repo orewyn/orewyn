@@ -42,13 +42,16 @@ fn writer() {
         return;
     };
     let mut file = open(std::path::Path::new(&path), true);
-    println!("started");
     for round in 0..=i32::MAX {
         for i in 0..16 {
             let size = 1_000 + usize::try_from((round * 7 + i) % 9).unwrap() * 3_000;
             let bytes = nbt(size, round);
             file.write_chunks(&[(i % 4, i / 4, &bytes)], Compression::Zlib, 1)
                 .unwrap();
+            // Only now is there a file to kill the writer over: Linear creates none on open.
+            if (round, i) == (0, 0) {
+                println!("started");
+            }
         }
     }
 }

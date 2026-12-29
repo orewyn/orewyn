@@ -1,4 +1,4 @@
-//! What a player does with entities and projectiles: `orewyn:player/leash-entity`,
+//! What players, projectiles and the world do to entities: `orewyn:player/leash-entity`,
 //! `unleash-entity`, `shear-entity`, `fish`, `shoot`, `edit-stand`, `break-hanging`,
 //! `orewyn:world/projectile-hit`: a projectile is about to hit. A cancel takes away the effects of
 //! the hit. The projectile then flies through an entity. On a block, an arrow or a trident sticks
@@ -13,9 +13,10 @@ use alloc::vec::Vec;
 use super::{BlockDrop, BlockFace, HitTarget, TargetEntity};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
-pub use crate::world::orewyn::player::events::{FishState, StandAction};
+pub use crate::world::orewyn::player::events::{BreakCause, BreakLoss, FishState, StandAction};
 pub(super) use convert::{
-    break_hanging, edit_stand, fish, leash, place_hanging, projectile_hit, shear, shoot, unleash,
+    break_entity, break_hanging, edit_stand, fish, leash, place_hanging, projectile_hit, shear,
+    shoot, unleash,
 };
 
 /// `orewyn:player/leash-entity`: a player is about to tie a lead to an entity, or to move its
@@ -123,13 +124,33 @@ pub struct PlayerEditStand {
     pub item: String,
 }
 
-/// `orewyn:player/break-hanging`: a player is about to break an item frame or a painting.
+/// `orewyn:player/break-hanging`: a player is about to break an item frame, a painting or an
+/// armour stand.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerBreakHanging {
     /// The player.
     pub player: PlayerHandle,
-    /// The frame or the painting.
+    /// The frame, the painting or the stand.
     pub target: TargetEntity,
+}
+
+/// `orewyn:world/break-entity`: something is about to break with no act of a player at it. A
+/// cancel keeps it.
+///
+/// It asks about an item frame, a painting or an armour stand that no online player harms. One
+/// that lost its support is asked about again 100 ticks later. It also asks about a boat, a
+/// minecart or an end crystal that an explosion would harm, whoever caused it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BreakEntity {
+    /// The entity.
+    pub target: TargetEntity,
+    /// What breaks it.
+    pub cause: BreakCause,
+    /// `Item` when a shot only knocks the item out of a frame, else `All`.
+    pub loss: BreakLoss,
+    /// The online player who caused the explosion of a boat, a minecart or a crystal, if one
+    /// did.
+    pub player: Option<PlayerHandle>,
 }
 
 /// `orewyn:player/place-hanging`: a player is about to hang an item frame or a painting.

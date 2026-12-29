@@ -37,6 +37,7 @@ A dispenser places one on the water in front of it ([redstone](redstone.md#dropp
 - Blows of players, arrows, tridents, thrown things, fire charges, wind charges, explosions and lightning hit it, and so do fire, lava and cactus that its box reaches into. A shooter cannot hit the boat that they sit in.
 - A player, a mob or another boat that touches it pushes it while nobody sits in it, and it pushes mobs away.
 - A mob that is narrower than the boat and does not live in water gets into a free seat, unless a player steers or the boat is under water. A player who gets in after it takes the first seat.
+- A lily pad that it reaches into breaks into its drops. A fall harms neither the boat nor its riders, as in vanilla ([ADR-2871](../adr/ADR-2871-boats-break-lily-pads-and-take-no-fall-damage.md)).
 - A bubble column moves it after 60 ticks: down, which throws the riders off, or up.
 - A hopper or hopper cart takes from and fills a chest boat that reaches into the block it reads or writes, when no block container or cart is there.
 - A lead ties it to a player or a fence, and pulls it while no player steers. The knot of a fence is saved as vanilla's `leash`.
@@ -48,7 +49,6 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 
 ## Not built
 
-- A boat takes no fall damage and breaks no lily pads.
 - A camel's dash and sitting are not there.
 - Mobs sit at the height of the seat, whatever their own build, and get off on top of the boat.
 - A plugin lists boats ([`placed`](worlds.md#entity-and-point-of-interest-files-adr-0221)), but cannot change or keep values on one. A storage plugin and Polar worlds keep none.

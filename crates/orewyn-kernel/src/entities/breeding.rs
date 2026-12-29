@@ -47,7 +47,7 @@ impl State {
         &mut self,
         player: EntityId,
         target: u64,
-        hand: Hand,
+        (hand, height): (Hand, f32),
         queued: Option<u8>,
     ) {
         self.note_click(player, target, false);
@@ -63,7 +63,7 @@ impl State {
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
             && !self.trade_with(player, EntityId(target), hand)
-            && !self.use_placed(player, EntityId(target), hand, queued)
+            && !self.use_placed(player, EntityId(target), (hand, height), queued)
             && !self.use_boat(player, target)
             && !self.ride_mob(player, EntityId(target), hand, queued)
             && !self.mount_body(player, EntityId(target), hand, queued)

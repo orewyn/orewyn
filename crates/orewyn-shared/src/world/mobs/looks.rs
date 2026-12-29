@@ -13,12 +13,14 @@ pub struct MobLooks(Compound);
 
 impl MobLooks {
     /// Sets a key that takes a name of vanilla, without `minecraft:`: `variant`, `color`,
-    /// `markings`, `collar_color`, `pose`, `state`, `weather_state`, `profession` or
-    /// `villager_type`. An evoker or illusioner also has `spell`.
+    /// `markings`, `collar_color`, `pose`, `state`, `phase`, `weather_state`, `attach_face`,
+    /// `profession` or `villager_type`. An evoker or illusioner also has `spell`.
     ///
     /// The `state` of an armadillo is `idle`, `rolling`, `scared` or `unrolling`. That of a
     /// copper golem is `idle`, `getting_item`, `getting_no_item`, `dropping_item` or
-    /// `dropping_no_item`. That of a sniffer is `idling`, `feeling_happy`, `scenting`,
+    /// `dropping_no_item`. The `phase` of an ender dragon is `holding_pattern`, `strafe_player`,
+    /// `landing_approach`, `landing`, `takeoff`, `sitting_flaming`, `sitting_scanning`,
+    /// `sitting_attacking`, `charging_player`, `dying` or `hovering`. That of a sniffer is `idling`, `feeling_happy`, `scenting`,
     /// `sniffing`, `searching`, `digging` or `rising`.
     #[must_use]
     pub fn name(mut self, key: &str, name: &str) -> Self {
@@ -37,8 +39,8 @@ impl MobLooks {
         self
     }
 
-    /// Sets a key that takes a number: the `level` of a villager or the `puff_state` of a
-    /// pufferfish.
+    /// Sets a key that takes a number: the `level` of a villager, the `puff_state` of a
+    /// pufferfish or the `peek` of a shulker.
     #[must_use]
     pub fn number(mut self, key: &str, value: i32) -> Self {
         self.0.insert(key.into(), Tag::Int(value));

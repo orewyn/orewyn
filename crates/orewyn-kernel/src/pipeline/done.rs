@@ -102,7 +102,7 @@ impl State {
                 Body::Build(call) if dropped => self.cancel_build(call),
                 Body::EntityAct(call) if dropped => self.cancel_entity_act(call),
                 Body::Client(e) if core.refused.is_none() => {
-                    self.finish_chat(e, &work.resolution);
+                    self.finish_chat(e, work);
                 }
                 _ => self.finish_join(&core, work),
             }

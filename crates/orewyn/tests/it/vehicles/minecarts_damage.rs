@@ -8,6 +8,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::bows::shoot;
 use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::common::mobs::dropped;
+use crate::common::worlds::others_until;
 use crate::enchanted_tools::{ann, equip};
 use crate::minecarts::{others, removed, set_down, spawned};
 
@@ -136,6 +137,21 @@ pub(super) async fn shot_cart(kind: &str, enchantment: (i32, i32)) -> (Instance,
 async fn an_arrow_breaks_a_cart() {
     let (instance, id, got) = shot_cart("minecart", (0, 0)).await;
     assert!(removed(&got, id), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_broken_command_block_cart_leaves_a_plain_minecart() {
+    hurry();
+    let (instance, mut ann, id) = cart("command_block_minecart").await;
+    instance.command("setblock 4 63 2 tnt");
+    instance.command("setblock 4 63 3 redstone_block");
+    let plain = item("minecart");
+    let got = others_until(&mut ann, |got| dropped(got).contains(&plain)).await;
+    assert!(removed(&got, id), "{got:?}");
+    let got = dropped(&got);
+    assert!(got.contains(&item("minecart")), "{got:?}");
+    assert!(!got.contains(&item("command_block_minecart")), "{got:?}");
     instance.shutdown().await;
 }
 

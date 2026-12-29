@@ -11,7 +11,8 @@ const SCALE: &str = "minecraft:potion_duration_scale";
 /// An item comes from a client, so its custom effects are limited.
 const MAX_CUSTOM: usize = 32;
 
-fn contents(value: &Nbt) -> PotionContents {
+/// The contents that a `potion_contents` value states.
+pub(crate) fn contents(value: &Nbt) -> PotionContents {
     // Vanilla's codec also reads a potion written as its name alone.
     let Some(all) = value.as_compound() else {
         return PotionContents {

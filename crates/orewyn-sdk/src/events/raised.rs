@@ -102,6 +102,8 @@ pub enum Raised {
     PlayerMenuText(PlayerMenuText),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/set-command`.
+    PlayerSetCommand(super::set_command::PlayerSetCommand),
     /// `orewyn:player/sign-answer`.
     PlayerSignAnswer(super::sign_answer::PlayerSignAnswer),
     /// `orewyn:player/custom-click`.
@@ -182,6 +184,8 @@ pub enum Raised {
     ProjectileHit(super::entity_acts::ProjectileHit),
     /// `orewyn:player/edit-stand`.
     PlayerEditStand(super::entity_acts::PlayerEditStand),
+    /// `orewyn:world/break-entity`.
+    BreakEntity(super::entity_acts::BreakEntity),
     /// `orewyn:player/break-hanging`.
     PlayerBreakHanging(super::entity_acts::PlayerBreakHanging),
     /// `orewyn:player/place-hanging`.

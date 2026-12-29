@@ -16,6 +16,10 @@ pub(super) enum IfFull {
     Keep,
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm a command, so that each is named"
+)]
 pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
     use PlayerCommand as C;
     IfFull::Due(match command {
@@ -69,7 +73,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Respawn(_)
         | C::Revive { .. }
         | C::Suggestions { .. }
-        | C::OpenSignEditor { .. }
+        | C::BlockScreen(_)
         | C::TestStatus { .. }
         | C::ResourcePack(_)
         | C::Kick(_)
@@ -99,7 +103,8 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::StopSound { .. }
         | C::Cooldown(..)
         | C::OpenBook(_)
-        | C::ReadBook(_) => return IfFull::Keep,
+        | C::ReadBook(_)
+        | C::PostEffects(_) => return IfFull::Keep,
     })
 }
 

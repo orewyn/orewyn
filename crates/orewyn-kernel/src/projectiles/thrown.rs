@@ -20,6 +20,16 @@ pub(crate) enum Thrown {
     SmallFireball,
     /// Only a mob shoots one.
     LlamaSpit,
+    /// The fireball of a ghast. Only a mob shoots one, and a player can turn it back.
+    LargeFireball,
+    /// Only a mob shoots one.
+    WitherSkull,
+    /// The dangerous skull of a wither. It is a `wither_skull` to clients.
+    BlueWitherSkull,
+    /// The fireball of the ender dragon. Only a mob shoots one.
+    DragonFireball,
+    /// Only a mob shoots one.
+    BreezeWindCharge,
 }
 
 impl Thrown {
@@ -48,12 +58,16 @@ impl Thrown {
             Self::Arrow => "arrow",
             Self::Trident => "trident",
             Self::WindCharge => "wind_charge",
+            Self::BreezeWindCharge => "breeze_wind_charge",
             Self::Rocket => "firework_rocket",
             Self::SplashPotion => "splash_potion",
             Self::LingeringPotion => "lingering_potion",
             Self::ExperienceBottle => "experience_bottle",
             Self::SmallFireball => "small_fireball",
             Self::LlamaSpit => "llama_spit",
+            Self::LargeFireball => "fireball",
+            Self::WitherSkull | Self::BlueWitherSkull => "wither_skull",
+            Self::DragonFireball => "dragon_fireball",
         }
     }
 
@@ -71,12 +85,17 @@ impl Thrown {
         match self {
             Self::Arrow => Flight::arrow(position, velocity),
             Self::Trident => Flight::trident(position, velocity),
-            Self::WindCharge => Flight::wind(position, velocity),
+            Self::WindCharge | Self::BreezeWindCharge => Flight::wind(position, velocity),
             Self::Rocket => Flight::rocket(position, velocity, true),
             Self::SplashPotion | Self::LingeringPotion => Flight::potion(position, velocity),
             Self::ExperienceBottle => Flight::bottle(position, velocity),
             Self::SmallFireball => Flight::fireball(position, velocity),
             Self::LlamaSpit => Flight::spit(position, velocity),
+            Self::LargeFireball | Self::DragonFireball => {
+                Flight::large_fireball(position, velocity)
+            }
+            Self::WitherSkull => Flight::wither_skull(position, velocity),
+            Self::BlueWitherSkull => Flight::blue_wither_skull(position, velocity),
             Self::Snowball | Self::IceBall | Self::Egg | Self::EnderPearl => {
                 Flight::thrown(position, velocity)
             }
@@ -98,8 +117,42 @@ impl Thrown {
             | Self::LingeringPotion
             | Self::ExperienceBottle
             | Self::SmallFireball
-            | Self::LlamaSpit => 0,
+            | Self::LlamaSpit
+            | Self::LargeFireball
+            | Self::WitherSkull
+            | Self::BlueWitherSkull
+            | Self::DragonFireball
+            | Self::BreezeWindCharge => 0,
         }
+    }
+
+    /// Ticks of flight before a hit can turn one: vanilla's `WindCharge.noDeflectTicks`.
+    pub(super) const fn calm(self) -> u8 {
+        match self {
+            Self::WindCharge => 5,
+            _ => 0,
+        }
+    }
+
+    /// Whether it speeds up as it goes and explodes where it ends, as vanilla's
+    /// `LargeFireball` and `WitherSkull`.
+    pub(super) const fn explodes(self) -> bool {
+        matches!(
+            self,
+            Self::LargeFireball | Self::WitherSkull | Self::BlueWitherSkull
+        )
+    }
+
+    /// Whether it bursts in a gust of wind where it ends.
+    pub(super) const fn gusts(self) -> bool {
+        matches!(self, Self::WindCharge | Self::BreezeWindCharge)
+    }
+
+    /// Whether it flies by itself until it meets something or leaves the world.
+    pub(super) const fn driven(self) -> bool {
+        self.explodes()
+            || self.gusts()
+            || matches!(self, Self::SmallFireball | Self::DragonFireball)
     }
 
     pub(super) const fn throw_sound(self) -> &'static str {
@@ -111,12 +164,16 @@ impl Thrown {
             Self::Arrow => "entity.arrow.shoot",
             Self::Trident => "item.trident.throw",
             Self::WindCharge => "entity.wind_charge.throw",
+            Self::BreezeWindCharge => "entity.breeze.shoot",
             Self::Rocket => "item.crossbow.shoot",
             Self::SplashPotion => "entity.splash_potion.throw",
             Self::LingeringPotion => "entity.lingering_potion.throw",
             Self::ExperienceBottle => "entity.experience_bottle.throw",
             Self::SmallFireball => "entity.blaze.shoot",
             Self::LlamaSpit => "entity.llama.spit",
+            Self::LargeFireball => "entity.ghast.shoot",
+            Self::WitherSkull | Self::BlueWitherSkull => "entity.wither.shoot",
+            Self::DragonFireball => "entity.ender_dragon.shoot",
         }
     }
 }
