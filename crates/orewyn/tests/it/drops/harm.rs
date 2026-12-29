@@ -47,7 +47,7 @@ impl Well {
     /// A well on `floor`.
     async fn new(floor: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let ops = dir.path().join("ops.json");
+        let ops = dir.path().join("ops.json").display().to_string();
         let config = format!("ops-file = {ops:?}\n{}", world("survival", 0.5, None));
         let instance = start(&config, "stone").await;
         let ann = joined(&instance, "Ann").await;
