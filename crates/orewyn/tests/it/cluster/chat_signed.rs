@@ -5,7 +5,7 @@ use orewyn::tools::testclient::{ChatKind, StubSessionService};
 
 use super::messages::{WAIT, cluster_with};
 use super::switch::switch;
-use crate::chat::signed::{ANN, BOB, enter, from_now, line, lines, online};
+use crate::chat::signed::{ANN, BOB, enter, line, lines, online, start_session};
 use crate::common;
 use common::lists::Lists;
 use common::worlds::seen;
@@ -24,9 +24,8 @@ async fn signed_chat_verifies_after_a_move_to_another_game_instance_and_back() {
     let mut clients = Vec::new();
     for who in [("Ann", ANN), ("Bob", BOB)] {
         let (mut client, _) = enter(proxy.local_addr(), &stub, who).await;
-        let key = stub.player_key(who.1, from_now(3600)).unwrap();
-        client.chat_session(key).await.unwrap();
         assert!(client.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
+        start_session(&mut client, &stub, who.1).await;
         seen(&mut client, 500).await;
         client.take_chat();
         clients.push(client);
