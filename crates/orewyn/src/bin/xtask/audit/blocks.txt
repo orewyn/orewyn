@@ -32,7 +32,7 @@ CalibratedSculkSensorBlock | Fallow | fallow#298 |
 CampfireBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs`
 CandleBlock CandleCakeBlock | Orewyn | orewyn#2895 | Placed, lit and put out. A burning arrow does not light one
 SmithingTableBlock CartographyTableBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/cartography.rs` and Fallow `plugins/fallow-crafting/tests/it/stations.rs`
-CarvedPumpkinBlock | Orewyn | orewyn#2902 | Golems are built. A copper golem takes no weathering from its block and its chest joins no other
+CarvedPumpkinBlock | Fallow | fallow#557 | Building golems moves to a plugin; the rule in Orewyn gives a copper golem no weathering and joins its chest to no other
 CauldronBlock LavaCauldronBlock | Orewyn | done | `crates/orewyn/tests/it/cauldrons.rs` and `crates/orewyn/tests/vanilla/blocks/cases/cauldrons.json` and `crates/orewyn/tests/it/environment.rs`
 SweetBerryBushBlock CaveVinesBlock CaveVinesPlantBlock | Fallow | fallow#546 | Grows; the berries cannot be picked by hand
 StandingSignBlock WallSignBlock CeilingHangingSignBlock WallHangingSignBlock | Orewyn | done | `crates/orewyn/tests/it/signs.rs` and `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json`

@@ -275,7 +275,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 3 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 26 open in Fallow, 46 done in Orewyn, 19 open in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 open in Fallow, 46 done in Orewyn, 18 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -310,7 +310,7 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 26 o
 | `CampfireBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs` |
 | `CandleBlock`, `CandleCakeBlock` | Orewyn | open: [orewyn#2895](https://github.com/orewyn/orewyn/issues/2895) | Placed, lit and put out. A burning arrow does not light one |
 | `SmithingTableBlock`, `CartographyTableBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/cartography.rs` and Fallow `plugins/fallow-crafting/tests/it/stations.rs` |
-| `CarvedPumpkinBlock` | Orewyn | open: [orewyn#2902](https://github.com/orewyn/orewyn/issues/2902) | Golems are built. A copper golem takes no weathering from its block and its chest joins no other |
+| `CarvedPumpkinBlock` | Fallow | open: [fallow#557](https://github.com/orewyn/fallow/issues/557) | Building golems moves to a plugin; the rule in Orewyn gives a copper golem no weathering and joins its chest to no other |
 | `CauldronBlock`, `LavaCauldronBlock` | Orewyn | done | `crates/orewyn/tests/it/cauldrons.rs` and `crates/orewyn/tests/vanilla/blocks/cases/cauldrons.json` and `crates/orewyn/tests/it/environment.rs` |
 | `SweetBerryBushBlock`, `CaveVinesBlock`, `CaveVinesPlantBlock` | Fallow | open: [fallow#546](https://github.com/orewyn/fallow/issues/546) | Grows; the berries cannot be picked by hand |
 | `StandingSignBlock`, `WallSignBlock`, `CeilingHangingSignBlock`, `WallHangingSignBlock` | Orewyn | done | `crates/orewyn/tests/it/signs.rs` and `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` |
