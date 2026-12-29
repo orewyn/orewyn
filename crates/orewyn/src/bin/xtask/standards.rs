@@ -52,6 +52,8 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     let mut problems = Vec::new();
     let sources = sources::read(root)?;
     let words = unused::words(&sources);
+    let shipped = unused::outside(&sources);
+    let outside_tests = unused::words_outside_tests(&shipped);
     for member in members {
         let dir = root.join(&member.dir);
         let manifest = read(&dir.join("Cargo.toml"))?;
@@ -61,7 +63,14 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
         problems.extend(deps::problems(&member.name, &manifest));
         copies::check(&sources, &member.dir, &mut problems);
         twins::check(&sources, &member.dir, &mut problems)?;
-        unused::items(&sources, &member.dir, &manifest, &words, &mut problems);
+        unused::items(
+            &shipped,
+            &member.dir,
+            &manifest,
+            &words,
+            &outside_tests,
+            &mut problems,
+        );
         unused::dependencies(
             &sources,
             &member.name,

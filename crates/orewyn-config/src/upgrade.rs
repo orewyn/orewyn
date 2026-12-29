@@ -45,9 +45,9 @@ fn chat_signing_replaced_a_flag(file: &mut Table) {
     file.entry("chat-signing").or_insert(signing.into());
 }
 
-/// Parses the text of a config file of any version up to this one. Also returns
-/// the version of the file when it is older.
-pub(super) fn read(text: &str) -> Result<(ConfigFile, Option<u32>), ConfigError> {
+/// The keys of a config file of any version up to this one, upgraded and as
+/// written, and its version.
+pub(super) fn upgraded(text: &str) -> Result<(Table, Table, u32), ConfigError> {
     let parse = |e: toml::de::Error| ConfigError::parse(&e, text);
     let mut table: Table = toml::from_str(text).map_err(parse)?;
     let version = version(table.get(KEY))?;
@@ -55,6 +55,14 @@ pub(super) fn read(text: &str) -> Result<(ConfigFile, Option<u32>), ConfigError>
     for step in STEPS.iter().skip(version as usize) {
         step(&mut table);
     }
+    Ok((table, written, version))
+}
+
+/// Parses the text of a config file of any version up to this one. Also returns
+/// the version of the file when it is older.
+pub(super) fn read(text: &str) -> Result<(ConfigFile, Option<u32>), ConfigError> {
+    let parse = |e: toml::de::Error| ConfigError::parse(&e, text);
+    let (table, written, version) = upgraded(text)?;
     // The text, when no step changed anything, so that errors name their line.
     let file = if table == written {
         toml::from_str(text).map_err(parse)?

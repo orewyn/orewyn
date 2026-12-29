@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::RegionCompression;
 use crate::config::settings::ConfigError;
 use crate::config::world_table::{self, END, NETHER, OVERWORLD, WorldDef, WorldTable};
 
@@ -37,6 +38,9 @@ pub struct WorldsFile {
     /// Whether a full upgrade keeps the originals of the older files.
     #[serde(rename = "keep-upgrade-backup")]
     pub keep_upgrade_backup: bool,
+    /// How chunks written to region files are compressed.
+    #[serde(rename = "region-file-compression")]
+    pub region_file_compression: RegionCompression,
     /// Folders outside a world that a link inside it may lead into.
     #[serde(rename = "allowed-links")]
     pub allowed_links: Vec<String>,
@@ -56,6 +60,7 @@ impl Default for WorldsFile {
             save_interval: 6000,
             unload_delay: 600,
             keep_upgrade_backup: true,
+            region_file_compression: RegionCompression::Deflate,
             allowed_links: Vec::new(),
             entries: BTreeMap::new(),
         }
@@ -86,6 +91,8 @@ pub struct WorldSettings {
     pub unload_delay: u32,
     /// Whether a full upgrade keeps the originals.
     pub keep_upgrade_backup: bool,
+    /// How chunks written to region files are compressed.
+    pub region_file_compression: RegionCompression,
     /// Folders outside a world that a link inside it may lead into.
     pub allowed_links: Vec<PathBuf>,
 }
@@ -230,6 +237,7 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         save_interval: f.save_interval,
         unload_delay: f.unload_delay,
         keep_upgrade_backup: f.keep_upgrade_backup,
+        region_file_compression: f.region_file_compression,
         allowed_links: f.allowed_links.into_iter().map(PathBuf::from).collect(),
     })
 }

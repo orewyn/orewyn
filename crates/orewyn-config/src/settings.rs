@@ -62,6 +62,8 @@ pub struct Config {
     pub login_timeout: Duration,
     pub pre_play_timeout: Duration,
     pub max_packets_per_second: u32,
+    pub chat_spam_threshold_seconds: u32,
+    pub command_spam_threshold_seconds: u32,
     pub max_logins_per_address_per_minute: u32,
     pub services_discovery_url: Secret,
     pub session_timeout: Duration,
@@ -81,6 +83,8 @@ pub struct Config {
     /// Whose commands outside the game the operators hear of.
     pub broadcast_to_ops: BroadcastToOps,
     pub commands: crate::config::commands::CommandsFile,
+    /// The operator level of the functions of data packs, 0 to 4.
+    pub function_permission_level: u8,
     pub log: crate::config::log::LogSettings,
     pub crash_report_dir: PathBuf,
     /// Longest one tick may run before the process ends; `None` for no limit.
@@ -113,6 +117,8 @@ pub struct Config {
     pub holds_secrets: bool,
     /// The file that the config was read from; `None` for text or defaults.
     pub source: Option<PathBuf>,
+    /// The `server.properties` that a start joined with the file.
+    pub server_properties: Option<crate::config::ServerProperties>,
     /// The version of the older file that was read; `None` for a current one,
     /// and for text or defaults.
     pub upgraded_from: Option<u32>,
@@ -144,6 +150,13 @@ fn mode(online: bool) -> Mode {
     if online { Mode::Online } else { Mode::Offline }
 }
 
+fn broadcast_to_ops(f: &ConfigFile) -> BroadcastToOps {
+    BroadcastToOps {
+        console: f.broadcast_console_to_ops,
+        rcon: f.broadcast_rcon_to_ops,
+    }
+}
+
 impl Config {
     /// Checks a parsed file.
     ///
@@ -151,6 +164,7 @@ impl Config {
     ///
     /// Fails on a bad value.
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
+        let broadcast_to_ops = broadcast_to_ops(&f);
         let bind = admin::address("bind", &f.bind, f.port)?;
         refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
@@ -183,6 +197,8 @@ impl Config {
             login_timeout: Duration::from_millis(f.login_timeout_ms),
             pre_play_timeout: Duration::from_millis(f.pre_play_timeout_ms),
             max_packets_per_second: f.max_packets_per_second,
+            chat_spam_threshold_seconds: f.chat_spam_threshold_seconds,
+            command_spam_threshold_seconds: f.command_spam_threshold_seconds,
             max_logins_per_address_per_minute: f.max_logins_per_address_per_minute,
             services_discovery_url: f.services_discovery_url,
             session_timeout: Duration::from_millis(f.session_timeout_ms),
@@ -197,11 +213,9 @@ impl Config {
             white_list: f.white_list,
             sessions,
             play,
-            broadcast_to_ops: BroadcastToOps {
-                console: f.broadcast_console_to_ops,
-                rcon: f.broadcast_rcon_to_ops,
-            },
+            broadcast_to_ops,
             commands: f.commands,
+            function_permission_level: f.function_permission_level,
             log: crate::config::log::settings(f.log)?,
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             max_tick_time: admin::max_tick_time(f.max_tick_time_ms)?,
@@ -227,6 +241,7 @@ impl Config {
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,
+            server_properties: None,
             upgraded_from: None,
         })
     }
