@@ -5,7 +5,8 @@
 //!
 //! `/setup` shows Ann's kills in the sidebar, `/report` says what the plugin reads, `/own`
 //! and `/back` give one player a sidebar of its own and take it away, and `/use` enables a
-//! trigger and uses it twice. `/mark <entities>` scores each of them and
+//! trigger and uses it twice. `/decorate` sets the criterion, number formats and display name
+//! of Ann's kills, which `/looks` reads. `/mark <entities>` scores each of them and
 //! puts it on a team. `/holders` and `/holder` answer with the score holders that they are
 //! given.
 #![no_std]
@@ -17,7 +18,7 @@ use alloc::string::String;
 
 use orewyn::display;
 use orewyn::prelude::*;
-use orewyn::scoreboard::{DisplaySlot, Objective, Team};
+use orewyn::scoreboard::{DisplaySlot, NumberFormat, Objective, Team};
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -49,6 +50,38 @@ impl Scores {
             vote.map(|s| (s.value, s.enabled)),
         );
         ctx.tell(player, &line)?;
+        Ok(())
+    }
+
+    /// Styles the objective and Ann's score, and reads both back.
+    #[orewyn::command("decorate")]
+    fn decorate(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        ctx.set_objective_criterion("kills", "playerKillCount")?;
+        ctx.set_objective_format("kills", Some(&NumberFormat::Blank))?;
+        ctx.set_objective_auto_update("kills", true)?;
+        ctx.set_score_name("Ann", "kills", Some(&Text::from("Queen Ann")))?;
+        let fixed = NumberFormat::Fixed(Text::from("many").color("gold"));
+        ctx.set_score_format("Ann", "kills", Some(&fixed))?;
+        ctx.set_objective("kills", &Objective::new("Slain"))?;
+        ctx.tell(cmd.player()?, "decorated")?;
+        Ok(())
+    }
+
+    #[orewyn::command("looks")]
+    fn looks(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let objective = ctx.objective("kills")?.map(|o| {
+            let title = o.title.plain_text();
+            (title, o.criterion, o.number_format, o.auto_update)
+        });
+        let score = ctx.score_looks("Ann", "kills")?.map(|l| {
+            let name = l.name.map(|n| n.plain_text());
+            let fixed = match l.number_format {
+                Some(NumberFormat::Fixed(text)) => Some(text.plain_text()),
+                _ => None,
+            };
+            (name, fixed)
+        });
+        ctx.tell(cmd.player()?, &format!("{objective:?} {score:?}"))?;
         Ok(())
     }
 

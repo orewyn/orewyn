@@ -11,6 +11,8 @@ use uuid::Uuid;
 use crate::model::action::{Acted, ClientAction};
 use crate::model::health::ConnectionHealth;
 
+use super::EdgeLink;
+
 #[derive(Debug, Default)]
 struct Figures {
     since_taken: ConnectionHealth,
@@ -47,6 +49,14 @@ impl Meter {
         let mut figures = lock(&self.0);
         figures.asked = None;
         figures.since_taken.round_trip_ms = Some(ms);
+    }
+}
+
+impl EdgeLink {
+    /// The counts of a player who entered play.
+    #[must_use]
+    pub fn meter(&self, uuid: Uuid) -> Meter {
+        self.meters.open(uuid)
     }
 }
 

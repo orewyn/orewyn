@@ -189,8 +189,9 @@ async fn a_database_in_a_backup_and_a_restored_one_are_for_the_instance_user_onl
     logs::capture();
     let plugin = plugins::package_of("orewyn_test_database");
     let database = dir.path().join("plugins.db");
+    // Without a world table, the restore would lock `worlds/world`, which other tests share.
     let text = format!(
-        "{}[database]\nurl = \"sqlite:{}\"\n",
+        "{}[database]\nurl = \"sqlite:{}\"\n[worlds.\"orewyn:world\"]\n",
         folder(dir.path()),
         database.display()
     );

@@ -37,12 +37,13 @@ instance = [
     "dep:opentelemetry_sdk",
     "dep:png",
     "dep:prometheus",
+    "dep:rayon",
     "dep:rcgen",
     "dep:reqwest",
     "dep:rustls",
     "dep:rustyline",
+    "dep:orewyn-database",
     "dep:sqlx",
-    "dep:sqlx-core",
     "dep:tempfile",
     "dep:time",
     "dep:tokio-rustls",
@@ -68,10 +69,11 @@ fuzz = ["instance", "orewyn-behaviour/fuzz", "orewyn-net/fuzz"]
 harness = ["instance", "testclient", "orewyn-model/harness"]
 # The contract generator.
 witgen = ["dep:orewyn-witgen"]
-cargo-orewyn = ["witgen"]
+# It checks the registry files of a package as an instance does.
+cargo-orewyn = ["witgen", "instance"]
 xtask = ["witgen", "dep:orewyn-codegen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR-0055).
-metrics = ["instance", "dep:stats_alloc"]
+metrics = ["instance", "dep:stats_alloc", "orewyn-kernel/metrics"]
 # `Arbitrary` packets, for the codec round trips.
 proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
@@ -80,6 +82,7 @@ orewyn-anvil = { path = "../orewyn-anvil" }
 orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
+orewyn-database = { path = "../orewyn-database", optional = true }
 orewyn-edge = { path = "../orewyn-edge", optional = true }
 orewyn-kernel = { path = "../orewyn-kernel", optional = true }
 orewyn-linear = { path = "../orewyn-linear" }
@@ -110,12 +113,12 @@ opentelemetry-prometheus = { workspace = true, optional = true }
 opentelemetry_sdk = { workspace = true, features = ["internal-logs", "logs", "metrics", "trace"], optional = true }
 prometheus = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
+rayon = { workspace = true, optional = true }
 rustix = { workspace = true, features = ["fs", "param", "process"] }
 rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive", "rc", "std"] }
 serde_json = { workspace = true, features = ["preserve_order", "std"] }
-sha2 = { workspace = true }
 thiserror = { workspace = true, features = ["default"] }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 toml = { workspace = true }
@@ -143,8 +146,8 @@ rustls = { workspace = true, features = ["std", "aws_lc_rs"], optional = true }
 # `signal-hook` keeps rustyline from replacing the SIGINT handler of the instance.
 rustyline = { workspace = true, features = ["signal-hook"], optional = true }
 sha1 = { workspace = true, optional = true }
-sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "mysql", "postgres"], optional = true }
-sqlx-core = { workspace = true, optional = true }
+# The store of the cluster services. The database of the plugins is `orewyn-database`.
+sqlx = { workspace = true, features = ["runtime-tokio", "sqlite"], optional = true }
 stats_alloc = { workspace = true, optional = true }
 syn = { workspace = true, features = ["full", "visit"], optional = true }
 tempfile = { workspace = true, optional = true }
@@ -155,7 +158,7 @@ tokio-util = { workspace = true, features = ["rt"], optional = true }
 tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
-wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache"], optional = true }
+wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache", "parallel-compilation"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
 # The console reads the terminal.
@@ -249,6 +252,7 @@ harness = false
 [[bench]]
 name = "load"
 harness = false
+required-features = ["metrics"]
 
 [[bench]]
 name = "path"

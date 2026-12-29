@@ -184,11 +184,7 @@ fn block(tag: &Tag, size: [i32; 3], palette: usize) -> Result<Block, Error> {
         .filter(|s| *s < palette)
         .ok_or(Error::BadData("a block state outside the palette"))?;
     let entity = match tag.get("nbt") {
-        Some(data @ Tag::Compound(_)) => {
-            let mut out = alloc::vec![10];
-            nbt::write_payload(data, &mut out);
-            Some(out)
-        }
+        Some(Tag::Compound(data)) => Some(nbt::write_unnamed(data)),
         Some(_) => return Err(Error::Missing("nbt")),
         None => None,
     };

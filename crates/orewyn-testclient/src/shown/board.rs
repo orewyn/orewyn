@@ -29,7 +29,11 @@ fn shared(packet: &Clientbound) -> Option<SeenScoreboard> {
             let name = o.name.as_str().to_owned();
             match &o.change {
                 ObjectiveChange::Add { display } | ObjectiveChange::Change { display } => {
-                    SeenScoreboard::Objective(name, markup(&display.display_name))
+                    let title = markup(&display.display_name);
+                    match &display.number_format {
+                        None => SeenScoreboard::Objective(name, title),
+                        Some(f) => SeenScoreboard::FormattedObjective(name, title, format(f)),
+                    }
                 }
                 ObjectiveChange::Remove => SeenScoreboard::ObjectiveRemoved(name),
             }
@@ -37,11 +41,7 @@ fn shared(packet: &Clientbound) -> Option<SeenScoreboard> {
         Clientbound::SetDisplayObjective(d) if !own(d.objective_name.as_str()) => {
             SeenScoreboard::Display(d.slot.0, d.objective_name.as_str().to_owned())
         }
-        Clientbound::SetScore(s) if !own(s.objective.as_str()) => SeenScoreboard::Score(
-            s.objective.as_str().to_owned(),
-            s.owner.as_str().to_owned(),
-            s.score.0,
-        ),
+        Clientbound::SetScore(s) if !own(s.objective.as_str()) => shared_score(s),
         Clientbound::ResetScore(r) => {
             let objective = r.objective_name.as_ref()?.as_str();
             (!own(objective)).then(|| {
@@ -51,6 +51,25 @@ fn shared(packet: &Clientbound) -> Option<SeenScoreboard> {
         }
         _ => return None,
     })
+}
+
+fn format(number_format: &NumberFormat) -> String {
+    match number_format {
+        NumberFormat::Blank => "blank".to_owned(),
+        NumberFormat::Styled { .. } => "styled".to_owned(),
+        NumberFormat::Fixed { value } => format!("fixed {}", markup(value)),
+    }
+}
+
+fn shared_score(s: &SetScore) -> SeenScoreboard {
+    let objective = s.objective.as_str().to_owned();
+    let holder = s.owner.as_str().to_owned();
+    if s.display.is_none() && s.number_format.is_none() {
+        return SeenScoreboard::Score(objective, holder, s.score.0);
+    }
+    let name = s.display.as_ref().map(markup).unwrap_or_default();
+    let shown = s.number_format.as_ref().map(format).unwrap_or_default();
+    SeenScoreboard::LookedScore(objective, holder, s.score.0, name, shown)
 }
 
 pub(super) fn shown(packet: &Clientbound) -> Option<Seen> {
