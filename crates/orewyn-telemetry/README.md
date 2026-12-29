@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-telemetry
@@ -11,4 +11,4 @@ Public API: `attributes`, `metrics` and `spans` are the registry; `Instruments` 
 
 `orewyn` re-exports it as `orewyn::telemetry`. Sending the signals somewhere is the work of `orewyn::instance`.
 
-Must not depend on: any other orewyn crate.
+Must not depend on: any other Orewyn crate.

@@ -2,7 +2,7 @@
 //!
 //! `cargo xtask extract-data` runs `crates/orewyn/java/LightOracle.java`, which builds worlds of 3 by 3
 //! chunks, lights them with the vanilla engine, and writes blocks and light to
-//! `data/vanilla/<version>/light-oracle/`. This test lights the same blocks with orewyn and
+//! `data/vanilla/<version>/light-oracle/`. This test lights the same blocks with Orewyn and
 //! compares every block of the middle chunk. It then makes the oracle's block changes one at a
 //! time, updates the light after each, and compares again.
 
@@ -164,7 +164,7 @@ fn differences(scene: &Scene, light: &ChunkLight, sky: &[u8], block: &[u8]) -> R
                             -80 + i32::try_from(s * 16 + y).unwrap(),
                             scene.middle.z * 16 + i32::try_from(z).unwrap(),
                         );
-                        eprintln!("{name} light at {bx} {by} {bz}: vanilla {want}, orewyn {got}");
+                        eprintln!("{name} light at {bx} {by} {bz}: vanilla {want}, Orewyn {got}");
                     }
                 }
             }

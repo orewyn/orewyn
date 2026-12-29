@@ -80,7 +80,7 @@ A plugin runs as WebAssembly or as native code:
 | Who may write it | Any developer | First party, or third party if the admin approves |
 | Update | Hot reload | Restart |
 
-An engine contract is a contract that the core defines and calls. It is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of orewyn; a plugin cannot define one ([ADR-0076](../adr/ADR-0076-the-engine-mark-in-wit.md)). Any developer can write a provider.
+An engine contract is a contract that the core defines and calls. It is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of Orewyn; a plugin cannot define one ([ADR-0076](../adr/ADR-0076-the-engine-mark-in-wit.md)). Any developer can write a provider.
 
 - A plugin can provide several engine contracts, and other contracts beside them.
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
@@ -295,9 +295,5 @@ Toolchain status:
 - Output for WASI and the component model is a gap. Build it or wait for it.
 
 Each converted plugin gets a memory quota, because it carries Java runtime code.
-
-## Skills
-
-Agent skills for building plugins live in `skills/` ([ADR-0077](../adr/ADR-0077-skills-in-skills-with-symlinks.md)). `cargo orewyn new` installs them into a plugin crate ([ADR-0078](../adr/ADR-0078-installing-skills-with-cargo-orewyn-new.md)), and `cargo xtask skills` fails a commit when they fall behind the SDK ([ADR-0079](../adr/ADR-0079-the-skills-drift-check.md)). See the [skills guide](../guides/sdk/skills.md).
 
 A generator plugin is asked with its world's settings, and its calls run on spare copies with the deadline of a job ([ADR-0584](../adr/ADR-0584-plugin-generators-get-their-world-and-time.md)).

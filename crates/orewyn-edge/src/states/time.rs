@@ -8,7 +8,7 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
 /// The age and time of day. Clock 0 of the registry is the overworld's,
-/// which an orewyn world's own time drives.
+/// which an Orewyn world's own time drives.
 pub(crate) async fn send(
     io: &mut Io<marker::Play>,
     game: u64,

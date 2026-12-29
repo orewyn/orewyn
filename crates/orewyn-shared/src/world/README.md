@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn_shared::world
@@ -20,6 +20,6 @@ Public API:
 - `seed_from_text`: the seed of a config text, as vanilla reads it.
 - `ticks`: the scheduled ticks of a chunk (`ChunkTicks`, `SavedTick`, `TickPriority`), the random source of a tick (`TickRandom`) and what a tick does (`Reaction`).
 
-Must not depend on: `orewyn::protocol`, Wasmtime, or any other orewyn crate.
+Must not depend on: `orewyn::protocol`, Wasmtime, or any other Orewyn crate.
 
 Decisions: [ADR-0084](../../../../docs/adr/ADR-0084-the-chunk-model-and-its-crate.md) (the model), [ADR-0085](../../../../docs/adr/ADR-0085-the-neutral-block-state-id.md) (block state IDs), [ADR-0086](../../../../docs/adr/ADR-0086-the-world-engine-contracts.md) (the contracts and their bytes).

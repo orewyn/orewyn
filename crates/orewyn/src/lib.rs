@@ -1,4 +1,4 @@
-//! orewyn: the instance, the libraries it is made of, and the developer tools.
+//! Orewyn: the instance, the libraries it is made of, and the developer tools.
 //!
 //! Each top-level module owns one concern, and some are crates of their own that
 //! this one re-exports. `cargo xtask check` holds the direction of the

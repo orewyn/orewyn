@@ -19,7 +19,7 @@ const MAX_RECORD: usize = 256 * 1024 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Header {
-    /// The orewyn version that recorded.
+    /// The Orewyn version that recorded.
     pub orewyn: String,
     /// The protocol version of the edge.
     pub protocol: i32,
@@ -133,7 +133,7 @@ pub struct ReplayFile {
 #[non_exhaustive]
 pub enum ReplayError {
     /// The file does not start with the magic.
-    #[error("not an orewyn replay file (wrong magic)")]
+    #[error("not an Orewyn replay file (wrong magic)")]
     Magic,
     /// The file ends inside a record.
     #[error("the replay file is truncated after {ticks} ticks")]

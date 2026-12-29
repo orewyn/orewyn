@@ -197,7 +197,7 @@ pub trait PlayerStore: Send + Sync {
     /// The data cannot be written, or there is none of the player.
     fn set_plugin_data(&self, uuid: Uuid, data: &[u8]) -> Result<(), String>;
 
-    /// The compound that keeping `player` would write, as network NBT: what orewyn writes
+    /// The compound that keeping `player` would write, as network NBT: what Orewyn writes
     /// over every other key of the stored data.
     ///
     /// # Errors

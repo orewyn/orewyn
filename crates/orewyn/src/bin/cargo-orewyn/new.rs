@@ -9,9 +9,9 @@ use crate::project;
 
 /// Copies a template into `./<name>` and sets the plugin ID and crate name.
 pub fn run(args: &[String]) -> Result<()> {
-    let name = args.first().context(
-        "usage: cargo orewyn new <name> [--template plugin|contract|provider|mob] [--no-skills]",
-    )?;
+    let name = args
+        .first()
+        .context("usage: cargo orewyn new <name> [--template plugin|contract|provider|mob]")?;
     let template = args
         .iter()
         .position(|a| a == "--template")
@@ -37,10 +37,6 @@ pub fn run(args: &[String]) -> Result<()> {
             ("../../crates/", &format!("{}/crates/", checkout.display())),
         ],
     )?;
-    if !args.iter().any(|a| a == "--no-skills") {
-        let rev = crate::skills::rev_of(&checkout);
-        crate::skills::install(&checkout, to, &rev)?;
-    }
     eprintln!(
         "created {}. Next:\n  cd {name}\n  cargo orewyn build\n  cargo orewyn test",
         to.display()
@@ -58,7 +54,7 @@ fn templates_root() -> Result<PathBuf> {
     let dir = project::own_checkout().join("templates");
     ensure!(
         dir.is_dir(),
-        "cannot find the templates at {}; set OREWYN_TEMPLATES to the templates/ folder of an orewyn checkout",
+        "cannot find the templates at {}; set OREWYN_TEMPLATES to the templates/ folder of an Orewyn checkout",
         dir.display()
     );
     Ok(dir)
