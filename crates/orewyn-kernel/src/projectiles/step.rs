@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 
-use super::impact::{Impacted, Met};
+use super::impact::Met;
 use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
@@ -139,17 +139,7 @@ impl State {
                 Hit::Block(struck) => Some(Met::Block(struck)),
             };
             if let Some(met) = met {
-                let impacted = Impacted::Shot {
-                    id,
-                    world: world.clone(),
-                    shot,
-                    met,
-                    before,
-                };
-                if let Some(impacted) = self.ask_impact(impacted) {
-                    self.do_impact(impacted);
-                }
-                return;
+                return self.meet(id, &world, shot, met, before);
             }
         }
         self.turn_bullet(id, &world, &mut shot);
