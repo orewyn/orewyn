@@ -79,7 +79,9 @@ async fn a_zombie_goes_for_a_player_and_hits_with_the_damage_of_the_difficulty()
 #[tokio::test]
 async fn a_hurt_zombie_calls_one_that_did_not_see_the_player() {
     let (instance, mut ann) = night("normal", "").await;
-    instance.command("fill -2 63 4 3 65 4 stone");
+    // A cell around the hidden one: behind a mere wall it strolls out and sees Ann.
+    instance.command("fill -1 63 7 1 65 9 stone");
+    instance.command("fill 0 63 8 0 65 8 air");
     let hidden = zombie(&instance, &mut ann, "0.5 63 8.5", "{IsBaby:0b}").await;
     let seen = ann.others_in(Duration::from_secs(2)).await.unwrap();
     assert!(!raises_arms(&seen, hidden), "{seen:#?}");
