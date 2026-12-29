@@ -2,6 +2,7 @@
 //! share a service instance
 //! ([ADR-0458](../../../../docs/adr/ADR-0458-a-game-instance-holds-its-players.md)).
 
+use crate::common::clock::hurry;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
@@ -135,6 +136,7 @@ async fn stands_at(ann: &mut TestClient, x: f64) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_player_keeps_their_inventory_and_position_on_a_switch() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("players-switch");
     let cluster = cluster(dir.path(), &ops).await;

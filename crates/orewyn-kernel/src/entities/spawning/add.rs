@@ -88,6 +88,7 @@ impl State {
                 entity.grown_to(Life::newborn());
             }
         }
+        entity.start_mannequin();
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         Some(id)

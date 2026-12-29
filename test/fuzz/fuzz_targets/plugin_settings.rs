@@ -6,5 +6,6 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
     let _ = orewyn::config::plugin_values("config.json", text);
+    let _ = orewyn::config::plugin_values("config.yml", text);
     let _ = orewyn::config::plugin_values("config.toml", text);
 });

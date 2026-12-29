@@ -1,7 +1,7 @@
 //! Angry wolves: a client hurts one, which runs up and bites it with the wolves near by,
 //! until it dies or their anger ends. A tamed one does not turn on its owner.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -60,6 +60,7 @@ fn anger_end(seen: &[Other], wolf: i32) -> Option<i64> {
 
 #[tokio::test]
 async fn a_hurt_wolf_and_those_near_it_bite_until_the_player_dies() {
+    hurry();
     let (instance, mut ann, wolves) = pack(2).await;
     ann.attack(wolves[0]).await.unwrap();
 
@@ -91,6 +92,7 @@ async fn every_wolf_near_the_hurt_one_gets_angry_too() {
 
 #[tokio::test]
 async fn a_wolf_calms_down_after_a_while() {
+    hurry();
     let (instance, mut ann, wolves) = pack(1).await;
     let wolf = wolves[0];
     ann.attack(wolf).await.unwrap();
@@ -110,6 +112,7 @@ async fn a_wolf_calms_down_after_a_while() {
 
 #[tokio::test]
 async fn a_tamed_wolf_has_more_health_and_does_not_turn_on_its_owner() {
+    hurry();
     let (instance, mut ann, wolf) = tamed(&config(None)).await;
     instance.command("give Ann iron_sword");
     let mut seen = Vec::new();

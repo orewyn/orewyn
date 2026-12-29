@@ -2,6 +2,7 @@
 //! them and refuse them (issues #514 and
 //! #799).
 
+use crate::common::clock::hurry;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -114,6 +115,7 @@ async fn drink(ann: &mut Player) {
 
 #[tokio::test]
 async fn a_refused_item_is_not_dropped_picked_up_consumed_or_damaged() {
+    hurry();
     let (instance, mut ann, _dir) = ann_with("test:items-stop").await;
     instance.command("give Ann diamond 5");
     ann.until(|p| p.own.at(36).is_some()).await;
@@ -160,6 +162,7 @@ async fn a_refused_item_is_not_dropped_picked_up_consumed_or_damaged() {
 
 #[tokio::test]
 async fn an_allowed_item_is_dropped_picked_up_consumed_and_damaged() {
+    hurry();
     let (instance, mut ann, _dir) = ann_with("test:items-see").await;
     instance.command("give Ann diamond 5");
     ann.until(|p| p.own.at(36).is_some()).await;
