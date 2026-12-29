@@ -10,7 +10,7 @@
 //! | Where it is | [`crate::Ctx::entities`], all mobs of a world in one call |
 //!
 //! A world moves its mobs only when its config names `physics = "vanilla:physics"`, and
-//! only the types that walk in vanilla, the bee and the fish. A bee also flies: follow a
+//! only the types that walk in vanilla, the bee and those that swim. A bee also flies: follow a
 //! path of [`crate::paths::PathMode::Fly`] with [`Walk::fly`], and hover with
 //! [`Drive::HOVER`]. A fish swims: follow a path of [`crate::paths::PathMode::Swim`] with
 //! [`Walk::swim`], and stay with [`Drive::AFLOAT`].

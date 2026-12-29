@@ -124,8 +124,7 @@ impl TestClient {
                             r.entries.iter().map(|e| e.id.to_string()).collect();
                     }
                     if r.registry.to_string() == "minecraft:chat_type" {
-                        let mut ids = r.entries.iter().map(|e| e.id.to_string());
-                        self.chat.chat_type = ids.position(|id| id == "minecraft:chat");
+                        self.chat.chat_types = r.entries.iter().map(|e| e.id.to_string()).collect();
                     }
                     seen.registries
                         .push((r.registry.to_string(), r.entries.len()));

@@ -10,6 +10,7 @@ use orewyn_shared::world::packed;
 use super::level::Level;
 use super::table::Start;
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::inventory::explore::Explorer;
 use crate::kernel::inventory::{Active, Emptied, Kind, Stand, resolve, unpack_loot};
 use crate::model::item::{ContainerData, ItemData};
 use orewyn_contracts::BlockHook;
@@ -62,16 +63,19 @@ impl Level {
             }
         } else if stock.writes
             && let Some(book) = &stock.loot
-            && let Some(unpacked) = unpack_loot(
+        {
+            let explorer = Explorer::new(&self.chunks, stock.maps.as_ref(), pos);
+            let explorer = explorer.as_ref().map(Explorer::lend);
+            if let Some(unpacked) = unpack_loot(
                 &mut self.chunks,
                 &**format,
                 &**book,
                 &items.table,
                 (&stock.world, pos, size),
-                (None, None),
-            )
-        {
-            self.store(pos, kind, &unpacked.1)?;
+                (None, None, explorer),
+            ) {
+                self.store(pos, kind, &unpacked.1)?;
+            }
         }
         // An active furnace or stand holds its timers, which its block entity has late. One
         // that another block replaced in this call is of no use.

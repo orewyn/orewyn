@@ -12,6 +12,7 @@ use crate::protocol::{IdOr, VarInt};
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::{ClientError, unexpected};
 use crate::tools::testclient::markup::markup;
+use crate::tools::testclient::seen::Seen;
 use crate::tools::testclient::signed::{ChatKind, ChatReceived, ChatState, Session, render};
 
 /// How many messages the client sees before it acknowledges them on its own.
@@ -36,7 +37,7 @@ impl TestClient {
                 self.chat.note(ChatKind::System, line, None);
             }
             Clientbound::DisguisedChat(m) => {
-                let line = render::disguised(m);
+                let line = render::disguised(&self.chat.chat_types, m);
                 self.chat.note(ChatKind::Disguised, line, None);
             }
             Clientbound::PlayerChat(m) => {
@@ -56,11 +57,20 @@ impl TestClient {
 }
 
 impl ChatState {
+    /// What a chat packet shows.
+    pub(crate) fn shown(&self, packet: &Clientbound) -> Option<Seen> {
+        Some(Seen::Message(match packet {
+            Clientbound::PlayerChat(m) => render::player(&self.chat_types, m),
+            Clientbound::DisguisedChat(m) => render::disguised(&self.chat_types, m),
+            _ => return None,
+        }))
+    }
+
     /// A new join: everything but the key starts over.
     fn restart(&mut self) {
         *self = Self {
             key: self.key.take(),
-            chat_type: self.chat_type,
+            chat_types: std::mem::take(&mut self.chat_types),
             received: std::mem::take(&mut self.received),
             silent: self.silent,
             salt: self.salt,
@@ -98,12 +108,12 @@ impl ChatState {
         }
         self.expected += 1;
         if let IdOr::Id(id) = m.chat_type.chat_type
-            && usize::try_from(id).ok() != self.chat_type
+            && usize::try_from(id).map_or(true, |id| id >= self.chat_types.len())
         {
-            return Err(unexpected(format!("chat type {id} is not minecraft:chat")));
+            return Err(unexpected(format!("no chat type {id}")));
         }
         let last_seen = self.unpack(&m.body.last_seen)?;
-        let shown = render::player(m);
+        let shown = render::player(&self.chat_types, m);
         let Some(signature) = &m.signature else {
             if self.sessions.contains_key(&m.sender) {
                 return Err(unexpected("an unsigned message of a player with a session"));
@@ -129,10 +139,16 @@ impl ChatState {
         UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, &session.key)
             .verify(&signed_data(&link, &body), &signature.bytes)
             .map_err(|_| unexpected(format!("bad signature on {shown:?}")))?;
-        if session.last.is_some_and(|last| m.index.0 <= last) {
+        // As the vanilla client: the same message may come again, an older
+        // one may not.
+        let own = (m.index.0, signature.bytes);
+        if session
+            .last
+            .is_some_and(|last| last != own && m.index.0 <= last.0)
+        {
             return Err(unexpected(format!("index {} came again", m.index.0)));
         }
-        session.last = Some(m.index.0);
+        session.last = Some(own);
         self.cache.push(&last_seen, &signature.bytes);
         self.note(ChatKind::Signed, shown, Some(m.sender));
         Ok(Some(signature.bytes))

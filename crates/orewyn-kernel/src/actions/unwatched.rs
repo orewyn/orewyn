@@ -47,9 +47,9 @@ impl State {
             self.swing(player, Hand::Main);
         } else if let ClientAction::Chat(message) = action {
             self.chat_now(player, &message);
-        } else if let ClientAction::Command(line) = action {
+        } else if let ClientAction::Command(typed) = action {
             // The sender has been told why a command did not run.
-            let _ = self.run_command(Some(player), &line);
+            let _ = self.run_typed(Some(player), &typed);
         }
     }
 }

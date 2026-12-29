@@ -513,7 +513,7 @@ These events tell what has happened, also with `vanilla:statistics` off, so a pl
 | `orewyn:player/hurt` | `PlayerHurt` | `blocked`, `resisted`, `absorbed`, `taken` | a blow cost health or was held back, in health points |
 | `orewyn:player/hit` | `PlayerHit` | `health`, `swing` | a player's blow cost another health; vanilla counts `damage_dealt` when `swing` |
 | `orewyn:player/died` | `PlayerDied` | `killer`: `Killer::None`, `Mob(id)` or `Player(handle)` | a player died |
-| `orewyn:player/quit` | `PlayerQuit` | | a player leaves; the handle still works, and a write in the handler is saved. A stop of the instance raises none |
+| `orewyn:player/quit` | `PlayerQuit` | | a player leaves, or the instance stops while they are online; the handle still works, and a write in the handler is saved |
 
 ```rust
 # use orewyn::prelude::*;
@@ -1250,6 +1250,8 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 **Without a player:** standard input and RCON run every command, and `cmd.sender` is then `None`; `cmd.reply` and the returned message answer them. A method that acts on a player says `needs_player` in the attribute, so that they are refused, and reads the player with `cmd.player()?`. The position of `~` without a player is `0 0 0` of the default world.
 
 **An answer in a later tick:** what a method starts, such as `ctx.fetch_data`, is answered ticks later, when standard input and RCON have their answer already. `cmd.later(ctx)` keeps the command open and returns a `Later` to keep. Its `reply` and `set_result` answer the sender, player or not, and `done` ends the command ([example](data.md#answer-a-command-after-a-read)). Call `later` after the calls that can fail, so that no command stays open for an answer that never comes. A command that is not done after 100 ticks ends with what was said and a note. RCON itself gives up after 10 seconds. A command that `execute` or a function runs does not wait: its answer and result are those of its method. `later` needs `host:display/write` ([ADR-0757](../../adr/ADR-0757-a-command-waits-for-a-later-answer.md)).
+
+**Signed messages:** an argument `<x:message>` is vanilla's `minecraft:message`, which the player's client signs. To send it on with that signature, give `ctx.send_player_message` the reader, `cmd.message()` and a `MessageLine` (`orewyn::message`): the chat type, such as `MessageType::Incoming` of a private message, the name that it shows, the other side and the text. While the text is what was typed, the reader can report it; a changed text arrives without a signature, as in chat. It needs `host:players/message`. The instance keeps the newest 1,024 messages. With `chat-signing = "require"`, a command with such an argument and no valid signature does not run.
 
 **Where it runs:** `/execute` and functions run plugin commands as they run built-in ones. `cmd.executor()` is the entity or player that `@s` means, or `None`; `cmd.player()` is that player, which `execute as` changes, while `cmd.sender` stays who sent the line. `cmd.world()`, `cmd.position()`, `cmd.rotation()` and `cmd.level()` give the rest of the source. In a function nobody hears the command: `cmd.reply` and the returned message say nothing.
 

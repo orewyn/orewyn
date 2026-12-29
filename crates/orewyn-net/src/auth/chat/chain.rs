@@ -74,8 +74,7 @@ impl Chain {
     }
 
     /// Passes over `count` links that the client signed and nobody checks:
-    /// the message arguments of a command.
-    // ponytail: orewyn/orewyn#2623 checks and relays these signatures.
+    /// arguments of a command that has no such argument here.
     pub fn skip(&mut self, count: usize) {
         let next = i32::try_from(count)
             .ok()

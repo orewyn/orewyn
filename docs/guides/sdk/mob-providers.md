@@ -321,6 +321,23 @@ if senses.variant.is_none() {
 
 A drowned walks, on land and on the floor of water, when its drive has `flight: None`. It swims while its drive has a `flight`: follow a `PathMode::Swim` path with `walk.swim` and stay with `Drive::AFLOAT`, as for a fish. Out of water it walks either way. Vanilla's drowned swims with an `ahead` of 0.345, 1.5 times its speed of 0.23; with less than about 0.3, it hardly moves in water. The instance never drowns it. The trident in its hand is [spawn gear](#spawn-gear), and a throw is a [shot](#fight) of `MobProjectile::Trident`.
 
+## Guardians, turtles, frogs, tadpoles and nautiluses
+
+These swim while they are in water, as a fish does (follow a `PathMode::Swim` path with `walk.swim`, or drive them yourself), and fall or walk out of it. They differ as in vanilla:
+
+| Type | In water | On land | Out of water |
+|---|---|---|---|
+| Guardian, elder guardian | Sinks; a current pushes it | Flops | Never suffocates |
+| Turtle | Sinks | Walks | Breathes |
+| Frog | Holds its height | Walks, takes 5 less from a fall | Breathes |
+| Tadpole | Sinks | Flops | Suffocates |
+| Nautilus | Holds its height | Walks | Suffocates |
+| Zombie nautilus | Holds its height | Walks | Breathes |
+
+Hold one that sinks with `Drive::AFLOAT`, and one that holds its height with `Drive::HOVER`. A guardian and a turtle push ten times as hard as a fish for the same input, and a frog and a nautilus push by the `speed` of their drive.
+
+`looks.flag("moving", true)` draws the spikes of a guardian in and beats its tail. `aims` in its `MobAction` points the beam of a guardian, or the tongue of a frog, at a player or a mob: `MobTarget::Entity(id)`, `Nobody` to end it, or `Keep`. It only shows: the damage of a beam and what a frog eats are yours. It is not saved. A frog shows its tongue only in the pose `using_tongue`.
+
 ## Attributes of one mob
 
 A `MobType` and its `Mount` give values to a whole type. To give one mob its own, set `attributes` in its `MobAction`:
@@ -359,9 +376,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, breeze wind charge, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, breeze wind charge, llama spit or trident from the eyes of the mob to the point `at`, or a shulker bullet at whom the mob goes for. At most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. A `BreezeWindCharge` does 1 damage to whom it hits and bursts further than the charge of a player, and a fall after it is not spared. A player who hits it sends it the way they look. A breeze of vanilla shoots at 0.7 blocks a tick, with a spread of 5 less 4 for each step of difficulty above peaceful. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A `ShulkerBullet` leaves the middle of the body and follows the target of the mob, one axis at a time. It takes no account of `at`, `speed` or `spread`, but `speed` must be over 0. A mob without a target shoots none. It does 4 damage and gives Levitation for 10 seconds, and a player's hit takes it down. Arrows and explosions pass it by, it is not saved with the world, and there is none in peaceful. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. A `BreezeWindCharge` does 1 damage to whom it hits and bursts further than the charge of a player, and a fall after it is not spared. A player who hits it sends it the way they look. A breeze of vanilla shoots at 0.7 blocks a tick, with a spread of 5 less 4 for each step of difficulty above peaceful. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 

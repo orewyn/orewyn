@@ -10,21 +10,15 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::{Entity, Role};
 use std::sync::Arc;
 
-use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
+use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics, Swim};
 
 use super::dragon::DRAGON;
 use super::sizes::living_size;
-use super::walkers::{
-    AMPHIBIANS, CLIMBERS, DIVERS, FLYERS, HOVERERS, LAVA_WALKERS, WADERS, WALKERS,
-};
+use super::walkers::{CLIMBERS, FLYERS, HOVERERS, LAVA_WALKERS, WADERS, WALKERS, swim_of};
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effect, Effects, MetadataValue};
-
-/// The walkers that swim, as `AbstractFish` of 26.4.1: they flop and suffocate out of
-/// water.
-const FISH: [&str; 4] = ["cod", "pufferfish", "salmon", "tropical_fish"];
 
 /// The walkers that move by jets and suffocate out of water, as `Squid` of 26.4.1.
 pub(super) const SQUIDS: [&str; 2] = ["glow_squid", "squid"];
@@ -50,9 +44,7 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
         jump,
     };
     let mut body = Mover::at(build, position);
-    body.swims = [&FISH[..], AMPHIBIANS, DIVERS]
-        .iter()
-        .any(|s| s.contains(&name));
+    body.swim = swim_of(name);
     body.drifts = SQUIDS.contains(&name);
     body.strides = LAVA_WALKERS.contains(&name);
     body.ghost = name == DRAGON;
@@ -159,9 +151,9 @@ impl State {
             return None;
         }
         if kind.is_some_and(|k| WADERS.contains(&k)) {
-            body.swims = drive.flight.is_some();
+            body.swim = drive.flight.map(|_| Swim::FISH);
         }
-        if !body.swims && !kind.is_some_and(|k| FLYERS.contains(&k)) {
+        if body.swim.is_none() && !kind.is_some_and(|k| FLYERS.contains(&k)) {
             drive.flight = None;
         }
         let flaps = matches!(kind, Some("chicken" | "parrot"));

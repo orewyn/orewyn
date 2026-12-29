@@ -80,7 +80,7 @@ async fn use_map(instance: &Instance, ann: &mut TestClient) {
 }
 
 /// Watches until `done` holds of the picture.
-pub(super) async fn until(
+pub(crate) async fn until(
     client: &mut TestClient,
     picture: &mut MapPicture,
     done: impl Fn(&MapPicture) -> bool,

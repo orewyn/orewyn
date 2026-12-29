@@ -12,9 +12,9 @@ use super::{
 builtins! {
     "help" [] 0 info::help, "Lists the commands you may run", ["", "<command:text>"];
     "list" [] 0 info::list, "Lists the players online", ["", "uuids"];
-    "me" [] 0 talk::me, "Says what you do", ["<action:text>"];
-    "msg" ["tell", "w"] 0 talk::msg, "Sends a private message", ["<target:players> <message:text>"];
-    "say" [] 2 talk::say, "Says something to everyone", ["<message:text>"];
+    "me" [] 0 talk::me, "Says what you do", ["<action:message>"];
+    "msg" ["tell", "w"] 0 talk::msg, "Sends a private message", ["<target:players> <message:message>"];
+    "say" [] 2 talk::say, "Says something to everyone", ["<message:message>"];
     "teleport" ["tp"] 2 players::teleport, "Moves entities", [
         "<destination:entity>",
         "<location:position>",

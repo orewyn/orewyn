@@ -69,7 +69,11 @@ pub(super) fn line_of(
             form,
         })
     });
-    ChatLine { line, by }
+    ChatLine {
+        line,
+        by,
+        command: None,
+    }
 }
 
 /// Puts the name and the message into a format. Each span is filled in one

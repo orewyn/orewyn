@@ -49,7 +49,7 @@ pub(super) fn show_swimming(e: &mut Entity, under_water: bool) {
     if !e.kind.info().is_some_and(|k| WADERS.contains(&k.name)) {
         return;
     }
-    let pose = if under_water && e.living.as_ref().is_some_and(|b| b.swims) {
+    let pose = if under_water && e.living.as_ref().is_some_and(|b| b.swim.is_some()) {
         Pose::Swimming
     } else {
         Pose::Standing

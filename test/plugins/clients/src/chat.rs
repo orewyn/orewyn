@@ -1,12 +1,14 @@
 //! The test plugin of the chat event (milestone 0.2.4).
 
+use orewyn::message::{MessageLine, MessageType};
 use orewyn::prelude::*;
 
 /// Hides messages that say `secret`, shouts those that start with `shout `,
 /// and shows every message in a format of its own to everyone but Cat. A
 /// message that starts with `only ` decides the message alone, `mumble` takes
 /// its sender out of the recipients, and `crash` traps, so that the call gives
-/// no decision.
+/// no decision. `/pm` sends a private message on with its sender's signature,
+/// and shouts one that starts with `shout `.
 #[orewyn::plugin(id = "test:chat")]
 #[derive(Default)]
 pub(crate) struct Chat {
@@ -20,6 +22,34 @@ impl Chat {
         if r.event.name == "Cat" {
             self.cat = Some(r.event.player);
         }
+    }
+
+    #[orewyn::command("pm <to:player> <message:message>", needs_player)]
+    fn pm(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        to: PlayerHandle,
+        message: &str,
+    ) -> Result<(), Error> {
+        let from = cmd.player()?;
+        let id = cmd.message().ok_or_else(|| Error::new("no message"))?;
+        let text = match message.strip_prefix("shout ") {
+            Some(rest) => rest.to_uppercase(),
+            None => message.into(),
+        };
+        let name = Text::plain(ctx.player_name(from)?);
+        let target = Text::plain(ctx.player_name(to)?);
+        let mut line = MessageLine {
+            kind: MessageType::Incoming,
+            name: &name,
+            target: None,
+            text: &text,
+        };
+        ctx.send_player_message(to, id, &line)?;
+        line.kind = MessageType::Outgoing;
+        line.target = Some(&target);
+        ctx.send_player_message(from, id, &line)
     }
 
     #[orewyn::on("orewyn:player/chat")]

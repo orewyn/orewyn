@@ -6,9 +6,7 @@ use crate::common::clock::count_ticks;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::Duration;
 
-use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::plugin::host::NativePlugin;
 
@@ -80,7 +78,7 @@ impl Dir {
         self
     }
 
-    fn plugin_tables(&self) -> String {
+    pub(super) fn plugin_tables(&self) -> String {
         let mut out = String::new();
         for (id, requested) in &self.requested {
             let approved: Vec<String> = requested
@@ -146,59 +144,10 @@ pub use super::manifests::{WORLD_PERMS, manifest, pings, world};
 #[allow(unused_imports, reason = "each test file uses some helpers")]
 pub use super::packages::{package_of, packages_of, status_package};
 
-/// The hard deadline of a plugin call in a test, as in the plugin test harness: it is wall-clock
-/// time, so a busy machine turns a long call into a trap at the 20 ms of an instance.
-pub const HARD_DEADLINE: Duration = Duration::from_millis(250);
-
-/// When [`HANG_TRAP`] traps a plugin that never returns: before the tick gives its call up.
-pub const HANG_DEADLINE: Duration = Duration::from_millis(200);
-
-/// Config lines for a test that hangs a plugin, to put after its top-level keys. No other test
-/// traps that early: on a busy machine a call that returns takes longer than [`HANG_DEADLINE`].
-pub const HANG_TRAP: &str = "[plugin-limits]\nhang-deadline-ms = 200\n";
-
-/// The config for an instance with plugins from `dir`, with [`HARD_DEADLINE`] unless `extra` sets one.
-pub fn config(dir: &Dir, extra: &str) -> Config {
-    let parsed = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
-    let mut config = super::clock::fast(parsed);
-    if !extra.contains("hard-deadline-ms") {
-        config.plugin_limits.hard_deadline = HARD_DEADLINE;
-    }
-    config
-}
-
-/// Lets every call of `config` run for 10 s, longer than a config file allows, for a test that
-/// is not about deadlines. Both are wall-clock time.
-pub fn patient(config: &mut Config) {
-    config.plugin_limits = config.plugin_limits.raised(Some(10_000), None);
-}
-
-/// The TOML text of [`config`].
-pub fn config_text(dir: &Dir, extra: &str) -> String {
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let cache = dir.cache.as_ref().map_or_else(
-        || "cache-dir = \"\"\n".to_owned(),
-        |c| format!("cache-dir = {:?}\n", c.display().to_string()),
-    );
-    // The default world is vanilla; these tests want the void unless they name a world.
-    let void = if extra.contains("[worlds.\"") {
-        ""
-    } else {
-        "\n[worlds.\"orewyn:world\"]\n"
-    };
-    // A test with a stand-in for Mojang's services runs in online mode.
-    let offline = if extra.contains("services-discovery-url") {
-        ""
-    } else {
-        "online-mode = false\n"
-    };
-    format!(
-        "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{offline}\
-         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{cache}{}{void}",
-        dir.path.display().to_string(),
-        dir.plugin_tables()
-    )
-}
+#[allow(unused_imports, reason = "each test file uses some helpers")]
+pub use super::plugin_config::{
+    HANG_DEADLINE, HANG_TRAP, HARD_DEADLINE, config, config_text, load, parsed, patient,
+};
 
 /// Starts an instance with the plugins of `dir`.
 pub async fn start(dir: &Dir, extra: &str) -> Instance {

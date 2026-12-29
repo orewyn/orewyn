@@ -1,11 +1,11 @@
 //! What is in the air: thrown snowballs, ice balls, eggs, ender pearls, potions, bottles o'
-//! enchanting and wind charges, fireballs, dragon fireballs, wither skulls, firework rockets, the arrows of bows and crossbows, tridents
+//! enchanting and wind charges, fireballs, dragon fireballs, wither skulls, shulker bullets, firework rockets, the arrows of bows and crossbows, tridents
 //! and the bobbers of fishing rods
 //! ([ADR-0398](../../../../docs/adr/ADR-0398-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
 //!
-//! All but the bobbers are saved with their chunk (module `saving`).
+//! All but shulker bullets and the bobbers are saved with their chunk (module `saving`).
 //!
 //! `ponytail:` water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
@@ -18,6 +18,7 @@ mod blocks;
 mod bottle;
 mod bow;
 mod breath;
+mod bullet;
 mod channeling;
 mod climb;
 mod cloud;
@@ -43,6 +44,7 @@ mod riptide;
 mod rocket;
 mod rocket_burst;
 mod saving;
+mod seek;
 mod shoot;
 mod sound;
 mod spawn;
@@ -86,6 +88,8 @@ pub(crate) struct Shot {
     calm: u8,
     pub(crate) arrow: Option<Arrow>,
     rocket: Option<rocket::Rocket>,
+    /// The way of a shulker bullet that has a target.
+    seek: Option<Box<seek::Seek>>,
     /// What a thrown potion or a tipped arrow does, read off the item when it was thrown.
     potion: Option<Box<Potion>>,
     /// What plugins have to do with its hit.

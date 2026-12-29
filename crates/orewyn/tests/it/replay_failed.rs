@@ -4,7 +4,6 @@ use crate::common;
 
 use common::plugins;
 use common::replays::{motd_plugin, traffic};
-use orewyn::config::Config;
 use orewyn::instance::replay::run;
 use orewyn::kernel::replay::read;
 
@@ -39,7 +38,7 @@ fn a_failed_test_leaves_a_replay_that_runs_again() {
     assert!(file.ticks.len() > 5);
     let text = std::fs::read_to_string(out.join("failing_probe_for_replay.toml")).unwrap();
     assert!(out.join("failing_probe_for_replay-plugins").is_dir());
-    let outcome = run(&Config::from_toml(&text).unwrap(), &file, Vec::new(), true).unwrap();
+    let outcome = run(&plugins::parsed(&text), &file, Vec::new(), true).unwrap();
     assert_eq!(
         outcome.divergence, None,
         "the replay shows what the failed run did"

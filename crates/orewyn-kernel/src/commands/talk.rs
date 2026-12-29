@@ -1,31 +1,41 @@
 //! `say`, `me` and `msg`.
 
 use crate::model::command::Invocation;
-use crate::model::{ChatLine, ClusterSaid, PlayerCommand, Text, Whisper};
+use crate::model::{ChatKind, ChatLine, ClusterSaid, CommandMessage, PlayerCommand, Text, Whisper};
 
 use super::Source;
-use crate::kernel::cluster::whisper_line;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::ArgKind;
 
-fn everyone(st: &mut State, line: String) {
-    let all: Vec<EntityId> = st.players.values().copied().collect();
-    let line = ChatLine {
-        line: Text::plain(line),
-        by: None,
+impl State {
+    /// The line of a message of a command, signed when the sender's client
+    /// signed this text in the line that runs.
+    fn command_message(&self, by: &Source, command: CommandMessage) -> ChatLine {
+        let sender = by.player.and_then(|p| self.uuid_of(p));
+        let said = sender.zip(self.actions.saying.as_deref().cloned());
+        ChatLine::of_command(command, said)
+    }
+}
+
+fn everyone(st: &mut State, by: &Source, kind: ChatKind, content: &str) {
+    let command = CommandMessage {
+        kind,
+        name: Text::plain(st.source_name(by)),
+        target: None,
+        content: content.to_owned(),
     };
+    let line = st.command_message(by, command);
+    let all: Vec<EntityId> = st.players.values().copied().collect();
     st.deliver_chat(&all, &line);
 }
 
 pub(super) fn say(st: &mut State, by: &Source, i: &Invocation) {
-    let line = format!("[{}] {}", st.source_name(by), i.arg("message"));
-    everyone(st, line);
+    everyone(st, by, ChatKind::Say, i.arg("message"));
 }
 
 pub(super) fn me(st: &mut State, by: &Source, i: &Invocation) {
-    let line = format!("* {} {}", st.source_name(by), i.arg("action"));
-    everyone(st, line);
+    everyone(st, by, ChatKind::Emote, i.arg("action"));
 }
 
 pub(super) fn msg(st: &mut State, by: &Source, i: &Invocation) {
@@ -36,9 +46,27 @@ pub(super) fn msg(st: &mut State, by: &Source, i: &Invocation) {
     }
     for target in st.targets(by, i.arg("target")) {
         let to = st.player_name(target);
-        let line = whisper_line(&from, message);
-        st.send_command(target, PlayerCommand::Message(line));
-        st.answer(by, &format!("You whisper to {to}: {message}"));
+        let incoming = CommandMessage {
+            kind: ChatKind::MessageIncoming,
+            name: Text::plain(from.clone()),
+            target: None,
+            content: message.to_owned(),
+        };
+        let line = st.command_message(by, incoming.clone());
+        st.send_command(target, PlayerCommand::Chat(Box::new(line)));
+        // A player reads the message as their client's chat; anyone else
+        // gets the answer of a command.
+        let Some(sender) = by.player else {
+            st.answer(by, &format!("You whisper to {to}: {message}"));
+            continue;
+        };
+        let outgoing = CommandMessage {
+            kind: ChatKind::MessageOutgoing,
+            target: Some(Text::plain(to)),
+            ..incoming
+        };
+        let line = st.command_message(by, outgoing);
+        st.send_command(sender, PlayerCommand::Chat(Box::new(line)));
     }
 }
 

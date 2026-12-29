@@ -29,6 +29,7 @@ impl State {
         // As vanilla, a knot is never saved: its mobs keep the fence.
         !self.entities.knots.contains(&id)
             && !e.wounds.is_dying()
+            && e.shot.as_ref().is_none_or(|s| s.is_saved())
             && (e.owner.is_some()
                 || e.kind
                     .info()
@@ -84,8 +85,12 @@ impl State {
             .iter()
             .filter(|(index, _)| e.loose.is_none() || *index != CONTENT)
             .filter(|(index, _)| !camel::is_passing(e, *index))
-            // A rocket is lit on a glider only until it is saved, as in vanilla.
-            .filter(|(_, value)| !matches!(value, MetadataValue::AttachedTo(_)))
+            // A rocket is lit on a glider only until it is saved, as in vanilla. Whom a beam or
+            // a tongue reaches is named by an ID of this run.
+            .filter(|(_, value)| {
+                use MetadataValue::{AttachedTo, Beam, Tongue};
+                !matches!(value, AttachedTo(_) | Beam(_) | Tongue(_))
+            })
             .collect();
         let synced = if shown.is_empty() {
             Vec::new()

@@ -3,8 +3,9 @@
 use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
-/// The version of the messages of this release. 22 added [`PlayerCommand::PostEffects`].
-pub const VERSION: Version = Version(22);
+/// The version of the messages of this release. 22 added [`PlayerCommand::PostEffects`], 23
+/// [`ChatLine::command`](crate::model::ChatLine::command).
+pub const VERSION: Version = Version(23);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -29,6 +30,9 @@ const HELD_BOOKS: Version = Version(19);
 /// [`ClientAction::Chat`](crate::model::ClientAction::Chat).
 pub(crate) const SIGNED_CHAT: Version = Version(20);
 
+/// The first version whose proxy shows a message of a command under its chat
+/// type: an older one shows a signed one as public chat.
+pub(crate) const COMMAND_CHAT: Version = Version(23);
 /// The first version with [`PlayerCommand::PostEffects`].
 const POST_EFFECTS: Version = Version(22);
 

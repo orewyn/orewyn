@@ -2,6 +2,10 @@
 //! ([ADR-2622](../../../docs/adr/ADR-2622-signed-chat-is-relayed.md)). The
 //! kernel carries a signature as bytes that it does not read.
 
+mod command;
+
+pub use command::{ChatKind, CommandLine, CommandMessage};
+
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -90,6 +94,10 @@ pub struct ChatLine {
     /// The player who wrote it, when the reader's client may hear it as
     /// theirs. `None` for a replaced text and for a line of another instance.
     pub by: Option<Box<ChatSender>>,
+    /// Set for a message of a command: the client then shows it under that
+    /// chat type, and `line` is what the log keeps.
+    #[serde(default)]
+    pub command: Option<Box<CommandMessage>>,
 }
 
 /// The author of a chat line.

@@ -1,6 +1,6 @@
 //! Requests that plugins make of the worlds: changes and messages.
 
-use crate::model::Text;
+use crate::model::{ChatLine, PlayerCommand, Text};
 use orewyn_contracts::contracts::Handle;
 
 use super::{Op, Queue, Sender, Worlds, lock_err};
@@ -91,7 +91,19 @@ impl Worlds {
     /// A stale handle.
     pub fn message(&self, by: &Sender<'_>, player: Handle, text: Text) -> Result<(), String> {
         let entity = self.player(player)?;
-        self.push(by, Op::Message { entity, text })
+        let command = Box::new(PlayerCommand::Message(text));
+        self.push(by, Op::Tell { entity, command })
+    }
+
+    /// Shows a player a line of chat.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle.
+    pub fn chat(&self, by: &Sender<'_>, player: Handle, line: ChatLine) -> Result<(), String> {
+        let entity = self.player(player)?;
+        let command = Box::new(PlayerCommand::Chat(Box::new(line)));
+        self.push(by, Op::Tell { entity, command })
     }
 
     /// The number of the next request of a copy that is answered later, from 1.

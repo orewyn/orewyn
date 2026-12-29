@@ -1,7 +1,7 @@
 //! The tick of a living entity that is no player, and how one starts
 //! ([ADR-0274](../../../../../docs/adr/ADR-0274-living-entities-on-physics.md)).
 
-use orewyn_shared::world::physics::{BlockReader, Drive, Mover};
+use orewyn_shared::world::physics::{BlockReader, Drive, Mover, Swim};
 
 use super::Step;
 use super::effects::Cold;
@@ -14,13 +14,16 @@ const SOAR_SPEED: f32 = 0.06;
 const SOAR_DRAG: f64 = 0.91;
 
 impl Step<'_> {
-    /// The move of a fish in water, after what its move control adds upwards.
-    pub(super) fn swim(&mut self, input: [f32; 2]) {
+    /// The move of a swimmer in water, after what its move control adds upwards.
+    pub(super) fn swim(&mut self, swim: Swim, input: [f32; 2]) {
         self.body.velocity[1] += f64::from(self.body.flight.unwrap_or(0.0));
-        self.push(0.01, input);
+        let push = swim.push.unwrap_or_else(|| self.speed());
+        self.push(push, input);
         self.shift(self.body.velocity);
         self.body.velocity = self.body.velocity.map(|v| v * 0.9);
-        self.body.velocity[1] -= 0.005;
+        if swim.sinks {
+            self.body.velocity[1] -= 0.005;
+        }
         self.body.fall = 0.0;
     }
 

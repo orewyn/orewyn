@@ -20,7 +20,7 @@ use particles::batch;
 pub(crate) use unaddressed::unaddressed;
 
 /// A text of the SDK's wire form.
-fn text(worlds: &Worlds, bytes: &[u8]) -> Result<Text, ContractError> {
+pub(super) fn text(worlds: &Worlds, bytes: &[u8]) -> Result<Text, ContractError> {
     host_items::text(&worlds.item_data().unwrap_or_default().table, bytes)
 }
 

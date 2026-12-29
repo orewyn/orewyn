@@ -55,6 +55,7 @@ pub mod mobs;
 pub mod movement;
 pub mod natives;
 pub mod packages;
+pub mod plugin_config;
 pub mod plugins;
 pub mod portals;
 pub mod ports;

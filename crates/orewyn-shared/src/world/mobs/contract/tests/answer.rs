@@ -60,6 +60,7 @@ fn an_answer_round_trips() {
             level_event: Some(1025),
             gesture: Some(MobGesture::Roar),
             turns_away: Some(Vec::from([String::from("arrow")])),
+            aims: MobTarget::Entity(7),
             throws_back: Some(ThrowBack {
                 projectiles: Vec::from([String::from("trident")]),
                 sound: String::from("entity.breeze.deflect"),

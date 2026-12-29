@@ -14,6 +14,7 @@ impl Split for Actions {
             pending,
             // What the tick thread alone sets while it takes actions in and applies them.
             arrival: _,
+            saying: _,
             drained,
             opens,
             metering: _,
@@ -28,6 +29,7 @@ impl Split for Actions {
             completions: completions.split(part),
             pending: rows(pending, |queued| part.has(queued.player)),
             arrival: None,
+            saying: None,
             // Read by who counts an arrival.
             drained: *drained,
             opens: *opens,
@@ -46,6 +48,7 @@ impl Split for Actions {
             completions,
             pending,
             arrival: _,
+            saying: _,
             drained: _,
             opens: _,
             metering: _,

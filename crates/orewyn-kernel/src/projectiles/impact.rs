@@ -208,6 +208,9 @@ impl State {
             (false, _) if shot.kind == Thrown::DragonFireball => {
                 return self.dragon_fireball_hit(id, &shot);
             }
+            (false, _) if shot.kind == Thrown::ShulkerBullet => {
+                return self.bullet_hit(id, &shot, hit, target);
+            }
             (false, _) if shot.kind.explodes() => return self.hurting_hit(id, &shot, target),
             (false, _) if shot.kind == Thrown::ExperienceBottle => {
                 return self.break_bottle(id, &shot, hit);

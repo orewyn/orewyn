@@ -133,6 +133,7 @@ impl State {
             arrow: None,
             rocket: Some(rocket),
             potion: None,
+            seek: None,
             wait: super::impact::Wait::default(),
         }));
         let id = self.staged.spawn(&mut self.store, world);

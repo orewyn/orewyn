@@ -12,6 +12,9 @@ use crate::kernel::tick::State;
 /// The mobs that act of the entity type tag `#fall_damage_immune`.
 const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
 
+/// What a frog of 26.4.1 takes less from a fall.
+const FROG_FALL_REDUCTION: f32 = 5.0;
+
 impl State {
     /// Hurts a mob that landed after a fall that counts `fallen` blocks. A fall that hurts
     /// it falls on its riders too.
@@ -30,6 +33,9 @@ impl State {
         let mut damage = fall_damage(&mob.living, fallen - safer, landing.softer * worse);
         if kind == Some("goat") {
             damage -= goats::FALL_REDUCTION;
+        }
+        if kind == Some("frog") {
+            damage -= FROG_FALL_REDUCTION;
         }
         if damage <= 0.0 {
             return;

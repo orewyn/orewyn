@@ -11,6 +11,8 @@ pub struct CommandCall {
     pub args: Vec<CommandValue>,
     /// Who runs it, as whom and where.
     pub source: CommandSource,
+    /// Names the message argument of a typed line, to send it on.
+    pub message: Option<uuid::Uuid>,
 }
 
 /// Who runs a command, as whom and where.

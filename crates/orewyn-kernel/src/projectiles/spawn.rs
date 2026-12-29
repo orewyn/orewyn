@@ -4,6 +4,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::gateway::Passage;
+use super::seek::Seek;
 use super::{Arrow, Potion, Shot, Thrown, rocket, step};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
@@ -25,6 +26,7 @@ pub(super) struct NewShot {
     pub arrow: Option<Arrow>,
     pub rocket: Option<rocket::Rocket>,
     pub potion: Option<Box<Potion>>,
+    pub seek: Option<Box<Seek>>,
 }
 
 impl State {
@@ -60,6 +62,7 @@ impl State {
             arrow: new.arrow,
             rocket: new.rocket,
             potion: new.potion,
+            seek: new.seek,
             wait: super::impact::Wait::default(),
         }));
         self.entities.add(id, entity);
