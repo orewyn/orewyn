@@ -10,8 +10,8 @@ use super::{
 };
 
 builtins! {
-    "help" [] 0 info::help, "Lists the commands you may run", ["", "<command:word>"];
-    "list" [] 0 info::list, "Lists the players online", [""];
+    "help" [] 0 info::help, "Lists the commands you may run", ["", "<command:text>"];
+    "list" [] 0 info::list, "Lists the players online", ["", "uuids"];
     "me" [] 0 talk::me, "Says what you do", ["<action:text>"];
     "msg" ["tell", "w"] 0 talk::msg, "Sends a private message", ["<target:players> <message:text>"];
     "say" [] 2 talk::say, "Says something to everyone", ["<message:text>"];
@@ -200,17 +200,17 @@ builtins! {
     "defaultgamemode" [] 2 operations::default_game_mode, "Sets the game mode of new players", [
         "<mode:survival|creative|adventure|spectator>"
     ];
-    "kick" [] 3 moderation::kick, "Disconnects players", ["<targets:players>", "<targets:players> <reason:text>"];
-    "ban" [] 3 moderation::ban, "Bans players", ["<targets:players>", "<targets:players> <reason:text>"];
-    "ban-ip" [] 3 moderation::ban_ip, "Bans an address", ["<target:word>", "<target:word> <reason:text>"];
+    "kick" [] 3 moderation::kick, "Disconnects players", ["<targets:players>", "<targets:players> <reason:message>"];
+    "ban" [] 3 moderation::ban, "Bans players", ["<targets:players>", "<targets:players> <reason:message>"];
+    "ban-ip" [] 3 moderation::ban_ip, "Bans an address", ["<target:word>", "<target:word> <reason:message>"];
     "banlist" [] 3 moderation::banlist, "Shows the bans", ["", "<list:players|ips>"];
-    "pardon" [] 3 moderation::pardon, "Lifts the ban of a player", ["<name:word>"];
+    "pardon" [] 3 moderation::pardon, "Lifts the ban of a player", ["<name:offline_player>"];
     "pardon-ip" [] 3 moderation::pardon_ip, "Lifts the ban of an address", ["<address:word>"];
     "whitelist" [] 3 lists::whitelist, "Manages the whitelist", [
-        "on", "off", "list", "reload", "add <name:player>", "remove <name:word>"
+        "on", "off", "list", "reload", "add <name:offline_player>", "remove <name:offline_player>"
     ];
-    "op" [] 3 lists::op, "Makes a player an operator", ["<name:player>"];
-    "deop" [] 3 lists::deop, "Takes operator status away", ["<name:player>"];
+    "op" [] 3 lists::op, "Makes a player an operator", ["<name:offline_player>"];
+    "deop" [] 3 lists::deop, "Takes operator status away", ["<name:offline_player>"];
     "tellraw" [] 2 message::tellraw, "Sends a message written as a component", [
         "<targets:players> <message:text>"
     ];

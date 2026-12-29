@@ -253,7 +253,7 @@ Plugins add entries to the same registries [from their package](sdk/data.md#add-
 - **Checks.** A client disconnects on an entry that it cannot read, so Orewyn checks each entry and what it names. It knows the keys and variants that vanilla's own entries use, and some more. An entry with another is named in the log and left out, also when vanilla would read it.
 - **Left out.** An entry that has the ID of a vanilla one, or is of another registry, such as `wolf_variant`, is named in the log and left out. So is an entry that names a left out one.
 - **What works.** The client shows the entry, and items, worlds and player files store its name. What an added enchantment or damage type does in a fight is not built yet ([#2620](https://github.com/orewyn/orewyn/issues/2620)). Of a biome, the client gets the climate, colours and ambience; its features, carvers and spawns are not run.
-- **Proxies.** A game instance behind a [proxy](clusters.md) leaves added entries out, with a warning, until [#2619](https://github.com/orewyn/orewyn/issues/2619).
+- **Proxies.** A game instance behind a [proxy](clusters.md) sends it the added entries.
 - **Removing a pack.** A chunk with its biome does not load, and the log names the biome, so nothing overwrites it. An item keeps its enchantment in the saved form, and clients do not show it.
 - **Limits.** 1024 added entries in all, and 1 MiB of one registry as sent.
 

@@ -55,13 +55,31 @@ impl RegionFile {
         compression: Compression,
         timestamp: u32,
     ) -> Result<(), AnvilError> {
+        let packed: Vec<_> = chunks
+            .iter()
+            .map(|&(x, z, nbt)| (x, z, compression.compress(nbt)))
+            .collect();
+        let packed: Vec<ChunkData<'_>> = packed
+            .iter()
+            .map(|(x, z, data)| (*x, *z, data.as_slice()))
+            .collect();
+        self.write_packed(&packed, compression, timestamp)
+    }
+
+    /// [`Self::write_chunks`] with data that is already compressed with `compression`.
+    pub(crate) fn write_packed(
+        &mut self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+    ) -> Result<(), AnvilError> {
         let mut latest = BTreeMap::new();
-        for &(x, z, nbt) in chunks {
-            latest.insert(slot(x, z)?, (x, z, nbt));
+        for &(x, z, data) in chunks {
+            latest.insert(slot(x, z)?, (x, z, data));
         }
         let mut staged = Vec::with_capacity(latest.len());
-        for (i, (x, z, nbt)) in latest {
-            staged.push(self.stage(i, (x, z), &compression.compress(nbt), compression)?);
+        for (i, (x, z, data)) in latest {
+            staged.push(self.stage(i, (x, z), data, compression)?);
         }
         self.sync()?;
         for chunk in &staged {

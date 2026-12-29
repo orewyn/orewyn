@@ -110,8 +110,8 @@ impl Ctx {
     }
 
     /// Adds a modifier to an attribute of a player, or replaces the one with its ID. It
-    /// lasts until it is removed or the player leaves. An attribute keeps 64 modifiers of
-    /// plugins at most, and drops a new one past that.
+    /// lasts until it is removed, and is saved with the player. An attribute keeps 64
+    /// modifiers of plugins at most, and drops a new one past that.
     ///
     /// ```
     /// use orewyn::prelude::*;
@@ -167,9 +167,9 @@ impl Ctx {
     }
 
     /// Adds or replaces a modifier of any player or mob, as
-    /// [`Self::add_attribute_modifier`] does, until it is removed or the entity unloads. A
-    /// mob heeds those of `max_health`, `jump_strength` and `step_height`. Needs
-    /// `host:entities/any`.
+    /// [`Self::add_attribute_modifier`] does, until it is removed. It is saved with the
+    /// entity, and a mob heeds those of the attributes that
+    /// [`Self::set_attribute_any`] names. Needs `host:entities/any`.
     ///
     /// # Errors
     ///

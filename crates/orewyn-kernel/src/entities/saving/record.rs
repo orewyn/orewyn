@@ -11,7 +11,7 @@ use crate::model::Metadata;
 
 /// Whether an entity of this type is a mob that despawns unless it is persistent.
 pub(crate) fn is_mob(kind: &str) -> bool {
-    kind != "armor_stand" && living_size(kind).is_some()
+    !matches!(kind, "armor_stand" | "mannequin") && living_size(kind).is_some()
 }
 
 impl State {
@@ -106,6 +106,7 @@ impl State {
             }),
             values: e.values.clone(),
             attributes: e.attributes,
+            changed: e.saved_changes(),
         }
     }
 

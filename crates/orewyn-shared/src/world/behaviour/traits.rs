@@ -19,4 +19,6 @@ pub struct Traits {
     pub leaves: bool,
     /// Another block can be placed into it, as into air or tall grass.
     pub replaceable: bool,
+    /// Is one of vanilla's redstone conductors, which hold the lid of a chest below shut.
+    pub conductor: bool,
 }

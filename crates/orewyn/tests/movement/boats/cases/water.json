@@ -1,0 +1,19 @@
+{
+"blocks": [
+ {"at": [-20, 98, -40], "to": [110, 98, 40], "state": "minecraft:stone"},
+ {"at": [-20, 99, -40], "to": [110, 99, 40], "state": "minecraft:water"}
+],
+"boat": "minecraft:oak_boat",
+"start": [0.5, 100.0, 0.5],
+ "keys": [
+ {"ticks": 20, "hold": "", "look": [-90.0, 0.0]},
+ {"ticks": 40, "hold": "forward"},
+ {"ticks": 20, "hold": "forward left"},
+ {"ticks": 20, "hold": "forward right"},
+ {"ticks": 15, "hold": "left"},
+ {"ticks": 15, "hold": "right"},
+ {"ticks": 20, "hold": "back"},
+ {"ticks": 30, "hold": "forward"},
+ {"ticks": 30, "hold": ""}
+]
+}
