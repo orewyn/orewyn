@@ -5,10 +5,12 @@
 use std::net::IpAddr;
 
 use crate::config::file::ConfigFile;
-use crate::config::settings::{Compression, ConfigError, value};
+use crate::config::settings::{ConfigError, value};
 
-/// Checks the timeouts, the packet rate and the discovery URL.
+/// Checks the timeouts, the packet rate, the discovery URL and what no instance
+/// can start with.
 pub(crate) fn check(f: &ConfigFile) -> Result<(), ConfigError> {
+    refuse_unsupported(f)?;
     // A wait of zero ends at once, and a keep-alive interval of zero cannot be timed.
     for (key, ms) in [
         ("keep-alive-interval-ms", f.keep_alive_interval_ms),
@@ -90,7 +92,7 @@ pub(crate) fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> 
 }
 
 /// The values that no instance can start with, which no other check covers.
-pub(crate) fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
+fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
     if f.commands.permissions.values().any(|l| *l > 4) {
         return Err(value("commands.permissions", "a level is 0 to 4"));
     }
@@ -166,6 +168,15 @@ mod tests {
             "login-timeout-ms = 5000\npre-play-timeout-ms = 5000"
         ));
     }
+}
+
+/// Packet compression.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Compression {
+    /// No compression.
+    Off,
+    /// Compress packets of at least this many bytes.
+    Threshold(u32),
 }
 
 /// What happens to a player who joined Mojang from another address.

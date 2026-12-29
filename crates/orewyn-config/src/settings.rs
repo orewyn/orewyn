@@ -10,7 +10,7 @@ pub use crate::config::error::ConfigError;
 use crate::config::file::ConfigFile;
 use crate::config::limits::{self, PluginLimits};
 use crate::config::network::{
-    ProxyConnections, compression, positive, proxy_connections, refuse_unsupported,
+    Compression, ProxyConnections, compression, positive, proxy_connections,
 };
 use crate::config::plugins::{self, PluginSettings};
 use crate::config::templates::{self, TemplateSettings};
@@ -24,15 +24,6 @@ pub enum Mode {
     Online,
     /// No check. For development only.
     Offline,
-}
-
-/// Packet compression.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Compression {
-    /// No compression.
-    Off,
-    /// Compress packets of at least this many bytes.
-    Threshold(u32),
 }
 
 /// The settings, valid by construction.
@@ -169,7 +160,6 @@ impl Config {
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
         let broadcast_to_ops = broadcast_to_ops(&f);
         let bind = admin::address("bind", &f.bind, f.port)?;
-        refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
         let sessions = crate::config::sessions::settings(&f)?;
         let play = crate::config::play::settings(&f)?;
