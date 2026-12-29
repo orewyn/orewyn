@@ -18,5 +18,4 @@ request = [
     "host:tests/run",
     "host:worlds/read",
     "host:display/write",
-    "host:players/message",
 ]

@@ -11,14 +11,14 @@ use crate::world::host::dialogs::write;
 
 impl Ctx {
     /// Opens a written book with these pages, 1 to 100 of them, without giving the player
-    /// an item. A page is a [`Text`], so it has styles, hover texts and clicks. A
+    /// an item. A page is a plain string or a [`Text`], which has styles, hover texts and clicks. A
     /// [`Text::on_click`] on a page raises `orewyn:player/message-click`.
     ///
     /// ```
     /// use orewyn::prelude::*;
     ///
     /// fn rules(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
-    ///     ctx.open_book(player, &[text!("Rule one: be kind.")])
+    ///     ctx.open_book(player, ["Rule one: be kind."])
     /// }
     /// # let _ = rules;
     /// ```
@@ -26,10 +26,15 @@ impl Ctx {
     /// # Errors
     ///
     /// When the handle is stale, the book has no page or too many, or is over 256 KiB.
-    pub fn open_book(&mut self, player: PlayerHandle, pages: &[Text]) -> Result<(), Error> {
+    pub fn open_book(
+        &mut self,
+        player: PlayerHandle,
+        pages: impl IntoIterator<Item = impl Into<Text>>,
+    ) -> Result<(), Error> {
+        let pages: Vec<Text> = pages.into_iter().map(Into::into).collect();
         let count = u8::try_from(pages.len()).map_err(|_| Error::new("a book has 100 pages"))?;
         let mut out = alloc::vec![count];
-        for page in pages {
+        for page in &pages {
             block(&mut out, &page.to_wire());
         }
         Ok(write::open_book(player.to_wit(), &out)?)
