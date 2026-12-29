@@ -29,7 +29,7 @@ fn the_motd_counts_pings() {
 - The loop holds before each step with a console command or an action, and chunks are made inside the tick, so both take effect in the same tick on any machine ([ADR-0723](../../../../../docs/adr/ADR-0723-the-harness-runs-in-lockstep.md)).
 - `generator("vendor:id")` gives every world of the run a generator, and `observe_block(step, player, x, y, z)` records the block that a player's client holds (`x,y,z name[properties]`, or `unloaded`), for tests of generators and of plugins that change blocks.
 - `dimension(world, "minecraft:the_end")` makes a world of the run a Nether or an End.
-- Each run has its own SQLite database in a temporary folder: it starts empty, and no `orewyn.db` stays behind.
+- Each run has its own SQLite database in a temporary folder: it starts empty, and no `orewyn.db` stays behind. The next tick waits for each answer, however slow the machine ([ADR-3030](../../../../../docs/adr/ADR-3030-the-harness-waits-for-database-answers.md)).
 - `keep_players()` saves the default world in a temporary folder, so the instance keeps its players and a plugin can store values on them; each run starts without them ([ADR-0519](../../../../../docs/adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)).
 - `Action::Sprint(true)` makes a player sprint until `Action::Sprint(false)`, so a test can assert what a sprinting or swimming player gets.
 - `Action::Leave` and `Action::Join` take a player out and let it in again, and `restart_at(step)` restarts the instance with every world saved, after which its players join again ([ADR-0780](../../../../../docs/adr/ADR-0780-a-scenario-restarts-its-instance-and-its-players-join-again.md)). What a player sees on such a join is recorded.
