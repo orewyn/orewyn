@@ -66,6 +66,7 @@
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
+        { "title": "Water carries dropped items and experience orbs", "status": "built" },
         { "title": "Extending maps", "status": "open" },
         { "title": "Armour trims", "status": "open" }
       ]
