@@ -13,6 +13,7 @@ use crate::tools::harness::observe::ObservationLog;
 use crate::tools::harness::package::Staged;
 use crate::tools::harness::reports::{read_blocks, read_registry};
 use crate::tools::harness::scenario::{Persona, Plan, Scripted};
+use crate::tools::harness::scenario_packs;
 use crate::tools::harness::steps::Steps;
 use crate::tools::harness::wait;
 
@@ -49,6 +50,8 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     forget(&staged.save)?;
     forget(&staged.database)?;
     std::fs::create_dir(&staged.database).map_err(|e| e.to_string())?;
+    // The default world is the first, saved in the folder `0`.
+    scenario_packs::write(&staged.save.join("0"), &plan.data_pack)?;
     write_operators(plan, &staged.dir)?;
     config::write_settings(&staged.dir, &plan.settings)?;
     let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;

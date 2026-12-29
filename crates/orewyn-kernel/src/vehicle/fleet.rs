@@ -19,6 +19,7 @@ pub(crate) trait Vehicle: Sized {
     fn position(&self) -> [f64; 3];
     /// The stored NBT that the running world keeps for it.
     fn nbt(&self) -> &[u8];
+    fn nbt_mut(&mut self) -> &mut Vec<u8>;
     fn saved(&self) -> Self::Saved;
     fn restored(saved: &Self::Saved) -> Self;
     fn saved_position(saved: &Self::Saved) -> [f64; 3];

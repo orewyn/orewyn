@@ -3,7 +3,7 @@
 
 mod summoned;
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::path::Path;
 use std::time::Duration;
 
@@ -154,6 +154,7 @@ async fn a_tamed_wolf_sits_until_told_and_then_follows_its_owner() {
 
 #[tokio::test]
 async fn a_wolf_takes_orders_from_its_owner_only() {
+    hurry();
     let (instance, mut ann, wolf) = tamed(&config(None)).await;
     let mut bob = joined(&instance, "Bob").await;
     instance.command("tp Bob @e[type=wolf,limit=1]");
@@ -201,6 +202,8 @@ async fn told(client: &mut TestClient) -> Vec<String> {
 
 /// Kills the wolf, and waits for Bob to see it die.
 async fn kill_wolf(instance: &Instance, bob: &mut TestClient, wolf: i32) {
+    // Ann stands where the wolf strolled to, which the lava can reach.
+    instance.command("tp Ann -12.5 63 -12.5");
     instance.command("tp @e[type=wolf,limit=1] 5.5 63 5.5");
     instance.command("setblock 5 63 5 lava");
     let died = Other::Signalled(wolf, DIES);
@@ -216,6 +219,7 @@ async fn witnessed(data: &str) -> (Instance, TestClient, TestClient, i32) {
 
 #[tokio::test]
 async fn only_the_owner_is_told_that_a_tamed_wolf_died() {
+    hurry();
     let (instance, mut ann, mut bob, wolf) = witnessed("{CustomName:'Rex'}").await;
     kill_wolf(&instance, &mut bob, wolf).await;
     assert_eq!(told(&mut ann).await, ["death.attack.lava(Rex)"]);
@@ -226,6 +230,7 @@ async fn only_the_owner_is_told_that_a_tamed_wolf_died() {
 
 #[tokio::test]
 async fn no_owner_is_told_while_death_messages_are_off() {
+    hurry();
     let (instance, mut ann, mut bob, wolf) = witnessed("").await;
     instance.command("gamerule show_death_messages false");
     kill_wolf(&instance, &mut bob, wolf).await;

@@ -9,11 +9,12 @@ use crate::protocol::generated::play::clientbound::{
     BlockChangedAck, BlockUpdate, LightUpdate, SectionBlocksUpdate,
 };
 use crate::protocol::{PrefixedVec, VarInt, VarLong, marker};
-use orewyn_shared::world::{BlockRegistry, ChunkLight, SectionLight};
 
-use crate::edge::chunk_wire::{block_entity_update as update, chunk_biomes, light_data};
+use crate::edge::chunk_wire::{block_entity_update as update, changed_light, chunk_biomes};
+use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::frames::Frames;
 
 /// One block change: its position and new state.
 type Block = ([i32; 3], u32);
@@ -26,16 +27,16 @@ pub(crate) async fn ack(io: &mut Io<marker::Play>, sequence: i32) -> Result<(), 
     .await
 }
 
-async fn block(io: &mut Io<marker::Play>, (at, state): Block) -> Result<(), EdgeError> {
+fn block((at, state): Block) -> Result<BlockUpdate, EdgeError> {
     let pos = position(at)?;
     let block_state = VarInt(i32::try_from(state).unwrap_or(0));
-    io.send(&BlockUpdate { pos, block_state }).await
+    Ok(BlockUpdate { pos, block_state })
 }
 
 /// Single block updates.
 pub(crate) async fn blocks(io: &mut Io<marker::Play>, list: &[Block]) -> Result<(), EdgeError> {
     for b in list {
-        block(io, *b).await?;
+        io.send(&block(*b)?).await?;
     }
     Ok(())
 }
@@ -46,14 +47,12 @@ fn section_pos(x: i32, y: i32, z: i32) -> i64 {
     (part(x, 22) << 42) | (part(z, 22) << 20) | part(y, 20)
 }
 
-/// The changes of a chunk that the client has: biomes, blocks by chunk section, then light.
-pub(crate) async fn changes(
-    io: &mut Io<marker::Play>,
-    change: &ChunkChange,
-    reg: Option<&BlockRegistry>,
-) -> Result<(), EdgeError> {
+/// The changes of a chunk that the client has: biomes, blocks by chunk section, block
+/// entities, then light. Every client that gets the same change shares the frames.
+pub(crate) fn change_frames(ctx: &EdgeContext, change: &ChunkChange) -> Result<Vec<u8>, EdgeError> {
+    let mut frames = Frames::new(ctx);
     if change.biomes {
-        io.send(&chunk_biomes(&change.chunk)?).await?;
+        frames.push(&chunk_biomes(&change.chunk)?);
     }
     let mut sections: BTreeMap<i32, Vec<Block>> = BTreeMap::new();
     for b in &change.blocks {
@@ -61,7 +60,7 @@ pub(crate) async fn changes(
     }
     for (y, list) in sections {
         if let [one] = list.as_slice() {
-            block(io, *one).await?;
+            frames.push(&block(*one)?);
             continue;
         }
         let entries = list
@@ -71,50 +70,32 @@ pub(crate) async fn changes(
                 VarLong((i64::from(*state) << 12) | at)
             })
             .collect();
-        io.send(&SectionBlocksUpdate {
+        frames.push(&SectionBlocksUpdate {
             section_pos: section_pos(change.chunk.pos.x, y, change.chunk.pos.z),
             changes: PrefixedVec::new(entries)
                 .map_err(|_| EdgeError::Setup("section update".into()))?,
-        })
-        .await?;
+        });
     }
     for at in &change.entities {
-        if let Some(packet) = update(&change.chunk, reg, *at)? {
-            io.send(&packet).await?;
+        if let Some(packet) = update(&change.chunk, ctx.settings.blocks.as_deref(), *at)? {
+            frames.push(&packet);
         }
     }
-    light(io, change).await
+    light(&mut frames, change)?;
+    Ok(frames.bytes)
 }
 
 /// The changed light sections of a chunk.
-async fn light(io: &mut Io<marker::Play>, change: &ChunkChange) -> Result<(), EdgeError> {
+fn light(frames: &mut Frames<'_>, change: &ChunkChange) -> Result<(), EdgeError> {
     if change.sky_light == 0 && change.block_light == 0 {
         return Ok(());
     }
-    // Sections that did not change stay unlit in the copy, which sends nothing for them.
-    let only = |layer: &[SectionLight], mask: u64| {
-        layer
-            .iter()
-            .enumerate()
-            .map(|(i, s)| {
-                let changed = i < 64 && mask & (1 << i) != 0;
-                if changed {
-                    s.clone()
-                } else {
-                    SectionLight::Unlit
-                }
-            })
-            .collect()
-    };
     let chunk = &change.chunk;
-    let changed = ChunkLight {
-        sky: only(&chunk.light.sky, change.sky_light),
-        block: only(&chunk.light.block, change.block_light),
-    };
-    io.send(&LightUpdate {
+    let changed = (change.sky_light, change.block_light);
+    frames.push(&LightUpdate {
         x: VarInt(chunk.pos.x),
         z: VarInt(chunk.pos.z),
-        light: light_data(&changed, chunk.dimension.sky_light)?,
-    })
-    .await
+        light: changed_light(&chunk.light, chunk.dimension.sky_light, changed)?,
+    });
+    Ok(())
 }

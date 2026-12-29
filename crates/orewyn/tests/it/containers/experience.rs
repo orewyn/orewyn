@@ -1,6 +1,7 @@
 //! What a furnace pays in experience, when emptied or broken, and that it is kept.
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use super::place_and_open;
 use common::building::{joined, start, world};
@@ -28,6 +29,7 @@ async fn smelted(instance: &Instance) -> (Player, i32) {
 
 #[tokio::test]
 async fn taking_from_a_furnace_pays_the_experience_once_and_it_is_kept() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
@@ -51,6 +53,7 @@ async fn taking_from_a_furnace_pays_the_experience_once_and_it_is_kept() {
 
 #[tokio::test]
 async fn a_broken_furnace_drops_the_experience_that_it_owes() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;

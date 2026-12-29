@@ -1,6 +1,7 @@
 //! A plugin claims a bed for a mob: no other mob gets it until the first one gives it back,
 //! dies or loses the block, also after a restart, which the save tells in vanilla's form.
 
+use crate::common::clock::hurry;
 use std::path::Path;
 
 use orewyn::storage::anvil::WorldFolder;
@@ -45,6 +46,7 @@ async fn claim(ann: &mut TestClient, mob: &str, answer: &str) {
 
 #[tokio::test]
 async fn a_bed_is_held_by_one_mob_until_it_lets_go() {
+    hurry();
     let save = tempfile::tempdir().unwrap();
     let dir = plugins::package_of("orewyn_test_claims");
     let ops = dir.path.join("ops.json");

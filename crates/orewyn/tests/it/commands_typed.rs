@@ -14,6 +14,7 @@ use common::worlds::{TWO_WORLDS, join, message, seen};
 
 mod capitals;
 mod nested;
+mod online;
 
 #[tokio::test]
 async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {

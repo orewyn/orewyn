@@ -31,6 +31,8 @@ pub(crate) struct NamedEntities {
     values: Wanted<NamedValues>,
     /// Published whether wanted or not: only what changes costs anything.
     tags: Table<NamedTags>,
+    /// Those of minecarts, boats and placed entities.
+    chunked_tags: Wanted<NamedTags>,
     eyes: Wanted<EyeHeights>,
     attributes: Wanted<NamedAttributes>,
     pub(super) seatings: Wanted<Seatings>,
@@ -41,6 +43,7 @@ impl NamedEntities {
         Self {
             values: self.values.freeze(),
             tags: self.tags.freeze(),
+            chunked_tags: self.chunked_tags.freeze(),
             eyes: self.eyes.freeze(),
             attributes: self.attributes.freeze(),
             seatings: self.seatings.freeze(),
@@ -51,6 +54,7 @@ impl NamedEntities {
         let tags = self.tags.same(&view.tags);
         self.values.same(&view.values)
             && tags
+            && self.chunked_tags.same(&view.chunked_tags)
             && self.eyes.same(&view.eyes)
             && self.attributes.same(&view.attributes)
             && self.seatings.same(&view.seatings)
@@ -81,6 +85,25 @@ impl Worlds {
         }
     }
 
+    /// Says that a plugin imports `tags`, so that the kernel publishes those of minecarts,
+    /// boats and placed entities from now on.
+    pub fn want_chunked_tags(&self) {
+        self.named.chunked_tags.want();
+    }
+
+    pub(crate) fn wants_chunked_tags(&self) -> bool {
+        self.named.chunked_tags.is_wanted()
+    }
+
+    /// Replaces what plugins read of the tags of minecarts, boats and placed entities.
+    pub(crate) fn publish_chunked_tags(&self, all: NamedTags) {
+        if let Ok(mut held) = self.named.chunked_tags.of.write()
+            && *held != all
+        {
+            *held = all;
+        }
+    }
+
     /// The tags of the player or entity with a UUID, as the last tick left them.
     ///
     /// # Errors
@@ -88,7 +111,9 @@ impl Worlds {
     /// A poisoned lock.
     pub fn named_tags(&self, uuid: Uuid) -> Result<Vec<String>, String> {
         let tags = self.named.tags.read().map_err(|_| lock_err())?;
-        Ok(tags.get(&uuid).map(|t| t.to_vec()).unwrap_or_default())
+        let chunked = self.named.chunked_tags.of.read().map_err(|_| lock_err())?;
+        let held = tags.get(&uuid).or_else(|| chunked.get(&uuid));
+        Ok(held.map(|t| t.to_vec()).unwrap_or_default())
     }
 
     /// Says that a plugin imports `eye-height`, so the kernel publishes them from now on.
