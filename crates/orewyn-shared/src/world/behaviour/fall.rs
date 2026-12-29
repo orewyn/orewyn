@@ -25,11 +25,18 @@ pub enum Landing {
     Fly,
     /// It ends as blocks, set in this order. Each updates its neighbours.
     Place(Vec<(Pos, u32)>),
-    /// It ends without a block.
-    ///
-    /// `ponytail:` vanilla drops the block as an item. Upgrade path: the item entities of 0.3.0.
-    Break,
-    /// It breaks into its drops where it lands, with this level event: a stalactite or an
-    /// icicle.
-    Shatter(i32),
+    /// It cannot land: it ends and drops the block of `state` as an item, with the level event.
+    /// A world whose entities drop nothing gets neither, as in vanilla.
+    Break {
+        /// Whose item drops.
+        state: u32,
+        /// The level event.
+        event: Option<i32>,
+    },
+    /// It is used up, with the level event: a worn out anvil or a suspicious block. Nothing
+    /// drops.
+    Destroy {
+        /// The level event.
+        event: Option<i32>,
+    },
 }
