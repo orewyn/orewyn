@@ -1,9 +1,11 @@
 crates/orewyn/tests/it/brewing.rs 5
 crates/orewyn/tests/it/containers/anvil.rs 5
+crates/orewyn/tests/it/containers/blocked.rs 1
 crates/orewyn/tests/it/containers/bundles.rs 15
 crates/orewyn/tests/it/containers/chests.rs 9
 crates/orewyn/tests/it/containers/enchanting.rs 1
 crates/orewyn/tests/it/containers/experience.rs 4
+crates/orewyn/tests/it/containers/map_drawing.rs 1
 crates/orewyn/tests/it/containers/maps.rs 3
 crates/orewyn/tests/it/containers/menu_slots.rs 11
 crates/orewyn/tests/it/containers/plugins.rs 3

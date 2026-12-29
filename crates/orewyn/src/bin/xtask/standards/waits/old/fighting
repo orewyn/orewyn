@@ -6,7 +6,8 @@ crates/orewyn/tests/it/enchanted_movement.rs 2
 crates/orewyn/tests/it/enchanted_tools.rs 4
 crates/orewyn/tests/it/enchanted_tridents.rs 4
 crates/orewyn/tests/it/experience_bottles.rs 2
-crates/orewyn/tests/it/explosions.rs 6
+crates/orewyn/tests/it/explosions.rs 7
+crates/orewyn/tests/it/explosions/knockback.rs 4
 crates/orewyn/tests/it/melee.rs 11
 crates/orewyn/tests/it/melee/hits.rs 8
 crates/orewyn/tests/it/melee/poses.rs 2
@@ -18,6 +19,8 @@ crates/orewyn/tests/it/potions.rs 16
 crates/orewyn/tests/it/potions/mobs.rs 8
 crates/orewyn/tests/it/potions/water.rs 1
 crates/orewyn/tests/it/projectiles.rs 12
+crates/orewyn/tests/it/projectiles/block_hits.rs 15
+crates/orewyn/tests/it/projectiles/thrown_damage.rs 2
 crates/orewyn/tests/it/saved_projectiles.rs 10
 crates/orewyn/tests/it/status_effects.rs 5
 crates/orewyn/tests/it/totem.rs 9
