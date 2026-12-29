@@ -128,6 +128,7 @@ fn the_teams_of_a_vanilla_file_are_read_and_changes_are_written() {
     assert!(red.rules.see_invisible);
     assert_eq!(red.rules.name_tags, Who::OwnTeam);
     assert_eq!(red.rules.collision, Who::OwnTeam);
+    assert_eq!(red.death_messages, Who::Nobody);
     let (_, plain) = teams.all().find(|(name, _)| *name == "plain").unwrap();
     assert!(plain.friendly_fire);
     assert_eq!(
@@ -145,8 +146,10 @@ fn the_teams_of_a_vanilla_file_are_read_and_changes_are_written() {
     changed.rules.name_tags = Who::Nobody;
     changed.rules.collision = Who::OtherTeams;
     changed.rules.see_invisible = false;
+    changed.death_messages = Who::OtherTeams;
     for change in [
         TeamChange::Set("red".to_owned(), Box::new(changed.clone())),
+        TeamChange::DeathMessages("red".to_owned(), changed.death_messages),
         TeamChange::Remove("plain".to_owned()),
         TeamChange::Leave("Sam".to_owned()),
     ] {

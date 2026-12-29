@@ -91,9 +91,11 @@
         { "title": "The spawn cycle and its caps", "status": "built" },
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
+        { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
-        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" }
+        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
+        { "title": "Every entity type with its body and mind as in vanilla", "status": "open" }
       ]
     },
     {
@@ -121,11 +123,11 @@
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
+        { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "open" },
         { "title": "Removing a signed chat message", "status": "open" },
-        { "title": "Signatures of /msg and its kin", "status": "open" },
-        { "title": "Every argument form of the built-in commands", "status": "open" }
+        { "title": "Signatures of /msg and its kin", "status": "open" }
       ]
     },
     {
