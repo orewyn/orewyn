@@ -17,6 +17,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn-random` | The random sources of Java and of the vanilla game, bit for bit: `java.util.Random`, Xoroshiro128++ and their positional factories; `orewyn::vanilla::worldgen::random` |
 | `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
 | `crates/orewyn-registry` | The registry entries that data packs add to what clients get: their checks and limits |
+| `crates/orewyn-storage-conformance` | The suite that every world storage passes: Anvil, Linear, Polar, Slime |
 | `crates/orewyn-polar` | The Polar world format |
 | `crates/orewyn-schematic` | A box of a stored world as a Sponge schematic |
 | `crates/orewyn-slime` | The Slime world format |
