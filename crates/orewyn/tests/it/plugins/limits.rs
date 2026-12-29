@@ -65,8 +65,13 @@ async fn a_plugin_is_paused_after_the_trap_limit_and_the_others_continue() {
     common::logs::capture();
     let instance = plugins::start(&hang_and_max(), KEEP_ALIVE).await;
     let mut player = join(&instance, "Ann").await.0;
-    for _ in 0..4 {
+    // Not a fixed number of pings: one that comes while the plugin still runs an earlier one
+    // passes it by, so on a busy machine some pings cause no trap.
+    let started = Instant::now();
+    while instance.kernel_stats().pauses().is_empty() {
+        assert!(started.elapsed() < Duration::from_secs(60), "no pause");
         status(&instance).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let off = instance.kernel_stats().pauses();
     assert_eq!(off.len(), 1, "{off:?}");
