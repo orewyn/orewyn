@@ -179,6 +179,11 @@ impl WorldChunks {
             entry.points.take();
         }
         update_heights(chunk, [x, y, z], &kinds, &found);
+        if let Some(ticking) = &mut entry.ticking {
+            let section = (y - self.settings.dimension.min_y) >> 4;
+            let section = usize::try_from(section).unwrap_or(usize::MAX);
+            ticking.swap(section, old, state, self.ticks.reach());
+        }
         entry.version += 1;
         entry.written = true;
         self.circuits.swap(cp, old, state);
