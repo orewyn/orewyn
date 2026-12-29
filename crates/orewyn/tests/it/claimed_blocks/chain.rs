@@ -3,10 +3,13 @@
 //! side; `/setblock` empties one and `test:crops` the other
 //! ([ADR-0561](../../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
+use std::time::Instant;
+
 use orewyn::tools::testclient::TestClient;
 
 use crate::common::building::{joined, passes, place, start_plugins, world};
 use crate::common::logs;
+use crate::common::movement::PATIENCE;
 use crate::common::plugins::stage;
 use crate::common::worlds::seen;
 
@@ -28,6 +31,19 @@ fn read(client: &TestClient, x0: i32) -> Vec<Option<u32>> {
         }
     }
     all
+}
+
+/// Waits until both builds look the same and go on to for a second. One may be a few ticks
+/// ahead of the other while the water still flows.
+async fn alike(ann: &mut TestClient) {
+    let deadline = Instant::now() + PATIENCE;
+    let mut same = 0;
+    while same < 10 {
+        let (native, plugin) = (read(ann, NATIVE), read(ann, PLUGIN));
+        same = if native == plugin { same + 1 } else { 0 };
+        assert!(Instant::now() < deadline, "{native:?} is not {plugin:?}");
+        seen(ann, 100).await;
+    }
 }
 
 #[tokio::test]
@@ -60,8 +76,10 @@ async fn a_set_of_a_plugin_moves_the_blocks_of_the_core_as_a_native_one_does() {
     }
     passes(&mut ann, [PLUGIN, 64, 7], "dandelion").await;
     // The water has spread as far as it goes before the dirt is taken away.
-    seen(&mut ann, 3000).await;
-    assert_eq!(read(&ann, NATIVE), read(&ann, PLUGIN));
+    for x0 in [NATIVE, PLUGIN] {
+        passes(&mut ann, [x0 + 8, 63, 3], "water[level=7]").await;
+    }
+    alike(&mut ann).await;
     let before = read(&ann, PLUGIN);
     // Within reach of the two blocks of the plugin's build.
     instance.command(&format!("tp Ann {PLUGIN}.5 66 5.5"));
@@ -72,8 +90,11 @@ async fn a_set_of_a_plugin_moves_the_blocks_of_the_core_as_a_native_one_does() {
     }
     passes(&mut ann, [PLUGIN, 63, 3], "sand").await;
     passes(&mut ann, [PLUGIN, 64, 7], "air").await;
-    seen(&mut ann, 3000).await;
+    // The water flows in where the second block of dirt was.
+    for x0 in [NATIVE, PLUGIN] {
+        passes(&mut ann, [x0, 63, 7], "water[level=5]").await;
+    }
+    alike(&mut ann).await;
     assert_ne!(read(&ann, PLUGIN), before);
-    assert_eq!(read(&ann, PLUGIN), read(&ann, NATIVE));
     instance.shutdown().await;
 }
