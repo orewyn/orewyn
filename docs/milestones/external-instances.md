@@ -2,13 +2,13 @@
 
 This is the prompt for the external instances milestone. It follows the roadmap entry "External instances (Paper, vanilla). Velocity-compatible forwarding". The neighbouring plot is worked by someone else but shares the path.
 
-Status: in progress. Built: external instances in the proxy config, the client side of the protocol in the proxy ([ADR-0296](../adr/ADR-0296-external-instances.md)), sending forwarding ([ADR-0297](../adr/ADR-0297-forwarding-to-external-instances.md)) and switching between orewyn and external instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)), which a plugin of an external instance can ask for ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). Accepting forwarding was built before ([ADR-0121](../adr/ADR-0121-one-module-for-velocity-modern-forwarding.md)). Not built: the opt-in test and benchmark of this prompt. Planned on 2026-12-21. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: in progress. Built: external instances in the proxy config, the client side of the protocol in the proxy ([ADR-0296](../adr/ADR-0296-external-instances.md)), sending forwarding ([ADR-0297](../adr/ADR-0297-forwarding-to-external-instances.md)) and switching between Orewyn and external instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)), which a plugin of an external instance can ask for ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). Accepting forwarding was built before ([ADR-0121](../adr/ADR-0121-one-module-for-velocity-modern-forwarding.md)). Not built: the opt-in test and benchmark of this prompt. Planned on 2026-12-21. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
-You are a senior Rust engineer. You build the external instances milestone of orewyn, on top of the proxy milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the external instances milestone of Orewyn, on top of the proxy milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal of this milestone: an orewyn proxy routes players to Paper or vanilla instances. Paper gets their real identity; vanilla cannot.
+Goal of this milestone: an Orewyn proxy routes players to Paper or vanilla instances. Paper gets their real identity; vanilla cannot.
 
 Project context:
 
@@ -25,8 +25,8 @@ In scope:
 
 - External instances in proxy config. The Java client side of the protocol in the proxy (the test client has codecs for that direction).
 - Velocity modern forwarding to the instance, set for each external instance: `velocity` or `none` (vanilla).
-- Accepting forwarding, so orewyn can sit behind a Velocity proxy. A standalone or proxy instance accepts it; a game instance speaks no Java protocol ([architecture](../design/architecture.md)).
-- Switching between orewyn and external instances through the configuration state.
+- Accepting forwarding, so Orewyn can sit behind a Velocity proxy. A standalone or proxy instance accepts it; a game instance speaks no Java protocol ([architecture](../design/architecture.md)).
+- Switching between Orewyn and external instances through the configuration state.
 
 Out of scope:
 
@@ -35,9 +35,9 @@ Out of scope:
 ## Design and rules
 
 - The secret comes from a file or the environment, never a log. An instance that accepts forwarding refuses a login without a valid answer.
-- The payload has no nonce or timestamp, so it is weaker than orewyn's own identity. The guide tells admins to let only the proxy reach an external instance; for `none` this is the only protection, and the start log warns.
+- The payload has no nonce or timestamp, so it is weaker than Orewyn's own identity. The guide tells admins to let only the proxy reach an external instance; for `none` this is the only protection, and the start log warns.
 - Entity and registry differences are handled by the reconfiguration, not by rewriting packets.
-- The documentation does not give the byte layout. Read it from the Velocity source of the current release and write our own code: Velocity is GPL-3.0, orewyn is MIT.
+- The documentation does not give the byte layout. Read it from the Velocity source of the current release and write our own code: Velocity is GPL-3.0, Orewyn is MIT.
 
 ## Shared and reused code
 
@@ -56,8 +56,8 @@ Build for later:
 
 Integration tests assert what a client observes.
 
-- A client joins a vanilla server through an orewyn proxy and moves to an orewyn instance and back (by hand or an opt-in test that downloads the jar).
-- A wrong secret, a missing answer and a changed payload are refused. orewyn's own proxy and accepting side test each other in the checks; Paper and Velocity run in the opt-in test.
+- A client joins a vanilla server through an Orewyn proxy and moves to an Orewyn instance and back (by hand or an opt-in test that downloads the jar).
+- A wrong secret, a missing answer and a changed payload are refused. Orewyn's own proxy and accepting side test each other in the checks; Paper and Velocity run in the opt-in test.
 
 ## Benchmarks
 
@@ -72,7 +72,7 @@ Integration tests assert what a client observes.
 ## Acceptance criteria
 
 - [ ] `cargo xtask check` passes.
-- [ ] Paper (with the real UUID and skin) and vanilla (with an offline identity) work behind orewyn, and orewyn works behind Velocity.
+- [ ] Paper (with the real UUID and skin) and vanilla (with an offline identity) work behind Orewyn, and Orewyn works behind Velocity.
 - [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
@@ -85,4 +85,4 @@ Push each step to `main` as conventional commits; each commit passes `cargo xtas
 
 The planner made these choices on 2026-12-21; each stands unless the owner changes it.
 
-1. orewyn also accepts forwarding from Velocity, because "compatible" is most useful in both directions.
+1. Orewyn also accepts forwarding from Velocity, because "compatible" is most useful in both directions.

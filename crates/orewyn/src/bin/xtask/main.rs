@@ -1,4 +1,4 @@
-//! Developer tasks for orewyn. Run with `cargo xtask <task>`.
+//! Developer tasks for Orewyn. Run with `cargo xtask <task>`.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]

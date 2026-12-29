@@ -53,7 +53,7 @@ async fn selectors_and_execute_answer_as_vanilla_does() {
         // Vanilla's RCON puts nothing between the lines of an answer.
         let got = rcon.run(line).await.replace('\n', "");
         if got != want {
-            wrong.push(format!("{line}\n  vanilla: {want}\n  orewyn:  {got}"));
+            wrong.push(format!("{line}\n  vanilla: {want}\n  Orewyn:  {got}"));
         }
     }
     assert!(

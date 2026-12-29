@@ -6,7 +6,7 @@ Status: done on 2026-12-21. Runs beside the overworld milestone, after the playe
 
 ---
 
-You are a senior Rust engineer. You build the plugin display milestone of orewyn, on top of the player control milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply.
+You are a senior Rust engineer. You build the plugin display milestone of Orewyn, on top of the player control milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply.
 
 Goal: a plugin shows a player styled text, an action bar, a title, a boss bar, a sidebar and particles, and puts players in teams, through host contracts that the SDK and `cooper` wrap.
 

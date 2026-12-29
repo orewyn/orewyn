@@ -12,7 +12,7 @@ pub struct Outcome {
     pub granted: Vec<CritIdx>,
     /// Advancements completed by this event, whose rewards are now due.
     pub completed: Vec<AdvIdx>,
-    /// Criteria the event might have completed but orewyn could not tell: a part
+    /// Criteria the event might have completed but Orewyn could not tell: a part
     /// of their condition is unsupported or a fact is not known.
     pub undecided: Vec<CritIdx>,
 }

@@ -6,9 +6,9 @@ Status: implemented on 2026-12-21. Known differences from vanilla: [ADR-0113](..
 
 ---
 
-You are a senior Rust engineer. You build the world upgrades milestone of orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the world upgrades milestone of Orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal: an admin opens a world saved by an older Java version, and orewyn upgrades each chunk to the current DataVersion as it loads, with the same result as the vanilla server's upgrade. The upgrade is a foundation, so `vanilla:anvil` stays a reader and writer of the current format only ([worlds](../design/worlds.md)).
+Goal: an admin opens a world saved by an older Java version, and Orewyn upgrades each chunk to the current DataVersion as it loads, with the same result as the vanilla server's upgrade. The upgrade is a foundation, so `vanilla:anvil` stays a reader and writer of the current format only ([worlds](../design/worlds.md)).
 
 Project context:
 
@@ -38,7 +38,7 @@ Out of scope:
 ## The fixers
 
 - Each fixer is one small module for one DataVersion step, named after it, so that a new vanilla version adds files and changes none. A fixer list in DataVersion order is the only shared table.
-- Block state and biome renames come from tables built at start from the vanilla data where vanilla's data generator gives them, and from small committed tables (orewyn's own work, not Mojang data) where it does not. Each table entry names the DataVersion it comes from.
+- Block state and biome renames come from tables built at start from the vanilla data where vanilla's data generator gives them, and from small committed tables (Orewyn's own work, not Mojang data) where it does not. Each table entry names the DataVersion it comes from.
 - Unknown keys pass through unchanged, as in the overworld milestone.
 - A fixer that fails names the chunk, the DataVersion step and the key.
 - Upgraded chunks are written back in the current format at the next save. The original region file is kept as a backup until a full upgrade of the world finishes, unless `worlds.keep-upgrade-backup = false`.
@@ -56,8 +56,8 @@ Out of scope:
 
 Integration tests assert what a client observes.
 
-- For each old version, orewyn opens the old world; a test client sees the same blocks, biomes and light as in vanilla's upgraded world.
-- Upgraded chunks, saved and read again, equal vanilla's upgraded NBT, except keys that vanilla adds and orewyn documents as different (listed in the ADR).
+- For each old version, Orewyn opens the old world; a test client sees the same blocks, biomes and light as in vanilla's upgraded world.
+- Upgraded chunks, saved and read again, equal vanilla's upgraded NBT, except keys that vanilla adds and Orewyn documents as different (listed in the ADR).
 - A pre-1.18 chunk is refused with the message.
 - `orewyn upgrade` upgrades every chunk, keeps the backup, and a second run changes nothing.
 - A world with no upgrade provider and old chunks stops loading with the message of the overworld milestone.
@@ -73,7 +73,7 @@ Integration tests assert what a client observes.
 ## Acceptance criteria
 
 - [ ] `cargo xtask check` passes, with a sample of the reference upgrades.
-- [ ] Worlds from each listed old version open in orewyn and match vanilla's upgrade.
+- [ ] Worlds from each listed old version open in Orewyn and match vanilla's upgrade.
 - [ ] `orewyn upgrade` upgrades a whole world, with a backup.
 - [ ] Docs, ADRs and the glossary are updated as listed.
 
@@ -91,4 +91,4 @@ Push each step to `main` as conventional commits; each commit passes `cargo xtas
 The planner made these choices on 2026-12-21; each stands unless the owner changes it.
 
 1. The oldest supported version is 1.18, because older worlds need blending in the generator and a much longer fixer chain. The owner should say if their own server's world is older.
-2. Rename tables that orewyn writes itself are committed; they are facts about formats, written by orewyn, not files copied from Mojang. Check with the owner if [ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md) should cover them.
+2. Rename tables that Orewyn writes itself are committed; they are facts about formats, written by Orewyn, not files copied from Mojang. Check with the owner if [ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md) should cover them.

@@ -97,7 +97,7 @@ pub(crate) fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
     if f.enforce_secure_chat {
         return Err(value(
             "enforce-secure-chat",
-            "orewyn sends chat as unsigned messages and cannot require signed chat",
+            "Orewyn sends chat as unsigned messages and cannot require signed chat",
         ));
     }
     Ok(())

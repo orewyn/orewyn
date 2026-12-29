@@ -2,7 +2,7 @@
 
 Preview: this API can still change.
 
-This guide takes you from nothing to a plugin that runs in an instance and a test that passes. You need the Rust toolchain of this repository (`rust-toolchain.toml` installs the `wasm32-wasip2` target) and a checkout of orewyn. The crate is not on crates.io: during the preview you use a path or git dependency ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
+This guide takes you from nothing to a plugin that runs in an instance and a test that passes. You need the Rust toolchain of this repository (`rust-toolchain.toml` installs the `wasm32-wasip2` target) and a checkout of Orewyn. The crate is not on crates.io: during the preview you use a path or git dependency ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
 
 ## 1. Install cargo-orewyn
 

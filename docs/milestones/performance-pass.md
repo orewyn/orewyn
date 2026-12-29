@@ -6,9 +6,9 @@ Status: planned on 2026-12-21. Not started. Written before the milestones under 
 
 ---
 
-You are a senior Rust engineer. You build the performance pass milestone of orewyn, on top of the weather and sleep milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the performance pass milestone of Orewyn, on top of the weather and sleep milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal of this milestone: orewyn's cost is known for a full survival instance and a full minigame instance, every curve is as flat as it can be, and it uses less CPU and memory than Paper.
+Goal of this milestone: Orewyn's cost is known for a full survival instance and a full minigame instance, every curve is as flat as it can be, and it uses less CPU and memory than Paper.
 
 Project context:
 
@@ -17,7 +17,7 @@ Project context:
 
 ## Can start
 
-- After the weather and sleep milestone. The Paper comparison needs a Paper release for the Java version that orewyn supports; if there is none, report it. Do not wait for this milestone to fix a gap that blocks use.
+- After the weather and sleep milestone. The Paper comparison needs a Paper release for the Java version that Orewyn supports; if there is none, report it. Do not wait for this milestone to fix a gap that blocks use.
 
 ## Scope
 
@@ -36,7 +36,7 @@ Out of scope:
 
 - Measure first. No change without a profile that points at it.
 - A change that breaks parity is not allowed; it becomes a Tier 2 option or is dropped.
-- The Paper comparison is run by hand and never joins the gate: the gate covers orewyn only ([benchmark tool](benchmark-tool.md)).
+- The Paper comparison is run by hand and never joins the gate: the gate covers Orewyn only ([benchmark tool](benchmark-tool.md)).
 - The swarm is valid up to 512 players on 4 cores ([performance](../design/performance.md)). A larger peak needs a second load machine; report the limit, not an invalid run.
 - Paper is downloaded from its own site and never committed.
 
@@ -51,7 +51,7 @@ Reuses:
 
 Builds for later:
 
-- `cargo xtask bench-compare`, one command that runs a scenario on orewyn and on an external jar and writes one table: the external instances milestone starts its instances with the same code, the stable release repeats the comparison.
+- `cargo xtask bench-compare`, one command that runs a scenario on Orewyn and on an external jar and writes one table: the external instances milestone starts its instances with the same code, the stable release repeats the comparison.
 - The two integrated scenarios: the proxy milestone runs them through a proxy, operations measures its profiler on them, the stable release publishes them.
 - Memory for each chunk, player and entity as `orewyn-bench` metrics: the metrics endpoint of the operations milestone reports the same names.
 

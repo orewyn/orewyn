@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Partly built: the scheduled tick queue and the ra
 
 ---
 
-You are a senior Rust engineer. You build the fluids and portals milestone of orewyn, on top of the inventories milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the fluids and portals milestone of Orewyn, on top of the inventories milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: water and lava flow, sand falls, fire spreads, crops grow and portals carry players between dimensions, as in vanilla.
 
@@ -89,7 +89,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes.
 - [ ] Fluid, gravity, fire and growth cases match vanilla.
 - [ ] Portals connect linked worlds both ways.
-- [ ] Scheduled ticks from a vanilla save run in orewyn.
+- [ ] Scheduled ticks from a vanilla save run in Orewyn.
 - [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report

@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-anvil
@@ -22,7 +22,7 @@ What it handles:
 
 World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzip NBT, the spawn is `Data.spawn.pos`), `data/minecraft/world_gen_settings.dat` (the seed), `session.lock` and `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca` for each dimension. Palette entries are a bare block name, `{"": name}` or `{id, properties}`; biomes are stored for each block ([ADR-0095](../../docs/adr/ADR-0095-biomes-are-stored-for-each-block.md)).
 
-`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and orewyn exclude each other. A world that already has a seed is never rewritten; orewyn writes `level.dat` and the seed only for a world it creates. With `AnvilStorage::with_upgrade` a world or chunk of an older `DataVersion` is upgraded, after a backup ([ADR-0112](../../docs/adr/ADR-0112-the-upgrade-backup-and-the-old-folder-layout.md)); without it, or for a newer one, the world stops with a message that says so.
+`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and Orewyn exclude each other. A world that already has a seed is never rewritten; Orewyn writes `level.dat` and the seed only for a world it creates. With `AnvilStorage::with_upgrade` a world or chunk of an older `DataVersion` is upgraded, after a backup ([ADR-0112](../../docs/adr/ADR-0112-the-upgrade-backup-and-the-old-folder-layout.md)); without it, or for a newer one, the world stops with a message that says so.
 
 Entity and POI files ([ADR-0167](../../docs/adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md)): `WorldFolder::entities` and `WorldFolder::poi` open `dimensions/<namespace>/<path>/entities/` and `poi/`. `EntityChunk::load`/`save` and `PoiChunk::load`/`save` read and write one chunk; a chunk with no entities is removed. Unknown entities and fields are written back unchanged. `vanilla:anvil` carries both with their chunk. An entry is written only when it differs from the stored one, and an older entity chunk is upgraded as its chunk loads ([ADR-0263](../../docs/adr/ADR-0263-entity-data-is-upgraded-as-it-loads.md)). The chunk converter reads the claims of the points into `Chunk::claims` and writes the records back as the blocks and claims say; the index that answers queries is the kernel's ([ADR-0278](../../docs/adr/ADR-0278-one-index-of-points-of-interest.md)).
 

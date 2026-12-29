@@ -6,7 +6,7 @@ Status: in progress. Built: one login state for two or more proxies ([ADR-0302](
 
 ---
 
-You are a senior Rust engineer. You build the failover milestone of orewyn, on top of the cluster services milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the failover milestone of Orewyn, on top of the cluster services milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: when a game instance or a proxy dies, players are moved or can reconnect at once, and no saved data is damaged.
 

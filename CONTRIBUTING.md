@@ -1,6 +1,6 @@
-# Contributing to orewyn
+# Contributing to Orewyn
 
-Thank you for helping orewyn grow.
+Thank you for helping Orewyn grow.
 
 ## Before you start
 

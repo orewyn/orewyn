@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Pistons, observers, hoppers, droppers, dispensers
 
 ---
 
-You are a senior Rust engineer. You build the pistons and minecarts milestone of orewyn, on top of the redstone milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the pistons and minecarts milestone of Orewyn, on top of the redstone milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: the moving and item-handling parts of redstone work as in vanilla, so farms and transport run.
 

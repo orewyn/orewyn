@@ -1,7 +1,7 @@
 //! `level.dat` and `data/minecraft/world_gen_settings.dat` of a world.
 //!
 //! In 26.4.1 the seed is in `world_gen_settings.dat`, and the spawn point is `Data.spawn.pos`
-//! of `level.dat`. orewyn writes only what it owns (the seed, the spawn, the versions, the
+//! of `level.dat`. Orewyn writes only what it owns (the seed, the spawn, the versions, the
 //! name) and leaves every other key of an existing file unchanged.
 
 use crate::tag::list;
@@ -23,7 +23,7 @@ pub(crate) use gzip::write_gzip_nbt;
 const LEVEL_STORAGE_VERSION: i32 = 19_133;
 const WORLD_GEN_SETTINGS: &str = "data/minecraft/world_gen_settings.dat";
 
-/// What orewyn keeps in a world's files.
+/// What Orewyn keeps in a world's files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LevelInfo {
     /// The seed, if the world has one.
@@ -82,7 +82,7 @@ impl WorldFolder {
     }
 
     /// The preset of the overworld in `world_gen_settings.dat`; `None` without the file or
-    /// for a generator that orewyn does not make.
+    /// for a generator that Orewyn does not make.
     ///
     /// # Errors
     ///
@@ -152,7 +152,7 @@ fn strings(items: &[&str]) -> Nbt {
     list(items.iter().map(|s| Nbt::String((*s).into())).collect())
 }
 
-/// A `level.dat` for a world that orewyn creates.
+/// A `level.dat` for a world that Orewyn creates.
 fn new_level(name: &str, data_version: i32) -> NbtCompound {
     let version = NbtCompound::new()
         .with("Id", Nbt::Int(data_version))

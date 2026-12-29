@@ -41,13 +41,13 @@ pub struct SavedEntity {
     pub loose: Option<SavedLoose>,
     /// What an arrow, a trident or a thrown thing that flies or sticks keeps.
     pub shot: Option<Box<SavedShot>>,
-    /// What only orewyn keeps. `None` is for an entity that another program wrote.
+    /// What only Orewyn keeps. `None` is for an entity that another program wrote.
     pub state: Option<Box<SavedState>>,
     /// Its tags, as vanilla's `Tags`.
     pub tags: Vec<String>,
     /// The entities that ride it, in seat order.
     pub passengers: Vec<SavedEntity>,
-    /// The whole entity as network NBT, so that what orewyn does not type is written back. It is
+    /// The whole entity as network NBT, so that what Orewyn does not type is written back. It is
     /// empty for one that the running world made.
     pub nbt: Vec<u8>,
 }
@@ -107,7 +107,7 @@ pub struct SavedArrow {
     /// Shot from a crossbow, which its hit sounds of.
     pub crossbow: bool,
     /// What the weapon shot it with, as vanilla's `weapon`, as network NBT. It is empty for one of
-    /// orewyn, which keeps the three values below instead.
+    /// Orewyn, which keeps the three values below instead.
     pub weapon: Vec<u8>,
     /// The push that Punch adds.
     pub knockback: f32,
