@@ -44,7 +44,7 @@ The rules that Orewyn applies itself, each with a test of its effect:
 | `pvp`, `natural_health_regeneration` | Whether players can hurt each other (with `pvp` off no player hurts another in any way, and arrows and tridents fly past them), and whether a fed player heals |
 | `advance_weather`, `max_snow_accumulation_height` | Whether the [weather](#weather) changes by itself, and how deep snow gets |
 | `spawn_mobs`, `spawn_monsters` | Whether mobs, and monsters among them, spawn |
-| `block_drops`, `entity_drops`, `projectiles_can_break_blocks`, `block_explosion_drop_decay` | Whether broken blocks and carts drop, whether projectiles break decorated pots, and whether beds and anchors that explode lose loot |
+| `block_drops`, `entity_drops`, `projectiles_can_break_blocks`, `block_explosion_drop_decay` | Whether broken blocks, carts, boats, item frames and paintings drop, whether projectiles break decorated pots, and whether beds and anchors that explode lose loot |
 | `mob_griefing`, `show_advancement_messages` | Whether a burning projectile removes the powder snow that it hits and a [grazing](ai.md#grazing) sheep takes the grass, and whether advancements are announced |
 
 Orewyn keeps and saves every other rule and applies none of it. A plugin that has the behaviour, such as [Fallow](https://github.com/orewyn/fallow)'s, reads the value with `ctx.game_rule` and tests the effect there. A replay starts from the default rules.
