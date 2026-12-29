@@ -6,7 +6,7 @@ Status: planned on 2026-12-21, partly built on 2026-12-24. Built: the [entity co
 
 ---
 
-You are a senior Rust engineer. You build the passive mobs milestone of orewyn, on top of the mob AI milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the passive mobs milestone of Orewyn, on top of the mob AI milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: every passive and neutral overworld creature behaves as in vanilla, each as its own plugin that an admin can turn off.
 
@@ -71,7 +71,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/ai.md`, the coverage table, `docs/guides/plugins.md` (turn mobs off).
-- Skills: `orewyn-mob` with the shared behaviours.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -80,7 +79,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes.
 - [ ] Every type given to this milestone has a plugin and a behaviour test.
 - [ ] The default config loads them all.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

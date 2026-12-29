@@ -57,7 +57,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
 | Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
-| Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (overworld milestone). |
+| Reference chunk | A chunk recorded from the vanilla server, to compare Orewyn's generation with (overworld milestone). |
 | Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR-0166](adr/ADR-0166-pure-combat-rules.md)). `orewyn:player/damage` carries them ([ADR-0266](adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). |
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Active section | A section in the footprint of a player or a chunk ticket, or of a circuit that reaches into one. |
@@ -123,7 +123,6 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | RCON | The vanilla remote console protocol: a password, then command lines ([guide](guides/operations.md)). |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
 | Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `plugin`, `contract`, `provider` and `mob`. The commit checks build and test each one. |
-| Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
 | Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn::storage::anvil`. |
 | Linear | A region format that compresses the chunks of a region together. The storage `linear:storage`. |
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |

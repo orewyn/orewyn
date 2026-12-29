@@ -4,9 +4,9 @@ This is the prompt for the Rust SDK milestone. It follows the roadmap entry "Rus
 
 ---
 
-You are a senior Rust engineer. You build the Rust SDK milestone of orewyn, on top of the hot reload milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the Rust SDK milestone of Orewyn, on top of the hot reload milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal: a Rust developer who has never seen orewyn makes, tests and installs a first plugin in under one hour. They start from a template, read one guide, write a handler, and run the plugin's own integration tests at every scope it declares. The scope test harness tells them when a scope declaration is wrong, before an admin finds out.
+Goal: a Rust developer who has never seen Orewyn makes, tests and installs a first plugin in under one hour. They start from a template, read one guide, write a handler, and run the plugin's own integration tests at every scope it declares. The scope test harness tells them when a scope declaration is wrong, before an admin finds out.
 
 Project context:
 
@@ -161,7 +161,7 @@ Reload check:
 
 Failure and replay:
 
-- A failed test saves a replay exactly as the benchmark tool does: the `OREWRPL1` format from the kernel's recorder, at `target/replays/<test name>.orewynrpl`. `cargo orewyn test --replay <file>` runs it with the same headless runner as `cargo xtask replay`, so a plugin developer needs no checkout of orewyn, and it fails the same way.
+- A failed test saves a replay exactly as the benchmark tool does: the `OREWRPL1` format from the kernel's recorder, at `target/replays/<test name>.orewynrpl`. `cargo orewyn test --replay <file>` runs it with the same headless runner as `cargo xtask replay`, so a plugin developer needs no checkout of Orewyn, and it fails the same way.
 - Plugin time limits and memory quotas apply as in a real instance. A trap fails the test with the plugin's trap message, unless the test expects it.
 
 ## Templates
@@ -217,7 +217,7 @@ The owner delegated these to the planner on 2026-12-20. Each answer stands unles
 
 1. Layout: the owner approved the crates and paths in Crates and layout on 2026-12-20.
 2. `cargo-orewyn` stays a separate command. Without it, a plugin with its own WIT contract needs a build script that runs the contract generator, and a developer has to learn the `wasm32-wasip2` build, the package step and the harness wiring before the first plugin. One command with three subcommands keeps the getting-started guide short, which is the milestone's goal. It adds nothing that cargo already does and prints each cargo command it runs, so a developer can drop it later.
-3. No publish to crates.io in this milestone. Plugins depend on the SDK crates through git dependencies on the orewyn repository, pinned by `rev`. The guide and the templates show this. Publishing waits for the API freeze or an earlier decision by the owner, because a published version cannot be taken back.
+3. No publish to crates.io in this milestone. Plugins depend on the SDK crates through git dependencies on the Orewyn repository, pinned by `rev`. The guide and the templates show this. Publishing waits for the API freeze or an earlier decision by the owner, because a published version cannot be taken back.
 4. Earlier milestones: this prompt uses what the earlier milestone prompts specify, with their names. The message bus is `host:bus` (world plugins), merge and split hooks are `host:scope/region-hooks` (parallel regions), the replay format and runner come from the benchmark tool milestone, and save and restore hooks from the hot reload milestone. The parallel regions prompt defers the WebAssembly job API to the overworld milestone, so the SDK has no `jobs` module yet; it comes with the job API. If one of those milestones ships something different, the SDK wraps what shipped, and the report records the change.
 
 ## Crates and layout
@@ -288,7 +288,7 @@ Benchmarks (record the numbers; there is no target yet):
 - Size of each template's release package.
 - Time of `cargo orewyn build` and `cargo orewyn test` for each template, cold and warm.
 
-Manual check, the success metric: a Rust developer who has not worked on orewyn follows `getting-started.md` from a clean machine to a plugin that changes the MOTD in a real vanilla client, with its tests passing. Record the time and each place they got stuck. Under one hour passes. Fix the docs or the tool for each place they got stuck, and record each fix.
+Manual check, the success metric: a Rust developer who has not worked on Orewyn follows `getting-started.md` from a clean machine to a plugin that changes the MOTD in a real vanilla client, with its tests passing. Record the time and each place they got stuck. Under one hour passes. Fix the docs or the tool for each place they got stuck, and record each fix.
 
 ## Docs and decisions
 

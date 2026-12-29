@@ -6,7 +6,7 @@ use orewyn_shared::world::provider::WorldCtx;
 use crate::kernel::Providers;
 
 /// The overworld preset of a world: the one that its storage keeps, else the config's. A
-/// stored `normal` leaves the config's, since orewyn writes it for every new world. So does a
+/// stored `normal` leaves the config's, since Orewyn writes it for every new world. So does a
 /// stored preset that names what only a data pack has.
 pub(crate) fn preset_of(
     providers: &Providers,

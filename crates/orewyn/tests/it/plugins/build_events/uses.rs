@@ -61,6 +61,8 @@ async fn use_it(
     name: &str,
     sequence: i32,
 ) -> Vec<String> {
+    // Water of an earlier use would flow back into an empty block.
+    instance.command("fill -7 63 -8 11 63 8 air");
     instance.command(&format!("setblock 2 63 0 {there}"));
     instance.command("clear Ann");
     ann.until(|p| p.own.at(36).is_none()).await;

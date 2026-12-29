@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Pistons, observers, hoppers, droppers, dispensers
 
 ---
 
-You are a senior Rust engineer. You build the pistons and minecarts milestone of orewyn, on top of the redstone milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the pistons and minecarts milestone of Orewyn, on top of the redstone milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: the moving and item-handling parts of redstone work as in vanilla, so farms and transport run.
 
@@ -64,7 +64,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/redstone.md`.
-- Skills: none.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -73,7 +72,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes.
 - [ ] The contraption tests pass with vanilla timing.
 - [ ] The block coverage table has no redstone block left, apart from those listed for the weather and sleep and operations milestones.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

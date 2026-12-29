@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn::test
 
 Preview: this API can still change.
 
-The test harness for orewyn plugins. A test starts a real core with real plugins in one process, connects simulated players on the real protocol, and asserts on what they saw. It is not a mock of the host.
+The test harness for Orewyn plugins. A test starts a real core with real plugins in one process, connects simulated players on the real protocol, and asserts on what they saw. It is not a mock of the host.
 
 ```rust,ignore
 use orewyn::tools::harness::prelude::*;

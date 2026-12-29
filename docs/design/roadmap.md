@@ -2,7 +2,7 @@
 
 Milestones are grouped by capability area. Each milestone adds one part. The stable release supports the latest Java version only. This roadmap does not plan work after it.
 
-Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas below and belongs to plugins there is no longer added in this repository.
+Since 2026-12-25 Orewyn is [only the core](core.md). What is open in the areas below and belongs to plugins there is no longer added in this repository.
 
 ## Core and plugin host
 
@@ -14,7 +14,7 @@ Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas b
 - Parallel regions: Region scope and parallel ticks ([prompt](../milestones/parallel-regions.md)). Done.
 - Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/hot-reload.md)). Done.
 - Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/rust-sdk.md)). Done.
-- Agent skills for building plugins, kept current by a drift check. One plugin can provide several engine contracts and add game logic ([prompt](../milestones/agent-skills.md)). Done.
+- Agent skills for building plugins, kept current by a drift check. One plugin can provide several engine contracts and add game logic ([prompt](../milestones/agent-skills.md)). Done. The skills have since left this repository ([ADR-2674](../adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)).
 - Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path; runs beside the overworld milestone ([prompt](../milestones/player-control.md)). Done.
 - Plugin display: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `cooper`; runs beside the overworld milestone, after player control ([prompt](../milestones/plugin-display.md)). Done.
 - Client events for plugins: movement and ping, swing, dig, place, held slot, custom payloads, menus, operator levels. Raised on the critical path; runs beside the worlds milestones ([prompt](../milestones/client-events.md)).

@@ -45,17 +45,17 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
     // The edge waits one tick, the hard deadline and 30 ms, then answers with the defaults.
     // The deadline counts sleeps of the epoch clock, so a busy machine stretches it past those
     // 30 ms. `raise-limits` makes the edge wait for the longest deadline a plugin may ask for.
-    // This one asks for none, so the hang is still stopped at `HARD_DEADLINE`.
+    // This one asks for none, so the hang is still stopped at `HANG_DEADLINE`.
     let dir = hang_and_max().set("test:fields/max", "raise-limits = true");
     let instance = plugins::start(&dir, KEEP_ALIVE).await;
     let started = Instant::now();
     let s = status(&instance).await;
     let took = started.elapsed();
     assert!(
-        took >= plugins::HARD_DEADLINE,
+        took >= plugins::HANG_DEADLINE,
         "the hang did not run: {took:?}"
     );
-    assert_eq!(s["description"]["text"], "An orewyn server");
+    assert_eq!(s["description"]["text"], "An Orewyn server");
     assert_eq!(s["players"]["max"], 42, "other plugins still decide");
     instance.shutdown().await;
 }
@@ -133,7 +133,7 @@ async fn a_plugin_gets_the_deadline_it_asks_for_only_with_raise_limits() {
     let dir = stage(&[("orewyn_test_behaviors", &[slow])]);
     let short = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 2\n";
     let allowed = dir.clone().set("test:slow", "raise-limits = true");
-    for (dir, motd) in [(dir, "An orewyn server"), (allowed, "slow but done")] {
+    for (dir, motd) in [(dir, "An Orewyn server"), (allowed, "slow but done")] {
         let instance = plugins::start(&dir, short).await;
         assert_eq!(status(&instance).await["description"]["text"], motd);
         instance.shutdown().await;
@@ -153,7 +153,7 @@ async fn a_plugin_over_its_memory_limit_traps_and_the_instance_goes_on() {
     let instance = plugins::start(&dir, &format!("{KEEP_ALIVE}{limits}")).await;
     let mut player = join(&instance, "Ann").await.0;
     let s = status(&instance).await;
-    assert_eq!(s["description"]["text"], "An orewyn server");
+    assert_eq!(s["description"]["text"], "An Orewyn server");
     assert_eq!(s["players"]["max"], 42);
     still_connected(&mut player).await;
     instance.shutdown().await;
