@@ -13,9 +13,9 @@ const SHARD: u64 = 2 * 60 * 1000;
 /// Tests that take less run on the runner that built them: another one would
 /// still be starting.
 const HERE: u64 = 2 * 60 * 1000;
-/// For a run of every test, as in the merge queue. The account has 60 runners.
+/// For a run of every test, as on main. The account has 60 runners.
 const MOST: u64 = 20;
-/// Many pull requests run at once, and the queue needs runners beside them.
+/// Many pull requests run at once, and main needs runners beside them.
 const MOST_OF_A_CHANGE: u64 = 4;
 /// These run alone on their runner (`.config/nextest.toml`), so they cost the
 /// time of every worker.

@@ -75,3 +75,23 @@ async fn the_config_of_a_vanilla_folder_starts_and_the_folder_stays() {
         .expect("instance starts");
     instance.shutdown().await;
 }
+
+#[test]
+fn eula_txt_is_copied_as_it_is_when_the_server_has_one() {
+    for eula in [Some("#a comment\r\neula=false\r\n"), None] {
+        let temp = tempfile::tempdir().unwrap();
+        let server = temp.path().join("vanilla");
+        std::fs::create_dir(&server).unwrap();
+        std::fs::write(server.join("server.properties"), FRESH).unwrap();
+        if let Some(eula) = eula {
+            std::fs::write(server.join("eula.txt"), eula).unwrap();
+        }
+        let target = temp.path().join("orewyn/orewyn.toml");
+
+        let out = import(&server, &target);
+
+        assert!(out.status.success(), "{out:?}");
+        let copy = std::fs::read_to_string(target.with_file_name("eula.txt")).ok();
+        assert_eq!(copy.as_deref(), eula);
+    }
+}

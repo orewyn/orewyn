@@ -2,7 +2,8 @@ package orewyn:block@0.1.0;
 
 /// The behaviour of the blocks that a plugin claims in `[plugin.blocks]`
 /// ([ADR-0561](../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)). A plugin
-/// runs once for the instance and gets one call for each world.
+/// runs once for the instance and gets its calls for each world. A call of a hook with
+/// starts holds at most 256 of them; the rest comes in further calls of the same tick.
 ///
 /// orewyn:contract hook
 interface behaviour {
