@@ -188,7 +188,7 @@ Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A plugin
 
 Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning.
 
-The instance reads the folders again every second. A change reaches the plugin without a restart; a settings file that does not parse, or a second one, is logged and the plugin keeps what it had. A plugin with `host:settings/write` can add keys that are not there, such as those of a new version, to TOML files only, and never changes or removes yours, comments included ([ADR-0373](../adr/ADR-0373-nested-settings-and-changes.md)).
+The instance reads the folders again every second. A change reaches the plugin without a restart; a settings file that does not parse, or a second one, is logged and the plugin keeps what it had. A plugin with `host:settings/write` can add keys that are not there, such as those of a new version, to whichever of the formats you write, and never changes or removes yours, comments and order included ([ADR-0373](../adr/ADR-0373-nested-settings-and-changes.md), [ADR-2817](../adr/ADR-2817-plugins-add-keys-to-json-and-yaml.md)). In a YAML file the plugin's comment goes above the key. JSON has no comments, so the comment is left out there.
 
 ## Limits
 
@@ -380,7 +380,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:profiles/lookup` | `host:profiles/read` | `by-name` and `by-uuid`: the UUID, name and signed skin of a player, online or not; the answer comes in a later tick ([guide](sdk/data.md#look-up-profiles)); at most 8 open for each plugin; decide cannot call it |
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's `config.toml`, `keys`, `files`, `file` and `tree`; decide may call them |
-| `host:settings/write` | `host:settings/write` | `add` a key to a TOML file of the plugin's own folder when it is not set |
+| `host:settings/write` | `host:settings/write` | `add` a key to a TOML, JSON or YAML file of the plugin's own folder when it is not set |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes), `store-cookie` (a `namespace:path` name and at most 5120 bytes), `transfer` (a host and a port) and `send-to-instance` (a game instance of the proxy, on the same connection) |
 | `host:players/state` | `host:players/state` | `vitals` (`health`, `max-health`, `absorption`, `food`, `saturation`, `level`, `progress`, `total`), `effects`, the base value of an `attribute`, its `attribute-value` with everything on it and its `attribute-modifiers` of a player, as the last tick left them; decide may call them |
 | `host:progress/read` | `host:progress/read` | a player's `advancement` and `statistic`; decide may call them ([guide](sdk/events.md#a-players-progress-and-toasts)) |
