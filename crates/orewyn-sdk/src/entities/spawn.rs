@@ -101,9 +101,9 @@ impl Ctx {
     }
 
     /// Shoots what `item` is at a velocity in blocks per tick. It can be an arrow, a
-    /// snowball, an egg or a thrown potion. It can also be a bottle o' enchanting, a wind
-    /// charge, a firework rocket or a fire charge. It hits and hurts as vanilla's. `by` is who shot it. Needs
-    /// `host:entities/write`.
+    /// snowball, an ice ball, an egg or a thrown potion. It can also be a bottle o'
+    /// enchanting, a wind charge, a firework rocket or a fire charge. It hits and hurts as
+    /// vanilla's. `by` is who shot it. Needs `host:entities/write`.
     ///
     /// # Errors
     ///
