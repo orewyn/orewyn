@@ -72,10 +72,8 @@ impl State {
             input.react = vec![reaction];
         });
         let ran = out.is_ok();
-        if let Ok(out) = out {
-            let raised = self.accept(slot, out);
-            self.defer_raised(raised);
-        }
+        let raised = self.accept(slot, out.unwrap_or_default());
+        self.defer_raised(raised);
         self.apply_ops();
         let (said, result) = self.consoles.close(console);
         if by.player.is_none() && !said.is_empty() {

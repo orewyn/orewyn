@@ -82,6 +82,7 @@ mod rest;
 mod run_fishing;
 mod run_hives;
 mod run_shoulders;
+mod sent;
 mod server_list;
 mod sounds;
 mod status;

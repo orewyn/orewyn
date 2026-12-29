@@ -120,15 +120,17 @@ fn run(job: &Work) -> Result<Vec<u8>, String> {
         }
         fault.to_string()
     })?;
-    // A job changes nothing, so of its commands only the log lines and the result count.
-    let mut raised = None;
+    // What a refused decision left; the log lines of the job are out already.
     for command in out.commands {
-        match command {
-            Command::Log { level, message } => logs::line(&plugin, level, &message),
-            Command::Raise { event, payload } if event == JOB_DONE_EVENT => raised = Some(payload),
-            Command::Raise { .. } => {}
+        if let Command::Log { level, message } = command {
+            logs::line(&plugin, level, &message);
         }
     }
+    let mut raised = std::mem::take(&mut copy.store.data_mut().job_raised);
+    let raised = raised
+        .iter()
+        .position(|(event, _)| event == JOB_DONE_EVENT)
+        .map(|at| raised.swap_remove(at).1);
     let result = raised
         .and_then(|bytes| decode_rendered(&bytes))
         .ok_or_else(|| "the plugin has no job handler".to_owned())??;
