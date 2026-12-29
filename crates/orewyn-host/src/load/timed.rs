@@ -14,11 +14,7 @@ pub(super) fn timed(
 ) -> (Started, Held) {
     logs::held(|| {
         let _load = span.enter();
-        #[allow(
-            clippy::disallowed_methods,
-            reason = "tells how long a start took, which decides no output"
-        )]
-        let from = std::time::Instant::now();
+        let from = crate::kernel::replay::clock::now();
         let started = start();
         if started.is_ok() {
             let (plugin, secs) = (manifest.id.clone(), from.elapsed().as_secs_f64());

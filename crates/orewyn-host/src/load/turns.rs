@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 use std::sync::mpsc::{Sender, channel};
 
+use rayon::{Scope, ThreadPoolBuilder};
 use tracing::dispatcher;
 
 /// One job.
@@ -31,7 +32,7 @@ impl<T> Drop for Back<T> {
 /// Runs one job for each entry of `waits`, which names the earlier jobs that end before it
 /// starts, at most `threads` at a time. `done` gets each result in the order of the jobs, as
 /// soon as it and all before it are there; `None` is a job whose thread stopped.
-pub(super) fn run<'a, T: Send>(
+pub(super) fn run<'a, T: Send + 'a>(
     waits: &[BTreeSet<usize>],
     threads: usize,
     mut work: impl FnMut(usize) -> Work<'a, T>,
@@ -43,7 +44,13 @@ pub(super) fn run<'a, T: Send>(
     let mut ended: Vec<Option<Option<T>>> = waits.iter().map(|_| None).collect();
     let mut finished = BTreeSet::new();
     let (mut running, mut next) = (0_usize, 0);
-    std::thread::scope(|scope| {
+    let pool = ThreadPoolBuilder::new()
+        .num_threads(threads.max(1))
+        .thread_name(|i| format!("orewyn-start-{i}"))
+        .build();
+    // Without a pool, every job runs on the caller's thread.
+    let pool = pool.ok();
+    let mut caller = |scope: Option<&Scope<'a>>| {
         while next < waits.len() {
             let ready: Vec<usize> = waiting
                 .iter()
@@ -59,18 +66,12 @@ pub(super) fn run<'a, T: Send>(
                     job: i,
                     result: None,
                 };
-                match work(i) {
-                    Work::Here(job) => back.result = Some(job()),
-                    Work::Apart(job) => {
+                match (work(i), scope) {
+                    (Work::Here(job), _) => back.result = Some(job()),
+                    (Work::Apart(job), None) => back.result = Some(job()),
+                    (Work::Apart(job), Some(scope)) => {
                         let log = log.clone();
-                        // Which plugin starts first decides no output: see `order`.
-                        #[allow(
-                            clippy::disallowed_methods,
-                            reason = "results and log lines are handed over in the order of the jobs"
-                        )]
-                        let builder = std::thread::Builder::new().name("orewyn-start".to_owned());
-                        // A thread that does not come drops `back`, which tells.
-                        let _ = builder.spawn_scoped(scope, move || {
+                        scope.spawn(move |_| {
                             let mut back = back;
                             back.result = Some(dispatcher::with_default(&log, job));
                         });
@@ -90,7 +91,11 @@ pub(super) fn run<'a, T: Send>(
                 next += 1;
             }
         }
-    });
+    };
+    match &pool {
+        Some(pool) => pool.in_place_scope(|scope| caller(Some(scope))),
+        None => caller(None),
+    }
 }
 
 #[cfg(test)]
