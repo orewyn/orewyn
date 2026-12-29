@@ -23,12 +23,15 @@ async fn start(stub: &StubSessionService, lists: &Lists) -> orewyn::instance::In
 /// Reads until `count` signed lines arrived, each verified on the way.
 async fn hears(client: &mut TestClient, count: usize) {
     let mut heard = 0;
+    let mut other = Vec::new();
     while heard < count {
         let next = client.next_seen(PATIENCE).await.unwrap();
-        let next = next.expect("the line arrives");
+        let next = next
+            .unwrap_or_else(|| panic!("the line arrives: {heard} of {count}; others {other:?}"));
         assert!(!matches!(next, Seen::Disconnected(_)), "{next:?}");
         let chat = client.take_chat();
         heard += chat.iter().filter(|c| c.kind == ChatKind::Signed).count();
+        other.extend(chat.into_iter().filter(|c| c.kind != ChatKind::Signed));
     }
 }
 
