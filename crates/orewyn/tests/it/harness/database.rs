@@ -13,14 +13,6 @@ fn a_run_reads_no_rows_of_an_earlier_run() {
             .player("alice")
             .steps(20)
             .at(2, "alice", Action::Command("visits".into()))
-            // The answer to the join can still arrive after the first step: each
-            // message counts this run alone.
-            .assert(|view| {
-                let said = view.messages("alice");
-                assert!(
-                    !said.is_empty() && said.iter().all(|m| *m == "visit 1"),
-                    "{said:?}"
-                );
-            });
+            .assert(|view| assert_eq!(view.messages("alice"), ["visit 1"]));
     }
 }

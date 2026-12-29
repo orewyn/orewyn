@@ -36,8 +36,8 @@ impl Visits {
         }
     }
 
-    /// Tells the sender the count again. A scenario cannot count on seeing the
-    /// answer to a join, which most often comes before its first step.
+    /// Tells the sender the count again. A scenario cannot see the answer to
+    /// a join, which comes before its first step.
     #[orewyn::command("visits", needs_player)]
     fn visits(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         let ticket = ctx.transaction(vec![count()])?;
