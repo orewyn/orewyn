@@ -2,7 +2,6 @@
 
 use crate::kernel::{chunks::CopyRequest, store::EntityId, worlds::ClientOp};
 use crate::model::{GameMode, Text, WorldInfo, item::InventoryOp, item::SlotWrite};
-
 mod fakes;
 mod fetch;
 pub use fakes::{FakeChange, FakeRequest};

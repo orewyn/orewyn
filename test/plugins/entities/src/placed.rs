@@ -112,7 +112,7 @@ pub(crate) fn mark(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     data.extend(b"Post");
     data.push(0);
     let stand = Entity {
-        pos: [2.5, 0.0, -2.5],
+        pos: [2.5, 0.0, -2.5].into(),
         id: "minecraft:armor_stand".into(),
         data,
     };
@@ -124,7 +124,7 @@ pub(crate) fn mark(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 pub(crate) fn cushion(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let world = ctx.world("orewyn:world")?;
     let cushion = Entity {
-        pos: [2.5, 0.0, -1.5],
+        pos: [2.5, 0.0, -1.5].into(),
         id: "minecraft:cushion".into(),
         // Network NBT: a compound with no name that holds the string `color`.
         data: b"\x0a\x08\x00\x05color\x00\x03red\x00".to_vec(),
@@ -138,8 +138,8 @@ pub(crate) fn cushions(ctx: &mut Ctx, player: PlayerHandle, what: &str) -> Resul
     let (world, all) = near(ctx)?;
     for p in all.iter().filter(|p| p.kind == "cushion") {
         match what {
-            "remove" => ctx.remove_placed(world, orewyn::Uuid(p.uuid))?,
-            _ => ctx.tell(player, &format!("cushion {:032x} {:?}", p.uuid, p.color))?,
+            "remove" => ctx.remove_placed(world, p.uuid)?,
+            _ => ctx.tell(player, &format!("cushion {:032x} {:?}", p.uuid.0, p.color))?,
         }
     }
     ctx.tell(player, "cushions done")
@@ -150,7 +150,7 @@ pub(crate) fn reached(ctx: &mut Ctx, player: PlayerHandle, how: &str, target: &H
     if let HitTarget::Entity(e) = target
         && e.kind == "cushion"
     {
-        let _ = ctx.tell(player, &format!("{how} cushion {:032x}", e.uuid));
+        let _ = ctx.tell(player, &format!("{how} cushion {:032x}", e.uuid.0));
     }
 }
 

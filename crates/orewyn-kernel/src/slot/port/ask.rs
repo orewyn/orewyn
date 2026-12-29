@@ -1,0 +1,78 @@
+//! What a claimed block asks of its plugin, and what the plugin answers.
+
+use crate::kernel::claims::{Answer as StationAnswer, Footstep, HeldCall, Question};
+use orewyn_contracts::BlockHook;
+use orewyn_contracts::contracts::Handle;
+use orewyn_shared::world::behaviour::Held;
+
+/// What a claimed block asks of its plugin.
+pub enum Ask {
+    /// A block hook of the plugin.
+    Hook {
+        /// The hook.
+        hook: BlockHook,
+        /// Where the hook runs.
+        starts: Vec<u64>,
+    },
+    /// Players and mobs on claimed blocks.
+    Steps {
+        /// `step-on` or `fall-on`.
+        hook: BlockHook,
+        /// Who is on which block.
+        steps: Vec<Footstep>,
+    },
+    /// A player uses a claimed block.
+    Use {
+        /// Where the block is.
+        at: u64,
+        /// The player.
+        player: Handle,
+        /// The slot of the hand, and whether it is the off hand.
+        hand: (u8, bool),
+        /// The item in the hand.
+        item: String,
+    },
+    /// A dispenser uses an item on a claimed block.
+    Dispense {
+        /// Where the block is.
+        at: u64,
+        /// The way the dispenser faces.
+        facing: u8,
+        /// The item that it gives out.
+        item: String,
+    },
+    /// A click on a block of a `held-use` claim.
+    Hold(HeldCall),
+    /// The holds that go on.
+    Held(Vec<HeldCall>),
+    /// The holds that ended.
+    HeldEnds(Vec<HeldCall>),
+    /// Bone meal reaches a claimed block.
+    BoneMeal {
+        /// Where the block is.
+        at: u64,
+    },
+    /// A question of a station.
+    Station {
+        /// Where the block is.
+        at: u64,
+        /// The question.
+        question: Question,
+    },
+}
+
+/// What a plugin answers to an [`Ask`].
+pub enum Done {
+    /// The hook ran.
+    Hook,
+    /// Whether the plugin took the use or the bone meal.
+    Taken(bool),
+    /// What the dispenser pays, if the plugin used the item.
+    Dispense(Option<Held>),
+    /// The answer of the station.
+    Station(StationAnswer),
+    /// The ticks that the plugin holds the item for.
+    Hold(u32),
+    /// The durability that each hold costs.
+    Wear(Vec<u32>),
+}

@@ -43,6 +43,8 @@ impl MobMind for Drowned {
                 at: [x, p.eye_y - 0.3, z],
                 speed: 1.6,
                 spread: 0.0,
+                damage: 0.0,
+                effects: alloc::vec::Vec::new(),
             })
         });
         // It swims with its eyes under water: it sinks while they would show.

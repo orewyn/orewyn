@@ -37,7 +37,7 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
             players.into_iter().try_for_each(|p| ctx.tell(p, &line))
         }
         "armor" => {
-            let armor = ctx.attribute_value_any(uuid.parse()?, "armor")?;
+            let armor = ctx.attribute_value_any(uuid, "armor")?;
             tell_all(ctx, &format!("{} armor {armor}", who.kind))
         }
         "damage" => ctx.damage_any(uuid, "magic", 2.0),

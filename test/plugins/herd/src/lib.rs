@@ -222,7 +222,7 @@ impl Herd {
     #[orewyn::on("orewyn:player/damage")]
     fn hurt(&mut self, ctx: &mut Ctx, e: &PlayerDamage) -> Decisions<PlayerDamage> {
         if let Some(mob) = &e.attacker_mob {
-            ctx.info(format!("hurt by {} {} {:032x}", mob.kind, e.kind, mob.uuid));
+            ctx.info(format!("hurt by {} {} {:032x}", mob.kind, e.kind, mob.uuid.0));
         }
         Decisions::new()
     }
