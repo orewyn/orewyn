@@ -17,7 +17,7 @@ impl Ctx {
     /// use orewyn::prelude::*;
     ///
     /// fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
-    ///     let up = ctx.eye_height_any(target.uuid.parse()?)?.unwrap_or(0.0);
+    ///     let up = ctx.eye_height_any(target.uuid)?.unwrap_or(0.0);
     ///     let Vec3 { x, y, z } = target.position;
     ///     Ok(Vec3 { x, y: y + f64::from(up), z })
     /// }

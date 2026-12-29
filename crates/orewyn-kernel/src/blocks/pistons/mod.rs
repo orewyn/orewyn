@@ -2,6 +2,7 @@
 //! entity of its chunk, saved as vanilla saves it.
 
 mod geometry;
+mod met;
 mod nbt;
 mod push;
 mod watched;

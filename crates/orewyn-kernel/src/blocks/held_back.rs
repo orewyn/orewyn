@@ -1,7 +1,7 @@
 //! What the blocks of one world wait for the plugins with.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::ticks::Cause;
+use orewyn_shared::world::ticks::{Cause, Change};
 
 use super::react::Watched;
 use super::write::Editor;
@@ -16,12 +16,48 @@ pub(crate) struct HeldBack {
     pub(crate) changes: Vec<BlockChange>,
 }
 
+impl BlockChange {
+    /// What plugins decide on for `change`, whose first block is `was`.
+    pub(super) fn of(change: Change, was: u32) -> Self {
+        Self {
+            from: change.from,
+            blocks: change.blocks,
+            was,
+            cause: change.cause,
+            owner: None,
+        }
+    }
+}
+
 impl Editor<'_> {
     /// Whether turning the block at `pos` into `next` waits for the plugins: it is a block
     /// that forms, and a plugin watches that.
     pub(super) fn holds_back(&mut self, pos: Pos, next: u32) -> bool {
         let was = self.chunks.state(pos);
         was.is_some_and(|was| self.hold_form(pos, was, next))
+    }
+
+    /// Makes the change of a plugin's block for `cause`: true if it is set now, false if it
+    /// waits for the plugins that watch its event, like [`super::react::Reactor`] does.
+    pub(crate) fn caused(&mut self, from: Pos, cause: Cause, blocks: Vec<(Pos, u32)>) -> bool {
+        let change = Change {
+            cause,
+            from,
+            blocks,
+        };
+        if !self.chunks.live.held.watched.watches(cause) {
+            self.apply_all(change);
+            return true;
+        }
+        let first = change.blocks.first();
+        if let Some(was) = first.and_then(|&(to, _)| self.chunks.state(to)) {
+            self.chunks
+                .live
+                .held
+                .changes
+                .push(BlockChange::of(change, was));
+        }
+        false
     }
 
     /// What to set at `pos` for a block that falls or is moved there as `coming` and would
@@ -45,7 +81,10 @@ impl Editor<'_> {
         }
         // Each update of a neighbour asks again, and the last one is what counts.
         let held = &mut self.chunks.live.held.changes;
-        held.retain(|c| c.cause != Cause::Form || c.from != pos);
+        held.retain(|c| {
+            let first = c.blocks.first().map(|b| b.0);
+            c.cause != Cause::Form || c.from != pos || first != Some(pos)
+        });
         held.push(BlockChange {
             from: pos,
             blocks: vec![(pos, next)],

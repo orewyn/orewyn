@@ -115,6 +115,26 @@ async fn its_arrows_kill_and_the_death_names_it() {
 }
 
 #[tokio::test]
+async fn its_arrows_give_the_effects_and_damage_of_the_shot() {
+    let (instance, mut ann, _) = hunted().await;
+    instance.command("tp Ann 6.5 63 0.5");
+    instance.command("give Ann spider_eye");
+
+    let poisoned = |e: &Effected| matches!(e, Effected::Started { duration: 100, .. });
+    let hurt = |e: &Effected| matches!(e, Effected::Health(h) if *h < 20.0);
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut seen = Vec::new();
+    while !(seen.iter().any(hurt) && seen.iter().any(poisoned)) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(ann.effected_in(Duration::from_millis(100)).await.unwrap());
+    }
+    // An arrow of 8 damage, which easy makes 5. A plain one would take 3.
+    let first = seen.iter().find(|e| hurt(e));
+    assert_eq!(first, Some(&Effected::Health(15.0)), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn its_llama_spit_hurts_and_is_its_own() {
     let (instance, mut ann, skeleton) = hunted().await;
     instance.command("tp Ann 6.5 63 0.5");

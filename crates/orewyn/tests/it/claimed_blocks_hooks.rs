@@ -5,7 +5,9 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 
-use crate::common::building::{item, joined, passes, place, start_plugins, world};
+use crate::common::building::{
+    assert_blocks, item, joined, passes, place, start_plugins, state_of, world,
+};
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
 use crate::common::worlds::seen;
@@ -25,8 +27,9 @@ async fn start_in(mode: &str, block: &str, hooks: &str) -> (Dir, Instance, TestC
     logs::capture();
     let manifest = format!(
         "id = \"test:crops\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\", \"host:players/state\"]\n\
-         [blocks]\n\"minecraft:{block}\" = [{hooks}]\n"
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
+         [blocks]\n\"minecraft:{block}\" = [{hooks}]\n\
+         [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n"
     );
     let dir = stage(&[("orewyn_test_crops", &[manifest])]);
     let extra = format!("{}[tick]\nrandom-tick-speed = 0\n", world(mode, 0.5, None));
@@ -114,6 +117,58 @@ async fn a_use_of_a_claimed_block_raises_a_block_event_in_the_same_tick() {
     passes(&mut ann, ABOVE, "coal_block").await;
     place(&mut ann, "stick", AT, 2).await;
     passes(&mut ann, AT, "air").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_change_with_a_cause_raises_its_event_which_cancels_it() {
+    let (_dir, instance, mut ann) = start("sponge", "\"use\"").await;
+    set(&instance, AT, "sponge");
+    set(&instance, [3, 63, 3], "stone");
+    passes(&mut ann, AT, "sponge").await;
+    // Refused by the handler of `orewyn:block/grow`.
+    place(&mut ann, "feather", AT, 1).await;
+    place(&mut ann, "paper", AT, 2).await;
+    passes(&mut ann, ABOVE, "sea_lantern").await;
+    assert_blocks(&ann, &[([3, 63, 3], state_of("stone"))]);
+    // Nobody watches `orewyn:block/form`, so the block is there at once.
+    place(&mut ann, "brick", AT, 3).await;
+    passes(&mut ann, ABOVE, "bricks").await;
+    let log = format!("{:?}", logs::lines());
+    assert!(log.contains("sea_lantern at once: false"), "{log}");
+    assert!(log.contains("bricks at once: true"), "{log}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn bone_meal_of_a_hand_reaches_the_plugin_that_claims_it() {
+    let (_dir, instance, mut ann) = start("sponge", "\"bone-meal\"").await;
+    set(&instance, AT, "sponge");
+    passes(&mut ann, AT, "sponge").await;
+    place(&mut ann, "bone_meal", AT, 1).await;
+    passes(&mut ann, ABOVE, "copper_block").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn bone_meal_of_a_dispenser_reaches_the_plugin_that_claims_it() {
+    let (_dir, instance, mut ann) = start("sponge", "\"bone-meal\"").await;
+    set(&instance, AT, "sponge");
+    instance.command(
+        "setblock 1 63 3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:1}]}",
+    );
+    set(&instance, [0, 63, 3], "redstone_block");
+    passes(&mut ann, ABOVE, "copper_block").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn bone_meal_of_a_plugin_reaches_the_plugin_that_claims_it() {
+    let (_dir, instance, mut ann) = start("sponge", "\"use\", \"bone-meal\"").await;
+    set(&instance, AT, "sponge");
+    passes(&mut ann, AT, "sponge").await;
+    place(&mut ann, "emerald", AT, 1).await;
+    passes(&mut ann, ABOVE, "copper_block").await;
     instance.shutdown().await;
 }
 

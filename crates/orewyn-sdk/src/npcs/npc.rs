@@ -3,7 +3,7 @@
 
 use alloc::string::String;
 
-use crate::vec3::Vec3;
+use crate::Vec3;
 
 /// Every skin layer: the cape, the jacket, the sleeves, the trouser legs and the hat.
 pub const ALL_SKIN_PARTS: u8 = 0x7f;

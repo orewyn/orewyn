@@ -111,6 +111,13 @@ impl Scenario {
         self
     }
 
+    /// How many chunks the players see to each side, 2 without this. A map covers more.
+    #[must_use]
+    pub const fn view_distance(mut self, chunks: u8) -> Self {
+        self.plan.view_distance = chunks;
+        self
+    }
+
     /// Turns a part of vanilla survival off, such as `vanilla:fishing`, as `"vanilla:fishing" =
     /// false` in `[plugins]` does, for a plugin that takes its place.
     #[must_use]

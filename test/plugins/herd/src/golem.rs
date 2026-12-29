@@ -2,7 +2,6 @@
 //! three in its hand, which it keeps. While a player holds a feather it shows that it has
 //! weathered and drops an item. A player with a stick kills it.
 
-use alloc::format;
 
 use orewyn::chunks::db::decode;
 use orewyn::chunks::mobs::{MobAction, MobBatch, MobLooks, MobMind, MobSenses, MobWorld};
@@ -41,12 +40,12 @@ pub fn hands(ctx: &mut Ctx, mobs: &[u8]) -> Result<(), orewyn::prelude::Error> {
         batch.players.iter().any(|p| p.held[0].as_deref() == item)
     };
     for golem in batch.mobs.iter().filter(|m| m.kind == "copper_golem") {
-        let uuid = format!("{:032x}", golem.id);
+        let uuid = orewyn::Uuid(golem.id);
         if golem.held.is_none() && shows("minecraft:diamond") {
             let stack = Item::new("diamond").count(3);
-            ctx.equip_any(&uuid, &[(EquipmentSlot::MainHand, Some(stack))])?;
+            ctx.equip_any(uuid, &[(EquipmentSlot::MainHand, Some(stack))])?;
         } else if golem.held.is_some() && shows("minecraft:stick") {
-            ctx.kill_any(&uuid)?;
+            ctx.kill_any(uuid)?;
         }
     }
     Ok(())

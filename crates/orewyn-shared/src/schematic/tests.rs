@@ -1,6 +1,7 @@
 use alloc::vec;
 
 use super::*;
+use crate::world::Vec3;
 
 /// A tiny NBT writer for the tests.
 fn named(kind: u8, name: &str, payload: &[u8]) -> Vec<u8> {
@@ -67,7 +68,7 @@ fn reads_a_version_3_schematic() {
     let s = Schematic::read(&gzip::deflate(&v3(&[0, 1, 2, 2], &PALETTE))).unwrap();
     assert_eq!(
         (s.width, s.height, s.length, s.offset),
-        (2, 1, 2, [-1, 0, -1])
+        (2, 1, 2, BlockPos::new(-1, 0, -1))
     );
     assert_eq!(s.data_version, 4325);
     assert_eq!(s.block(0, 0, 0), Some("minecraft:stone"));
@@ -148,18 +149,18 @@ fn a_written_schematic_reads_back() {
         names[usize::from(x) + usize::from(z) * 10 + usize::from(y) * 100].as_str()
     })
     .unwrap();
-    s.offset = [-5, 0, -5];
+    s.offset = BlockPos::new(-5, 0, -5);
     // `{Lock: "key"}` as network NBT.
     let data = vec![
         10, 8, 0, 4, b'L', b'o', b'c', b'k', 0, 3, b'k', b'e', b'y', 0,
     ];
     s.block_entities.push(BlockEntity {
-        pos: [1, 1, 2],
+        pos: BlockPos::new(1, 1, 2),
         id: String::from("minecraft:chest"),
         data: data.clone(),
     });
     s.entities.push(Entity {
-        pos: [0.5, 1.0, -0.25],
+        pos: Vec3::new(0.5, 1.0, -0.25),
         id: String::from("minecraft:cow"),
         data,
     });
@@ -196,7 +197,7 @@ fn an_entity_of_a_version_2_file_keeps_the_keys_beside_its_position() {
     let s = Schematic::from_nbt(&named(10, "Schematic", &schematic)).unwrap();
     let data = [vec![10], compound(&[int("Age", -100)])].concat();
     let cow = Entity {
-        pos: [1.5, 0.0, 2.0],
+        pos: Vec3::new(1.5, 0.0, 2.0),
         id: String::from("minecraft:cow"),
         data,
     };

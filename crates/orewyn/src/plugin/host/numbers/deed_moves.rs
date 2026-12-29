@@ -1,14 +1,16 @@
 //! The calls of `host:entities` that take from loose items, move minecarts and move the bees of
-//! hives.
+//! hives and the parrots of shoulders.
 
 use crate::kernel::EntityDeed;
+use crate::kernel::shoulders::ShoulderMove;
 use crate::plugin::host::host_entities::any::uuid as named;
 use crate::plugin::host::host_players::velocity;
 
-use super::deeds::{ask, point};
+use super::deeds::{ask, point, the_player};
 use super::{Id, Import};
 
-/// The calls that take from loose items, move minecarts and move the bees of hives.
+/// The calls that take from loose items, move minecarts and move the bees of hives
+/// and the parrots of shoulders.
 pub(super) fn moves(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Leave = (Id, i32, i32, i32, u32, f64, f64, f64, bool);
     Some(match import.function {
@@ -33,6 +35,22 @@ pub(super) fn moves(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                     min_ticks,
                 };
                 ask(call, w, deed)
+            },
+        ),
+        "move-to-shoulder" => {
+            import.answer(|call, (w, uuid, player, left): (Id, String, Id, bool)| {
+                let uuid = named(&uuid)?;
+                let player = the_player(call, player)?;
+                let way = ShoulderMove::On(uuid);
+                ask(call, w, EntityDeed::Shoulder { player, left, way })
+            })
+        }
+        "take-off-shoulder" => import.answer(
+            |call, (w, player, left, x, y, z): (Id, Id, bool, f64, f64, f64)| {
+                let at = point([x, y, z])?;
+                let player = the_player(call, player)?;
+                let way = ShoulderMove::Off(at);
+                ask(call, w, EntityDeed::Shoulder { player, left, way })
             },
         ),
         "release-from-hive" => {

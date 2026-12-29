@@ -60,7 +60,7 @@ pub(super) const KEYS: &[Key] = &[
         doc: "The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes.",
     },
     Key {
-        name: "enforce-secure-chat",
-        doc: "Require signed chat. Orewyn sends chat as unsigned messages, so `true` is refused at start.",
+        name: "chat-signing",
+        doc: "What happens to chat signatures. `require`: a player without a valid key cannot chat, while the instance is in online mode and Mojang's public keys can be read; otherwise as `relay`. `relay`: signatures are relayed, and players without a key can chat. `off`: every line is sent unsigned.",
     },
 ];

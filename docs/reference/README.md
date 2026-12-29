@@ -8,3 +8,4 @@
 - [contracts.md](contracts.md): every platform contract, its version and functions
 - [metrics.md](metrics.md): every metric
 - [telemetry.md](telemetry.md): every attribute of the log and the metrics
+- [vanilla-audit.md](vanilla-audit.md): each entry of vanilla, its owner and its state

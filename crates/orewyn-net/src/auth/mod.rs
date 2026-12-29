@@ -1,5 +1,5 @@
-//! Player authentication for Java Edition: the login key exchange and the
-//! Mojang session check. No packet types live here.
+//! Player authentication for Java Edition: the login key exchange, the
+//! Mojang session check and signed chat. No packet types live here.
 //!
 //! Since Java Edition 26.4 the login uses an X25519 key exchange instead
 //! of RSA ([ADR-0017](../../docs/adr/ADR-0017-login-key-exchange.md)):
@@ -12,6 +12,7 @@
 #![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod base32;
+pub mod chat;
 pub mod exchange;
 mod offline;
 pub mod session;

@@ -75,7 +75,7 @@ impl Paths {
             let Some(path) = answers.first().and_then(|a| a.path.as_ref()) else {
                 return;
             };
-            let aside = path.nodes.iter().map(|n| n[2].abs()).max().unwrap_or(0);
+            let aside = path.nodes.iter().map(|n| n.z.abs()).max().unwrap_or(0);
             format!("reached {} around {}", path.reached, aside > 3)
         } else {
             self.got += answers.len();

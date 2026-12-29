@@ -210,7 +210,13 @@ async fn a_player_of_a_proxy_plays_on_a_game_instance() {
     assert!(matches!(chunks, PlayerCommand::Chunks(chunks) if !chunks.is_empty()));
 
     let (second, mut two) = join(&edge, "second").await;
-    edge.acted(orewyn::model::Acted::new(second.uuid, ClientAction::Chat("hi".into())).unwrap());
+    edge.acted(
+        orewyn::model::Acted::new(
+            second.uuid,
+            ClientAction::Chat(orewyn::model::ChatMessage::plain("hi")),
+        )
+        .unwrap(),
+    );
     until(&mut one, |c| says(c, "hi")).await;
     edge.left(second.uuid);
     // The game instance lets go of the player, so their queue ends.

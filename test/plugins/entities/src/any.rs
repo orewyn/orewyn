@@ -5,7 +5,7 @@ use orewyn::players::{AttributeModifier, ModifierOperation};
 use orewyn::prelude::*;
 
 pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
-    let uuid = &who.uuid;
+    let uuid = who.uuid;
     match what {
         "teleport" => {
             let world = ctx.world("orewyn:world")?;
@@ -16,7 +16,7 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "unglow" => ctx.remove_effect_any(uuid, "glowing"),
         "shrink" => ctx.set_attribute_any(uuid, "max_health", 5.0),
         "wither" => ctx.add_attribute_modifier_any(
-            uuid.parse()?,
+            uuid,
             "max_health",
             &AttributeModifier {
                 id: "test:wither".into(),
@@ -24,11 +24,10 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
                 operation: ModifierOperation::AddValue,
             },
         ),
-        "unwither" => ctx.remove_attribute_modifier_any(uuid.parse()?, "max_health", "test:wither"),
+        "unwither" => ctx.remove_attribute_modifier_any(uuid, "max_health", "test:wither"),
         "read" => {
-            let id = uuid.parse()?;
-            let base = ctx.attribute_any(id, "max_health")?;
-            let modifiers = ctx.attribute_modifiers_any(id, "max_health")?;
+            let base = ctx.attribute_any(uuid, "max_health")?;
+            let modifiers = ctx.attribute_modifiers_any(uuid, "max_health")?;
             let modifiers: Vec<_> = modifiers
                 .iter()
                 .map(|m| format!("{} {}", m.id, m.amount))
@@ -53,7 +52,7 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
             tell_all(ctx, &line)
         }
         "eyes" => {
-            let height = ctx.eye_height_any(uuid.parse()?)?;
+            let height = ctx.eye_height_any(uuid)?;
             tell_all(ctx, &format!("{} eyes {height:?}", who.kind))
         }
         _ => Ok(()),
