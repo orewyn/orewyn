@@ -1,16 +1,14 @@
 //! What a hand gets from the dragon egg, a beehive, a copper golem statue and a pumpkin: what a
 //! client sees.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use crate::common;
 
 use crate::mobs_hurt::next;
 use common::building::{
-    HOTBAR, assert_blocks, dig, inventory, item, joined, passes, start, state_of, world,
+    HOTBAR, assert_blocks, dig, inventory, item, joined, passes, seen_until_ack, start, state_of,
+    world,
 };
-use common::worlds::{entity_kind, seen, stays};
+use common::worlds::{entity_kind, seen_until, stays, watch};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -24,15 +22,26 @@ async fn with_block(mode: &str, block: &str) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command(&format!("setblock 2 63 0 {block}"));
-    ann.others_in(Duration::from_millis(500)).await.unwrap();
+    passes(&mut ann, AT, block).await;
     (instance, ann)
 }
 
-/// Uses `name` on the block and returns the kinds of the entities that appear.
-async fn use_on_block(ann: &mut TestClient, name: &str) -> Vec<i32> {
+/// Uses `name` on the block and returns the kinds of the entities that appear, once `items`
+/// items are among them.
+async fn use_on_block(
+    instance: &Instance,
+    ann: &mut TestClient,
+    name: &str,
+    items: usize,
+) -> Vec<i32> {
     ann.set_creative_slot(HOTBAR, item(name)).await.unwrap();
     ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
-    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
+    let item = entity_kind("item");
+    let of_items = |o: &&Other| matches!(o, Other::Spawned { kind, .. } if *kind == item);
+    let got = watch(instance, ann, |got| {
+        got.iter().filter(of_items).count() >= items
+    })
+    .await;
     got.iter()
         .filter_map(|o| match o {
             Other::Spawned { kind, .. } => Some(*kind),
@@ -47,10 +56,14 @@ async fn a_punched_dragon_egg_jumps_away() {
     assert_blocks(&ann, &[(AT, state_of("dragon_egg"))]);
     // An egg that jumps straight up falls back to where it was.
     instance.command("setblock 2 64 0 stone");
-    seen(&mut ann, 500).await;
+    passes(&mut ann, [2, 64, 0], "stone").await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
-    let got = seen(&mut ann, 1_000).await;
     let trail = |s: &Seen| matches!(s, Seen::LevelEvent(TRAIL, (2, 63, 0), ..));
+    let air = state_of("air");
+    let got = seen_until(&mut ann, |c, got| {
+        got.iter().any(trail) && c.block_at(AT[0], AT[1], AT[2]) == air
+    })
+    .await;
     assert!(got.iter().any(trail), "{got:?}");
     assert_blocks(&ann, &[(AT, state_of("air"))]);
     instance.shutdown().await;
@@ -59,10 +72,11 @@ async fn a_punched_dragon_egg_jumps_away() {
 #[tokio::test]
 async fn shears_take_honeycomb_from_a_full_beehive() {
     let (instance, mut ann) = with_block("creative", "beehive[honey_level=5]").await;
-    let spawned = use_on_block(&mut ann, "shears").await;
+    let spawned = use_on_block(&instance, &mut ann, "shears", 3).await;
     let combs = spawned.iter().filter(|k| **k == entity_kind("item"));
     assert_eq!(combs.count(), 3, "{spawned:?}");
     let empty = state_of("beehive[facing=north,honey_level=0]");
+    seen_until(&mut ann, |c, _| c.block_at(AT[0], AT[1], AT[2]) == empty).await;
     assert_blocks(&ann, &[(AT, empty)]);
     instance.shutdown().await;
 }
@@ -73,6 +87,7 @@ async fn shears_carve_a_pumpkin_and_its_seeds_drop() {
     // Another item leaves it whole.
     ann.set_creative_slot(HOTBAR, item("stick")).await.unwrap();
     ann.use_item_on(AT, BlockFace::West, 1).await.unwrap();
+    seen_until_ack(&mut ann, 1).await;
     let pumpkin = state_of("pumpkin");
     stays(&mut ann, 500, |a| {
         a.block_at(AT[0], AT[1], AT[2]) == pumpkin
@@ -111,7 +126,7 @@ async fn an_axe_wakes_the_golem_of_a_copper_statue() {
     ann.set_creative_slot(HOTBAR, item("iron_axe"))
         .await
         .unwrap();
-    ann.others_in(Duration::from_millis(500)).await.unwrap();
+    passes(&mut ann, AT, "copper_golem_statue").await;
     ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
     // A busy machine answers later than any fixed window.
     let golem = entity_kind("copper_golem");
@@ -120,6 +135,7 @@ async fn an_axe_wakes_the_golem_of_a_copper_statue() {
             .any(|o| matches!(o, Other::Spawned { kind, .. } if *kind == golem))
     })
     .await;
+    passes(&mut ann, AT, "air").await;
     assert_blocks(&ann, &[(AT, state_of("air"))]);
     instance.shutdown().await;
 }
@@ -130,16 +146,24 @@ async fn pouring_powder_snow_leaves_the_empty_bucket() {
     ann.set_creative_slot(HOTBAR, item("powder_snow_bucket"))
         .await
         .unwrap();
-    seen(&mut ann, 300).await;
+    // The answer comes once the instance has taken the slot.
+    ann.request_statistics().await.unwrap();
+    let answered = |s: &Seen| matches!(s, Seen::Statistics(_));
+    seen_until(&mut ann, |_, got| got.iter().any(answered)).await;
     instance.command("gamemode survival Ann");
-    seen(&mut ann, 300).await;
+    let survival = |s: &Seen| matches!(s, Seen::GameMode(0));
+    seen_until(&mut ann, |_, got| got.iter().any(survival)).await;
     ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
-    let got = seen(&mut ann, 800).await;
+    let above = [AT[0], AT[1] + 1, AT[2]];
+    let snow = state_of("powder_snow");
+    let bucket = item("bucket");
+    let got = seen_until(&mut ann, |c, got| {
+        let held = inventory(got).and_then(|s| s.at(36)).map(|s| s.item);
+        held == Some(bucket) && c.block_at(above[0], above[1], above[2]) == snow
+    })
+    .await;
     let held = inventory(&got).and_then(|s| s.at(36)).map(|s| s.item);
-    assert_eq!(held, Some(item("bucket")), "{got:?}");
-    assert_blocks(
-        &ann,
-        &[([AT[0], AT[1] + 1, AT[2]], state_of("powder_snow"))],
-    );
+    assert_eq!(held, Some(bucket), "{got:?}");
+    assert_blocks(&ann, &[(above, snow)]);
     instance.shutdown().await;
 }

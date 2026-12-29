@@ -10,9 +10,10 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::building::{joined, providers, world};
 use crate::common::clients::only;
-use crate::common::lists::run;
+use crate::common::lists::answer;
+use crate::common::movement::PATIENCE;
 use crate::common::plugins;
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::{message, messages_until, nothing_for, until};
 
 const SIGN: [i32; 3] = [1, 63, 1];
 
@@ -33,14 +34,42 @@ fn sign(instance: &Instance, allowed: bool) {
     ));
 }
 
-/// The chat messages, sorted, and the dialogs, in their order, that a click brought.
-async fn click(client: &mut TestClient, sequence: i32) -> (Vec<String>, Vec<String>) {
+/// Waits until the console has run what it was told before, and reads what Bob was told.
+async fn ran(instance: &Instance, bob: &mut TestClient) {
+    instance.command("tellraw Bob \"caught up\"");
+    let said = messages_until(bob, "caught up", PATIENCE).await;
+    assert_eq!(said.last().map(String::as_str), Some("caught up"));
+}
+
+/// Whether a click brought `event`.
+fn brought(event: &Seen) -> bool {
+    matches!(
+        event,
+        Seen::Message(_) | Seen::Dialog(_) | Seen::RegistryDialog(_)
+    )
+}
+
+/// The chat messages, sorted, and the dialogs, in their order, that a click brought: it waits
+/// until the click is handled and `replies` of them came, and then for no more.
+async fn click(
+    client: &mut TestClient,
+    sequence: i32,
+    replies: usize,
+) -> (Vec<String>, Vec<String>) {
     client
         .use_item_on_at(SIGN, BlockFace::Up, 1.0, sequence)
         .await
         .unwrap();
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let done = |got: &[Seen]| {
+        let handled = |s: &Seen| matches!(s, Seen::BlockAck(n) if *n >= sequence);
+        got.iter().any(handled) && got.iter().filter(|s| brought(s)).count() >= replies
+    };
+    let got = until(client, read, done).await;
+    assert!(done(&got), "{got:?}");
+    nothing_for(client, 800, brought).await;
     let (mut said, mut dialogs) = (Vec::new(), Vec::new());
-    for event in seen(client, 1500).await {
+    for event in got {
         match event {
             Seen::Message(m) => said.push(m),
             Seen::Dialog(d) => dialogs.push(d.title),
@@ -61,15 +90,15 @@ async fn a_click_on_a_sign_reaches_plugins_and_shows_its_dialogs() {
         .inspect(count_ticks)
         .unwrap();
     let mut bob = joined(&instance, "Bob").await;
-    seen(&mut bob, 400).await;
     sign(&instance, true);
-    seen(&mut bob, 800).await;
+    ran(&instance, &mut bob).await;
 
     // Bob may not type it: the sign runs it as an operator of level 2.
-    let typed = format!("{:?}", run(&mut bob, "poke ~ ~ ~").await);
+    let typed = answer(&mut bob, "poke ~ ~ ~").await;
     assert!(typed.contains("Unknown"), "{typed}");
+    ran(&instance, &mut bob).await;
 
-    let (said, dialogs) = click(&mut bob, 1).await;
+    let (said, dialogs) = click(&mut bob, 1, 4).await;
     // What the command returns is not among them: a sign's command is answered by nothing.
     assert_eq!(
         said,
@@ -86,16 +115,15 @@ async fn a_click_on_a_sign_reaches_plugins_and_shows_its_dialogs() {
         payload: LengthPrefixed(OptionalNbt(None)),
     };
     bob.send_packet(&own).await.unwrap();
-    let got = seen(&mut bob, 800).await;
-    assert!(
-        got.contains(&message("custom acme:own None None")),
-        "{got:#?}"
-    );
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let want = message("custom acme:own None None");
+    let got = until(&mut bob, read, |got| got.contains(&want)).await;
+    assert!(got.contains(&want), "{got:#?}");
 
     // A sign that may not act does none of it.
     sign(&instance, false);
-    seen(&mut bob, 800).await;
-    let (said, dialogs) = click(&mut bob, 2).await;
+    ran(&instance, &mut bob).await;
+    let (said, dialogs) = click(&mut bob, 2, 0).await;
     assert_eq!((said, dialogs), (Vec::new(), Vec::new()));
     instance.shutdown().await;
 }
