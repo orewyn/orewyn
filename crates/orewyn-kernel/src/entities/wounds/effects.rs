@@ -1,8 +1,8 @@
 //! The status effects of a mob that can be hurt: what gives them, their ticks and what clients see,
 //! as vanilla does. The rules are the players' ([`crate::kernel::combat`]).
 //!
-//! `ponytail:` no plugin hears of a change, and wind charged, weaving, oozing and infested
-//! do nothing when the mob dies. Upgrade path: `effect-change` for every living entity.
+//! `ponytail:` no plugin hears of a change. Upgrade path: `effect-change` for every living
+//! entity.
 
 use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::effects::look;

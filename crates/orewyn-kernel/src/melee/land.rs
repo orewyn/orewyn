@@ -48,6 +48,9 @@ impl State {
             let taken = outcome.resolved.health + outcome.resolved.absorbed;
             self.hit_deeds(blow, taken);
             self.after_hit(blow);
+            let living = self.living(blow.target);
+            let (effects, health) = (living.effects.clone(), living.health);
+            self.infest(blow.target, &effects, health);
             for next in &blow.sweep {
                 self.strike(next.clone());
             }

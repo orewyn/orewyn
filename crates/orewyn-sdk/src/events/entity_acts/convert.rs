@@ -1,8 +1,8 @@
 //! The acts, as the host sends them.
 
 use super::{
-    Impact, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity, PlayerPlaceHanging,
-    PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
+    BreakEntity, Impact, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity,
+    PlayerPlaceHanging, PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
 };
 use crate::BlockPos;
 use crate::events::build::drops;
@@ -93,6 +93,14 @@ pub(in crate::events) fn break_hanging(r: pe::HangingBreak) -> Raised {
     Raised::PlayerBreakHanging(PlayerBreakHanging {
         player: PlayerHandle::from_wit(r.player),
         target: entity(r.target),
+    })
+}
+
+pub(in crate::events) fn break_entity(r: pe::EntityBreak) -> Raised {
+    Raised::BreakEntity(BreakEntity {
+        target: entity(r.target),
+        cause: r.cause,
+        loss: r.loss,
     })
 }
 

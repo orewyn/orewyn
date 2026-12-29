@@ -3,7 +3,10 @@
 
 mod asked;
 mod died;
-pub use asked::{AskedBlock, AskedLoot, AskedMob, AskedScores, Named, NumberBook};
+pub use asked::{
+    AskedBlock, AskedEnvironment, AskedLoot, AskedMob, AskedOrigin, AskedReads, Named, NumberBook,
+    StoredNumber,
+};
 pub use died::{EntityLoot, Slayer};
 
 /// Why a call was refused, in words for the plugin author.
