@@ -7,7 +7,6 @@ use std::time::Duration;
 
 use common::plugins;
 use common::worlds::join;
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
 
@@ -42,8 +41,7 @@ fn probe(client: &TestClient) -> Vec<Option<u32>> {
 #[tokio::test]
 async fn flat_as_webassembly_gives_the_chunks_of_the_native_generator() {
     let dir = plugins::package_of("orewyn_test_flat");
-    let text = plugins::config_text(&dir, &format!("{WORLDS}\"test:flat\"\n"));
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plugins::config(&dir, &format!("{WORLDS}\"test:flat\"\n"));
     let wasm = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)
@@ -51,8 +49,7 @@ async fn flat_as_webassembly_gives_the_chunks_of_the_native_generator() {
     let from_plugin = probe(&joined(&wasm).await);
     wasm.shutdown().await;
 
-    let text = plugins::config_text(&dir, &format!("{WORLDS}\"test:native-flat\"\n"));
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plugins::config(&dir, &format!("{WORLDS}\"test:native-flat\"\n"));
     let providers = WorldProviders::default().generator("test:native-flat", common::flat::flat());
     let native = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
@@ -69,8 +66,7 @@ async fn flat_as_webassembly_gives_the_chunks_of_the_native_generator() {
 #[tokio::test]
 async fn a_world_that_names_a_generator_that_no_plugin_provides_stops_the_start() {
     let dir = plugins::package_of("orewyn_test_flat");
-    let text = plugins::config_text(&dir, &format!("{WORLDS}\"example:nope\"\n"));
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plugins::config(&dir, &format!("{WORLDS}\"example:nope\"\n"));
     let Err(e) = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)
@@ -89,8 +85,7 @@ async fn a_world_that_names_a_generator_that_no_plugin_provides_stops_the_start(
 #[tokio::test]
 async fn a_writing_step_and_a_finishing_step_reach_the_client() {
     let dir = plugins::package_of("orewyn_test_spill");
-    let text = plugins::config_text(&dir, &format!("{WORLDS}\"test:spill\"\n"));
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plugins::config(&dir, &format!("{WORLDS}\"test:spill\"\n"));
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)
