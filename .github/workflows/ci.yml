@@ -1,6 +1,6 @@
 # The checks of a pull request: Lint, and the tests that its change can break.
-# Result decides whether it can enter the merge queue, which runs every test
-# (full-sweep.yml). The steps are in .github/actions.
+# Result decides whether it can merge; full-sweep.yml then runs every test on
+# main. The steps are in .github/actions.
 # Who can start a run, and why the workflow is built as it is:
 # docs/guides/github-actions.md.
 name: CI

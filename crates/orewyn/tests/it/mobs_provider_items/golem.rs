@@ -84,6 +84,10 @@ async fn a_golem_keeps_what_it_is_handed_and_shows_that_it_weathered() {
 
     // With nothing in Ann's hand the plugin says nothing, so what shows is what was saved.
     instance.command("clear Ann");
+    // A player who leaves before the clear has run keeps the feather, and the stick then goes
+    // to another slot. Commands run in turn, so the clear has run once the armor stand shows.
+    instance.command("summon armor_stand 3 63 3");
+    next(&mut ann, |s| !spawned(s, "armor_stand").is_empty()).await;
     drop(ann);
     instance.shutdown().await;
     let (instance, mut ann) = started(&world).await;
