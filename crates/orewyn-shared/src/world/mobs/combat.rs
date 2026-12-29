@@ -85,6 +85,8 @@ pub enum MobProjectile {
     WitherSkull,
     /// The blue skull of a wither: slower, and it breaks almost every block.
     BlueWitherSkull,
+    /// The fireball of the ender dragon, which leaves a cloud of its breath that harms.
+    DragonFireball,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that
