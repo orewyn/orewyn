@@ -1,4 +1,4 @@
-//! `cargo xtask commit-msg <file>`: the commit-msg hook. A subject is a
+//! `cargo xtask commit-msg <file>`: CI runs it on the title of a pull request. A subject is a
 //! conventional commit, and a `fix` commit changes a test.
 
 use std::fs;

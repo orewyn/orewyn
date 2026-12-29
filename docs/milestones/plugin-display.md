@@ -6,7 +6,7 @@ Status: done on 2026-12-21. Runs beside the overworld milestone, after the playe
 
 ---
 
-You are a senior Rust engineer. You build the plugin display milestone of Orewyn, on top of the player control milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply.
+You are a senior Rust engineer. You build the plugin display milestone of Orewyn, on top of the player control milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply.
 
 Goal: a plugin shows a player styled text, an action bar, a title, a boss bar, a sidebar and particles, and puts players in teams, through host contracts that the SDK and `cooper` wrap.
 
@@ -34,10 +34,10 @@ Integration tests assert what a test client sees for each call, at instance, wor
 
 ## Docs and decisions
 
-`docs/design/plugins.md`, `docs/guides/plugins.md`, `docs/reference/`, the skills (`orewyn-game-logic`), an ADR for the contract and the ownership rule.
+`docs/design/plugins.md`, `docs/guides/plugins.md`, `docs/reference/`, an ADR for the contract and the ownership rule.
 
 ## Acceptance criteria
 
 - [x] `cargo xtask check` passes.
 - [x] Each call is seen by a test client.
-- [x] Docs, skills and ADRs are updated as listed.
+- [x] Docs and ADRs are updated as listed.

@@ -6,7 +6,7 @@ Status: started. `polar:storage`, the converter and templates from Polar are bui
 
 ---
 
-You are a senior Rust engineer. You build the Polar milestone of Orewyn, on top of the API freeze milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the Polar milestone of Orewyn, on top of the API freeze milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: a world or template is stored in the Polar format, loaded into memory, as a storage provider under the frozen contract.
 
@@ -66,7 +66,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/worlds.md`, `docs/guides/worlds.md`.
-- Skills: `orewyn-provider` (a storage provider as example).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -74,7 +73,7 @@ Integration tests assert what a client observes.
 
 - [ ] `cargo xtask check` passes.
 - [ ] Polar worlds interoperate with the reference implementation.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 
