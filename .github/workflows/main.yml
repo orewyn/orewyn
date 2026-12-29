@@ -105,6 +105,9 @@ jobs:
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
+      # What they compile is then in the build that they start from (ADR-2715).
+      - name: Build what the tests that run cargo compile
+        run: cargo xtask shards --cargo-tests
       - uses: $/.github/actions/save-build
         with:
           build: tests
