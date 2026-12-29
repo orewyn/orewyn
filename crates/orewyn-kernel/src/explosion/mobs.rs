@@ -13,7 +13,7 @@ use crate::kernel::tick::State;
 pub(super) fn damage_type(blast: Blast) -> &'static str {
     if blast.respawn_point {
         "bad_respawn_point"
-    } else if blast.owner.is_some() || (blast.mob.is_some() && blast.entity.is_some()) {
+    } else if blast.owner.is_some() || blast.mob.is_some() {
         "player_explosion"
     } else {
         "explosion"
