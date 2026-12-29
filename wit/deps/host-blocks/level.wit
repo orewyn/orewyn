@@ -51,8 +51,8 @@ interface level {
   /// takes the blocks away with their drops, whatever state is given.
   change: func(target: world-handle, %from: u64, why: cause, blocks: list<tuple<u64, u32>>) -> result<option<list<u64>>, string>;
 
-  /// Breaks a block, which drops its loot and tells the neighbours. The answer is as for `set`,
-  /// with the section of the block itself.
+  /// Breaks a block, which drops its loot and what it held and tells the neighbours. The answer
+  /// is as for `set`, with the section of the block itself.
   destroy: func(target: world-handle, at: u64) -> result<list<u64>, string>;
 
   /// Schedules a tick for the block at `at`, `delay` ticks from now, with vanilla's priority
