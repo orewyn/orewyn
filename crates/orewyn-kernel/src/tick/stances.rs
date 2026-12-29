@@ -17,6 +17,7 @@ impl State {
             };
             let ride = self.ride_of(entity);
             let at = self.activity.positions.get(&entity);
+            let position = at.map_or([0.0; 3], |p| [p.x, p.y, p.z]);
             let rotation = at.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
             let respawn = self.rest.respawn_point(entity);
             let waypoint = self.waypoint_of(entity);
@@ -28,6 +29,7 @@ impl State {
             let shoulders = self.saved_shoulders(entity);
             if row.uuid != uuid
                 || row.stance != stance
+                || row.position.map(f64::to_bits) != position.map(f64::to_bits)
                 || row.rotation.map(f32::to_bits) != rotation.map(f32::to_bits)
                 || row.vitals != vitals
                 || row.ride != ride
@@ -38,6 +40,7 @@ impl State {
                 self.worlds.set_client(entity, |row| {
                     row.uuid = uuid;
                     row.stance = stance;
+                    row.position = position;
                     row.rotation = rotation;
                     row.vitals = vitals;
                     row.ride.clone_from(&ride);

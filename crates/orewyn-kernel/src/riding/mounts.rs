@@ -2,7 +2,7 @@
 //! ([ADR-0736](../../../../docs/adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md)).
 //! The client of the rider who steers moves a mount; the kernel checks each move.
 
-use orewyn_shared::world::mobs::Mount;
+use orewyn_shared::world::mobs::{FASTEST, Mount};
 use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::reins::Reins;
@@ -20,7 +20,17 @@ impl State {
     /// How players ride `mob`: nothing for one that no provider makes a mount, or a baby.
     pub(crate) fn mount_of(&self, mob: EntityId) -> Option<Mount> {
         let baby = self.entities.all.get(&mob)?.life.is_baby();
-        self.mount_of_grown(mob).filter(|_| !baby)
+        let mount = self.mount_of_grown(mob).filter(|_| !baby)?;
+        Some(self.heeded(mob, mount))
+    }
+
+    /// `mount` at the speed and jump that plugins changed, as fast as any mob at most.
+    fn heeded(&self, mob: EntityId, mut mount: Mount) -> Mount {
+        if let Some(e) = self.entities.all.get(&mob) {
+            mount.speed = e.changed("movement_speed", mount.speed).min(FASTEST);
+            mount.jump = e.changed("jump_strength", mount.jump).min(FASTEST);
+        }
+        mount
     }
 
     /// How players ride `mob` once it is grown, at its own speed and jump.
@@ -43,9 +53,12 @@ impl State {
         let Some(mount) = self.mount_of_grown(mob) else {
             return Vec::new();
         };
+        let mount = self.heeded(mob, mount);
         let flight = mount.flight.map(|f| ("flying_speed", f));
-        let own = self.entities.all.get(&mob).and_then(|e| e.attributes);
-        let health = own.map(|a| ("max_health", f64::from(a.health)));
+        let health = self.entities.all.get(&mob).and_then(|e| {
+            let own = f64::from(e.own_max_health()?);
+            Some(("max_health", e.changed("max_health", own)))
+        });
         [
             ("movement_speed", mount.speed),
             ("jump_strength", mount.jump),

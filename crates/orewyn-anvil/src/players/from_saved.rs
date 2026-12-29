@@ -35,6 +35,7 @@ impl PlayerData {
             food: p.food,
             exposure: p.exposure,
             shoulders: p.shoulders.clone(),
+            attributes: p.attributes.clone(),
         }
     }
 }

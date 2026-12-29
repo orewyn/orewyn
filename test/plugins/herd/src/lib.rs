@@ -296,6 +296,8 @@ impl Herd {
             "zombie",
             "copper_golem",
             "drowned",
+            "giant",
+            "frostbite",
             "vindicator",
             "pillager",
             "evoker",
