@@ -10,6 +10,7 @@ use crate::edge::states::chat::ChatGate;
 use crate::edge::states::control::Control;
 use crate::edge::states::health;
 use crate::edge::states::idle::Idle;
+use crate::edge::states::kick;
 use crate::edge::states::switch::{Moves, Next};
 use crate::protocol::generated::play::clientbound::PlayerInfoUpdate;
 use crate::protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
@@ -154,8 +155,9 @@ fn timers(period: Duration) -> (tokio::time::Interval, tokio::time::Interval) {
 const FIRST_COMMAND_WAIT: Duration = Duration::from_secs(5);
 
 /// Waits for the kernel's first command of a player, which says where it last died: the
-/// join packet says so too. After [`FIRST_COMMAND_WAIT`] the client joins without it, and
-/// the command reaches it with the next respawn.
+/// join packet says so too. A kick in its place ends the connection with its reason. After
+/// [`FIRST_COMMAND_WAIT`] the client joins without it, and the command reaches it with the
+/// next respawn.
 async fn first_command(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
@@ -166,6 +168,10 @@ async fn first_command(
     match ctx.shutdown.run_until_cancelled(first).await {
         Some(Err(_late)) => Ok(None),
         Some(Ok(Some(PlayerCommand::Combat(CombatCommand::LastDeath(at))))) => Ok(at),
+        Some(Ok(Some(PlayerCommand::Kick(reason)))) => kick::kick(io, &reason).await.map(|()| None),
+        Some(Ok(Some(PlayerCommand::Disconnect(reason)))) => {
+            kick::disconnect(io, &reason).await.map(|()| None)
+        }
         None => Err(EdgeError::Shutdown),
         Some(Ok(None)) if replaced.is_cancelled() => Err(taken_over(io).await),
         Some(Ok(_)) => Err(EdgeError::Setup(
