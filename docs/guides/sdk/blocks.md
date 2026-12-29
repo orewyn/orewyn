@@ -83,6 +83,7 @@ While no plugin watches the event, the blocks are set at once and the call retur
 | `placing` | `#[orewyn::placed]` | `old: BlockState` |
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |
 | `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
+| `held-use` | `#[orewyn::hold_use]`, `#[orewyn::held_use]` and `#[orewyn::held_use_ended]` ([held use](#hold-an-item-on-a-block)) | |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `bone-meal` | `#[orewyn::bone_meal]`, returns `true` to take the bone meal | |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
@@ -158,6 +159,36 @@ if !level.can_move(at, id, param, to)? {
 }
 level.show_event(at, state, id, param)?;
 ```
+
+## Hold an item on a block
+
+A player who holds the use key with a brush uses it over time. Claim `held-use` to follow that ([ADR-2117](../../adr/ADR-2117-a-plugin-holds-an-item-in-use-on-a-block.md)):
+
+```toml
+[plugin.blocks]
+"minecraft:suspicious_sand" = ["held-use"]
+```
+
+Three handlers go with the claim:
+
+- `#[orewyn::hold_use]` gets a click as `use_block` does (`used: BlockUse, item: &str`), also from a sneaking player, and before `use_block`. Return the most ticks that the use lasts, or `0` to leave the click alone.
+- `#[orewyn::held_use]` runs in each later tick, with `at` the block that the player looks at now and `held: HeldUse` (`player`, `face`, `hand`, `ticks`). Return the durability that the item loses. Unbreaking, creative mode and `orewyn:player/damage-item` apply.
+- `#[orewyn::held_use_ended]` runs when the hold ends: the player let go or clicked again, looked at a block that your `held-use` claims do not hold or out of reach, changed the item, died or left, or the ticks ran out. `at` and `held` are those of the last step.
+
+```rust,ignore
+#[orewyn::hold_use]
+fn start(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, used: BlockUse, item: &str) -> u32 {
+    if item == "minecraft:brush" { 200 } else { 0 }
+}
+
+#[orewyn::held_use]
+fn brush(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, held: HeldUse, item: &str) -> u32 {
+    // Vanilla brushes on every tenth tick, and the brush wears as it goes.
+    u32::from(held.ticks % 10 == 5)
+}
+```
+
+Other players see the use animation while it lasts. The server does not swing the arm. Hold only items that the client holds in use, such as a brush. With another item the client says nothing when the player lets go: while the key is down it clicks again every few ticks, and each click ends the hold and asks `hold_use` once more, but after the last click the hold goes on until the player looks away or the ticks run out. A use of the held item itself, such as eating it, does not happen while a hold lasts.
 
 ## Steps and falls
 

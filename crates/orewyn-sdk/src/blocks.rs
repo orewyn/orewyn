@@ -91,6 +91,21 @@ pub struct BlockUse {
     pub hand: crate::events::Hand,
 }
 
+/// A player who holds an item in use on a claimed block, for `#[orewyn::held_use]` and
+/// `#[orewyn::held_use_ended]`. The claim is `held-use`, and `#[orewyn::hold_use]` starts it.
+#[cfg(orewyn_blocks)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HeldUse {
+    /// Who holds it.
+    pub player: crate::handles::PlayerHandle,
+    /// The side that the player looks at: down, up, north, south, west, east.
+    pub face: u8,
+    /// The hand that holds the item.
+    pub hand: crate::events::Hand,
+    /// The ticks since the use began.
+    pub ticks: u32,
+}
+
 /// Who the host says woke a copy that asked for it with `host:blocks/write.wake`.
 pub(crate) const WRITER: &str = "host:blocks/write";
 
