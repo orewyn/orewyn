@@ -391,6 +391,8 @@ let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::temp
 
 A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
 
+A temporary world has no `mobs` provider, and neither its options nor its template can name one. Its mobs stand still, also those that it copied from the template.
+
 - `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR-0231](../adr/ADR-0231-plugins-fetch-unloaded-chunks.md)).
 - `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. A temporary world, and any world without `storage`, loads the chunks that it writes, also where no player is, so a plugin can build in a void world or a copy before anyone goes there. Where the generator has still to finish a chunk, the write waits for it (at most 256 chunks of a world wait), so a read does not see it at once. In a world with `storage`, a write to a chunk that is not loaded is left out: use `set_stored_blocks` there. These worlds keep the written chunks in memory until they unload. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.place` write any number of blocks over several ticks, with block entities and structure files ([ADR-0216](../adr/ADR-0216-large-builds-by-plugins.md)).
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
