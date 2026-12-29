@@ -134,7 +134,8 @@ impl State {
             return;
         };
         if let Found::At(position) = self.spread_spot(player, &world) {
-            let rotation = [0.0, 0.0];
+            let row = self.worlds.row(&world);
+            let rotation = row.map_or([0.0; 2], |r| r.rotation);
             self.apply_client(player, ClientOp::Teleport { position, rotation });
         }
     }

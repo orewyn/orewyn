@@ -29,7 +29,7 @@ const COMPARATOR: [i32; 3] = [3, 63, 3];
 
 const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
      [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:inventory/read\",\n\
-     \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\"]\n\
+     \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\", \"host:entities/write\"]\n\
      [blocks]\n\"minecraft:hopper\" = [\"block-entity-tick\"]\n\
      \"minecraft:crafter\" = [\"block-entity-tick\"]\n";
 

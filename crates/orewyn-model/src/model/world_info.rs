@@ -7,4 +7,7 @@ pub struct WorldInfo {
     pub id: String,
     /// Where a player appears.
     pub spawn: (f64, f64, f64),
+    /// Where a player looks there: yaw and pitch in degrees.
+    #[serde(default)]
+    pub rotation: [f32; 2],
 }

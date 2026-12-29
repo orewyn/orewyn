@@ -502,7 +502,13 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `standing` | `flag` | `polar_bear`, reared up on its hind legs |
 | `playing_dead` | `flag` | `axolotl` |
 | `resting` | `flag` | `bat`, hanging from a ceiling |
-| `dancing` | `flag` | `allay` |
+| `dancing` | `flag` | `allay`, `piglin` |
+| `aggressive` | `flag` | `zombie`, `husk`, `drowned`, `frostbite`, `zombie_villager`, `zombified_piglin`, `skeleton`, `stray`, `bogged`, `wither_skeleton`, `parched`, `piglin`, `piglin_brute`, `pillager`, `vindicator`, `evoker`, `illusioner`: it raises its arms or weapon. A skeleton or illusioner with a bow in its hand draws it |
+| `charging_crossbow` | `flag` | `pillager`, `piglin` |
+| `spell` | `name` | `evoker`, `illusioner`: `none`, `summon_vex`, `fangs`, `wololo`, `disappear`, `blindness`. It raises its arms to cast |
+| `celebrating` | `flag` | `pillager`, `vindicator`, `evoker`, `illusioner`, `witch`, `ravager` |
+| `drinking` | `flag` | `witch` |
+| `charging` | `flag` | `vex`. No mind is asked for a vex until providers can fly one ([#2880](https://github.com/orewyn/orewyn/issues/2880)), so only an NPC shows it |
 | `rolling`, `sneezing`, `on_back` | `flag` | `panda` |
 | `eating` | `flag` | `panda`, chewing what it holds in its main hand |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |

@@ -1,14 +1,16 @@
 //! Claims the hopper and the crafter. The hopper moves a few items, one in each tick, from
 //! the container above to the one below, whatever runs them. The crafter crafts what its grid
 //! holds into the container below. A dispenser carves a pumpkin with shears and takes a melon's
-//! juice as honey with a glass bottle.
+//! juice as honey with a glass bottle. A carved pumpkin on two blocks of snow builds an allay
+//! and leaves gold, in place of the snow golem of the core.
 #![no_std]
 
 extern crate alloc;
 
 use alloc::vec::Vec;
 
-use orewyn::blocks::{DispenseCost, Level};
+use orewyn::blocks::{BlockState, DispenseCost, Level};
+use orewyn::handles::PlayerHandle;
 use orewyn::inventory::Container;
 use orewyn::prelude::*;
 
@@ -47,7 +49,11 @@ fn hop(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     let from = level.container(above)?;
     let fault = from.slots.iter().any(|(_, item)| item.is("bedrock"));
     assert!(!fault, "bedrock in the source is a fault");
-    let Some((slot, item)) = from.slots.iter().find(|(_, item)| MOVED.iter().any(|name| item.is(name))) else {
+    let Some((slot, item)) = from
+        .slots
+        .iter()
+        .find(|(_, item)| MOVED.iter().any(|name| item.is(name)))
+    else {
         return Ok(());
     };
     let Some((to, stack)) = room(&level.container(below)?, item) else {
@@ -82,8 +88,51 @@ fn craft(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error
     level.set_container(at, &used)
 }
 
+/// Builds the allay where the head at `at` has two blocks of snow below it or east of it;
+/// whether it did, or kept the player from it.
+fn allay(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<bool, Error> {
+    let snow = ctx.block_state("minecraft:snow_block")?;
+    let down: fn(BlockPos, i32) -> BlockPos = |p, by| BlockPos::new(p.x, p.y - by, p.z);
+    let east: fn(BlockPos, i32) -> BlockPos = |p, by| BlockPos::new(p.x + by, p.y, p.z);
+    let laid = [down, east]
+        .into_iter()
+        .find(|way| (1..3).all(|by| level.get(way(at, by)) == Some(snow)));
+    let Some(way) = laid else {
+        return Ok(false);
+    };
+    // As the core: nothing is built of blocks that the player may not change.
+    for by in 0..3 {
+        if !level.can_change(way(at, by))? {
+            return Ok(true);
+        }
+    }
+    let air = ctx.block_state("minecraft:air")?;
+    level.set(at, air)?;
+    level.set(way(at, 1), air)?;
+    level.set(way(at, 2), ctx.block_state("minecraft:gold_block")?)?;
+    let feet = [
+        f64::from(at.x) + 0.5,
+        f64::from(at.y),
+        f64::from(at.z) + 0.5,
+    ];
+    ctx.summon(level.world(), "minecraft:allay", feet, 0.0, None)?;
+    Ok(true)
+}
+
 #[orewyn::handlers]
 impl Movers {
+    #[orewyn::built]
+    fn built(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        _head: BlockState,
+        _player: Option<PlayerHandle>,
+    ) -> bool {
+        allay(ctx, level, at).unwrap_or(false)
+    }
+
     #[orewyn::block_entity_tick]
     fn tick(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
         let Some(state) = level.get(at) else {

@@ -222,7 +222,8 @@ impl State {
             return;
         };
         // The smallest slime touches without harm.
-        let Some(damage) = self.bite_of(id).filter(|d| *d > 0.0) else {
+        let damage = self.bite_of(id).map(|own| self.armed(id, own));
+        let Some(damage) = damage.filter(|d| *d > 0.0) else {
             return;
         };
         let data = self.player_settings.combat.as_ref();
@@ -230,7 +231,7 @@ impl State {
             return;
         };
         let source = Source::melee(kind, Cause::Mob, position);
-        let mut blow = Blow::new(anger.at, source, self.armed(id, damage));
+        let mut blow = Blow::new(anger.at, source, damage);
         blow.attacker = Some(id);
         self.strike(blow);
     }

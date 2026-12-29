@@ -42,7 +42,7 @@ pub(crate) struct Source {
     clippy::cast_possible_truncation,
     reason = "Java keeps angles as floats"
 )]
-pub(super) fn wrap(degrees: f64) -> f32 {
+pub(crate) fn wrap(degrees: f64) -> f32 {
     ((degrees + 180.0).rem_euclid(360.0) - 180.0) as f32
 }
 
