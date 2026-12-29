@@ -3,11 +3,13 @@
 
 mod asked;
 mod died;
+mod explore;
 pub use asked::{
     AskedBlock, AskedEnvironment, AskedLoot, AskedMob, AskedOrigin, AskedReads, Named, NumberBook,
     StoredNumber,
 };
 pub use died::{EntityLoot, Slayer};
+pub use explore::{Explore, Explored};
 
 /// Why a call was refused, in words for the plugin author.
 pub type Refused = alloc::string::String;
@@ -38,6 +40,8 @@ pub struct ContainerLoot<'a> {
     pub luck: f32,
     /// The biome at the container.
     pub biome: Option<&'a str>,
+    /// What makes the maps that the table asks for. Without it they stay blank.
+    pub explorer: Option<&'a dyn Explore>,
 }
 
 /// A block that broke, for the loot it drops.

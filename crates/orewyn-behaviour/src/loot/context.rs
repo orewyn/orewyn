@@ -58,8 +58,8 @@ pub trait LootWorld {
     fn block(&self, offset: [i32; 3]) -> Option<BlockState<'_>>;
 
     /// The components of a map to the nearest structure in the tag
-    /// `destination`, or `None` when there is none. The default finds none, and
-    /// vanilla's tables then drop the map.
+    /// `destination`, which the item gets, or `None` when there is none. The
+    /// default finds none, and vanilla's tables then drop the map.
     fn exploration_map(
         &self,
         destination: &str,

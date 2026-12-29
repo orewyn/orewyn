@@ -31,6 +31,7 @@ mod enchanting;
 pub(crate) mod enchantments;
 mod equip;
 mod experience;
+pub(crate) mod explore;
 mod furnace;
 mod give;
 mod hand;

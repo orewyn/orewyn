@@ -118,6 +118,7 @@ mod login_places;
 mod lookup;
 mod loot_chests;
 mod loot_claims;
+mod loot_maps;
 mod looting;
 mod management;
 mod melee;
