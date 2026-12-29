@@ -100,4 +100,4 @@ fn module(from: &str, path: Option<&str>, line: &str) -> Option<String> {
 }
 
 #[cfg(test)]
-pub(super) mod tests;
+mod tests;

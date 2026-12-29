@@ -15,8 +15,10 @@ pub enum Aloft {
     Ghosts {
         /// What a full input adds to the speed in one tick.
         speed: f32,
-        /// What the air leaves of the speed on each axis.
-        drag: [f64; 3],
+        /// What the air leaves of the level speed.
+        drag: f64,
+        /// What the air leaves of the speed up and down.
+        drag_y: f64,
     },
     /// It loses two fifths of its speed up and down in each tick, as the Wither.
     Damps,
