@@ -9,8 +9,6 @@ use crate::protocol::generated::types::GameType;
 
 /// What vanilla adds to the spam count for each message.
 const COST: u32 = 20;
-/// The count at which vanilla disconnects a player.
-const LIMIT: u32 = 200;
 /// What a request for completions adds, and the count at which it disconnects. A client
 /// sends one with each key typed, so 20 a second never add up and a burst of 500 fits
 /// ([ADR-0532](../../../../docs/adr/ADR-0532-throttle-command-suggestions.md)).
@@ -18,6 +16,12 @@ const SUGGESTION_COST: u32 = 1;
 const SUGGESTION_LIMIT: u32 = 500;
 /// The count falls by one in each tick.
 const TICK_MS: u128 = 50;
+
+/// The count at which a player is disconnected, from a `*-spam-threshold-seconds`
+/// key; 0 is no limit.
+const fn limit(seconds: u32) -> u32 {
+    seconds.saturating_mul(20)
+}
 
 /// Vanilla's spam counter.
 #[derive(Debug, Clone, Copy)]
@@ -47,7 +51,7 @@ impl Throttle {
             self.since = now;
         }
         self.count = self.count.saturating_add(self.cost);
-        self.count < self.limit
+        self.limit == 0 || self.count < self.limit
     }
 }
 
@@ -79,11 +83,11 @@ fn illegal(text: &str) -> bool {
 }
 
 impl ChatGate {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new(chat_seconds: u32, command_seconds: u32) -> Self {
         let now = Instant::now();
         Self {
-            chat: Throttle::new(COST, LIMIT, now),
-            commands: Throttle::new(COST, LIMIT, now),
+            chat: Throttle::new(COST, limit(chat_seconds), now),
+            commands: Throttle::new(COST, limit(command_seconds), now),
             suggestions: Throttle::new(SUGGESTION_COST, SUGGESTION_LIMIT, now),
         }
     }
@@ -170,7 +174,7 @@ mod tests {
     #[test]
     fn the_tenth_message_at_once_is_spam_and_time_forgives() {
         let start = Instant::now();
-        let mut t = Throttle::new(COST, LIMIT, start);
+        let mut t = Throttle::new(COST, limit(10), start);
         assert!((0..9).all(|_| t.add(start)));
         assert!(!t.add(start));
         assert!(t.add(start + Duration::from_secs(10)));

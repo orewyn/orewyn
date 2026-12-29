@@ -105,7 +105,7 @@ fn sample() -> WorldImage {
         user: vec![4, 5, 6],
         ..WorldImage::default()
     };
-    image.chunks.insert(pos, chunk);
+    image.chunks.insert(pos, chunk.into());
     image
 }
 
@@ -134,7 +134,7 @@ fn a_world_comes_back_as_it_was_written() {
 #[test]
 fn what_polar_cannot_hold_is_reported_and_partial_chunks_are_left_out() {
     let (polar, mut image) = (polar(), sample());
-    let chunk = image.chunks.values_mut().next().unwrap();
+    let chunk = Arc::make_mut(image.chunks.values_mut().next().unwrap());
     chunk.ticks.blocks = vec![orewyn_shared::world::ticks::SavedTick {
         pos: BlockPos { x: 0, y: 0, z: 0 },
         name: "minecraft:sand".to_owned(),

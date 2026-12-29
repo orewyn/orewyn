@@ -40,6 +40,7 @@ pub(crate) fn open(
             data_dir: sh.config.data_dir.clone(),
             blocks: Arc::clone(sh.blocks),
             biomes: sh.biomes.clone(),
+            worlds: sh.config.worlds.clone(),
         })),
         saved: saved(sh, providers, &dimension, replay),
         ..TemplateWorlds::default()

@@ -173,6 +173,7 @@ fn start(
             regions: config.regions,
             reload: config.reload,
             config_path: None,
+            server_properties: config.server_properties.clone(),
             recording: None,
             chunk_worlds: chunked.worlds,
             // A replay writes nothing, so an export fails in it.

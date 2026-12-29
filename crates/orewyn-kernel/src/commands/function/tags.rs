@@ -10,16 +10,13 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::function::Arguments;
 
-/// The level of the functions that run by themselves.
-const LEVEL: u8 = 2;
-
 impl State {
     /// The functions, checked against the commands once.
     pub(super) fn library(&mut self) -> Arc<Library> {
         if let Some(library) = &self.functions.library {
             return Arc::clone(library);
         }
-        let specs = self.specs(LEVEL);
+        let specs = self.specs(self.read_level());
         let found = Arc::clone(&self.commands.functions);
         let library = Arc::new(Library::link(&found, &specs, |specs, line| {
             Self::check_line(specs, line)
@@ -39,8 +36,7 @@ impl State {
             return Ok(Arc::clone(plain));
         }
         let lines = ready.source.instantiate(id, arguments)?;
-        let specs = self.functions.specs.as_ref().map(|(_, s)| Arc::clone(s));
-        let specs = specs.unwrap_or_default();
+        let specs = self.specs(self.read_level());
         for line in lines.iter() {
             Self::check_line(&specs, line)
                 .map_err(|why| format!("Command '{line}' caused error: {why}"))?;
@@ -95,6 +91,7 @@ impl State {
         ready: Vec<(Arc<str>, Arc<[String]>, bool)>,
         then: Option<&Then>,
     ) {
+        let level = self.run_level();
         let Some(runner) = self.functions.runner.as_mut() else {
             return;
         };
@@ -132,7 +129,7 @@ impl State {
                 ),
             };
             let mut source = by.clone();
-            source.level = source.level.max(LEVEL);
+            source.level = source.level.max(level);
             source.heard = Heard::Nothing;
             runner.added.push(Frame {
                 name,
@@ -149,7 +146,7 @@ impl State {
     fn server_source(&self, world: &str) -> Source {
         let (x, y, z) = self.worlds.spawn(world).unwrap_or_default();
         Source {
-            level: LEVEL,
+            level: self.run_level(),
             world: world.to_owned(),
             position: [x, y, z],
             heard: Heard::Nothing,
@@ -185,10 +182,10 @@ impl State {
     }
 
     /// The sender of the function that an advancement rewards, as in vanilla: the player,
-    /// as an operator of level 2, with nothing said.
+    /// as an operator, with nothing said.
     fn reward_source(&self, player: EntityId) -> Source {
         Source {
-            level: LEVEL,
+            level: self.run_level(),
             heard: Heard::Nothing,
             ..self.source(Some(player))
         }
@@ -222,7 +219,7 @@ impl State {
             .map(|(player, name)| (self.reward_source(player), name))
             .collect();
         calls.extend(names.into_iter().map(|name| (by.clone(), name)));
-        self.start_runner(LEVEL, &world);
+        self.start_runner(self.run_level(), &world);
         for (by, name) in calls {
             // A function that was left out as broken answers here; a tick has no sender to
             // tell what went wrong.

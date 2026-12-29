@@ -12,11 +12,20 @@ use crate::kernel::tick::pool::spawn_thread;
 use crate::model::saving::Saving;
 use crate::model::world_storage::WorldStorage;
 
-/// The chunks of one storage call.
+/// The chunks of one storage call. With none, it is a commit of what storage kept.
 pub(super) struct Batch {
     pub chunks: Vec<Saving>,
     /// The version of each chunk that is written.
     pub versions: Vec<(ChunkPos, u64)>,
+}
+
+impl Batch {
+    pub(super) const fn commit() -> Self {
+        Self {
+            chunks: Vec::new(),
+            versions: Vec::new(),
+        }
+    }
 }
 
 /// What storage said about one batch.
@@ -42,8 +51,13 @@ impl Writer {
         let (outbox, done) = channel();
         let thread = spawn_thread("orewyn-chunk-writer", move || {
             for batch in inbox {
+                let result = if batch.chunks.is_empty() {
+                    storage.commit(&world)
+                } else {
+                    storage.save_shared(&world, &batch.chunks)
+                };
                 let done = Done {
-                    result: storage.save_shared(&world, &batch.chunks),
+                    result,
                     versions: batch.versions,
                 };
                 if outbox.send(done).is_err() {

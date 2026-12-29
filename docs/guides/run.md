@@ -32,7 +32,7 @@ Almost all of Orewyn is one crate, so the build is mostly that crate and the lin
 
 The release profile compiles in 16 codegen units and keeps an incremental cache in `target/release/incremental` (a few GB; `cargo clean` removes it) ([ADR-0549](../adr/ADR-0549-release-builds-are-parallel-and-incremental.md)). To see where a build spends its time, add `--timings`.
 
-The first start writes `orewyn.toml` with every key at its default and a comment on each ([reference](../reference/config.md)). Run it from the repository root, or set `data-dir` to the `data/vanilla` folder.
+The first start writes `orewyn.toml` with every key at its default and a comment on each ([reference](../reference/config.md)). In a folder with a vanilla `server.properties`, the keys are comments, and the properties apply ([configure](configure.md#start-from-a-vanilla-server)). Run it from the repository root, or set `data-dir` to the `data/vanilla` folder.
 
 Add `localhost:25565`, or the machine's address, in the client's multiplayer screen. Stop with Ctrl+C: the world saves, and connected players see "Server closed".
 

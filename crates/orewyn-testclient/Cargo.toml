@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[package.metadata.standards]
+test-surface = "a client that tests, benchmarks and the swarm drive"
+
 [dependencies]
 aws-lc-rs = { workspace = true }
 base64 = { workspace = true }

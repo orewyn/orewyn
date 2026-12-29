@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::{BlockFace, EntityDataValue};
+use orewyn::protocol::generated::types::{BlockFace, EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{WORLD, started, value};
@@ -162,5 +162,49 @@ async fn a_list_with_what_is_no_projectile_is_refused_and_the_rest_applies() {
     range
         .shoot_until(|s| s.contains(&Other::Damaged(mob)))
         .await;
+    range.instance.shutdown().await;
+}
+
+/// The yaw and the velocity of the first arrow of `seen` that flies back west.
+fn thrown_back(seen: &[Other]) -> Option<(f32, (f64, f64, f64))> {
+    let arrow = *spawned(seen, "arrow").first()?;
+    let velocity = seen.iter().find_map(|o| match o {
+        Other::Velocity { id, velocity } if *id == arrow && velocity.0 < 0.0 => Some(*velocity),
+        _ => None,
+    })?;
+    let yaw = seen.iter().find_map(|o| match o {
+        Other::Moved { id, rotation, .. } if *id == arrow => {
+            let turned = (rotation.0 - 90.0).rem_euclid(360.0);
+            (168.0..=192.0).contains(&turned).then_some(turned)
+        }
+        _ => None,
+    })?;
+    Some((yaw, velocity))
+}
+
+#[tokio::test]
+async fn a_mob_that_throws_arrows_back_is_not_hit_and_a_wind_charge_still_hits() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut range = range(&dir.path().join("world")).await;
+    range.show("feather", 100).await;
+    range.show("stick", 0).await;
+
+    let seen = range.shoot_until(|s| thrown_back(s).is_some()).await;
+    assert!(!seen.contains(&Other::Damaged(range.mob)), "{seen:#?}");
+    assert!(!logs::has_line(&["hit ", "shulker"]));
+    // Half of the 3 blocks a tick of a full draw.
+    let (_, (x, y, z)) = thrown_back(&seen).unwrap();
+    let speed = x.hypot(y).hypot(z);
+    assert!((1.4..1.6).contains(&speed), "{speed}");
+
+    range.instance.command("clear Ann");
+    range.instance.command("give Ann wind_charge");
+    range
+        .ann
+        .use_item(InteractionHand::MainHand, AT_THE_SHULKER, 2)
+        .await
+        .unwrap();
+    let mob = range.mob;
+    next(&mut range.ann, |s| s.contains(&Other::Damaged(mob))).await;
     range.instance.shutdown().await;
 }
