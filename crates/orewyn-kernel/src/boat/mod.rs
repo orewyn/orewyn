@@ -2,7 +2,7 @@
 //! the rider who steers moves a boat, and the kernel checks the move; an empty boat floats,
 //! falls and slides here (`AbstractBoat`).
 //!
-//! `ponytail:` boats take no fall damage. Upgrade path: boats as
+//! `ponytail:` boats take no fall damage and break no lily pads. Upgrade path: boats as
 //! entities of the kernel's entity store.
 
 mod crowd;
