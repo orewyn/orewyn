@@ -3,13 +3,11 @@
 # needed-jobs.sh <event>, with the name that GitHub gives the event.
 #
 # A pull request always needs Lint. It needs the tests, unless every path is a
-# document or agent file that no test reads, and the examples (the doc tests, the
-# compile errors of the SDK, the templates and the skill examples), unless every
-# path is one that only tests read. A path that no rule knows needs all of them.
+# document that no test reads, and the examples (the doc tests, the compile errors
+# of the SDK and the templates), unless every path is one that only tests read. A path that no rule knows needs all of them.
 #
 # The merge queue and main need nothing for a change without code: its pull request
-# ran what reads it (ADR-2742). For another change the queue runs everything,
-# unless no test reads it.
+# ran what reads it (ADR-2742). For another change the queue runs everything.
 set -eu
 
 event=$1
@@ -26,7 +24,7 @@ while read -r path; do
     case "$path" in
     docs/guides/sdk/* | crates/orewyn-sdk/*) tests=true examples=true ;;
     docs/guides/* | docs/reference/*) tests=true ;;
-    docs/* | .claude/* | .github/ISSUE_TEMPLATE/* | LICENSE) ;;
+    docs/* | .github/ISSUE_TEMPLATE/* | LICENSE) ;;
     .github/* | bench/* | test/* | crates/*/benches/* | crates/*/tests/* | crates/*/tests.rs) tests=true ;;
     *) tests=true examples=true ;;
     esac
@@ -37,8 +35,8 @@ pull_request) ;;
 merge_group)
     if [ "$code" = false ]; then
         lint=false tests=false examples=false
-    elif [ "$tests" = true ]; then
-        examples=true
+    else
+        tests=true examples=true
     fi
     ;;
 push)

@@ -142,7 +142,7 @@ jobs:
       # job reports, so one run shows all that is broken.
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        example: [Doc tests, Compile errors of the SDK, Templates, Skill examples]
+        example: [Doc tests, Compile errors of the SDK, Templates]
     steps:
       - uses: $/.github/actions/run-example
         with:

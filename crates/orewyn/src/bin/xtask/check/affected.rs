@@ -17,7 +17,7 @@ use crate::workspace::git;
 /// dependents of those crates change too.
 const COMPILED: [&str; 2] = ["schema", "wit"];
 
-/// What every plugin builds against, the skill examples too.
+/// What every plugin builds against.
 const SDK: [&str; 4] = [
     "crates/orewyn-sdk/",
     "crates/orewyn-macros/",
@@ -34,12 +34,9 @@ const TEMPLATES: [&str; 4] = [
 ];
 
 /// Paths that only the static checks read.
-pub(super) const STATIC_ONLY: [&str; 9] = [
-    ".claude/",
-    ".githooks/",
+pub(super) const STATIC_ONLY: [&str; 6] = [
     "docs/",
     "test/fuzz/",
-    "tools/test-guard-plugin/",
     ".gitignore",
     ".copier-answers.yml",
     ".config/test-times.toml",
@@ -52,7 +49,6 @@ pub(super) enum Step {
     /// Build the test and first-party plugins, which tests load.
     Plugins,
     Templates,
-    SkillExamples,
 }
 
 /// The crates and steps of one check run.
@@ -73,7 +69,7 @@ impl Selection {
             crates: None,
             changed: None,
             tests: None,
-            steps: BTreeSet::from([Step::Plugins, Step::Templates, Step::SkillExamples]),
+            steps: BTreeSet::from([Step::Plugins, Step::Templates]),
         }
     }
 
@@ -211,12 +207,6 @@ fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
     let steps = [
         (Step::Plugins, loads_plugins || touched(&["test/plugins/"])),
         (Step::Templates, touched(&SDK) || touched(&TEMPLATES)),
-        (
-            Step::SkillExamples,
-            touched(&SDK)
-                || touched(&["crates/orewyn/src/bin/xtask/skills/examples.rs"])
-                || changed.iter().any(|p| is_skill_example(p)),
-        ),
     ];
     Selection {
         steps: steps.into_iter().filter(|s| s.1).map(|s| s.0).collect(),
@@ -224,11 +214,6 @@ fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
         tests,
         crates: Some(crates),
     }
-}
-
-/// Whether `path` is part of a skill's example, not only its text.
-fn is_skill_example(path: &str) -> bool {
-    path.starts_with("skills/") && path.contains("/examples/")
 }
 
 pub(super) fn starts_with_any(path: &str, prefixes: &[&str]) -> bool {

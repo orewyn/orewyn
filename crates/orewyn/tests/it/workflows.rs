@@ -63,8 +63,6 @@ fn a_change_of_code_needs_every_test_in_the_queue() {
     assert_eq!(needed("push", &code), [true, true, true]);
     let test = &code[1..];
     assert_eq!(needed("pull_request", test), [true, true, false]);
-    let hook = [".claude/settings.json"];
-    assert_eq!(needed("merge_group", &hook), [true, false, false]);
 }
 
 /// A pull request runs the tests that its change can break, and the merge queue

@@ -129,7 +129,7 @@ jobs:
       contents: read
     strategy:
       matrix:
-        example: [Doc tests, Compile errors of the SDK, Templates, Skill examples]
+        example: [Doc tests, Compile errors of the SDK, Templates]
     steps:
       - uses: $/.github/actions/run-example
         with:
