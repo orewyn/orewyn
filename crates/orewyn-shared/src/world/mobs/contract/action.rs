@@ -163,6 +163,7 @@ impl Wire for MobAnswer {
         put_one_of(a.gesture, &MobGesture::ALL, out);
         a.turns_away.put(out);
         a.aims.put(out);
+        a.throws_back.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -227,6 +228,7 @@ impl Wire for MobAnswer {
             gesture: one_of(&MobGesture::ALL, input)?,
             turns_away: Wire::take(input)?,
             aims: Wire::take(input)?,
+            throws_back: Wire::take(input)?,
         };
         Some(Self { number, action })
     }

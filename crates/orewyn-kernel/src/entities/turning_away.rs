@@ -1,7 +1,8 @@
-//! The projectiles that a mob turns away, as the mind of its mobs says
-//! ([ADR-3182](../../../../docs/adr/ADR-3182-the-mind-of-a-mob-says-which-projectiles-it-turns-away.md)).
+//! The projectiles that a mob turns away or throws back, as the mind of its mobs says
+//! ([ADR-3182](../../../../docs/adr/ADR-3182-the-mind-of-a-mob-says-which-projectiles-it-turns-away.md),
+//! [ADR-3190](../../../../docs/adr/ADR-3190-a-mob-that-throws-a-projectile-back-is-not-hit.md)).
 
-use orewyn_shared::world::mobs::{projectile_bit, projectile_set};
+use orewyn_shared::world::mobs::{ThrowBack, projectile_bit, projectile_set};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -18,6 +19,25 @@ impl State {
             Some(set) => e.turns_away = set,
             None => self.refuse_turning_away(id),
         }
+    }
+
+    /// Has the mob throw `throws` back from now on, or refuses and logs it.
+    pub(super) fn set_throws_back(&mut self, id: EntityId, throws: &ThrowBack) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        match throws.set() {
+            Some(set) => e.throws_back = (set, throws.sound.clone()),
+            None => self.refuse_turning_away(id),
+        }
+    }
+
+    /// The sound with which the mob `target` throws a projectile of the entity type `kind`
+    /// back, empty for none. `None` where it does not throw it back.
+    pub(crate) fn throws_back(&self, target: EntityId, kind: &str) -> Option<&str> {
+        let (set, sound) = &self.entities.all.get(&target)?.throws_back;
+        let thrown = projectile_bit(kind).is_some_and(|bit| set & bit != 0);
+        thrown.then_some(sound.as_str())
     }
 
     /// Whether the mob `target` turns a projectile of the entity type `kind` away.
