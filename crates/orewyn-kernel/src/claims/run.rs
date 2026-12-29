@@ -24,6 +24,11 @@ const SALT: u64 = 0xC1A1;
 /// The most times that what plugins set gives them more to do before the rest waits.
 const ROUNDS: u32 = 64;
 
+/// The most starts that one call gets. What is left goes to further calls of the same tick,
+/// so that a long tick does not pass the deadline of one call
+/// ([ADR-1533](../../../../docs/adr/ADR-1533-a-long-batch-is-cut-by-count.md)).
+const BATCH: usize = 256;
+
 /// What waits for the plugins in one world.
 struct Due {
     world: String,
@@ -70,7 +75,10 @@ impl State {
                 // Each plugin's starts and steps, in the order they happened.
                 starts.sort_by_key(|s| s.owner);
                 for same in starts.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
-                    self.call_batch(&world, same);
+                    // Containers are filled in the kernel, with no call to cut.
+                    for batch in same.chunks(BATCH) {
+                        self.call_batch(&world, batch);
+                    }
                 }
                 steps.sort_by_key(|s| (s.owner, s.hook));
                 for same in steps.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
