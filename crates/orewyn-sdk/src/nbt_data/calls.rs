@@ -5,7 +5,8 @@ use alloc::vec::Vec;
 use alloc::borrow::Cow;
 use alloc::string::ToString;
 
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::{DataTarget, Edited, TagEdit, matches};
 use crate::Ticket;
@@ -29,7 +30,7 @@ impl DataTarget<'_> {
 fn packed(value: Tag) -> Vec<u8> {
     let mut held = Compound::new();
     held.insert("v".into(), value);
-    binary::write(&held)
+    nbt::write_unnamed(&held)
 }
 
 /// The answer of a change: what it did, and the value as it is now if it changed.
@@ -41,7 +42,7 @@ fn edited(bytes: &[u8]) -> Option<(Edited, Option<Compound>)> {
             let count = u32::from_le_bytes(*count) as usize;
             let new = match count {
                 0 => None,
-                _ => Some(binary::read(new).ok()?),
+                _ => Some(nbt::read_unnamed(new).ok()?),
             };
             return Some((Edited::Changed(count), new));
         }
@@ -62,7 +63,7 @@ impl Ctx {
     ///
     /// The path cannot be read, the value is over 2 MiB or the permission is missing.
     pub fn select_tag(&mut self, value: &Compound, path: &str) -> Result<Vec<Tag>, Error> {
-        let bytes = on_value::select(&binary::write(value), path).map_err(Error::new)?;
+        let bytes = on_value::select(&nbt::write_unnamed(value), path).map_err(Error::new)?;
         matches(&bytes)
     }
 
@@ -91,7 +92,7 @@ impl Ctx {
         path: &str,
         edit: TagEdit<'_>,
     ) -> Result<Edited, Error> {
-        let data = binary::write(value);
+        let data = nbt::write_unnamed(value);
         let bytes = match edit {
             TagEdit::Merge(with) => on_value::merge(&data, path, &packed(with.clone())),
             TagEdit::Set(to) => on_value::set(&data, path, &packed(to.clone())),
@@ -117,7 +118,7 @@ impl Ctx {
     /// The value is over 256 KiB or the permission is missing.
     pub fn show_tag(&mut self, value: &Tag) -> Result<Text, Error> {
         let bytes = on_value::show(&packed(value.clone())).map_err(Error::new)?;
-        let shown = binary::read(&bytes)
+        let shown = nbt::read_unnamed(&bytes)
             .map_err(|_| Error::new("the instance sent data that does not read"))?;
         text::read(&Tag::Compound(shown))
     }

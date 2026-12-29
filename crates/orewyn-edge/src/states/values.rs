@@ -3,7 +3,7 @@
 use crate::model::{Hooked, MetadataValue, Pose as ModelPose, VariantRegistry};
 use crate::protocol::IdOr;
 use crate::protocol::generated::types::{
-    BlockFace, DyeColor, EntityDataValue, Pose, Quaternion, Vec3f, VillagerData,
+    BlockFace, DyeColor, EntityDataValue, HumanoidArm, Pose, Quaternion, Vec3f, VillagerData,
 };
 use crate::protocol::{Decode, VarInt, VarLong};
 
@@ -28,6 +28,31 @@ fn dye(color: u8) -> EntityDataValue {
     // A colour is one byte as a VarInt, and there are 16.
     let value = DyeColor::decode(&mut [color].as_slice()).unwrap_or(DyeColor::White);
     EntityDataValue::DyeColor { value }
+}
+
+/// The number of what a mob does, or of its stage.
+fn of_state(value: &MetadataValue) -> EntityDataValue {
+    let number = |state: &u8| VarInt((*state).into());
+    match value {
+        MetadataValue::ArmadilloState(s) => EntityDataValue::ArmadilloState { value: number(s) },
+        MetadataValue::CopperGolemState(s) => {
+            EntityDataValue::CopperGolemState { value: number(s) }
+        }
+        MetadataValue::WeatheringCopperState(s) => {
+            EntityDataValue::WeatheringCopperState { value: number(s) }
+        }
+        MetadataValue::SnifferState(s) => EntityDataValue::SnifferState { value: number(s) },
+        _ => EntityDataValue::Int { value: VarInt(0) },
+    }
+}
+
+fn arm(right: bool) -> EntityDataValue {
+    let value = if right {
+        HumanoidArm::Right
+    } else {
+        HumanoidArm::Left
+    };
+    EntityDataValue::HumanoidArm { value }
 }
 
 fn wire_pose(pose: ModelPose) -> Pose {
@@ -90,18 +115,10 @@ pub(super) fn value(
         },
         MetadataValue::Float(value) => EntityDataValue::Float { value },
         MetadataValue::Bool(value) => EntityDataValue::Boolean { value },
-        MetadataValue::ArmadilloState(state) => EntityDataValue::ArmadilloState {
-            value: VarInt(state.into()),
-        },
-        MetadataValue::CopperGolemState(state) => EntityDataValue::CopperGolemState {
-            value: VarInt(state.into()),
-        },
-        MetadataValue::WeatheringCopperState(state) => EntityDataValue::WeatheringCopperState {
-            value: VarInt(state.into()),
-        },
-        MetadataValue::SnifferState(state) => EntityDataValue::SnifferState {
-            value: VarInt(state.into()),
-        },
+        MetadataValue::ArmadilloState(_)
+        | MetadataValue::CopperGolemState(_)
+        | MetadataValue::WeatheringCopperState(_)
+        | MetadataValue::SnifferState(_) => of_state(value),
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },
@@ -155,6 +172,10 @@ pub(super) fn value(
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),
         },
+        MetadataValue::Profile(ref nbt) => EntityDataValue::ResolvableProfile {
+            value: ctx.components.profile(nbt),
+        },
+        MetadataValue::RightHanded(right) => arm(right),
         MetadataValue::Painting(ref name) => EntityDataValue::PaintingVariant {
             value: IdOr::Id(ctx.sync.entry("painting_variant", name)),
         },

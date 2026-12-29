@@ -26,6 +26,7 @@ pub(crate) const SOFT: Traits = Traits {
     fluid: false,
     leaves: false,
     replaceable: false,
+    conductor: true,
 };
 
 /// Ticks between placing a sponge and its change.

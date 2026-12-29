@@ -241,7 +241,8 @@ pub(super) fn spans(kind: &ArgKind, word: Option<&(usize, &str)>) -> bool {
         | ArgKind::Entity
         | ArgKind::Entities
         | ArgKind::ScoreHolder
-        | ArgKind::ScoreHolders => word.is_some_and(|(_, w)| w.starts_with('@')),
+        | ArgKind::ScoreHolders
+        | ArgKind::OfflinePlayer => word.is_some_and(|(_, w)| w.starts_with('@')),
         _ => false,
     }
 }

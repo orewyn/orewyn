@@ -28,12 +28,12 @@ pub use card::PlayerCard;
 pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
 pub(crate) use versions::{
-    CALLS, CHATTING, CLAIMS, COMMAND_CHAT, DRAINING, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST,
-    SHARING, SIGNED_CHAT, TAKEOVER, WHISPERS, WRITES, has_command,
+    ADDED_ENTRIES, CALLS, CHATTING, CLAIMS, COMMAND_CHAT, DRAINING, OPEN_CALLS, OTHER_PROXIES,
+    PLAYER_LIST, SHARING, SIGNED_CHAT, TAKEOVER, WHISPERS, WRITES, has_command,
 };
 pub use versions::{OLDEST, VERSION};
-pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
+pub(crate) use view::{ViewSource, added_entries};
 
 /// The deepest nesting that a message is read to.
 const MAX_DEPTH: usize = 64;
@@ -139,6 +139,14 @@ pub enum ToProxy {
         id: u64,
         /// The answer.
         decision: StatusDecision,
+    },
+    /// The entries that the packs and plugins of the game instance add to one registry, in
+    /// the order of their numbers. They come before the first [`Self::World`].
+    Added {
+        /// The registry, such as `minecraft:enchantment`.
+        registry: String,
+        /// Each entry's ID and its data as NBT bytes.
+        entries: Vec<(String, Vec<u8>)>,
     },
     /// The cookies to ask a client for at login.
     Cookies(Vec<String>),

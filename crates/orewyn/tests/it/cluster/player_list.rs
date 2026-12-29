@@ -1,7 +1,7 @@
 //! A proxy shows the players of all its game instances in one player list
 //! ([ADR-0470](../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::time::Duration;
@@ -65,6 +65,7 @@ fn names(names: &[&str]) -> BTreeSet<String> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_proxy_lists_the_players_of_all_its_game_instances() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("player-list");
     let package = only("test:hide");

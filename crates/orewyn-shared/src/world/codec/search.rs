@@ -2,11 +2,12 @@
 
 use super::reader::{Reader, put_blob, put_count};
 use super::{decode_chunk, encode_chunk};
+use crate::nbt;
 use crate::world::behaviour::Built;
 use crate::world::error::WorldError;
 use crate::world::prelude::*;
 use crate::world::provider::{Found, OldChunk};
-use crate::world::tag::{Compound, binary};
+use crate::world::tag::Compound;
 
 fn put_pos(out: &mut Vec<u8>, pos: [i32; 3]) {
     out.extend(pos.iter().flat_map(|v| v.to_le_bytes()));
@@ -69,7 +70,7 @@ fn put_compounds(out: &mut Vec<u8>, list: &[([i32; 3], Compound)]) {
     put_count(out, list.len());
     for (at, data) in list {
         put_pos(out, *at);
-        put_blob(out, &binary::write(data));
+        put_blob(out, &nbt::write_unnamed(data));
     }
 }
 
@@ -77,7 +78,7 @@ fn compounds(r: &mut Reader<'_>) -> Result<Vec<([i32; 3], Compound)>, WorldError
     let mut list = Vec::new();
     for _ in 0..r.count(16)? {
         let at = pos(r)?;
-        let data = binary::read(r.blob()?)
+        let data = nbt::read_unnamed(r.blob()?)
             .map_err(|_| WorldError::Malformed("data is not an NBT compound"))?;
         list.push((at, data));
     }

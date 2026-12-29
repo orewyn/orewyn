@@ -4,8 +4,9 @@ use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
 /// The version of the messages of this release. 21 added
+/// [`ToProxy::Added`](super::ToProxy::Added), 22
 /// [`ChatLine::command`](crate::model::ChatLine::command).
-pub const VERSION: Version = Version(21);
+pub const VERSION: Version = Version(22);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -16,6 +17,9 @@ pub const OLDEST: Version = Version(15);
 
 /// The first version with [`ToProxy::Draining`](super::ToProxy::Draining).
 pub(crate) const DRAINING: Version = Version(16);
+
+/// The first version with [`ToProxy::Added`](super::ToProxy::Added).
+pub(crate) const ADDED_ENTRIES: Version = Version(21);
 
 /// The first version with [`PlayerCommand::OpenBook`].
 const BOOKS: Version = Version(17);
@@ -29,7 +33,7 @@ pub(crate) const SIGNED_CHAT: Version = Version(20);
 
 /// The first version whose proxy shows a message of a command under its chat
 /// type: an older one shows a signed one as public chat.
-pub(crate) const COMMAND_CHAT: Version = Version(21);
+pub(crate) const COMMAND_CHAT: Version = Version(22);
 
 /// The first version of a service link that carries chat.
 pub(crate) const CHATTING: Version = Version(14);

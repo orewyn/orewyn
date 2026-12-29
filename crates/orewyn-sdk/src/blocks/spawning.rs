@@ -1,6 +1,6 @@
 //! What a hook does to run a monster spawner: spawn mobs of the instance and count them.
 
-use orewyn_shared::world::tag::binary;
+use orewyn_shared::nbt;
 
 use super::level::Level;
 use crate::Vec3;
@@ -35,7 +35,7 @@ impl Level<'_> {
         light: Option<[(u8, u8); 2]>,
     ) -> Result<bool, Error> {
         let Vec3 { x, y, z } = feet.into();
-        let data = data.map(binary::write).unwrap_or_default();
+        let data = data.map(nbt::write_unnamed).unwrap_or_default();
         let light = light.map(|[(low, high), (sky_low, sky_high)]| (low, high, sky_low, sky_high));
         let world = self.world.to_wit();
         Ok(host::spawn_natural(

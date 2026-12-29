@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use orewyn_shared::world::BlockRegistry;
 use tokio::sync::watch;
@@ -20,6 +20,7 @@ use crate::instance::metrics::Metrics;
 use crate::model::access::Access;
 use crate::model::{EdgeLink, RegistrySync};
 
+mod added;
 mod game;
 
 pub(super) use game::GameEdge;
@@ -110,6 +111,7 @@ impl Front {
             linked,
             name: name.to_owned(),
             spawns: OnceLock::new(),
+            added: Mutex::default(),
         }
     }
 }

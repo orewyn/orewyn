@@ -1,5 +1,6 @@
 //! The values on entities that no plugin spawned, named by their UUIDs (ADR-0471).
 
+use crate::common::clock::hurry;
 use std::collections::BTreeSet;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -81,6 +82,7 @@ async fn a_placed_stand_and_frame_and_a_mob_keep_their_values_over_a_restart() {
 
 #[tokio::test]
 async fn items_with_different_values_do_not_merge() {
+    hurry();
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start_in(&save.path().join("world"), "Ann", "survival").await;
     instance.command("give Ann paper 2");

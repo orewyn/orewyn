@@ -1,5 +1,4 @@
-//! Java's modified UTF-8, as NBT strings use it. Plugins have the writer as
-//! `orewyn_shared::world::tag::binary::write_string`.
+//! Java's modified UTF-8, as NBT strings use it.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -16,7 +15,8 @@ pub(super) fn read_mutf8(input: &mut &[u8]) -> DecodeResult<String> {
 }
 
 /// The text of Java's modified UTF-8, without its length. `canonical` refuses a zero byte and
-/// a longer form than needed, which [`write_string`] never writes.
+/// a longer form than needed, which [`write_string`] never writes. Without it, the four-byte
+/// UTF-8 also reads, which orewyn wrote into files before. An unpaired surrogate never reads.
 #[must_use]
 pub fn decode_string(bytes: &[u8], canonical: bool) -> Option<String> {
     let mut units = Vec::with_capacity(bytes.len());
@@ -42,6 +42,17 @@ pub fn decode_string(bytes: &[u8], canonical: bool) -> Option<String> {
                     return None;
                 }
                 (u, 3)
+            }
+            0xf0..=0xf7 if !canonical => {
+                let high = u32::from(b & 0x07) << 18 | u32::from(cont(1)?) << 12;
+                let code = high | u32::from(cont(2)? << 6 | cont(3)?);
+                let c = char::from_u32(code).filter(|_| code > 0xffff)?;
+                let mut pair = [0; 2];
+                let &mut [first, second] = c.encode_utf16(&mut pair) else {
+                    return None;
+                };
+                units.push(first);
+                (second, 4)
             }
             _ => return None,
         };
