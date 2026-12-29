@@ -68,6 +68,7 @@ impl MobWorld for Floor {
 fn alone() -> MobSenses<'static> {
     MobSenses {
         feet: [0.5, 63.0, 0.5],
+        velocity: [0.0; 3],
         yaw: 0.0,
         size: [0.9, 1.4, 1.3],
         on_ground: true,

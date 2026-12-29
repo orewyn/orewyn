@@ -27,6 +27,7 @@ mod changeling;
 mod cross;
 mod dolphin;
 mod dresser;
+mod flapper;
 mod drowned;
 mod fetcher;
 mod fox;
@@ -58,6 +59,7 @@ use changeling::Changeling;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
 use dresser::Dresser;
+use flapper::Flapper;
 use drowned::Drowned;
 use fetcher::Fetcher;
 use fox::Fox;
@@ -334,6 +336,9 @@ impl Herd {
         golem::hands(ctx, &mobs).map_err(|e| e.to_string())?;
         self.minds.think(world, &mobs, |kind, _seed| {
             if let Some(dresser) = Dresser::new(kind) {
+                if kind == "bat" {
+                    return Some(Box::new(Flapper::new(dresser)));
+                }
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
             }
             Some(match kind {
