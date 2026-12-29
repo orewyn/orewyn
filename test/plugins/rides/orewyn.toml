@@ -4,7 +4,7 @@ version = "0.0.2"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:players/message"]
+request = ["host:clients/read", "host:display/write"]
 
 [plugin.events."orewyn:world/player-entered"]
 
