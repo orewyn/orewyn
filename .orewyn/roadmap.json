@@ -23,6 +23,7 @@
         { "title": "Worlds from 1.18 and newer upgrade as they open", "status": "built" },
         { "title": "Temporary worlds from templates", "status": "built" },
         { "title": "Polar, Slime and Linear formats", "status": "built" },
+        { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -72,9 +73,11 @@
       "summary": "What every mob and object stands on.",
       "items": [
         { "title": "Tracking and the spatial grid", "status": "built" },
+        { "title": "Finding what is near without reading every entity", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },
         { "title": "Display entities", "status": "built" },
         { "title": "Paths for mobs", "status": "built" },
+        { "title": "Paths over lava", "status": "built" },
         { "title": "The spawn cycle and its caps", "status": "built" },
         { "title": "Plugin entities", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" }
@@ -127,6 +130,9 @@
         { "title": "Backups", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
         { "title": "Crash reports", "status": "built" },
+        { "title": "Plugin settings in TOML or JSON", "status": "built" },
+        { "title": "Plugin settings in YAML", "status": "open" },
+        { "title": "Plugins write JSON settings", "status": "open" },
         { "title": "The time of each tick step", "status": "built" }
       ]
     }

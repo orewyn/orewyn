@@ -66,6 +66,8 @@ The sections of a loaded circuit that reaches a player's footprint are active, s
 
 `entities/table.rs` keeps, for each role that a step of the tick asks for, the IDs of the entities that have it, so a step visits only its own ([ADR-0551](../../docs/adr/ADR-0551-entities-indexed-by-role.md)). `entities/table/worlds.rs` holds one such table for each world: a step asks for the entities of a world, and only `Entities::move_to` changes the world of one ([ADR-0586](../../docs/adr/ADR-0586-a-table-of-entities-for-each-world.md)).
 
+The same table keeps its entities by section, for `near`: the entities that may touch a box, in ID order. Projectiles, splashes, clouds, hooks, explosions and pistons ask it, so what is far away costs them nothing ([ADR-1639](../../docs/adr/ADR-1639-entities-indexed-by-section.md)). Benchmark: `cargo bench -p orewyn --bench entity_boxes`.
+
 `store/staged.rs` keeps what the steps of each world do to the store and the handle table until the step ends, and gives each world its own entity IDs ([ADR-0587](../../docs/adr/ADR-0587-worlds-take-entity-ids-from-a-stock.md)). A step spawns, changes and removes entities through `State::staged`, never through `State::store`.
 
 `split` takes the tables that are keyed by player apart by world and puts them back, the first step to worlds that tick side by side: a `Part` names the worlds, and each table implements `Split` with a pattern that names every field. A debug build does this in every tick ([ADR-0588](../../docs/adr/ADR-0588-split-the-state-by-world.md)).

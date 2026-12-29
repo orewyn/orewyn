@@ -1,6 +1,6 @@
 //! The test plugin of the harness: it says what the scenario gave the player,
 //! sets the player back, opens a menu, kicks who clicks its last slot and says
-//! where the player went.
+//! where the player went, and when it sprints.
 #![no_std]
 
 use orewyn::prelude::*;
@@ -47,6 +47,11 @@ impl Harness {
                 &format!("{} [{channels}] op {level} {greeting}", info.brand),
             );
         }
+    }
+
+    #[orewyn::react("orewyn:player/toggle-sprint")]
+    fn sprinted(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerToggleSprint>) {
+        let _ = ctx.tell(r.event.player, &format!("sprint {}", r.event.sprinting));
     }
 
     #[orewyn::tick]
