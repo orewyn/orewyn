@@ -1,5 +1,5 @@
 //! The tests that a change can break, for `cargo xtask check --changed` and for
-//! the shards of the merge queue. A crate that changed runs its whole suite, and
+//! the shards of GitHub Actions. A crate that changed runs its whole suite, and
 //! so does every crate that depends on it. A change to a test, or to a file that
 //! tests read, runs the test modules that reach it. A path that no rule knows
 //! runs every test
