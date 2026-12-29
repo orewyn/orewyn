@@ -16,18 +16,36 @@ impl Board<'_> {
         }
     }
 
-    /// The drop key over a slot: one item, or the stack with the control key.
-    ///
-    /// `ponytail:` not over an output, where vanilla crafts and throws. Upgrade path: one click
-    /// that raises both the craft and the drop event.
+    /// The drop key over a slot: one item, or the stack with the control key. A result is
+    /// made whole and thrown; with the control key, as long as the station makes the item.
     pub(super) fn throw(&mut self, at: usize, button: i8) {
-        let count = if button == 0 { 1 } else { u8::MAX };
-        let empty_hand = self.cursor.is_none();
+        if self.cursor.is_some() {
+            return;
+        }
         let Some(slot) = self.slots.get_mut(at) else {
             return;
         };
-        if empty_hand && !matches!(slot.rule, Rule::Output | Rule::Result) {
-            self.thrown.extend(split(&mut slot.stack, count));
+        if slot.rule == Rule::Result {
+            return self.throw_result(button != 0);
+        }
+        let count = if button == 0 { 1 } else { u8::MAX };
+        self.thrown.extend(split(&mut slot.stack, count));
+    }
+
+    fn throw_result(&mut self, all: bool) {
+        let Some(first) = self.result() else { return };
+        // A grid holds at most 99 of each item.
+        for _ in 0..99 {
+            let next = self.result().filter(|m| m.kind.id == first.kind.id);
+            let Some(made) = next.and_then(|m| self.hand_out(m)) else {
+                return;
+            };
+            self.consume();
+            self.refresh();
+            self.thrown.push(made);
+            if !all {
+                return;
+            }
         }
     }
 

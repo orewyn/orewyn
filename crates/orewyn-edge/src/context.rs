@@ -8,6 +8,11 @@ use crate::net::auth::session::SessionService;
 use crate::protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
+mod chat;
+
+pub use chat::ChatSigning;
+use chat::chat_type;
+
 use crate::edge::components::ComponentCodec;
 use crate::edge::error::EdgeError;
 use crate::edge::forwarding::ForwardingSecret;
@@ -63,6 +68,9 @@ pub struct EdgeSettings {
     pub player_type: i32,
     /// The registry IDs of the statistics.
     pub statistics: Arc<crate::model::statistics::StatIds>,
+    /// How chat signatures are relayed; `None` sends every line as a system
+    /// message ([ADR-2622](../../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
+    pub chat: Option<ChatSigning>,
 }
 
 /// How players are checked.
@@ -109,6 +117,8 @@ pub struct EdgeContext {
     pub(crate) shared: Arc<Shared>,
     /// On a proxy, the name of the game instance that this edge is of.
     pub(crate) game: Option<String>,
+    /// The ID of `minecraft:chat` in the chat type registry.
+    pub(crate) chat_type: i32,
     /// Item components between their stored and packet forms.
     pub(crate) components: ComponentCodec,
     /// Cancelled when the instance shuts down.
@@ -137,6 +147,7 @@ impl EdgeContext {
                     .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
             )?,
             components: ComponentCodec::new(registries),
+            chat_type: chat_type(registries),
             shared: Arc::new(Shared::new(settings.max_logins_per_address_per_minute)),
             game: None,
             settings,

@@ -48,6 +48,7 @@ pub(crate) fn codec() -> ComponentCodec {
     let blocks = json("reports/blocks.json");
     let blocks = blocks.as_object().unwrap().iter();
     ComponentCodec::new(&RegistrySync {
+        data: BTreeMap::new(),
         builtin: builtin.into_iter().collect(),
         registries: registries
             .map(|(name, e)| (name.clone(), serde_json::from_value(e.clone()).unwrap()))

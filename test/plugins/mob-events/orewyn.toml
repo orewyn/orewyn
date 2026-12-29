@@ -10,4 +10,11 @@ decide = { damage = ["set"], cancel = ["cancel"] }
 decide = { drops = ["add"], experience = ["set"], cancel = ["cancel"] }
 
 [plugin.permissions]
-request = ["host:log/write"]
+request = [
+    "host:display/write",
+    "host:entities/any",
+    "host:entities/write",
+    "host:log/write",
+    "host:nbt/read",
+    "host:worlds/read",
+]

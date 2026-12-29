@@ -35,8 +35,8 @@ impl Ctx {
         let states = places.into_iter().map(|p| {
             p.map(|p| EntityState {
                 kind: p.kind,
-                position: p.position.into(),
-                rotation: p.rotation.into(),
+                position: p.position,
+                rotation: p.rotation,
             })
         });
         Ok(states.collect())
@@ -67,8 +67,8 @@ impl Ctx {
             .iter()
             .map(|&(number, position, rotation)| EntityMove {
                 number,
-                position: position.into().into(),
-                rotation: rotation.into().into(),
+                position: position.into(),
+                rotation: rotation.into(),
             })
             .collect();
         Ok(write::teleport_many(world.to_wit(), &db::encode(&moves))?)

@@ -1,4 +1,4 @@
-//! The code of `templates/provider`, built by `cargo xtask plugins`, with manifests that
+//! The code of `test/plugins/engines`, built by `cargo xtask plugins`, with manifests that
 //! a test can change.
 
 use std::path::{Path, PathBuf};
@@ -10,28 +10,24 @@ use super::plugins::Dir;
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
 /// The ID of the plugin that provides the engine contracts and hears events.
-pub const ENGINE: &str = "acme:ff";
+pub const ENGINE: &str = "example:engines";
 /// The ID of the plugin that calls both engine contracts.
-pub const CALLER: &str = "acme:ff-caller";
+pub const CALLER: &str = "example:engines-caller";
 
-/// The manifest of the template's crate, with the plugin ID of the test.
-fn manifest(crate_dir: &str, id: &str) -> String {
+/// The manifest of one crate of the example. The code knows its plugin ID from the
+/// build, so the ID stays as the example has it.
+fn manifest(crate_dir: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../templates/provider")
+        .join("../../test/plugins/engines")
         .join(crate_dir)
         .join("orewyn.toml");
     let text = std::fs::read_to_string(path).unwrap();
-    orewyn::plugin::documents_from_orewyn_toml(
-        &text
-            .replace("acme:template-caller", id)
-            .replace("acme:template", id),
-    )
-    .unwrap()
+    orewyn::plugin::documents_from_orewyn_toml(&text).unwrap()
 }
 
-/// The manifest of the engine as the template has it.
+/// The manifest of the engine as the example has it.
 pub fn engine_manifest() -> String {
-    manifest("engine", ENGINE)
+    manifest("engine")
 }
 
 /// A directory with the engine and the caller. `edit` changes the engine's manifest.
@@ -51,7 +47,7 @@ pub fn with_caller(edit: impl Fn(String) -> String, edit_caller: impl Fn(String)
         (
             "1-caller.wasm",
             "provider_caller",
-            edit_caller(manifest("caller", CALLER)),
+            edit_caller(manifest("caller")),
         ),
     ];
     for (file, name, text) in parts {

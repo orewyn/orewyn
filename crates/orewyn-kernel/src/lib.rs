@@ -10,7 +10,6 @@
 
 // The paths that `orewyn` gives these modules stay valid inside the crate.
 use crate as kernel;
-
 use orewyn_model::{extraction, model};
 use orewyn_telemetry as telemetry;
 
@@ -113,6 +112,7 @@ mod saved_ops;
 mod saving;
 mod scoreboard;
 mod sensors;
+pub mod shoulders;
 pub mod sim;
 mod sim_carts;
 mod slot;

@@ -1,6 +1,7 @@
 //! The way of one animal: the path that a goal asked for, and the steps along it.
 
-use orewyn_shared::ai::{Walk, block_of};
+use super::block_of;
+use orewyn_shared::ai::Walk;
 use orewyn_shared::world::mobs::{MobSenses, MobWorld};
 use orewyn_shared::world::paths::{FoundPath, PathMode, PathQuery};
 use orewyn_shared::world::physics::Drive;

@@ -16,6 +16,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Joined, TestClient};
 use orewyn_shared::world::DimensionType;
 
+mod light;
+
 /// An instance with the recorded seed and one world of the dimension type, and a client that
 /// holds the chunks around the recorded spawn.
 async fn start(
@@ -63,8 +65,8 @@ fn compare(client: &TestClient, reference: &Reference) -> Differences {
 }
 
 async fn serves_the_recorded_world(dimension_type: &'static str) {
-    // One seed shows the path from storage to the client; the light parity check compares
-    // every chunk of every seed.
+    // One seed shows the path from storage to the client; `light` compares the light
+    // of every seed.
     let Some(reference) = find(dimension_type, "light").into_iter().next() else {
         return;
     };

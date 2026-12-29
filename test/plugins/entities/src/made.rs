@@ -13,6 +13,8 @@ const CHEST: [i32; 3] = [5, 63, 3];
 const CART: [f64; 3] = [-2.5, 63.0, 0.5];
 /// Where the summoned zombie stands.
 const GUARD: [f64; 3] = [2.5, 63.0, 0.5];
+/// Where the minecart with a name stands.
+const NAMED: [f64; 3] = [0.5, 63.0, 2.5];
 
 /// Drops experience at the feet of the player, after a call that the host refuses.
 pub(crate) fn orbs(ctx: &mut Ctx, player: PlayerHandle, at: Vec3) -> Result<(), Error> {
@@ -123,4 +125,25 @@ pub(crate) fn guard(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ];
     ctx.summon(world, "zombie", GUARD, 90.0, Some(&data))?;
     ctx.tell(player, &format!("summoned, refused {refused:?}"))
+}
+
+/// A chest minecart from an item with a name and entity data, and an item that is no
+/// minecart, which the host refuses.
+pub(crate) fn named(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    let data = Compound::from([
+        (
+            "id".into(),
+            Tag::String("minecraft:chest_minecart".into()),
+        ),
+        ("CustomNameVisible".into(), Tag::Byte(1)),
+    ]);
+    let cart = Item::new("chest_minecart")
+        .component("minecraft:custom_name", Tag::String("Post".into()))
+        .component("minecraft:entity_data", Tag::Compound(data));
+    let refused = ctx
+        .spawn_minecart_from(world, &Item::new("stick"), NAMED)
+        .is_err();
+    ctx.spawn_minecart_from(world, &cart, NAMED)?;
+    ctx.tell(player, &format!("laid, refused {refused}"))
 }

@@ -98,7 +98,7 @@ pub(crate) async fn join(
         do_limited_crafting: false,
         spawn: spawn_info(ctx, first, died)?,
         online_mode: matches!(ctx.auth, Auth::Online(_) | Auth::Forwarded(_)),
-        enforces_secure_chat: false,
+        enforces_secure_chat: ctx.enforces_secure_chat(),
     })
     .await
 }

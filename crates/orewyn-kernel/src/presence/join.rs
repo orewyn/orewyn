@@ -67,6 +67,7 @@ impl State {
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));
         self.show_difficulty(entity);
         self.join_exposure(entity, saved.as_ref().map(|s| s.exposure));
+        self.join_shoulders(entity, saved.as_ref().map(|s| &s.shoulders));
         self.join_statistics(entity, profile.uuid, saved.as_ref());
         self.join_advancements(entity, profile.uuid);
         self.send_tree(entity);
