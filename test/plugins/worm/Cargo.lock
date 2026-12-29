@@ -1955,6 +1955,7 @@ dependencies = [
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
+ "orewyn-prepared",
  "orewyn-protocol",
  "orewyn-registry",
  "orewyn-schematic",
@@ -1964,6 +1965,7 @@ dependencies = [
  "orewyn-telemetry",
  "orewyn-testclient",
  "png",
+ "postcard",
  "prometheus",
  "rayon",
  "rcgen",
@@ -1975,6 +1977,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "sqlx",
  "tempfile",
  "thiserror",
@@ -2243,6 +2246,16 @@ dependencies = [
  "orewyn-model",
  "orewyn-shared",
  "orewyn-storage",
+]
+
+[[package]]
+name = "orewyn-prepared"
+version = "0.0.1"
+dependencies = [
+ "orewyn-storage",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
