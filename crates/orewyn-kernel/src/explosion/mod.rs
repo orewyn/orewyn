@@ -7,6 +7,7 @@ mod carts;
 mod crystals;
 mod entities;
 mod exposure;
+mod hanging;
 mod mobs;
 mod rays;
 mod resistance;

@@ -91,7 +91,9 @@ impl State {
         if self.harm_vehicle(&world, target, Harm::hit(amount, shot.owner)) {
             return self.end_or_pierce(id, shot, pierces);
         }
-        if self.hit_crystal(&world, target, shot.owner) {
+        if self.hit_crystal(&world, target, shot.owner)
+            || self.hit_hanging(&world, target, shot.owner)
+        {
             return self.end_or_pierce(id, shot, pierces);
         }
         // ponytail: a mob that has no health only takes the arrow.
