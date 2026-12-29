@@ -1,5 +1,6 @@
 //! A broken block gives an item that keeps what its block entity held (issue #1087).
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 use super::experience::ann_in;
@@ -41,6 +42,7 @@ async fn broken(block: &str, name: &str) -> String {
 
 #[tokio::test]
 async fn a_banner_keeps_its_patterns_and_name() {
+    hurry();
     let kept = broken(BANNER, "white_banner").await;
     for want in ["BannerPatterns", "CustomName", "Flag"] {
         assert!(kept.contains(want), "{want}: {kept}");

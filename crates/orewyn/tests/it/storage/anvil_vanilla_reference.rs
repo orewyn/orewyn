@@ -82,7 +82,7 @@ fn recordings(dir: &Path) -> Vec<PathBuf> {
 
 /// Reads up to `limit` chunks of any status of one recording, writes each and reads it again.
 fn survive(codec: &ChunkCodec, seed: &Path, id: &str, limit: usize) -> usize {
-    let mut regions = WorldFolder::new(seed).dimension(id, false).unwrap();
+    let regions = WorldFolder::new(seed).dimension(id, false).unwrap();
     let mut checked = 0;
     for (x, z) in regions.chunks().unwrap() {
         if checked >= limit {

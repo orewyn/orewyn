@@ -2,7 +2,7 @@
 //! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
 //! shoot an arrow whose kill is its own, and spit at them as a llama does. A sitting pet that is hurt stands up.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -139,6 +139,7 @@ async fn it_hits_back_at_whoever_hurt_it() {
 
 #[tokio::test]
 async fn its_arrows_kill_and_the_death_names_it() {
+    hurry();
     logs::capture();
     let (instance, mut ann, _) = hunted().await;
     instance.command("tp Ann 6.5 63 0.5");

@@ -3,8 +3,9 @@
 use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
-/// The version of the messages of this release. 20 added [`PlayerCommand::Chat`].
-pub const VERSION: Version = Version(20);
+/// The version of the messages of this release. 21 added
+/// [`ToProxy::Added`](super::ToProxy::Added).
+pub const VERSION: Version = Version(21);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -15,6 +16,9 @@ pub const OLDEST: Version = Version(15);
 
 /// The first version with [`ToProxy::Draining`](super::ToProxy::Draining).
 pub(crate) const DRAINING: Version = Version(16);
+
+/// The first version with [`ToProxy::Added`](super::ToProxy::Added).
+pub(crate) const ADDED_ENTRIES: Version = Version(21);
 
 /// The first version with [`PlayerCommand::OpenBook`].
 const BOOKS: Version = Version(17);

@@ -26,7 +26,7 @@ async fn a_value_of_one_plugin_shows_in_the_sidebar_of_another() {
         "orewyn_test_placeholders",
         "orewyn_test_placeholders_provider",
     ]);
-    let instance = common::plugins::start(&dir, "").await;
+    let instance = common::plugins::start(&dir, common::plugins::HANG_TRAP).await;
     let (mut ann, _) = join(&instance, "Ann").await;
 
     // Nobody set it yet: the fallback.

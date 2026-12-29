@@ -11,7 +11,7 @@
 
 The `advancement` folders of the default world's [data packs](../guides/worlds.md#data-packs) are read once, at the start, and lie over vanilla's ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)). A pack adds an advancement, or replaces one by its name, vanilla's too. A filter of a pack takes advancements away. Turning `vanilla:advancements` off removes vanilla's and keeps the packs'. A plugin's advancement wins over a pack's of the same name.
 
-A pack's advancement passes the checks of a plugin's: every condition can be checked, and the icon and texts are ones that a client reads. One that fails is named in the log and left out, and the vanilla advancement of its name does not come back. So a copy of one of the four vanilla advancements that [cannot be earned](#triggers) takes it off the screen. An advancement whose parent is not there is left out too.
+A pack's advancement passes the checks of a plugin's: every condition can be checked, and the icon and texts are ones that a client reads. One that fails is named in the log and left out, and the vanilla advancement of its name does not come back. So does an advancement with a part that is not checked. An advancement whose parent is not there is left out too.
 
 A `function` reward runs the pack's function of that name in the next tick, as in vanilla: as the player, at operator level 2, with nothing said. The plugin event is raised as well.
 
@@ -49,7 +49,16 @@ Not counted, because Orewyn does not have what they count yet: riding, breeding,
 
 A trigger event is a `Trigger` and a tree of facts ([ADR-0133](../adr/ADR-0133-triggers-as-a-table-with-three-valued-conditions.md)). The table in `crates/orewyn-behaviour/src/progress/trigger/mod.rs` names the condition fields and facts of each trigger. A fact that is missing leaves a condition undecided; it is never guessed. Criteria are indexed by the subject of the event ([ADR-0134](../adr/ADR-0134-criteria-are-indexed-by-subject.md)).
 
-Not checked yet: the item component predicates in `crates/orewyn-behaviour/tests/vanilla/progress/unsupported.txt`. Because of them four vanilla advancements cannot be earned: `adventure/play_jukebox_in_meadows`, `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest`.
+### Item predicates
+
+An item predicate reads `items`, `count`, and these components of a stack ([ADR-1342](../adr/ADR-1342-item-facts-carry-the-components.md)):
+
+| Part | What is checked |
+|---|---|
+| `components` | `minecraft:damage`, `minecraft:item_name` and `minecraft:banner_patterns`, each exactly |
+| `predicates` | `minecraft:enchantments` by name and level, and `minecraft:jukebox_playable` without a song |
+
+Another part is not checked: the catalogue lists it, and a pack or plugin advancement that has one is refused. Every part that vanilla's advancements use is checked. `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest` wait for their mobs to do their part. The weapon of a blow is told without components, so a condition on them is undecided.
 
 ### What feeds each trigger
 
