@@ -128,6 +128,7 @@ fn rules(kind: &str) -> MobRules {
             rest: 6_000,
             growth: 24_000,
             experience: [1, 7],
+            item: (kind == "sniffer").then(|| "minecraft:sniffer_egg".to_string()),
         }),
         shearing: (kind == "sheep").then(|| Shearing {
             table: "minecraft:shearing/snow_golem".to_string(),

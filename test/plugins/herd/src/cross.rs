@@ -13,6 +13,7 @@ pub fn eats(kind: &str) -> Vec<String> {
             .to_vec(),
         "wolf" => Vec::from(["minecraft:beef".to_string()]),
         "axolotl" => Vec::from(["minecraft:tropical_fish_bucket".to_string()]),
+        "sniffer" => Vec::from(["minecraft:torchflower_seeds".to_string()]),
         "horse" | "donkey" | "cow" => Vec::from(["minecraft:golden_carrot".to_string()]),
         _ => Vec::new(),
     }
