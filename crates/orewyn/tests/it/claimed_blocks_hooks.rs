@@ -3,9 +3,9 @@
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 
-use crate::common::building::{joined, passes, place, start_plugins, world};
+use crate::common::building::{item, joined, passes, place, start_plugins, world};
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
 use crate::common::worlds::seen;
@@ -115,6 +115,34 @@ async fn a_use_of_a_claimed_block_raises_a_block_event_in_the_same_tick() {
     place(&mut ann, "stick", AT, 2).await;
     passes(&mut ann, AT, "air").await;
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_claimed_container_that_its_plugin_destroys_drops_what_it_held() {
+    const HELD: &str = r#"{Items:[{Slot:0b,id:"minecraft:diamond",count:3}]}"#;
+    for (block, drops) in [
+        ("chest", &["chest", "diamond"][..]),
+        // A shulker box keeps what it holds, and drops as one item.
+        ("shulker_box", &["shulker_box"][..]),
+    ] {
+        let (_dir, instance, mut ann) = start(block, "\"use\"").await;
+        instance.command(&format!("setblock 2 63 3 {block}{HELD}"));
+        passes(&mut ann, AT, block).await;
+        place(&mut ann, "stick", AT, 1).await;
+        let mut got: Vec<i32> = seen(&mut ann, 1_000)
+            .await
+            .into_iter()
+            .filter_map(|s| match s {
+                Seen::Dropped(Dropped::Item(_, stack)) => Some(stack.item),
+                _ => None,
+            })
+            .collect();
+        got.sort_unstable();
+        let mut want: Vec<i32> = drops.iter().map(|d| item(d)).collect();
+        want.sort_unstable();
+        assert_eq!(got, want, "{block}");
+        instance.shutdown().await;
+    }
 }
 
 /// Drops Ann from `height` onto the block under `[0.5, 64, 0.5]`.

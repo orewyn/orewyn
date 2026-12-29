@@ -150,14 +150,16 @@ pub use super::packages::{package_of, packages_of, status_package};
 /// time, so a busy machine turns a long call into a trap at the 20 ms of an instance.
 pub const HARD_DEADLINE: Duration = Duration::from_millis(250);
 
+/// When [`config`] traps a plugin that never returns: before the tick gives its call up.
+pub const HANG_DEADLINE: Duration = Duration::from_millis(200);
+
 /// The config for an instance with plugins from `dir`, with [`HARD_DEADLINE`] unless `extra` sets one.
 pub fn config(dir: &Dir, extra: &str) -> Config {
     let parsed = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
     let mut config = super::clock::fast(parsed);
     if !extra.contains("hard-deadline-ms") {
         config.plugin_limits.hard_deadline = HARD_DEADLINE;
-        // A plugin that never returns traps before the tick gives its call up.
-        config.plugin_limits.hang_deadline = HARD_DEADLINE * 4 / 5;
+        config.plugin_limits.hang_deadline = HANG_DEADLINE;
     }
     config
 }
