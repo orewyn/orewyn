@@ -6,7 +6,7 @@ use crate::protocol::{Identifier, PrefixedVec, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Framed;
-use crate::model::RegistrySync;
+use crate::model::{RegistrySync, Tags};
 
 /// The packets, built once at start.
 #[derive(Debug)]
@@ -31,6 +31,29 @@ fn list<T>(items: Vec<T>, what: &str) -> Result<PrefixedVec<T>, EdgeError> {
     PrefixedVec::new(items).map_err(|_| EdgeError::Setup(format!("too many {what}")))
 }
 
+/// The tags of `UpdateTags`, in the configuration and in the play state.
+pub(crate) fn registry_tags(tags: &Tags) -> Result<PrefixedVec<RegistryTags>, EdgeError> {
+    let tags = tags
+        .iter()
+        .map(|(registry, tags)| {
+            let tags = tags
+                .iter()
+                .map(|(name, ids)| {
+                    Ok(TagEntries {
+                        name: id(name)?,
+                        entries: list(ids.iter().copied().map(VarInt).collect(), "tag entries")?,
+                    })
+                })
+                .collect::<Result<Vec<_>, EdgeError>>()?;
+            Ok(RegistryTags {
+                registry: id(registry)?,
+                tags: list(tags, "tags")?,
+            })
+        })
+        .collect::<Result<Vec<_>, EdgeError>>()?;
+    list(tags, "tag registries")
+}
+
 impl SyncPackets {
     /// The registry ID of a painting variant; the first for a name that the data does not
     /// The ID of an entry of `minecraft:<registry>`; 0 for an unknown one.
@@ -48,8 +71,8 @@ impl SyncPackets {
     }
 
     /// Builds the packets for connections that compress from `threshold`
-    /// bytes on. The entries are sent without data: the client takes it from
-    /// the vanilla core pack it knows.
+    /// bytes on. Vanilla's entries are sent without data: the client takes it from
+    /// the vanilla core pack it knows. Added entries are sent with theirs.
     pub(crate) fn build(sync: &RegistrySync, threshold: Option<usize>) -> Result<Self, EdgeError> {
         let registries: Vec<RegistryData> = sync
             .registries
@@ -58,9 +81,10 @@ impl SyncPackets {
                 let entries = entries
                     .iter()
                     .map(|e| {
+                        let data = sync.data.get(&(name.clone(), e.clone()));
                         Ok(RegistryEntry {
                             id: id(e)?,
-                            data: None,
+                            data: data.cloned(),
                         })
                     })
                     .collect::<Result<Vec<_>, EdgeError>>()?;
@@ -70,28 +94,6 @@ impl SyncPackets {
                 })
             })
             .collect::<Result<_, EdgeError>>()?;
-        let tags = sync
-            .tags
-            .iter()
-            .map(|(registry, tags)| {
-                let tags = tags
-                    .iter()
-                    .map(|(name, ids)| {
-                        Ok(TagEntries {
-                            name: id(name)?,
-                            entries: list(
-                                ids.iter().copied().map(VarInt).collect(),
-                                "tag entries",
-                            )?,
-                        })
-                    })
-                    .collect::<Result<Vec<_>, EdgeError>>()?;
-                Ok(RegistryTags {
-                    registry: id(registry)?,
-                    tags: list(tags, "tags")?,
-                })
-            })
-            .collect::<Result<Vec<_>, EdgeError>>()?;
         let dimension_types = sync
             .registries
             .iter()
@@ -105,7 +107,7 @@ impl SyncPackets {
             .map(|(_, entries)| entries.clone())
             .unwrap_or_default();
         let tags = UpdateTags {
-            registries: list(tags, "tag registries")?,
+            registries: registry_tags(&sync.tags)?,
         };
         let mut packets: Vec<_> = registries
             .iter()

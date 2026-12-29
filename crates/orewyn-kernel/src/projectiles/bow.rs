@@ -9,7 +9,6 @@ use super::{Arrow, Enchanted, Thrown};
 use crate::kernel::entity_acts::Intent;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 
 /// The metadata index and the bit of the flag of an arrow that does more damage.
@@ -84,6 +83,7 @@ impl State {
         self.lower_shield(player);
         self.release_food(player);
         self.release_held_use(player);
+        self.release_block_hold(player);
         self.inventory(player).emptying = None;
         let Some(draw) = self.projectiles.draws.remove(&player) else {
             return;
@@ -190,7 +190,7 @@ impl State {
         if launched == 0 {
             return;
         }
-        self.count(player, StatType::Used, "minecraft:bow", 1);
+        self.used(player, "minecraft:bow");
         if !endless {
             if draw.hand == Hand::Main {
                 self.wear_held(player, draw.hotbar, launched);

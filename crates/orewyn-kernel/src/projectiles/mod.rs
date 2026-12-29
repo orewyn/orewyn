@@ -76,7 +76,7 @@ pub(crate) struct Shot {
     thrower: Option<uuid::Uuid>,
     /// It has been clear of its thrower, whom it can hit from then on.
     left_owner: bool,
-    arrow: Option<Arrow>,
+    pub(crate) arrow: Option<Arrow>,
     rocket: Option<rocket::Rocket>,
     /// What a thrown potion or a tipped arrow does, read off the item when it was thrown.
     potion: Option<Box<Potion>>,
@@ -104,6 +104,8 @@ pub(crate) struct Arrow {
     /// Shot from a crossbow, which its hit sounds of.
     crossbow: bool,
     enchanted: Enchanted,
+    /// The types of what it has killed, kept for one that pierces.
+    pub(crate) killed: Vec<String>,
 }
 
 /// What the enchantments of the weapon gave an arrow.

@@ -10,7 +10,6 @@ use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
-use crate::model::statistics::StatType;
 use crate::model::{AppearanceFormat, GameMode, Hand, Text};
 
 impl State {
@@ -178,7 +177,7 @@ impl State {
 
     /// Counts a placed cart as used and takes it from a player who is not in creative.
     pub(crate) fn used_cart(&mut self, player: EntityId, hotbar: u8, item: &str, creative: bool) {
-        self.count(player, StatType::Used, item, 1);
+        self.used(player, item);
         if !creative {
             self.inventory(player).use_one(hotbar);
             self.show_window(player);

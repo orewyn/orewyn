@@ -1,0 +1,66 @@
+# Decides what a run needs, before any other job starts.
+name: Gate
+description: Refuses a pull request with a conflict, and says which jobs the change needs
+
+outputs:
+  lint:
+    description: Whether Lint has to run
+    value: ${{ steps.needs.outputs.lint }}
+  tests:
+    description: Whether the tests have to run
+    value: ${{ steps.needs.outputs.tests }}
+  examples:
+    description: Whether the examples have to run
+    value: ${{ steps.needs.outputs.examples }}
+  key:
+    description: The name of the cache of the recordings
+    value: ${{ steps.key.outputs.key }}
+  data:
+    description: The cache with the vanilla data
+    value: ${{ steps.data.outputs.cache-matched-key || format('{0}-extracted', steps.key.outputs.key) }}
+  extracted:
+    description: Whether that cache is there
+    value: ${{ steps.data.outputs.cache-matched-key != '' }}
+
+runs:
+  using: composite
+  steps:
+    # GitHub starts no run for a pull request with a conflict, but main can move
+    # while the run waits for a runner. GitHub answers null until it knows.
+    - name: Refuse a pull request with a conflict
+      if: github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+      run: |
+        if [ "$(gh api "$PULL" --jq .mergeable)" = false ]; then
+          echo "::error::This pull request conflicts with the branch that it goes to. Merge that branch into it."
+          exit 1
+        fi
+    - uses: actions/checkout@v7.0.1
+      with:
+        fetch-depth: 2
+        filter: blob:none
+        persist-credentials: false
+    - name: Decide which jobs the change needs
+      id: needs
+      shell: bash
+      # The checked out commit is the pull request merged into main, its squash
+      # commit in the merge queue, or the one on main.
+      run: |
+        git diff --name-only --no-renames HEAD^1 HEAD |
+          .github/scripts/needed-jobs.sh "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
+    - id: key
+      shell: bash
+      run: echo "key=$(.github/scripts/data-key.sh)" >> "$GITHUB_OUTPUT"
+    # The recordings when recordings.yml has made them, or else the extracted
+    # data alone. The tests that read a recording then skip themselves.
+    - name: Look for the vanilla data
+      id: data
+      uses: actions/cache/restore@v6.1.0
+      with:
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.key }}-extracted
+        path: data/vanilla
+        lookup-only: true

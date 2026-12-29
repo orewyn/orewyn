@@ -1,6 +1,7 @@
 //! The items of a plugin's mobs (`test:herd`): a client sees a goat spawn with the gear of its
 //! rules, take a loose item, hold it and throw it, and answer a click with an item.
 
+mod allay;
 mod golem;
 
 use crate::common::clock::InGame;
@@ -77,6 +78,19 @@ fn holds(screen: &Screen, name: &str, count: i32) -> bool {
     screen
         .at(HELD)
         .is_some_and(|s| s.item == item(name) && s.count == count)
+}
+
+#[tokio::test]
+async fn a_goat_summoned_without_data_wears_the_gear_of_its_rules() {
+    let (instance, mut ann) = world().await;
+    instance.command("summon goat 1.5 63 0.5");
+
+    let helmet = Some(Some(item("iron_helmet")));
+    others_until(&mut ann, |got| {
+        goat(got).is_some_and(|g| worn(got, g, HEAD) == helmet)
+    })
+    .await;
+    instance.shutdown().await;
 }
 
 #[tokio::test]

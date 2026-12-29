@@ -15,6 +15,8 @@ pub struct Traits {
     pub player: bool,
     /// Creative or spectator: only damage that bypasses invulnerability hurts.
     pub invulnerable: bool,
+    /// Its type is fire immune: nothing that burns hurts it.
+    pub fire_immune: bool,
     /// In `#fall_damage_immune`.
     pub fall_immune: bool,
     /// In `#freeze_hurts_extra_types`.

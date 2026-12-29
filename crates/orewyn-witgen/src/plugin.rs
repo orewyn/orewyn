@@ -39,7 +39,8 @@ pub fn bindings(spec: &PluginWorld<'_>, module: &str) -> Result<String> {
     }
     check_rules(&resolve, root, &before)?;
     let mut text = String::from("package orewyn-gen:plugin@0.0.0;\n\nworld plugin {\n");
-    let _ = writeln!(text, "  include orewyn:plugin/{}@0.4.0;", spec.base);
+    let base = versioned(&resolve, &format!("orewyn:plugin/{}", spec.base));
+    let _ = writeln!(text, "  include {base};");
     for i in spec.imports {
         let _ = writeln!(text, "  import {};", versioned(&resolve, i));
     }

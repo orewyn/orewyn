@@ -8,7 +8,8 @@ use alloc::vec::Vec;
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
 use crate::blocks::{
-    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+    Beacon, Brewed, Charted, ContainerFill, EnchantOffer, Forged, Forging, Gift, Ground, Level,
+    Nearby, Smelted,
 };
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
@@ -16,6 +17,8 @@ use crate::ctx::Ctx;
 use crate::handles::PlayerHandle;
 #[cfg(orewyn_blocks)]
 use crate::items::Item;
+#[cfg(orewyn_blocks)]
+use crate::loot::ContainerLoot;
 
 /// The station hooks of a plugin. Every method has a default that answers nothing.
 pub trait StationHandlers {
@@ -135,6 +138,19 @@ pub trait StationHandlers {
         _near: &[Nearby],
     ) -> Vec<Gift> {
         Vec::new()
+    }
+
+    /// What fills a claimed container that has a loot table (`#[orewyn::fill_loot]`). The
+    /// default fills it as it is.
+    #[cfg(orewyn_blocks)]
+    fn fill_loot(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        fill: &ContainerFill,
+    ) -> Option<ContainerLoot> {
+        Some(fill.asked.clone())
     }
 
     /// What a claimed conduit with `frame` blocks gives to whom (`#[orewyn::conduit]`).

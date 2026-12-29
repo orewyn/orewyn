@@ -1,10 +1,11 @@
 //! What a plugin that claims blocks is called for.
 
-use super::{Answer, Lent, Question};
+use super::{Answer, HeldCall, Lent, Question};
 use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
+use orewyn_shared::world::behaviour::Held;
 
 /// The calls of a plugin that claims blocks. The blocks of one world are lent to it in
 /// `level` for the call, and the tick takes them back at the hard deadline of a call in step
@@ -50,6 +51,50 @@ pub trait ClaimedBlocks {
         hand: (u8, bool),
         item: &str,
     ) -> Result<bool, PluginFault>;
+
+    /// A dispenser uses `item` on a claimed block; what it pays, if the plugin used it.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_dispense(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        facing: u8,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault>;
+
+    /// Bone meal reaches a claimed block; whether the block took it.
+    fn bone_meal(&mut self, level: &Lent, seed: u64, at: u64) -> Result<bool, PluginFault>;
+
+    /// A player right-clicks a block of a `held-use` claim; the ticks that the plugin holds
+    /// the item for, 0 to leave the use.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn hold_use(&mut self, level: &Lent, seed: u64, used: &HeldCall) -> Result<u32, PluginFault>;
+
+    /// Calls `held-steps`: the durability that the item of each hold loses.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn held_steps(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        uses: &[HeldCall],
+    ) -> Result<Vec<u32>, PluginFault>;
+
+    /// Calls `held-ends` with the holds that ended.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn held_ends(&mut self, level: &Lent, seed: u64, uses: &[HeldCall]) -> Result<(), PluginFault>;
 
     /// Asks the plugin that claims a station block what it does.
     ///

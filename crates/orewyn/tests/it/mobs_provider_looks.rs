@@ -3,10 +3,13 @@
 //! after a restart, and what a type does not have is refused.
 
 mod axolotl;
+mod dolphin;
+mod fireproof;
 mod fox;
 mod panda;
 mod parrot;
 mod sniffer;
+mod strider;
 
 use std::path::Path;
 
@@ -38,7 +41,7 @@ const TAMED_SITS: i8 = 0x05;
 /// The dye number of blue.
 const BLUE: i32 = 11;
 
-async fn started(world: &Path) -> (Instance, TestClient) {
+pub(crate) async fn started(world: &Path) -> (Instance, TestClient) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
     let config = format!("{WORLD}path = {:?}\n", world.display());
     let instance = plugins::start(&dir, &config).await;
@@ -48,7 +51,7 @@ async fn started(world: &Path) -> (Instance, TestClient) {
 }
 
 /// Where the mob was last told to be.
-fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
+pub(crate) fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
     seen.iter().rev().find_map(|o| match o {
         Other::Moved { id, position, .. } if *id == mob => Some(*position),
         _ => None,

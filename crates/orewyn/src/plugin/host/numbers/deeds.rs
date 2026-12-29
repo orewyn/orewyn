@@ -6,10 +6,10 @@ use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, NearMobRow, db};
 use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
 use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds};
-use crate::model::item::{ItemStack, SummonData};
+use crate::model::item::ItemStack;
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::{living_kind, placed};
+use crate::plugin::host::host_entities::{living_kind, placed, summon_data};
 use crate::plugin::host::host_items;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players::velocity;
@@ -36,30 +36,14 @@ fn stack(worlds: &Worlds, item: &[u8]) -> Result<Box<ItemStack>, ContractError> 
         .ok_or_else(|| failed("one item is needed"))
 }
 
-/// The most bytes of NBT that one `summon` takes.
-const MOST_DATA: usize = 64 * 1024;
-
-/// What the network NBT of a plugin says of a mob; `None` for no bytes.
-fn summon_data(bytes: &[u8]) -> Result<Option<Box<SummonData>>, ContractError> {
-    if bytes.is_empty() {
-        return Ok(None);
-    }
-    if bytes.len() > MOST_DATA {
-        return Err(failed(format!("the data is over {MOST_DATA} bytes")));
-    }
-    let data = SummonData::decode(bytes);
-    let data = data.ok_or_else(|| failed("the data is no network NBT compound"))?;
-    Ok(Some(Box::new(data)))
-}
-
 /// The entity of the player who is to blame.
 fn blamed(call: &Call<'_>, by: Option<Id>) -> Result<Option<EntityId>, ContractError> {
-    let (worlds, _) = call.by();
-    by.map(|player| {
-        let entity = worlds.handles().resolve(handle(player));
-        entity.ok_or_else(|| failed("not a live player handle"))
-    })
-    .transpose()
+    by.map(|player| the_player(call, player)).transpose()
+}
+
+pub(super) fn the_player(call: &Call<'_>, player: Id) -> Result<EntityId, ContractError> {
+    let entity = call.by().0.handles().resolve(handle(player));
+    entity.ok_or_else(|| failed("not a live player handle"))
 }
 
 /// Those of one kind within `radius` of a point.

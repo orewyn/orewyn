@@ -6,7 +6,10 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use crate::wire::encode_to_vec;
+
+/// What the value of a component is stored as.
+pub use crate::wire::{Nbt, NbtCompound};
 
 mod anvil;
 mod book;
@@ -26,17 +29,22 @@ mod data_format;
 mod entity;
 #[cfg(feature = "instance")]
 pub use entity::{CustomName, ItemEntity, SummonData, flag_nbt};
-mod food;
 mod gear;
 mod hive;
 mod kept;
 mod kind;
 mod maps;
+mod modifier;
 mod ops;
 mod parts;
 mod pick;
+#[cfg(feature = "instance")]
+mod predicate;
+#[cfg(feature = "instance")]
+pub use predicate::{ItemPredicate, ItemView, PredicateData};
 mod reach;
 mod recipe;
+mod shoulder;
 mod spawner;
 mod station;
 mod table;
@@ -57,18 +65,20 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use data_format::DataFormat;
-pub use food::Food;
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, Instrument, ItemKind, Song};
 pub use limits::keeps_components;
 pub use maps::{MapChange, MapStore, MapTarget, Maps, NewMap};
+pub use modifier::ItemModifier;
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
+pub use orewyn_shared::world::Food;
 pub use parts::{InstrumentRef, LoadedProjectile, PlacedBlock, PotionContents};
 pub use pick::Pick;
 pub use reach::{AttackRange, ItemReach};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
+pub use shoulder::ShoulderFormat;
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use table::ItemTable;

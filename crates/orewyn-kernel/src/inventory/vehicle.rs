@@ -84,7 +84,7 @@ impl State {
             return;
         };
         self.close_screen(player, false);
-        self.unpack_vehicle_loot(&world, held);
+        self.unpack_vehicle_loot(&world, held, Some(player));
         let inventory = self.inventory(player);
         inventory.windows = (inventory.windows + 1) % 100;
         inventory.open = Some(Open {

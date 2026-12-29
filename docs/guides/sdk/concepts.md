@@ -4,11 +4,11 @@ Preview: this API can still change.
 
 ## A plugin is a WebAssembly component
 
-`cargo orewyn build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the template's `clippy.toml` refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
+`cargo orewyn build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the `clippy.toml` of [getting started](getting-started.md) refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
 
 ## What a plugin does
 
-There is one kind of plugin. It may provide engine contracts, which are contracts that the core defines and calls, hear events, add commands and claim blocks, in any mix. The manifest lists what it uses. `templates/provider` shows one plugin that provides engine contracts and handles an event.
+There is one kind of plugin. It may provide engine contracts, which are contracts that the core defines and calls, hear events, add commands and claim blocks, in any mix. The manifest lists what it uses. `test/plugins/engines` shows one plugin that provides engine contracts and handles an event.
 
 ## The manifest and the code
 
@@ -24,7 +24,7 @@ A crate may hold several `[[plugin]]` tables. Then each plugin struct names its 
 
 ## Handlers and the context
 
-A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. The command buffer in `Ctx` runs after the call; a call that traps loses it. Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[orewyn::tick]`) runs every tick, with or without a query in the manifest. It also runs at the end of each other call of the plugin, so read `ctx.tick()` rather than count its runs. To run code later or every so many ticks, schedule a [timer](events.md#timers) instead of counting ticks.
+A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. A write, a raised event and a log line leave the plugin at the line that makes them, as every other change does, and a handler that traps later has still sent them. To change all or nothing, send it in one call, such as a batch of blocks or one `write` for one column. Only a handler or system of the plugin's own tick can write or raise. In a decide handler, a contract call or a block or state hook the call answers with an error ([ADR-1989](../../adr/ADR-1989-plugins-send-changes-when-made.md)). Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[orewyn::tick]`) runs every tick, with or without a query in the manifest. It also runs at the end of each other call of the plugin, so read `ctx.tick()` rather than count its runs. To run code later or every so many ticks, schedule a [timer](events.md#timers) instead of counting ticks.
 
 A read borrows `Ctx` as shared (`&Ctx`), such as `ctx.inventory(player)`, so a helper that only reads can take `&Ctx`. `Ctx::block` is the exception: it takes `&mut Ctx`, because it keeps the section for the next read. An enum of the SDK that can grow with a later version is `#[non_exhaustive]`, so end a `match` on it with a `_` arm.
 

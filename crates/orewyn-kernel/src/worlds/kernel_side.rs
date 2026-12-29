@@ -5,7 +5,7 @@ use super::share::Share;
 use super::{Op, Queue, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 use crate::model::InstanceFacts;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 /// By sender, then in the order that sender asked, whatever thread ran first.
 fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
@@ -14,6 +14,18 @@ fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
 }
 
 impl Worlds {
+    /// Holds what a reload of the data packs read until the tick takes it.
+    pub fn put_data_swap(&self, swap: crate::kernel::Swap) {
+        *self.swap.lock().unwrap_or_else(PoisonError::into_inner) = Some(swap);
+    }
+
+    pub(crate) fn take_data_swap(&self) -> Option<crate::kernel::Swap> {
+        self.swap
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+    }
+
     /// Gives the loot tables that `host:loot` answers with.
     pub fn set_loot_book(&self, book: Arc<dyn orewyn_shared::world::loot::LootBook>) {
         self.loot.set(Some(book));
@@ -74,6 +86,7 @@ impl Worlds {
     /// Takes the queue. What it held stays readable until [`Worlds::publish_applied`].
     fn drain(&self, q: &mut Queue) -> Vec<(String, Op)> {
         let ops = in_order(std::mem::take(&mut q.ops));
+        q.signal.set(q.anything_waits());
         self.flight.take_in(ops.iter().map(|(_, op)| op));
         q.data = plugin_data::Waiting::default();
         // A wake that is taken is delivered, so the next one is a new one.

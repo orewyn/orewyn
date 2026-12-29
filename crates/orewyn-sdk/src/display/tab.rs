@@ -18,6 +18,7 @@ use crate::text::Text;
 /// # let _ = rank;
 /// ```
 #[derive(Debug, Clone, Default, PartialEq)]
+// twin type: the SDK's `Text` and the instance's are different types
 pub struct TabEntry {
     name: Option<Text>,
     order: Option<i32>,

@@ -183,9 +183,9 @@ impl Worlds {
         let states = views.range(first..=last).map(|(key, v)| MobState {
             number: key.number,
             kind: v.kind.clone(),
-            position: v.position,
-            rotation: v.rotation,
-            velocity: v.velocity,
+            position: v.position.into(),
+            rotation: v.rotation.into(),
+            velocity: v.velocity.into(),
             on_ground: v.on_ground,
             health: v.health,
             components: v.components.clone().into_iter().collect(),

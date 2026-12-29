@@ -9,6 +9,7 @@ mod edits;
 mod instruments;
 mod items;
 mod load;
+mod modifiers;
 mod paintings;
 mod recipes;
 mod smithing;

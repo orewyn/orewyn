@@ -14,8 +14,14 @@ fn change(st: &mut State, by: &Source, who: &[EntityId], tag: &str, add: bool) {
         let why = "Expected whitespace to end one argument, but found trailing data";
         return st.reply(by, why);
     }
+    // The tags of a chunked entity are those of its saved data, which nothing writes yet.
+    let takes: Vec<EntityId> = who
+        .iter()
+        .copied()
+        .filter(|&id| st.chunked(id).is_none())
+        .collect();
     let tags = &mut st.entities.tags;
-    let changed = who.iter().filter(|&&id| {
+    let changed = takes.iter().filter(|&&id| {
         if add {
             tags.add(id, tag)
         } else {
@@ -45,11 +51,7 @@ fn change(st: &mut State, by: &Source, who: &[EntityId], tag: &str, add: bool) {
 }
 
 fn list(st: &mut State, by: &Source, who: &[EntityId]) {
-    let all: BTreeSet<&str> = who
-        .iter()
-        .flat_map(|&id| st.entities.tags.of(id))
-        .map(String::as_str)
-        .collect();
+    let all: BTreeSet<String> = who.iter().flat_map(|&id| st.tags_of(id)).collect();
     let count = all.len();
     let names = all.into_iter().collect::<Vec<_>>().join(", ");
     let message = match who {
@@ -63,6 +65,15 @@ fn list(st: &mut State, by: &Source, who: &[EntityId]) {
     };
     st.result(count);
     st.answer(by, &message);
+}
+
+impl State {
+    /// The tags of one player or entity, chunked or not.
+    pub(super) fn tags_of(&self, id: EntityId) -> BTreeSet<String> {
+        let mut tags = self.chunked_tags(id);
+        tags.extend(self.entities.tags.of(id).cloned());
+        tags
+    }
 }
 
 pub(super) fn tag(st: &mut State, by: &Source, i: &Invocation) {

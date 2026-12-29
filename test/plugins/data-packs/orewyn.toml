@@ -9,6 +9,9 @@ version = "0.1.0"
 request = [
     "host:commands/run",
     "host:data-packs/read",
+    "host:data-packs/manage",
+    "host:progress/write",
+    "host:recipes/write",
     "host:dialogs/write",
     "host:loot/write",
     "host:structures/read",

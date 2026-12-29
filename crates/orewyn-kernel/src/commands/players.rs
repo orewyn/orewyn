@@ -81,11 +81,17 @@ impl State {
         })
     }
 
-    /// Puts one entity, a player or not, where a teleport goes.
-    fn teleport_one(&mut self, entity: EntityId, to: &To) {
+    /// Puts one entity, a player or not, where a teleport goes. Returns whether it goes.
+    fn teleport_one(&mut self, entity: EntityId, to: &To) -> bool {
         let Some((world, _, rotation)) = self.place_of(entity) else {
-            return;
+            return false;
         };
+        if self.chunked(entity).is_some() {
+            // It does not cross worlds, which would make it another entity.
+            let here = to.world.as_ref().is_none_or(|w| *w == world);
+            let look = to.look.unwrap_or(rotation);
+            return here && self.move_chunked(entity, to.position, Some(look));
+        }
         let world = to.world.clone().unwrap_or(world);
         let look = to.look.unwrap_or(rotation);
         if self.entities.all.contains_key(&entity) {
@@ -104,6 +110,7 @@ impl State {
             };
             self.ask_teleport(entity, to);
         }
+        true
     }
 }
 
@@ -121,8 +128,10 @@ pub(super) fn teleport(st: &mut State, by: &Source, i: &Invocation) {
     let Some(to) = st.teleport_to(by, i) else {
         return;
     };
-    for &entity in &who {
-        st.teleport_one(entity, &to);
+    let mut who = who;
+    who.retain(|&entity| st.teleport_one(entity, &to));
+    if who.is_empty() {
+        return st.reply(by, "No entity was teleported");
     }
     let subject = match who.as_slice() {
         [one] => st.entity_name(*one),
@@ -162,6 +171,7 @@ pub(super) fn spectate(st: &mut State, by: &Source, i: &Invocation) {
             return;
         };
         let other = st.entities.all.get(&found).map(|e| e.uuid);
+        let other = other.or_else(|| st.chunked(found).map(|c| c.uuid));
         st.uuid_of(found).or(other)
     };
     if target.is_some() && st.uuid_of(player) == target {

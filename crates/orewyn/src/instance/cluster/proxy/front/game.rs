@@ -72,6 +72,8 @@ impl GameEdge {
             blocks: Arc::clone(&self.front.blocks),
             access: Arc::clone(&self.front.access),
             spawns,
+            // Its own: the game instance tells them with the first player it tells.
+            tags: crate::model::LiveTags::default(),
             registries: &registries,
         };
         let front = &self.front;

@@ -134,7 +134,8 @@ pub struct MobSenses<'a> {
     pub items: &'a [MobItem],
     /// What it holds in its main hand. Only the mobs of a plugin are told.
     pub held: Option<&'a MobStack>,
-    /// A player who clicked it since its last tick, with an item that its type answers.
+    /// A player who clicked it since its last tick, with an item or an empty hand that its
+    /// type answers.
     pub clicked: Option<&'a MobClick>,
     /// The players who ride it, the one who steers first. Only the mobs of a plugin are
     /// told.
@@ -149,6 +150,15 @@ pub struct MobSenses<'a> {
     /// from its mind, a bucket, its parents or a save. `None` for a mob that was never
     /// given one, which shows the first. Only the mobs of a plugin are told.
     pub variant: Option<&'a str>,
+    /// It rests after a baby or a [`duplicate`](MobAction::duplicate). Only the mobs of a
+    /// plugin are told, as the two below.
+    pub resting: bool,
+    /// The note block nearest to it that played since its last tick, within
+    /// [`NOTE_RANGE`](super::NOTE_RANGE) blocks and with no wool between.
+    pub note: Option<[i32; 3]>,
+    /// The nearest jukebox that plays a song now, within
+    /// [`JUKEBOX_RANGE`](super::JUKEBOX_RANGE) blocks.
+    pub jukebox: Option<[i32; 3]>,
 }
 
 /// The blocks and paths that a mob can ask for.

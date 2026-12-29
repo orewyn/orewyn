@@ -91,6 +91,10 @@ pub trait RecipeEdits: Debug + Send + Sync {
     /// Drops the edits of `plugin`.
     fn forget(&self, plugin: &str);
 
+    /// Takes what a reload of the data packs read, an `orewyn_datapack::Content`, which the
+    /// edits lie on from now. The next [`RecipeEdits::take`] gives the recipes again.
+    fn reload(&self, content: Arc<dyn std::any::Any + Send + Sync>);
+
     /// The recipes as they are now, if an edit changed them since the last call.
     fn take(&self) -> Option<super::Recipes>;
 }

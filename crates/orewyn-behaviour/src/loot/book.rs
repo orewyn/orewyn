@@ -21,6 +21,7 @@ mod entity;
 mod named;
 mod parse;
 mod rebuild;
+mod reload;
 mod rolls;
 mod source;
 mod table;
@@ -89,12 +90,7 @@ impl Book {
                 None => LootTables::load(&self.dir),
             };
             let tables = tables.map_err(|e| e.to_string())?;
-            *state = Some(State {
-                tables,
-                edits: BTreeMap::new(),
-                sequences: BTreeMap::new(),
-                asked: BTreeMap::new(),
-            });
+            *state = Some(State::new(tables));
         }
         state
             .as_mut()
@@ -222,16 +218,7 @@ impl LootBook for Book {
             }
         }
         for table in touched {
-            let vanilla = state.vanilla_json(&self.dir, &table).ok().flatten();
-            let Some(by) = state.edits.get(&table) else {
-                continue;
-            };
-            if rebuild(&mut state.tables, &table, vanilla.as_ref(), by).is_err() {
-                // What is left no longer builds (it named a table of the plugin that
-                // left), so the table goes back to vanilla.
-                let empty = BTreeMap::new();
-                let _ = rebuild(&mut state.tables, &table, vanilla.as_ref(), &empty);
-            }
+            state.reapply(&self.dir, &table);
         }
     }
 }

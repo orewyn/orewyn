@@ -1,6 +1,5 @@
-//! The command buffer: log lines and raised events.
-//!
-//! The host runs the buffer after the call. A call that traps loses it.
+//! Log lines and raised events. Both leave the plugin at the call, so a handler that traps
+//! later has still sent them.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -16,7 +15,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::ctx::Ctx;
-use crate::world::orewyn::plugin::types as t;
+use crate::world::orewyn::plugin::send;
 
 /// The level of a log line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,10 +36,8 @@ pub enum Level {
 impl Ctx {
     /// Writes a line to the instance log. The manifest needs `host:log/write`.
     pub fn log(&mut self, level: Level, message: impl Into<String>) {
-        self.commands.push(t::Command::Log(t::LogLine {
-            level: level as u8,
-            message: message.into(),
-        }));
+        // A log line is never refused.
+        let _ = send::log(level as u8, &message.into());
     }
 
     /// Writes an info line.
@@ -53,11 +50,11 @@ impl Ctx {
         self.log(Level::Warn, message);
     }
 
-    /// Raises an event that the plugin defines, with its own payload bytes.
+    /// Raises an event that the plugin defines, with its own payload bytes. The host
+    /// refuses it in a decide handler and writes why to the log.
     pub fn raise(&mut self, event: &str, payload: impl Into<Vec<u8>>) {
-        self.commands.push(t::Command::Raise(t::RaiseEvent {
-            event: event.into(),
-            payload: payload.into(),
-        }));
+        if let Err(why) = send::raise(event, &payload.into()) {
+            self.warn(why);
+        }
     }
 }

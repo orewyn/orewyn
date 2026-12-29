@@ -90,6 +90,7 @@ impl State {
         let entity = self.entities.all.get(&id);
         let named = entity.is_none_or(|e| e.custom_name().is_some());
         let entity = entity.and_then(|e| Some((e.kind.info()?.name, e.uuid)));
+        let entity = entity.or_else(|| self.chunked(id).map(|c| (c.kind, c.uuid)));
         Shown {
             name: (named || entity.is_none()).then(|| self.entity_name(id)),
             entity,

@@ -20,7 +20,6 @@ const MAX_JSON: usize = 64 * 1024;
 const MAX_ADDED: usize = 1024;
 
 pub(super) struct Book {
-    source: Source,
     items: Arc<ItemData>,
     /// Goes up with each change, so that a player costs one load to see none.
     version: AtomicU64,
@@ -28,6 +27,7 @@ pub(super) struct Book {
 }
 
 struct State {
+    source: Source,
     /// By advancement, then plugin. The plugin whose ID sorts last wins.
     added: BTreeMap<Id, BTreeMap<String, Value>>,
     built: Arc<Catalogue>,
@@ -42,10 +42,10 @@ impl Book {
     pub(super) fn new(source: Source, items: Arc<ItemData>) -> Result<Self, Error> {
         let built = Arc::new(source.catalogue([])?);
         Ok(Self {
-            source,
             items,
             version: AtomicU64::new(0),
             state: Mutex::new(State {
+                source,
                 added: BTreeMap::new(),
                 built,
                 built_at: 0,
@@ -69,9 +69,22 @@ impl Book {
         if state.built_at != version {
             let added = state.added.iter();
             let added = added.filter_map(|(id, by)| Some((id, by.values().next_back()?)));
+            // Each was checked when it was added. A reload may have taken away a tag that
+            // one names, and that one alone is left out.
+            let added = added.filter(|&(id, value)| {
+                let checked = state.source.check(id, value);
+                if let Err(e) = &checked {
+                    tracing::warn!(
+                        minecraft.advancement.id = %id,
+                        exception.message = %e,
+                        "an advancement of a plugin is left out"
+                    );
+                }
+                checked.is_ok()
+            });
             // ponytail: the whole catalogue is built again, inside the first tick that needs it
             // after a change. Upgrade path: build it on a worker and swap it in.
-            match self.source.catalogue(added) {
+            match state.source.catalogue(added) {
                 Ok(built) => state.built = Arc::new(built),
                 Err(e) => {
                     tracing::error!(
@@ -93,7 +106,7 @@ impl Book {
         // Vanilla's names are free only when vanilla's advancements are off.
         let vanillas = is_vanillas(&id);
         let most = if vanillas {
-            self.source.dropped()
+            self.state().source.dropped()
         } else {
             MAX_ADDED
         };
@@ -101,8 +114,8 @@ impl Book {
             return Err(format!("{id}: the namespace `minecraft` is vanilla's"));
         }
         let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        checks::readable(&self.source, &self.items, &id, &value)?;
         let mut state = self.state();
+        checks::readable(&state.source, &self.items, &id, &value)?;
         let kept = state.added.iter();
         let kept = kept.filter(|(id, by)| is_vanillas(id) == vanillas && by.contains_key(plugin));
         let had = state.added.get(&id).and_then(|by| by.get(plugin));
@@ -117,6 +130,13 @@ impl Book {
         by.insert(plugin.to_owned(), value);
         self.version.fetch_add(1, Ordering::Release);
         Ok(())
+    }
+
+    /// Takes the advancements of a reload. The ones that plugins added stay on top, and
+    /// each player loads the new catalogue on their next tick.
+    pub(super) fn replace(&self, source: Source) {
+        self.state().source = source;
+        self.version.fetch_add(1, Ordering::Release);
     }
 
     /// Every advancement of the catalogue as it is now.

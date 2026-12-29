@@ -4,12 +4,15 @@
 use crate::kernel::entities::Role;
 
 mod blow;
+mod breath;
 mod death;
 mod effects;
 mod exposure;
 mod ink;
 mod kinds;
 mod loot;
+mod shown;
+mod strider;
 
 pub(crate) use blow::mob_size;
 pub(crate) use death::Fallen;

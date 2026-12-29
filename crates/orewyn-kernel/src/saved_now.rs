@@ -45,6 +45,7 @@ impl State {
             absorption,
             food: self.saved_food(entity),
             exposure: self.saved_exposure(entity),
+            shoulders: self.saved_shoulders(entity),
         })
     }
 }

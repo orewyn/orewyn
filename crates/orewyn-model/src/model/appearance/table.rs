@@ -97,7 +97,7 @@ fn colours(kind: &str, key: &str) -> Option<Row> {
             18,
             Form::Choice(&["lucy", "wild", "gold", "cyan", "blue"], 0),
         ),
-        ("axolotl", "playing_dead") => boolean(19),
+        ("axolotl", "playing_dead") | ("strider", "cold") => boolean(19),
         ("fox", "variant") => int(18, Form::Choice(&["red", "snow"], 0)),
         ("horse", "color") => int(
             19,
@@ -165,7 +165,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("pufferfish", "puff_state") => int(17, Form::Int(0, 2)),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
-        ("bogged", "sheared") | ("ghast", "charged") => boolean(16),
+        ("bogged", "sheared") | ("ghast", "charged") | ("allay", "dancing") => boolean(16),
         ("panda", _) => return panda(key),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
         ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {

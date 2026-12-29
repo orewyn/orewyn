@@ -27,10 +27,21 @@ impl State {
         )
     }
 
-    /// Applies the writes of a call that may write, now, and returns the
-    /// events that its commands raised. Every event that a plugin raises comes
-    /// through here: one that another defines, or over [`MAX_PAYLOAD`], is dropped.
-    pub(crate) fn accept(&mut self, i: usize, out: TickOutput) -> Vec<Raise> {
+    /// Applies what a call that may write has sent and gave back, now, and returns the
+    /// events that it raised.
+    pub(crate) fn accept(&mut self, i: usize, mut out: TickOutput) -> Vec<Raise> {
+        if let Some(slot) = self.slots.get(i) {
+            for sent in self.worlds.take_sent(slot.manifest.id.as_str()) {
+                sent.add_to(&mut out);
+            }
+        }
+        self.apply_output(i, out)
+    }
+
+    /// Applies writes and commands of the plugin in slot `i`. Every event that a plugin
+    /// raises comes through here: one that another defines, or over [`MAX_PAYLOAD`], is
+    /// dropped.
+    pub(crate) fn apply_output(&mut self, i: usize, out: TickOutput) -> Vec<Raise> {
         let Some(slot) = self.slots.get(i) else {
             return Vec::new();
         };

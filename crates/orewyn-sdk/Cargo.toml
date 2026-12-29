@@ -46,6 +46,8 @@ instance = { package = "orewyn", path = "../orewyn", default-features = false, f
 orewyn-macros = { path = "../orewyn-macros" }
 # The chunk model and the generated bindings; no I/O, no reader of the block report.
 orewyn-shared = { path = "../orewyn-shared", default-features = false, features = ["runtime"] }
+# Serde of `Uuid`.
+serde = { workspace = true, features = ["alloc"] }
 # The generated bindings of a plugin with its own WIT use it.
 wit-bindgen = { workspace = true, features = ["macros", "bitflags"] }
 
@@ -54,6 +56,7 @@ wit-bindgen = { workspace = true, features = ["macros", "bitflags"] }
 # interfaces, also without `--all-features`.
 orewyn-sdk = { path = ".", features = ["world-plugin"] }
 proptest = { workspace = true }
+serde_json = { workspace = true, features = ["alloc"] }
 trybuild = { workspace = true }
 
 [lints.rust]

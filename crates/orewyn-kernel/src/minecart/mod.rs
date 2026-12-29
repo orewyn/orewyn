@@ -113,7 +113,7 @@ impl Cart {
     }
 
     /// What a save keeps of the cart that a tick can change.
-    fn saved_bits(&self) -> impl PartialEq + use<> {
+    pub(crate) fn saved_bits(&self) -> impl PartialEq + use<> {
         let [x, y, z] = self.position;
         let [vx, vy, vz] = self.velocity;
         let numbers = [x, y, z, vx, vy, vz].map(f64::to_bits);

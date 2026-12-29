@@ -3,7 +3,7 @@
 
 use std::time::Instant;
 
-use crate::model::ClientAction;
+use crate::model::{ChatMessage, ClientAction};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::types::GameType;
 
@@ -93,7 +93,7 @@ impl ChatGate {
     pub(crate) fn screen(&mut self, packet: &Serverbound, operator: bool) -> Option<Screened> {
         let (throttle, text, action) = match packet {
             Serverbound::Chat(c) => {
-                let message = c.message.as_str().to_owned();
+                let message = ChatMessage::plain(c.message.as_str());
                 (
                     &mut self.chat,
                     c.message.as_str(),

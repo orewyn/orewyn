@@ -47,6 +47,8 @@ pub(crate) struct Fleet<V> {
     /// The numbers by chunk. A chunk stays here when its last vehicle has left, so that its
     /// next save says so.
     pub(crate) chunks: BTreeMap<ChunkPos, BTreeSet<u64>>,
+    /// Those that sit on something, which do not move by themselves.
+    pub(crate) held: BTreeSet<u64>,
     next: u64,
 }
 
@@ -55,6 +57,7 @@ impl<V> Default for Fleet<V> {
         Self {
             all: BTreeMap::new(),
             chunks: BTreeMap::new(),
+            held: BTreeSet::new(),
             next: 0,
         }
     }

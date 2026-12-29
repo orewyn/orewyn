@@ -1,5 +1,5 @@
 # Records the vanilla server for the tests that compare with it, which takes
-# hours, and keeps the result in the cache of main, where every run of check.yml
+# hours, and keeps the result in the cache of main, where every run of the tests
 # reads it (docs/guides/github-actions.md). It ends at once when nothing is new.
 name: Recordings
 

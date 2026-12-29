@@ -10,9 +10,11 @@ pub mod access;
 mod action;
 mod advancement;
 pub mod appearance;
+mod attribute;
 pub mod backup;
 pub mod board;
 mod body;
+mod chat;
 mod chunk_bytes;
 mod chunk_change;
 mod client;
@@ -69,6 +71,7 @@ pub use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
 mod jigsaw_block;
+mod live_tags;
 mod png;
 pub mod pregen;
 mod profile;
@@ -113,9 +116,11 @@ mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts,
 };
-pub use body::{AttributesRead, BodyChange, MAX_VELOCITY, Modifiers, SETTABLE, Settable, Vitals};
+pub use attribute::{ATTRIBUTES, AttributeKind, AttributesRead};
+pub use body::{BodyChange, MAX_VELOCITY, Modifiers, Vitals};
+pub use chat::{ChatForm, ChatLine, ChatMessage, ChatSender, SignedChat};
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo, Steering};
@@ -157,6 +162,7 @@ pub use link::COMMAND_QUEUE;
 pub use link::Meter;
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
+pub use live_tags::{LiveTags, Tags};
 pub use login::{LoginDecision, LoginRequest};
 pub use look::{EntityLook, Hooked};
 pub use management::{
@@ -173,6 +179,7 @@ pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
 pub use player_data::{
     BlockPlace, PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
+    Shoulders,
 };
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};

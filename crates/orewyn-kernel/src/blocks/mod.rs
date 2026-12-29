@@ -38,6 +38,7 @@ mod live_state;
 mod live_use;
 mod loot;
 mod meal;
+mod meal_by_hand;
 mod mine;
 pub mod neighbors;
 pub(crate) mod pistons;

@@ -171,6 +171,7 @@ A plugin that lists the role `service` runs once for the cluster, here, and the 
 What a player says reaches the players of every game instance that names the same service instance ([ADR-0473](../adr/ADR-0473-chat-goes-through-the-service-instance.md)). There is nothing to set up.
 
 - The line arrives as the instance of the sender shows it, after its chat plugins.
+- A line from another instance is not signed. Players cannot report it, and blocking its author does not hide it. Signed chat works among the players of one instance ([`chat-signing`](configure.md#signed-chat) of the proxy).
 - A line whose readers a plugin picked, such as team chat or a muted player, stays on that instance. A plugin that takes one reader out of every line therefore keeps all chat there.
 - A click that tells a plugin does not work on the other instances; other clicks and hovers do.
 - While the service instance is away, chat goes on within each instance. What was said then is not sent later.

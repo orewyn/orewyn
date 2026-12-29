@@ -1,12 +1,12 @@
 //! What the kernel tells the edge about a player.
 
-use crate::model::client::{Abilities, GameMode};
-use crate::model::text::Text;
-use crate::model::{ChunkChange, TestDescription, WorldInfo};
+use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo};
 
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
+    /// A line of chat ([ADR-2622](../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
+    Chat(Box<crate::model::ChatLine>),
     /// The chunks around the player that the client shows from now on.
     ViewDistance(u32),
     /// The chunks around the player that the client simulates from now on.
@@ -15,6 +15,8 @@ pub enum PlayerCommand {
     LowDiskSpace,
     /// The whole world border, on each change.
     Border(Box<orewyn_shared::world::border::Border>),
+    /// The tags of every registry, after a reload of the data packs.
+    Tags(Box<crate::model::Tags>),
     /// The statistics that changed since the client last asked.
     Statistics(Vec<crate::model::statistics::Stat>),
     /// A sound, a level event or a block event.
@@ -43,8 +45,7 @@ pub enum PlayerCommand {
         /// Another world than the one it died in: the client starts over.
         new_level: bool,
     },
-    /// The kernel tick with this number is over. Sent only when a test harness asks
-    /// ([ADR-0105](../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
+    /// This kernel tick is over, for a test harness that asks ([ADR-0105](../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
     TickEnd(u64),
     /// The tree of the commands that the player may run.
     CommandTree(Vec<crate::model::command::Node>),
@@ -240,8 +241,7 @@ pub enum PlayerCommand {
         /// Above the hotbar rather than in the chat.
         overlay: bool,
     },
-    /// Whether a plugin unlisted this player from everyone, so that the server list
-    /// ping and Query leave them out. It is for the edge: the client gets nothing.
+    /// Whether a plugin unlisted this player from everyone: ping and Query leave them out.
     Vanished(bool),
     /// Opens a book that a plugin wrote.
     OpenBook(Box<crate::model::BookView>),

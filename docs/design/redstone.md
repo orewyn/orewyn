@@ -67,7 +67,7 @@ The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a 
 the item report of the vanilla data. A stand keeps a slot shut that its `DisabledSlots` names. The
 recorded cases have no entities, so tests on a running instance cover what a dispenser puts on.
 Blocks are changed by the block providers
-(`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
+(`BlockProvider::dispense`). A plugin that claims `dispense` of the block in front comes first, for every item ([ADR-2748](../adr/ADR-2748-plugins-say-what-a-dispenser-does-to-a-block.md)); entities through the store that items move by, so the simulation of
 the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
 item ([#2105](https://github.com/orewyn/orewyn/issues/2105)). Of the `entity_data` of a spawn egg, a mob runs the type, name, looks and `NoAI` only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
@@ -271,10 +271,11 @@ move are `moving_piston` blocks with a `minecraft:piston` block entity, saved as
 and arrive after two ticks. Slime and honey blocks stick as in vanilla, the two not to each
 other, and a piston moves at most twelve blocks
 ([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). A plugin that claims the piston moves blocks with the same moving blocks and block events
-([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). Water stays behind
+([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)), and asks before a move, so that
+`orewyn:block/piston` names it too ([ADR-2548](../adr/ADR-2548-a-claimed-piston-asks-before-it-moves.md)). Water stays behind
 when a waterlogged block is pushed. A block never moves into a chunk that is not loaded.
 
-Moving blocks push loose items and experience orbs, slime throws them and honey carries them.
+Moving blocks push mobs, loose items and experience orbs, slime throws them and honey carries them.
 Not yet: other entities, the world border for entities, and breaking a moving block by hand.
 
 ## Active sections

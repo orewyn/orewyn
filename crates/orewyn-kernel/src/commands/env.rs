@@ -30,6 +30,8 @@ pub struct CommandEnv {
     pub cluster: Option<tokio::sync::mpsc::Sender<crate::model::ClusterSaid>>,
     /// Spawn points that `setworldspawn` moved.
     pub spawns: Spawns,
+    /// The tags that a reload of the data packs gives to the clients that join.
+    pub tags: crate::model::LiveTags,
     /// The clock of each world that is saved.
     pub clocks: BTreeMap<String, ClockSlot>,
     /// The game rules of each world that are saved.

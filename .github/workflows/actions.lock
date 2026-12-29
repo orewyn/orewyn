@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/advisories.yml':
         - 'actions/checkout@v7.0.1'
-    '.github/workflows/check.yml':
+    '.github/workflows/ci.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
@@ -15,6 +15,18 @@ workflows:
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/codeql-action@v4.39.7'
+    '.github/workflows/full-sweep.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/setup-java@v6.3.0'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'github/gh-actions-lock@verify/v0.5.1'
+    '.github/workflows/main.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
+        - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/recordings.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'

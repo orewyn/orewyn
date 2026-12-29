@@ -8,6 +8,7 @@ use orewyn_shared::world::loot::{BlockLoot, ContainerLoot, FishingLoot, LootStac
 use serde_json::{Map, Value};
 
 use super::State;
+use super::asked::Surroundings;
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
 use crate::vanilla::loot::entry::LootTable;
 use crate::vanilla::loot::fill::fill;
@@ -191,7 +192,7 @@ impl State {
         out.iter().map(neutral).collect()
     }
 
-    /// The roll of a container's table, without the player's luck.
+    /// The roll of a container's table.
     pub(super) fn fill(
         &mut self,
         loot: ContainerLoot<'_>,
@@ -207,10 +208,16 @@ impl State {
             seeded = LegacyRandom::new(loot.seed);
             &mut seeded
         };
-        // ponytail: the context has no luck and no world, so a treasure map stays blank and
-        // luck adds nothing. Upgrade path: pass both when luck effects and structure maps exist.
+        // ponytail: the world finds no structures, so a treasure map stays blank.
+        // Upgrade path: give the roll the structure search of `locate`.
         let opener = player();
+        let around = Surroundings {
+            biome: loot.biome,
+            blocks: &[],
+        };
         let context = LootContext {
+            luck: loot.luck,
+            world: Some(&around),
             this_entity: Some(&opener),
             ..LootContext::default()
         };

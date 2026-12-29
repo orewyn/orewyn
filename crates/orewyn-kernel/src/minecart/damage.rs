@@ -112,7 +112,7 @@ impl State {
     // ponytail: whole stacks, where vanilla splits them into heaps of 10 to 30. Upgrade path: the
     // random source of vanilla's drops.
     fn drop_contents(&mut self, world: &str, cart: u64, at: Pos) {
-        self.unpack_vehicle_loot(world, Holding::Cart(cart));
+        self.unpack_vehicle_loot(world, Holding::Cart(cart), None);
         let held = self.chunks.get(world).and_then(|c| c.carts.get(cart));
         let held = held.filter(|c| c.holds().is_some());
         let data = held.map(|c| c.contents(&self.inventories.data));

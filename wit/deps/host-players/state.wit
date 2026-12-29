@@ -35,6 +35,10 @@ interface state {
   /// The head of the bed that the player lies in, as `x`, `y` and `z`, or `none`.
   bed: func(player: player-handle) -> result<option<tuple<s32, s32, s32>>, string>;
 
+  /// What sits on the left or the right shoulder, as the binary NBT compound of the
+  /// entity with its `id` and `UUID`, or `none`.
+  shoulder: func(player: player-handle, left: bool) -> result<option<list<u8>>, string>;
+
   /// How a player's body is. `progress` is of the next level, 0 to below 1,
   /// and `total` is the experience points ever collected.
   record vitals-row {
@@ -56,8 +60,13 @@ interface state {
   effects: func(player: player-handle) -> result<string, string>;
 
   /// The base value of an attribute, without what effects and items add.
-  /// `name` is one that `change.set-attribute` accepts.
+  /// `name` is any attribute of vanilla.
   attribute: func(player: player-handle, name: string) -> result<f64, string>;
+
+  /// The value of an attribute as the last tick left it: the base with what items,
+  /// enchantments, effects, sprinting, creative mode and plugins add, held within the range
+  /// of the attribute. `name` is any attribute of vanilla, with or without `minecraft:`.
+  attribute-value: func(player: player-handle, name: string) -> result<f64, string>;
 
   /// The modifiers that plugins added to an attribute, as the last tick left them, in the
   /// order they were added. Those of items and effects are not listed.
@@ -146,16 +155,14 @@ interface change {
   clear-effects: func(player: player-handle) -> result<_, string>;
 
   /// Sets the base value of an attribute, until it is reset or the player
-  /// leaves: `max_health` (1 to 1024), `movement_speed` (0 to 1024),
-  /// `sneaking_speed`, `movement_efficiency` and `water_movement_efficiency`
-  /// (0 to 1), `jump_strength` (0 to 32), `gravity` (-1 to 1) or
-  /// `step_height` (0 to 10), with or without `minecraft:`.
+  /// leaves. `name` is any attribute of vanilla, with or without `minecraft:`, and
+  /// `value` is within its range. The client is told of the attributes that vanilla syncs.
   set-attribute: func(player: player-handle, name: string, value: f64) -> result<_, string>;
 
   /// Gives an attribute its vanilla base value again.
   reset-attribute: func(player: player-handle, name: string) -> result<_, string>;
 
-  /// Adds a modifier to an attribute that `set-attribute` accepts, or replaces the one
+  /// Adds a modifier to an attribute, or replaces the one
   /// with its `id`. It lasts as a base value does: until it is removed or the player
   /// leaves. An attribute keeps 64 modifiers of plugins at most; a new one past that is
   /// dropped. The value with the modifiers is held within the range of the attribute.

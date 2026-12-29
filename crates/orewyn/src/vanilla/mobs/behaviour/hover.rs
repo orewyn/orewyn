@@ -5,7 +5,7 @@
 //! from its hive or its flower, the way back, and now and then heads for the floor itself.
 //! Upgrade path: hives (issue 810).
 
-use orewyn_shared::ai::block_of;
+use super::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
 use orewyn_shared::world::mobs::MobWorld;
 

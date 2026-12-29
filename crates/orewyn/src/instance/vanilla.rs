@@ -49,6 +49,7 @@ pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
         builtin: builtin(data_dir)?,
         tags,
         block_properties: block_properties(data_dir)?,
+        data: BTreeMap::new(),
     })
 }
 
@@ -94,11 +95,12 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
     registry_ids(data_dir, "minecraft:item")
 }
 
+mod added;
 mod statistics;
 mod tags;
 
 pub(crate) use statistics::statistic_keys;
-pub(crate) use tags::{loot, read};
+pub(crate) use tags::{loot, read, read_with};
 
 /// The ID of each map decoration type, which the markers of filled maps name.
 ///

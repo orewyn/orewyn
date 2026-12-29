@@ -26,8 +26,10 @@ impl State {
         let Some(id) = self.add_made(world, kind, at, yaw, looks) else {
             return false;
         };
-        if let Some(data) = data {
-            self.summoned_with(id, kind, data);
+        // As vanilla, one without data is a new mob, which its type outfits.
+        match data {
+            Some(data) => self.summoned_with(id, kind, data),
+            None => self.outfit(id),
         }
         true
     }

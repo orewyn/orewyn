@@ -6,13 +6,15 @@
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
 //! their looks: see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
+//! [`Porter`]. Beef heals a tamed wolf, and a wild one does not eat it. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
-//! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
-//! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
-//! weathered: see [`Golem`]. A parrot flies: see [`Parrot`].
+//! breeds on buckets of tropical fish: see [`Axolotl`]. An allay fetches for a player, dances and
+//! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
+//! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
+//! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
+//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -23,39 +25,48 @@ mod axolotl;
 mod bronco;
 mod changeling;
 mod cross;
+mod dolphin;
 mod dresser;
+mod drowned;
+mod fetcher;
 mod fox;
 mod golem;
 mod hunter;
 mod pack;
 mod parrot;
 mod porter;
+mod strider;
 
 use alloc::boxed::Box;
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld,
-    Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    ANY_CLICK, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses,
+    MobType, MobWorld, Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
 use orewyn::mob_provider::{Minds, spawns, types};
-use orewyn::prelude::Ctx;
+use orewyn::prelude::{Ctx, Decisions, PlayerDamage};
 use orewyn::world::host::types::handles::WorldHandle;
 
 use axolotl::Axolotl;
 use bronco::Bronco;
 use changeling::Changeling;
 use cross::{Mare, eats};
+use dolphin::Dolphin;
 use dresser::Dresser;
+use drowned::Drowned;
+use fetcher::Fetcher;
 use fox::Fox;
 use golem::Golem;
 use hunter::Hunter;
 use pack::Pack;
 use parrot::Parrot;
 use porter::Porter;
+use strider::Strider;
 
 #[derive(Debug)]
 struct Walker {
@@ -112,7 +123,7 @@ fn taming(kind: &str) -> Option<Taming> {
 fn rules(kind: &str) -> MobRules {
     MobRules {
         taming: taming(kind),
-        breeding: (!eats(kind).is_empty()).then_some(Breeding {
+        breeding: (kind == "allay" || !eats(kind).is_empty()).then_some(Breeding {
             love: 600,
             rest: 6_000,
             growth: 24_000,
@@ -131,6 +142,14 @@ fn rules(kind: &str) -> MobRules {
             .into_iter()
             .collect(),
         wild_young: matches!(kind, "horse" | "donkey" | "mule"),
+        healing: (kind == "wolf")
+            .then(|| Healing {
+                item: "minecraft:beef".to_string(),
+                health: 6,
+            })
+            .into_iter()
+            .collect(),
+        tamed_food: kind == "wolf",
         ..MobRules::default()
     }
 }
@@ -198,7 +217,16 @@ struct Herd {
 }
 
 #[orewyn::handlers]
-impl Herd {}
+impl Herd {
+    /// Says which mob hurts a player, so that the test can name it in a command.
+    #[orewyn::on("orewyn:player/damage")]
+    fn hurt(&mut self, ctx: &mut Ctx, e: &PlayerDamage) -> Decisions<PlayerDamage> {
+        if let Some(mob) = &e.attacker_mob {
+            ctx.info(format!("hurt by {} {} {:032x}", mob.kind, e.kind, mob.uuid));
+        }
+        Decisions::new()
+    }
+}
 
 #[orewyn::provides("orewyn:mobs/api@0.1")]
 impl Herd {
@@ -214,20 +242,26 @@ impl Herd {
             leashes: true,
             rules: rules(name),
             wants: of_goats(name, &["minecraft:emerald"]),
-            clicks: of_goats(
-                name,
-                &[
-                    "minecraft:carrot",
-                    "minecraft:glass_bottle",
-                    "minecraft:stick",
-                ],
-            ),
+            clicks: if name == "allay" {
+                Vec::from([ANY_CLICK.to_string()])
+            } else {
+                of_goats(
+                    name,
+                    &[
+                        "minecraft:carrot",
+                        "minecraft:glass_bottle",
+                        "minecraft:stick",
+                    ],
+                )
+            },
             mount: mount(name),
             ..MobType::default()
         };
         let kinds = [
+            "allay",
             "axolotl",
             "cow",
+            "dolphin",
             "sheep",
             "skeleton",
             "wolf",
@@ -250,8 +284,24 @@ impl Herd {
             "pufferfish",
             "zombie",
             "copper_golem",
+            "drowned",
         ];
-        Ok(types(&kinds.map(kind)))
+        // With health, the fire immune types of vanilla can be hurt.
+        let fire_immune = [
+            "blaze",
+            "ender_dragon",
+            "ghast",
+            "magma_cube",
+            "shulker",
+            "vex",
+            "warden",
+            "wither",
+            "wither_skeleton",
+            "zoglin",
+            "zombified_piglin",
+        ];
+        let all: Vec<_> = kinds.iter().chain(&fire_immune).copied().map(kind).collect();
+        Ok(types(&all))
     }
 
     fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
@@ -286,7 +336,10 @@ impl Herd {
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
             }
             Some(match kind {
+                "allay" => Box::new(Fetcher::default()),
                 "axolotl" => Box::new(Axolotl),
+                "dolphin" => Box::new(Dolphin),
+                "drowned" => Box::new(Drowned::default()),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
                     still: true,
@@ -299,6 +352,7 @@ impl Herd {
                 "zombie" => Box::new(Changeling),
                 "copper_golem" => Box::new(Golem),
                 "parrot" => Box::new(Parrot::default()),
+                "strider" => Box::new(Strider),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",

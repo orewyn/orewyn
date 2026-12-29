@@ -15,6 +15,7 @@ use crate::spawning::structures::Built;
 use common::building::{joined, providers, registry_id, with_mobs, world};
 use common::flat::flat;
 use common::plugins;
+use common::worlds::join;
 
 /// An instance with `test:horde` on a flat stone floor with physics, and the folder of
 /// its package, which the instance watches.
@@ -106,7 +107,8 @@ async fn natural(structure: Option<&'static str>, wanted: &[i32]) -> BTreeSet<i3
     let (instance, _dir) = start(providers, "").await;
     instance.command("gamerule advance_time false");
     instance.command("time set midnight");
-    let mut ann = joined(&instance, "Ann").await;
+    // Not `joined`: its wait for chunks drops the mobs that spawn meanwhile.
+    let (mut ann, _) = join(&instance, "Ann").await;
     let mut kinds = BTreeSet::new();
     let mut after = 0;
     for _ in 0..60 {

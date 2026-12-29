@@ -59,6 +59,8 @@ let sheep = MobType {
 |---|---|---|
 | `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the [`mate`](#breeding) |
 | `taming` | The items, one use in how many tames, and whether it only [trusts](#cats-and-ocelots) | |
+| `healing` | The items that [heal](#food-of-a-tamed-mob) a tamed one, and the health that each gives back | |
+| `tamed_food` | Only a tamed one takes [food](#food-of-a-tamed-mob) | |
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound, which can be empty | Set `lays` |
@@ -68,7 +70,7 @@ let sheep = MobType {
 - A sheep, a snow golem and a bogged show that they are shorn and give no more. Another type gives each time. A baby gives nothing.
 - A table is one of vanilla or of a data pack. It is rolled for the mob, so it can ask for the variant and the colour of a sheep.
 - In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
-- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a name of over 256 bytes, or more than 64 pieces of gear or names in `wants` or `clicks` stops the instance at start.
+- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a healing of 0, a name of over 256 bytes, or more than 64 items in `healing`, pieces of gear or names in `wants` or `clicks` stops the instance at start.
 
 ### Cats and ocelots
 
@@ -82,6 +84,28 @@ use orewyn::chunks::mobs::Taming;
 let items = vec!["minecraft:cod".into(), "minecraft:salmon".into()];
 let cat = Taming { items: items.clone(), one_in: 3, trusts: false };
 let ocelot = Taming { items, one_in: 3, trusts: true };
+```
+
+### Food of a tamed mob
+
+`healing` names the items that heal a tamed mob, each with its health in half hearts. A player who uses one on a tamed mob that is hurt heals it, and the item is used up. A mob at full health takes the item as food only if it is one of `eats`. An item that only heals does not have to be one of them.
+
+Set `tamed_food` to have a wild mob take no food at all, so it neither falls in love nor grows by it.
+
+```rust,ignore
+use orewyn::chunks::mobs::{Healing, MobRules, MobType};
+
+// A wolf that beef heals, and that breeds by it only when it is tamed.
+let wolf = MobType {
+    kind: "wolf".into(),
+    eats: vec!["minecraft:beef".into()],
+    rules: MobRules {
+        healing: vec![Healing { item: "minecraft:beef".into(), health: 6 }],
+        tamed_food: true,
+        ..MobRules::default()
+    },
+    ..MobType::default()
+};
 ```
 
 ## Breeding
@@ -202,9 +226,17 @@ Your mind decides when the mob gives in:
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
 
+## Dolphins
+
+A dolphin swims as a fish does: follow a `PathMode::Swim` path with `walk.swim`, or drive it yourself. To leap out of the water, answer `jet: Some(Jet::Push(velocity))`, in blocks a tick, for one tick: gravity brings it back. The instance never lets it flop. It breathes air: it holds its breath under water for 4,800 ticks, then drowns, so bring it up in time. Drying out on land is yours: use `ctx.damage_any` with `minecraft:dry_out`, which needs `host:entities/any`.
+
 ## Parrots
 
 A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly`, or drive it up and down yourself. Vanilla's flying speed is 0.4. With no `flight` it sinks slowly, and no fall hurts it. Sitting, following and dancing are yours.
+
+## Striders
+
+A strider walks on land and on the surface of lava, by the same drive. In lava it rises to the surface. Nothing that burns hurts it, and water and rain do. `looks.flag("cold", true)` shows it shaking and purple. When it is cold, how much it slows and what it follows are yours. A path does not lead over lava, so drive it there yourself.
 
 ## Axolotls
 
@@ -216,6 +248,10 @@ if senses.variant.is_none() {
     looks = looks.name("variant", "gold");
 }
 ```
+
+## Drowned
+
+A drowned walks, on land and on the floor of water, when its drive has `flight: None`. It swims while its drive has a `flight`: follow a `PathMode::Swim` path with `walk.swim` and stay with `Drive::AFLOAT`, as for a fish. Out of water it walks either way. Vanilla's drowned swims with an `ahead` of 0.345, 1.5 times its speed of 0.23; with less than about 0.3, it hardly moves in water. The instance never drowns it. The trident in its hand is [spawn gear](#spawn-gear), and a throw is a [shot](#fight) of `MobProjectile::Trident`.
 
 ## Attributes of one mob
 
@@ -255,9 +291,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small fireball or llama spit from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small fireball, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 
@@ -294,6 +330,8 @@ let shot = MobAttack::Shoot(MobShot {
 | `target` | The feet of whom the mob goes for |
 | `sees_target` | Whether the mob sees them |
 
+`hurt_by` is about the mob itself. For a pet that fights what attacks its owner, listen to [`orewyn:player/damage`](events.md), whose `attacker_mob` names the mob that hurt a player, and give the ID to the mind of the pet as its target.
+
 ## Items and clicks
 
 `wants` of a `MobType` lists the loose items that its mobs look for. `clicks` lists the items that a player can click them with. Names are `namespace:name`, and each list has at most 64.
@@ -302,7 +340,7 @@ let shot = MobAttack::Shoot(MobShot {
 |---|---|
 | `items` | Loose items that the type wants and that can be picked up now, nearest first: at most 8, within 16 blocks |
 | `held` | The item and count in the main hand |
-| `clicked` | The player and item of a click since the last tick |
+| `clicked` | The player and item of a click since the last tick. The item of an empty hand is `minecraft:air` |
 
 | `MobAction` | What happens |
 |---|---|
@@ -310,7 +348,10 @@ let shot = MobAttack::Shoot(MobShot {
 | `throw_item` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw_item` happens before a `take` |
 | `consumes` | One item of the main hand's stack is used up, as when the mob eats it. Nothing drops, and food effects, sounds and particles are not added. A `consumes` happens after a `throw_item` and before a `take` |
 | `keep` | What the main hand holds drops for certain when the mob dies, as what it took, and the mob no longer despawns. Set it while the mob holds an item that you put there with `ctx.equip_any` (`host:entities/any`), such as one from a chest. A mob keeps the chance until it throws the item |
-| `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. Creative mode keeps the item. `None` does nothing |
+| `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. `ClickAnswer::Give` puts one into the mob's empty main hand. `ClickAnswer::Take` gives the player what the mob holds. Creative mode keeps the item. `None` does nothing |
+| `wants` | This mob looks for these items from now on, not for the `wants` of its type. An empty list is none. At most 64. They are not saved |
+
+In `clicks`, `minecraft:air` (`EMPTY_HAND`) is an empty main hand and `*` (`ANY_CLICK`) is every item and the empty hand. A type with `*` takes every click of the main hand, so players cannot ride or feed it by hand.
 
 A click with a listed item goes to your mind and has no other use on the mob. Shears on a leashed mob, a name tag, a spawn egg and a lead still act first. Answer in the same tick that you see `clicked`: the click does not come again.
 
@@ -321,6 +362,55 @@ use orewyn::chunks::mobs::{ClickAnswer, MobAction};
 let action = MobAction {
     answer: senses.clicked.map(|_| ClickAnswer::Become("minecraft:milk_bucket".into())),
     take: senses.items.first().filter(|_| senses.held.is_none()).map(|i| i.id),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+### Hand a mob an item
+
+```rust,ignore
+use orewyn::chunks::mobs::{ClickAnswer, EMPTY_HAND, MobAction};
+
+// An empty hand takes back what the mob holds, and any item is handed to it.
+let answer = senses.clicked.map(|click| match click.item.as_str() {
+    EMPTY_HAND => ClickAnswer::Take,
+    _ => ClickAnswer::Give,
+});
+// It looks for more of what it holds.
+let held = senses.held.map(|h| h.item.clone());
+let action = MobAction {
+    answer,
+    wants: Some(held.into_iter().collect()),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+## Allays
+
+An allay flies by the vertical input of its drive, `drive.flight`, as a bee does, and takes no fall damage. Fetching, music and duplicates below are for any type.
+
+## Note blocks and jukeboxes
+
+| `MobSenses` | Holds |
+|---|---|
+| `note` | The nearest note block that played since the last tick, within 16 blocks (`NOTE_RANGE`) and with no wool between |
+| `jukebox` | The nearest jukebox that plays a song now, within 10 blocks (`JUKEBOX_RANGE`) |
+
+The mind decides what the mob does with them. To show one dancing, set the look `dancing`.
+
+## Duplicate
+
+Set `duplicate` to make another mob of this type where this one stands, without a second parent. The type needs a `breeding` rule. Both mobs then rest for its `rest` ticks, and `MobSenses::resting` says so. A baby or a resting mob makes none, so read `resting` before you use up the player's item.
+
+```rust,ignore
+use orewyn::chunks::mobs::{ClickAnswer, MobAction};
+
+let shard = senses.clicked.is_some_and(|c| c.item == "minecraft:amethyst_shard");
+let dancing = senses.jukebox.is_some();
+let duplicate = shard && dancing && !senses.resting;
+let action = MobAction {
+    duplicate,
+    answer: duplicate.then_some(ClickAnswer::Use),
     ..MobAction::facing(senses.yaw)
 };
 ```
@@ -367,6 +457,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `weather_state` | `name` | `copper_golem`: `unaffected`, `exposed`, `weathered`, `oxidized` |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
+| `cold` | `flag` | `strider` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |
@@ -374,6 +465,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `standing` | `flag` | `polar_bear`, reared up on its hind legs |
 | `playing_dead` | `flag` | `axolotl` |
 | `resting` | `flag` | `bat`, hanging from a ceiling |
+| `dancing` | `flag` | `allay` |
 | `rolling`, `sneezing`, `on_back` | `flag` | `panda` |
 | `eating` | `flag` | `panda`, chewing what it holds in its main hand |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
@@ -381,6 +473,10 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity data, and clients see them.
 
 `baby` and `size` are refused, because they change the body. When a type does not have a key, or a key does not take its value, the instance logs it and changes none of the looks of that answer. The rest of the answer applies.
+
+## Spawners
+
+A monster spawner's mob is one of the world's mobs, so your mind moves it. A plugin can [run spawners](blocks.md#spawners) in place of the instance. Its mobs are yours to move in the same way.
 
 ## Spawn lists
 

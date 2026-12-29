@@ -10,6 +10,7 @@ use super::player::{PlayerJoin, PlayerLogin};
 use super::status::{SampleEntry, StatusPing, StatusView};
 pub(crate) use super::world_events::world_event;
 use super::{Event, Raised};
+use crate::Uuid;
 use crate::handles::PlayerHandle;
 use crate::text::{Span, Text};
 use crate::world::orewyn::plugin::types as t;
@@ -106,7 +107,7 @@ fn view(v: p::StatusView) -> StatusView {
             .into_iter()
             .map(|e| SampleEntry {
                 name: e.name,
-                uuid: e.uuid,
+                uuid: Uuid::sent(&e.uuid),
             })
             .collect(),
         favicon: v.favicon,
@@ -125,7 +126,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             defaults: view(r.defaults),
         }),
         t::Body::Login(r) => Raised::PlayerLogin(PlayerLogin {
-            uuid: r.uuid,
+            uuid: Uuid::sent(&r.uuid),
             name: r.name,
             client_protocol: r.client_protocol,
             host: r.host,
@@ -137,7 +138,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         }),
         t::Body::Join(r) => Raised::PlayerJoin(PlayerJoin {
             player: PlayerHandle::from_wit(r.player),
-            uuid: r.uuid,
+            uuid: Uuid::sent(&r.uuid),
             name: r.name,
         }),
         t::Body::Client(c) => client(c),
@@ -190,7 +191,7 @@ fn value_in(v: t::Value) -> Value {
         t::Value::Bytes(b) => Value::Bytes(b),
         t::Value::Entry(e) => Value::Entry(SampleEntry {
             name: e.name,
-            uuid: e.uuid,
+            uuid: Uuid::sent(&e.uuid),
         }),
         t::Value::Player(h) => Value::Player(PlayerHandle::from_wit(h)),
         t::Value::Flag => Value::Flag,

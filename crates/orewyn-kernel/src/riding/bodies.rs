@@ -83,8 +83,8 @@ impl State {
         sat
     }
 
-    /// Takes along whoever rides an entity, a player or a minecart, and takes off those that
-    /// it can not carry. Boats take their riders along in their own tick.
+    /// Takes along whoever rides an entity, a player, a minecart or a placed entity, and takes
+    /// off those that it can not carry. Boats take their riders along in their own tick.
     pub(crate) fn carry_on_bodies(&mut self) {
         let vehicles: Vec<EntityId> = self
             .entities
@@ -93,7 +93,7 @@ impl State {
             .filter(|&v| {
                 self.entities.all.contains_key(&v)
                     || self.members.contains_key(&v)
-                    || self.tracking.cart_world(v).is_some()
+                    || (self.tracking.boat_world(v).is_none() && self.chunked(v).is_some())
             })
             .collect();
         for vehicle in vehicles {
@@ -103,7 +103,7 @@ impl State {
                 .map(Entity::world)
                 .or_else(|| self.members.get(&vehicle))
                 .cloned()
-                .or_else(|| self.loose(vehicle).map(|l| l.world));
+                .or_else(|| self.chunked(vehicle).map(|c| c.world));
             for rider in self.entities.riding.riders(vehicle).to_vec() {
                 let sits = world
                     .as_ref()
@@ -121,6 +121,7 @@ impl State {
                 }
             }
         }
+        self.hold_seated();
     }
 
     /// Takes the players off a mob that goes.

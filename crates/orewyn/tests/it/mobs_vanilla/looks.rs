@@ -20,6 +20,7 @@ use orewyn_shared::world::{
 use crate::common;
 use common::building::{joined, plain, state, with_mobs, world};
 use common::vanilla::biomes;
+use common::worlds::join;
 
 use crate::mobs_hurt::spawned;
 
@@ -219,7 +220,10 @@ async fn a_herd_that_spawns_has_babies_among_it() {
     // a herd is long and random.
     hurry();
     let instance = land("snowy_plains", "grass_block", None).await;
-    let mut ann = joined(&instance, "Ann").await;
+    // Not `joined`: its wait for chunks reads and drops what arrives meanwhile. The first
+    // herd may be among that, and it fills the cap, so no other one ever spawns.
+    let (mut ann, _) = join(&instance, "Ann").await;
+    tokio::time::sleep(Duration::from_secs(5)).await;
     let young = |s: &[Other]| {
         let babies = values(s, BABY);
         spawned(s, "rabbit")

@@ -1,5 +1,8 @@
 //! What a spectator views through (`host:clients/manage`).
 
+use alloc::string::ToString;
+
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -22,16 +25,16 @@ impl Ctx {
     ///
     /// fn watch(ctx: &mut Ctx, player: PlayerHandle, what: &Entity) -> Result<(), Error> {
     ///     ctx.set_game_mode(player, GameMode::Spectator)?;
-    ///     ctx.spectate(player, &what.uuid)
+    ///     ctx.spectate(player, what.uuid)
     /// }
     /// # let _ = watch;
     /// ```
     ///
     /// # Errors
     ///
-    /// When the handle is stale or `target` is no UUID.
-    pub fn spectate(&mut self, player: PlayerHandle, target: &str) -> Result<(), Error> {
-        Ok(manage::set_camera(player.to_wit(), target)?)
+    /// When the handle is stale.
+    pub fn spectate(&mut self, player: PlayerHandle, target: Uuid) -> Result<(), Error> {
+        Ok(manage::set_camera(player.to_wit(), &target.to_string())?)
     }
 
     /// Gives a spectator its own view back, where the camera was. Nothing happens for a player

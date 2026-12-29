@@ -15,6 +15,16 @@ pub enum Side {
 }
 
 impl Side {
+    /// The six sides, as vanilla numbers them.
+    pub const ALL: [Self; 6] = [
+        Self::Down,
+        Self::Up,
+        Self::North,
+        Self::South,
+        Self::West,
+        Self::East,
+    ];
+
     /// The order in which vanilla sends neighbour changes.
     pub const NEIGHBOUR_ORDER: [Self; 6] = [
         Self::West,

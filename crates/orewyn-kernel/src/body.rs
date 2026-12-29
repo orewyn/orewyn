@@ -2,8 +2,10 @@
 //! plugins how the bodies are
 //! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
+use crate::kernel::combat::Source;
 use crate::model::{
-    AttributeModifier, AttributesRead, BodyChange, CombatCommand, PlayerCommand, Settable, Vitals,
+    AttributeKind, AttributeModifier, AttributesRead, BodyChange, CombatCommand, PlayerCommand,
+    Vitals,
 };
 
 use crate::kernel::events::wire::ExperienceCause;
@@ -90,7 +92,7 @@ impl State {
         self.send_vitals(player);
         let data = self.player_settings.combat.as_ref();
         if let Some(kind) = data.and_then(|d| d.kind("generic_kill")).filter(|_| died) {
-            self.die(player, kind, None);
+            self.die(player, Source::environment(kind), None);
         }
     }
 
@@ -125,7 +127,7 @@ impl State {
 
     /// The base value of an attribute: what a plugin set, or else `vanilla`.
     pub(crate) fn attribute_base(&self, player: EntityId, name: &str, vanilla: f64) -> f64 {
-        let set = Settable::named(name).and_then(|a| {
+        let set = AttributeKind::named(name).and_then(|a| {
             let inventory = self.inventories.players.get(&player)?;
             inventory.bases.get(a.name).copied()
         });
@@ -136,9 +138,11 @@ impl State {
     pub(crate) fn player_attributes(&self, player: EntityId) -> AttributesRead {
         let inventory = self.inventories.players.get(&player);
         let modifiers = inventory.map(|i| i.modifiers.clone()).unwrap_or_default();
-        AttributesRead::new(modifiers, |a| {
+        let mut read = AttributesRead::new(modifiers, |a| {
             Some(self.attribute_base(player, a.name, a.base))
-        })
+        });
+        read.worn = self.player_worn(player);
+        read
     }
 
     /// How a player's body is, for plugins to read.

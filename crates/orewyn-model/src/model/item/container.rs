@@ -2,13 +2,12 @@
 
 mod times;
 
+use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
-
 use super::{
-    CAMPFIRE_SLOTS, InstrumentRef, ItemReach, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
-    PotionContents,
+    CAMPFIRE_SLOTS, InstrumentRef, ItemModifier, ItemReach, ItemStack, ItemTable, LoadedProjectile,
+    PlacedBlock, PotionContents,
 };
 use crate::model::text::Reader;
 pub use times::{BrewingTimes, CookingSlot, FurnaceTimes};
@@ -59,6 +58,7 @@ pub trait ContainerFormat:
     + super::GearFormat
     + super::TradeFormat
     + super::HiveFormat
+    + super::ShoulderFormat
     + super::SpawnerFormat
     + crate::model::GatewayFormat
     + super::AnvilFormat
@@ -163,9 +163,11 @@ pub trait ContainerFormat:
     /// Whether a block entity holds all that the data of a command's filter names.
     fn holds_data(&self, block_entity: &[u8], data: &[u8]) -> bool;
 
-    /// The changed components of a stack as a JSON object in the form of vanilla's codecs,
-    /// which is what a loot table reads of a tool.
+    /// A stack's changed components as JSON in vanilla's form, as a loot table reads a tool.
     fn components_json(&self, stack: &ItemStack) -> String;
+
+    /// A JSON object of components, such as an item report's, as NBT.
+    fn json_components(&self, json: &str) -> Option<super::NbtCompound>;
 
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
@@ -211,7 +213,8 @@ pub trait ContainerFormat:
 
     /// What these components say about the reach of an attack.
     fn reach(&self, components: &[u8]) -> ItemReach;
-
+    /// The `attribute_modifiers` that `components` set over the item's, if they set any.
+    fn attribute_modifiers(&self, components: &[u8]) -> Option<Vec<ItemModifier>>;
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;
 

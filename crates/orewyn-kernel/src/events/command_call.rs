@@ -75,6 +75,8 @@ pub enum CommandValue {
     Profile(CommandProfile),
     /// An optional argument that was left out.
     Absent,
+    /// The names under which the scoreboard keeps the holders meant, at least one.
+    Holders(Vec<String>),
 }
 
 /// An entity that a command names, as it was when the command ran.
