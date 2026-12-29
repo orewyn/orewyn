@@ -1,15 +1,20 @@
 //! The decorated pot: one stack that goes in by hand and comes out only when the pot breaks.
 
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 use orewyn_shared::world::game_rules::PROJECTILES_CAN_BREAK_BLOCKS;
 
 use super::{Kind, set, stack_in};
+use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::inventory::Emptied;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{GameMode, UseOnBlock};
+
+/// How a pot wobbles: the parameter of its block event.
+const TAKES: u8 = 0;
+const REFUSES: u8 = 1;
 
 impl State {
     pub(super) fn use_pot(
@@ -30,6 +35,7 @@ impl State {
         });
         let Some(held) = fits else {
             self.block_sound(world, pos, "block.decorated_pot.insert_fail", 1.0);
+            self.wobble_pot(world, pos, REFUSES);
             return true;
         };
         let count = stored.map_or(0, |s| s.count) + 1;
@@ -43,7 +49,25 @@ impl State {
         let full = f32::from(count) / f32::from(held.kind.max_stack.max(1));
         let pitch = 0.7 + 0.5 * full;
         self.block_sound(world, pos, "block.decorated_pot.insert", pitch);
+        self.wobble_pot(world, pos, TAKES);
         true
+    }
+
+    /// The block event that wobbles the pot on every client that sees it.
+    fn wobble_pot(&mut self, world: &str, pos: Pos, style: u8) {
+        let block = self.chunks.get(world).and_then(|chunks| {
+            let state = chunks.state(pos)?;
+            chunks.registry()?.vanilla_block(state)
+        });
+        if let Some(block) = block {
+            let effect = Effect::Block {
+                action: 1,
+                param: style,
+                block,
+            };
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            changed.cues.push(Cue::new(pos, effect));
+        }
     }
 
     /// What a broken pot drops: what it held, and itself with its sherds. A cracked one falls

@@ -2,12 +2,14 @@
 //! out again, stays over a restart, moves through hoppers and drops with the block.
 
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, ContainerInput, PlayerActionKind,
 };
 
-use crate::common::building::{HOTBAR, dig, item, joined, start, state_of, world};
+use crate::common::building::{HOTBAR, dig, item, joined, registry_id, start, state_of, world};
 use crate::common::inventory::Player;
+use crate::common::worlds::seen;
 
 mod book_text;
 pub(crate) mod books;
@@ -164,5 +166,32 @@ async fn a_hopper_shelves_books_and_an_arrow_shatters_a_pot() {
     instance.command("setblock 3 63 -1 redstone_block");
     ann.wait(2_000).await;
     assert_eq!(block(&ann, POT), state_of("air"));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_pot_wobbles_when_it_takes_an_item_and_when_it_does_not() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = ann(&instance).await;
+    instance.command("setblock 1 63 -1 decorated_pot");
+    ann.wait(500).await;
+    hold(&instance, &mut ann, 0, "emerald", 3).await;
+    let pot = registry_id("block", "decorated_pot");
+    let wobble = |style| Seen::BlockEvent((POT[0], POT[1], POT[2]), 1, style, pot);
+    // A stack goes in.
+    let click = async |ann: &mut Player, sequence| {
+        ann.client
+            .use_item_on(POT, BlockFace::Up, sequence)
+            .await
+            .unwrap();
+        seen(&mut ann.client, 600).await
+    };
+    let got = click(&mut ann, 1).await;
+    assert!(got.contains(&wobble(0)), "{got:?}");
+    // An empty hand does not.
+    ann.client.select_slot(1).await.unwrap();
+    ann.wait(400).await;
+    let got = click(&mut ann, 2).await;
+    assert!(got.contains(&wobble(1)), "{got:?}");
     instance.shutdown().await;
 }

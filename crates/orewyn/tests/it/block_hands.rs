@@ -1,4 +1,5 @@
-//! What a hand gets from the dragon egg, a beehive and a copper golem statue: what a client sees.
+//! What a hand gets from the dragon egg, a beehive, a copper golem statue and a pumpkin: what a
+//! client sees.
 
 use crate::common::clock::InGame;
 use std::time::Duration;
@@ -63,6 +64,33 @@ async fn shears_take_honeycomb_from_a_full_beehive() {
     assert_eq!(combs.count(), 3, "{spawned:?}");
     let empty = state_of("beehive[facing=north,honey_level=0]");
     assert_blocks(&ann, &[(AT, empty)]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn shears_carve_a_pumpkin_and_its_seeds_drop() {
+    let (instance, mut ann) = with_block("creative", "pumpkin").await;
+    // Another item leaves it whole.
+    use_on_block(&mut ann, "stick").await;
+    assert_blocks(&ann, &[(AT, state_of("pumpkin"))]);
+    ann.set_creative_slot(HOTBAR, item("shears")).await.unwrap();
+    seen(&mut ann, 300).await;
+    ann.use_item_on(AT, BlockFace::West, 2).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
+    let seeds = got
+        .iter()
+        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == entity_kind("item")));
+    assert_eq!(seeds.count(), 4, "{got:?}");
+    assert_blocks(&ann, &[(AT, state_of("carved_pumpkin[facing=west]"))]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_pumpkin_carved_from_above_faces_the_player() {
+    let (instance, mut ann) = with_block("creative", "pumpkin").await;
+    use_on_block(&mut ann, "shears").await;
+    // Ann looks south, so the face looks north.
+    assert_blocks(&ann, &[(AT, state_of("carved_pumpkin[facing=north]"))]);
     instance.shutdown().await;
 }
 

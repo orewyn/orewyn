@@ -275,7 +275,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 4 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 47 done in Fallow, 23 open in Fallow, 57 done in Orewyn, 7 open in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 47 done in Fallow, 23 open in Fallow, 60 done in Orewyn, 4 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -330,7 +330,7 @@ The block classes of `reports/block_classes.json`. Rows: 47 done in Fallow, 23 o
 | `CraftingTableBlock`, `StonecutterBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/tests/it/grid.rs` |
 | `CreakingHeartBlock` | Fallow | open: [fallow#296](https://github.com/orewyn/fallow/issues/296) |  |
 | `DaylightDetectorBlock` | Fallow | done | `crates/orewyn/tests/it/vanilla/redstone/daylight.rs` |
-| `DecoratedPotBlock` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Holds, drops and shatters; does not wobble when used |
+| `DecoratedPotBlock` | Orewyn | done | `crates/orewyn/tests/it/displays.rs` |
 | `RailBlock`, `PoweredRailBlock`, `DetectorRailBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/rail_shapes.json` and `crates/orewyn/tests/vanilla/redstone/cases/powered_rails.json` and `crates/orewyn/tests/vanilla/redstone/cases/detector_rail.json` |
 | `DispenserBlock`, `DropperBlock` | Fallow | done | `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn/tests/vanilla/transfer/cases/droppers_and_dispensers.json` |
 | `DoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/doors.json` and `crates/orewyn/tests/vanilla/redstone/cases/doors_read_both_halves.json`; by hand and by signal |
@@ -363,7 +363,7 @@ The block classes of `reports/block_classes.json`. Rows: 47 done in Fallow, 23 o
 | `LayeredCauldronBlock` | Orewyn | open: [orewyn#2901](https://github.com/orewyn/orewyn/issues/2901) | Water and powder snow in it do not put out who burns |
 | `LeavesBlock`, `MangroveLeavesBlock`, `TintedParticleLeavesBlock`, `UntintedParticleLeavesBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/spread.rs` |
 | `LecternBlock` | Orewyn | done | `crates/orewyn/tests/it/displays/lecterns.rs` and `crates/orewyn/tests/vanilla/redstone/cases/lectern_pages.json` |
-| `LightBlock` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Placed and broken; an operator cannot yet cycle its light level by hand |
+| `LightBlock` | Orewyn | done | `crates/orewyn/tests/it/game_master_blocks.rs` |
 | `LightningRodBlock`, `WeatheringLightningRodBlock` | Fallow | done | `crates/orewyn/tests/vanilla/lightning/cases/targets.json` and `crates/orewyn/tests/it/storms.rs`; ageing: Fallow `plugins/fallow-copper` |
 | `LilyPadBlock` | Orewyn | open: [orewyn#2901](https://github.com/orewyn/orewyn/issues/2901) | A boat does not break it |
 | `LiquidBlock` | Orewyn | done | `crates/orewyn/tests/it/fluids.rs` and `crates/orewyn/tests/vanilla/blocks/cases/water.json` and `crates/orewyn/tests/vanilla/blocks/cases/lava.json` |
@@ -380,7 +380,7 @@ The block classes of `reports/block_classes.json`. Rows: 47 done in Fallow, 23 o
 | `PointedDripstoneBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/falling/mod.rs` |
 | `PotentSulfurBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/potent_sulfur.json` |
 | `PowderSnowBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fire.json` and `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fluids.json` |
-| `PumpkinBlock` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Shears do not carve it |
+| `PumpkinBlock` | Orewyn | done | `crates/orewyn/tests/it/block_hands.rs` |
 | `RedStoneOreBlock` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Lights for players, not for mobs that step on it |
 | `RedstoneTorchBlock`, `RedstoneWallTorchBlock`, `RepeaterBlock` | Fallow | done | Fallow `plugins/fallow-redstone/src/redstone` and `crates/orewyn/tests/vanilla/redstone/cases/torch_inverter.json` and `crates/orewyn/tests/vanilla/redstone/cases/repeater_delays.json` |
 | `RespawnAnchorBlock` | Fallow | done | Fallow `plugins/fallow-daylight/src/sleep/beds.rs` and `crates/orewyn/tests/it/respawn_points.rs` |

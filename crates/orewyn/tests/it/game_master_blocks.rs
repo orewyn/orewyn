@@ -60,3 +60,35 @@ async fn only_an_operator_places_and_breaks_game_master_blocks() {
     }
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn only_an_operator_cycles_the_level_of_a_light_block() {
+    let lists = Lists::new("light-level");
+    let extra = lists.toml() + &world("creative", 0.5, None);
+    let instance = start(&extra, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    let at = above(1);
+    instance.command("setblock 1 63 2 light");
+    seen(&mut ann, 600).await;
+    seen(&mut bob, 200).await;
+    let level = |n: u8| common::building::state_of(&format!("light[level={n}]"));
+
+    // Bob holds a light block, as who aims at one must, and changes and places nothing.
+    place(&mut bob, "light", at, 1).await;
+    seen(&mut bob, 600).await;
+    seen(&mut ann, 200).await;
+    assert_eq!(ann.block_at(at[0], at[1], at[2]), level(15));
+    assert_eq!(
+        bob.block_at(at[0], at[1] + 1, at[2]),
+        common::building::state("air")
+    );
+
+    // Ann's click turns 15 to 0, and the next one gives 1.
+    for (sequence, want) in [(1, 0), (2, 1)] {
+        place(&mut ann, "light", at, sequence).await;
+        seen(&mut ann, 600).await;
+        assert_eq!(ann.block_at(at[0], at[1], at[2]), level(want));
+    }
+    instance.shutdown().await;
+}
