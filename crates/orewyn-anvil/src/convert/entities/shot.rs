@@ -20,7 +20,7 @@ const ALLOWED: i8 = 1;
 const CREATIVE_ONLY: i8 = 2;
 
 const ARROWS: [&str; 3] = ["arrow", "spectral_arrow", "trident"];
-const THROWN: [&str; 11] = [
+const THROWN: [&str; 12] = [
     "snowball",
     "ice_ball",
     "egg",
@@ -29,6 +29,7 @@ const THROWN: [&str; 11] = [
     "lingering_potion",
     "experience_bottle",
     "wind_charge",
+    "breeze_wind_charge",
     "llama_spit",
     "fireball",
     "wither_skull",

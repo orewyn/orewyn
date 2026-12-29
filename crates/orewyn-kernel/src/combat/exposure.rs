@@ -88,6 +88,8 @@ pub struct Burst {
     pub until: u64,
     /// The type of what set it off.
     pub cause: &'static str,
+    /// Whether a fall after it counts only from where it began.
+    pub spares_fall: bool,
 }
 
 impl Default for Exposure {

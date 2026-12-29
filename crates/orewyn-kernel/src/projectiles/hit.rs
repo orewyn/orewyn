@@ -81,6 +81,7 @@ impl State {
             Thrown::Arrow
             | Thrown::Trident
             | Thrown::WindCharge
+            | Thrown::BreezeWindCharge
             | Thrown::Rocket
             | Thrown::ExperienceBottle
             | Thrown::SmallFireball
