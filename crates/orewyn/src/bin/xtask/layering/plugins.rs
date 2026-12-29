@@ -1,6 +1,6 @@
 //! Test plugins live outside the workspace, under `test/plugins/`. They may depend
-//! on `orewyn-sdk` and `orewyn-shared` and on no other Orewyn crate. A template
-//! (under `templates/`) may depend on the SDK only. The harness links the instance,
+//! on `orewyn-sdk` and `orewyn-shared` and on no other Orewyn crate. An example
+//! ([`EXAMPLES`]) may depend on the SDK only. The harness links the instance,
 //! so both turn the SDK's feature `test` on in their dev-dependencies alone
 //! ([ADR-0068](../../../docs/adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
 
@@ -9,6 +9,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use crate::examples::EXAMPLES;
 use crate::files;
 
 /// The Orewyn crates that a test plugin may use.
@@ -57,21 +58,22 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
             }
         }
     }
-    errors.extend(templates(root)?);
+    errors.extend(examples(root)?);
     Ok(errors)
 }
 
-/// The one Orewyn crate that a template may use.
+/// The one Orewyn crate that an example may use.
 const SDK_CRATE: &str = "orewyn-sdk";
 
-fn templates(root: &Path) -> Result<Vec<String>> {
-    // Every `Cargo.toml` below `templates/`, however deep.
-    let dir = root.join("templates");
-    let mut found = if dir.exists() {
-        files::walk(&dir, &["target"])?
-    } else {
-        Vec::new()
-    };
+fn examples(root: &Path) -> Result<Vec<String>> {
+    // Every `Cargo.toml` of an example, however deep.
+    let mut found = Vec::new();
+    for example in EXAMPLES {
+        let dir = root.join("test/plugins").join(example);
+        if dir.exists() {
+            found.extend(files::walk(&dir, &["target"])?);
+        }
+    }
     found.retain(|path| path.file_name().is_some_and(|n| n == "Cargo.toml"));
     let mut errors = Vec::new();
     for manifest in found {
@@ -98,7 +100,7 @@ fn templates(root: &Path) -> Result<Vec<String>> {
     Ok(errors)
 }
 
-/// What is wrong with the dependency `key` in `table` of a template, if anything.
+/// What is wrong with the dependency `key` in `table` of an example, if anything.
 fn dependency_error(table: &str, key: &str, dep: &toml::Value) -> Option<String> {
     let outside_tests = harness_outside_tests(table, dep);
     // Its package is named, and checked, in the workspace's table.
@@ -112,7 +114,7 @@ fn dependency_error(table: &str, key: &str, dep: &toml::Value) -> Option<String>
         .unwrap_or(key);
     let internal = name.starts_with("orewyn") && name != SDK_CRATE;
     (internal || name == "wasmtime" || outside_tests).then(|| {
-        format!("depends on {name}; a template or SDK plugin may depend on the SDK crates only")
+        format!("depends on {name}; an example or SDK plugin may depend on the SDK crates only")
     })
 }
 

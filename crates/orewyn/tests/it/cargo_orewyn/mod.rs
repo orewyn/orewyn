@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 mod large_package;
-mod new;
 mod own_wit_warnings;
 mod test_name;
 

@@ -503,8 +503,6 @@ jobs:
             command: cargo test --locked --all-features --doc --workspace
           - name: Compile errors of the SDK
             command: cargo test --locked --workspace --all-features --test compile_fail
-          - name: Templates
-            command: cargo xtask templates
     steps:
       - uses: actions/checkout@v7.0.1
         with:

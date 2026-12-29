@@ -122,7 +122,6 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Query | The vanilla UDP protocol that server lists and monitoring tools read an instance with ([guide](guides/operations.md#query)). Not a kernel query. |
 | RCON | The vanilla remote console protocol: a password, then command lines ([guide](guides/operations.md)). |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
-| Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `plugin`, `contract`, `provider` and `mob`. The commit checks build and test each one. |
 | Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn::storage::anvil`. |
 | Linear | A region format that compresses the chunks of a region together. The storage `linear:storage`. |
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
