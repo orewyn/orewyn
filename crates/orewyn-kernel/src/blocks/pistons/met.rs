@@ -15,19 +15,19 @@ pub(super) struct Met<'a> {
     width: f64,
     height: f64,
     /// How far pistons have moved it along each axis in this tick.
-    moved: [f64; 3],
+    pub(super) moved: [f64; 3],
 }
 
 impl<'a> Met<'a> {
     /// A loose item or orb, or a mob.
-    pub(super) fn new(entity: &'a mut Entity) -> Option<Self> {
+    pub(super) fn new(entity: &'a mut Entity, moved: [f64; 3]) -> Option<Self> {
         let loose = entity.loose.as_ref().map(size_of).map(|s| (s, s));
         let (width, height) = loose.or_else(|| mob_size(entity))?;
         Some(Self {
             entity,
             width,
             height,
-            moved: [0.0; 3],
+            moved,
         })
     }
 

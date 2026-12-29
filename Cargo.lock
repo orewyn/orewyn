@@ -2238,7 +2238,6 @@ dependencies = [
  "tracing-subscriber",
  "ureq",
  "uuid",
- "wasmparser",
  "wasmtime",
  "wat",
  "xxhash-rust",
@@ -2328,6 +2327,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "wasmparser",
+ "wat",
 ]
 
 [[package]]
