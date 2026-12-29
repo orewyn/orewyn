@@ -17,6 +17,7 @@ const FLAGS: &[(&str, &[&str])] = &[
     ("hide-online-players", &["hide-online-players"]),
     ("log-ips", &["log", "player-addresses"]),
     ("online-mode", &["online-mode"]),
+    ("prevent-proxy-connections", &["prevent-proxy-connections"]),
     ("white-list", &["white-list"]),
 ];
 
@@ -77,10 +78,6 @@ const WITHOUT: &[(&str, &str)] = &[
     ),
     ("max-world-size", "set the world border with `worldborder`"),
     (
-        "prevent-proxy-connections",
-        "Orewyn does not compare the address with Mojang's",
-    ),
-    (
         "status-contact-details",
         "Orewyn does not send contact details",
     ),
@@ -103,7 +100,11 @@ fn chat_signing(draft: &mut Draft) {
 fn region_compression(draft: &mut Draft) {
     if let Some(value) = draft.take("region-file-compression") {
         if ["deflate", "lz4", "none"].contains(&value.as_str()) {
-            draft.set(&["worlds", "region-file-compression"], value);
+            draft.set(
+                "region-file-compression",
+                &["worlds", "region-file-compression"],
+                value,
+            );
         } else {
             let why = format!("`{value}` is not `deflate`, `lz4` or `none`");
             draft.note("region-file-compression", why);
