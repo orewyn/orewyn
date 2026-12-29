@@ -90,7 +90,7 @@ impl DataAction {
     }
 
     /// Runs the action at `path` of `data`, a compound of network NBT that is empty for none.
-    /// Keys that only orewyn keeps are not seen, and neither they nor those in `fixed`
+    /// Keys that only Orewyn keeps are not seen, and neither they nor those in `fixed`
     /// change.
     ///
     /// # Errors
@@ -145,7 +145,7 @@ fn too_large() -> Refusal {
     Refusal::Other(format!("data holds at most {MAX_DATA_BYTES} bytes"))
 }
 
-/// Whether a key at the root is orewyn's own: what plugins stored, and what only orewyn keeps.
+/// Whether a key at the root is Orewyn's own: what plugins stored, and what only Orewyn keeps.
 fn is_own(key: &str) -> bool {
     key == "orewyn" || key.starts_with("orewyn:")
 }

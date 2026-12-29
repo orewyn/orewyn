@@ -1,4 +1,4 @@
-//! The first-party vanilla providers: what makes an orewyn world behave like a
+//! The first-party vanilla providers: what makes an Orewyn world behave like a
 //! Java Edition world ([ADR-0312](../../../docs/adr/ADR-0312-four-crates.md)).
 //!
 //! Each module is one provider or engine and stands alone. A module may use

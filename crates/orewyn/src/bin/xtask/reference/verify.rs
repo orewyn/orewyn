@@ -34,7 +34,7 @@ pub fn run(
     }
     files::remove_dir(scratch)?;
     copy_dir(world, &scratch.join("world"))?;
-    // The copy must not carry the lock of a running orewyn instance.
+    // The copy must not carry the lock of a running Orewyn instance.
     let _ = fs::remove_file(scratch.join("world/session.lock"));
     eprintln!(
         "starting the vanilla server on a copy of {}",

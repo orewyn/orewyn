@@ -7,7 +7,7 @@ use crate::protocol::marker;
 
 use crate::edge::{error::EdgeError, io::Io};
 
-/// Tells the client the difficulty. orewyn's worlds are not locked.
+/// Tells the client the difficulty. Orewyn's worlds are not locked.
 pub(super) async fn show(
     io: &mut Io<marker::Play>,
     difficulty: Difficulty,

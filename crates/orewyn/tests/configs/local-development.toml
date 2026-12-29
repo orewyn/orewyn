@@ -2,7 +2,7 @@
 config-version = 2
 bind = "127.0.0.1"
 online-mode = false
-motd = "orewyn (local development)"
+motd = "Orewyn (local development)"
 
 [worlds]
 view-distance = 6    # less terrain to generate, so a faster first join
