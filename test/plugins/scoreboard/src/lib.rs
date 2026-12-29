@@ -6,12 +6,14 @@
 //! `/setup` shows Ann's kills in the sidebar, `/report` says what the plugin reads, `/own`
 //! and `/back` give one player a sidebar of its own and take it away, and `/use` enables a
 //! trigger and uses it twice. `/mark <entities>` scores each of them and
-//! puts it on a team.
+//! puts it on a team. `/holders` and `/holder` answer with the score holders that they are
+//! given.
 #![no_std]
 
 extern crate alloc;
 
 use alloc::format;
+use alloc::string::String;
 
 use orewyn::display;
 use orewyn::prelude::*;
@@ -70,6 +72,16 @@ impl Scores {
         Ok(())
     }
 
+    #[orewyn::command("holders <who:score_holders>")]
+    fn holders(&mut self, _ctx: &mut Ctx, _cmd: &Command, who: &[String]) -> String {
+        format!("{who:?}")
+    }
+
+    #[orewyn::command("holder <who:score_holder>")]
+    fn holder(&mut self, _ctx: &mut Ctx, _cmd: &Command, who: &str) -> String {
+        who.into()
+    }
+
     #[orewyn::command("mark <who:entities>")]
     fn mark(
         &mut self,
@@ -78,10 +90,10 @@ impl Scores {
         who: &[orewyn::cmd::Entity],
     ) -> Result<(), Error> {
         who.iter()
-            .try_for_each(|one| ctx.set_score(&one.uuid, "kills", 7))?;
+            .try_for_each(|one| ctx.set_score(&one.uuid.to_string(), "kills", 7))?;
         ctx.set_instance_team("marked", &Team::new())?;
         who.iter()
-            .try_for_each(|one| ctx.add_team_member("marked", &one.uuid))?;
+            .try_for_each(|one| ctx.add_team_member("marked", &one.uuid.to_string()))?;
         Ok(())
     }
 

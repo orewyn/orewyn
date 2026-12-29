@@ -11,6 +11,21 @@ use orewyn::chunks::BlockPos;
 use orewyn::events::{PlayerChat, PlayerContainerClick, Reaction};
 use orewyn::prelude::*;
 
+/// The blocks without a screen that the tests place in a row, each with the slot, the item and
+/// the count that `stock` writes.
+const HOLDERS: [(i32, u8, &str, u8); 6] = [
+    (-2, 0, "pumpkin_pie", 1),
+    (-1, 0, "beef", 1),
+    (1, 0, "music_disc_cat", 1),
+    (2, 0, "stone", 3),
+    (3, 2, "book", 1),
+    (4, 1, "diamond", 3),
+];
+
+const fn holder(z: i32) -> BlockPos {
+    BlockPos { x: 2, y: 63, z }
+}
+
 /// The chest that the tests place.
 const CHEST: BlockPos = BlockPos { x: 2, y: 63, z: 0 };
 
@@ -41,6 +56,54 @@ fn kit(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.select_slot(player, 2)
 }
 
+/// Writes, reads or empties the blocks without a screen.
+fn holders(ctx: &mut Ctx, word: &str) -> Result<Option<String>, Error> {
+    let world = ctx.world("orewyn:world")?;
+    let mut told = Vec::new();
+    for (z, slot, item, count) in HOLDERS {
+        match word {
+            "stock" => {
+                let item = Item::new(item).count(count);
+                ctx.set_container(world, holder(z), &[(slot, Some(item))])?;
+            }
+            "unstock" => ctx.clear_container(world, holder(z))?,
+            _ => {
+                let held = ctx.container(world, holder(z))?;
+                told.push(format!("{}: {}", held.size, listed(&held.slots)));
+            }
+        }
+    }
+    Ok((!told.is_empty()).then(|| told.join(" | ")))
+}
+
+/// What the blocks without a screen refuse to hold.
+fn cram(ctx: &mut Ctx) -> Result<Option<String>, Error> {
+    let world = ctx.world("orewyn:world")?;
+    let books = Item::new("book").count(2);
+    let writes = [(holder(3), books), (holder(-2), Item::new("stone"))];
+    let told: Vec<String> = writes
+        .into_iter()
+        .map(
+            |(at, item)| match ctx.set_container(world, at, &[(0, Some(item))]) {
+                Ok(()) => String::new(),
+                Err(e) => String::from(e.message()),
+            },
+        )
+        .collect();
+    Ok(Some(told.join("; ")))
+}
+
+/// Where `rush` places its campfire.
+const RUSH: BlockPos = BlockPos { x: 2, y: 63, z: -3 };
+
+/// Places a campfire and writes a stack into it in the same tick, before it can be read.
+fn rush(ctx: &mut Ctx) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    let fire = ctx.block_state("minecraft:campfire")?;
+    ctx.set_blocks(world, &[([RUSH.x, RUSH.y, RUSH.z], fire)], false)?;
+    ctx.set_container(world, RUSH, &[(0, Some(Item::new("beef").count(5)))])
+}
+
 fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>, Error> {
     let world = ctx.world("orewyn:world")?;
     match word {
@@ -62,6 +125,13 @@ fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>
             return Ok(Some(format!("{}: {}", chest.size, listed(&chest.slots))));
         }
         "empty" => ctx.clear_container(world, CHEST)?,
+        "stock" | "unstock" | "peek" => return holders(ctx, word),
+        "cram" => return cram(ctx),
+        "rush" => rush(ctx)?,
+        "rushed" => {
+            let held = ctx.container(ctx.world("orewyn:world")?, RUSH)?;
+            return Ok(Some(listed(&held.slots)));
+        }
         "wrong" => {
             let bread = Item::new("bread").count(65);
             let too_many = ctx.set_slot(player, slot::hotbar(0), Some(&bread));

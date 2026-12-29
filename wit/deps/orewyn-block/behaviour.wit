@@ -33,6 +33,22 @@ interface behaviour {
     becomes(string),
   }
 
+  /// A player who holds an item in use on a claimed block.
+  record held-use {
+    /// The block that the player looks at now, as a packed position.
+    at: u64,
+    /// Who holds it.
+    player: player-handle,
+    /// The side that the player looks at (down, up, north, south, west, east).
+    face: u8,
+    /// Whether the item is in the off hand.
+    off-hand: bool,
+    /// The item, empty for an empty hand.
+    item: string,
+    /// The ticks since the use began.
+    ticks: u32,
+  }
+
   /// The random ticks of one world in this tick that picked a claimed block, as packed
   /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
   /// since it was picked: read it before acting. `seed` is for random draws, and differs for
@@ -62,6 +78,11 @@ interface behaviour {
   /// Those of one world that landed on a claimed block after a fall.
   fall-ons: func(target: world-handle, seed: u64, falls: list<footstep>) -> result<_, string>;
 
+  /// Bone meal reaches a claimed block: from a hand that `use-block` did not take, a
+  /// dispenser or a plugin. True if the block took it, which uses up one bone meal and shows
+  /// its particles.
+  bone-meal: func(target: world-handle, seed: u64, at: u64) -> result<bool, string>;
+
   /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side
   /// `face` (down, up, north, south, west, east), with the off hand if `off-hand`. True if
   /// the plugin took the use; else it goes on as for any block.
@@ -71,4 +92,20 @@ interface behaviour {
   /// (down, up, north, south, west, east), so it is one block from `at` the other way. The cost
   /// if the plugin used the item; none to let the dispenser go on as for any block.
   dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<dispense-cost>, string>;
+
+  /// The `held-use` claim: asked as `use-block` is, before it and also of a sneaking player.
+  /// A number above 0 takes the use and holds the item on the block for that many ticks at
+  /// most; 0 leaves the use to `use-block` and to the core. Others see the use animation
+  /// while it holds.
+  hold-use: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, off-hand: bool, item: string) -> result<u32, string>;
+
+  /// In each tick after the start, one entry for each player of a world who still holds. The
+  /// answer is the durability that the item loses, one number for each entry (at most 1000);
+  /// Unbreaking, creative mode and `orewyn:player/damage-item` apply.
+  held-steps: func(target: world-handle, seed: u64, uses: list<held-use>) -> result<list<u32>, string>;
+
+  /// The holds of a world that ended: the player let go, looked at another block that no
+  /// `held-use` claim of this plugin holds, changed the item, clicked again, died, left, or
+  /// the ticks ran out. `at`, `face` and `ticks` are those of the last step.
+  held-ends: func(target: world-handle, seed: u64, uses: list<held-use>) -> result<_, string>;
 }

@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::mobs::{ITEMS_RANGE, MOB_ITEMS, MobClick, MobItem, MobStack};
+use orewyn_shared::world::mobs::{
+    ITEMS_RANGE, MOB_ITEMS, MobClick, MobItem, MobStack, are_item_names,
+};
 
 use super::around::Around;
 use crate::kernel::entities::clicked::Clicked;
@@ -44,6 +46,24 @@ pub(super) fn nearest<'a, T: Clone + 'a>(
     near.map(|(.., one)| one.clone()).collect()
 }
 
+impl Entity {
+    /// The items that it looks for: those that its mind gave it, or else `of_type`.
+    pub(in crate::entities) fn wants_among<'a>(&'a self, of_type: &'a [String]) -> &'a [String] {
+        self.wants.as_deref().unwrap_or(of_type)
+    }
+}
+
+impl State {
+    /// Has the mob look for `wants` from now on. A list that no type may have is ignored.
+    pub(super) fn set_wants(&mut self, id: EntityId, wants: Vec<String>) {
+        if are_item_names(&wants)
+            && let Some(e) = self.entities.all.get_mut(&id)
+        {
+            e.wants = Some(wants.into_boxed_slice());
+        }
+    }
+}
+
 impl Around {
     /// The loose items near `feet` that are among `wanted`, the nearest first.
     pub(super) fn items(&self, feet: [f64; 3], wanted: &[String]) -> Vec<MobItem> {
@@ -73,14 +93,15 @@ impl State {
         let Some(mobs) = mobs else {
             return Vec::new();
         };
-        let kinds: BTreeSet<&str> = (ids.iter())
-            .filter_map(|id| Some(self.entities.all.get(id)?.kind.info()?.name))
+        let lying = self.entities.all.with_in(world, Role::Loose);
+        let wanted: BTreeSet<&String> = (ids.iter())
+            .filter_map(|id| self.entities.all.get(id))
+            .filter_map(|e| Some(e.wants_among(mobs.wants(e.kind.info()?.name))))
+            .flatten()
             .collect();
-        let wanted: BTreeSet<&String> = kinds.iter().flat_map(|k| mobs.wants(k)).collect();
         if wanted.is_empty() {
             return Vec::new();
         }
-        let lying = self.entities.all.with_in(world, Role::Loose);
         let mut loose: Vec<MobItem> = (lying.into_iter())
             .filter_map(|id| {
                 let e = self.entities.all.get(&id)?;

@@ -41,6 +41,12 @@ pub use squid::SquidMind;
 use body::Body;
 use orewyn_shared::world::mobs::Monster;
 
+/// The block that a position is in, as the array that [`orewyn_shared::world::mobs::MobWorld`]
+/// takes.
+fn block_of(position: [f64; 3]) -> [i32; 3] {
+    orewyn_shared::ai::block_of(position).into()
+}
+
 /// What differs between the animals.
 #[derive(Debug, Clone, Copy)]
 #[expect(

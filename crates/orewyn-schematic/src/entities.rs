@@ -46,7 +46,7 @@ fn entity(mut thing: StructureThing, min: [i32; 3], blocks: &BlockRegistry) -> O
         match &mut placed.body {
             PlacedBody::Frame(frame) => from_min(&mut frame.block),
             PlacedBody::Painting { block, .. } => from_min(block),
-            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => {}
+            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } | PlacedBody::Cushion { .. } => {}
         }
     }
     let pos = thing.position();
@@ -56,7 +56,7 @@ fn entity(mut thing: StructureThing, min: [i32; 3], blocks: &BlockRegistry) -> O
     };
     data.remove("Pos");
     Some(Entity {
-        pos,
+        pos: pos.into(),
         id,
         data: encode_to_vec(&data),
     })

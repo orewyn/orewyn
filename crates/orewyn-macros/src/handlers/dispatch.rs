@@ -159,6 +159,10 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "moving_tick" => blocks.push(quote! { fn moving_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "use_block" => blocks.push(quote! { fn use_block(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> bool { self.#name(ctx, level, at, used, item) } }),
         "dispensed" => blocks.push(quote! { fn dispensed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, facing: u8, item: &str) -> ::core::option::Option<::orewyn::blocks::DispenseCost> { self.#name(ctx, level, at, facing, item) } }),
+        "hold_use" => blocks.push(quote! { fn hold_use(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> u32 { self.#name(ctx, level, at, used, item) } }),
+        "held_use" => blocks.push(quote! { fn held_use(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) -> u32 { self.#name(ctx, level, at, held, item) } }),
+        "held_use_ended" => blocks.push(quote! { fn held_use_ended(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) { let out = self.#name(ctx, level, at, held, item); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "bone_meal" => blocks.push(quote! { fn bone_meal(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
         | "conduit" => {
             stations.push(station(role, name));

@@ -86,7 +86,7 @@ impl State {
     }
 
     /// Costs the item in a slot of the body durability, and shows the player what is left.
-    pub(super) fn wear_worn(&mut self, player: EntityId, slot: EquipmentSlot, cost: u32) {
+    pub(crate) fn wear_worn(&mut self, player: EntityId, slot: EquipmentSlot, cost: u32) {
         let at = self.inventory(player).index_of(slot);
         self.wear_shown(player, at, cost);
     }

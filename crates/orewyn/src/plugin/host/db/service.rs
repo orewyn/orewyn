@@ -231,16 +231,19 @@ impl Database {
         let pool = cell
             .get_or_try_init(|| Pool::open(&self.url, self.kind, ns.schema(), &self.limits))
             .await?;
-        match request {
+        let done = match request {
             Request::Batch(statements) => pool.batch(ns, statements, &self.limits).await,
             Request::Migrate(migrations) => {
-                let affected =
-                    migrate(pool, ns, plugin, &migrations, self.migration_time()).await?;
-                Ok(vec![Output {
-                    affected,
-                    ..Output::default()
-                }])
+                let time = self.migration_time();
+                let affected = migrate(pool, ns, plugin, &migrations, time).await;
+                affected.map(|affected| {
+                    vec![Output {
+                        affected,
+                        ..Output::default()
+                    }]
+                })
             }
-        }
+        };
+        done.map_err(|error| pool.explain(error))
     }
 }

@@ -44,7 +44,10 @@ impl Stand {
             world,
             &[Ray::new([0.0, 200.0, 0.0], [1.0, 200.0, 0.0]).and_entities()],
         );
-        let _ = ctx.entity_data(world, orewyn::data::EntityName::Uuid(0));
+        let _ = ctx.entity_data(
+            world,
+            orewyn::data::EntityName::Uuid(orewyn::Uuid::default()),
+        );
     }
 }
 

@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 
 use super::decisions::{FieldDef, decide_fn};
 use super::{Decisions, Modifier, Value};
+use crate::Uuid;
 use crate::text::Text;
 
 /// A line of the hover list.
@@ -13,8 +14,8 @@ use crate::text::Text;
 pub struct SampleEntry {
     /// The text of the line.
     pub name: String,
-    /// A UUID, as text. The client shows no UUID for a plain line.
-    pub uuid: String,
+    /// A UUID. The client shows no UUID for a plain line.
+    pub uuid: Uuid,
 }
 
 impl SampleEntry {
@@ -23,13 +24,14 @@ impl SampleEntry {
     pub fn line(text: impl Into<String>) -> Self {
         Self {
             name: text.into(),
-            uuid: String::from("00000000-0000-0000-0000-000000000000"),
+            uuid: Uuid::default(),
         }
     }
 }
 
 /// A whole server list entry.
 #[derive(Debug, Clone, PartialEq)]
+// twin type: the SDK's `Text` and the instance's are different types, as are the `SampleEntry`s
 pub struct StatusView {
     /// The description.
     pub motd: Text,

@@ -17,25 +17,22 @@ use crate::files;
 /// How long one batch may take to reach `full`.
 const BATCH_TIMEOUT: Duration = Duration::from_mins(30);
 
-/// The two reference sets ([parity](../../../docs/design/parity.md)).
+/// The two recorded sets ([parity](../../../docs/design/parity.md)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Set {
     /// Every biome's feature list is empty; carvers stay.
     Terrain,
     /// The vanilla data, features included.
     Features,
-    /// The vanilla data with `generate-structures=true`.
-    Structures,
 }
 
 impl Set {
-    pub const ALL: [Self; 3] = [Self::Terrain, Self::Features, Self::Structures];
+    pub const ALL: [Self; 2] = [Self::Terrain, Self::Features];
 
     pub const fn name(self) -> &'static str {
         match self {
             Self::Terrain => "terrain",
             Self::Features => "features",
-            Self::Structures => "structures",
         }
     }
 }
@@ -68,10 +65,6 @@ impl Config {
                 self.data_format,
             )?;
             extra = format!("initial-enabled-packs=vanilla,file/{}\n", pack::NAME);
-        }
-        if self.set == Set::Structures {
-            // A later line of a properties file wins over the recorder's `false`.
-            extra.push_str("generate-structures=true\n");
         }
         if let Some(preset) = self.preset {
             extra.push_str(preset.properties);

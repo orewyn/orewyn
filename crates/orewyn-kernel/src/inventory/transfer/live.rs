@@ -174,6 +174,12 @@ impl Store for Running<'_> {
     }
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
+        if used.item == "minecraft:bone_meal" {
+            let front = used.facing.from(used.from);
+            if let Some(taken) = self.state.meal_claimed(self.world, front) {
+                return taken.then_some(Held::UseOne);
+            }
+        }
         let (mut reaction, held) = ask(self.state.chunks.get_mut(self.world)?, used)?;
         reaction.release_with(used.components);
         self.react(reaction);

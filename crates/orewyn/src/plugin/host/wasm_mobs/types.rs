@@ -64,8 +64,7 @@ impl NativeMobs for WasmMobs {
     }
 
     fn answers_click(&self, kind: &str, item: &str) -> bool {
-        self.kind(kind)
-            .is_some_and(|t| t.clicks.iter().any(|with| with == item))
+        self.kind(kind).is_some_and(|t| t.answers(item))
     }
 
     fn leashes(&self, kind: &str) -> bool {

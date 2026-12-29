@@ -1,8 +1,10 @@
 //! The tags of any player or entity, named by its UUID (`host:entities/any`).
 
 use alloc::string::String;
+use alloc::string::ToString;
 use alloc::vec::Vec;
 
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::world::host::entities::any;
@@ -18,8 +20,8 @@ impl Ctx {
     ///
     /// fn mark(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
     ///     for target in targets {
-    ///         if !ctx.tags_any(&target.uuid)?.iter().any(|t| t == "marked") {
-    ///             ctx.add_tag_any(&target.uuid, "marked")?;
+    ///         if !ctx.tags_any(target.uuid)?.iter().any(|t| t == "marked") {
+    ///             ctx.add_tag_any(target.uuid, "marked")?;
     ///         }
     ///     }
     ///     Ok(())
@@ -30,8 +32,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When `uuid` is no UUID or `tag` is no such word.
-    pub fn add_tag_any(&mut self, uuid: &str, tag: &str) -> Result<(), Error> {
-        Ok(any::add_tag(uuid, tag)?)
+    pub fn add_tag_any(&mut self, uuid: Uuid, tag: &str) -> Result<(), Error> {
+        Ok(any::add_tag(&uuid.to_string(), tag)?)
     }
 
     /// Takes a tag away from a player or an entity.
@@ -39,8 +41,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When `uuid` is no UUID or `tag` is no word. See [`Self::add_tag_any`].
-    pub fn remove_tag_any(&mut self, uuid: &str, tag: &str) -> Result<(), Error> {
-        Ok(any::remove_tag(uuid, tag)?)
+    pub fn remove_tag_any(&mut self, uuid: Uuid, tag: &str) -> Result<(), Error> {
+        Ok(any::remove_tag(&uuid.to_string(), tag)?)
     }
 
     /// The sorted tags of a player or an entity, from the last tick. The list is empty
@@ -49,8 +51,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When `uuid` is no UUID.
-    pub fn tags_any(&self, uuid: &str) -> Result<Vec<String>, Error> {
-        let packed = any::tags(uuid)?;
+    pub fn tags_any(&self, uuid: Uuid) -> Result<Vec<String>, Error> {
+        let packed = any::tags(&uuid.to_string())?;
         let mut rest = packed.as_slice();
         let mut tags = Vec::new();
         while let Some((length, after)) = rest.split_first_chunk::<4>() {

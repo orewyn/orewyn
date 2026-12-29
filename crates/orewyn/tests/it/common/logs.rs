@@ -5,6 +5,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 static LOG: OnceLock<Arc<Mutex<Vec<u8>>>> = OnceLock::new();
 
+/// The lines that a failed test prints.
+const SHOWN: usize = 200;
+
 struct Sink(Arc<Mutex<Vec<u8>>>);
 
 impl Write for Sink {
@@ -21,6 +24,7 @@ impl Write for Sink {
 }
 
 /// Starts capturing the log of every thread of this test process. Safe to call many times.
+/// A panic prints the last lines, so that a failure that shows only once has its cause.
 pub fn capture() {
     LOG.get_or_init(|| {
         let buf = Arc::new(Mutex::new(Vec::new()));
@@ -30,8 +34,22 @@ pub fn capture() {
             .with_max_level(tracing::Level::INFO)
             .with_writer(move || Sink(Arc::clone(&sink)))
             .try_init();
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            previous(info);
+            tail();
+        }));
         buf
     });
+}
+
+#[allow(clippy::print_stderr, reason = "the output of a failed test")]
+fn tail() {
+    let lines = lines();
+    let from = lines.len().saturating_sub(SHOWN);
+    for line in lines.iter().skip(from) {
+        eprintln!("log: {line}");
+    }
 }
 
 /// The lines captured so far.

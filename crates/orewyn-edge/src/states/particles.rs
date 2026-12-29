@@ -1,32 +1,38 @@
 //! Particles for a client: one kind spread around a point, or a batch with
 //! options ([ADR-0205](../../../../docs/adr/ADR-0205-particle-batches.md)).
 
-use crate::model::PlayerCommand;
-use crate::model::particles::{
-    ParticleBatch, ParticleData, ParticleDot, ParticleStyle, VibrationTarget,
-};
-use crate::protocol::generated::play::clientbound::LevelParticles;
-use crate::protocol::generated::types::{Particle, ParticleRandomization, PositionSource, Vec3d};
-use crate::protocol::{Position, VarInt, marker};
+mod targets;
 
+use targets::{destination, template};
+
+use crate::model::PlayerCommand;
+use crate::model::particles::{ParticleBatch, ParticleData, ParticleDot, ParticleStyle};
+use crate::protocol::generated::play::clientbound::LevelParticles;
+use crate::protocol::generated::types::{Particle, ParticleRandomization, Vec3d};
+use crate::protocol::{VarInt, marker};
+
+use crate::edge::components::ComponentCodec;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::entity::object_id;
 
 /// Shows the particles of a command.
 pub(crate) async fn show(
     io: &mut Io<marker::Play>,
+    codec: &ComponentCodec,
     command: PlayerCommand,
 ) -> Result<(), EdgeError> {
     match command {
-        PlayerCommand::Particles(many) => batch(io, many).await,
+        PlayerCommand::Particles(many) => batch(io, codec, many).await,
         PlayerCommand::Particle {
             style,
             position,
             spread: by,
             speed,
             count,
-        } => spread(io, &style, position, (by, speed), count).await,
+        } => {
+            let particle = particle(codec, &style);
+            spread(io, &style, particle, position, (by, speed), count).await
+        }
         _ => Ok(()),
     }
 }
@@ -36,11 +42,12 @@ pub(crate) async fn show(
 async fn spread(
     io: &mut Io<marker::Play>,
     style: &ParticleStyle,
+    particle: Option<Particle>,
     position: [f64; 3],
     (spread, speed): ([f32; 3], f32),
     count: u32,
 ) -> Result<(), EdgeError> {
-    let Some(particle) = particle(style) else {
+    let Some(particle) = particle else {
         unknown(&style.name);
         return Ok(());
     };
@@ -52,12 +59,16 @@ async fn spread(
 
 /// Shows a batch in one write. A kind whose name is unknown, or does not
 /// take the options given, is left out with one warning.
-async fn batch(io: &mut Io<marker::Play>, batch: ParticleBatch) -> Result<(), EdgeError> {
+async fn batch(
+    io: &mut Io<marker::Play>,
+    codec: &ComponentCodec,
+    batch: ParticleBatch,
+) -> Result<(), EdgeError> {
     let kinds: Vec<Option<(Particle, bool)>> = batch
         .styles
         .iter()
         .map(|s| {
-            let particle = particle(s);
+            let particle = particle(codec, s);
             if particle.is_none() {
                 unknown(&s.name);
             }
@@ -135,9 +146,13 @@ fn varint(n: u32) -> VarInt {
 }
 
 /// The particle that a style names, if the name takes its options.
-fn particle(style: &ParticleStyle) -> Option<Particle> {
+fn particle(codec: &ComponentCodec, style: &ParticleStyle) -> Option<Particle> {
     let name = style.name.as_str();
     match style.data {
+        ParticleData::Item(ref stack) => (name == "item")
+            .then_some(())
+            .and_then(|()| template(codec, stack))
+            .map(|item| Particle::Item { item }),
         ParticleData::None => Particle::from_name(name),
         ParticleData::Dust { color: c, scale } => (name == "dust").then(|| Particle::Dust {
             color: color(c),
@@ -178,19 +193,6 @@ fn particle(style: &ParticleStyle) -> Option<Particle> {
             duration: varint(ticks),
         }),
     }
-}
-
-/// `None` for a block that no packet can name.
-fn destination(to: VibrationTarget) -> Option<PositionSource> {
-    Some(match to {
-        VibrationTarget::Block([x, y, z]) => PositionSource::Block {
-            pos: Position::new(x, y, z).ok()?,
-        },
-        VibrationTarget::Entity { id, y_offset } => PositionSource::Entity {
-            entity_id: VarInt(object_id(id)),
-            y_offset,
-        },
-    })
 }
 
 fn tint(name: &str, color: i32) -> Option<Particle> {

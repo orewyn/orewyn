@@ -55,7 +55,7 @@ async fn the_config_of_a_vanilla_folder_starts_and_the_folder_stays() {
 
     assert!(out.status.success(), "{out:?}");
     let report = String::from_utf8(out.stdout).unwrap();
-    assert!(report.contains("enforce-secure-profile: "), "{report}");
+    assert!(!report.contains("enforce-secure-profile"), "{report}");
     assert_eq!(files(&server), before);
     assert!(target.with_file_name("whitelist.json").is_file());
     // A second run overwrites nothing.
@@ -65,6 +65,7 @@ async fn the_config_of_a_vanilla_folder_starts_and_the_folder_stays() {
     let text = std::fs::read_to_string(&target).unwrap();
     // The written config names the plugin that makes new chunks, which is not installed here.
     assert!(text.contains("fallow:world-gen"), "{text}");
+    assert!(text.contains("chat-signing = \"require\""), "{text}");
     let text = text.replace("fallow:world-gen", "orewyn:flat");
     let mut config = Config::from_toml(&format!("data-dir = {DATA:?}\n{text}")).unwrap();
     config.plugins.dir = temp.path().join("plugins");

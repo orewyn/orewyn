@@ -11,11 +11,9 @@ mod sound;
 pub use shared::Shared;
 pub use sound::SoundSource;
 
-use crate::model::DeedItem;
-use crate::model::statistics::{StatType, Statistics};
 use crate::model::{
-    Abilities, BodyChange, ClientInfo, GameMode, NamedSound, PlayerAdvancements, PlayerCommand,
-    Stance, Station, Text, Vitals,
+    Abilities, BodyChange, ClientInfo, DeedItem, GameMode, NamedSound, PlayerAdvancements,
+    PlayerCommand, Stance, Station, Text, Vitals, statistics::StatType, statistics::Statistics,
 };
 use orewyn_contracts::contracts::Handle;
 use uuid::Uuid;
@@ -48,6 +46,8 @@ pub struct ClientRow {
     pub vitals: Vitals,
     /// Where the player respawns, if not at the world's spawn, as of the start of this tick.
     pub respawn: Option<crate::model::RespawnPoint>,
+    /// What sits on the shoulders, as of the start of this tick.
+    pub shoulders: crate::model::Shoulders,
     /// The counters, shared with the tick that counts them.
     pub statistics: Shared<Statistics>,
     /// The advancements, when this instance has them.

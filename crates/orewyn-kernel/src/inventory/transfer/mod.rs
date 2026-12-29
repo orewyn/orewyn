@@ -6,7 +6,7 @@
 //! recorded cases run on move items with the same code.
 
 mod cart_tick;
-mod composter;
+pub(crate) mod composter;
 mod craft;
 mod dispense;
 mod holder;

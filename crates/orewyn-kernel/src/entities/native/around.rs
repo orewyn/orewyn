@@ -83,6 +83,9 @@ impl Around {
             attributes: e.attributes,
             parents: e.parents,
             variant: None,
+            resting: e.life.age > 0,
+            note: None,
+            jukebox: None,
         })
     }
 }
@@ -138,6 +141,9 @@ impl Around {
             items: Vec::new(),
             held: main_hand(e),
             clicked: self.clicked.get(&id).cloned(),
+            resting: s.resting,
+            note: None,
+            jukebox: None,
         })
     }
 

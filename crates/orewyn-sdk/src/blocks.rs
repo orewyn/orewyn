@@ -44,6 +44,8 @@
 //! # let _ = is_stone;
 //! ```
 
+#[cfg(orewyn_blocks)]
+mod cause;
 mod fetch;
 mod ticks;
 pub use ticks::ScheduledTick;
@@ -52,11 +54,15 @@ pub mod level;
 #[cfg(orewyn_blocks)]
 mod moving;
 mod nearest;
+#[cfg(orewyn_blocks)]
+mod spawning;
 #[cfg(orewyn_worlds)]
 mod station;
 #[cfg(orewyn_blocks)]
 mod updates;
 use crate::Vec3;
+#[cfg(orewyn_blocks)]
+pub use cause::Cause;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
 pub(crate) use claims::{CLAIMS, claimed};
@@ -98,6 +104,21 @@ pub enum DispenseCost {
     Damage(u32),
     /// One item turns into the item of this ID, such as `minecraft:honey_bottle`.
     Becomes(crate::__private::String),
+}
+
+/// A player who holds an item in use on a claimed block, for `#[orewyn::held_use]` and
+/// `#[orewyn::held_use_ended]`. The claim is `held-use`, and `#[orewyn::hold_use]` starts it.
+#[cfg(orewyn_blocks)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HeldUse {
+    /// Who holds it.
+    pub player: crate::handles::PlayerHandle,
+    /// The side that the player looks at: down, up, north, south, west, east.
+    pub face: u8,
+    /// The hand that holds the item.
+    pub hand: crate::events::Hand,
+    /// The ticks since the use began.
+    pub ticks: u32,
 }
 
 /// Who the host says woke a copy that asked for it with `host:blocks/write.wake`.

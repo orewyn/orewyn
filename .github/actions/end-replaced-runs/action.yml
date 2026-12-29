@@ -1,0 +1,27 @@
+# GitHub leaves the runs of a merge group going when the queue replaces it, and
+# they hold runners that pull requests wait for.
+name: End replaced queue runs
+description: Cancels every run of the merge queue whose branch is gone
+
+runs:
+  using: composite
+  steps:
+    - name: Cancel the runs whose branch is gone
+      shell: bash
+      env:
+        GH_REPO: ${{ github.repository }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # The runs first: the branch of a group that starts in between then exists.
+        runs=$(for status in in_progress queued pending; do
+          gh api "repos/$GH_REPO/actions/runs?event=merge_group&status=$status&per_page=100" \
+            --jq '.workflow_runs[] | "\(.id) \(.head_branch)"'
+        done)
+        live=$(gh api "repos/$GH_REPO/git/matching-refs/heads/gh-readonly-queue" \
+          --jq '.[].ref | ltrimstr("refs/heads/")')
+        while read -r id branch; do
+          if [ -n "$id" ] && ! grep -qxF -- "$branch" <<< "$live"; then
+            # It can end by itself in between.
+            gh api -X POST "repos/$GH_REPO/actions/runs/$id/force-cancel" || true
+          fi
+        done <<< "$runs"

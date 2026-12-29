@@ -11,17 +11,17 @@ use orewyn_shared::world::packed;
 use super::{SLOT, Slot};
 use crate::blocks::level::{Level, Sections};
 use crate::blocks::{BlockState, BlockUse, DispenseCost};
-use crate::commands::Level as LogLevel;
 use crate::events::{Hand, hit_target};
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::rt::instance::Instance;
 use crate::world::exports::orewyn::block::behaviour::{
     DispenseCost as WitCost, Footstep as WitStep,
 };
-use crate::world::host::log::log;
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
-use crate::world::orewyn::plugin::types as t;
 use crate::{BlockPos, Ctx};
+
+mod held;
+pub use held::{held_ends, held_steps, hold_use};
 
 static SECTIONS: Single<BTreeMap<WorldHandle, Sections>> = Single::new();
 
@@ -63,7 +63,6 @@ pub(super) fn with_level<R>(
             let mut level = Level::new(world, seed, worlds.entry(world).or_default());
             run(inst, ctx, &mut level)
         });
-        flush(core::mem::take(&mut ctx.commands));
         Ok(done)
     })
 }
@@ -102,6 +101,17 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
                 Hook::Event => inst.block_event(ctx, level, at, data as u8, (data >> 8) as u8),
             }
         }
+    })
+}
+
+/// `bone-meal` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn bone_meal(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
+    with_level(world, seed, |inst, ctx, level| {
+        inst.bone_meal(ctx, level, pos(at))
     })
 }
 
@@ -176,19 +186,4 @@ pub fn dispense(
             DispenseCost::Becomes(item) => WitCost::Becomes(item),
         })
     })
-}
-
-/// A block call returns no commands, so the log lines go out through the log import.
-fn flush(commands: Vec<t::Command>) {
-    for command in commands {
-        match command {
-            t::Command::Log(line) => {
-                let _ = log::write(line.level, &line.message);
-            }
-            t::Command::Raise(_) => {
-                let why = "a block hook raises no events; raise it in the next tick";
-                let _ = log::write(LogLevel::Warn as u8, why);
-            }
-        }
-    }
 }

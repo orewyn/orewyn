@@ -100,21 +100,22 @@ impl Crowd {
         asker: (&str, &str),
     ) -> Option<(f64, RayHit)> {
         let margin = f64::from(what.margin);
-        let (west, east) = (ray.from[0].min(ray.to[0]), ray.from[0].max(ray.to[0]));
+        let (from_point, to_point) = (<[f64; 3]>::from(ray.from), <[f64; 3]>::from(ray.to));
+        let (west, east) = (ray.from.x.min(ray.to.x), ray.from.x.max(ray.to.x));
         let widest = self.widths.get_max().map_or(0.0, |(w, _)| w.0.max(0.0));
-        let from = (Along(west - margin - widest), EntityId(0));
+        let start = (Along(west - margin - widest), EntityId(0));
         let mut best: Option<(f64, Side, &Target)> = None;
         let near = self
             .targets
-            .range(from..)
+            .range(start..)
             .map(|(_, target)| target.as_ref());
         for target in near.take_while(|t| t.body.min[0] <= east + margin) {
             let body = target.body.shrunk(-margin);
             let limit = best.map_or(1.0, |(t, ..)| t);
-            let hit = if holds(&body, ray.from) {
+            let hit = if holds(&body, from_point) {
                 Some((0.0, facing(ray)))
             } else {
-                body.entered_by(ray.from, ray.to, limit)
+                body.entered_by(from_point, to_point, limit)
             };
             // The lists of the plugin are looked through only for a box that is nearer.
             if let Some((t, face)) = hit
@@ -134,7 +135,7 @@ impl Crowd {
                     .map(|k| k.number),
                 player: target.player.map(|h| (h.slot, h.generation)),
                 face,
-                point: along(ray, t),
+                point: along(ray, t).into(),
             };
             (t, RayHit::Entity(hit))
         })
@@ -158,9 +159,7 @@ fn holds(body: &Aabb, at: [f64; 3]) -> bool {
 
 /// The side that faces where a ray comes from, for one that starts inside a box.
 fn facing(ray: &Ray) -> Side {
-    let [x, y, z] = [0, 1, 2].map(|a| {
-        ray.to.get(a).copied().unwrap_or_default() - ray.from.get(a).copied().unwrap_or_default()
-    });
+    let orewyn_shared::world::Vec3 { x, y, z } = ray.to - ray.from;
     if y.abs() >= x.abs() && y.abs() >= z.abs() {
         if y > 0.0 { Side::Down } else { Side::Up }
     } else if x.abs() > z.abs() {
@@ -175,9 +174,9 @@ fn facing(ray: &Ray) -> Side {
 fn along(ray: &Ray, t: f64) -> [f64; 3] {
     let at = |a: f64, b: f64| a + t * (b - a);
     [
-        at(ray.from[0], ray.to[0]),
-        at(ray.from[1], ray.to[1]),
-        at(ray.from[2], ray.to[2]),
+        at(ray.from.x, ray.to.x),
+        at(ray.from.y, ray.to.y),
+        at(ray.from.z, ray.to.z),
     ]
 }
 
@@ -185,9 +184,10 @@ fn along(ray: &Ray, t: f64) -> [f64; 3] {
 pub(super) fn share(ray: &Ray, point: [f64; 3]) -> f64 {
     let square =
         |a: [f64; 3], b: [f64; 3]| -> f64 { a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum() };
-    let way = square(ray.to, ray.from);
+    let (from, to) = (ray.from.into(), ray.to.into());
+    let way = square(to, from);
     if way > 0.0 {
-        (square(point, ray.from) / way).sqrt()
+        (square(point, from) / way).sqrt()
     } else {
         0.0
     }

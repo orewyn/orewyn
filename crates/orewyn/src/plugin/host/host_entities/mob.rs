@@ -4,6 +4,7 @@ use orewyn_shared::world::{MAX_BODY_HEALTH, MobBody};
 
 use super::kind;
 use crate::kernel::entities::living_size;
+use crate::model::item::SummonData;
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
 
@@ -31,6 +32,22 @@ pub(crate) fn body(health: f32, loot: String) -> Result<MobBody, ContractError> 
         )));
     }
     Ok(MobBody { health, loot })
+}
+
+/// The most bytes of NBT that one `summon` takes.
+const MOST_DATA: usize = 64 * 1024;
+
+/// What the network NBT of a plugin says of a mob; `None` for no bytes.
+pub(crate) fn summon_data(bytes: &[u8]) -> Result<Option<Box<SummonData>>, ContractError> {
+    if bytes.is_empty() {
+        return Ok(None);
+    }
+    if bytes.len() > MOST_DATA {
+        return Err(failed(format!("the data is over {MOST_DATA} bytes")));
+    }
+    let data = SummonData::decode(bytes);
+    let data = data.ok_or_else(|| failed("the data is no network NBT compound"))?;
+    Ok(Some(Box::new(data)))
 }
 
 #[cfg(test)]

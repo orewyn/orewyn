@@ -1,0 +1,5 @@
+crates/orewyn-macros/src/handlers/arguments.rs a69075d4ea045b3e
+crates/orewyn-sdk/src/cmd.rs b638f83a3f19d5fb
+crates/orewyn-sdk/src/cmd/args.rs 2be04ed39e6ddcd5
+crates/orewyn-sdk/src/events/client.rs 8f4575ec94ce5d24
+docs/guides/sdk/events.md f35b36a7aa65a859

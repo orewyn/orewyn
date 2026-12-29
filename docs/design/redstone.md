@@ -271,10 +271,11 @@ move are `moving_piston` blocks with a `minecraft:piston` block entity, saved as
 and arrive after two ticks. Slime and honey blocks stick as in vanilla, the two not to each
 other, and a piston moves at most twelve blocks
 ([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). A plugin that claims the piston moves blocks with the same moving blocks and block events
-([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). Water stays behind
+([ADR-0785](../adr/ADR-0785-plugins-move-blocks-over-ticks.md)), and asks before a move, so that
+`orewyn:block/piston` names it too ([ADR-2548](../adr/ADR-2548-a-claimed-piston-asks-before-it-moves.md)). Water stays behind
 when a waterlogged block is pushed. A block never moves into a chunk that is not loaded.
 
-Moving blocks push loose items and experience orbs, slime throws them and honey carries them.
+Moving blocks push mobs, loose items and experience orbs, slime throws them and honey carries them.
 Not yet: other entities, the world border for entities, and breaking a moving block by hand.
 
 ## Active sections
