@@ -1,5 +1,7 @@
 //! Armour stands fall onto what is below them, as vanilla's living entities.
 
+use std::collections::BTreeMap;
+
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::physics::{Aabb, Physics};
 use orewyn_shared::world::spawning::SpawnView as _;
@@ -41,16 +43,18 @@ impl State {
             let Some(physics) = chunks.providers.physics.clone() else {
                 continue;
             };
-            let mut speeds = Vec::new();
+            // Only what is seen now is remembered on: a stand that left takes nothing along.
+            let mut states = BTreeMap::new();
             for chunk in chunks.placed_chunks() {
                 for placed in chunk.placed.iter().flatten() {
                     let [x, _, z] = block_of(placed.position);
                     if !falls(placed) || !self.activity.in_footprint(world, x, z) {
                         continue;
                     }
-                    let speed = chunks.stands.get(&placed.uuid).map_or(0.0, |s| s.speed);
-                    let (next, way) = fall(chunks, physics.as_ref(), placed, speed);
-                    speeds.push((placed.uuid, next));
+                    let known = chunks.stands.get(&placed.uuid);
+                    let (speed, hit) = known.map_or((0.0, None), |s| (s.speed, s.hit));
+                    let (speed, way) = fall(chunks, physics.as_ref(), placed, speed);
+                    states.insert(placed.uuid, StandState { speed, hit });
                     if way != 0.0 {
                         let mut placed = placed.clone();
                         placed.position[1] += way;
@@ -58,9 +62,7 @@ impl State {
                     }
                 }
             }
-            for (uuid, speed) in speeds {
-                chunks.stands.entry(uuid).or_default().speed = speed;
-            }
+            chunks.stands = states;
         }
         for (world, placed) in moved {
             self.keep_or_lose(&world, placed);
