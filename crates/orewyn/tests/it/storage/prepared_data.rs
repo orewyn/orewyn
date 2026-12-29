@@ -6,8 +6,8 @@ use std::path::Path;
 
 use orewyn::config::Config;
 use orewyn::instance::Instance;
-use orewyn::version::VERSION_NAME;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use orewyn::version::VERSION_NAME;
 
 use crate::common;
 
@@ -36,6 +36,7 @@ fn data() -> tempfile::TempDir {
 
 /// Starts an instance on `data`, joins it and stops it.
 async fn visit(data: &Path) {
+    let data = data.to_str().expect("a temporary path is text");
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          user-cache-file = {:?}\n[worlds.\"orewyn:world\"]\n",
@@ -57,7 +58,9 @@ async fn a_second_start_takes_the_file_that_the_first_wrote() {
     visit(data.path()).await;
     let file = data.path().join(VERSION_NAME).join("prepared.bin");
     // A file that is made again is a new one, renamed over the old.
-    let written = std::fs::metadata(&file).expect("the first start writes it").ino();
+    let written = std::fs::metadata(&file)
+        .expect("the first start writes it")
+        .ino();
     visit(data.path()).await;
     assert_eq!(std::fs::metadata(&file).unwrap().ino(), written);
 }

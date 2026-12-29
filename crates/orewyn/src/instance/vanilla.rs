@@ -228,7 +228,7 @@ pub(crate) fn read_dimension_type(data_dir: &Path, id: &str) -> anyhow::Result<D
 
 /// The block states of the vanilla block report, from the prepared data file when it fits.
 pub(crate) fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
-    crate::instance::prepared::keep(data_dir, crate::instance::prepared::BLOCKS, || {
+    crate::instance::prepared::keep(data_dir, &crate::instance::prepared::BLOCKS, || {
         let path = data_dir.join(VERSION_NAME).join("reports/blocks.json");
         let text = extracted(&path)?;
         BlockRegistry::from_report(&text).with_context(|| path.display().to_string())

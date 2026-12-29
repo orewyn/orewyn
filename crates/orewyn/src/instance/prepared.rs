@@ -30,7 +30,7 @@ const CODE: &str = env!("OREWYN_CODE_HASH");
 /// `build` fails.
 pub(crate) fn keep<T: Serialize + DeserializeOwned>(
     data_dir: &Path,
-    section: Section<T>,
+    section: &Section<T>,
     build: impl FnOnce() -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
     let folder = data_dir.join(VERSION_NAME);

@@ -78,10 +78,7 @@ impl Prepared {
 ///
 /// As [`parse`], or the file cannot be read or is over the size limit.
 pub fn read(path: &Path, identity: &Identity<'_>) -> Result<Prepared, Refused> {
-    parse(
-        orewyn_storage::read_within(path, MAX_FILE)?,
-        identity,
-    )
+    parse(orewyn_storage::read_within(path, MAX_FILE)?, identity)
 }
 
 /// Reads the header of the file `bytes`, which `identity` must have made. The sections are

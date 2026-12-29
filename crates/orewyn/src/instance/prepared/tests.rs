@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use orewyn_shared::world::BlockRegistry;
 
@@ -24,7 +24,7 @@ fn file(dir: &Path) -> PathBuf {
 
 /// What [`keep`] gives when the report says `block`.
 fn blocks(dir: &Path, block: &str) -> String {
-    let table = keep(dir, BLOCKS, || Ok(registry(block))).unwrap();
+    let table = keep(dir, &BLOCKS, || Ok(registry(block))).unwrap();
     table.block_names()[0].clone()
 }
 
@@ -127,7 +127,10 @@ fn the_code_hash_covers_the_crate_of_each_section() {
         .collect();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     while let Some(name) = crates.pop() {
-        assert!(covered.contains(&name.as_str()), "build.rs covers no {name}");
+        assert!(
+            covered.contains(&name.as_str()),
+            "build.rs covers no {name}"
+        );
         // What it stands on also decides what it builds.
         let manifest = std::fs::read_to_string(root.join(&name).join("Cargo.toml")).unwrap();
         let manifest: toml::Table = manifest.parse().unwrap();

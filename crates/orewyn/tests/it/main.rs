@@ -172,7 +172,6 @@ mod portals;
 mod portals_rules;
 mod potions;
 mod pregenerate;
-mod prepared_data;
 mod profiler;
 mod profiles;
 mod projectile_flights;

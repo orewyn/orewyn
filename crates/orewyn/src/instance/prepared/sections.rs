@@ -5,7 +5,6 @@ use std::marker::PhantomData;
 use orewyn_shared::world::BlockRegistry;
 
 /// A section that holds a `T`.
-#[derive(Clone, Copy)]
 pub(crate) struct Section<T> {
     pub(super) name: &'static str,
     table: PhantomData<fn() -> T>,

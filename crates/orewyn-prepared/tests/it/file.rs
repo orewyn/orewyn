@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, reason = "test setup fails loudly")]
+
 use std::path::Path;
 
 use orewyn_prepared::{Identity, Refused, parse, read, write};
@@ -32,9 +34,18 @@ fn a_foreign_file_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let bytes = written(&dir.path().join("prepared.bin"));
     let other = |identity| parse(bytes.clone(), &identity).unwrap_err();
-    let version = Identity { version: "1.0", ..OURS };
-    let extraction = Identity { extraction: "other", ..OURS };
-    let code = Identity { code: "other", ..OURS };
+    let version = Identity {
+        version: "1.0",
+        ..OURS
+    };
+    let extraction = Identity {
+        extraction: "other",
+        ..OURS
+    };
+    let code = Identity {
+        code: "other",
+        ..OURS
+    };
     assert!(matches!(other(version), Refused::Version));
     assert!(matches!(other(extraction), Refused::Extraction));
     assert!(matches!(other(code), Refused::Code));

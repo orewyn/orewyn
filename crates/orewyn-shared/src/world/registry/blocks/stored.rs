@@ -1,7 +1,7 @@
-//! The form in which a registry is stored in the prepared data file: each text and each list
-//! of properties once, so that reading it shares them as reading the report does
+//! A registry as the prepared data file stores it
 //! ([ADR-2971](../../../../../docs/adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
-//! The block entities are not stored: they are set from other reports.
+//! Each text and each list of properties is there once. So a read registry shares them, as one
+//! from the report does. The block entities are not stored: they are set from other reports.
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
