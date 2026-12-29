@@ -583,7 +583,7 @@ What entered waits for 60 seconds and then goes through; an ender pearl is held 
 |---|---|---|---|
 | `orewyn:player/portal` | `PlayerPortal` | `player`, `portal` (`PortalKind`), `block`, `to` | yes |
 
-It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. Cancel to keep the player where it is, or name another world:
+It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. With [`vanilla:portals`](../plugins.md#turn-off-parts-of-vanilla-survival) off, `to` still names the linked world. Cancel to keep the player where it is, or name another world:
 
 ```rust
 use orewyn::prelude::*;
@@ -600,7 +600,7 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. When `to` stays empty, the portal leads nowhere. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. While a plugin watches the event, a travel starts one tick later than in vanilla.
 
-A plugin can also run the whole travel: watch this event, find the partner portal, and move the player.
+A plugin can also run the whole travel: set `"vanilla:portals" = false`, then watch this event, find the partner portal and move the player. With the part off Orewyn moves no player and builds nothing for a travel, whatever `to` holds. Use `react` to learn where an uncancelled travel settled: `r.values("to")` holds the world that another plugin set, and is empty when none did, so `r.event.to` counts. A target that does not exist, or a Nether that the game rules bar, still refuses the travel, and then there is no reaction.
 
 - `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 128, and a plugin searches at most 4 times in one tick. Nothing is generated.
 - `ctx.locate_point` gives only the nearest one, at most 256 blocks away ([nearest point](data.md#find-biomes-and-points-of-interest)).

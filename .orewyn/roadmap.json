@@ -29,6 +29,7 @@
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
+        { "title": "Plugins take over portal travel", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },

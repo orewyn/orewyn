@@ -119,3 +119,39 @@ async fn an_end_portal_sent_elsewhere_leads_to_that_worlds_spawn() {
     assert_eq!(there.position, (0.5, 127.0, 0.5));
     instance.shutdown().await;
 }
+
+/// Enters an end portal with `vanilla:portals` off, and gives what the client saw.
+async fn enter_end_portal_with_portals_off(plugin: &str) -> Vec<Seen> {
+    let save = tempfile::tempdir().unwrap();
+    let mut dir = only(plugin);
+    dir.toggles.push(("vanilla:portals".to_owned(), false));
+    let config = plugins::config(&dir, &worlds(&save.path().join("world"), "creative"));
+    let instance = start(&config).await;
+    let mut ann = joined(&instance, "Ann").await;
+    click(&mut ann, "blaze_rod", [0, 62, 4], BlockFace::Up).await;
+    becomes(&mut ann, [0, 63, 4], state("end_portal")).await;
+    enter(&mut ann, (0.5, 63.0, 4.5)).await;
+    let got = seen(&mut ann, 3000).await;
+    instance.shutdown().await;
+    got
+}
+
+#[tokio::test]
+async fn portals_off_still_names_the_linked_world_and_travels_nowhere() {
+    let got = enter_end_portal_with_portals_off("test:portal-watch").await;
+    assert!(
+        got.contains(&Seen::Message("End portal would lead to orewyn:end".into())),
+        "{got:?}"
+    );
+    assert_stayed(&got);
+}
+
+#[tokio::test]
+async fn portals_off_does_not_travel_to_the_world_that_a_plugin_sets() {
+    let got = enter_end_portal_with_portals_off("test:portal-send").await;
+    assert!(
+        got.contains(&Seen::Message("End portal to orewyn:nether".into())),
+        "{got:?}"
+    );
+    assert_stayed(&got);
+}

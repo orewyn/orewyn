@@ -497,7 +497,7 @@ nether = "orewyn:hell"   # a world with type = "minecraft:the_nether"
 end    = "orewyn:void"   # a world with type = "minecraft:the_end"
 ```
 
-A plugin can stop a travel, send the player to another world, or run the whole travel itself ([portal travel](sdk/events.md#portal-travel)).
+A plugin can stop a travel, send the player to another world, or run the whole travel itself ([portal travel](sdk/events.md#portal-travel)). With `"vanilla:portals" = false` no portal travels by itself, and plugins still hear where each one would lead.
 
 The chunks around where a player comes out stay loaded for 15 seconds, also if the player leaves at once, as in vanilla.
 
