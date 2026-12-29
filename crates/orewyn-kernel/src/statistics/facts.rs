@@ -132,4 +132,15 @@ impl State {
             self.post_raised();
         }
     }
+
+    /// The instance stops, which disconnects everyone: each leaves as [`Self::say_goodbye`]
+    /// tells it, all in one post.
+    pub(crate) fn say_goodbyes(&mut self) {
+        let online: Vec<_> = self.players.iter().map(|(&u, &e)| (u, e)).collect();
+        for (uuid, player) in online {
+            self.count_leave(uuid);
+            self.tell_fact(player, Fact::Quit);
+        }
+        self.post_raised();
+    }
 }

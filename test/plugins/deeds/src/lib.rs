@@ -1,5 +1,5 @@
 //! The test plugin of the events that tell what a player did: it says each back to the
-//! player, and logs that a player who quits can still be read.
+//! player, and logs that a player who quits can still be read, and counts the leave.
 #![no_std]
 
 extern crate alloc;
@@ -86,5 +86,8 @@ impl Deeds {
     fn quit(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerQuit>) {
         let left = ctx.statistic(r.event.player, StatKind::Custom, "minecraft:leave_game");
         ctx.info(format!("quit with leave_game {}", left.unwrap_or(-1)));
+        // As a plugin that counts in Orewyn's place does.
+        let key = "minecraft:leave_game";
+        let _ = ctx.add_statistic(r.event.player, StatKind::Custom, key, 1);
     }
 }

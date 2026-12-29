@@ -104,6 +104,25 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
 }
 
 #[tokio::test]
+async fn a_stop_is_a_leave_that_a_plugin_counts() {
+    let dir = plugins::package_of("orewyn_test_deeds").toggle("vanilla:statistics", false);
+    let saved = tempfile::tempdir().unwrap();
+    let folder = saved.path().join("world");
+    let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
+    let _ann = standing(&instance, "Ann", 300).await;
+    let _bob = standing(&instance, "Bob", 300).await;
+    instance.shutdown().await;
+
+    let files = std::fs::read_dir(folder.join("players/stats")).unwrap();
+    let stats: Vec<String> = files
+        .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())
+        .collect();
+    assert_eq!(stats.len(), 2, "{stats:?}");
+    let counted = |s: &String| s.contains(r#""minecraft:leave_game":1"#);
+    assert!(stats.iter().all(counted), "{stats:?}");
+}
+
+#[tokio::test]
 async fn a_blow_tells_both_players_what_it_cost() {
     let dir = plugins::package_of("orewyn_test_deeds");
     common::logs::capture();

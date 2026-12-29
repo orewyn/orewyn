@@ -83,20 +83,6 @@ impl State {
         }
     }
 
-    /// The instance stops, which disconnects everyone.
-    pub(crate) fn count_leaves(&mut self) {
-        if !self.cfg.parts.on(Part::Statistics) {
-            return;
-        }
-        for &player in self.players.values() {
-            if let Some(statistics) = self.statistics.get(&player) {
-                statistics
-                    .lock()
-                    .add(StatType::Custom, "minecraft:leave_game", 1);
-            }
-        }
-    }
-
     /// One tick of each player who is online.
     pub(crate) fn count_time(&mut self) {
         if !self.cfg.parts.on(Part::Statistics) {

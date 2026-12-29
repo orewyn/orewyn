@@ -513,7 +513,7 @@ These events tell what has happened, also with `vanilla:statistics` off, so a pl
 | `orewyn:player/hurt` | `PlayerHurt` | `blocked`, `resisted`, `absorbed`, `taken` | a blow cost health or was held back, in health points |
 | `orewyn:player/hit` | `PlayerHit` | `health`, `swing` | a player's blow cost another health; vanilla counts `damage_dealt` when `swing` |
 | `orewyn:player/died` | `PlayerDied` | `killer`: `Killer::None`, `Mob(id)` or `Player(handle)` | a player died |
-| `orewyn:player/quit` | `PlayerQuit` | | a player leaves; the handle still works, and a write in the handler is saved. A stop of the instance raises none |
+| `orewyn:player/quit` | `PlayerQuit` | | a player leaves, or the instance stops while they are online; the handle still works, and a write in the handler is saved |
 
 ```rust
 # use orewyn::prelude::*;
