@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::facts::Facts;
 
+use crate::kernel::chunks::{Reprovided, replace};
 use crate::kernel::combat::CombatData;
 use crate::kernel::path::PathStates;
 use crate::kernel::store::EntityId;
@@ -51,6 +52,8 @@ pub struct DataSet {
     pub facts: Arc<dyn Facts>,
     /// What walking mobs and `host:paths` read, when there is path data.
     pub paths: Option<Arc<PathStates>>,
+    /// The block behaviour, physics and spawn cycles that read the new tags.
+    pub providers: Reprovided,
     /// Keeps the choice and switches what is shared: the packs, the loot tables, the
     /// recipes and the advancements. An error keeps all the old content.
     pub commit: Box<dyn FnOnce() -> Result<(), String> + Send>,
@@ -132,6 +135,7 @@ impl State {
         if let Some(paths) = data.paths {
             self.worlds.set_path_states(paths);
         }
+        self.take_providers(&data.providers);
         let tags = Arc::new(data.tags);
         self.commands.tags.set(Arc::clone(&tags));
         let players: Vec<EntityId> = self.clients.keys().copied().collect();
@@ -143,5 +147,22 @@ impl State {
         // Builds the recipes with the edits of the plugins, and tells the recipe books.
         self.apply_recipe_edits();
         Ok(())
+    }
+
+    /// Gives every world, and what temporary worlds are made from, the providers that a
+    /// reload read again.
+    fn take_providers(&mut self, new: &Reprovided) {
+        for chunks in self.chunks.values_mut() {
+            new.take(&mut chunks.providers);
+        }
+        for blocks in &mut self.templates.blocks {
+            replace(blocks, &new.blocks);
+        }
+        let physics = self.templates.physics.iter_mut();
+        for physics in physics.chain(self.player_settings.physics.values_mut()) {
+            replace(physics, &new.physics);
+        }
+        self.worlds
+            .set_physics(self.player_settings.physics.clone());
     }
 }

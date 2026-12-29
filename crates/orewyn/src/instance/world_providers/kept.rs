@@ -75,3 +75,18 @@ pub(super) fn check_links(config: &Config, w: &WorldDef) -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+/// Has the storage of a world that it may write keep the seed and the spawn point.
+pub(super) fn keep(
+    providers: &Providers,
+    w: &WorldDef,
+    seed: i64,
+    spawn: Option<(i32, i32, i32)>,
+    preset: &Preset,
+) -> anyhow::Result<()> {
+    if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
+        s.world_ready(&w.id, seed, spawn, preset)
+            .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
+    }
+    Ok(())
+}

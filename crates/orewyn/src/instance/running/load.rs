@@ -2,13 +2,14 @@
 //! It reads files and compiles plugins, so it does not hold up the runtime.
 
 use crate::plugin::logs;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use orewyn_datapack::{Content, Packs};
 use tokio::runtime::{Handle, RuntimeFlavor};
 
 use crate::config::Config;
 use crate::instance::cluster::{Outbox, PlayerHolds};
+use crate::instance::tagged::Tagged;
 use crate::instance::world_providers::{self, WorldProviders};
 use crate::instance::{
     advancements, backup, commands, facts, hardcore, pack_reload, player_store, replay, settings,
@@ -99,14 +100,13 @@ pub(super) fn load(
     )?;
     commands.backups = Some(backup::store(config, services.database.database()));
     let facts = facts::facts(&config.data_dir, &players.items, &registries, &content);
+    let providers = Providers {
+        blocks: Arc::clone(&chunked.blocks),
+        biomes: chunked.biomes,
+        tagged: Arc::new(Mutex::new(chunked.tagged)),
+    };
     let loot = reloadable(
-        config,
-        &packs,
-        &players,
-        &services,
-        &chunked.blocks,
-        &content,
-        reload,
+        config, &packs, &players, &services, providers, &content, reload,
     );
     let host = Host::start(
         &config.plugins,
@@ -144,13 +144,20 @@ pub(super) fn load(
     })
 }
 
+/// What a reload reads the providers of the worlds again with.
+struct Providers {
+    blocks: Arc<orewyn_shared::world::BlockRegistry>,
+    biomes: BiomeRegistry,
+    tagged: Arc<Mutex<Tagged>>,
+}
+
 /// The loot tables, and with them what a plugin's reload of the data packs runs.
 fn reloadable(
     config: &Config,
     packs: &Arc<Packs>,
     players: &crate::kernel::PlayerSettings,
     services: &crate::plugin::host::HostServices,
-    blocks: &Arc<orewyn_shared::world::BlockRegistry>,
+    providers: Providers,
     content: &Arc<Content>,
     advancements: Option<advancements::Reload>,
 ) -> Arc<crate::vanilla::loot::Book> {
@@ -162,7 +169,9 @@ fn reloadable(
         loot: Arc::clone(&loot),
         advancements,
         files: Arc::clone(&services.data_packs),
-        blocks: Arc::clone(blocks),
+        blocks: providers.blocks,
+        biomes: providers.biomes,
+        tagged: providers.tagged,
     }));
     loot
 }

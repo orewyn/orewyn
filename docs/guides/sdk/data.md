@@ -153,7 +153,7 @@ fn switch_off(ctx: &mut Ctx, id: &str) -> Result<(), Error> {
 # let _ = switch_off;
 ```
 
-Some things keep the tags of the start until a restart: the built-in block behaviour, mob spawning and world generation. A replay does not read the packs again.
+The built-in block behaviour, physics and mob spawning read the new tags too, and so do the trees that grow from saplings ([ADR-2766](../../adr/ADR-2766-a-reload-replaces-the-providers-that-read-tags.md)). A replay does not read the packs again.
 
 ## Saved structures
 

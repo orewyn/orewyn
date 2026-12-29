@@ -13,12 +13,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::config::Config;
+use crate::instance::tagged::Tagged;
 use crate::instance::{seed::world_seed, spawning, vanilla::read_dimension_type};
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
 use crate::model::RegistrySync;
 use crate::plugin::host::{WasmGenerator, WasmMobs};
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::preset::Preset;
 use orewyn_shared::world::provider::{WorldCtx, check_dimension};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
 
@@ -40,6 +40,10 @@ pub(crate) struct Chunked {
     pub generators: BTreeMap<String, Arc<WasmGenerator>>,
     /// The mobs that are plugins, each with one world that names it.
     pub mobs: Vec<(Arc<WasmMobs>, String)>,
+    /// The providers that a reload of the data packs reads again.
+    pub tagged: Tagged,
+    /// The biomes, in the order of the registry that clients get.
+    pub biomes: BiomeRegistry,
 }
 
 /// Gives each world that names a provider its providers, seed and settings.
@@ -72,9 +76,11 @@ pub(crate) fn chunked(
         templates: TemplateWorlds::default(),
         generators: BTreeMap::new(),
         mobs: Vec::new(),
+        tagged: Tagged::default(),
+        biomes: biomes.clone(),
     };
     let mut p = p.clone();
-    crate::instance::first_party::add(&mut p, config, &blocks, &biomes, tags)?;
+    crate::instance::first_party::add(&mut p, config, &blocks, &biomes, tags, &mut out.tagged)?;
     let p = &p;
     let formats = Formats {
         blocks: Strategy::Blocks {
@@ -109,7 +115,15 @@ pub(crate) fn chunked(
         out.worlds.insert(w.id.clone(), world);
     }
     out.mobs = crate::instance::mobs::add(out.worlds.iter_mut(), config)?;
-    spawning::add(out.worlds.iter_mut(), p, config, &blocks, &biomes, tags)?;
+    spawning::add(
+        out.worlds.iter_mut(),
+        p,
+        config,
+        &blocks,
+        &biomes,
+        tags,
+        &mut out.tagged,
+    )?;
     // Temporary worlds can also name a generator plugin that a configured world names.
     let mut p = p.clone();
     for (id, g) in &out.generators {
@@ -217,7 +231,7 @@ fn one_world(
         && meta.spawn.is_none()
         && w.generator.as_ref().is_some_and(|id| wasm.contains_key(id));
     if !spawn_later {
-        keep(&providers, w, seed, found_spawn, &ctx.preset)?;
+        kept::keep(&providers, w, seed, found_spawn, &ctx.preset)?;
     }
     let mut settings = crate::instance::templates::settings(sh, &dimension)?;
     settings.read_only = w.read_only;
@@ -232,19 +246,4 @@ fn one_world(
         },
         spawn,
     ))
-}
-
-/// Has the storage of a world that it may write keep the seed and the spawn point.
-fn keep(
-    providers: &Providers,
-    w: &crate::config::WorldDef,
-    seed: i64,
-    spawn: Option<(i32, i32, i32)>,
-    preset: &Preset,
-) -> anyhow::Result<()> {
-    if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
-        s.world_ready(&w.id, seed, spawn, preset)
-            .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
-    }
-    Ok(())
 }
