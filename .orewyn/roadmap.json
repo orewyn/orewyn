@@ -24,6 +24,7 @@
         { "title": "Temporary worlds from templates", "status": "built" },
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
+        { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },

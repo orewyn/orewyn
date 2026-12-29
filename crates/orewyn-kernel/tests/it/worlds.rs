@@ -15,6 +15,7 @@ fn set(max: usize) -> WorldSet {
     let w = |id: &str, y: f64| WorldInfo {
         id: id.to_owned(),
         spawn: (0.5, y, 0.5),
+        rotation: [0.0; 2],
     };
     WorldSet {
         hardcore: std::collections::BTreeSet::new(),
@@ -59,7 +60,8 @@ async fn a_plugin_gets_the_events_of_every_world() {
         respawn,
         PlayerCommand::Respawn(WorldInfo {
             id: "t:arena".to_owned(),
-            spawn: (0.5, 100.0, 0.5)
+            spawn: (0.5, 100.0, 0.5),
+            rotation: [0.0; 2]
         })
     );
     // `left` in the old world, then `entered` in the new one.

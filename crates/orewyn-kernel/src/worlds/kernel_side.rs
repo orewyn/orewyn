@@ -122,7 +122,13 @@ impl Worlds {
         self.dir.read().ok()?.worlds.get(id).map(|w| w.spawn)
     }
 
-    pub(crate) fn add_world(&self, id: &str, spawn: (f64, f64, f64), persistent: bool) {
+    pub(crate) fn add_world(
+        &self,
+        id: &str,
+        spawn: (f64, f64, f64),
+        rotation: [f32; 2],
+        persistent: bool,
+    ) {
         let handle = self.handles.ensure_world(id);
         if let (Ok(mut d), Ok(mut q)) = (self.dir.write(), self.queue.lock()) {
             let copy = q.pending.remove(id);
@@ -134,6 +140,7 @@ impl Worlds {
                 id.to_owned(),
                 WorldRow {
                     spawn,
+                    rotation,
                     persistent,
                     players: 0,
                     handle,
@@ -232,15 +239,5 @@ impl Worlds {
                     .collect()
             })
             .unwrap_or_default()
-    }
-}
-
-impl crate::kernel::tick::State {
-    /// Puts a loading world into the directory that plugins read.
-    pub(crate) fn list_world(&self, info: &crate::model::WorldInfo, persistent: bool) {
-        self.worlds.add_world(&info.id, info.spawn, persistent);
-        let chunks = self.chunks.get(&info.id);
-        let seed = chunks.map_or(0, crate::kernel::chunks::WorldChunks::seed);
-        self.worlds.set_seed(&info.id, seed);
     }
 }

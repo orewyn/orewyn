@@ -32,6 +32,8 @@ pub struct Joined {
     pub own_mode_at_load_start: Option<GameType>,
     /// The position the player was moved to.
     pub position: (f64, f64, f64),
+    /// The `(yaw, pitch)` that the player was turned to.
+    pub rotation: (f32, f32),
     /// Whether the join packet shows a hardcore world.
     pub hardcore: bool,
     /// Whether the join packet says that chat must be signed.
@@ -96,6 +98,7 @@ impl TestClient {
                         chunks_load_start,
                         own_mode_at_load_start,
                         position: (pos.x, pos.y, pos.z),
+                        rotation: (p.change.y_rot, p.change.x_rot),
                         hardcore,
                         enforces_secure_chat,
                     });

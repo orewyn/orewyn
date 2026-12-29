@@ -34,6 +34,9 @@ pub struct ViewedWorld {
     pub id: String,
     /// Where a player appears now.
     pub spawn: (f64, f64, f64),
+    /// Where a player looks there: yaw and pitch.
+    #[serde(default)]
+    pub rotation: [f32; 2],
     /// The dimension type.
     pub dimension: String,
 }
@@ -53,7 +56,11 @@ impl ViewSource {
     /// The view now: `setworldspawn` moves spawn points.
     pub(crate) fn now(&self) -> GameView {
         let worlds = self.worlds.worlds.iter().map(|world| {
-            let WorldInfo { id, spawn } = self.spawns.apply(world);
+            let WorldInfo {
+                id,
+                spawn,
+                rotation,
+            } = self.spawns.apply(world);
             let dimension = self.dimensions.get(&id);
             ViewedWorld {
                 dimension: dimension
@@ -61,6 +68,7 @@ impl ViewSource {
                     .to_owned(),
                 id,
                 spawn,
+                rotation,
             }
         });
         GameView {

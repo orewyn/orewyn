@@ -47,6 +47,11 @@ pub fn convert(
         target
             .world_ready(WORLD, seed, meta.spawn, &preset.unwrap_or_default())
             .map_err(anyhow::Error::msg)?;
+        if let Some(spawn) = meta.spawn {
+            target
+                .keep_spawn(WORLD, spawn, meta.spawn_rotation)
+                .map_err(anyhow::Error::msg)?;
+        }
     }
     let report = crate::storage::convert(source.as_ref(), target.as_ref(), WORLD, progress)?;
     source.close(WORLD).map_err(anyhow::Error::msg)?;

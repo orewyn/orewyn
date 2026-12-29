@@ -178,6 +178,7 @@ impl State {
             let info = WorldInfo {
                 id: saved.dimension.clone(),
                 spawn: row.spawn,
+                rotation: row.rotation,
             };
             self.send_command(entity, PlayerCommand::Respawn(info));
         }

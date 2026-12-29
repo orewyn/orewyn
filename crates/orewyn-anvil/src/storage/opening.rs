@@ -85,9 +85,15 @@ impl AnvilStorage {
         regions.refuse_other_format()?;
         let sidecars = Sidecars::open(&folder, &dimension.id, read_only)?;
         let overworld = dimension.id == DimensionType::OVERWORLD;
+        let spawn = if overworld {
+            info.spawn.map(|spawn| (spawn, info.spawn_rotation))
+        } else {
+            folder.read_dimension_spawn(&dimension.id)?
+        };
         let meta = WorldMeta {
             seed: info.seed,
-            spawn: info.spawn.filter(|_| overworld),
+            spawn: spawn.map(|(pos, _)| pos),
+            spawn_rotation: spawn.map_or([0.0; 2], |(_, rotation)| rotation),
         };
         let mut codec = self.codec.clone();
         codec.dimension = dimension.extent;
@@ -100,6 +106,7 @@ impl AnvilStorage {
                 sidecars,
                 codec,
                 overworld,
+                dimension: dimension.id.clone(),
                 seed: info.seed,
                 blending: super::kept::KeptBlending::default(),
                 lock: session,

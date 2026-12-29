@@ -99,7 +99,7 @@ pub fn respawn(dimension: &str, position: (f64, f64, f64)) -> Seen {
     Seen::Respawn {
         dimension: dimension.to_owned(),
         position,
-        chunks_load_start: true,
+        rotation: (0.0, 0.0),
     }
 }
 

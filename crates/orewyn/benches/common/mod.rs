@@ -148,6 +148,7 @@ pub fn one_world() -> WorldSet {
         worlds: vec![WorldInfo {
             id: "bench:w".to_owned(),
             spawn: (0.5, 64.0, 0.5),
+            rotation: [0.0; 2],
         }],
     }
 }
