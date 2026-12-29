@@ -93,7 +93,8 @@
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
-        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" }
+        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
+        { "title": "Every entity type with its body and mind as in vanilla", "status": "open" }
       ]
     },
     {
@@ -124,8 +125,7 @@
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "open" },
         { "title": "Removing a signed chat message", "status": "open" },
-        { "title": "Signatures of /msg and its kin", "status": "open" },
-        { "title": "Every argument form of the built-in commands", "status": "open" }
+        { "title": "Signatures of /msg and its kin", "status": "open" }
       ]
     },
     {
