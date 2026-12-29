@@ -55,6 +55,12 @@ fn submit(
         plugin: &caller.plugin,
         call: caller.call,
     })?;
-    database.submit(queue, &caller.plugin, ticket, request)?;
+    database.submit(
+        queue,
+        &caller.plugin,
+        ticket,
+        worlds.await_answer(),
+        request,
+    )?;
     Ok(ticket)
 }

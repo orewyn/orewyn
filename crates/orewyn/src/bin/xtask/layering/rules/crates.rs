@@ -127,6 +127,20 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
     ),
     ("orewyn-random", &[]),
     ("orewyn-storage", &["orewyn-model", "orewyn-shared"]),
+    // Its tests name the crate itself and the storages that they run it on.
+    (
+        "orewyn-storage-conformance",
+        &[
+            "orewyn-anvil",
+            "orewyn-linear",
+            "orewyn-model",
+            "orewyn-polar",
+            "orewyn-shared",
+            "orewyn-slime",
+            "orewyn-storage",
+            "orewyn-storage-conformance",
+        ],
+    ),
     (
         "orewyn-polar",
         &["orewyn-model", "orewyn-shared", "orewyn-storage"],

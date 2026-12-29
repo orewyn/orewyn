@@ -1972,7 +1972,6 @@ dependencies = [
  "tracing-opentelemetry",
  "tracing-subscriber",
  "uuid",
- "wasmparser",
  "wasmtime",
  "xxhash-rust",
  "zip",

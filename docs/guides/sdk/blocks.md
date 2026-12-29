@@ -32,7 +32,7 @@ orewyn = { package = "orewyn-sdk", version = "0.0.1", default-features = false, 
 
 ## Random ticks
 
-The host picks the random ticks as vanilla does, `random_tick_speed` positions in each chunk section within the simulation distance, and keeps those on a claimed block. It gives the plugin the ticks of each world in one call for each tick. The SDK runs your handler once for each of them, in the order of the picks:
+The host picks the random ticks as vanilla does, `random_tick_speed` positions in each chunk section within the simulation distance, and keeps those on a claimed block. It gives the plugin the ticks of each world in calls of at most 256, all in the same tick. The SDK runs your handler once for each of them, in the order of the picks:
 
 ```rust,ignore
 use orewyn::blocks::Level;
@@ -58,7 +58,7 @@ A block can have changed since it was picked, so read it before acting.
 
 Block states exist once the worlds do, not when the plugin starts: ask `ctx.block_state` in the first call that needs a state.
 
-A call that runs past its deadline traps as any call does, and what it set stays. Nothing is resent: the picks of that tick are lost.
+A call that runs past its deadline traps as any call does, and what it set stays. Nothing is resent: the starts of that call are lost.
 
 ## Changes that other plugins can cancel
 
@@ -74,6 +74,8 @@ fn grow(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
 While no plugin watches the event, the blocks are set at once and the call returns `true`. While one does, it returns `false`: the blocks are set in the next tick, unless a plugin cancels the event or the first block changed in the meantime. `Burn` primes TNT that it burns, and `Decay` takes the blocks away with their drops, whatever state is given.
 
 ## The other hooks
+
+A call holds at most 256 starts of one hook. When more wait, the host calls again in the same tick, and each call has its own deadlines. So do not count calls to count ticks, and keep what must be shared between starts in the plugin or in the world.
 
 | Claim in `[plugin.blocks]` | Attribute | Arguments after `at` |
 |---|---|---|

@@ -18,6 +18,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
 | `crates/orewyn-database` | The shared database of the plugins: SQLite, MySQL and PostgreSQL; `orewyn::plugin::host::db` |
 | `crates/orewyn-registry` | The registry entries that data packs add to what clients get: their checks and limits |
+| `crates/orewyn-storage-conformance` | The suite that every world storage passes: Anvil, Linear, Polar, Slime |
 | `crates/orewyn-polar` | The Polar world format |
 | `crates/orewyn-schematic` | A box of a stored world as a Sponge schematic |
 | `crates/orewyn-slime` | The Slime world format |

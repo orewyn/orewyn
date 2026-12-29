@@ -47,14 +47,14 @@ fn a_file_that_an_upgrade_step_changed_does_not_repeat_a_value() {
 #[test]
 fn a_plugin_config_is_not_quoted_either() {
     let text = format!("a = 1\ntoken = \"{SECRET}\n");
-    told(&plugin_values(&text).unwrap_err(), 2);
-    told(&plugin_tree(&text).unwrap_err(), 2);
+    told(&plugin_values("config.toml", &text).unwrap_err(), 2);
+    told(&plugin_tree("config.toml", &text).unwrap_err(), 2);
     told(&add_key(&text, "b", "1", "").unwrap_err(), 2);
     told(
         &add_key("", "b", &format!("\"{SECRET}"), "").unwrap_err(),
         1,
     );
-    let number = plugin_tree("a = 1\npin = 99999999999999999999\n").unwrap_err();
+    let number = plugin_tree("config.toml", "a = 1\npin = 99999999999999999999\n").unwrap_err();
     assert!(number.contains("line 2"), "{number}");
     assert!(!number.contains("9999"), "{number}");
 }

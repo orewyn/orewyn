@@ -86,7 +86,11 @@ pub(crate) fn request(q: &PathQuery) -> Result<PathRequest, String> {
     mover.can_open_doors = q.can_open_doors;
     mover.can_walk_over_fences = q.can_walk_over_fences;
     mover.can_breach = q.can_breach;
+    mover.can_walk_on_lava = q.can_walk_on_lava;
     mover.seed = q.seed;
+    if q.can_walk_on_lava {
+        mover.malus.set(PathType::Lava, 0.0);
+    }
     for (name, cost) in &q.costs {
         let kind = PathType::named(name).ok_or_else(|| format!("no path type `{name}`"))?;
         if !cost.is_finite() {

@@ -76,6 +76,7 @@ impl PluginDb {
     }
 
     /// Sends the request of one copy of `plugin`; its reply carries `ticket`.
+    /// `awaited` is dropped once the reply is queued, so that its owner can wait for it.
     ///
     /// # Errors
     ///
@@ -85,6 +86,7 @@ impl PluginDb {
         queue: Option<&Queue>,
         plugin: &str,
         ticket: u64,
+        awaited: impl Send + 'static,
         bytes: &[u8],
     ) -> Result<(), String> {
         let request: Request = decode(bytes).ok_or("the database request is not valid")?;
@@ -100,6 +102,9 @@ impl PluginDb {
         queue.submit(request, move |answer: Reply| {
             reply.bytes = encode(&answer);
             deliver(link, &runtime, Box::new(reply));
+            // Not before the answer is queued. A full queue lets the ticks go on, which
+            // are what empties it.
+            drop(awaited);
         })
     }
 }
