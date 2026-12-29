@@ -18,6 +18,8 @@ pub struct Snapshot {
     pub packets_out: u64,
     /// Bytes written to sockets.
     pub bytes_out: u64,
+    /// Writes of queued packets to clients in play.
+    pub writes_out: u64,
 }
 
 #[derive(Default)]
@@ -26,6 +28,7 @@ struct Local {
     bytes_in: AtomicU64,
     packets_out: AtomicU64,
     bytes_out: AtomicU64,
+    writes_out: AtomicU64,
 }
 
 static ALL: Mutex<Vec<Arc<Local>>> = Mutex::new(Vec::new());
@@ -53,12 +56,24 @@ pub(crate) fn frame_in() {
     add(|l| &l.packets_in, 1);
 }
 
-pub(crate) fn frame_out() {
-    add(|l| &l.packets_out, 1);
+/// Counts the frames of `queued`, which holds them one after another, before encryption.
+pub(crate) fn frames_out(mut queued: &[u8]) {
+    let mut frames = 0;
+    while let crate::net::varint::Read::Done(length, prefix) = crate::net::varint::read(queued, 5) {
+        let end = prefix.saturating_add(usize::try_from(length).unwrap_or(usize::MAX));
+        queued = queued.get(end..).unwrap_or_default();
+        frames += 1;
+    }
+    add(|l| &l.packets_out, frames);
 }
 
 pub(crate) fn written(bytes: usize) {
     add(|l| &l.bytes_out, bytes as u64);
+}
+
+/// Counts a write of queued packets to a client.
+pub fn write_out() {
+    add(|l| &l.writes_out, 1);
 }
 
 /// The counters, summed over all threads.
@@ -71,6 +86,7 @@ pub fn snapshot() -> Snapshot {
             s.bytes_in += l.bytes_in.load(Relaxed);
             s.packets_out += l.packets_out.load(Relaxed);
             s.bytes_out += l.bytes_out.load(Relaxed);
+            s.writes_out += l.writes_out.load(Relaxed);
         }
     }
     s

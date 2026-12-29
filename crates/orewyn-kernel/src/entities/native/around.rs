@@ -48,6 +48,7 @@ impl Around {
         let body = e.living.as_ref()?;
         Some(MobSenses {
             feet: e.position,
+            velocity: e.velocity,
             yaw: e.rotation[0],
             size: [body.build.width, body.build.heights[0], body.build.eyes[0]],
             on_ground: e.on_ground,
@@ -90,9 +91,7 @@ impl Around {
             jukebox: None,
         })
     }
-}
 
-impl Around {
     /// What the mobs of a world sense in common, as a batch with no mob yet.
     pub(super) fn shared(&self) -> MobBatch {
         let peers = self.peers.iter();
@@ -121,6 +120,7 @@ impl Around {
             kind: e.kind.info()?.name.to_owned(),
             seed: e.uuid.as_u64_pair().1,
             feet: s.feet,
+            velocity: s.velocity,
             yaw: s.yaw,
             size: s.size,
             on_ground: s.on_ground,

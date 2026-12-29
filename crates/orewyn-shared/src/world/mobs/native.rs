@@ -79,6 +79,9 @@ pub struct MobForage {
 pub struct MobSenses<'a> {
     /// Where its feet are.
     pub feet: [f64; 3],
+    /// Its velocity after the physics of the last tick and what pushed it since, in blocks a
+    /// tick. Set it with [`Jet::Push`](super::Jet::Push).
+    pub velocity: [f64; 3],
     /// Where its body faces, in degrees.
     pub yaw: f32,
     /// Its width, height and eye height.

@@ -4,7 +4,7 @@
 
 mod becomes;
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -66,6 +66,7 @@ async fn walk(client: &mut TestClient, mobs: &[i32]) {
 
 #[tokio::test]
 async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps() {
+    hurry();
     let (instance, mut ann) = herd().await;
     let cows = summon(&instance, &mut ann, "cow", &[-3.5, -1.5, 1.5, 3.5]).await;
     walk(&mut ann, &cows).await;
@@ -113,6 +114,7 @@ async fn only_the_mobs_that_the_plugin_lists_spawn_by_themselves() {
 
 #[tokio::test]
 async fn a_listed_mob_of_no_type_keeps_its_share_and_spawns_nothing() {
+    hurry();
     // The herd lists the husk alone in the plains, and beside empty types in a desert. The
     // plains show that husks do appear in a world like this.
     for (biome, appear) in [("minecraft:plains", true), ("minecraft:desert", false)] {

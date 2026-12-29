@@ -9,6 +9,7 @@ impl MobBatch {
     pub fn senses<'a>(&'a self, mob: &'a MobSense) -> MobSenses<'a> {
         MobSenses {
             feet: mob.feet,
+            velocity: mob.velocity,
             yaw: mob.yaw,
             size: mob.size,
             on_ground: mob.on_ground,

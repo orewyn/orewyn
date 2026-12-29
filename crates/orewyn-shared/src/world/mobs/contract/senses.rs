@@ -41,6 +41,8 @@ pub struct MobSense {
     pub seed: u64,
     /// Where its feet are.
     pub feet: [f64; 3],
+    /// Its velocity, in blocks a tick.
+    pub velocity: [f64; 3],
     /// Where its body faces, in degrees.
     pub yaw: f32,
     /// Its width, height and eye height.
@@ -113,6 +115,7 @@ impl Wire for MobSense {
         self.kind.put(out);
         self.seed.put(out);
         put_point(self.feet, out);
+        put_point(self.velocity, out);
         self.yaw.put(out);
         put_point(self.size, out);
         put_id(self.id, out);
@@ -165,6 +168,7 @@ impl Wire for MobSense {
             kind: Wire::take(input)?,
             seed: Wire::take(input)?,
             feet: point(input)?,
+            velocity: point(input)?,
             yaw: f32::take(input)?,
             size: point(input)?,
             id: take_id(input)?,

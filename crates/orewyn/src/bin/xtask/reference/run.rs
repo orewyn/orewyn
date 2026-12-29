@@ -124,7 +124,7 @@ fn force(cfg: &Config, server: &mut Server, batch: Batch) -> Result<()> {
 }
 
 fn all_full(cfg: &Config, batch: Batch) -> Result<bool> {
-    let mut regions = cfg.world().dimension(cfg.dimension.id, false)?;
+    let regions = cfg.world().dimension(cfg.dimension.id, false)?;
     for (x, z) in batch.chunks() {
         // The server may still be writing the region file: a chunk that does not read is not
         // ready yet, and `BATCH_TIMEOUT` ends a chunk that never reads.

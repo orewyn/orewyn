@@ -112,6 +112,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:instance/tick`
+
+Raised with a world: no.
+
+No field: handlers react to it.
+
 ## `orewyn:loot/load`
 
 Raised with a world: no.

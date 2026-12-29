@@ -6,7 +6,7 @@
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, reduced_tick_delay};
 
-use super::{Body, Wanted};
+use super::{Body, CLOSE, Wanted};
 
 /// The ticks at the flower after which it has its nectar.
 const LONG_ENOUGH: u32 = 400;
@@ -16,6 +16,8 @@ const TOO_LONG: u32 = 600;
 const REST: u32 = 200;
 /// How close to the place above the flower it must be to gather.
 const NEAR: f64 = 1.0;
+/// How fast it flies the last bit, as vanilla does.
+const LAST_BIT: f32 = 0.35;
 /// How far above the bottom of the flower's block it hovers.
 const ABOVE: f64 = 0.6;
 
@@ -65,6 +67,8 @@ impl Goal<Body> for Pollinate {
         if body.distance_sq(at) <= NEAR * NEAR {
             self.gathered += 1;
             body.wanted = Some(Wanted::Stay);
+        } else if body.distance_sq(at) <= CLOSE * CLOSE {
+            body.wanted = Some(Wanted::Straight(at, LAST_BIT));
         } else {
             body.wanted = Some(Wanted::Follow(at, 1.2));
         }

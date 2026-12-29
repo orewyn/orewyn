@@ -38,6 +38,8 @@ pub struct ClientRow {
     pub operator: u8,
     /// What the body does, as of the start of this tick.
     pub stance: Stance,
+    /// Where the feet are, as of the start of this tick.
+    pub position: [f64; 3],
     /// `[yaw, pitch]` of where the player looks, as of the start of this tick.
     pub rotation: [f32; 2],
     /// What the player sits on, as of the start of this tick.
@@ -148,13 +150,6 @@ impl Worlds {
         self.handles
             .resolve(player)
             .ok_or_else(|| "not a live player handle".to_owned())
-    }
-
-    /// The handles of every player who is online.
-    pub fn online(&self) -> Vec<Handle> {
-        let dir = self.dir.read().ok();
-        let players = dir.iter().flat_map(|d| d.player_client.iter());
-        players.map(|(e, _)| self.handles.ensure(*e)).collect()
     }
 
     /// The client row of a player.

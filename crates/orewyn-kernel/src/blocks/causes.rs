@@ -160,7 +160,7 @@ impl State {
         }
     }
 
-    fn level_event(&mut self, world: &str, pos: Pos, event: i32, data: i32) {
+    pub(crate) fn level_event(&mut self, world: &str, pos: Pos, event: i32, data: i32) {
         let loaded = self.chunks.get(world).and_then(|c| c.state(pos));
         if loaded.is_some() {
             let changed = self.blocks.changed.entry(world.to_owned()).or_default();

@@ -6,7 +6,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::{BlockEntity, Error, MAX_VOLUME, Schematic};
-use crate::nbt::{self, Tag, gzip};
+use crate::nbt::{self, Compound, Tag, gzip};
 
 impl Schematic {
     /// A schematic of `size` (width, height, length) with the block state that `block` gives
@@ -75,7 +75,7 @@ impl Schematic {
         let entities = self.block_entities.iter().map(entity);
         let blocks = compound([
             ("Palette", palette_tag(&self.palette)?),
-            ("Data", Tag::Bytes(data)),
+            ("Data", Tag::from_unsigned(&data)),
             (
                 "BlockEntities",
                 Tag::List(entities.collect::<Result<_, _>>()?),
@@ -90,13 +90,15 @@ impl Schematic {
             ("Width", dim(self.width)),
             ("Height", dim(self.height)),
             ("Length", dim(self.length)),
-            ("Offset", Tag::Ints(<[i32; 3]>::from(self.offset).to_vec())),
+            (
+                "Offset",
+                Tag::IntArray(<[i32; 3]>::from(self.offset).to_vec()),
+            ),
             ("Blocks", blocks),
             ("Entities", Tag::List(entities.collect::<Result<_, _>>()?)),
         ]);
-        let mut out = Vec::new();
-        nbt::write(&compound([("Schematic", schematic)]), &mut out);
-        Ok(gzip::deflate(&out))
+        let root = Compound::from([("Schematic".to_string(), schematic)]);
+        Ok(gzip::deflate(&nbt::write(&root)))
     }
 }
 
@@ -122,9 +124,9 @@ fn varint(out: &mut Vec<u8>, mut value: u32) {
 
 fn entity(e: &BlockEntity) -> Result<Tag, Error> {
     Ok(compound([
-        ("Pos", Tag::Ints(<[i32; 3]>::from(e.pos).to_vec())),
+        ("Pos", Tag::IntArray(<[i32; 3]>::from(e.pos).to_vec())),
         ("Id", Tag::String(e.id.clone())),
-        ("Data", nbt::read_unnamed(&e.data)?),
+        ("Data", Tag::Compound(nbt::read_unnamed(&e.data)?)),
     ]))
 }
 
@@ -134,7 +136,7 @@ pub(super) fn read_block_entities(list: &Tag) -> Result<Vec<BlockEntity>, Error>
         return Err(Error::Missing("BlockEntities"));
     };
     let one = |item: &Tag| {
-        let Some(Tag::Ints(pos)) = item.get("Pos") else {
+        let Some(Tag::IntArray(pos)) = item.get("Pos") else {
             return Err(Error::Missing("Pos"));
         };
         let Ok(pos) = <[i32; 3]>::try_from(pos.as_slice()) else {
@@ -143,11 +145,10 @@ pub(super) fn read_block_entities(list: &Tag) -> Result<Vec<BlockEntity>, Error>
         let Some(Tag::String(id)) = item.get("Id") else {
             return Err(Error::Missing("Id"));
         };
-        let mut data = alloc::vec![10];
-        match item.get("Data") {
-            Some(tag @ Tag::Compound(_)) => nbt::write_payload(tag, &mut data),
-            _ => data.push(0),
-        }
+        let data = match item.get("Data") {
+            Some(Tag::Compound(data)) => nbt::write_unnamed(data),
+            _ => nbt::write_unnamed(&Compound::new()),
+        };
         Ok(BlockEntity {
             pos: pos.into(),
             id: id.clone(),

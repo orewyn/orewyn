@@ -4,6 +4,7 @@ use orewyn_shared::world::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, Sa
 
 use crate::kernel::drops::{CONTENT, Content, Loose, block_of};
 use crate::kernel::entities::camel;
+use crate::kernel::entities::wounds::write_air;
 use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -11,7 +12,7 @@ use crate::model::Metadata;
 
 /// Whether an entity of this type is a mob that despawns unless it is persistent.
 pub(crate) fn is_mob(kind: &str) -> bool {
-    kind != "armor_stand" && living_size(kind).is_some()
+    !matches!(kind, "armor_stand" | "mannequin") && living_size(kind).is_some()
 }
 
 impl State {
@@ -35,6 +36,7 @@ impl State {
         let kind = e.kind.info()?.name;
         let mut kept = e.kept.as_deref().cloned().unwrap_or_default();
         self.write_gear(e, &mut kept.nbt);
+        write_air(kind, &e.wounds.exposure, &mut kept.nbt);
         let riders = e.riders.iter().filter(|&&r| self.is_saved(r));
         let mut passengers: Vec<SavedEntity> = riders.filter_map(|&r| self.record(r)).collect();
         passengers.extend(kept.passengers);

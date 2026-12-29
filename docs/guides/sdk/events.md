@@ -65,6 +65,27 @@ fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 
 `ctx.add_forced_chunk(world, [x, z])` and `ctx.remove_forced_chunk` force load a chunk as `/forceload` does, and need `host:worlds/manage`. `ctx.forced_chunks(world)` lists them and needs `host:worlds/read`. A forced chunk is saved with the world, has no limit and stays when the plugin is turned off ([ADR-0812](../../adr/ADR-0812-plugins-force-load-chunks.md)).
 
+## The tick
+
+The tick is the event `orewyn:instance/tick`. `#[orewyn::tick]` subscribes to it and runs for it. There is nothing to decide. A plugin without the subscription is not called for the tick, even when its manifest has a query. Its queries are there in each call that it does get.
+
+`ctx.tick()` is the number of the tick. `ctx.elapsed_ticks()` is how many ticks the event stands for: 1, or more when the plugin was behind, for example after a [pause](../plugins.md#a-plugin-that-keeps-trapping). Missed ticks do not queue up, so a system that counts time adds `ctx.elapsed_ticks()` and not 1.
+
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Clock { ticks: u64 }
+# #[orewyn::handlers]
+# impl Clock {
+#[orewyn::tick]
+fn count(&mut self, ctx: &mut Ctx) {
+    self.ticks += u64::from(ctx.elapsed_ticks());
+}
+# }
+```
+
+The system runs after the other events of the tick, so it sees what your handlers kept in `self`.
+
 ## Timers
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.
@@ -90,7 +111,7 @@ fn run(name: &str) {
 
 `ticks` is at least 1, a name at most 256 bytes, and a plugin has at most 1024 pending timers.
 
-A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, unlike one with a `#[orewyn::tick]` system, which is called every tick. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
+A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, unlike one that hears [the tick](#the-tick), which is called every tick. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
 
 ## Views
 
@@ -848,7 +869,7 @@ A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEnti
 |---|---|---|---|
 | `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind` | yes |
 | `orewyn:world/entity-damage` | `EntityDamage` | `entity`, `attacker`, `kind` and the numbers of `PlayerDamage`, with its decisions (`decide = { damage = ["set"], cancel = ["cancel"] }`) | yes |
-| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it, with its type and `uuid`), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
+| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it or blew up, with its type and `uuid`), `killer_charged` (whether it blew up charged), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
 | `orewyn:player/respawn` | `PlayerRespawn` | `player`, `to` | yes |
 
 `death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive with full health. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.

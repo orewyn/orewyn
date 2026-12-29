@@ -94,6 +94,15 @@ impl TestClient {
             .await
     }
 
+    /// Presses a button of the open screen, such as an offer of an enchanting table.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn click_menu_button(&mut self, button: i32) -> Result<(), ClientError> {
+        self.click_button(self.menu, button).await
+    }
+
     /// Types a text in the text field of the open anvil screen.
     ///
     /// # Errors

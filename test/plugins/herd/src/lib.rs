@@ -29,6 +29,7 @@ mod changeling;
 mod cross;
 mod dolphin;
 mod dresser;
+mod flapper;
 mod drowned;
 mod fetcher;
 mod fox;
@@ -45,8 +46,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ANY_CLICK, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses,
-    MobType, MobWorld, Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    ANY_CLICK, BodyArmor, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses,
+    MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -61,6 +62,7 @@ use changeling::Changeling;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
 use dresser::Dresser;
+use flapper::Flapper;
 use drowned::Drowned;
 use fetcher::Fetcher;
 use fox::Fox;
@@ -121,7 +123,7 @@ fn taming(kind: &str) -> Option<Taming> {
     })
 }
 
-/// A wolf that one bone always tames, a sheep that gives a pumpkin to shears, and a goat
+/// A wolf that one bone always tames and that wears wolf armor, a sheep that gives a pumpkin to shears, and a goat
 /// that every time spawns with a helmet.
 fn rules(kind: &str) -> MobRules {
     MobRules {
@@ -154,6 +156,14 @@ fn rules(kind: &str) -> MobRules {
             .into_iter()
             .collect(),
         tamed_food: kind == "wolf",
+        armor: (kind == "wolf").then(|| BodyArmor {
+            items: Vec::from(["minecraft:wolf_armor".to_string()]),
+            repairs: Vec::from([Repair {
+                item: "minecraft:armadillo_scute".to_string(),
+                durability: 8,
+                sound: "item.wolf_armor.repair".to_string(),
+            }]),
+        }),
         ..MobRules::default()
     }
 }
@@ -296,6 +306,8 @@ impl Herd {
             "zombie",
             "copper_golem",
             "drowned",
+            "giant",
+            "frostbite",
         ];
         // With health, the fire immune types of vanilla can be hurt.
         let fire_immune = [
@@ -344,6 +356,9 @@ impl Herd {
         golem::hands(ctx, &mobs).map_err(|e| e.to_string())?;
         self.minds.think(world, &mobs, |kind, _seed| {
             if let Some(dresser) = Dresser::new(kind) {
+                if kind == "bat" {
+                    return Some(Box::new(Flapper::new(dresser)));
+                }
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
             }
             Some(match kind {

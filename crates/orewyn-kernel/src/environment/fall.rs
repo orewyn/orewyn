@@ -1,11 +1,10 @@
-//! Falls and what falls on a player.
+//! The falls of a player.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::behaviour::BlockView;
-use orewyn_shared::world::physics::Aabb;
 
-use crate::model::{Effect, GameMode};
+use crate::model::Effect;
 use orewyn_contracts::BlockHook;
 
 use crate::kernel::store::EntityId;
@@ -182,34 +181,6 @@ impl State {
     fn may_fly(&self, player: EntityId) -> bool {
         let row = self.worlds.client_of(player);
         row.is_some_and(|row| row.abilities.may_fly)
-    }
-
-    /// The blocks that landed with a weight in this tick hurt the players under them.
-    pub(super) fn drop_on_players(&mut self) {
-        let mut landed = Vec::new();
-        for (world, chunks) in &mut self.chunks {
-            let struck = std::mem::take(&mut chunks.falls.struck);
-            landed.extend(struck.into_iter().map(|s| (world.clone(), s)));
-        }
-        let mut hits = Vec::new();
-        for (world, struck) in landed {
-            for &player in self.players.values() {
-                let Some(p) = self.activity.positions.get(&player) else {
-                    continue;
-                };
-                let height = self.player_height(player);
-                let body = Aabb::of_entity([p.x, p.y, p.z], 0.6, height);
-                if self.members.get(&player) == Some(&world) && body.intersects(&struck.at) {
-                    hits.push((player, struck.kind, struck.damage));
-                }
-            }
-        }
-        for (player, kind, damage) in hits {
-            let mode = self.worlds.client_of(player).map(|c| c.mode);
-            if mode != Some(GameMode::Spectator) {
-                self.harm(player, kind, damage);
-            }
-        }
     }
 
     /// A teleport ends a fall.

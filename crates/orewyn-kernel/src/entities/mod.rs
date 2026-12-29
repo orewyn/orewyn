@@ -38,6 +38,7 @@ mod igniting;
 mod laying;
 pub(crate) mod leash;
 mod living;
+mod mannequin;
 mod mounting;
 mod naming;
 mod native;
@@ -46,6 +47,7 @@ mod offspring;
 mod op;
 pub(crate) mod outfit;
 mod parts;
+mod pet_armor;
 mod plugins;
 mod points;
 mod rules;
@@ -153,4 +155,4 @@ impl Entities {
     }
 }
 pub(crate) use plugins::event_entity;
-pub(crate) use wounds::Fallen;
+pub(crate) use wounds::{Blaster, Dying, Fallen};
