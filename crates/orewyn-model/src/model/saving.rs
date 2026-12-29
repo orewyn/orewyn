@@ -1,5 +1,5 @@
 //! A chunk on its way to storage, shared with the running world that holds it
-//! ([ADR-2850](../../../../docs/adr/ADR-2850-a-save-shares-the-chunk-and-streams-its-nbt.md)).
+//! ([ADR-2924](../../../../docs/adr/ADR-2924-a-save-shares-the-chunk-and-streams-its-nbt.md)).
 
 use std::sync::Arc;
 
