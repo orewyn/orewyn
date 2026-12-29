@@ -37,8 +37,9 @@ pub(crate) async fn deliver(
 /// The signature goes in full, which every client can read: one that does
 /// not show the message does nothing.
 async fn delete(io: &mut Io<marker::Play>, signature: &[u8]) -> Result<(), EdgeError> {
-    let bytes = Signature::try_from(signature)
-        .map_err(|_| EdgeError::Setup("a chat signature of the wrong length".into()))?;
+    let bytes = Signature::try_from(signature).map_err(|e| {
+        EdgeError::Setup(format!("a chat signature of the wrong length: {e}").into())
+    })?;
     io.send(&DeleteChat {
         signature: PackedSignature::Full {
             signature: MessageSignature { bytes },

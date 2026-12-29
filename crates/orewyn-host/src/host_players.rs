@@ -25,7 +25,7 @@ pub(crate) fn moderate(
     let ("host:chat/moderate", "delete", [Value::Str(message)]) = (contract, function, args) else {
         return Err(bad(function));
     };
-    let id = uuid::Uuid::try_parse(message).map_err(|_| failed("not an ID".to_owned()))?;
+    let id = uuid::Uuid::try_parse(message).map_err(|e| failed(format!("not an ID: {e}")))?;
     done(worlds.delete_chat(by, id))
 }
 
