@@ -138,7 +138,7 @@ With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-
 
 The functions need no `ctx`, so a world generator and a job call them too, and decide may. A file is at most 16 MiB. A link that leaves its pack is an error.
 
-A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla:
+A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla. An item modifier and a dialog may also be [written out](#written-out-values):
 
 | Call | Does | Permission |
 |---|---|---|
@@ -148,6 +148,18 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 | `ctx.show_named_dialog(player, id)` | shows the dialog | `host:dialogs/write` |
 
 The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. None of these calls changes the world.
+
+#### Written out values
+
+As vanilla's arguments, these take the value itself as SNBT or JSON in place of an ID ([ADR-2859](../../adr/ADR-2859-plugins-write-out-loot-data-and-dialogs.md)). A text that starts with `{` or `[` is a value, of at most 64 KiB.
+
+| Call | Value |
+|---|---|
+| `ctx.roll_loot_with`, `roll_loot`, `roll_fishing` | a loot table, such as `{pools:[{rolls:1,entries:[{type:item,name:apple}]}]}` |
+| `ctx.modify_item` | an item modifier, such as `[{type:set_count,count:3}]` |
+| `ctx.show_named_dialog` | a dialog, such as `{type:notice,title:"Hi"}`, which may lead to the dialogs of packs |
+
+A wrong value is an error that names the fault, such as `the dialog: notice: `title` is missing`. A dialog is checked in full before it is sent, so a client never gets one that it cannot read. The `score`, `selector`, `nbt` and `object` text contents are refused.
 
 #### Number providers
 

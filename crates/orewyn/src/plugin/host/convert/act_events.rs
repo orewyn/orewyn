@@ -66,6 +66,7 @@ pub(super) fn act_to_wit(call: &ActCall) -> wit::Body {
                 ExperienceCause::Plugin => pe::ExperienceCause::Plugin,
                 ExperienceCause::Enchanting => pe::ExperienceCause::Enchanting,
                 ExperienceCause::Anvil => pe::ExperienceCause::Anvil,
+                ExperienceCause::Command => pe::ExperienceCause::Command,
             },
         }),
     })

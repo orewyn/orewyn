@@ -71,6 +71,8 @@ pub struct CommandEnv {
     pub broadcast_console: bool,
     /// Whether operators hear what RCON's commands did.
     pub broadcast_rcon: bool,
+    /// The commit that the instance is built from, for `version`.
+    pub commit: &'static str,
     /// The seed of each world that has one.
     pub seeds: BTreeMap<String, i64>,
     /// The ID of a player who has never joined, in offline mode. In online
@@ -81,8 +83,9 @@ pub struct CommandEnv {
 }
 
 /// The built-in commands that change a game, which `vanilla:commands` turns off.
+/// `version` stays, though a plugin may replace it.
 pub fn game_commands() -> impl Iterator<Item = String> {
     let all = super::builtin::ALL.iter().map(|b| b.name);
-    all.filter(|name| !crate::model::command::RESERVED.contains(name))
+    all.filter(|name| !crate::model::command::RESERVED.contains(name) && *name != "version")
         .map(str::to_owned)
 }

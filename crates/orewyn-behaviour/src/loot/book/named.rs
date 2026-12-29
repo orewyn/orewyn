@@ -1,4 +1,5 @@
-//! The predicates and item modifiers that a plugin names, of vanilla or of a data pack
+//! The predicates and item modifiers that a plugin names, of vanilla or of a data pack, and
+//! the item modifiers and number providers that it writes out
 //! ([loot](../../../../docs/design/loot.md)).
 //!
 //! `ponytail:` the file is parsed for each call. Upgrade path: keep what it was parsed to.
@@ -22,9 +23,14 @@ impl State {
         parser.named(name, name).map_err(|e| e.to_string())
     }
 
-    fn modifier(&self, name: &Id) -> Result<Function, Refused> {
+    /// The item modifier that `text` names or writes out.
+    fn modifier(&self, text: &str) -> Result<Function, Refused> {
         let parser = Predicates::new(&self.tables.library, &self.tables.data);
-        parser.modifier(name, name).map_err(|e| e.to_string())
+        let parsed = match compute::written(text) {
+            Some(value) => parser.function(&value, "item modifier"),
+            None => parser.modifier(&id(text), text),
+        };
+        parsed.map_err(|e| e.to_string())
     }
 
     /// The provider that `text` names or writes out.
@@ -73,7 +79,7 @@ impl State {
         let mut out = Vec::new();
         match what {
             Named::Predicate => self.predicate(&id(name))?.offsets(&mut out),
-            Named::Modifier => self.modifier(&id(name))?.offsets(&mut out),
+            Named::Modifier => self.modifier(name)?.offsets(&mut out),
             Named::IntProvider => self.provider::<i32>(name)?.offsets(&mut out),
             Named::FloatProvider => self.provider::<f32>(name)?.offsets(&mut out),
         }
@@ -101,8 +107,12 @@ impl State {
         loot: AskedLoot<'_>,
         stacks: &[LootStack],
     ) -> Result<Vec<LootStack>, Refused> {
-        let name = id(loot.table);
-        let modifier = self.modifier(&name)?;
+        let modifier = self.modifier(loot.table)?;
+        // A written modifier draws from one sequence of the plugin.
+        let name = match compute::written(loot.table) {
+            Some(_) => id("minecraft:item_modifier"),
+            None => id(loot.table),
+        };
         Ok(self.in_context(&loot, &name, |tables, context, random| {
             let data = &tables.data;
             let mut env = Env {
