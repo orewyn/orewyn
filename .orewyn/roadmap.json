@@ -23,6 +23,7 @@
         { "title": "Overworld, Nether and End", "status": "built" },
         { "title": "Light", "status": "built" },
         { "title": "Worlds from 1.18 and newer upgrade as they open", "status": "built" },
+        { "title": "Older worlds open after vanilla's --forceUpgrade", "status": "built" },
         { "title": "Temporary worlds from templates", "status": "built" },
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
