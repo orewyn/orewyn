@@ -28,7 +28,7 @@ impl Values {
     #[orewyn::command("shout <what:component>", needs_player)]
     fn shout(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<(), Error> {
         let text = ctx.parse_text(what)?;
-        ctx.tell_styled(cmd.player()?, &text)
+        ctx.tell(cmd.player()?, &text)
     }
 
     #[orewyn::command("gift <what:item>", needs_player)]
@@ -99,7 +99,7 @@ impl Values {
     #[orewyn::command("flood <last:int(1..100)>")]
     fn flood(&mut self, ctx: &mut Ctx, _cmd: &Command, last: i32) -> Result<(), Error> {
         for number in 1..=last.unsigned_abs() {
-            ctx.answer_console(number, &"intruder".into())?;
+            ctx.answer_console(number, "intruder")?;
             ctx.command_result(number, 77)?;
         }
         Ok(())

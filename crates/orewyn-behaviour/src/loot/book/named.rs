@@ -1,5 +1,5 @@
 //! The predicates and item modifiers that a plugin names, of vanilla or of a data pack, and
-//! the item modifiers and number providers that it writes out
+//! the predicates, item modifiers and number providers that it writes out
 //! ([loot](../../../../docs/design/loot.md)).
 //!
 //! `ponytail:` the file is parsed for each call. Upgrade path: keep what it was parsed to.
@@ -14,13 +14,18 @@ use crate::vanilla::loot::compute::{self, Number, Provider, Reads};
 use crate::vanilla::loot::condition::{Condition, Predicates};
 use crate::vanilla::loot::environment::Attribute;
 use crate::vanilla::loot::function::Function;
-use crate::vanilla::loot::item::{Id, id};
+use crate::vanilla::loot::item::id;
 use crate::vanilla::loot::roll::Env;
 
 impl State {
-    fn predicate(&self, name: &Id) -> Result<Condition, Refused> {
+    /// The predicate that `text` names or writes out.
+    fn predicate(&self, text: &str) -> Result<Condition, Refused> {
         let parser = Predicates::new(&self.tables.library, &self.tables.data);
-        parser.named(name, name).map_err(|e| e.to_string())
+        let parsed = match compute::written(text) {
+            Some(value) => parser.condition(&value, "predicate"),
+            None => parser.named(&id(text), text),
+        };
+        parsed.map_err(|e| e.to_string())
     }
 
     /// The item modifier that `text` names or writes out.
@@ -78,7 +83,7 @@ impl State {
     pub(super) fn offsets(&self, what: Named, name: &str) -> Result<Vec<[i32; 3]>, Refused> {
         let mut out = Vec::new();
         match what {
-            Named::Predicate => self.predicate(&id(name))?.offsets(&mut out),
+            Named::Predicate => self.predicate(name)?.offsets(&mut out),
             Named::Modifier => self.modifier(name)?.offsets(&mut out),
             Named::IntProvider => self.provider::<i32>(name)?.offsets(&mut out),
             Named::FloatProvider => self.provider::<f32>(name)?.offsets(&mut out),
@@ -90,8 +95,12 @@ impl State {
 
     /// [`LootBook::test`](orewyn_shared::world::loot::LootBook::test).
     pub(super) fn test(&mut self, loot: AskedLoot<'_>) -> Result<bool, Refused> {
-        let name = id(loot.table);
-        let predicate = self.predicate(&name)?;
+        let predicate = self.predicate(loot.table)?;
+        // A written predicate draws from one sequence of the plugin.
+        let name = match compute::written(loot.table) {
+            Some(_) => id("minecraft:predicate"),
+            None => id(loot.table),
+        };
         Ok(self.in_context(&loot, &name, |tables, context, random| {
             predicate.test(&mut Env {
                 data: &tables.data,

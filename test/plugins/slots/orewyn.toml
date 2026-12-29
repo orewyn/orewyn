@@ -10,6 +10,5 @@ request = [
     "host:entities/write",
     "host:inventory/read",
     "host:inventory/write",
-    "host:players/message",
     "host:worlds/read",
 ]

@@ -19,6 +19,7 @@ const FAR: [ChunkPos; 1] = [ChunkPos { x: 100, z: 100 }];
 fn saving() -> Settings {
     Settings {
         beside_ticks: true,
+        max_chained_neighbor_updates: 1_000_000,
         save_interval: 1,
         ..settings()
     }

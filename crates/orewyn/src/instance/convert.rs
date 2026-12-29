@@ -74,14 +74,11 @@ pub fn open(
     let blocks = crate::instance::vanilla::read_blocks(data)?;
     let biomes = biome_registry(&crate::instance::vanilla::load(data, &blocks)?);
     let dimension: DimensionType = crate::instance::vanilla::read_dimension_type(data, dimension)?;
-    let storage = crate::instance::first_party::storage(
-        &end.storage,
-        data,
-        &blocks,
-        &biomes,
-        true,
-        &config.worlds.allowed_links,
-    )?;
+    // A conversion never removes a backup of an upgrade.
+    let mut worlds = config.worlds.clone();
+    worlds.keep_upgrade_backup = true;
+    let storage =
+        crate::instance::first_party::storage(&end.storage, data, &blocks, &biomes, &worlds)?;
     let meta = storage
         .open(WORLD, &end.path, &dimension)
         .map_err(anyhow::Error::msg)

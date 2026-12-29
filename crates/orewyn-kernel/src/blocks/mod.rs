@@ -51,7 +51,7 @@ mod player_destroy;
 pub(crate) mod protect;
 mod put;
 mod sign;
-pub(crate) use place::side;
+pub(crate) use place::{horizontal_side_named, side, side_named};
 mod changed;
 mod reach;
 pub(crate) mod react;

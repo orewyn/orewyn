@@ -124,6 +124,7 @@ pub(super) fn load(
             regions: config.regions,
             reload: config.reload,
             config_path: config.source.clone(),
+            server_properties: config.server_properties.clone(),
             recording,
             chunk_worlds: chunked.worlds,
             templates: chunked.templates,

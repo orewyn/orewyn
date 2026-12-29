@@ -127,6 +127,18 @@ impl From<String> for Text {
     }
 }
 
+impl From<&String> for Text {
+    fn from(s: &String) -> Self {
+        Self::plain(s.as_str())
+    }
+}
+
+impl From<&Self> for Text {
+    fn from(text: &Self) -> Self {
+        text.clone()
+    }
+}
+
 /// Builds a [`Text`] from a format string, like `format!`.
 #[macro_export]
 macro_rules! text {

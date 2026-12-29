@@ -85,7 +85,7 @@ interface tables {
   /// Whether the predicate `predicate` of vanilla or a data pack, such as `acme:is_wet`,
   /// holds for what `context` says, as `execute if predicate` tests it. A condition that
   /// asks about a block reads it from `target` around `context.at`. The seed is as for
-  /// `roll-with`.
+  /// `roll-with`. `predicate` may be written out.
   test: func(target: world-handle, predicate: string, context: context, seed: s64) -> result<bool, string>;
 
   /// Applies the item modifier `modifier` of vanilla or a data pack to each of `stacks`,

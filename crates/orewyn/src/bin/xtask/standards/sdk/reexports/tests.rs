@@ -1,11 +1,5 @@
 use super::*;
-
-fn source(path: &str, text: &str) -> Source {
-    Source {
-        path: path.to_owned(),
-        text: text.to_owned(),
-    }
-}
+use crate::standards::sources::source;
 
 #[test]
 fn a_re_export_is_followed_to_its_array_positions() {
