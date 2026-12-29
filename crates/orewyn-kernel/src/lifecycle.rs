@@ -171,6 +171,7 @@ impl State {
             // A respawn empties the bar of the client, so it is sent again.
             self.send_experience(entity);
             self.send_vitals(entity);
+            self.send_post_effects(entity);
         }
         self.enter_game_mode(entity);
         self.show_difficulty(entity);

@@ -1,7 +1,7 @@
 //! What a client sees another player hold, wear, swing and mine.
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::types::{InteractionHand, ItemStack};
+use crate::protocol::generated::types::{InteractionHand, ItemStack, SwingAnimationType};
 
 use crate::tools::testclient::others::Other;
 
@@ -25,6 +25,12 @@ pub(crate) fn gesture(packet: &Clientbound) -> Option<Other> {
         Clientbound::SwingAnimation(s) => Other::Swung {
             id: s.entity.0,
             off_hand: s.hand == InteractionHand::OffHand,
+            animation: match s.animation.kind {
+                SwingAnimationType::None => 0,
+                SwingAnimationType::Whack => 1,
+                SwingAnimationType::Stab => 2,
+            },
+            duration: s.animation.duration.0,
         },
         Clientbound::BlockDestruction(d) => Other::Cracked {
             id: d.id.0,

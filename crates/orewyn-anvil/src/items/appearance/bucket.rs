@@ -6,7 +6,11 @@ use crate::model::appearance::{DYES, FISH, name_of};
 use crate::model::{Bucketed, Metadata, MetadataValue};
 use crate::wire::{Nbt, NbtCompound};
 
+mod cube;
+
 const DATA: &str = "minecraft:bucket_entity_data";
+/// The block in a sulfur cube, which its bucket keeps as one item.
+pub(crate) const CONTENT: &str = "minecraft:sulfur_cube_content";
 const AXOLOTL: &str = "minecraft:axolotl/variant";
 const SALMON: &str = "minecraft:salmon/size";
 const PATTERN: &str = "minecraft:tropical_fish/pattern";
@@ -69,6 +73,7 @@ pub(super) fn fill(kind: &str, mob: &Bucketed<'_>) -> NbtCompound {
                 out.insert(key, string(dye.copied().unwrap_or("white")));
             }
         }
+        "sulfur_cube" => cube::fill(&entity, mob.age, &mut data, &mut out),
         _ => {}
     }
     if !data.is_empty() {
@@ -117,6 +122,7 @@ pub(super) fn empty(kind: &str, components: &NbtCompound) -> (NbtCompound, i32) 
                 out.insert("Variant", Nbt::Int(packed));
             }
         }
+        "sulfur_cube" => return cube::empty(components, data, out),
         _ => {}
     }
     let age = data.and_then(|d| number(d, "Age")).unwrap_or(0);

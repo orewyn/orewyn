@@ -109,6 +109,8 @@ async fn an_npc_swings_flashes_and_looks_at_each_viewer_of_its_own() {
     let swung = Other::Swung {
         id: npc,
         off_hand: true,
+        animation: 1,
+        duration: 6,
     };
     let seen = others_until(&mut ann, |s| {
         s.contains(&swung) && s.contains(&Other::Damaged(npc))

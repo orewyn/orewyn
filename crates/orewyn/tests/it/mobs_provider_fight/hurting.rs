@@ -1,6 +1,7 @@
 //! The shots of a ghast and of a wither, as a plugin's mob shoots them (`test:herd`): a client
 //! sees them explode, gets the Wither effect of a skull and hits a fireball back
-//! (issue #2875).
+//! (issue #2875), and
+//! the fireball of the ender dragon (issue #2877).
 
 use std::time::{Duration, Instant};
 
@@ -96,6 +97,27 @@ async fn only_the_blue_skull_breaks_obsidian() {
     while ann.block_at(x, y, z) == obsidian {
         assert!(Instant::now() < deadline, "the obsidian stands");
         seen(&mut ann, 100).await;
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn its_dragon_fireball_leaves_a_cloud_that_harms() {
+    let (instance, mut ann, _) = hunted().await;
+    instance.command("tp Ann 6.5 63 0.5");
+    instance.command("give Ann dragon_breath");
+
+    let seen = next(&mut ann, |s| !spawned(s, "dragon_fireball").is_empty()).await;
+    assert!(!spawned(&seen, "dragon_fireball").is_empty());
+    next(&mut ann, |s| !spawned(s, "area_effect_cloud").is_empty()).await;
+    // The skeleton shoots no more, so what hurts her is the cloud.
+    instance.command("clear Ann");
+    let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
+    let mut fought = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !fought.iter().any(hurt) {
+        assert!(Instant::now() < deadline, "{fought:#?}");
+        fought.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;
 }
