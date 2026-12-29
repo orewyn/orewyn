@@ -100,7 +100,11 @@ fn chat_signing(draft: &mut Draft) {
 fn region_compression(draft: &mut Draft) {
     if let Some(value) = draft.take("region-file-compression") {
         if ["deflate", "lz4", "none"].contains(&value.as_str()) {
-            draft.set(&["worlds", "region-file-compression"], value);
+            draft.set(
+                "region-file-compression",
+                &["worlds", "region-file-compression"],
+                value,
+            );
         } else {
             let why = format!("`{value}` is not `deflate`, `lz4` or `none`");
             draft.note("region-file-compression", why);
