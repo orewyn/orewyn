@@ -32,6 +32,7 @@ pub(crate) const FUNCTIONS: &[&str] = &[
     "set-block-entity",
     "show-event",
     "can-move",
+    "can-change",
     "get-moving",
     "set-moving",
     "remove-moving",

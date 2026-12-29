@@ -100,7 +100,8 @@ world, and a player builds nothing out of blocks that they may not change. Comma
 plugins that set the last block build nothing. A copper golem takes no weathering, its chest
 joins no chest beside it, the wither has no invulnerable start, and no advancement hears of the
 summoning. The code is `vanilla::blocks::families::golem`, behind `Builds` of the block
-providers.
+providers. A plugin that claims `build` of a head is asked first and may build something else
+([ADR-3055](../adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
 
 ## The crafter
 

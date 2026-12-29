@@ -94,6 +94,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 | `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
+| `build` | `#[orewyn::built]`, returns `true` to take the head ([mobs of blocks](#build-a-mob-from-blocks)) | `head: BlockState, player: Option<PlayerHandle>` |
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
@@ -520,6 +521,31 @@ fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) ->
     Some(DispenseCost::Damage(1))
 }
 ```
+
+## Build a mob from blocks
+
+A block with the claim `build` is the head of a pattern, such as the carved pumpkin of a golem ([ADR-3055](../../adr/ADR-3055-plugins-build-mobs-of-blocks.md)). The hook runs when a player sets the block, and when a dispenser sets a carved pumpkin or a wither skeleton skull into air. It runs before the core builds its own golem or wither.
+
+```toml
+[plugin.blocks]
+"minecraft:carved_pumpkin" = ["build"]
+```
+
+Return `true` when you took the head. The core then builds nothing, and a dispenser uses up its item. Return `false` for a pattern that is not yours, and the core builds it as before.
+
+`head` is the state of the head. A dispenser has not set it, so read the block at `at` as `head` and not with `level.get`. `player` is who set it, or `None` for a dispenser.
+
+The world border and spawn protection keep a player from some blocks. Ask `level.can_change(at)` for each block of the pattern before you change any. When one fails, change nothing and return `true`.
+
+```rust,ignore
+#[orewyn::built]
+fn built(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, head: BlockState, player: Option<PlayerHandle>) -> bool {
+    // Look for your pattern around `at`, remove its blocks and summon the mob.
+    self.golem(ctx, level, at, head).unwrap_or(false)
+}
+```
+
+`ctx.summon` takes the data of the mob, such as the `weather_state` of a copper golem. It needs `host:entities/write`. The claim does not ask for commands, pistons or plugins that set a head: claim `placing` for those.
 
 ## Beds, job blocks and bells
 
