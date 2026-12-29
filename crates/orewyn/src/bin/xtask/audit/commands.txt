@@ -58,4 +58,4 @@ title | Fallow | fallow#22 | Only Orewyn's own command
 transfer | Orewyn | done | `crates/orewyn/tests/it/plugins/travel.rs`
 trigger | Fallow | done | Fallow `plugins/fallow-commands/tests/it/scoreboard.rs`
 pardon-ip | Orewyn | done | `crates/orewyn/tests/it/management/lists.rs`
-version | Orewyn | done | `crates/orewyn/tests/it/admin_commands/version.rs`
+version | Orewyn | done | `crates/orewyn/tests/it/admin_commands/version.rs`, with Orewyn's own lines

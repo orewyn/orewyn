@@ -654,7 +654,7 @@ interface events {
     target: target-entity,
   }
 
-  /// What is about to break a frame, a painting or an armour stand.
+  /// What is about to break an entity.
   enum break-cause {
     explosion,
     /// A shot of a mob, a dispenser or an absent player.
@@ -663,7 +663,7 @@ interface events {
     support,
   }
 
-  /// What breaking a frame, a painting or an armour stand would take away.
+  /// What breaking an entity would take away.
   enum break-loss {
     /// The entity, with what it holds.
     all,
@@ -671,12 +671,16 @@ interface events {
     item,
   }
 
-  /// A frame, a painting or an armour stand about to break with no online player behind it: the body of
-  /// `orewyn:world/break-entity`.
+  /// An entity about to break, the body of `orewyn:world/break-entity`: a frame, a painting or an
+  /// armour stand with no online player behind it, or a boat, a minecart or an end crystal that an
+  /// explosion would harm.
   record entity-break {
     target: target-entity,
     cause: break-cause,
     loss: break-loss,
+    /// The online player who caused the explosion of a boat, a minecart or a crystal, if one
+    /// did.
+    player: option<player-handle>,
   }
 
   /// A player about to hang a frame or a painting: the body of
@@ -1095,6 +1099,7 @@ interface events {
     plugin,
     enchanting,
     anvil,
+    command,
   }
 
   /// A player gains or loses experience.

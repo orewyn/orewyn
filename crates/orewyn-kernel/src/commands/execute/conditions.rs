@@ -7,6 +7,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use super::super::Source;
 use super::super::block_arg::{self, full_id};
 use crate::kernel::drops::block_of;
+use crate::kernel::portals::Links;
 use crate::kernel::tick::State;
 
 /// The most blocks that `if blocks` compares, vanilla's `max_block_modifications`.
@@ -39,7 +40,7 @@ impl State {
     pub(super) fn enter(&self, by: &Source, dimension: &str) -> Result<Source, String> {
         let wanted = full_id(dimension);
         let is = |world: &str| self.dimension_of(world) == Some(wanted.as_str());
-        let linked = self.chunks.get(&by.world).map(|c| c.links().worlds());
+        let linked = self.portal_links(&by.world).map(Links::worlds);
         let world = std::iter::once(by.world.as_str())
             .chain(linked.into_iter().flatten())
             .chain(self.chunks.keys().map(String::as_str))

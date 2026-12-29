@@ -53,3 +53,9 @@ fn every_listed_command_is_built_in() {
         assert!(ALL.iter().any(|b| b.spec().is_called(name)), "{name}");
     }
 }
+
+#[test]
+fn version_is_free_for_a_plugin_and_stays_when_game_commands_are_off() {
+    assert!(!RESERVED.contains(&"version"));
+    assert!(super::env::game_commands().all(|name| name != "version"));
+}

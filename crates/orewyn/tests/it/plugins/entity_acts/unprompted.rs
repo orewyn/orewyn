@@ -14,17 +14,17 @@ use common::mobs::{dropped, removed, spawned};
 use common::plugins;
 use common::worlds::others_until;
 
-struct Scene {
-    instance: Instance,
-    ann: Player,
-    bob: Player,
+pub(super) struct Scene {
+    pub(super) instance: Instance,
+    pub(super) ann: Player,
+    pub(super) bob: Player,
     frame: i32,
     painting: i32,
     _dir: plugins::Dir,
 }
 
 /// A frame and a painting on obsidian, which no explosion takes, with only the plugin `id`.
-async fn scene(id: &str) -> Scene {
+pub(super) async fn scene(id: &str) -> Scene {
     hurry();
     let (instance, dir) = instance_with(id).await;
     let mut ann = player(&instance, "Ann", 0.5).await;
@@ -55,7 +55,7 @@ async fn fill(s: &mut Scene) {
 }
 
 /// Takes both players out of the reach of a blast, and out of the mind of a creeper.
-fn step_back(s: &Scene) {
+pub(super) fn step_back(s: &Scene) {
     s.instance.command("gamemode creative Ann");
     s.instance.command("gamemode creative Bob");
     s.instance.command("tp Ann 0.5 63 -14.5");
@@ -64,7 +64,7 @@ fn step_back(s: &Scene) {
 
 /// What Bob sees until `done` holds, and what was on its way by then: a cow that is summoned
 /// after it comes last.
-async fn watch(s: &mut Scene, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+pub(super) async fn watch(s: &mut Scene, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     let mut got = others_until(&mut s.bob.client, &done).await;
     assert!(done(&got), "{got:?}");
     s.instance.command("summon cow -3 63 -12 {NoAI:1b}");

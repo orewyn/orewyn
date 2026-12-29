@@ -4,8 +4,8 @@
 use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
-use super::Blast;
 use super::entities::impact;
+use super::{Blast, Blasted};
 use crate::kernel::crystal::SIZE;
 use crate::kernel::tick::State;
 
@@ -22,7 +22,7 @@ impl State {
             })
             .collect();
         for crystal in reached {
-            self.remove_crystal(world, &crystal);
+            self.blast_harm(world, Blasted::Crystal(crystal.uuid), blast.owner);
         }
     }
 }

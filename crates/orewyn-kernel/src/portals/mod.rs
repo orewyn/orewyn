@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::GameMode;
+use orewyn_contracts::Part;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::{
@@ -151,6 +152,16 @@ fn touched(chunks: &WorldChunks, at: Position) -> Option<(Kind, Pos)> {
 }
 
 impl State {
+    /// The linked worlds of `world` for what the kernel does by itself: none with
+    /// `vanilla:portals` off.
+    pub(crate) fn portal_links(&self, world: &str) -> Option<&Links> {
+        let on = self.cfg.parts.on(Part::Portals);
+        self.chunks
+            .get(world)
+            .map(WorldChunks::links)
+            .filter(|_| on)
+    }
+
     /// Counts the ticks of the players in portals, sends the ones that waited long enough on
     /// their way, and moves the travellers whose destination is loaded.
     pub(crate) fn tick_portals(&mut self) {

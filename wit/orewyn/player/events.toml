@@ -268,7 +268,8 @@ timeout = "open"
 world = true
 
 # A player is about to travel through a Nether or end portal. A cancel keeps them where they
-# are; `to` starts as the linked world, and is empty when there is none.
+# are; `to` starts as the linked world, and is empty when there is none. With `vanilla:portals`
+# off the travel is not done, and plugins run it.
 [event."orewyn:player/portal"]
 world = true
 
