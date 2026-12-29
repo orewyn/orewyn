@@ -70,7 +70,6 @@ sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false }
 stats_alloc = "0.1.10"
 syn = "2.0.119"
-sysinfo = { version = "0.40.5", default-features = false }
 tempfile = "3"
 thiserror = { version = "2.0.21", default-features = false }
 time = "0.3"
@@ -192,6 +191,12 @@ unused_result_ok = "warn"
 [profile.dev]
 debug = false
 
+# GitHub builds the tests with CARGO_PROFILE_DEV_OPT_LEVEL=1. That leaves out this
+# crate, which holds the integration tests and is compiled in almost every change
+# (docs/adr/ADR-2704-the-tests-on-github-run-on-optimised-libraries.md).
+[profile.dev.package.orewyn]
+opt-level = 0
+
 # The `orewyn` crate is most of the code, so what a release build costs is that crate:
 # with one codegen unit it was compiled on one core. 16 units and the incremental cache
 # cost no measurable speed (docs/adr/ADR-0549-release-builds-are-parallel-and-incremental.md).
@@ -199,12 +204,6 @@ debug = false
 codegen-units = 16
 incremental = true
 lto = "thin"
-
-# What `cargo xtask bench --gate` measures: optimised, without the
-# slow link of a release (ADR-0191).
-[profile.gate]
-inherits = "release"
-lto = "off"
 
 # sqlx with a limit on what a database server sends (ADR-0648, vendor/sqlx-core/PATCH.md).
 [patch.crates-io]

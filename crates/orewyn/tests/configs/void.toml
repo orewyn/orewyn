@@ -1,6 +1,6 @@
 # One void world: no terrain, nothing generated or saved. Needs no plugins.
 config-version = 3
-motd = "An orewyn lobby"
+motd = "An Orewyn lobby"
 max-players = 100
 
 [worlds."orewyn:lobby"]

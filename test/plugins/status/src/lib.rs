@@ -16,7 +16,7 @@ struct Version;
 impl Version {
     #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, _ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
-        Decisions::new().set_version_name("orewyn 0.0.2 test")
+        Decisions::new().set_version_name("Orewyn 0.0.2 test")
     }
 }
 
@@ -34,20 +34,20 @@ impl Frames {
         let n = self.frame;
         self.frame = self.frame.wrapping_add(1);
         let line = match n % 4 {
-            0 => text!("orewyn")
+            0 => text!("Orewyn")
                 .color("gold")
                 .bold()
                 .then(text!(" plugin host").color("yellow")),
-            1 => text!("orewyn")
+            1 => text!("Orewyn")
                 .color("aqua")
                 .bold()
                 .then(text!(" runs WebAssembly").color("white")),
-            2 => text!("orewyn")
+            2 => text!("Orewyn")
                 .color("green")
                 .bold()
                 .then(text!(" ||||| ").color("dark_green").styled(16))
                 .then(text!("0.0.2").color("white").italic()),
-            _ => text!("orewyn")
+            _ => text!("Orewyn")
                 .color("light_purple")
                 .bold()
                 .then(text!(" says hello").color("white").italic()),
@@ -68,7 +68,7 @@ struct Sample;
 impl Sample {
     #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
-        let mut lines = Decisions::new().add_sample(SampleEntry::line("orewyn 0.0.2 test"));
+        let mut lines = Decisions::new().add_sample(SampleEntry::line("Orewyn 0.0.2 test"));
         let names: Vec<String> = ctx.query("players").map_or_else(Vec::new, |q| {
             q.column::<[u8; 32]>("host:player/profile")
                 .iter()

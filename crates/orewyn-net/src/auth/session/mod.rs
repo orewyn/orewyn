@@ -4,7 +4,7 @@
 //! so the client first reads `discovery.session.endpoints.verify.uri` from
 //! the discovery URL, then asks that endpoint.
 
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 mod arbitrary;
 mod body;
 mod keys;
@@ -19,7 +19,7 @@ use tokio::sync::Mutex;
 use crate::secret::Secret;
 use crate::telemetry::spans;
 use crate::telemetry::{HttpResult, Instruments};
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub use arbitrary::read_answers;
 pub use keys::ServiceKeys;
 pub use profile::{Profile, ProfileProperty};
@@ -32,7 +32,7 @@ const VERIFY: &str = "/discovery/session/endpoints/verify/uri";
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum SessionError {
-    /// The services are down, slow or gave an answer orewyn cannot read.
+    /// The services are down, slow or gave an answer Orewyn cannot read.
     #[error("the session service is unavailable: {0}")]
     Unavailable(String),
 }

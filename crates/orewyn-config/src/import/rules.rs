@@ -40,19 +40,19 @@ const NUMBERS: &[(&str, &[&str], std::ops::RangeInclusive<i64>)] = &[
     ("view-distance", &["worlds", "view-distance"], 2..=32),
 ];
 
-/// Why orewyn has no key for a property.
+/// Why Orewyn has no key for a property.
 const WITHOUT: &[(&str, &str)] = &[
     (
         "allowed-connection-ids",
-        "orewyn has no list of connection IDs",
+        "Orewyn has no list of connection IDs",
     ),
     (
         "chat-spam-threshold-seconds",
-        "`max-packets-per-second` is orewyn's flood limit",
+        "`max-packets-per-second` is Orewyn's flood limit",
     ),
     (
         "command-spam-threshold-seconds",
-        "`max-packets-per-second` is orewyn's flood limit",
+        "`max-packets-per-second` is Orewyn's flood limit",
     ),
     (
         "enable-jmx-monitoring",
@@ -62,33 +62,33 @@ const WITHOUT: &[(&str, &str)] = &[
         "enable-legacy-status",
         "pings of clients before 1.7 are not answered",
     ),
-    ("function-permission-level", "orewyn does not run functions"),
-    ("initial-disabled-packs", "orewyn does not load data packs"),
-    ("initial-enabled-packs", "orewyn does not load data packs"),
+    ("function-permission-level", "Orewyn does not run functions"),
+    ("initial-disabled-packs", "Orewyn does not load data packs"),
+    ("initial-enabled-packs", "Orewyn does not load data packs"),
     (
         "key-rotation-period-seconds",
-        "orewyn has no key rotation setting",
+        "Orewyn has no key rotation setting",
     ),
     (
         "max-chained-neighbor-updates",
-        "orewyn has no limit on chained neighbour updates",
+        "Orewyn has no limit on chained neighbour updates",
     ),
     ("max-world-size", "set the world border with `worldborder`"),
     (
         "prevent-proxy-connections",
-        "orewyn does not compare the address with Mojang's",
+        "Orewyn does not compare the address with Mojang's",
     ),
     (
         "region-file-compression",
-        "chunks are written as orewyn's Anvil storage writes them",
+        "chunks are written as Orewyn's Anvil storage writes them",
     ),
     (
         "status-contact-details",
-        "orewyn does not send contact details",
+        "Orewyn does not send contact details",
     ),
-    ("sync-chunk-writes", "orewyn decides how it writes files"),
-    ("text-filtering-config", "orewyn has no text filter"),
-    ("text-filtering-version", "orewyn has no text filter"),
+    ("sync-chunk-writes", "Orewyn decides how it writes files"),
+    ("text-filtering-config", "Orewyn has no text filter"),
+    ("text-filtering-version", "Orewyn has no text filter"),
     (
         "use-native-transport",
         "there is no Java transport to choose",
@@ -125,7 +125,7 @@ pub(super) fn apply(draft: &mut Draft) {
         draft.set(&["gamemode"], mode);
     }
     chat_signing(draft);
-    // Vanilla turns both off with a negative number; orewyn with 0.
+    // Vanilla turns both off with a negative number; Orewyn with 0.
     for (name, key) in [
         ("max-tick-time", "max-tick-time-ms"),
         ("pause-when-empty-seconds", "pause-when-empty-seconds"),
@@ -137,7 +137,7 @@ pub(super) fn apply(draft: &mut Draft) {
     if let Some(n) = draft.number("network-compression-threshold", -1..=i64::from(i32::MAX)) {
         draft.set(&["compression-threshold"], n);
     }
-    // 0 is no limit in vanilla, and orewyn always has one.
+    // 0 is no limit in vanilla, and Orewyn always has one.
     if let Some(n) = draft.number("rate-limit", COUNT)
         && n > 0
     {
@@ -150,7 +150,7 @@ pub(super) fn apply(draft: &mut Draft) {
     }
     for (name, value) in std::mem::take(&mut draft.rest) {
         if !value.is_empty() {
-            draft.note(&name, "orewyn does not know this property");
+            draft.note(&name, "Orewyn does not know this property");
         }
     }
 }

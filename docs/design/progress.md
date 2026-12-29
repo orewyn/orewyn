@@ -43,7 +43,7 @@ Counted:
 - Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 - Fish caught with a fishing rod.
 
-Not counted, because orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
+Not counted, because Orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
 
 ## Triggers
 
@@ -67,7 +67,7 @@ Not checked yet: the item component predicates in `crates/orewyn-behaviour/tests
 | `recipe_unlocked` | A recipe new to the recipe book |
 | `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
 | `crafter_recipe_crafted` | The crafter block |
-| `consume_item`, `using_item` | Eating and using an item over time |
+| `consume_item`, `using_item` | Eating and using an item over time. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
 | `player_killed_entity` | A player killing a farm animal or another player. The blow is not known, so a condition on it is undecided |
 | `entity_killed_player` | A player killed by another player |
@@ -107,4 +107,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The triggers that wait in the table above, item components in toasts' icons, and a `triggers` scenario in `orewyn-bench`.
+The triggers that wait in the table above, item components in toasts' icons.

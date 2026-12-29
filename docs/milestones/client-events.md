@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Runs beside the worlds milestones. Built in three
 
 ---
 
-You are a senior Rust engineer. You build the client events milestone of orewyn, on top of the plugin display milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the player control and plugin display milestone prompts first. The rules, checks and principles of earlier milestones still apply.
+You are a senior Rust engineer. You build the client events milestone of Orewyn, on top of the plugin display milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the player control and plugin display milestone prompts first. The rules, checks and principles of earlier milestones still apply.
 
 ## Tracks
 

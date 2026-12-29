@@ -133,6 +133,6 @@ pub fn decode_reply(frame: &[u8]) -> Result<Reply, LinkError> {
 fn body(frame: &[u8]) -> Result<&[u8], LinkError> {
     match frame.strip_prefix(MAGIC.as_slice()) {
         Some([FORMAT, rest @ ..]) => Ok(rest),
-        _ => Err(LinkError::BadHandshake("not an orewyn link")),
+        _ => Err(LinkError::BadHandshake("not an Orewyn link")),
     }
 }

@@ -78,7 +78,7 @@ fn version(written: Option<&Value>) -> Result<u32, ConfigError> {
             value(
                 KEY,
                 format!(
-                    "{written} is not a version that this orewyn reads; \
+                    "{written} is not a version that this Orewyn reads; \
                      the newest is {CONFIG_VERSION}"
                 ),
             )

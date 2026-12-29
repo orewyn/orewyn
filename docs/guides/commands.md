@@ -90,7 +90,7 @@ Read: `text`, `translate` with `with`, `keybind`, `extra`, `color`, `bold`, `ita
 
 ## Written books
 
-A written book from a data pack, a loot table or a vanilla world can hold `selector`, `score` and `nbt` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
+A written book from a data pack, a loot table or a vanilla world can hold `selector`, `score` and `nbt` components. Orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
 
 - `@s` is the reader. A lectern fills in the book when a player puts it there: `@s` is that player, and distances count from the lectern.
 - A selector in a used book needs level 2, as in a command. Without it the page stays as written, and the book is marked as `resolved`, as in vanilla. A lectern fills in selectors for every player.
@@ -126,7 +126,7 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 
 As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` (a team that a plugin made, [teams](sdk/data.md#teams)) and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
 
-Where orewyn differs:
+Where Orewyn differs:
 
 - `advancements`, `nbt` and `predicate` are refused.
 - Falling blocks and the NPCs of plugins are not found.
@@ -145,7 +145,7 @@ execute as @a at @s if block ~ ~-1 ~ stone run tp @s ~ ~1 ~
 execute if entity @e[type=item,distance=..5]
 ```
 
-As in vanilla, once `as`, `at` or another step with targets has run, failures are not told. Where orewyn differs:
+As in vanilla, once `as`, `at` or another step with targets has run, failures are not told. Where Orewyn differs:
 
 - `on`, `store`, `summon` and `if score`, `data`, `items` and `predicate` are not there yet.
 - `if block` and `if blocks` do not compare the data of block entities.
@@ -165,7 +165,7 @@ A file is written as in vanilla: one command a line without `/`, `#` starts a co
 
 A file that cannot be read, or has a line that no command takes, is named in the log and left out; the others load. So is a tag with a required entry that nothing has.
 
-Where orewyn differs ([ADR-0515](../adr/ADR-0515-functions-run-from-a-stack.md)):
+Where Orewyn differs ([ADR-0515](../adr/ADR-0515-functions-run-from-a-stack.md)):
 
 - The function of an advancement runs in the tick after it is earned, not at once.
 - A line cannot name a command of a plugin. Arguments that name nothing, such as an unknown item, are found when the line runs, not when the file loads.
@@ -188,7 +188,7 @@ fill 0 64 2 8 64 2 air replace barrel{CustomName:"Stock"}
 
 The data replaces what the block held, and a block without a block entity ignores it. In a filter it names a part of the data that a block must hold.
 
-Where orewyn differs:
+Where Orewyn differs:
 
 - A tag takes at most 2 MiB, and one `fill` writes at most 32 MiB of block data.
 - `fill` refuses a box with a chunk that is not loaded, where vanilla loads it.
@@ -197,7 +197,7 @@ Where orewyn differs:
 
 `locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR-0356](../adr/ADR-0356-rich-text-parts.md)); `y` is `~` for a structure and a point of interest.
 
-`locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
+`locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older Orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
 
 ## Place
 
@@ -219,7 +219,7 @@ What differs from vanilla ([ADR-0513](../adr/ADR-0513-the-place-command.md)):
 
 ## Time
 
-Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
+Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between Orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older Orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
 
 ## Locator bar
 

@@ -19,7 +19,7 @@ fn data_version(release: u8) -> Result<i32, String> {
     match release {
         8 => Ok(2975),
         9 => Ok(3117),
-        1..=7 => Err("the world is from before 1.18, which orewyn does not read".into()),
+        1..=7 => Err("the world is from before 1.18, which Orewyn does not read".into()),
         other => Err(format!("unknown world version {other}")),
     }
 }
