@@ -4,7 +4,7 @@
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::combat::{Exposure, MAX_AIR, Surroundings};
-use crate::kernel::entities::walkers::{AMPHIBIANS, DIVERS};
+use crate::kernel::entities::walkers::{AMPHIBIANS, DIVERS, WADERS};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
@@ -42,7 +42,7 @@ impl State {
         if is(DIVERS) {
             return dive(&mut e.wounds.exposure, at, tick);
         }
-        if is(AMPHIBIANS) || !(swims || drifts) {
+        if is(AMPHIBIANS) || is(WADERS) || !(swims || drifts) {
             return;
         }
         at.eyes_in_water = !at.water;

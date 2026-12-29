@@ -1,13 +1,17 @@
-//! The flames and the frost that the clients of a mob see.
+//! What the clients of a mob are shown of its surroundings: flames, frost and swimming.
 
 use crate::kernel::entities::Entity;
-use crate::model::MetadataValue;
+use crate::kernel::entities::walkers::WADERS;
+use crate::model::{MetadataValue, Pose};
 
 /// The metadata index of the shared flags, the bit of the flames in it, and the index of the
 /// ticks frozen.
 const FLAGS: u8 = 0;
 const ON_FIRE: i8 = 0x01;
 const FROZEN: u8 = 7;
+/// The metadata index of the pose.
+const POSE: u8 = 6;
+
 /// Shows the flames and the frost of a mob where its clients see something else, as after a
 /// load, which keeps what was shown but not the fire and the cold.
 pub(super) fn show_exposure(e: &mut Entity) {
@@ -37,5 +41,22 @@ pub(super) fn show_exposure(e: &mut Entity) {
     let cold = e.wounds.exposure.frozen;
     if cold != frozen {
         e.describe(vec![(FROZEN, MetadataValue::Int(cold))]);
+    }
+}
+
+/// Shows a drowned that swims under water in the pose of a swimmer.
+pub(super) fn show_swimming(e: &mut Entity, under_water: bool) {
+    if !e.kind.info().is_some_and(|k| WADERS.contains(&k.name)) {
+        return;
+    }
+    let pose = if under_water && e.living.as_ref().is_some_and(|b| b.swims) {
+        Pose::Swimming
+    } else {
+        Pose::Standing
+    };
+    let shown = e.metadata.iter().find(|(i, _)| *i == POSE);
+    let shown = shown.map_or(&MetadataValue::Pose(Pose::Standing), |(_, v)| v);
+    if *shown != MetadataValue::Pose(pose) {
+        e.describe(vec![(POSE, MetadataValue::Pose(pose))]);
     }
 }

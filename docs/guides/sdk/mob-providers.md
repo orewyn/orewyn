@@ -249,6 +249,10 @@ if senses.variant.is_none() {
 }
 ```
 
+## Drowned
+
+A drowned walks, on land and on the floor of water, when its drive has `flight: None`. It swims while its drive has a `flight`: follow a `PathMode::Swim` path with `walk.swim` and stay with `Drive::AFLOAT`, as for a fish. Out of water it walks either way. Vanilla's drowned swims with an `ahead` of 0.345, 1.5 times its speed of 0.23; with less than about 0.3, it hardly moves in water. The instance never drowns it. The trident in its hand is [spawn gear](#spawn-gear), and a throw is a [shot](#fight) of `MobProjectile::Trident`.
+
 ## Attributes of one mob
 
 A `MobType` and its `Mount` give values to a whole type. To give one mob its own, set `attributes` in its `MobAction`:
@@ -287,9 +291,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small fireball or llama spit from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small fireball, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 

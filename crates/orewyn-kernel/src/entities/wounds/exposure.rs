@@ -11,10 +11,11 @@
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
 
-use super::{mob_size, show::show_exposure, strider};
+use super::{mob_size, shown::{show_exposure, show_swimming}, strider};
 use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
 use crate::kernel::entities::goats;
 use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entities::walkers::breathes_anywhere;
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
@@ -23,6 +24,8 @@ use crate::model::Effect;
 
 /// The ticks before fire catches on an entity that is no player, as in vanilla.
 const FIRE_IMMUNE: i32 = -1;
+/// The mobs that act of the entity type tag `#fall_damage_immune`.
+const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
 
 impl State {
     /// One tick of what the surroundings do to each mob that a player keeps active.
@@ -84,6 +87,8 @@ impl State {
         let has = |effect| e.wounds.effects.get(effect).is_some();
         at.water_breathing |= has(Effect::WaterBreathing) || has(Effect::ConduitPower);
         at.water_breathing |= gills;
+        at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
+        show_swimming(e, at.eyes_in_water);
         let mut harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
         strider::weather(e, &at, &mut harms);
         show_exposure(e);
@@ -137,6 +142,9 @@ impl State {
         let (world, at) = (e.world().clone(), e.position);
         self.thudded(&world, id, at);
         self.footstep(id, at, BlockHook::FallOn, fallen);
+        if kind.is_some_and(|name| FALL_IMMUNE.contains(&name)) {
+            return;
+        }
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };
