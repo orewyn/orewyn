@@ -58,7 +58,7 @@ pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
 pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
 pub use http::{HttpFile, HttpSettings};
-pub use import::{Imported, import};
+pub use import::{Imported, eula_accepted, import};
 pub use join::check_links;
 pub use join::{ConductSettings, JoinFile, JoinSettings, PackFile, PackSettings};
 pub use join::{check_pack_sha1, check_pack_url};
@@ -70,7 +70,7 @@ pub use management::{
 };
 pub use network::is_loopback;
 pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
-pub use plugin_values::{add_key, plugin_tree, plugin_values};
+pub use plugin_values::{SETTINGS_FILES, add_key, plugin_tree, plugin_values, settings_file};
 pub use plugins::{
     ApprovedFile, Gone, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile,
 };
