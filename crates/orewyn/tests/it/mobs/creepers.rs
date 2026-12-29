@@ -3,7 +3,7 @@
 //! takes the blocks, and a cat drives one off.
 
 use crate::common::clock::{InGame, count_ticks, hurry};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -15,7 +15,6 @@ use crate::statistics::Screen;
 use common::building::{joined, providers, start, state};
 use common::clients::only;
 use common::plugins;
-use common::worlds::seen;
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -59,19 +58,25 @@ fn described(seen: &[Other], id: i32, index: u8) -> Vec<EntityDataValue> {
     found
 }
 
-/// Lights the creeper, steps back, and returns what Ann sees of it until then, and of
-/// herself while its fuse runs out and it goes off.
-async fn light(
-    instance: &Instance,
-    ann: &mut TestClient,
-    creeper: i32,
-) -> (Vec<Other>, Vec<Fought>) {
+/// Lights the creeper and steps back. Returns what Ann sees of it until then.
+async fn ignite(instance: &Instance, ann: &mut TestClient, creeper: i32) -> Vec<Other> {
     ann.use_entity(creeper, InteractionHand::MainHand)
         .await
         .unwrap();
     let seen = next(ann, |s| !described(s, creeper, SWELL).is_empty()).await;
     instance.command(BACK_OFF);
     instance.command("gamemode survival Ann");
+    seen
+}
+
+/// Lights the creeper, and returns what Ann sees of it until then, and of herself while its
+/// fuse runs out and it goes off.
+async fn light(
+    instance: &Instance,
+    ann: &mut TestClient,
+    creeper: i32,
+) -> (Vec<Other>, Vec<Fought>) {
+    let seen = ignite(instance, ann, creeper).await;
     // The fuse takes a second and a half.
     let fought = ann.fought_in(Duration::from_secs(4)).await.unwrap();
     (seen, fought)
@@ -106,6 +111,22 @@ async fn a_charged_creeper_explodes_twice_as_far() {
     instance.shutdown().await;
 }
 
+/// What the death screen says, once it comes.
+async fn died(client: &mut TestClient) -> String {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        assert!(Instant::now() < deadline, "no death");
+        let got = client.fought_in(Duration::from_millis(100)).await.unwrap();
+        let message = got.into_iter().find_map(|f| match f {
+            Fought::Died(message) => Some(message),
+            _ => None,
+        });
+        if let Some(message) = message {
+            return message;
+        }
+    }
+}
+
 /// Plugins decide the hit and the death after it, so both wait until the creeper is gone.
 #[tokio::test]
 async fn a_death_that_plugins_decide_names_the_creeper() {
@@ -118,14 +139,10 @@ async fn a_death_that_plugins_decide_names_the_creeper() {
             .unwrap();
         // Charged, so that one blast kills with full health.
         let (mut ann, creeper) = next_to(&instance, "{powered:1b}").await;
-        let (_, fought) = light(&instance, &mut ann, creeper).await;
-        let message = "death.attack.explosion(Ann,Creeper)";
-        assert!(
-            fought.contains(&Fought::Died(message.to_owned())),
-            "{plugin}: {fought:#?}"
-        );
+        ignite(&instance, &mut ann, creeper).await;
+        let message = died(&mut ann).await;
+        assert_eq!(message, "death.attack.explosion(Ann,Creeper)", "{plugin}");
         ann.respawn().await.unwrap();
-        seen(&mut ann, 1_500).await;
         let screen = Screen::ask(&mut ann).await;
         assert_eq!(
             screen.of("killed_by", "minecraft:entity_type", "creeper"),

@@ -110,7 +110,13 @@ impl Deaths {
 impl State {
     /// Kills a player whose health is gone: what it drops, what everyone is told and its
     /// death screen.
-    fn kill(&mut self, player: EntityId, last: Source, killer: Option<Slayer>, keep: Option<bool>) {
+    fn kill(
+        &mut self,
+        player: EntityId,
+        last: Source,
+        killer: Option<&Slayer>,
+        keep: Option<bool>,
+    ) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
@@ -129,7 +135,7 @@ impl State {
         if rules.bool(ENDER_PEARLS_VANISH_ON_DEATH) {
             self.vanish_pearls(player);
         }
-        self.count_death(player, killer.as_ref(), last);
+        self.count_death(player, killer, last);
         // They act when the body goes, which is after the effects end.
         let effects = self.living(player).effects.clone();
         self.deaths.lingering.insert(player, effects);
@@ -140,7 +146,7 @@ impl State {
         let Some(kind) = data.damage_type(last.kind) else {
             return;
         };
-        let message = self.message_of(&data, kind, self.player_name(player), killer.as_ref());
+        let message = message_of(&data, kind, self.player_name(player), killer);
         tracing::info!(
             "{} died: {} {:?}",
             message.args[0],
@@ -165,25 +171,6 @@ impl State {
         self.send_command(player, PlayerCommand::Combat(died));
     }
 
-    fn message_of(
-        &self,
-        data: &CombatData,
-        kind: &DamageType,
-        victim: String,
-        killer: Option<&Slayer>,
-    ) -> DeathMessage {
-        // A killer that was gone before the hit has no name to fill the message of the
-        // type with.
-        let unnamed = killer.is_some_and(|k| k.name.is_none());
-        let generic = data.kind("generic").and_then(|k| data.damage_type(k));
-        let kind = match (unnamed, generic) {
-            (true, Some(generic)) => generic,
-            _ => kind,
-        };
-        let killer = killer.and_then(|k| k.name.clone());
-        death_message(kind, victim, killer)
-    }
-
     /// Tells the owner of a tamed mob that it died, wherever they are, as vanilla does.
     pub(crate) fn mourn(&mut self, mob: EntityId, kind: DamageKind, killer: Option<EntityId>) {
         let Some(e) = self.entities.all.get(&mob) else {
@@ -205,7 +192,7 @@ impl State {
             return;
         };
         let killer = self.slayer(killer);
-        let message = self.message_of(&data, kind, self.entity_name(mob), killer.as_ref());
+        let message = message_of(&data, kind, self.entity_name(mob), killer.as_ref());
         let told = CombatCommand::Announce(message);
         self.send_command(owner, PlayerCommand::Combat(told));
     }
@@ -239,4 +226,22 @@ impl State {
         self.award_at_player(player, death_experience(level, keep, spectator));
         self.show_window(player);
     }
+}
+
+fn message_of(
+    data: &CombatData,
+    kind: &DamageType,
+    victim: String,
+    killer: Option<&Slayer>,
+) -> DeathMessage {
+    // A killer that was gone before the hit has no name to fill the message of the type
+    // with.
+    let unnamed = killer.is_some_and(|k| k.name.is_none());
+    let generic = data.kind("generic").and_then(|k| data.damage_type(k));
+    let kind = match (unnamed, generic) {
+        (true, Some(generic)) => generic,
+        _ => kind,
+    };
+    let killer = killer.and_then(|k| k.name.clone());
+    death_message(kind, victim, killer)
 }

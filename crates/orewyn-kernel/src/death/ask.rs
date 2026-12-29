@@ -60,7 +60,7 @@ impl State {
             };
             self.deaths.dying.insert(player, dying);
         } else {
-            self.kill(player, last, killer, None);
+            self.kill(player, last, killer.as_ref(), None);
         }
     }
 
@@ -91,7 +91,7 @@ impl State {
     /// A player who leaves before its death is decided dies, so that leaving saves nothing.
     pub(crate) fn settle_death(&mut self, player: EntityId) {
         if let Some(dying) = self.deaths.dying.remove(&player) {
-            self.kill(player, dying.last, dying.killer, None);
+            self.kill(player, dying.last, dying.killer.as_ref(), None);
         }
     }
 
@@ -174,7 +174,7 @@ impl State {
                     _ => None,
                 };
                 if let Some(dying) = self.deaths.dying.remove(&player) {
-                    self.kill(player, dying.last, dying.killer, keep);
+                    self.kill(player, dying.last, dying.killer.as_ref(), keep);
                     self.send_vitals(player);
                 }
             }
