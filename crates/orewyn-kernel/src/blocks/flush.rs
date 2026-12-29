@@ -116,7 +116,8 @@ impl State {
         if deltas.is_empty() {
             return;
         }
-        let messages: Vec<(ChunkPos, ChunkChange)> = deltas
+        // Shared, so that the edge builds its packets once for every viewer.
+        let messages: Vec<(ChunkPos, Arc<ChunkChange>)> = deltas
             .into_iter()
             .filter_map(|(pos, delta)| {
                 let chunk = chunks.full(pos)?;
@@ -128,7 +129,7 @@ impl State {
                     block_light: delta.block_light,
                     biomes: delta.biomes,
                 };
-                Some((pos, change))
+                Some((pos, Arc::new(change)))
             })
             .collect();
         let now = messages.iter().map(|(_, c)| Arc::clone(&c.chunk));
@@ -138,7 +139,7 @@ impl State {
         }
     }
 
-    fn tell_viewers(&mut self, world: &str, pos: ChunkPos, change: &ChunkChange) {
+    fn tell_viewers(&mut self, world: &str, pos: ChunkPos, change: &Arc<ChunkChange>) {
         let viewers: Vec<EntityId> = self
             .streams
             .iter()
@@ -146,7 +147,7 @@ impl State {
             .map(|(e, _)| *e)
             .collect();
         for viewer in viewers {
-            let command = PlayerCommand::ChunkChanged(Box::new(change.clone()));
+            let command = PlayerCommand::ChunkChanged(Arc::clone(change));
             if !self.send_command(viewer, command)
                 && let Some(stream) = self.streams.get_mut(&viewer)
             {

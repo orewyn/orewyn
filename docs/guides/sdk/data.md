@@ -67,6 +67,33 @@ ctx.step_ticks(5)?;
 
 Each change applies during the tick and shows in `ctx.ticking()` from the next one. None is saved: a restarted instance ticks 20 times a second ([ADR-0646](../../adr/ADR-0646-plugins-control-the-ticks.md)).
 
+## Who is online
+
+`ctx.players()` lists every player who is online, in any world, ordered by name. Each entry has the `handle`, `name`, `uuid`, `world`, `position`, `yaw` and `pitch`, as the last tick left them. It needs `host:players/read` and a `world-plugin` or `stateful-world-plugin` crate. No query in the manifest is needed.
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &mut Ctx, arena: WorldHandle) -> Result<(), Error> {
+if let Some(player) = ctx.player_named("Alex")? {
+    ctx.send_nearby_message(player.world, player.position, 30.0, "Alex is here")?;
+}
+ctx.send_world_message(arena, "The match starts")?;
+ctx.send_message_for_all("A new match is open")?;
+# Ok(())
+# }
+```
+
+| Call | What it does |
+|---|---|
+| `ctx.player_named(name)` | The player with this name, whatever its capitals |
+| `ctx.player_by_uuid(uuid)` | The player with this UUID |
+| `ctx.players_near(world, point, radius)` | The players of a world at most `radius` blocks from a point |
+| `ctx.send_message_for_all(text)` | A system message to everyone |
+| `ctx.send_world_message(world, text)` | A system message to the players of a world |
+| `ctx.send_nearby_message(world, point, radius, text)` | A system message to the players near a point |
+
+The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
@@ -117,9 +144,22 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 |---|---|---|
 | `ctx.test_predicate(world, id, &context)` | whether the predicate holds | `host:loot/write` |
 | `ctx.modify_item(world, id, &item, &context)` | what the item modifier makes of the item, or `None` | `host:loot/write` |
+| `ctx.compute_int(world, provider, &context, holder)`, `compute_float` | the value of a [number provider](#number-providers) | `host:loot/write` |
 | `ctx.show_named_dialog(player, id)` | shows the dialog | `host:dialogs/write` |
 
-The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. Neither call changes the world.
+The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. None of these calls changes the world.
+
+#### Number providers
+
+A number provider is the number that `/compute` gives. `provider` is the ID of one of vanilla or a data pack, such as `minecraft:cooking/time_coal`, or one that is written out as JSON or SNBT, such as `{type:'minecraft:add',inputs:[1,2]}`. The call fails where vanilla's command fails, such as for a division by 0.
+
+| For | Set in the context |
+|---|---|
+| the default context | nothing, or `at` |
+| a block | `block`, and `at` for conditions on the blocks around it |
+| an entity | `mob` with what you know of it, and `holder` with its score holder |
+
+A `score` provider reads the scoreboard. `minecraft:storage` and `minecraft:environment_attribute` providers are not computed yet.
 
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 
@@ -1272,8 +1312,8 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `damage_any_at` | Hurts it from a point, which the knockback pushes it away from. |
 | `damage_any_by` | Hurts it by an entity, from whom it is pushed away, and caused by a second one, such as the shooter of an arrow, whom the death message names. |
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
-| `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
-| `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
+| `set_attribute_any`, `reset_attribute_any` | Sets a base value, which is saved with the mob or player. A mob heeds [some of them](#what-a-mob-heeds). |
+| `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID, saved in the same way. |
 | `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
@@ -1282,7 +1322,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Of these methods, only `mount_any`, `dismount_any` and `riding_any` reach minecarts, boats and [placed entities](#placed-entities) ([ADR-2734](../../adr/ADR-2734-selectors-and-riding-reach-chunk-entities.md)).
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `mount_any`, `dismount_any`, `riding_any` and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
 
 ### Eyes
 
@@ -1368,7 +1408,15 @@ fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
 }
 ```
 
-The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave neither it nor its type one, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+
+### What a mob heeds
+
+The server moves and hurts a mob by these attributes: `max_health`, `movement_speed`, `jump_strength`, `step_height`, `gravity`, `safe_fall_distance` and `fall_damage_multiplier`. It keeps and reads back the others.
+
+- A mob's `movement_speed` changes the pace that its mind chooses by the same part: twice the base is twice as fast.
+- `movement_speed` and `jump_strength` count up to 2.
+- What you set is saved with the mob's chunk, and is there after it loads again and after a restart ([ADR-2535](../../adr/ADR-2535-changed-attributes-are-saved.md)).
 
 
 ## Player NPCs

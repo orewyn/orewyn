@@ -151,7 +151,7 @@ impl Connection {
 
     /// Encrypts what was queued from `start` on.
     fn seal(&mut self, start: usize) {
-        crate::net::counters::frame_out();
+        crate::net::counters::frames_out(self.out.get(start..).unwrap_or_default());
         if let (Some(e), Some(new)) = (self.encrypt.as_mut(), self.out.get_mut(start..)) {
             e.apply(new);
         }
