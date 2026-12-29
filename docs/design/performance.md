@@ -294,6 +294,15 @@ That is about 0.3 µs of tick time for each changed chunk. A tick can still wait
 
 A tick does not read stored chunks. It asks for those that entered memory, nearest to a player first, in batches of 16 on the chunk threads, and the end of a later tick applies the batches that are read, in chunk position order ([ADR-3231](../adr/ADR-3231-stored-chunks-load-beside-the-ticks.md)). A read that meets a write of the same region file waits on its own thread.
 
+One player joins a world that the vanilla server made and saved, read by `vanilla:anvil` with no generator. Release build without link-time optimisation, 4 shared cores, three runs each, from the tick histogram of the metrics endpoint over the 6 seconds after the bot of [gauge](https://github.com/orewyn/gauge) connects (about 120 ticks). "Before" is `main` without this change:
+
+| View distance, chunks | Ticks over 10 ms, before | Longest tick, before | Ticks over 10 ms, after | Longest tick, after |
+|---|---|---|---|---|
+| 8, 289 | 1 | 100–250 ms | 0 to 1 | under 20 ms |
+| 16, 1,089 | 1 to 2 | 250–500 ms | 6 to 7 | under 50 ms |
+
+At view distance 16 the 99th percentile of the ticks that apply chunks is still over 10 ms.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
