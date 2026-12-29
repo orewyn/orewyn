@@ -123,6 +123,8 @@ fn trade(worlds: &Worlds, villager: &str, item: &[u8]) -> Result<ClientOp, Contr
         item: DeedItem {
             name: stack.kind.name.clone(),
             count: stack.count,
+            damage: stack.damage,
+            components: stack.components,
         },
     })
 }

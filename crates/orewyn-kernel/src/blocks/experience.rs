@@ -55,7 +55,7 @@ impl State {
         gives.least + below(gives.spread[0]) + below(gives.spread[1])
     }
 
-    fn holds_silk_touch(&self, player: EntityId) -> bool {
+    pub(super) fn holds_silk_touch(&self, player: EntityId) -> bool {
         let held = self.inventories.players.get(&player).and_then(|i| i.held());
         let Some(data) = &self.player_settings.combat else {
             return false;

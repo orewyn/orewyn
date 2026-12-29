@@ -160,7 +160,7 @@ impl Entity {
             tame: None,
             attributes: None,
             parents: None,
-            wounds: wounds::Wounds::default(),
+            wounds: wounds::Wounds::of(kind.info().map(|k| k.name)),
             lover: None,
             anger: None,
             wants: None,

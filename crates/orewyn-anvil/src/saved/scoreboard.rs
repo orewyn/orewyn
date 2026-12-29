@@ -3,13 +3,17 @@
 //! ([ADR-0740](../../../../docs/adr/ADR-0740-the-scoreboard-is-saved-in-vanilla-s-file.md),
 //! [ADR-0748](../../../../docs/adr/ADR-0748-the-teams-are-saved-with-the-scoreboard.md)).
 
+mod looks;
 mod teams;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use crate::model::Text;
-use crate::model::scoreboard::{Objective, ScoreChange, Scoreboard, ScoreboardStore, Slot};
+use crate::model::scoreboard::{
+    Objective, ObjectiveBasics, ObjectiveOption, ScoreChange, ScoreLook, Scoreboard,
+    ScoreboardStore, Slot, TRIGGER,
+};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 
 use super::{byte, invalid, read_data, write_data};
@@ -17,7 +21,6 @@ use crate::error::AnvilError;
 use crate::world::WorldFolder;
 
 const FILE: &str = "scoreboard.dat";
-const TRIGGER: &str = "trigger";
 
 /// The scoreboard of a save.
 #[derive(Debug, Clone)]
@@ -67,16 +70,23 @@ fn changes(data: &NbtCompound) -> Vec<ScoreChange> {
         let Some(name) = text(saved, "Name") else {
             continue;
         };
-        let trigger = text(saved, "CriteriaName") == Some(TRIGGER);
+        let criterion = looks::criterion(saved);
+        let trigger = criterion == TRIGGER;
         if trigger {
             triggers.insert(name);
         }
-        let objective = Objective {
+        let basics = ObjectiveBasics {
             title: title(saved, name),
             hearts: text(saved, "RenderType") == Some("hearts"),
             trigger,
         };
-        changes.push(ScoreChange::SetObjective(name.to_owned(), objective));
+        changes.push(ScoreChange::SetObjective(name.to_owned(), basics));
+        let options = [
+            ObjectiveOption::Criterion(criterion.to_owned()),
+            ObjectiveOption::NumberFormat(looks::number_format(saved)),
+            ObjectiveOption::AutoUpdate(looks::auto_update(saved)),
+        ];
+        changes.extend(options.map(|o| ScoreChange::ObjectiveOption(name.to_owned(), o)));
     }
     for saved in compounds(data, "PlayerScores") {
         let (Some(holder), Some(objective)) = (text(saved, "Name"), text(saved, "Objective"))
@@ -93,6 +103,22 @@ fn changes(data: &NbtCompound) -> Vec<ScoreChange> {
             value,
             add: false,
         });
+        let held = looks::score_looks(saved);
+        let found = [
+            held.name.map(|name| ScoreLook::Name(Some(name))),
+            held.number_format
+                .map(|format| ScoreLook::NumberFormat(Some(format))),
+        ];
+        changes.extend(
+            found
+                .into_iter()
+                .flatten()
+                .map(|look| ScoreChange::ScoreLook {
+                    holder: holder.to_owned(),
+                    objective: objective.to_owned(),
+                    look,
+                }),
+        );
         // A score is locked unless it says nothing about it.
         let locked = matches!(saved.get("Locked"), Some(Nbt::Byte(v)) if *v != 0);
         if triggers.contains(objective) && !locked {
@@ -120,11 +146,9 @@ fn objective(name: &str, now: &Objective, mut saved: NbtCompound) -> NbtCompound
     if saved.get("DisplayName").is_none() || title(&saved, name) != now.title {
         saved.insert("DisplayName", to_nbt(&now.title));
     }
-    if now.trigger {
-        saved.insert("CriteriaName", Nbt::String(TRIGGER.to_owned()));
-    } else if text(&saved, "CriteriaName") == Some(TRIGGER) {
-        saved.remove("CriteriaName");
-    }
+    looks::put_criterion(&mut saved, &now.criterion);
+    looks::put_number_format(&mut saved, now.number_format.as_ref());
+    looks::put_auto_update(&mut saved, now.auto_update);
     if now.hearts {
         saved.insert("RenderType", Nbt::String("hearts".to_owned()));
     } else {
@@ -186,8 +210,11 @@ impl ScoreboardStore for AnvilScoreboard {
                 saved.insert("Name", Nbt::String(holder.clone()));
                 saved.insert("Objective", Nbt::String(name.clone()));
                 saved.insert("Score", Nbt::Int(score.value));
+                if let Some(held) = board.looks(holder, name) {
+                    looks::put_score_looks(&mut saved, held);
+                }
                 // Only the lock of a trigger means something to Orewyn.
-                if now.trigger {
+                if now.trigger() {
                     saved.insert("Locked", byte(!score.enabled));
                 } else if saved.get("Locked").is_none() {
                     saved.insert("Locked", byte(true));
