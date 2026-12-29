@@ -141,6 +141,7 @@ impl State {
                 crossbow: shot.arrow.as_ref().is_some_and(|a| a.crossbow),
                 pierces: enchanted.piercing > 0,
             }),
+            ..OnHit::default()
         }
     }
 

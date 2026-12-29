@@ -61,6 +61,9 @@ impl State {
         if high && shot.kind == Thrown::WindCharge {
             self.wind_burst(world, at, RADIUS, PUSH, shot.owner, CAUSE);
         }
+        if high && shot.kind.explodes() {
+            self.hurting_explodes(world, at, shot);
+        }
         true
     }
 
