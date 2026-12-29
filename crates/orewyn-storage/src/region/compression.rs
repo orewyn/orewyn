@@ -54,14 +54,23 @@ impl Compression {
     /// Compresses `data`.
     #[must_use]
     pub fn compress(self, data: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        self.compress_into(data, &mut out);
+        out.shrink_to_fit();
+        out
+    }
+
+    /// Appends `data`, compressed, to `out`, which a caller can reuse from chunk to chunk.
+    pub fn compress_into(self, data: &[u8], out: &mut Vec<u8>) {
         match self {
-            Self::None => data.to_vec(),
-            Self::Lz4 => lz4::compress(data),
-            Self::Zlib => zlib(data),
+            Self::None => out.extend_from_slice(data),
+            Self::Lz4 => out.extend_from_slice(&lz4::compress(data)),
+            Self::Zlib => zlib(data, out),
             Self::Gzip => {
-                let mut encoder = flate2::write::GzEncoder::new(Vec::new(), Level::default());
+                let mut encoder = flate2::write::GzEncoder::new(out, Level::default());
+                // Writing to a vector does not fail.
                 let _ = encoder.write_all(data);
-                encoder.finish().unwrap_or_default()
+                let _ = encoder.try_finish();
             }
         }
     }
@@ -82,21 +91,21 @@ impl Compression {
     }
 }
 
-/// `data` in the zlib format. libdeflate takes a fraction of the time of a streaming encoder
+/// Appends `data` in the zlib format. libdeflate takes a fraction of the time of a streaming encoder
 /// at the same level.
-fn zlib(data: &[u8]) -> Vec<u8> {
+fn zlib(data: &[u8], out: &mut Vec<u8>) {
     thread_local! {
         static COMPRESSOR: RefCell<Compressor> =
             RefCell::new(Compressor::new(CompressionLvl::default()));
     }
     COMPRESSOR.with_borrow_mut(|compressor| {
-        let mut out = vec![0; compressor.zlib_compress_bound(data.len())];
+        let start = out.len();
+        out.resize(start + compressor.zlib_compress_bound(data.len()), 0);
         // A buffer of the bound is never too small.
-        let written = compressor.zlib_compress(data, &mut out).unwrap_or_default();
-        out.truncate(written);
-        out.shrink_to_fit();
-        out
-    })
+        let target = out.get_mut(start..).unwrap_or_default();
+        let written = compressor.zlib_compress(data, target).unwrap_or_default();
+        out.truncate(start + written);
+    });
 }
 
 /// Reads a decoder to its end, but never more than the limit.

@@ -5,6 +5,7 @@
 
 mod boat;
 mod container;
+mod encode;
 pub(crate) mod entities;
 mod entity_list;
 mod equipment;
@@ -22,6 +23,7 @@ mod points;
 mod registries;
 mod sections;
 mod status;
+mod stream;
 mod structure;
 mod ticks;
 
@@ -135,73 +137,6 @@ impl ChunkCodec {
             data: plugin_data::read(nbt.get(plugin_data::KEY), &what)?,
             formats: self.registries.formats(),
         })
-    }
-
-    /// Writes a chunk. Keys that the chunk's opaque part does not hold get the
-    /// defaults of a fresh vanilla chunk.
-    ///
-    /// # Errors
-    ///
-    /// Fails if a block state or biome is not in the registries, or the opaque part
-    /// is not NBT.
-    pub fn encode(&self, chunk: &Chunk) -> Result<NbtCompound, AnvilError> {
-        let ChunkPos { x, z } = chunk.pos;
-        let what = format!("chunk ({x}, {z})");
-        chunk
-            .light
-            .check(chunk.sections.len())
-            .map_err(|e| bad(&what, e.to_string()))?;
-        let mut out = NbtCompound::new()
-            .with("DataVersion", Nbt::Int(self.data_version))
-            .with("xPos", Nbt::Int(x))
-            .with("yPos", Nbt::Int(self.dimension.min_y >> 4))
-            .with("zPos", Nbt::Int(z))
-            .with(
-                "status",
-                Nbt::String(format!("minecraft:{}", status::name(chunk.status))),
-            )
-            .with("isLightOn", Nbt::Byte(i8::from(chunk.light.is_lit())));
-        write_opaque(&chunk.opaque, &mut out, &what)?;
-        defaults(&mut out);
-        falling::write(self, chunk.falling.as_deref(), &mut out, &what)?;
-        minecart::write(chunk.minecarts.as_deref(), &mut out, &what)?;
-        boat::write(chunk.boats.as_deref(), &mut out, &what)?;
-        placed::write(chunk.placed.as_deref(), &mut out, &what)?;
-        entities::write(chunk.entities.as_deref(), &mut out, &what)?;
-        points::write(self, chunk, &mut out);
-        plugin_data::write(&chunk.data, &mut out, &what)?;
-        out.insert("sections", sections::write(self, chunk, &what)?);
-        out.insert("block_ticks", ticks::write(&chunk.ticks.blocks, &what)?);
-        out.insert("fluid_ticks", ticks::write(&chunk.ticks.fluids, &what)?);
-        out.insert(
-            "Heightmaps",
-            Nbt::Compound(extras::write_heightmaps(&chunk.heightmaps, self.dimension)),
-        );
-        out.insert(
-            "block_entities",
-            extras::write_block_entities(&chunk.block_entities, &what)?,
-        );
-        Ok(out)
-    }
-}
-
-/// The keys of a fresh vanilla chunk that nothing set.
-fn defaults(out: &mut NbtCompound) {
-    for (key, value) in [
-        ("LastUpdate", Nbt::Long(0)),
-        ("InhabitedTime", Nbt::Long(0)),
-        (
-            "structures",
-            Nbt::Compound(
-                NbtCompound::new()
-                    .with("starts", Nbt::Compound(NbtCompound::new()))
-                    .with("References", Nbt::Compound(NbtCompound::new())),
-            ),
-        ),
-    ] {
-        if out.get(key).is_none() {
-            out.insert(key, value);
-        }
     }
 }
 

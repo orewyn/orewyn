@@ -90,7 +90,7 @@ Permissions:
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
 | `host:data-packs/read` | Reading the files of the data packs of the default world ([Data packs](sdk/data.md#data-packs)). |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. The message of a line is cut at 4 KiB, and a plugin writes at most 1,000 lines of each level in 10 seconds. |
-| `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
+| `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query, and listing who is online with `host:players/read`. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
 
 ## Serve HTTP
@@ -292,6 +292,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:saved-worlds/delete` | `host:saved-worlds/delete` | `delete-world`: delete a saved world and its files |
 | `host:templates/write` | `host:templates/write` | `save-template`: write a copy of a template as a new template ([worlds guide](worlds.md#templates-and-copies)) |
 | `host:storage/write` | `host:storage/write` | `save-world`, `set-stored-blocks` and `export-world` ([worlds guide](worlds.md#save-and-export-a-world-from-a-plugin)) |
+| `host:players/read` | `host:players/read` | `online`: every player who is online with the handle, name, UUID, world, position and rotation, as the last tick left them, ordered by name; decide may call it |
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
 | `host:schedule/timers` | `host:schedule/timers` | Named [timers](sdk/events.md#timers), once or repeating; the host keeps them across a reload and a trap, not across a restart; at most 1024 pending for each plugin and world; decide cannot call it |
 | `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels (at most 128 identifiers of at most 128 bytes), client settings, the signed skin of the join), `operator-level` (1 to 4 from `ops.json`, 0 for none) `latency` (keep-alive round trip) and `stance` (sneaking, sprinting, swimming, gliding) of a player; decide may call them |

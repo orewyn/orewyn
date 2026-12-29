@@ -26,6 +26,8 @@ pub struct Flight {
     pub position: [f64; 3],
     /// Blocks per tick.
     pub velocity: [f64; 3],
+    /// The velocity with which it last met a block, which an arrow loses there.
+    pub(super) met: [f64; 3],
     /// Ticks that it has flown.
     pub ticks: u32,
     /// It is an arrow that sticks in a block.
@@ -114,6 +116,9 @@ impl Flight {
             hit = Some(Hit::Entity(index));
         }
         self.position = to;
+        if matches!(hit, Some(Hit::Block(_))) {
+            self.met = self.velocity;
+        }
         if arrow {
             self.after_move(hit);
         } else if goes_first {

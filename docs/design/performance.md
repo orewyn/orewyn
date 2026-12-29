@@ -46,7 +46,7 @@ CPU rules:
 - Track entities with a spatial grid.
 - Compress with libdeflate ([ADR-0115](../adr/ADR-0115-libdeflate-and-batched-writes.md)). Reuse cached chunk packets.
 - Write what one tick sends a client in one write ([ADR-2909](../adr/ADR-2909-a-tick-s-packets-leave-in-one-write.md)).
-- Encode each update once for each online variant.
+- Encode each update once for each online variant ([ADR-2940](../adr/ADR-2940-a-change-is-encoded-once.md)).
 - Set a time budget for each plugin. Work that can wait stops when the tick budget ends.
 - Keep the core free of global locks on world data. Keep atomics off hot paths. Use the system allocator: mimalloc saved no CPU and took about 60 % more memory ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).
 - Work that repeats each tick looks at what changed, never at everything that is loaded. A thread with nothing to do sleeps ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).
@@ -275,6 +275,8 @@ The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the si
 |---|---|
 | Time of the tick that saves (99th percentile) | 0.38 ms |
 | Allocations, allocated bytes | about 1,050, 800 KB |
+
+These figures are from before a save shared the chunk and wrote its NBT from the model ([ADR-2924](../adr/ADR-2924-a-save-shares-the-chunk-and-streams-its-nbt.md)). The storage now makes 26 allocations of 9.6 KB for a flat chunk, held by `crates/orewyn-anvil/tests/save_alloc.rs`; `world:save` has not been run again.
 
 The curve is linear. A save runs inside the tick on the pool, so the tick waits for it: 1,024 changed chunks make one tick of about 390 ms. Vanilla writes its saves off the tick. Saves off the tick are the next step for this cost.
 

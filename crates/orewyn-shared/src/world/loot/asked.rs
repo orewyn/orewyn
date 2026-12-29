@@ -9,6 +9,27 @@ pub enum Named {
     Predicate,
     /// An item modifier.
     Modifier,
+    /// A number provider of whole numbers: the name is a name or a written JSON value.
+    IntProvider,
+    /// A number provider of floats, named or written as for [`Self::IntProvider`].
+    FloatProvider,
+}
+
+/// What a number provider of the score of an entity reads.
+#[derive(Clone, Copy)]
+pub struct AskedScores<'a> {
+    /// The score holder of the entity that the number is for.
+    pub holder: Option<&'a str>,
+    /// The score of a holder in an objective, if it has one.
+    pub read: &'a dyn Fn(&str, &str) -> Option<i32>,
+}
+
+impl core::fmt::Debug for AskedScores<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("AskedScores")
+            .field("holder", &self.holder)
+            .finish_non_exhaustive()
+    }
 }
 
 /// A block near where a roll happens.
@@ -72,4 +93,19 @@ pub struct AskedLoot<'a> {
     pub biome: Option<&'a str>,
     /// The blocks that the roll can ask about, by their offset from where it happens.
     pub around: &'a [AskedBlock<'a>],
+}
+
+/// Computes number providers.
+pub trait NumberBook {
+    /// The whole number of the provider `loot.table` in the context of `loot`.
+    ///
+    /// # Errors
+    /// When there is no such provider, it cannot be read, or vanilla's arithmetic fails.
+    fn int(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<i32, super::Refused>;
+
+    /// The float of the provider `loot.table`, as [`Self::int`].
+    ///
+    /// # Errors
+    /// As [`Self::int`], and when the value is not finite.
+    fn float(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<f32, super::Refused>;
 }
