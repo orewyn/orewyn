@@ -82,7 +82,7 @@ pub(in crate::states) fn start(
             proxy: proxy.clone(),
             from: from.to_owned(),
             to: name.to_owned(),
-            same_registries: ctx.same_registries(&next),
+            same_registries: ctx.sync.same(&next.sync),
         });
         let asked: Vec<String> = next.link.wanted_cookies().iter().cloned().collect();
         let (cookies, answers) = mpsc::channel(asked.len().max(1));

@@ -179,11 +179,6 @@ impl EdgeContext {
         kind.map_or("minecraft:overworld", String::as_str)
     }
 
-    /// Whether a client in play on `self` holds the registry data of `other`.
-    pub(crate) fn same_registries(&self, other: &Self) -> bool {
-        self.sync.same(&other.sync)
-    }
-
     /// The chunks around a player that the client sees.
     #[must_use]
     pub fn view_distance(&self) -> u32 {
