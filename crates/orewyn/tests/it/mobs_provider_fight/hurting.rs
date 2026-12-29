@@ -7,8 +7,9 @@ use std::time::{Duration, Instant};
 use orewyn::tools::testclient::{Effected, Fought, TestClient};
 
 use super::hunted;
+use crate::common::building::state_of;
 use crate::common::clock::InGame;
-use crate::common::worlds::seen;
+use crate::common::worlds::{seen, stays};
 use crate::mobs_hurt::{next, spawned};
 
 /// Where the skeleton's level shots pass at eye height, one block before Ann.
@@ -73,8 +74,12 @@ async fn only_the_blue_skull_breaks_obsidian() {
     let [x, y, z] = WALL;
     instance.command("tp Ann 6.5 63 0.5");
     instance.command(&format!("setblock {x} {y} {z} obsidian"));
-    seen(&mut ann, 500).await;
-    let obsidian = ann.block_at(x, y, z);
+    let obsidian = state_of("obsidian");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while ann.block_at(x, y, z) != obsidian {
+        assert!(Instant::now() < deadline, "no obsidian");
+        seen(&mut ann, 100).await;
+    }
     instance.command("give Ann wither_skeleton_skull");
 
     let mut fought = Vec::new();
@@ -83,8 +88,7 @@ async fn only_the_blue_skull_breaks_obsidian() {
         assert!(Instant::now() < deadline, "{fought:#?}");
         fought.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
-    seen(&mut ann, 300).await;
-    assert_eq!(ann.block_at(x, y, z), obsidian);
+    stays(&mut ann, 300, |ann| ann.block_at(x, y, z) == obsidian).await;
 
     instance.command("clear Ann");
     instance.command("give Ann nether_star");
