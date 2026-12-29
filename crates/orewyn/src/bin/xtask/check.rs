@@ -1,8 +1,8 @@
 //! `cargo xtask check`: every check of the repository, run on the latest main
 //! by one thread. With `--changed` it lints what differs from main and runs
-//! only the tests of the changed files ([ADR-0197](../../docs/adr/ADR-0197-check-what-changed-and-watch-main.md)).
+//! only the tests that this can break ([ADR-0197](../../docs/adr/ADR-0197-check-what-changed-and-watch-main.md)).
 //! `--fast` leaves the tests out. `--tests` leaves out the static checks, the
-//! templates and the skill examples: those have jobs of their own in a pull request.
+//! templates: those have jobs of their own in a pull request.
 
 use std::path::Path;
 use std::process::Command;
@@ -11,13 +11,14 @@ use std::thread;
 use anyhow::{Context, Result, anyhow, ensure};
 
 use crate::workspace::{self, Member};
-use crate::{hooks, standards, workspace_root};
+use crate::{standards, workspace_root};
 use affected::{Selection, Step};
 
 mod affected;
 mod game;
 mod graph;
 mod narrow;
+pub(crate) mod shards;
 mod suite;
 
 /// Set by the thread that watches main, the only one to run every test.
@@ -47,7 +48,6 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     if only_tests {
         scope.steps.retain(|step| *step == Step::Plugins);
     }
-    hooks::ensure_installed()?;
     if !fast && scope.tests_anything() {
         suite::tools_installed(&root)?;
     }
@@ -91,8 +91,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     })?;
     cargo(root, "reference docs", &["xtask", "docs", "--check"])?;
     crate::events::check()?;
-    crate::guides::check()?;
-    crate::skills::run(&[])
+    crate::guides::check()
 }
 
 /// What compiles: the workspace, the game build and the fuzz targets. Each waits

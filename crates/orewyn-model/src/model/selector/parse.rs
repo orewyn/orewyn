@@ -93,7 +93,7 @@ fn filter(key: &str, value: &str) -> Result<Filter, String> {
         "team" => Filter::Team(value.to_owned()),
         "scores" => Filter::Scores(scores(value)?),
         "advancements" | "nbt" | "predicate" => {
-            return Err(format!("orewyn does not support the option '{key}' yet"));
+            return Err(format!("Orewyn does not support the option '{key}' yet"));
         }
         _ => return Err(format!("Unknown option '{key}'")),
     })

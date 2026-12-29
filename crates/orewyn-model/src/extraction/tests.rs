@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::{SOURCES, STAMP, check, record};
+use super::{FINGERPRINT, SOURCES, STAMP, check, record};
 
 #[test]
 fn data_is_refused_until_this_extraction_recorded_it() {
@@ -35,4 +35,19 @@ fn the_hash_covers_every_source_of_the_extraction() {
             assert!(listed(name), "add {name} to SOURCES");
         }
     }
+}
+
+/// A cache of CI is never overwritten, so data of an old extraction stays in it
+/// until its name changes.
+#[test]
+fn the_name_of_the_data_cache_follows_the_extraction() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let script = std::process::Command::new("sh")
+        .arg(".github/scripts/data-key.sh")
+        .current_dir(root)
+        .output()
+        .expect("sh runs");
+    let name = String::from_utf8(script.stdout).expect("UTF-8");
+    let hash = &FINGERPRINT[..16];
+    assert!(name.trim_end().ends_with(hash), "{name} lacks {hash}");
 }

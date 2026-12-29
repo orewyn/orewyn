@@ -6,7 +6,7 @@ Status: planned on 2026-12-21, partly built on 2026-12-22. Built: the block beha
 
 ---
 
-You are a senior Rust engineer. You build the breaking and placing milestone of orewyn, on top of the movement milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the breaking and placing milestone of Orewyn, on top of the movement milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a player breaks and places every vanilla block with vanilla's timing, shape and neighbour rules; light follows the change; plugins can stop, change and react to it.
 
@@ -31,7 +31,7 @@ In scope:
 - Light updates in `vanilla:lighting`.
 - Block changes to clients, batched for each chunk section; block entity updates.
 - A minimum item registry and the creative hotbar (`set_creative_mode_slot`), with held item sync.
-- The SDK places the shapes, block text, schematics and structure files of `cooper`. cooper itself stays pure ([cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md)).
+- The SDK places the shapes, block text, schematics and structure files of `cooper`. Cooper itself stays pure ([Cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md)).
 
 Out of scope:
 
@@ -83,7 +83,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/worlds.md` (block changes), `docs/design/events.md`, `docs/design/cooper.md` in orewyn/cooper (placing is built), `docs/guides/plugins.md`, `docs/glossary.md` (block update, shape update).
-- Skills: `orewyn-game-logic`, `orewyn-cooper`, `orewyn-provider`.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -93,7 +92,7 @@ Integration tests assert what a client observes.
 - [ ] Every block in the registry can be placed and broken, or is listed with the milestone that adds its behaviour.
 - [ ] Light after random edits equals vanilla's.
 - [ ] Cancelling a dig or a place keeps the block, and plugins react to each change.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Pathfinding and its host service, the movement of
 
 ---
 
-You are a senior Rust engineer. You build the mob AI milestone of orewyn, on top of the combat milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the mob AI milestone of Orewyn, on top of the combat milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: a mob plugin can make a creature that finds paths, chooses what to do, spawns and despawns like vanilla, at a cost for each mob that stays flat.
 
@@ -73,7 +73,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - A new `docs/design/ai.md`, `docs/design/performance.md`, `docs/glossary.md` (goal, brain, mob cap).
-- Skills: a new skill `orewyn-mob`.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -82,11 +81,11 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes.
 - [ ] The example mob behaves as described and is under 200 lines.
 - [ ] The 10,000 mob target is met, or the gap is reported with options.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 
-1. The measurement and ADR. 2. Pathfinding. 3. Goals and brains. 4. Spawning and caps. 5. SDK, example, skill.
+1. The measurement and ADR. 2. Pathfinding. 3. Goals and brains. 4. Spawning and caps. 5. SDK and example.
 
 Push each step to `main` as conventional commits; each commit passes `cargo xtask check`. Ask before you change the scope or the acceptance criteria. Report as in the overworld milestone.
 

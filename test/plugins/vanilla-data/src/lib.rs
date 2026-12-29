@@ -10,6 +10,8 @@ use orewyn::prelude::*;
 use orewyn::vanilla_data;
 
 const TABLE: &str = "data/minecraft/loot_table/blocks/stone.json";
+/// A tag of a registry that no client gets.
+const STRUCTURE_TAG: &str = "data/minecraft/tags/worldgen/structure/village.json";
 
 #[orewyn::plugin(id = "test:vanilla-data")]
 #[derive(Default)]
@@ -18,7 +20,8 @@ struct VanillaData {
     open: Vec<(Ticket, PlayerHandle)>,
 }
 
-/// The size of the loot table of stone, and whether its bytes name cobblestone.
+/// The size of the loot table of stone, whether its bytes name cobblestone, and whether a
+/// structure tag is there.
 fn stone() -> Result<String, Error> {
     let bytes = vanilla_data::read(TABLE)?;
     let whole = vanilla_data::size(TABLE)? == bytes.len() as u64;
@@ -26,8 +29,9 @@ fn stone() -> Result<String, Error> {
     let listed = vanilla_data::list("data/minecraft/loot_table/blocks")?
         .iter()
         .any(|name| name == "stone.json");
+    let tag = vanilla_data::size(STRUCTURE_TAG).is_ok();
     Ok(format!(
-        "whole={whole} cobblestone={cobble} listed={listed}"
+        "whole={whole} cobblestone={cobble} listed={listed} structure_tag={tag}"
     ))
 }
 

@@ -224,7 +224,7 @@ fn paths_equal_vanillas() {
         let vanilla = recorded(&case["path"]);
         if found != vanilla {
             let name = case["name"].as_str().unwrap();
-            wrong.push(format!("{name}\n  vanilla {vanilla}\n  orewyn  {found}"));
+            wrong.push(format!("{name}\n  vanilla {vanilla}\n  Orewyn  {found}"));
         }
     }
     let count = wrong.len();
