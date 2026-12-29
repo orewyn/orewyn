@@ -117,7 +117,8 @@ fn start(
     natives: Vec<Box<dyn NativePlugin>>,
     full: bool,
 ) -> Result<Headless, ReplayRunError> {
-    let read = crate::instance::vanilla::read(config).map_err(ReplayRunError::Data)?;
+    let (read, registry_data) =
+        crate::instance::vanilla::read(config, &natives).map_err(ReplayRunError::Data)?;
     let (registries, packs, content) = (read.registries, read.packs, read.content);
     let providers = crate::instance::WorldProviders::default();
     let seeds = Some(&file.header.seeds);
@@ -186,6 +187,7 @@ fn start(
             loot: Some(crate::instance::vanilla::loot(&config.data_dir, &content)),
             paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
+            registry_data,
         },
         full,
     )?;

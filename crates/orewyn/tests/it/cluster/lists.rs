@@ -16,6 +16,7 @@ use super::play::join;
 use super::players::served;
 use super::service::{cluster, service_at};
 use crate::common::lists::{Lists, may, offline, run};
+use crate::common::ports::reserved;
 use crate::common::worlds::seen;
 
 /// Issues the certificates of game and proxy instance `n`, and returns their names.
@@ -78,8 +79,8 @@ async fn operator(client: &mut TestClient, wanted: bool) {
 async fn bans_and_operators_hold_on_every_instance() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = service_at(dir.path(), "127.0.0.1:0").await;
-    let address = service.local_addr().to_string();
+    let address = reserved().to_string();
+    let service = service_at(dir.path(), &address).await;
     // Only the first instance has files from before: `Ann` is an operator and
     // `Mal` is banned.
     let (first, second) = (Lists::new("shared-1"), Lists::new("shared-2"));
