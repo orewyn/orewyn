@@ -117,6 +117,8 @@ pub struct Config {
     pub holds_secrets: bool,
     /// The file that the config was read from; `None` for text or defaults.
     pub source: Option<PathBuf>,
+    /// The `server.properties` that a start joined with the file.
+    pub server_properties: Option<crate::config::ServerProperties>,
     /// The version of the older file that was read; `None` for a current one,
     /// and for text or defaults.
     pub upgraded_from: Option<u32>,
@@ -234,6 +236,7 @@ impl Config {
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,
+            server_properties: None,
             upgraded_from: None,
         })
     }

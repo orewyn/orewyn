@@ -26,6 +26,16 @@ pub enum ConfigError {
     /// By line and column, without the line's text: it can hold a secret.
     #[error("invalid config: {0}")]
     Parse(String),
+    /// A value of `server.properties` is not allowed.
+    #[error("invalid value of `{property}` in {path}: {reason}")]
+    Property {
+        /// The property.
+        property: &'static str,
+        /// The file.
+        path: PathBuf,
+        /// Why.
+        reason: String,
+    },
     /// A value is not allowed.
     #[error("invalid value for `{key}`: {reason}")]
     Value {
