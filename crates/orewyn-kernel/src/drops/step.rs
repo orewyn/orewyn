@@ -59,7 +59,14 @@ pub(crate) fn block_of([x, y, z]: [f64; 3]) -> Pos {
     [x.floor() as i32, y.floor() as i32, z.floor() as i32]
 }
 
-/// Gravity, the move and the drag of one tick.
+/// What the currents add to the velocity of a loose entity where it is.
+fn drift(e: &mut Entity, size: f64, chunks: &WorldChunks, physics: &dyn Physics) {
+    let body = Aabb::of_entity(e.position, size, size);
+    let push = physics.current(&Blocks(chunks), body, e.velocity);
+    e.velocity = std::array::from_fn(|a| e.velocity[a] + push[a]);
+}
+
+/// The currents, gravity, the move and the drag of one tick.
 fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
     let state = chunks.state(block_of(e.position));
     let name = state.and_then(|s| chunks.registry()?.block_name(s));
@@ -68,6 +75,8 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
     } else {
         state.filter(|&s| chunks.is_water(s)).map(|_| 0.99)
     };
+    let size = if orb { ORB } else { ITEM };
+    drift(e, size, chunks, physics);
     if let Some(drag) = fluid {
         // A fluid holds things back and lets them rise slowly.
         let [x, y, z] = e.velocity;
@@ -75,7 +84,6 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
     } else if !e.no_gravity() {
         e.velocity[1] -= if orb { ORB_GRAVITY } else { ITEM_GRAVITY };
     }
-    let size = if orb { ORB } else { ITEM };
     let body = Aabb::of_entity(e.position, size, size);
     let moved = physics.collide(&Blocks(chunks), body, e.velocity, 0.0, e.on_ground);
     let falling = e.velocity[1] < 0.0;
@@ -94,6 +102,10 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
         e.velocity[1] * DRAG,
         e.velocity[2] * slide,
     ];
+    // As vanilla, an item looks for currents again at the end of its tick, an orb does not.
+    if !orb {
+        drift(e, size, chunks, physics);
+    }
 }
 
 impl State {

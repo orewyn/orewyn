@@ -1,15 +1,16 @@
 //! What is saved of a shot, and the shot that is made of it again
 //! ([ADR-0464](../../../../docs/adr/ADR-0464-shots-are-saved-with-their-chunk.md)).
 
-use orewyn_shared::world::{SavedArrow, SavedEntity, SavedShot};
+use orewyn_shared::world::{SavedArrow, SavedEntity, SavedRocket, SavedShot};
 use uuid::Uuid;
 
 use super::ammo::Ammo;
 use super::bow::{CRITICAL, FLAGS};
 use super::gateway::Passage;
 use super::launch::narrow;
+use super::rocket::ANGLED;
 use super::volley::DANGEROUS;
-use super::{Arrow, Enchanted, Shot, Thrown};
+use super::{Arrow, Enchanted, Flight, Shot, Thrown};
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{Metadata, MetadataValue};
@@ -36,16 +37,16 @@ impl Shot {
         self.flight.velocity
     }
 
-    /// Whether it is saved. A firework rocket is not: its fuse and stars are not kept. Nor is
-    /// a shulker bullet.
+    /// Whether it is saved. A shulker bullet is not.
     pub(crate) fn is_saved(&self) -> bool {
-        // ponytail: a bullet loses its target on unload and is not saved. Upgrade path:
-        // save its target and way, as vanilla does.
-        self.rocket.is_none() && self.kind != Thrown::ShulkerBullet
+        // ponytail: a bullet loses its target on unload. Upgrade path: save its target and
+        // way, as vanilla does.
+        self.kind != Thrown::ShulkerBullet
     }
 
     /// What a chunk holds of it, with the stack that a thrown thing shows.
     pub(crate) fn record(&self, shown: &[Metadata]) -> SavedShot {
+        let angled = shown.contains(&(ANGLED, MetadataValue::Bool(true)));
         let shown = shown.iter().find_map(|(index, value)| match value {
             MetadataValue::Item(stack) if *index == ITEM => Some(stack),
             _ => None,
@@ -55,6 +56,11 @@ impl Shot {
             None => shown,
         };
         SavedShot {
+            rocket: self.rocket.map(|r| SavedRocket {
+                life: r.life,
+                lifetime: r.lifetime,
+                angled,
+            }),
             dangerous: self.kind == Thrown::BlueWitherSkull,
             owner: self.thrower.map(Uuid::into_bytes),
             left_owner: self.left_owner,
@@ -95,6 +101,7 @@ impl Thrown {
             Self::WindCharge,
             Self::SmallFireball,
             Self::LlamaSpit,
+            Self::Rocket,
             Self::LargeFireball,
             Self::WitherSkull,
         ]
@@ -117,7 +124,9 @@ impl State {
             Thrown::WitherSkull if shot.dangerous => Thrown::BlueWitherSkull,
             kind => kind,
         };
-        if matches!(kind, Thrown::Arrow | Thrown::Trident) != shot.arrow.is_some() {
+        if matches!(kind, Thrown::Arrow | Thrown::Trident) != shot.arrow.is_some()
+            || (kind == Thrown::Rocket) != shot.rocket.is_some()
+        {
             return None;
         }
         let item = self.stack(&shot.item);
@@ -138,7 +147,7 @@ impl State {
             && let Some(item) = &item
             && kind != Thrown::WindCharge
         {
-            told = vec![(ITEM, MetadataValue::Item(item.clone()))];
+            told.push((ITEM, MetadataValue::Item(item.clone())));
         }
         if kind == Thrown::BlueWitherSkull {
             told.push((DANGEROUS, MetadataValue::Bool(true)));
@@ -149,7 +158,17 @@ impl State {
             }
             _ => ammo.and_then(|ammo| ammo.potion),
         };
-        let mut flight = kind.flight(saved.position, Shot::sane(saved.motion));
+        let rocket = shot.rocket.map(|r| {
+            if r.angled {
+                told.push((ANGLED, MetadataValue::Bool(true)));
+            }
+            self.revive_rocket(r, item.as_ref())
+        });
+        let motion = Shot::sane(saved.motion);
+        let mut flight = match shot.rocket {
+            Some(r) => Flight::rocket(saved.position, motion, r.angled),
+            None => kind.flight(saved.position, motion),
+        };
         flight.stuck = shot.arrow.as_ref().is_some_and(|a| a.in_ground);
         let thrower = shot.owner.map(Uuid::from_bytes);
         let shot = Shot {
@@ -160,7 +179,7 @@ impl State {
             left_owner: shot.left_owner,
             gateway: Passage::default(),
             arrow,
-            rocket: None,
+            rocket,
             potion,
             seek: None,
             wait: super::impact::Wait::default(),

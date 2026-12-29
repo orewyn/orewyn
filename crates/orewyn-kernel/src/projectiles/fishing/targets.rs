@@ -8,7 +8,7 @@ use super::super::step::Blocks;
 use super::flight::SIZE;
 use super::{Bobber, Phase, border};
 use crate::kernel::boat;
-use crate::kernel::entities::Entity;
+use crate::kernel::entities::{Entity, kind_size};
 use crate::kernel::minecart::{HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -139,7 +139,8 @@ impl State {
         Some([x, y + height * 0.8, z])
     }
 
-    /// The width and height of a mob, an item or a leash knot.
+    /// The width and height of a mob, an item, a leash knot or a projectile that vanilla's
+    /// bobber hangs on.
     fn stored_size(&self, id: EntityId, e: &Entity) -> Option<(f64, f64)> {
         match (&e.living, &e.loose) {
             (Some(mob), _) => {
@@ -147,7 +148,18 @@ impl State {
                 Some((f64::from(mob.build.width), f64::from(height)))
             }
             (_, Some(loose)) if loose.item().is_some() => Some((SIZE, SIZE)),
-            _ => self.entities.knots.contains(&id).then_some(KNOT),
+            _ if self.entities.knots.contains(&id) => Some(KNOT),
+            // A shulker bullet, and vanilla's `#redirectable_projectile`. No other thrown
+            // thing is pickable, an arrow in flight included.
+            //
+            // `ponytail:` a data pack that changes the tag is not read. Upgrade path: take
+            // the list from the loaded tags.
+            _ => match e.kind.info()?.name {
+                name @ ("fireball" | "wind_charge" | "breeze_wind_charge" | "shulker_bullet") => {
+                    kind_size(name)
+                }
+                _ => None,
+            },
         }
     }
 
