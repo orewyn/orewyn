@@ -796,13 +796,10 @@ Explosions, lightning, bone meal and trees raise the [events](events.md) that va
 ```rust
 use orewyn::prelude::*;
 
-#[orewyn::handlers(id = "acme:orchard")]
-impl Orchard {
-    #[orewyn::grew]
-    fn grew(&mut self, ctx: &mut Ctx, reply: &Answer<bool>) {
-        if reply.result == Ok(false) {
-            ctx.info("nothing grew");
-        }
+// In `#[orewyn::handlers]`, marked `#[orewyn::grew]`.
+fn grew(ctx: &mut Ctx, reply: &Answer<bool>) {
+    if reply.result == Ok(false) {
+        ctx.info("nothing grew");
     }
 }
 ```
