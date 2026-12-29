@@ -25,7 +25,7 @@ fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 # }
 ```
 
-The crate needs the `world-plugin` or `stateful-world-plugin` feature. The manifest needs `[plugin.events."orewyn:world/player-entered"]` and the permissions `host:settings/read` and `host:players/message`. A world event has the name in `event.world`, and a [reaction](events.md#reactions-and-world-events) has it in `world`.
+The crate needs the `world-plugin` or `stateful-world-plugin` feature. The manifest needs `[plugin.events."orewyn:world/player-entered"]` and the permissions `host:settings/read` and `host:display/write`. A world event has the name in `event.world`, and a [reaction](events.md#reactions-and-world-events) has it in `world`.
 
 ## Keep state for each world
 
