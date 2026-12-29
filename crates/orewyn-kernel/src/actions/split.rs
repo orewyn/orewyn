@@ -12,6 +12,8 @@ impl Split for Actions {
         let Self {
             completions,
             pending,
+            // Waiting chat stays with the tick thread, which tries it again.
+            held_chat: _,
             // What the tick thread alone sets while it takes actions in and applies them.
             arrival: _,
             saying: _,
@@ -27,6 +29,7 @@ impl Split for Actions {
         } = self;
         Self {
             completions: completions.split(part),
+            held_chat: crate::kernel::chat::Held::default(),
             pending: rows(pending, |queued| part.has(queued.player)),
             arrival: None,
             saying: None,
@@ -47,6 +50,7 @@ impl Split for Actions {
         let Self {
             completions,
             pending,
+            held_chat,
             arrival: _,
             saying: _,
             drained: _,
@@ -61,6 +65,7 @@ impl Split for Actions {
         } = other;
         self.completions.join(completions);
         self.pending.extend(pending);
+        self.held_chat.join(held_chat);
         self.ordered.join(ordered);
         self.slots.join(slots);
         self.clicks.join(clicks);

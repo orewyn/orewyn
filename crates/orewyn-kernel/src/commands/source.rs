@@ -69,7 +69,7 @@ fn local([yaw, pitch]: [f32; 2], [left, up, forwards]: [f64; 3]) -> [f64; 3] {
 
 impl State {
     /// The source of a line that a player sends, or that the console does.
-    pub(super) fn source(&self, player: Option<EntityId>) -> Source {
+    pub(crate) fn source(&self, player: Option<EntityId>) -> Source {
         let at = player
             .and_then(|p| self.activity.positions.get(&p).copied())
             .unwrap_or(Position::at((0.0, 0.0, 0.0)));

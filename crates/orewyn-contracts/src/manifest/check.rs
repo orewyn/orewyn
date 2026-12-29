@@ -185,6 +185,12 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
                 "event {id} is handled by other roles than this plugin's"
             )));
         }
+        if sub.hold && id != "orewyn:player/chat" {
+            return Err(invalid(format!("{id}: only orewyn:player/chat takes `hold`")));
+        }
+        if sub.hold && sub.declared(def).is_empty() {
+            return Err(invalid(format!("{id}: `hold` needs a decision to wait for")));
+        }
         for (field, kinds) in sub.declared(def) {
             let Some(f) = def.field(&field) else {
                 let known: Vec<&str> = def.fields.iter().map(|f| f.name.as_str()).collect();

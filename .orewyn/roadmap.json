@@ -156,6 +156,7 @@
       "summary": "Talking, and running commands.",
       "items": [
         { "title": "Chat", "status": "built" },
+        { "title": "Chat that waits for a plugin that does not answer", "status": "built" },
         { "title": "The command tree", "status": "built" },
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },

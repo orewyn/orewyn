@@ -1374,3 +1374,15 @@ The test plugin [`trades`](../../../test/plugins/trades/src/lib.rs) does this.
 ## Stations with no block
 
 `open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.
+
+## Chat that waits
+
+A plugin that filters chat or picks who reads it can ask that no line passes while it does not answer:
+
+```toml
+[plugin.events."orewyn:player/chat"]
+hold = true
+decide = { recipients = ["remove"] }
+```
+
+A line that the plugin did not answer about waits, with every later line, and is tried again each second. The plugin is not paused for its traps. The queue takes 256 lines. The oldest line is given up after 30 tries, and its sender is told ([ADR-3216](../../adr/ADR-3216-chat-waits-for-a-plugin-that-holds-it.md)). Without `hold`, a line goes out as if the plugin were not there.

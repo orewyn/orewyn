@@ -34,6 +34,8 @@ struct Queued {
 pub(crate) struct Actions {
     /// The completions that plugins are asked for.
     pub(crate) completions: crate::kernel::commands::Completions,
+    /// The chat lines that wait for a plugin.
+    pub(crate) held_chat: crate::kernel::chat::Held,
     /// Actions that raise their events in this tick.
     pending: Vec<Queued>,
     /// The arrival of the client action that is handled now; an event that it
@@ -146,6 +148,7 @@ impl State {
             self.actions.clicked(player, &a.action, tick);
             // The first of these that takes the action ends it.
             if self.gated(player, &a.action)
+                || self.chat_waits(player, &a.action)
                 || self.item_action(player, &a.action)
                 || self.test_action(player, &a.action)
                 || self.building_block_action(player, &a.action)
