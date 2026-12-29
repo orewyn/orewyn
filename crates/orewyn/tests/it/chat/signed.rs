@@ -2,6 +2,7 @@
 //! every signature that it is sent, and fails on one that does not fit.
 
 mod commands;
+mod late;
 mod long;
 mod refused;
 
@@ -44,9 +45,7 @@ async fn enforces(instance: &Instance) -> bool {
 async fn start(stub: &StubSessionService, extra: &str) -> Instance {
     let instance = common::start(&format!("{}{extra}", online(stub))).await;
     // With `chat-signing` at its default, the status says when the keys are read.
-    if extra.contains("chat-signing") {
-        tokio::time::sleep(Duration::from_secs(1)).await;
-    } else {
+    if !extra.contains("chat-signing") {
         let started = tokio::time::Instant::now();
         while !enforces(&instance).await {
             assert!(started.elapsed() < PATIENCE, "the keys are not read");
@@ -83,18 +82,28 @@ pub(crate) async fn enter(
     (client, joined)
 }
 
-/// [`enter`] with a chat session.
+/// [`enter`] with a chat session that the instance has taken.
 pub(crate) async fn signer(
     instance: &Instance,
     stub: &StubSessionService,
     who: (&str, Uuid),
 ) -> TestClient {
     let (mut client, _) = enter(instance.local_addr(), stub, who).await;
-    let key = stub.player_key(who.1, from_now(3600)).unwrap();
-    client.chat_session(key).await.unwrap();
-    seen(&mut client, 300).await;
+    start_session(&mut client, stub, who.1).await;
     client.take_chat();
     client
+}
+
+/// Announces a chat session for `client`, the player `id`, until it is taken:
+/// an instance that has not read the services' keys yet ignores one.
+pub(crate) async fn start_session(client: &mut TestClient, stub: &StubSessionService, id: Uuid) {
+    let started = tokio::time::Instant::now();
+    while !client.chat_session_taken() {
+        assert!(started.elapsed() < PATIENCE, "the session is not taken");
+        let key = stub.player_key(id, from_now(3600)).unwrap();
+        client.chat_session(key).await.unwrap();
+        seen(client, 300).await;
+    }
 }
 
 /// The lines of chat that reach a client within a short time.
@@ -139,7 +148,6 @@ async fn a_plugin_format_stays_signed_and_a_replaced_text_is_disguised() {
     let cache = common::user_cache();
     let extra = format!("user-cache-file = {cache:?}\n{}{TWO_WORLDS}", online(&stub));
     let instance = plugins::start(&only("test:chat"), &extra).await;
-    tokio::time::sleep(Duration::from_secs(1)).await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
     lines(&mut ann).await;
