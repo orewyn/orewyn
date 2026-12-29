@@ -135,7 +135,7 @@ With the permission `host:data-packs/manage` (a `world-plugin` or `stateful-worl
 | `ctx.reload_data_packs(None)` | reads the packs again |
 | `ctx.reload_data_packs(Some(&ids))` | switches on exactly these packs, the lowest first, and reads again; `level.dat` keeps the choice |
 
-A reload reads beside the ticks, and the new content holds from the end of one tick, for players who are online too. It reads tags, recipes, loot tables, predicates, item modifiers, advancements and functions, and runs `minecraft:load` again. The edits that plugins made to recipes, loot tables and advancements stay on top.
+A reload reads beside the ticks, and the new content holds from the end of one tick, for players who are online too. It reads tags, recipes, loot tables, predicates, item modifiers, advancements and functions, and runs `minecraft:load` again. The edits that plugins made to recipes, loot tables and advancements stay on top. A recipe or an advancement of a plugin that names a tag that is gone is left out until the tag is back.
 
 The answer arrives in a later tick at `#[orewyn::data_packs_reloaded]`, at the plugin that asked. An error says why, and the old content stays. One reload runs at a time.
 

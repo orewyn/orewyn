@@ -74,6 +74,15 @@ pub struct Swap {
 }
 
 impl State {
+    /// Sends a player who joins the tags of the last reload. Its configuration had those of
+    /// the start of its connection: from before a swap during it, or from a proxy that no
+    /// player has passed the new ones yet.
+    pub(crate) fn join_tags(&mut self, player: EntityId) {
+        if let Some(tags) = self.commands.tags.get() {
+            self.send_command(player, PlayerCommand::Tags(Box::new((*tags).clone())));
+        }
+    }
+
     /// Takes what a reload read, if one ended, and answers the plugin that asked.
     pub(crate) fn apply_data_swap(&mut self) {
         let Some(Swap {

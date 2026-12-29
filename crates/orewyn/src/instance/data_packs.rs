@@ -56,3 +56,17 @@ pub(crate) fn of(config: &Config) -> Arc<Packs> {
         .map(|world| open(&PathBuf::from(&world.path)))
         .unwrap_or_default()
 }
+
+/// The content of vanilla with a pack that has the item tag `t:things`, for the tests of
+/// what a reload takes away.
+#[cfg(test)]
+pub(super) fn tagged_content(version: &Path) -> std::io::Result<orewyn_datapack::Content> {
+    let world = tempfile::tempdir()?;
+    let pack = world.path().join("datapacks/t");
+    std::fs::create_dir_all(pack.join("data/t/tags/item"))?;
+    std::fs::write(pack.join("pack.mcmeta"), r#"{"pack":{"description":"t"}}"#)?;
+    let tag = r#"{"values":["minecraft:dirt"]}"#;
+    std::fs::write(pack.join("data/t/tags/item/things.json"), tag)?;
+    let packs = open_listed(world.path(), &Lists::default());
+    orewyn_datapack::Content::load(version, &packs, &|_, _| true)
+}

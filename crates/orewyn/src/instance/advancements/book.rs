@@ -69,6 +69,19 @@ impl Book {
         if state.built_at != version {
             let added = state.added.iter();
             let added = added.filter_map(|(id, by)| Some((id, by.values().next_back()?)));
+            // Each was checked when it was added. A reload may have taken away a tag that
+            // one names, and that one alone is left out.
+            let added = added.filter(|&(id, value)| {
+                let checked = state.source.check(id, value);
+                if let Err(e) = &checked {
+                    tracing::warn!(
+                        minecraft.advancement.id = %id,
+                        exception.message = %e,
+                        "an advancement of a plugin is left out"
+                    );
+                }
+                checked.is_ok()
+            });
             // ponytail: the whole catalogue is built again, inside the first tick that needs it
             // after a change. Upgrade path: build it on a worker and swap it in.
             match state.source.catalogue(added) {
