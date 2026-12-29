@@ -33,6 +33,7 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR-0162](../adr/ADR-0162-plugin-builds-deny-warnings.md)) |
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
+| Ratchets | `cargo xtask check`, step "coding standards" | No folder holds more `unsafe`, `#[allow]` or `map_err(\|_\|)` than `ratchets.toml` pins, and no pin is above its count ([Ratchets](#ratchets)) |
 | Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR-0207](../adr/ADR-0207-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-0671-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). On a pull request, the number of a new one is that of an issue it closes or its own ([ADR-2564](../adr/ADR-2564-an-adr-takes-the-number-of-its-issue.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
@@ -59,6 +60,31 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
 | Test scope | `cargo xtask check` | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)) |
 | Merges | The ruleset of main, `cargo xtask merge` | A squash merge after `Result` passed on the pull request; every test then runs on main ([ADR-3057](../adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md)) |
+
+## Ratchets
+
+A ratchet is a rule that the code breaks already. `ratchets.toml` pins how often each folder breaks it, and the number only falls ([ADR-3261](../adr/ADR-3261-ratchets-pin-counts-that-only-fall.md)). A folder is a crate, or a folder below `test/`. Only hand-written Rust counts, and no comment or string does.
+
+| Ratchet | What it counts |
+|---|---|
+| `unsafe` | The keyword `unsafe` |
+| `allow` | The `allow`s of attributes, also inside `cfg_attr`; an `expect` does not count ([Lint exceptions](#lint-exceptions)) |
+| `dropped-errors` | `map_err(\|_\| ...)`: keep the source in the error type |
+
+`cargo xtask check` fails when:
+
+- a folder has more than its pin. Remove the new ones. A folder without a pin has a pin of zero.
+- a folder has fewer than its pin. Lower the pin in the same change, or remove the line at zero.
+- the pins of a ratchet add up to more than where the branch left main. One pin may rise when as much leaves another, so that code can move between crates.
+
+To add a ratchet:
+
+1. Add its name and its count to `RATCHETS` in `crates/orewyn/src/bin/xtask/standards/ratchets.rs`, with the count in `ratchets/count.rs` and a test.
+2. Add an empty table of that name to `ratchets.toml`.
+3. Run `cargo xtask check --changed --fast`. Each problem names a folder and its count: add them to the table.
+4. Add it to the table above.
+
+A ratchet whose table is empty is a hard rule: no folder has a pin, so one breach fails. Then, where the compiler or clippy has a lint for it, turn that on in `[workspace.lints]` and remove the ratchet.
 
 ## Lint exceptions
 
@@ -209,7 +235,6 @@ These rules are measured and wanted, but turning them on today would touch too m
 | No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`, `orewyn::plugin::host`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
-| No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn::protocol`, `orewyn::net` and `orewyn::edge`, through a crate-level attribute |
 | The same lints for the other `test/plugins/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 

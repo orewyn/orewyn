@@ -10,6 +10,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
 use super::holder::Holder;
 use super::{Area, Store, composter};
+use crate::kernel::blocks::side_named;
 use crate::kernel::inventory::container::Kind;
 
 /// Ticks between two moves of a hopper.
@@ -71,13 +72,9 @@ fn state<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<(Side, bool)> {
     let chunks = store.chunks()?;
     let state = chunks.registry()?.state(chunks.state(pos)?)?;
     let get = |name: &str| state.pairs().find(|p| p.0 == name).map(|p| p.1);
-    let facing = match get("facing")? {
-        "north" => Side::North,
-        "south" => Side::South,
-        "west" => Side::West,
-        "east" => Side::East,
-        _ => Side::Down,
-    };
+    // A hopper never points up.
+    let facing = side_named(get("facing")?).filter(|&side| side != Side::Up);
+    let facing = facing.unwrap_or(Side::Down);
     Some((facing, get("enabled") == Some("true")))
 }
 

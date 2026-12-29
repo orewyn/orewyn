@@ -142,6 +142,7 @@ impl State {
         for (world, jobs) in jobs {
             self.note_jobs(world, jobs);
         }
+        self.write_held();
         // With the chunks that were just published.
         self.publish_ticks(false);
         reports
@@ -182,6 +183,7 @@ impl State {
     pub(crate) fn flush_chunks(&mut self) {
         let ids: Vec<String> = self.chunks.keys().cloned().collect();
         for id in &ids {
+            self.finish_loads(id);
             self.settle_entities(id);
         }
         for (id, chunks) in &mut self.chunks {

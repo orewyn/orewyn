@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 use super::paths::used_paths;
-use super::rules::{DETERMINISTIC, MODULES, NONDETERMINISTIC, ONLY_IN, SPLIT};
+use super::rules::{DETERMINISTIC, MODULES, NONDETERMINISTIC, SPLIT};
 use crate::files;
 
 /// Errors for every file that names a module or call that its module may not.
@@ -28,7 +28,7 @@ fn source_errors(src: &Path, inside: Option<&str>) -> Result<Vec<String>> {
         if relative.starts_with("bin") || is_test(relative) {
             continue;
         }
-        let mut at: Vec<String> = inside.iter().map(|m| (*m).to_owned()).collect();
+        let mut at: Vec<String> = inside.into_iter().flat_map(parts).collect();
         at.extend(segments(relative).into_iter().filter(|part| part != "lib"));
         let Some(module) = owner(&at) else {
             continue;
@@ -58,11 +58,6 @@ fn module_errors(module: &str, at: &[String], text: &str) -> Vec<String> {
         .collect();
     errors.sort();
     errors.dedup();
-    for (external, modules) in ONLY_IN {
-        if !modules.contains(&module) && text.contains(&format!("{external}::")) {
-            errors.push(format!("only {modules:?} may use {external}"));
-        }
-    }
     if DETERMINISTIC.contains(&module) {
         errors.extend(clock_errors(text));
     }
@@ -96,13 +91,19 @@ fn clock_errors(text: &str) -> Vec<String> {
 /// name its own modules from its root, as `crate::auth`.
 fn used_module(path: &[String], at: &[String]) -> Option<&'static str> {
     owner(path).or_else(|| {
-        let (_, inside) = SPLIT
-            .iter()
-            .find(|(_, m)| at.first().is_some_and(|a| a == m))?;
-        let mut full = vec![(*inside).to_owned()];
+        let (_, inside) = SPLIT.iter().find(|(_, m)| {
+            let module: Vec<String> = parts(m).collect();
+            at.starts_with(&module)
+        })?;
+        let mut full: Vec<String> = parts(inside).collect();
         full.extend_from_slice(path);
         owner(&full)
     })
+}
+
+/// The segments of a module path written as `a::b`.
+fn parts(module: &str) -> impl Iterator<Item = String> + '_ {
+    module.split("::").map(str::to_owned)
 }
 
 /// The rule that a module path falls under: the longest one that starts it.
@@ -162,6 +163,16 @@ mod tests {
                 ["the module net must not use crate::net::auth"]
             );
         }
+    }
+
+    #[test]
+    fn a_split_crate_below_a_module_keeps_its_rules() {
+        let at = ["plugin".to_owned(), "host".to_owned(), "cache".to_owned()];
+        assert!(module_errors("plugin::host", &at, "use crate::cache::Cache;").is_empty());
+        assert_eq!(
+            module_errors("plugin::host", &at, "Instant::now()").len(),
+            1
+        );
     }
 
     #[test]

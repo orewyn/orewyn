@@ -11,6 +11,5 @@ request = [
     "host:entities/any",
     "host:display/write",
     "host:log/write",
-    "host:players/message",
     "host:worlds/read",
 ]

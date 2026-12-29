@@ -20,6 +20,7 @@ const PATIENCE: Duration = Duration::from_secs(30);
 fn beside() -> Settings {
     Settings {
         beside_ticks: true,
+        max_chained_neighbor_updates: 1_000_000,
         ..settings()
     }
 }
@@ -31,6 +32,18 @@ fn until(w: &mut WorldChunks, pool: &Pool, at: &[ChunkPos], done: impl Fn(&World
         assert!(started.elapsed() < PATIENCE, "the chunks did not come");
         w.tick(pool, at);
         std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// Ticks at the origin until the generator is called, which the load of a chunk comes before.
+fn until_called(w: &mut WorldChunks, pool: &Pool, calls: &Receiver<ChunkPos>) -> ChunkPos {
+    let started = Instant::now();
+    loop {
+        w.tick(pool, &origin());
+        if let Ok(pos) = calls.recv_timeout(Duration::from_millis(1)) {
+            return pos;
+        }
+        assert!(started.elapsed() < PATIENCE, "the generator was not called");
     }
 }
 
@@ -97,9 +110,8 @@ fn ticks_go_on_while_the_generator_is_blocked() {
     p.generator = Some(gate);
     let mut w = world(p, beside());
     let pool = Pool::single();
-    w.tick(&pool, &origin());
     // The nearest chunk goes first.
-    assert_eq!(calls.recv_timeout(PATIENCE), Ok(HOME));
+    assert_eq!(until_called(&mut w, &pool, &calls), HOME);
     let started = Instant::now();
     for _ in 0..200 {
         assert_eq!(w.tick(&pool, &origin()), super::super::Report::default());
@@ -133,7 +145,14 @@ fn few_steps_are_out_at_a_time() {
     p.generator = Some(gate);
     let mut w = world(p, beside());
     let pool = Pool::single().with_beside(3);
-    let mut out = 0;
+    // The first steps go out once the chunks are loaded.
+    let started = Instant::now();
+    while w.flights.log.handed_out.is_empty() {
+        assert!(started.elapsed() < PATIENCE, "no step went out");
+        w.tick(&pool, &origin());
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let mut out = w.flights.log.handed_out.len();
     for _ in 0..5 {
         w.tick(&pool, &origin());
         out += w.flights.log.handed_out.len();
@@ -184,8 +203,7 @@ fn a_step_for_a_chunk_that_left_is_dropped() {
     s.unload_delay = 1;
     let mut w = world(p, s);
     let pool = Pool::single();
-    w.tick(&pool, &origin());
-    assert_eq!(calls.recv_timeout(PATIENCE), Ok(HOME));
+    assert_eq!(until_called(&mut w, &pool, &calls), HOME);
     let far = [ChunkPos { x: 100, z: 0 }];
     for _ in 0..4 {
         w.tick(&pool, &far);

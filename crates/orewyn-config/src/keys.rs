@@ -88,6 +88,10 @@ const REST: &[Key] = &[
         doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
     },
     Key {
+        name: "worlds.max-chained-neighbor-updates",
+        doc: "Most neighbour updates that one change of a block sets off before the rest of the chain is dropped and the log says so (vanilla: `max-chained-neighbor-updates`, 1000000). `0` for no limit: a circuit that feeds itself then holds the tick until `max-tick-time-ms` ends the process.",
+    },
+    Key {
         name: "worlds.saved-folder",
         doc: "The folder of the saved worlds that plugins with `host:saved-worlds/manage` create, one folder `<namespace>/<name>` each.",
     },
