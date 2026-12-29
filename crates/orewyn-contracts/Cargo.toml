@@ -32,6 +32,7 @@ orewyn-witgen = { path = "../orewyn-witgen" }
 orewyn-contracts = { path = ".", features = ["instance"] }
 proptest = { workspace = true }
 tracing-subscriber = { workspace = true }
+wat = { workspace = true }
 
 [lints]
 workspace = true
