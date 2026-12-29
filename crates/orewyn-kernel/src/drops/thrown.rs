@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
-use super::{BLOCK_DELAY, Content, Loose, unit};
+use super::{BLOCK_DELAY, Content, HEALTH, Loose, unit};
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 
@@ -31,6 +31,7 @@ impl State {
             content: Content::Item(stack),
             age: 0,
             delay,
+            health: HEALTH,
         };
         self.spawn_loose(world, position, velocity, loose);
     }

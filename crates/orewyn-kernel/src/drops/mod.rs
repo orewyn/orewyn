@@ -3,12 +3,14 @@
 //! [`crate::kernel::entities`] with a [`Loose`] part, so clients see it through entity tracking.
 
 mod experience;
+mod harm;
 mod merge;
 mod pickup;
 mod step;
 mod thrown;
 pub(crate) use step::block_of;
 
+pub(crate) use harm::{Danger, HEALTH};
 pub(crate) use step::size_of;
 
 use crate::model::MetadataValue;
@@ -47,6 +49,9 @@ pub(crate) struct Loose {
     pub age: u32,
     /// Ticks until a player can pick it up.
     pub delay: u32,
+    /// The damage it can still take.
+    // ponytail: not saved, so a reload heals it. Upgrade path: `Health` in `SavedLoose`.
+    pub health: i32,
 }
 
 impl Loose {
