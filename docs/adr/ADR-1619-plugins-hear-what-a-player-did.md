@@ -2,12 +2,12 @@
 
 ## Context
 
-A plugin that counts vanilla's statistics, such as `fallow:statistics`, needs every act that orewyn counts. The events that hold an act back tell what a player is about to do, not what came of it, and several acts had no event at all.
+A plugin that counts vanilla's statistics, such as `fallow:statistics`, needs every act that Orewyn counts. The events that hold an act back tell what a player is about to do, not what came of it, and several acts had no event at all.
 
 ## Decision
 
-- orewyn raises one event after each such act: `orewyn:player/used`, `crafted`, `dropped`, `picked-up`, `mined`, `broke`, `interacted`, `fell`, `hurt`, `hit`, `died` and `quit`. A plugin reacts to them; nothing waits for an answer.
-- They are raised from the places where orewyn counts, before the check of `vanilla:statistics`, so a plugin gets them with orewyn's counting off.
+- Orewyn raises one event after each such act: `orewyn:player/used`, `crafted`, `dropped`, `picked-up`, `mined`, `broke`, `interacted`, `fell`, `hurt`, `hit`, `died` and `quit`. A plugin reacts to them; nothing waits for an answer.
+- They are raised from the places where Orewyn counts, before the check of `vanilla:statistics`, so a plugin gets them with Orewyn's counting off.
 - `interacted` names the act as vanilla names its statistic, so that a new interaction needs no new event.
 - `quit` is posted before the player is removed, so the handle still works and a write is saved.
 - The events that hold an act back stay as they are. A plugin that only watches uses these.

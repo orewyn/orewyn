@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Melee between players is built ([#196](https://gi
 
 ---
 
-You are a senior Rust engineer. You build the combat milestone of orewyn, on top of the entities milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the combat milestone of Orewyn, on top of the entities milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: survival works against the world and other players with vanilla numbers: damage, armour, food, effects, death and respawn.
 

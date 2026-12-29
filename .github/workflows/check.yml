@@ -1,14 +1,14 @@
 # The checks of a pull request, of the merge queue, and of main after each merge.
-# Lint decides whether a pull request can enter the queue, and Lint and Tests
-# of the change whether it merges. Every test runs once a
-# night, and when someone starts the workflow by hand.
+# Lint and the tests that the change can break decide whether a pull request can
+# enter the queue, and Lint and every test whether it merges. Every test also runs
+# once a night, and when someone starts the workflow by hand.
 # Who can start a run, and why the workflow is built as it is:
 # docs/guides/github-actions.md.
 name: Check
 
 on:
+  # To any branch, so that every pull request of a stack is checked.
   pull_request:
-    branches: [main]
     # A draft runs no check. `closed` and `converted_to_draft` run none either,
     # but they end the run that goes on: see concurrency.
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
@@ -36,7 +36,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # What the two fast jobs take from main's build, the incremental data included.
+  # What the jobs take from main's build.
   BUILT_PATHS: |
     ~/.cargo/registry/cache
     ~/.cargo/registry/index
@@ -70,6 +70,7 @@ jobs:
       pull-requests: read # Asks whether the pull request conflicts with main.
     outputs:
       tests: ${{ steps.paths.outputs.tests }}
+      examples: ${{ steps.paths.outputs.examples }}
       # The name of the cache of the recordings.
       key: ${{ steps.key.outputs.key }}
       # The cache with the vanilla data, and what is in it.
@@ -79,14 +80,14 @@ jobs:
     steps:
       # GitHub starts no run for a pull request with a conflict, but main can move
       # while the run waits for a runner. GitHub answers null until it knows.
-      - name: Refuse a pull request that conflicts with main
+      - name: Refuse a pull request with a conflict
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
         run: |
           if [ "$(gh api "$PULL" --jq .mergeable)" = false ]; then
-            echo "::error::This pull request conflicts with main. Merge main into its branch."
+            echo "::error::This pull request conflicts with the branch that it goes to. Merge that branch into it."
             exit 1
           fi
       - uses: actions/checkout@v7.0.1
@@ -97,15 +98,18 @@ jobs:
       - name: Decide whether the change needs the tests
         id: paths
         run: |
-          tests=true
+          all=$'tests=true\nexamples=true'
+          needs=$all
           case "$GITHUB_EVENT_NAME" in
           pull_request | merge_group | push)
             # The checked out commit is the pull request merged into main, its
             # squash commit in the merge queue, or the one on main.
-            tests=$(git diff --name-only --no-renames HEAD^1 HEAD | .github/scripts/needs-tests.sh)
+            needs=$(git diff --name-only --no-renames HEAD^1 HEAD | .github/scripts/needs-tests.sh)
             ;;
           esac
-          echo "tests=$tests" | tee -a "$GITHUB_OUTPUT"
+          # The queue runs everything, unless no test reads what changed.
+          if [ "$GITHUB_EVENT_NAME" = merge_group ] && [[ $needs == *tests=true* ]]; then needs=$all; fi
+          echo "$needs" | tee -a "$GITHUB_OUTPUT"
       - id: key
         run: echo "key=$(.github/scripts/data-key.sh)" >> "$GITHUB_OUTPUT"
       # The recordings when recordings.yml has made them, or else the extracted
@@ -134,7 +138,6 @@ jobs:
       contents: read
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-      # The builds of Lint and of the tests must fit in the 10 GB of caches together.
       CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v7.0.1
@@ -142,6 +145,11 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # Only the change of the pull request itself counts, also when it goes to the
+      # branch of another one. The commit checked out is its merge into that branch.
+      - name: Compare with the branch that the pull request goes to
+        if: github.event_name == 'pull_request'
+        run: git update-ref refs/remotes/origin/main HEAD^1
       # Fails when actions.lock does not match what the workflows use.
       - uses: github/gh-actions-lock@verify/v0.5.1
       - run: .github/scripts/install-tool.sh actionlint zizmor deny
@@ -187,8 +195,6 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
-      - run: .github/scripts/trim-built.sh
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
@@ -242,8 +248,7 @@ jobs:
     name: Vanilla data
     needs: gate
     if: >-
-      needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true' &&
-      github.event_name != 'pull_request'
+      needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -264,28 +269,34 @@ jobs:
           key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
 
-  # The tests of the change, as `cargo xtask check --changed` picks them, in the
-  # merge queue and not in pull requests. On main it only builds, for the queue
-  # to start from.
-  changed:
-    name: Tests of the change
+  # Builds the tests once, for the shards: in a pull request those that the change
+  # can break, and otherwise all of them. Tests that take less than two minutes
+  # together run here. On main it only builds, for the other runs to start from.
+  build:
+    name: Build the tests
     needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      needs.data.result != 'failure' && github.event_name != 'schedule' &&
-      github.event_name != 'pull_request'
-    concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}
+      needs.data.result != 'failure'
+    concurrency: build-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
-    # A helper that much of `orewyn` uses selects most of its suite, which takes
-    # about 70 minutes on one runner, after the build.
-    timeout-minutes: 100
+    timeout-minutes: 60
     permissions:
       contents: read
+    outputs:
+      # The numbers of the shards, as JSON. There are none when the tests ran here.
+      shards: ${{ steps.split.outputs.shards }}
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-      # Plugins as they are tested here compile again in seconds: without link-time
-      # optimisation, and from the state of the last build.
-      CARGO_INCREMENTAL: "1"
+      # The tests run three times as fast on optimised libraries. The `orewyn` crate
+      # stays as it is (Cargo.toml, ADR-2704).
+      CARGO_PROFILE_DEV_OPT_LEVEL: "1"
+      # Every job that starts from this build downloads all of it, and every shard the
+      # test programs. The compiler's state would more than double the first, and
+      # names in the programs the second (ADR-2675).
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      # Without link-time optimisation the plugins compile again in seconds.
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_PROFILE_RELEASE_LTO: "off"
     steps:
@@ -294,6 +305,11 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # Only the change of the pull request itself counts, also when it goes to the
+      # branch of another one. The commit checked out is its merge into that branch.
+      - name: Compare with the branch that the pull request goes to
+        if: github.event_name == 'pull_request'
+        run: git update-ref refs/remotes/origin/main HEAD^1
       - run: .github/scripts/install-tool.sh nextest
       - uses: actions/setup-java@v6.3.0
         with:
@@ -309,14 +325,18 @@ jobs:
       - name: Extract the data that the cache no longer holds
         if: steps.data.outputs.cache-matched-key == ''
         run: cargo xtask extract-data
+      # The nightly run builds from nothing.
       - uses: actions/cache/restore@v6.1.0
         id: built
+        if: github.event_name != 'schedule'
         with:
           key: tests-${{ github.sha }}
           restore-keys: tests-
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
-      - if: github.event_name == 'merge_group'
+      - name: Build the tests and split them
+        id: split
+        if: github.event_name != 'push'
         env:
           # What this job restored, not what the gate saw: GitHub can drop the
           # recordings between the two, and the prefix then matches the data alone.
@@ -324,14 +344,29 @@ jobs:
         run: |
           # A test whose recording is missing then fails instead of passing.
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
-          cargo xtask check --changed --tests
+          scope=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then scope=(--changed); fi
+          cargo xtask shards "${scope[@]}" --out shards
+          echo "shards=$(cat shards/matrix)" >> "$GITHUB_OUTPUT"
+      # Anyone can download an artifact, so none holds Mojang's data.
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.event_name != 'push' && steps.split.outputs.shards != '[]'
+        with:
+          name: tests
+          # The file at the root keeps the folders of the others in the artifact.
+          path: |
+            rust-toolchain.toml
+            shards
+            test/plugins/target/packages
+            test/plugins/target/wasm32-wasip2/release/*.wasm
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
       - name: Build what the tests of a change need
-        if: github.event_name != 'merge_group'
+        if: github.event_name == 'push'
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
-      - run: .github/scripts/trim-built.sh
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
@@ -348,13 +383,13 @@ jobs:
           key: ${{ steps.built.outputs.cache-primary-key }}
           path: ${{ env.BUILT_PATHS }}
 
-  # A group whose Lint failed cannot merge, so its tests end at once. Result
+  # A change whose Lint failed cannot merge, so its tests end at once. Result
   # still runs in a cancelled run, and fails: the queue then goes on without
   # waiting for the tests.
   stop:
     name: Stop a run that cannot merge
     needs: lint
-    if: ${{ failure() && github.event_name == 'merge_group' }}
+    if: ${{ failure() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
@@ -370,7 +405,7 @@ jobs:
   # and main keeps no other.
   prune:
     name: Delete older builds
-    needs: [lint, changed]
+    needs: [lint, build]
     if: ${{ !cancelled() && github.event_name == 'push' && needs.lint.result != 'skipped' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -387,58 +422,23 @@ jobs:
               xargs --no-run-if-empty -n 1 gh cache delete
           done
 
-  # Builds every test once, for the shards of the nightly run.
-  build:
-    name: Build the tests
-    needs: [gate, data]
-    if: >-
-      !cancelled() && needs.gate.outputs.tests == 'true' &&
-      needs.data.result != 'failure' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    env:
-      CARGO_INCREMENTAL: "0"
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - run: .github/scripts/install-tool.sh nextest
-      - run: rustup toolchain install
-      - name: Build the plugins that the tests load
-        run: cargo xtask plugins
-      - name: Build the tests
-        run: >-
-          cargo nextest archive --locked --workspace --all-features
-          --config profile.dev.package.orewyn.opt-level=2
-          --archive-file tests.tar.zst
-      # Anyone can download an artifact, so none holds Mojang's data.
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: tests
-          path: |
-            tests.tar.zst
-            test/plugins/target/packages
-            test/plugins/target/wasm32-wasip2/release/*.wasm
-          retention-days: 1
-          compression-level: 0
-          if-no-files-found: error
-
+  # Runs one shard of what was built (docs/guides/github-actions.md#the-shards).
   test:
-    name: Full suite (${{ matrix.shard }} of 4)
+    name: Tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: [gate, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      github.event_name != 'push' && needs.build.outputs.shards != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
     strategy:
-      # Every shard reports, so one run shows all that is broken.
-      fail-fast: false
+      # The first failure ends the others: the change cannot merge. At night every
+      # shard reports, so one run shows all that is broken.
+      fail-fast: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -471,26 +471,32 @@ jobs:
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
           # The archive leaves out this folder, which cargo makes for the tests.
           mkdir -p target/tmp
-          # compile_fail calls the compiler, so it has a job of its own.
-          cargo nextest run --archive-file tests.tar.zst --extract-to . --extract-overwrite \
-            --no-fail-fast --partition "slice:$SHARD/4" -E 'not binary(compile_fail)'
+          all=(--no-fail-fast)
+          case "$GITHUB_EVENT_NAME" in pull_request | merge_group) all=() ;; esac
+          cargo nextest run --archive-file shards/tests.tar.zst --extract-to . --extract-overwrite \
+            "${all[@]}" -E "$(cat "shards/shard-$SHARD")"
 
-  # What the full check runs beside the tests.
+  # What a change can break beside the tests. It builds for itself, so it starts
+  # together with the build of the tests.
   examples:
     name: ${{ matrix.name }}
     needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      needs.data.result != 'failure' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      needs.data.result != 'failure' && needs.gate.outputs.examples == 'true' &&
+      github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
     env:
+      # As in the build of main that it starts from.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_DEV_OPT_LEVEL: "1"
       CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
       matrix:
         include:
           - name: Doc tests
@@ -519,19 +525,26 @@ jobs:
       - name: Extract the data that the cache no longer holds
         if: steps.data.outputs.cache-matched-key == ''
         run: cargo xtask extract-data
+      - uses: actions/cache/restore@v6.1.0
+        if: github.event_name != 'schedule'
+        with:
+          key: tests-${{ github.sha }}
+          restore-keys: tests-
+          path: ${{ env.BUILT_PATHS }}
+      - run: .github/scripts/keep-built.sh
       - name: Run
         env:
           COMMAND: ${{ matrix.command }}
         run: $COMMAND
 
-  # The one result that a ruleset requires. It does not wait for the full suite.
+  # The one result that a ruleset requires.
   # It runs even when the gate refused the run, because GitHub counts a skipped
   # job as passed. Main has none: a later commit ends jobs of an earlier one that wait.
   # It also runs when someone cancels the run, and fails then, for the same reason.
   result:
     name: Result
     if: ${{ always() && !github.event.repository.private && github.event_name != 'push' && github.event_name != 'schedule' && github.event.action != 'closed' }}
-    needs: [gate, lint, changed]
+    needs: [gate, lint, build, test, examples]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
@@ -541,10 +554,11 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e --arg event "$GITHUB_EVENT_NAME" '
-            .gate.outputs.tests as $tests
+          jq -e '
+            .gate.outputs as $needs | .build.outputs.shards as $shards
             | with_entries(.value |= .result)
             | .gate == "success" and .lint == "success"
-              and (.changed == "success" or $tests == "false"
-                or $event == "pull_request")
+              and ($needs.tests == "false" or (.build == "success"
+                and (.test == "success" or $shards == "[]")))
+              and ($needs.examples == "false" or .examples == "success")
           ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run, as it does for a draft (docs/guides/github-actions.md)"; exit 1; }
