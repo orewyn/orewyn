@@ -204,6 +204,13 @@ fn package(root: &Path, dir: &Path, name: &str, out: &Path) -> Result<()> {
     if manifests.is_empty() {
         bail!("{} holds no manifest", manifest.display());
     }
+    let problems = orewyn::plugin::import_problems(&wasm, &manifests)?;
+    ensure!(
+        problems.is_empty(),
+        "{}\n  {}",
+        manifest.display(),
+        problems.join("\n  ")
+    );
     fs::write(out.join(&file), packaged)?;
     Ok(())
 }

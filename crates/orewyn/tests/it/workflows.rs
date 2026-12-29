@@ -42,12 +42,11 @@ fn needed(event: &str, paths: &[&str]) -> [bool; 3] {
     })
 }
 
-/// The pull request ran what reads its documents, so the queue and main run nothing.
+/// The pull request ran what reads its documents, so main runs nothing.
 #[test]
 fn a_change_without_code_needs_no_job_after_its_pull_request() {
     let documents = ["README.md", "docs/guides/run.md", "docs/brand/mark.svg"];
     assert_eq!(needed("pull_request", &documents), [true, true, true]);
-    assert_eq!(needed("merge_group", &documents), [false, false, false]);
     assert_eq!(needed("push", &documents), [false, false, false]);
     assert_eq!(needed("schedule", &documents), [true, true, true]);
 
@@ -57,30 +56,32 @@ fn a_change_without_code_needs_no_job_after_its_pull_request() {
 
 /// One file of code among documents is a change of code.
 #[test]
-fn a_change_of_code_needs_every_test_in_the_queue() {
+fn a_change_of_code_needs_every_test_on_main() {
     let code = ["README.md", "crates/orewyn/tests/it/chat.rs"];
-    assert_eq!(needed("merge_group", &code), [true, true, true]);
     assert_eq!(needed("push", &code), [true, true, true]);
     let test = &code[1..];
     assert_eq!(needed("pull_request", test), [true, true, false]);
 }
 
-/// A pull request runs the tests that its change can break, and the merge queue
-/// every test. Both wait for `Result`, which counts a skipped job only when the
-/// gate or the plan of the shards says that it had nothing to do.
+/// A pull request runs the tests that its change can break, and main every test.
+/// Both wait for `Result`, which counts a skipped job only when the gate or the
+/// plan of the shards says that it had nothing to do.
 #[test]
-fn a_pull_request_runs_its_tests_and_the_full_sweep_every_test() {
+fn a_pull_request_runs_its_tests_and_main_every_test() {
     let sweep = workflow("full-sweep");
-    assert!(sweep.contains("\n  merge_group:\n    types: [checks_requested]\n"));
+    assert!(sweep.contains("\n  push:\n    branches: [main]\n    paths-ignore: "));
     assert!(sweep.contains("\n  schedule:\n"));
+    for file in ["ci", "full-sweep", "main"] {
+        assert!(!workflow(file).contains("merge_group"), "{file}");
+    }
     let changed = "if [ \"$GITHUB_EVENT_NAME\" = pull_request ]; then scope=(--changed); fi\n";
     assert!(action("build-tests").contains(changed));
-    assert!(action("lint").contains("pull_request | merge_group) scope=(--changed)"));
+    assert!(action("lint").contains(changed));
     for file in ["ci", "full-sweep"] {
         let file = workflow(file);
         let (_, result) = file.split_once("\n  result:\n    name: Result\n").unwrap();
         assert!(result.starts_with("    if: ${{ always() && "));
-        assert!(result.contains("needs: [gate, lint, build, plugins, test, examples]\n"));
+        assert!(result.contains("needs: [gate, lint, build, plugins, test, cargo, examples]\n"));
         assert!(result.contains("needs: ${{ toJSON(needs) }}\n"));
     }
     let result = action("result");
@@ -89,6 +90,7 @@ fn a_pull_request_runs_its_tests_and_the_full_sweep_every_test() {
         "$needs.lint == \"false\" or .lint == \"success\"",
         "$needs.tests == \"false\" or (.build == \"success\" and .plugins == \"success\"",
         ".test == \"success\" or $shards == \"[]\"",
+        "and .cargo == \"success\"",
         "$needs.examples == \"false\" or .examples == \"success\"",
     ] {
         assert!(result.contains(rule), "{rule}");
@@ -112,6 +114,18 @@ fn the_plugins_build_in_a_job_of_their_own() {
     }
 }
 
+/// No shard runs the tests that run cargo, so both workflows run them in a job,
+/// and main compiles for them what that job starts from.
+#[test]
+fn the_tests_that_run_cargo_run_in_a_job_of_their_own() {
+    let command = "run: cargo xtask shards --cargo-tests\n";
+    assert!(action("run-cargo-tests").contains(command));
+    assert!(workflow("main").contains(command));
+    for file in ["ci", "full-sweep"] {
+        assert!(workflow(file).contains("uses: $/.github/actions/run-cargo-tests\n"));
+    }
+}
+
 /// A stacked pull request goes to another branch. Each job that asks what changed
 /// compares with that branch, or it would judge the pull requests below too.
 #[test]
@@ -119,25 +133,18 @@ fn a_stacked_pull_request_is_checked_for_its_own_change() {
     assert!(!workflow("ci").contains("  pull_request:\n    branches:"));
     let base = "run: git update-ref refs/remotes/origin/main HEAD^1\n";
     assert!(action("prepare").contains(base));
-    for name in ["lint", "build-tests"] {
+    let histories = [
+        ("lint", "history: \"true\"\n"),
+        (
+            "build-tests",
+            "history: ${{ github.event_name == 'pull_request' }}\n",
+        ),
+    ];
+    for (name, history) in histories {
         let action = action(name);
         let (before, _) = action.split_once("--changed").unwrap();
-        assert!(before.contains("history: \"true\"\n"), "{name}");
+        assert!(before.contains(history), "{name}");
     }
-}
-
-/// A replaced group's run holds runners until something cancels it. The runs
-/// are listed before the branches, so a group that starts in between is kept.
-#[test]
-fn the_runs_of_a_replaced_queue_group_are_ended() {
-    for file in ["full-sweep", "main"] {
-        assert!(workflow(file).contains("uses: $/.github/actions/end-replaced-runs\n"));
-    }
-    let end = action("end-replaced-runs");
-    let runs = end.find("actions/runs?event=merge_group").unwrap();
-    let branches = end.find("matching-refs/heads/gh-readonly-queue").unwrap();
-    assert!(runs < branches);
-    assert!(end.find("/force-cancel").unwrap() > branches);
 }
 
 /// A draft runs no job. `Result` still runs and fails there, because a skipped
@@ -153,21 +160,13 @@ fn a_draft_runs_no_check_and_does_not_pass() {
 /// because of `always()`, and must not wait for the job that cancels.
 #[test]
 fn a_change_that_fails_the_lints_stops_its_tests() {
-    for (file, failed) in [
-        ("ci", "if: failure()\n"),
-        (
-            "full-sweep",
-            "if: ${{ failure() && github.event_name == 'merge_group' }}\n",
-        ),
-    ] {
-        let file = workflow(file);
-        let stop = file.split("\n  stop:\n").nth(1).unwrap();
-        let stop = stop.split("\n\n").next().unwrap();
-        assert!(stop.contains("needs: lint\n"));
-        assert!(stop.contains(failed));
-        assert!(stop.contains("/actions/runs/$GITHUB_RUN_ID/cancel"));
-        assert!(!stop.contains("uses:"), "it can write, so it runs no code");
-    }
+    let file = workflow("ci");
+    let stop = file.split("\n  stop:\n").nth(1).unwrap();
+    let stop = stop.split("\n\n").next().unwrap();
+    assert!(stop.contains("needs: lint\n"));
+    assert!(stop.contains("if: failure()\n"));
+    assert!(stop.contains("/actions/runs/$GITHUB_RUN_ID/cancel"));
+    assert!(!stop.contains("uses:"), "it can write, so it runs no code");
 }
 
 /// GitHub keeps 10 GB of caches and drops the least recently used. The builds
@@ -202,6 +201,8 @@ fn a_build_is_restored_with_the_paths_it_was_saved_with() {
                     .collect::<Vec<_>>()
                     .join("\n")
             })
+            // The other lists, such as that of the compiler, are not the build's.
+            .filter(|list| list.contains("target"))
             .collect()
     };
     let restored = paths(&action("prepare"));
