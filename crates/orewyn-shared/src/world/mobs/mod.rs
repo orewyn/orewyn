@@ -22,7 +22,7 @@ mod tame;
 mod wire;
 
 pub use action::{MobAction, are_item_names};
-pub use attributes::MobAttributes;
+pub use attributes::{FASTEST, MobAttributes};
 pub use combat::{
     MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MIN_SHOT_DAMAGE, MOBS_NEAR,
     MobAttack, MobHit, MobNear, MobProjectile, MobShot, MobTarget,

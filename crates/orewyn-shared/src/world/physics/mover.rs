@@ -2,30 +2,10 @@
 //! keeps between two moves.
 
 mod effects;
+mod keys;
 
 pub use effects::MoveEffects;
-
-/// The keys that steer a player in one tick.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "independent keys")]
-pub struct Keys {
-    /// Walk ahead.
-    pub forward: bool,
-    /// Walk back.
-    pub back: bool,
-    /// Walk to the left.
-    pub left: bool,
-    /// Walk to the right.
-    pub right: bool,
-    /// Jump, swim up, or rise in flight.
-    pub jump: bool,
-    /// Sneak, swim down, or sink in flight.
-    pub sneak: bool,
-    /// Sprint.
-    pub sprint: bool,
-    /// Use the item in the hand, which slows the player.
-    pub use_item: bool,
-}
+pub use keys::Keys;
 
 /// What a fish whose eyes are under water adds upwards in each tick.
 pub const BUOYANCY: f32 = 0.005;
@@ -162,6 +142,8 @@ pub struct Mover {
     pub drive: Option<Drive>,
     /// Gravity is off for it, as vanilla's `NoGravity`.
     pub no_gravity: bool,
+    /// The `gravity` attribute of a mob that a plugin changed it of. `None` is vanilla's.
+    pub gravity: Option<f64>,
     /// For a mob that flies, its vertical input (`yya`): no gravity pulls it. For a
     /// swimmer, what it adds to its speed upwards while in water.
     pub flight: Option<f32>,
@@ -218,6 +200,7 @@ impl Mover {
             keys: Keys::default(),
             drive: None,
             no_gravity: false,
+            gravity: None,
             flight: None,
             swims: false,
             drifts: false,

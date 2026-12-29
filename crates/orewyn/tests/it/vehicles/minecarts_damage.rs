@@ -1,5 +1,6 @@
 //! What breaks, pushes and lights minecarts, as a client sees it (issues #786 and #819).
 
+use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -35,6 +36,7 @@ fn explosions(got: &[Other]) -> usize {
 
 #[tokio::test]
 async fn an_explosion_breaks_a_cart() {
+    hurry();
     let (instance, mut ann, id) = cart("minecart").await;
     let got = explode_at(&instance, &mut ann, [4, 63, 2]).await;
     assert!(removed(&got, id), "{got:?}");
@@ -43,6 +45,7 @@ async fn an_explosion_breaks_a_cart() {
 
 #[tokio::test]
 async fn a_far_explosion_pushes_a_cart() {
+    hurry();
     let (instance, mut ann, id) = cart("minecart").await;
     // Seven blocks east and three south: near enough to push it north along its rail, too far
     // to break it, wherever the primed TNT hops to.
@@ -79,6 +82,7 @@ async fn a_wind_burst_pushes_a_cart_and_does_not_break_it() {
 
 #[tokio::test]
 async fn an_explosion_lights_a_tnt_cart() {
+    hurry();
     let (instance, mut ann, id) = cart("tnt_minecart").await;
     let got = explode_at(&instance, &mut ann, [4, 63, 2]).await;
     assert!(got.contains(&Other::Signalled(id, LIT)), "{got:?}");
@@ -137,6 +141,7 @@ async fn an_arrow_breaks_a_cart() {
 
 #[tokio::test]
 async fn the_entity_drops_rule_decides_whether_a_broken_cart_leaves_its_item() {
+    hurry();
     for drops in [false, true] {
         let (instance, mut ann, id) = cart("minecart").await;
         instance.command(&format!("gamerule entity_drops {drops}"));

@@ -1,7 +1,7 @@
 //! Bees and their hives: a bee gathers nectar and goes in, comes out later and leaves honey,
 //! waits out the night, is saved inside, and flies out of a broken hive.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -56,6 +56,7 @@ async fn meadow(extra: &str) -> (Instance, TestClient) {
 
 #[tokio::test]
 async fn a_bee_gathers_nectar_at_a_flower_and_takes_it_into_a_hive() {
+    hurry();
     let (instance, mut ann) = meadow(&config(None)).await;
     instance.command("setblock 4 63 4 poppy");
     instance.command("setblock 4 64 -2 beehive[facing=south]");

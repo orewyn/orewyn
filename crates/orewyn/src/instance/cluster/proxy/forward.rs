@@ -102,6 +102,15 @@ fn for_version(mut message: ToGame, version: Version) -> ToGame {
     message
 }
 
+/// Takes in what the game instance says of itself.
+fn describe(edge: &GameEdge, message: ToProxy) -> anyhow::Result<()> {
+    match message {
+        ToProxy::Added { registry, entries } => edge.added(registry, entries),
+        ToProxy::World(view) => edge.view(view),
+        _ => Ok(()),
+    }
+}
+
 /// Reads what the game instance sends.
 // complexity: 22, from before the limit (#1446)
 async fn read(
@@ -142,8 +151,8 @@ async fn read(
                 // A full queue drops this list; the next change sends one again.
                 let _ = tell.try_send(Told::Cookies(names));
             }
-            Ok(ToProxy::World(view)) => {
-                if let Err(e) = edge.view(view) {
+            Ok(message @ (ToProxy::Added { .. } | ToProxy::World(_))) => {
+                if let Err(e) = describe(edge, message) {
                     return format!("{e:#}");
                 }
             }

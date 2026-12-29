@@ -1,6 +1,7 @@
 //! `orewyn:player/toggle-*`, `jump`, `settings`, `swap-hands`, `teleport` and `game-mode`:
 //! plugins hear each once and refuse those that the instance can refuse (issue #513).
 
+use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -41,6 +42,7 @@ async fn said(ann: &mut TestClient) -> Vec<String> {
 
 #[tokio::test]
 async fn a_plugin_hears_each_change_once() {
+    hurry();
     let dir = only("test:changes-see");
     let (instance, mut ann, got) = standing(&dir, "creative").await;
     assert_eq!(lines(&got), ["mode World spectator creative"]);
@@ -115,6 +117,7 @@ async fn a_plugin_teleport_and_game_mode_are_heard_with_their_cause() {
 
 #[tokio::test]
 async fn a_thrown_ender_pearl_raises_a_teleport() {
+    hurry();
     let dir = only("test:changes-see");
     let (instance, mut ann, _) = standing(&dir, "creative").await;
     ann.set_creative_slot(HOTBAR, item("ender_pearl"))
@@ -136,6 +139,7 @@ async fn a_thrown_ender_pearl_raises_a_teleport() {
 
 #[tokio::test]
 async fn a_refused_flight_hand_swap_teleport_and_game_mode_change_nothing() {
+    hurry();
     // `changes-see` hears nothing of what was refused.
     let dir = only("test:changes-stop").toggle("test:changes-see", true);
     let (instance, mut ann, got) = standing(&dir, "creative").await;
