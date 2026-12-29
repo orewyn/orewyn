@@ -168,6 +168,10 @@ impl State {
             e.rotation = [to.yaw % 360.0, to.pitch.clamp(-90.0, 90.0)];
             e.head = Some(e.rotation[0]);
         }
+        // The kernel does not move it, so its falls are followed here.
+        if mount.flight.is_none() {
+            self.mob_fell(mob, from[1] - to.position[1]);
+        }
         true
     }
 

@@ -95,7 +95,11 @@ impl State {
             self.report(target, change);
         }
         let mut item = None;
-        if let Some(e) = self.entities.all.get_mut(&target) {
+        // A knot is held by its fence.
+        let free = !self.entities.knots.contains(&target);
+        // `ponytail:` an armour stand stays where it is, for it has no physics. Upgrade path:
+        // stands that fall and are pushed.
+        if let Some(e) = self.entities.all.get_mut(&target).filter(|_| free) {
             if let Some(mob) = e.living.as_mut() {
                 mob.velocity = [0, 1, 2].map(|a| mob.velocity[a] + way[a]);
             }
@@ -104,6 +108,7 @@ impl State {
             item = e.loose.as_ref().and_then(Loose::item).map(deed_item);
         }
         self.shove_vehicle(world, target, way);
+        self.shove_faller(world, target, way);
         let cost = if item.is_some() { 3 } else { 5 };
         let rod = deed_item(rod);
         self.deed(player, || Deed::Fished { rod, item });

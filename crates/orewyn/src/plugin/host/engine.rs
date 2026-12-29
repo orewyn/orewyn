@@ -74,9 +74,11 @@ impl HostEngine {
         self.cache.as_ref().map(|(dir, _)| dir.as_path())
     }
 
-    /// The components that the cache has given back without a compilation.
-    pub(crate) fn cache_hits(&self) -> Option<usize> {
-        self.cache.as_ref().map(|(_, cache)| cache.cache_hits())
+    /// How many components came from the compilation cache until now.
+    pub(crate) fn cache_hits(&self) -> usize {
+        self.cache
+            .as_ref()
+            .map_or(0, |(_, cache)| cache.cache_hits())
     }
 
     /// The engine.
