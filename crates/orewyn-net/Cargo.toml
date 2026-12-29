@@ -61,8 +61,10 @@ x509-parser = { workspace = true, optional = true }
 orewyn-net = { path = ".", features = ["instance"] }
 flate2 = { workspace = true }
 proptest = { workspace = true }
+stateright = { workspace = true }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
+time = { workspace = true, features = ["parsing"] }
 x509-parser = { workspace = true }
 
 [lints]

@@ -97,6 +97,7 @@ None.
 ### Identity and encryption
 
 - **test**: online mode is the default. The login is the 26.4 key exchange ([ADR-0017](../adr/ADR-0017-login-key-exchange.md)): a fresh X25519 key pair for each login from the operating system's randomness, a refused weak key, the integrity digest compared in constant time, then the session check, then AES/CFB8 with a key for each direction.
+- **test** (`vectors` in `crates/orewyn-net/tests/it`, `forwarding_vectors.rs` in `crates/orewyn-edge/tests/it`): the packet cipher, X25519, HKDF, HMAC and the RSA signature check of chat give the answers of [published vectors](testing.md#published-test-vectors), also for weak keys and malformed signatures.
 - **test**: the session service is reached over TLS. `services-discovery-url` must be `https`; `http` is accepted only for a loopback address, and a discovery document read over `https` cannot name an `http` endpoint. No redirect is followed. A discovery answer that lacks the endpoint or names one that is not `https` is not kept. An answer is read up to 256 KiB.
 - **test**: a session service failure refuses the login. No path lets a player in without a verified profile while online mode is on.
 - **review**: secrets (keys, shared secrets, passwords, tokens) never reach a log, an error message, a replay, a crash report or a `Debug` output. A type that holds key material writes its own `Debug`. Compare secrets in constant time.
@@ -187,6 +188,7 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
 - **test** (`crates/orewyn-net/tests/it/link/certificates.rs`): an expired certificate opens no link, whether the listener or the dialer shows it.
 - **test** (`crates/orewyn-net/tests/it/link/ca.rs`, [ADR-3274](../adr/ADR-3274-a-cluster-ca-counts-only-within-its-dates.md)): a side whose `ca.pem` is expired or not yet valid opens no link, and no instance certificate is issued under it or past its end.
+- **test** (`crates/orewyn-net/tests/it/link/limbo.rs`): the certificate verification of a link refuses every [x509-limbo](testing.md#published-test-vectors) chain that must be refused, except the cases that `link/limbo/skips.rs` lists with their reason. A link reads no revocation lists.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
 - **test** (`crates/orewyn-net/tests/it/link/places.rs`): a link listener holds at most 16 connections in the handshake, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR-0614](../adr/ADR-0614-one-address-has-a-share-of-the-link-handshakes.md)). A connection over the share is closed.

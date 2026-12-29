@@ -6,7 +6,7 @@ webpki takes a trust anchor as a name, a key and name constraints, so TLS does n
 
 ## Decision
 
-- Each side checks the dates of its own `ca.pem` after the TLS handshake of every link, and opens none while the CA is expired or not yet valid. An instance that runs past the end of its CA opens no new link.
+- The certificate verification of a link ([`Trust`](../../crates/orewyn-net/src/link/trust.rs)) checks the dates of this side's `ca.pem` at every handshake, and refuses the peer while the CA is expired or not yet valid. An instance that runs past the end of its CA opens no new link.
 - `certs::issue` refuses a CA outside its dates, and ends a certificate no later than the CA.
 
 ## Consequences

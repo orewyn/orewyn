@@ -14,6 +14,7 @@
 
 pub mod certs;
 mod connection;
+mod dated;
 mod endpoint;
 mod error;
 pub mod frame;
@@ -23,6 +24,7 @@ mod limits;
 mod listener;
 mod name;
 pub mod token;
+mod trust;
 mod validity;
 
 pub use connection::{Link, LinkReceiver, LinkSender, TrySendError};
@@ -33,3 +35,4 @@ pub use identity::Identity;
 pub use limits::{HARD_MAX_FRAME, Limits};
 pub use listener::{Incoming, Listener};
 pub use name::{InstanceName, NameError, Peer, Role};
+pub use trust::Trust;

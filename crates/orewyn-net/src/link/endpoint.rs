@@ -13,7 +13,7 @@ use tokio_rustls::{TlsConnector, TlsStream};
 use crate::net::link::connection::Link;
 use crate::net::link::error::LinkError;
 use crate::net::link::frame;
-use crate::net::link::handshake::{self, MAX_HELLO, Reply, Versions};
+use crate::net::link::handshake::{self, MAX_HELLO, Versions};
 use crate::net::link::identity::Identity;
 use crate::net::link::limits::Limits;
 use crate::net::link::name::{InstanceName, Peer, Role, dns_name};
@@ -42,25 +42,11 @@ pub async fn connect(
             .map_err(|_| LinkError::BadHandshake("bad instance name"))?;
         let connector = TlsConnector::from(Arc::clone(&identity.client));
         let mut tls = TlsStream::from(connector.connect(server, tcp).await?);
-        identity.ca.check()?;
         let mut buf = BytesMut::new();
         write_hello(&mut tls, &handshake::encode_hello(versions)).await?;
         let answer = read_hello(&mut tls, &mut buf).await?;
         let reply = handshake::decode_reply(&answer)?;
-        // Both sides work the version out from the same two ranges.
-        let version = match reply {
-            Reply::Accepted(theirs) => versions.negotiate(theirs).ok_or(LinkError::Version {
-                ours: versions,
-                theirs,
-            })?,
-            Reply::WrongVersion(theirs) => {
-                return Err(LinkError::Version {
-                    ours: versions,
-                    theirs,
-                });
-            }
-            Reply::Full => return Err(LinkError::Full),
-        };
+        let version = handshake::settle(versions, reply)?;
         let peer = peer_of(&tls)?;
         Ok(Link::start(tls, buf, peer, version, limits, None))
     };

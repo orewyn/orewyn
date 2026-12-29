@@ -6,6 +6,9 @@
 //! current version. The listener answers `OREW`, the format, a status and its
 //! own two versions, from which the dialer finds the link's version.
 
+#[cfg(test)]
+mod model;
+
 use std::fmt;
 
 use crate::net::link::error::LinkError;
@@ -127,6 +130,40 @@ pub fn decode_reply(frame: &[u8]) -> Result<Reply, LinkError> {
         1 => Ok(Reply::WrongVersion(versions)),
         2 => Ok(Reply::Full),
         _ => Err(LinkError::BadHandshake("unknown status")),
+    }
+}
+
+/// What a listener does with a hello: its answer, and either the version of the link with
+/// the place that the link takes, or why there is no link. `place` is a free one of
+/// [`Limits::max_links`](super::Limits::max_links), if there is one.
+pub(crate) fn answer<P>(
+    ours: Versions,
+    theirs: Versions,
+    place: Option<P>,
+) -> (Reply, Result<(Version, P), LinkError>) {
+    match (ours.negotiate(theirs), place) {
+        (None, _) => (
+            Reply::WrongVersion(ours),
+            Err(LinkError::Version { ours, theirs }),
+        ),
+        (Some(_), None) => (Reply::Full, Err(LinkError::Full)),
+        (Some(v), Some(place)) => (Reply::Accepted(ours), Ok((v, place))),
+    }
+}
+
+/// The version of the link that a dialer with the versions `ours` has after `reply`.
+///
+/// # Errors
+///
+/// Fails when the listener refused, or when the versions give no common one.
+pub(crate) fn settle(ours: Versions, reply: Reply) -> Result<Version, LinkError> {
+    match reply {
+        // Both sides work the version out from the same two ranges.
+        Reply::Accepted(theirs) => ours
+            .negotiate(theirs)
+            .ok_or(LinkError::Version { ours, theirs }),
+        Reply::WrongVersion(theirs) => Err(LinkError::Version { ours, theirs }),
+        Reply::Full => Err(LinkError::Full),
     }
 }
 

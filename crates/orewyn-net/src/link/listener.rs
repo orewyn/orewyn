@@ -13,18 +13,16 @@ use tokio_rustls::{TlsAcceptor, TlsStream};
 use crate::net::link::connection::Link;
 use crate::net::link::endpoint::{peer_of, read_hello, within, write_hello};
 use crate::net::link::error::LinkError;
-use crate::net::link::handshake::{self, Reply, Versions};
+use crate::net::link::handshake::{self, Versions};
 use crate::net::link::identity::Identity;
 use crate::net::link::limits::Limits;
 use crate::net::link::name::Role;
-use crate::net::link::validity::CaDates;
 use crate::net::places::{Place, Places};
 
 /// Accepts links from instances with one of the accepted roles.
 pub struct Listener {
     tcp: TcpListener,
     acceptor: TlsAcceptor,
-    ca: CaDates,
     accept: Vec<Role>,
     versions: Versions,
     limits: Limits,
@@ -51,7 +49,6 @@ impl Listener {
         Ok(Self {
             tcp: TcpListener::bind(addr).await?,
             acceptor: TlsAcceptor::from(Arc::clone(&identity.server)),
-            ca: identity.ca,
             accept: accept.to_vec(),
             versions,
             limits,
@@ -93,7 +90,6 @@ impl Listener {
                 tcp,
                 address,
                 acceptor: self.acceptor.clone(),
-                ca: self.ca,
                 accept: self.accept.clone(),
                 versions: self.versions,
                 limits: self.limits,
@@ -110,7 +106,6 @@ pub struct Incoming {
     tcp: TcpStream,
     address: SocketAddr,
     acceptor: TlsAcceptor,
-    ca: CaDates,
     accept: Vec<Role>,
     versions: Versions,
     limits: Limits,
@@ -137,7 +132,6 @@ impl Incoming {
         let open = async {
             self.tcp.set_nodelay(true)?;
             let mut tls = TlsStream::from(self.acceptor.accept(self.tcp).await?);
-            self.ca.check()?;
             let peer = peer_of(&tls)?;
             if !self.accept.contains(&peer.role) {
                 return Err(LinkError::PeerRefused(format!(
@@ -148,16 +142,8 @@ impl Incoming {
             }
             let mut buf = BytesMut::new();
             let theirs = handshake::decode_hello(&read_hello(&mut tls, &mut buf).await?)?;
-            let permit = self.open.try_acquire_owned().ok();
-            let ours = self.versions;
-            let (reply, result) = match (ours.negotiate(theirs), permit) {
-                (None, _) => (
-                    Reply::WrongVersion(ours),
-                    Err(LinkError::Version { ours, theirs }),
-                ),
-                (Some(_), None) => (Reply::Full, Err(LinkError::Full)),
-                (Some(v), Some(permit)) => (Reply::Accepted(ours), Ok((v, permit))),
-            };
+            let place = self.open.try_acquire_owned().ok();
+            let (reply, result) = handshake::answer(self.versions, theirs, place);
             write_hello(&mut tls, &handshake::encode_reply(reply)).await?;
             match result {
                 Ok((v, permit)) => Ok(Link::start(tls, buf, peer, v, self.limits, Some(permit))),

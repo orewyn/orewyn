@@ -12,8 +12,8 @@ use rcgen::{
     BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair,
     KeyUsagePurpose,
 };
-use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject as _;
+use rustls::pki_types::{CertificateDer, UnixTime};
 use time::OffsetDateTime;
 
 use crate::net::link::error::LinkError;
@@ -89,7 +89,8 @@ pub fn issue(dir: &Path, name: &InstanceName, role: Role, days: u64) -> Result<(
     let ca_key = read("ca.key")?;
     let ca = CertificateDer::from_pem_slice(read("ca.pem")?.as_bytes()).map_err(bad)?;
     let ca = CaDates::of(&ca)?;
-    ca.check()?;
+    ca.check(UnixTime::now())
+        .map_err(|why| LinkError::Certificate(why.to_owned()))?;
     let issuer = Issuer::new(ca_params()?, KeyPair::from_pem(&ca_key).map_err(bad)?);
     let mut leaf = params(name.as_str(), vec![dns_name(name, role)], days)?;
     leaf.not_after = leaf.not_after.min(ca.end());

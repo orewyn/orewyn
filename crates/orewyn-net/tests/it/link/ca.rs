@@ -69,9 +69,6 @@ async fn a_ca_outside_its_dates_is_refused_on_either_side() {
         let ok = game_ca == valid && proxy_ca == valid;
         assert_eq!(dialed.is_ok(), ok, "{game_ca:?} {proxy_ca:?}");
         assert_eq!(accepted.is_ok(), ok, "{game_ca:?} {proxy_ca:?}");
-        if game_ca != valid {
-            assert!(matches!(accepted, Err(LinkError::Certificate(_))));
-        }
     }
 }
 

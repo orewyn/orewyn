@@ -1,16 +1,13 @@
-//! When a certificate counts. TLS checks the dates of the certificate that a
-//! peer shows, but takes the CA as a name and a key, so the link checks the
-//! dates of the CA itself.
+//! The dates of the cluster CA. webpki takes a CA as a name and a key, so it
+//! checks the dates of the certificate that a peer shows, and not of the CA.
 
-use std::time::SystemTime;
-
-use rustls::pki_types::CertificateDer;
+use rustls::pki_types::{CertificateDer, UnixTime};
 use time::OffsetDateTime;
 use x509_parser::parse_x509_certificate;
 
 use crate::net::link::error::LinkError;
 
-/// The dates of the cluster CA certificate, both counted as inside.
+/// When a CA certificate counts, both ends included.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct CaDates {
     not_before: OffsetDateTime,
@@ -34,18 +31,15 @@ impl CaDates {
         self.not_after
     }
 
-    /// Fails unless the CA counts now.
-    pub(crate) fn check(self) -> Result<(), LinkError> {
-        let now = OffsetDateTime::from(SystemTime::now());
-        let refused = if now < self.not_before {
-            "is not valid yet"
-        } else if now > self.not_after {
-            "has expired"
+    /// Why the CA does not count at `now`, if it does not.
+    pub(crate) fn check(self, now: UnixTime) -> Result<(), &'static str> {
+        let now = i64::try_from(now.as_secs()).unwrap_or(i64::MAX);
+        if now < self.not_before.unix_timestamp() {
+            Err("the cluster CA certificate is not valid yet")
+        } else if now > self.not_after.unix_timestamp() {
+            Err("the cluster CA certificate has expired")
         } else {
-            return Ok(());
-        };
-        Err(LinkError::Certificate(format!(
-            "the cluster CA certificate {refused}"
-        )))
+            Ok(())
+        }
     }
 }
