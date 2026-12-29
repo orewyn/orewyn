@@ -2,6 +2,7 @@
 
 use orewyn_shared::world::SavedEntity;
 
+use super::exposure;
 use super::record::is_mob;
 use crate::kernel::drops::{CONTENT, Content, Loose};
 use crate::kernel::entities::{Entity, Natural, living_size};
@@ -42,6 +43,9 @@ pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Lo
         entity.wounds.effects.add(effect);
     }
     entity.wounds.absorption = saved.absorption;
+    if living_size(&saved.kind).is_some() {
+        entity.wounds.exposure = exposure::read(&saved.nbt);
+    }
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {
         Some(state) => state.natural.map(|n| Natural {

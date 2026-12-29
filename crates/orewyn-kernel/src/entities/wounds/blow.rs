@@ -193,6 +193,7 @@ impl State {
             show(e, &mob.living);
         }
         e.disturbed();
+        let health = mob.living.health;
         let before = e.velocity;
         if let Some(velocity) = velocity {
             (e.velocity, e.pushed) = (velocity, true);
@@ -216,6 +217,7 @@ impl State {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
         self.answer_blow(blow, dies, by_player.then_some(before));
+        self.infest(blow.target, &mob.living.effects, health);
         self.on_hit(blow);
         true
     }

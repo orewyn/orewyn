@@ -12,7 +12,7 @@ use orewyn_shared::world::game_rules::{
     ENDER_PEARLS_VANISH_ON_DEATH, IMMEDIATE_RESPAWN, KEEP_INVENTORY, SHOW_DEATH_MESSAGES,
 };
 
-use crate::model::{CombatCommand, DeathMessage, Experience, GameMode, PlayerCommand};
+use crate::model::{CombatCommand, DeathMessage, Effects, Experience, GameMode, PlayerCommand};
 
 use crate::kernel::combat::{
     CombatData, DamageKind, DamageType, Source, death_experience, death_message,
@@ -21,6 +21,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod ask;
+mod bodies;
 mod count;
 mod place;
 mod point;
@@ -49,6 +50,8 @@ pub(crate) struct Deaths {
     dying: BTreeMap<EntityId, ask::Dying>,
     /// Dead players whose respawn the plugins decide or decided.
     returning: BTreeMap<EntityId, ask::Returning>,
+    /// The effects that dead players had, until their bodies go.
+    lingering: BTreeMap<EntityId, Effects>,
     /// Where each player last died.
     last: BTreeMap<EntityId, BlockPlace>,
 }
@@ -97,6 +100,7 @@ impl Deaths {
         self.out.remove(&player);
         self.dying.remove(&player);
         self.returning.remove(&player);
+        self.lingering.remove(&player);
         self.last.remove(&player);
     }
 }
@@ -130,6 +134,9 @@ impl State {
             self.vanish_pearls(player);
         }
         self.count_death(player, killer, last);
+        // They act when the body goes, which is after the effects end.
+        let effects = self.living(player).effects.clone();
+        self.deaths.lingering.insert(player, effects);
         self.end_effects(player);
         let Some(data) = self.player_settings.combat.clone() else {
             return;

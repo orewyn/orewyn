@@ -43,6 +43,7 @@ impl State {
                 Found::At(at) => position = Some((at, [0.0, 0.0])),
             }
         }
+        self.player_effects_go(player);
         self.deaths.dead.remove(&player);
         self.deaths.returning.remove(&player);
         self.deaths.revived.insert(player);

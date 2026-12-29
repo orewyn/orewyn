@@ -5,6 +5,7 @@ use crate::kernel::entities::Role;
 
 mod blow;
 mod breath;
+mod burst;
 mod death;
 mod effects;
 mod exposure;
@@ -119,6 +120,7 @@ impl State {
             if gone {
                 let world = e.world().clone();
                 self.tracking.status(world, id, POOF);
+                self.mob_effects_go(id);
                 self.split_cube(id);
                 self.remove_entity(id);
             }
