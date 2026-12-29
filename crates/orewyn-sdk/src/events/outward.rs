@@ -5,6 +5,7 @@ use super::convert::spans;
 use super::decisions::{Modifier, Op, Step, Value};
 use crate::world::orewyn::plugin::types as t;
 use crate::world::orewyn::status::ping as p;
+use alloc::string::ToString;
 
 fn value_out(v: Value) -> t::Value {
     match v {
@@ -14,7 +15,7 @@ fn value_out(v: Value) -> t::Value {
         Value::Bytes(b) => t::Value::Bytes(b),
         Value::Entry(e) => t::Value::Entry(p::SampleEntry {
             name: e.name,
-            uuid: e.uuid,
+            uuid: e.uuid.to_string(),
         }),
         Value::Player(h) => t::Value::Player(h.to_wit()),
         Value::Flag => t::Value::Flag,

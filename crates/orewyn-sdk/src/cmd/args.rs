@@ -4,6 +4,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 pub use core::time::Duration;
 
+use crate::Uuid;
 use crate::Vec3;
 use crate::handles::PlayerHandle;
 
@@ -60,7 +61,7 @@ impl Range {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entity {
     /// Its UUID.
-    pub uuid: String,
+    pub uuid: Uuid,
     /// Its type, such as `minecraft:zombie`.
     pub kind: String,
     /// Where it stood.
@@ -73,7 +74,7 @@ pub struct Entity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
     /// Their UUID.
-    pub uuid: String,
+    pub uuid: Uuid,
     /// Their name.
     pub name: String,
     /// Their handle, when they are online.

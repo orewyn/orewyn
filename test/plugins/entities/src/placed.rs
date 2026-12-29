@@ -5,6 +5,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use orewyn::Uuid;
 use orewyn::cmd::Entity as Seated;
 use orewyn::entities::Placed;
 use orewyn::items::EquipmentSlot;
@@ -24,9 +25,9 @@ pub(crate) fn board(ctx: &mut Ctx, who: &[Seated], kind: &str) -> Result<(), Err
     let Some(vehicle) = all.iter().find(|p| p.kind == kind) else {
         return Ok(());
     };
-    let vehicle = format!("{:032x}", vehicle.uuid);
+    let vehicle = vehicle.uuid;
     who.iter()
-        .try_for_each(|one| ctx.mount_any(&one.uuid, &vehicle))
+        .try_for_each(|one| ctx.mount_any(one.uuid, vehicle))
 }
 
 fn line(p: &Placed) -> String {
@@ -69,8 +70,13 @@ pub(crate) fn decorate(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error>
             _ => ctx.turn_stand(world, p.uuid, [45.0, 0.0])?,
         }
     }
-    let turn = ctx.set_frame(world, 0, None, 8);
-    let stack = ctx.set_frame(world, 0, Some(&Item::new("diamond").count(2)), 0);
+    let turn = ctx.set_frame(world, Uuid::default(), None, 8);
+    let stack = ctx.set_frame(
+        world,
+        Uuid::default(),
+        Some(&Item::new("diamond").count(2)),
+        0,
+    );
     let refused = [turn.is_err(), stack.is_err()];
     ctx.tell(player, &format!("decorated, refused {refused:?}"))
 }

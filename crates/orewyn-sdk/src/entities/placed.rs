@@ -2,11 +2,13 @@
 //! placed them.
 
 use alloc::string::String;
+use alloc::string::ToString;
 use alloc::vec::Vec;
 
 use orewyn_shared::world::PlacedEntity;
 
 use super::many::answered;
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -18,7 +20,7 @@ use crate::{Rotation, Vec3};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Placed {
     /// Its UUID, which names it.
-    pub uuid: u128,
+    pub uuid: Uuid,
     /// Its type, without `minecraft:`, such as `armor_stand` or `chest_minecart`.
     pub kind: String,
     /// Where it is saved: the feet of a stand, a cart or a boat, the middle of what hangs.
@@ -51,7 +53,7 @@ impl Placed {
 
     fn read(row: PlacedEntity) -> Result<Self, Error> {
         Ok(Self {
-            uuid: row.uuid,
+            uuid: Uuid(row.uuid),
             kind: row.kind,
             position: row.position.into(),
             rotation: row.rotation.into(),
@@ -59,12 +61,6 @@ impl Placed {
             items: unpack(&row.items)?,
         })
     }
-}
-
-/// The 32 hex digits that the host reads a UUID from.
-/// The text of a UUID that a host call takes.
-pub(super) fn hex(uuid: u128) -> String {
-    alloc::format!("{uuid:032x}")
 }
 
 /// What the slots hold, as a host call takes it.
@@ -115,11 +111,16 @@ impl Ctx {
     pub fn turn_stand(
         &mut self,
         world: WorldHandle,
-        uuid: u128,
+        uuid: Uuid,
         rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
         let Rotation { yaw, pitch } = rotation.into();
-        Ok(write::turn_stand(world.to_wit(), &hex(uuid), yaw, pitch)?)
+        Ok(write::turn_stand(
+            world.to_wit(),
+            &uuid.to_string(),
+            yaw,
+            pitch,
+        )?)
     }
 
     /// Sets what an armour stand holds and wears at the end of the tick, also in slots that
@@ -127,9 +128,10 @@ impl Ctx {
     /// they have. Needs `host:entities/write`.
     ///
     /// ```
+    /// use orewyn::Uuid;
     /// use orewyn::prelude::*;
     ///
-    /// fn crown(ctx: &mut Ctx, world: WorldHandle, stand: u128) -> Result<(), Error> {
+    /// fn crown(ctx: &mut Ctx, world: WorldHandle, stand: Uuid) -> Result<(), Error> {
     ///     let helmet = Item::new("golden_helmet");
     ///     ctx.dress_stand(world, stand, &[(EquipmentSlot::Head, Some(helmet))])
     /// }
@@ -142,11 +144,15 @@ impl Ctx {
     pub fn dress_stand(
         &mut self,
         world: WorldHandle,
-        uuid: u128,
+        uuid: Uuid,
         slots: &[(EquipmentSlot, Option<Item>)],
     ) -> Result<(), Error> {
         let items = pack_slots(slots)?;
-        Ok(write::dress_stand(world.to_wit(), &hex(uuid), &items)?)
+        Ok(write::dress_stand(
+            world.to_wit(),
+            &uuid.to_string(),
+            &items,
+        )?)
     }
 
     /// Puts an item into an item frame, or empties it, turned by `turn` eighths (0 to 7), at
@@ -159,12 +165,17 @@ impl Ctx {
     pub fn set_frame(
         &mut self,
         world: WorldHandle,
-        uuid: u128,
+        uuid: Uuid,
         item: Option<&Item>,
         turn: u8,
     ) -> Result<(), Error> {
         let mut bytes = Vec::new();
         pack(&mut bytes, 0, item)?;
-        Ok(write::set_frame(world.to_wit(), &hex(uuid), &bytes, turn)?)
+        Ok(write::set_frame(
+            world.to_wit(),
+            &uuid.to_string(),
+            &bytes,
+            turn,
+        )?)
     }
 }

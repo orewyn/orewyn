@@ -371,9 +371,10 @@ Your plugin decides the rules of each side of a container, such as which slot of
 A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0734](../../adr/ADR-0734-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.
 
 ```rust
+use orewyn::Uuid;
 use orewyn::prelude::*;
 
-fn take_bed(ctx: &mut Ctx, world: WorldHandle, mob: &str, head: BlockPos) -> Result<Ticket, Error> {
+fn take_bed(ctx: &mut Ctx, world: WorldHandle, mob: Uuid, head: BlockPos) -> Result<Ticket, Error> {
     ctx.claim_point(world, mob, head)
 }
 ```

@@ -2243,6 +2243,7 @@ dependencies = [
  "orewyn",
  "orewyn-macros",
  "orewyn-shared",
+ "serde",
  "wit-bindgen 0.64.1",
 ]
 
