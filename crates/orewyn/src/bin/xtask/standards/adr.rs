@@ -14,6 +14,8 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use super::git_text as git;
+
 mod origin;
 
 /// The files of `docs/adr/` that are not ADRs.
@@ -67,13 +69,6 @@ fn on_main(root: &Path) -> Result<Option<(String, BTreeSet<String>)>> {
             .collect();
         (base, names)
     }))
-}
-
-/// What git prints, or `None` when it fails.
-fn git(root: &Path, args: &[&str]) -> Result<Option<String>> {
-    let output = super::git(root).args(args).output()?;
-    let text = String::from_utf8_lossy(&output.stdout).into_owned();
-    Ok(output.status.success().then_some(text))
 }
 
 /// The records of main that had a number twice and now have a free one, with
