@@ -1,6 +1,6 @@
 //! Loading chunks from storage: a tick asks for the ones that entered memory, and a later one
 //! applies what was read, so that no tick waits for storage
-//! ([ADR-0319](../../../../docs/adr/ADR-0319-stored-chunks-load-beside-the-ticks.md)). Where a
+//! ([ADR-3231](../../../../docs/adr/ADR-3231-stored-chunks-load-beside-the-ticks.md)). Where a
 //! world does nothing beside its ticks, the tick that asks also reads.
 
 use std::sync::Arc;

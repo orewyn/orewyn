@@ -292,7 +292,7 @@ That is about 0.3 µs of tick time for each changed chunk. A tick can still wait
 
 ### Loading
 
-A tick does not read stored chunks. It asks for those that entered memory, nearest to a player first, in batches of 16 on the chunk threads, and the end of a later tick applies the batches that are read, in chunk position order ([ADR-0319](../adr/ADR-0319-stored-chunks-load-beside-the-ticks.md)). A read that meets a write of the same region file waits on its own thread.
+A tick does not read stored chunks. It asks for those that entered memory, nearest to a player first, in batches of 16 on the chunk threads, and the end of a later tick applies the batches that are read, in chunk position order ([ADR-3231](../adr/ADR-3231-stored-chunks-load-beside-the-ticks.md)). A read that meets a write of the same region file waits on its own thread.
 
 ### CPU and memory of the tick
 

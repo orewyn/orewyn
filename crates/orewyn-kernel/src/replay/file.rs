@@ -55,7 +55,7 @@ pub struct ChunkJobs {
     /// ([ADR-2953](../../../../docs/adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)).
     #[serde(skip_serializing_if = "is_zero")]
     pub written: u32,
-    /// The stored chunks whose reads the tick applied, as ADR-0319 decides.
+    /// The stored chunks whose reads the tick applied, as ADR-3231 decides.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub loaded: Vec<(i32, i32)>,
 }
