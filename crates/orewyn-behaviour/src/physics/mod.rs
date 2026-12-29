@@ -205,14 +205,8 @@ impl Physics for VanillaPhysics {
         self.living_tick(blocks, body, drive);
     }
 
-    fn water_height(&self, blocks: &dyn BlockReader, [x, y, z]: [i32; 3]) -> Option<(f64, bool)> {
-        let water = |at_y| {
-            let fluid = self.traits_of(blocks.block(x, at_y, z)).fluid;
-            fluid.filter(|f| !f.lava)
-        };
-        let fluid = water(y)?;
-        let height = fluid.height(water(y.saturating_add(1)).is_some());
-        Some((height, fluid.amount == 8 && !fluid.falling))
+    fn water_height(&self, blocks: &dyn BlockReader, pos: [i32; 3]) -> Option<(f64, bool)> {
+        self.water_at(blocks, pos)
     }
 
     fn is_water(&self, state: u32) -> bool {
@@ -239,6 +233,10 @@ impl Physics for VanillaPhysics {
         what: &orewyn_shared::world::rays::Blocks,
     ) -> Option<orewyn_shared::world::rays::BlockHit> {
         self.traced(blocks, from, to, what)
+    }
+
+    fn current(&self, blocks: &dyn BlockReader, body: Aabb, velocity: [f64; 3]) -> [f64; 3] {
+        self.current_on(blocks, body, velocity)
     }
 
     fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool {

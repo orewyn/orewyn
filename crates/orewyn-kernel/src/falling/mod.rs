@@ -3,8 +3,9 @@
 //! [ADR-0271](../../../../docs/adr/ADR-0271-explosions.md)). What falls and what it lands on is
 //! the block provider's to say.
 //!
-//! `ponytail:` a falling block moves only down, and water currents push neither falling blocks
-//! nor TNT. Upgrade path: the entity framework of 0.3.0.
+//! Water and lava currents carry primed TNT and no falling block, as in vanilla.
+//!
+//! `ponytail:` a falling block moves only down. Upgrade path: the entity framework of 0.3.0.
 
 mod ended;
 mod step;
