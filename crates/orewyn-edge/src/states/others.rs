@@ -110,7 +110,9 @@ impl Others {
                 | Tracked::Attributes(..)
                 | Tracked::Swing { .. }
                 | Tracked::Turn { .. }
-                | Tracked::Status { .. }) => self.gesture(io, ctx, change).await?,
+                | Tracked::Status { .. }) => {
+                    self.gesture(io, ctx, change, viewer.entity_id).await?;
+                }
                 Tracked::Hurt { id, hurt } => {
                     self.hurt(io, ctx, id, &hurt, viewer.entity_id).await?;
                 }
