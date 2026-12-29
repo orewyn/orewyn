@@ -33,7 +33,11 @@ The context is plain borrowed data: tool, block state, block entity components, 
 
 ## Number providers
 
-A plugin computes any number provider of vanilla and the packs, or one that it writes out, as `/compute` does (`compute/`). The providers are the files of `context_int_provider/` and `context_float_provider/`, which `extract-data` copies. The arithmetic is Java's: a whole number that overflows or a float that is not finite is an error. A loot table itself reads `constant`, `uniform` and `binomial` only.
+A plugin computes any number provider of vanilla and the packs, or one that it writes out, as `/compute` does (`compute/`). The providers are the files of `context_int_provider/` and `context_float_provider/`, which `extract-data` copies. The arithmetic is Java's: a whole number that overflows or a float that is not finite is an error.
+
+A `storage` provider reads the command storage as the last changes left it. The tick changes the storage and the host reads it, so both reach it through `Worlds` ([ADR-3101](../adr/ADR-3101-providers-read-storage-and-attributes-beside-the-tick.md)).
+
+An `environment_attribute` provider computes the attribute for the call, in vanilla's order: the dimension type, the zoomed biome at the place, the timelines of the dimension type, then the weather. It computes the float attributes, because a provider can read no other kind. A loot table itself reads `constant`, `uniform` and `binomial` only.
 
 ## Functions
 

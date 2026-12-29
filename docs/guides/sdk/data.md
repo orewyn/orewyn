@@ -159,7 +159,15 @@ A number provider is the number that `/compute` gives. `provider` is the ID of o
 | a block | `block`, and `at` for conditions on the blocks around it |
 | an entity | `mob` with what you know of it, and `holder` with its score holder |
 
-A `score` provider reads the scoreboard. `minecraft:storage` and `minecraft:environment_attribute` providers are not computed yet.
+A `score` provider reads the scoreboard.
+
+A `storage` provider reads one number from command storage, such as `{type:'minecraft:storage',storage:'acme:arena',path:'round'}`. It gives its `fallback`, else 0, if the path does not select one number. A change that the plugin asked for is there from the next call of the plugins.
+
+An `environment_attribute` provider gives the value of an [environment attribute](https://minecraft.wiki/w/Environment_attribute) in the world, as a float. No attribute is a whole number, so `compute_int` refuses the provider, as vanilla does.
+
+- Set `at` in the context. Without it, a positional attribute gives its default. `gameplay/sky_light_level` is not positional.
+- The biome at `at` counts only if its chunk is loaded.
+- A biome that a pack or a plugin adds changes the attribute as its file says.
 
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 
@@ -1325,13 +1333,14 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID, saved in the same way. |
 | `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
+| `play_swing_any` | Swings an arm of a player or a living entity, an armour stand too, with the hand, `SwingAnimation` and duration in ticks that `/swing` takes. A player sees their own ([ADR-2856](../../adr/ADR-2856-plugins-swing-any-living-entity.md)). |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
 | `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `mount_any`, `dismount_any`, `riding_any` and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `play_swing_any` (armour stands), `mount_any`, `dismount_any`, `riding_any` and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
 
 ### Eyes
 

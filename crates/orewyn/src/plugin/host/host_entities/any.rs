@@ -6,7 +6,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::kernel::{Act, LONGEST_TAG, Sender, Worlds, is_tag_word};
-use crate::model::{AttributesRead, BodyChange, EquipmentSlot};
+use crate::model::{AttributesRead, BodyChange, EquipmentSlot, Hand, SwingAnimation, SwingKind};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_players;
@@ -41,6 +41,9 @@ pub(crate) fn call(
         ("remove-tag", [Value::Str(name)]) => tag(name, false)?,
         ("mount", [Value::Str(vehicle)]) => Act::Mount(self::uuid(vehicle)?),
         ("dismount", []) => Act::Dismount,
+        ("swing", [Value::Bool(off), Value::Str(animation), Value::U32(ticks)]) => {
+            swing(*off, animation, *ticks)?
+        }
         ("remove", []) => Act::Remove,
         ("kill", []) => Act::Kill,
         (
@@ -93,6 +96,21 @@ pub(crate) fn attributes(
 
 pub(crate) fn uuid(text: &str) -> Result<Uuid, ContractError> {
     Uuid::parse_str(text).map_err(|_| failed(format!("`{text}` is not a UUID")))
+}
+
+fn swing(off: bool, animation: &str, ticks: u32) -> Result<Act, ContractError> {
+    let kind = match animation {
+        "none" => SwingKind::None,
+        "whack" => SwingKind::Whack,
+        "stab" => SwingKind::Stab,
+        _ => return Err(failed("a swing animation is `none`, `whack` or `stab`")),
+    };
+    if ticks == 0 || i32::try_from(ticks).is_err() {
+        return Err(failed("a swing takes 1 to 2147483647 ticks"));
+    }
+    let hand = if off { Hand::Off } else { Hand::Main };
+    let animation = SwingAnimation { kind, ticks };
+    Ok(Act::Swing { hand, animation })
 }
 
 fn tag(tag: &str, add: bool) -> Result<Act, ContractError> {

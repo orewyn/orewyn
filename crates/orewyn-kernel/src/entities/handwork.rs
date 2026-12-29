@@ -6,6 +6,7 @@
 
 use super::sizes::living_size;
 use crate::kernel::entity_acts::SHEAR;
+use crate::kernel::inventory::Wanted;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -164,7 +165,7 @@ impl State {
         if self.mode_of(player) == GameMode::Creative {
             if !once {
                 self.store_or_drop(player, filled);
-            } else if self.count_items(player, Some(filled.kind.id)) == 0 {
+            } else if self.count_items(player, &Wanted::Item(filled.kind.id)) == 0 {
                 // What does not fit is lost, as in vanilla.
                 let _ = self.store(player, filled);
             }

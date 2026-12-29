@@ -1,4 +1,4 @@
-//! What the events of a player's acts on entities and of projectiles carry.
+//! What the events of acts on entities and of projectiles carry.
 
 use orewyn_shared::world::behaviour::Pos;
 
@@ -43,7 +43,27 @@ pub enum Impact {
     },
 }
 
-/// What a player, or a projectile, is about to do.
+/// Why a frame or a painting that no online player harmed is about to break.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BreakCause {
+    /// A blast reaches it.
+    Explosion,
+    /// A shot of a mob, a dispenser or an absent player meets it.
+    Projectile,
+    /// Nothing holds it, or a block is in its box.
+    Support,
+}
+
+/// What breaking it would take away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BreakLoss {
+    /// The entity, with what it holds.
+    All,
+    /// Only the item in a frame.
+    Item,
+}
+
+/// What a player, a projectile or the world is about to do.
 #[derive(Debug, Clone, PartialEq)]
 pub enum EntityAct {
     /// `orewyn:player/leash-entity`.
@@ -133,6 +153,15 @@ pub enum EntityAct {
         /// The side that it faces.
         face: u8,
     },
+    /// `orewyn:world/break-entity`.
+    BreakEntity {
+        /// The frame or the painting.
+        target: TargetEntity,
+        /// What breaks it.
+        cause: BreakCause,
+        /// What it would lose.
+        loss: BreakLoss,
+    },
 }
 
 impl EntityAct {
@@ -148,6 +177,7 @@ impl EntityAct {
             Self::EditStand { .. } => EDIT_STAND,
             Self::BreakHanging { .. } => BREAK_HANGING,
             Self::PlaceHanging { .. } => PLACE_HANGING,
+            Self::BreakEntity { .. } => BREAK_ENTITY,
         }
     }
 }
@@ -161,6 +191,7 @@ pub(crate) const PROJECTILE_HIT: &str = "orewyn:world/projectile-hit";
 pub(crate) const EDIT_STAND: &str = "orewyn:player/edit-stand";
 pub(crate) const BREAK_HANGING: &str = "orewyn:player/break-hanging";
 pub(crate) const PLACE_HANGING: &str = "orewyn:player/place-hanging";
+pub(crate) const BREAK_ENTITY: &str = "orewyn:world/break-entity";
 
 /// What one of these events carries.
 #[derive(Debug, Clone, PartialEq)]

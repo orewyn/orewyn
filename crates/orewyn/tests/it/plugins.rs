@@ -2,6 +2,7 @@
 mod advancements;
 pub(crate) mod any_entity;
 pub(crate) mod any_mount;
+mod any_swing;
 mod approvals;
 mod arrival;
 mod biomes;

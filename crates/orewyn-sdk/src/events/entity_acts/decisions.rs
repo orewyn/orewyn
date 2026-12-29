@@ -1,8 +1,8 @@
 //! What a plugin can decide about the acts, and their event names.
 
 use super::{
-    PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity, PlayerPlaceHanging,
-    PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
+    BreakEntity, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity,
+    PlayerPlaceHanging, PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
 };
 use crate::events::decisions::{FieldDef, decide_fn};
 use crate::events::decl::{CANCEL, NUMBER, event, set_ops, value};
@@ -26,6 +26,7 @@ event! {
     PlayerEditStand => "orewyn:player/edit-stand", MOVE_FIELDS;
     PlayerBreakHanging => "orewyn:player/break-hanging", MOVE_FIELDS;
     PlayerPlaceHanging => "orewyn:player/place-hanging", MOVE_FIELDS;
+    BreakEntity => "orewyn:world/break-entity", MOVE_FIELDS;
 }
 
 impl Droppable for PlayerShearEntity {}
