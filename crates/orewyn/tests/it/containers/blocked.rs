@@ -4,7 +4,7 @@
 use crate::common;
 
 use super::{PLACED, survivor};
-use common::building::{assert_blocks, start, state_of, world};
+use common::building::{assert_blocks, passes, start, state_of, world};
 use common::inventory::Player;
 use orewyn::instance::Instance;
 
@@ -126,11 +126,18 @@ async fn a_comparator_reads_nothing_from_a_chest_under_a_sitting_cat() {
     let full = r#"chest{Items:[{Slot:0b,id:"minecraft:stone",count:64}]}"#;
     set(&instance, &mut ann, "chest", "2 63 0").await;
     instance.command("summon cat 2.5 63.875 0.5 {Owner:[I;1,2,3,4],Sitting:1b}");
-    ann.wait(600).await;
-    // The chest comes last, so that the comparator beside it hears of it.
-    instance.command("setblock 3 63 0 comparator[facing=west]");
-    set(&instance, &mut ann, full, "2 63 0").await;
-    ann.wait(600).await;
+    set(&instance, &mut ann, "glass", "2 64 2").await;
+    // The chest without a cat comes last: once its comparator is on, the other had its turn.
+    for z in [0, 2] {
+        instance.command(&format!("setblock 3 63 {z} comparator[facing=west]"));
+        set(&instance, &mut ann, full, &format!("2 63 {z}")).await;
+    }
+    passes(
+        &mut ann.client,
+        [3, 63, 2],
+        "comparator[facing=west,powered=true]",
+    )
+    .await;
     let off = state_of("comparator[facing=west,powered=false]");
     assert_blocks(&ann.client, &[([3, 63, 0], off)]);
     instance.shutdown().await;

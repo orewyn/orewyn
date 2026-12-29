@@ -12,11 +12,12 @@ use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
 use serde_json::{Map, Value};
 
 /// Reads `<data_dir>/<version>/network.json`: the synchronized registries
-/// in vanilla order and the networked tags.
+/// in vanilla order and the networked tags. `blocks` is the block report, which a start reads
+/// once and shares.
 ///
 /// # Errors
 /// Fails if the data is stale, missing or not in the expected shape.
-pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
+pub(crate) fn load(data_dir: &Path, blocks: &BlockRegistry) -> anyhow::Result<RegistrySync> {
     let version = data_dir.join(VERSION_NAME);
     crate::extraction::check(&version)?;
     let path = version.join("network.json");
@@ -48,7 +49,7 @@ pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
         registries,
         builtin: builtin(data_dir)?,
         tags,
-        block_properties: block_properties(data_dir)?,
+        block_properties: block_properties(blocks)?,
         data: BTreeMap::new(),
     })
 }
@@ -73,8 +74,7 @@ fn builtin(data_dir: &Path) -> anyhow::Result<Vec<(String, Vec<String>)>> {
 }
 
 /// The property names of each block of the block report.
-fn block_properties(data_dir: &Path) -> anyhow::Result<BTreeMap<String, BTreeSet<String>>> {
-    let blocks = read_blocks(data_dir)?;
+fn block_properties(blocks: &BlockRegistry) -> anyhow::Result<BTreeMap<String, BTreeSet<String>>> {
     let mut out = BTreeMap::<String, BTreeSet<String>>::new();
     for id in 0..u32::try_from(blocks.state_count())? {
         let (Some(name), Some(state)) = (blocks.block_name(id), blocks.state(id)) else {
@@ -101,7 +101,7 @@ mod statistics;
 mod tags;
 
 pub(crate) use statistics::statistic_keys;
-pub(crate) use tags::{check, loot, read, read_with};
+pub(crate) use tags::{Data, check, loot, read, read_with};
 
 /// The ID of each map decoration type, which the markers of filled maps name.
 ///
@@ -233,14 +233,15 @@ pub(crate) fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
     BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
 }
 
-/// The block states and biomes of the extracted version.
+/// The block states of `blocks` with their block entities, and the biomes of `sync`.
 pub(crate) fn registries(
     data_dir: &Path,
+    blocks: &BlockRegistry,
     sync: &RegistrySync,
 ) -> anyhow::Result<(Arc<BlockRegistry>, BiomeRegistry)> {
     let types = registry_ids(data_dir, "minecraft:block_entity_type")?;
     let of_blocks = crate::instance::commands::vanilla_data::block_entities(data_dir);
-    let blocks = read_blocks(data_dir)?.with_block_entities(types, of_blocks);
+    let blocks = blocks.clone().with_block_entities(types, of_blocks);
     let blocks = Arc::new(blocks);
     Ok((blocks, biome_registry(sync)))
 }
