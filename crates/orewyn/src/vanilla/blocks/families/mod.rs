@@ -35,6 +35,7 @@ pub(crate) mod plants;
 pub(crate) mod portal;
 pub(crate) mod pots;
 mod scaffolding;
+pub(crate) mod shot;
 mod slab;
 pub(crate) mod speleothem;
 mod stack;
