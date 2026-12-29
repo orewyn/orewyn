@@ -1,6 +1,6 @@
 //! No tracked file holds the markers of a merge conflict
 //! ([ADR-0706](../../docs/adr/ADR-0706-no-merge-with-conflict-markers.md)).
-//! `cargo xtask check` reads the working tree, and so the merge queue does.
+//! `cargo xtask check` reads the working tree, and so GitHub Actions does.
 
 use std::path::Path;
 
