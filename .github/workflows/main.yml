@@ -1,5 +1,5 @@
 # Builds each commit of main and keeps the build, for the pull requests and the
-# merge queue to start from. It runs no test: the merge queue has run them
+# full sweep to start from. It runs no test: the full sweep does
 # (full-sweep.yml). The steps are in .github/actions, and
 # docs/guides/github-actions.md says why it is built so.
 name: Build of main
@@ -9,8 +9,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Each job asks for what it needs. None but `prune` and `end-replaced-runs`, which
-# build no code of the repository, gets more than reading.
+# Each job asks for what it needs. None but `prune`, which builds
+# no code of the repository, gets more than reading.
 permissions: {}
 
 # Each job that builds has a group of its own: the running one ends first, and of
@@ -40,18 +40,6 @@ jobs:
     steps:
       - id: gate
         uses: $/.github/actions/gate
-
-  # Ends the runs of the merge queue that it has replaced. It needs no other job.
-  end-replaced-runs:
-    name: End replaced queue runs
-    if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      actions: write # Cancels runs.
-      contents: read # Lists the branches of the queue.
-    steps:
-      - uses: $/.github/actions/end-replaced-runs
 
   lint:
     name: Lint
@@ -97,7 +85,6 @@ jobs:
     steps:
       - uses: $/.github/actions/prepare
         with:
-          history: "true"
           tools: nextest
           data: ${{ needs.gate.outputs.data }}
           build: tests
@@ -105,6 +92,9 @@ jobs:
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
+      # What they compile is then in the build that they start from (ADR-2715).
+      - name: Build what the tests that run cargo compile
+        run: cargo xtask shards --cargo-tests
       - uses: $/.github/actions/save-build
         with:
           build: tests

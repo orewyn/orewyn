@@ -13,8 +13,6 @@ use crate::plugin::{Manifest, PluginId, valid_file_path};
 
 use crate::plugin::host::error::BootError;
 
-/// The file whose values `host:settings/read` answers.
-pub(crate) const CONFIG: &str = "config.toml";
 /// The most files that one folder gives its plugin.
 pub(crate) const MAX_FILES: usize = 64;
 /// The most bytes of all the files of one folder.
@@ -43,7 +41,8 @@ pub(crate) fn load<'a>(
             }
             let folder = dir.join(id.folder());
             let manifest = manifests.iter().find(|m| m.id == id);
-            for (path, text) in manifest.into_iter().flat_map(|m| &m.files) {
+            let defaults = defaults(&folder, manifest);
+            for (path, text) in &defaults {
                 write_default(&folder.join(path), text);
             }
             let mut read_folder = PluginFolder {
@@ -51,22 +50,43 @@ pub(crate) fn load<'a>(
                 ..PluginFolder::default()
             };
             // A default that could not be written still applies.
-            for (path, text) in manifest.into_iter().flat_map(|m| &m.files) {
+            for (path, text) in defaults {
                 read_folder
                     .files
                     .entry(path.clone())
                     .or_insert_with(|| text.clone().into_bytes());
             }
-            if let Some(bytes) = read_folder.files.get(CONFIG) {
-                let file = folder.join(CONFIG);
+            let name = crate::config::settings_file(|n| read_folder.files.contains_key(n))
+                .map_err(|e| refused(&folder, &e))?;
+            if let Some((name, bytes)) = name.and_then(|n| read_folder.files.get_key_value(n)) {
+                let file = folder.join(name);
                 let text = std::str::from_utf8(bytes).map_err(|e| refused(&file, &e))?;
                 read_folder.values =
-                    crate::config::plugin_values(text).map_err(|e| refused(&file, &e))?;
+                    crate::config::plugin_values(name, text).map_err(|e| refused(&file, &e))?;
             }
             out.insert(id.to_string(), read_folder);
         }
     }
     Ok(out)
+}
+
+/// The default files of a plugin that apply to `folder`. An admin who has the
+/// settings in one format gets no default of them in another.
+fn defaults<'a>(folder: &Path, manifest: Option<&'a Manifest>) -> Vec<(&'a String, &'a String)> {
+    let settings = crate::config::SETTINGS_FILES;
+    let theirs = settings
+        .map(|name| std::fs::symlink_metadata(folder.join(name)).is_ok_and(|m| m.is_file()));
+    manifest
+        .into_iter()
+        .flat_map(|m| &m.files)
+        .filter(|(path, _)| {
+            !settings.contains(&path.as_str())
+                || settings
+                    .iter()
+                    .zip(theirs)
+                    .all(|(name, there)| !there || name == path)
+        })
+        .collect()
 }
 
 /// The digest of every file, by `<folder>/<path>`, for the replay header.

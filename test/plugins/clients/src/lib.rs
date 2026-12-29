@@ -268,6 +268,67 @@ impl Config {
     }
 }
 
+/// Says its JSON settings and the errors of its files to each player who joins,
+/// and again when a file changes.
+#[orewyn::plugin(id = "test:json-settings")]
+#[derive(Default)]
+struct JsonSettings {
+    joined: Vec<PlayerHandle>,
+}
+
+impl JsonSettings {
+    fn say(&self, ctx: &mut Ctx, player: PlayerHandle, what: &str) {
+        let at = |path: &str, key: &str| match ctx.config_tree(path) {
+            Ok(tree) => tree.get(key).map_or_else(String::new, |node| {
+                format!("{}@{}", node.as_str().unwrap_or_default(), node.line)
+            }),
+            Err(e) => e.to_string(),
+        };
+        let text = format!(
+            "{what} {:?} {} {}",
+            ctx.setting("max-speed"),
+            at("config.json", "arena.names.1"),
+            at("kits/pvp.json", "items.0"),
+        );
+        let _ = ctx.tell(player, &text);
+    }
+}
+
+#[orewyn::handlers(id = "test:json-settings")]
+impl JsonSettings {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            self.joined.push(event.player);
+            self.say(ctx, event.player, "joined");
+        }
+    }
+
+    #[orewyn::settings_changed]
+    fn changed(&mut self, ctx: &mut Ctx, changed: &SettingsChanged) {
+        for player in self.joined.clone() {
+            self.say(ctx, player, &changed.files.join(","));
+        }
+    }
+}
+
+/// Says to each player who joins a setting of its own and one of its parent.
+#[orewyn::plugin(id = "test:settings/child")]
+struct ChildSettings;
+
+#[orewyn::handlers(id = "test:settings/child")]
+impl ChildSettings {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        let text = format!(
+            "child {:?} {:?}",
+            ctx.setting("alerts"),
+            ctx.setting("max-speed")
+        );
+        let _ = ctx.tell(event.player, &text);
+    }
+}
+
 /// Says its settings to each player who joins.
 #[orewyn::plugin(id = "test:settings")]
 struct Settings;
@@ -353,6 +414,8 @@ orewyn::export!(
     Creative,
     Info,
     Settings,
+    JsonSettings,
+    ChildSettings,
     Config,
     Display,
     RichText,

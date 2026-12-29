@@ -6,7 +6,7 @@ Each entry of vanilla, who owns it by [the line](../design/core.md#the-line), an
 
 ## Game rules
 
-The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anybody in Fallow, 6 open in Fallow, 22 done in Orewyn, 2 open in Orewyn.
+The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anybody in Fallow, 6 open in Fallow, 24 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -19,7 +19,7 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 | `drowning_damage`, `fall_damage`, `fire_damage`, `freeze_damage` | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs` |
 | `elytra_movement_check` | Orewyn | done | `crates/orewyn/tests/it/game_rules.rs` |
 | `ender_pearls_vanish_on_death`, `reduced_debug_info` | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs` |
-| `entity_drops` | Orewyn | open: [orewyn#2739](https://github.com/orewyn/orewyn/issues/2739) | Item frames and paintings still drop |
+| `entity_drops` | Orewyn | done | `crates/orewyn/tests/it/hanging_drops.rs` |
 | `fire_spread_radius_around_player` | Fallow | open: [fallow#486](https://github.com/orewyn/fallow/issues/486) | Only 0 is applied |
 | `forgive_dead_players`, `universal_anger` | Fallow | open: [fallow#487](https://github.com/orewyn/fallow/issues/487) |  |
 | `global_sound_events`, `limited_crafting` | Orewyn | done | `crates/orewyn/tests/it/game_rules_built.rs` |
@@ -34,7 +34,7 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 | `max_snow_accumulation_height` | Fallow | done | `crates/orewyn/tests/it/weather.rs` |
 | `mob_drops` | Orewyn | done | `crates/orewyn/tests/it/mobs_hurt.rs` |
 | `mob_explosion_drop_decay` | Orewyn | done | `crates/orewyn-kernel/src/entities/native/fuse.rs` |
-| `mob_griefing` | Orewyn | open: [orewyn#2738](https://github.com/orewyn/orewyn/issues/2738) | Zombies still break doors |
+| `mob_griefing` | Orewyn | done | `crates/orewyn/tests/it/mobs/zombies.rs` |
 | `natural_health_regeneration` | Fallow | done | Fallow `plugins/fallow-hunger/src/players.rs` |
 | `player_movement_check` | Orewyn | done | `crates/orewyn/tests/it/movement_budget.rs` |
 | `players_nether_portal_creative_delay`, `players_nether_portal_default_delay` | Orewyn | done | `crates/orewyn/tests/it/portals_rules.rs` |
@@ -125,7 +125,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
-| `acacia_boat`, `acacia_chest_boat`, `bamboo_chest_raft`, `bamboo_raft`, `birch_boat`, `birch_chest_boat`, `cherry_boat`, `cherry_chest_boat`, `dark_oak_boat`, `dark_oak_chest_boat`, `jungle_boat`, `jungle_chest_boat`, `mangrove_boat`, `mangrove_chest_boat`, `oak_boat`, `oak_chest_boat`, `pale_oak_boat`, `pale_oak_chest_boat`, `poplar_boat`, `poplar_chest_boat`, `spruce_boat`, `spruce_chest_boat` | Orewyn | open: [orewyn#2790](https://github.com/orewyn/orewyn/issues/2790) | A named boat loses its name. No fall damage and lily pads stay (orewyn#2871); /tag and plugin acts are orewyn#2769. Built: `crates/orewyn/tests/it/vehicles/boats.rs` |
+| `acacia_boat`, `acacia_chest_boat`, `bamboo_chest_raft`, `bamboo_raft`, `birch_boat`, `birch_chest_boat`, `cherry_boat`, `cherry_chest_boat`, `dark_oak_boat`, `dark_oak_chest_boat`, `jungle_boat`, `jungle_chest_boat`, `mangrove_boat`, `mangrove_chest_boat`, `oak_boat`, `oak_chest_boat`, `pale_oak_boat`, `pale_oak_chest_boat`, `poplar_boat`, `poplar_chest_boat`, `spruce_boat`, `spruce_chest_boat` | Orewyn | open: [orewyn#2871](https://github.com/orewyn/orewyn/issues/2871) | No fall damage and lily pads stay; /tag and plugin acts are orewyn#2769. Built: `crates/orewyn/tests/it/vehicles/boats.rs` |
 | `allay` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Items and dance: `crates/orewyn/tests/it/mobs_provider_items/allay.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `area_effect_cloud`, `firework_rocket` | Orewyn | open: [orewyn#2866](https://github.com/orewyn/orewyn/issues/2866) | Not saved with the chunk (`crates/orewyn-kernel/src/entities/saving/record.rs`, `crates/orewyn-kernel/src/entities/saving.rs`). Otherwise built: `crates/orewyn/tests/it/potions.rs`, `crates/orewyn/tests/it/wind_and_fireworks.rs` |
 | `armadillo` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Rolls up and sheds: `crates/orewyn/tests/it/mobs/curl.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
@@ -194,10 +194,10 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 | `shulker` | Orewyn | open: [orewyn#2883](https://github.com/orewyn/orewyn/issues/2883) | A mind cannot set the face it sits on or how far it peeks; only its colour (`crates/orewyn-model/src/model/appearance/table.rs`) |
 | `shulker_bullet` | Orewyn | open: [orewyn#2876](https://github.com/orewyn/orewyn/issues/2876) | No homing flight and no levitation (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
 | `small_fireball` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/fireball.rs`, `crates/orewyn/tests/it/dispensers.rs` |
-| `sniffer` | Orewyn | open: [orewyn#2597](https://github.com/orewyn/orewyn/issues/2597) | A breeding cannot drop its egg instead of a baby. Built: `crates/orewyn/tests/it/mobs_provider_looks/sniffer.rs` |
+| `sniffer` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Drops its egg: `crates/orewyn/tests/it/mobs_provider_breeding.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `snow_golem` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks, shorn of its pumpkin, hurt by water bottles: `crates/orewyn/tests/it/golems.rs`, `crates/orewyn-kernel/src/projectiles/potion.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `spawner_minecart` | Fallow | open: [fallow#544](https://github.com/orewyn/fallow/issues/544) | Nothing runs its spawner or places it (`crates/orewyn-shared/src/world/minecart.rs` has no such cart) |
-| `strider` | Orewyn | open: [orewyn#2649](https://github.com/orewyn/orewyn/issues/2649) | No path leads over lava. Walks on lava and is ridden: `crates/orewyn/tests/it/mobs_provider_looks/strider.rs`, `crates/orewyn/tests/it/mobs_provider_mounts.rs` |
+| `strider` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Walks over lava and is ridden: `crates/orewyn/tests/it/mobs_provider_looks/strider.rs`, `crates/orewyn/tests/it/mobs_provider_mounts.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `trident` | Orewyn | done | `crates/orewyn/tests/it/enchanted_tridents.rs` |
 | `villager`, `wandering_trader` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Trade screen: `crates/orewyn/tests/it/mobs/trading.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `wind_charge` | Orewyn | done | `crates/orewyn/tests/it/wind_and_fireworks.rs` |

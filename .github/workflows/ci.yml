@@ -1,6 +1,6 @@
 # The checks of a pull request: Lint, and the tests that its change can break.
-# Result decides whether it can enter the merge queue, which runs every test
-# (full-sweep.yml). The steps are in .github/actions.
+# Result decides whether it can merge; full-sweep.yml then runs every test on
+# main. The steps are in .github/actions.
 # Who can start a run, and why the workflow is built as it is:
 # docs/guides/github-actions.md.
 name: CI
@@ -128,6 +128,22 @@ jobs:
           data: ${{ needs.gate.outputs.data }}
           recordings: ${{ needs.gate.outputs.key }}
 
+  # The tests that run cargo, which no shard runs. It runs whenever the tests do.
+  cargo:
+    name: Tests that run cargo
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      needs.data.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/run-cargo-tests
+        with:
+          data: ${{ needs.gate.outputs.data }}
+
   # What a change can break beside the tests. It builds for itself, so it starts
   # together with the build of the tests.
   examples:
@@ -172,7 +188,7 @@ jobs:
   result:
     name: Result
     if: ${{ always() && !github.event.repository.private && github.event.action != 'closed' }}
-    needs: [gate, lint, build, plugins, test, examples]
+    needs: [gate, lint, build, plugins, test, cargo, examples]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

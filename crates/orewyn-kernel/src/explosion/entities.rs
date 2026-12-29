@@ -29,6 +29,17 @@ pub(super) struct Impact {
     pub(super) push: [f64; 3],
 }
 
+impl Blast {
+    /// The box around the feet of all that [`impact`] reaches.
+    pub(super) fn reach(self) -> Aabb {
+        let far = f64::from(self.radius) * 2.0;
+        Aabb {
+            min: self.center.map(|v| v - far),
+            max: self.center.map(|v| v + far),
+        }
+    }
+}
+
 /// Vanilla's damage and knockback for an entity with these feet and eyes.
 pub(super) fn impact(
     blast: Blast,
@@ -108,7 +119,10 @@ impl State {
         });
         chunks.falls = falls;
         let mut broken = Vec::new();
-        for (&id, e) in self.entities.all.of_mut(world) {
+        for id in self.entities.all.near(world, &blast.reach()) {
+            let Some(e) = self.entities.all.get(&id) else {
+                continue;
+            };
             let (width, height) = match e.loose.as_ref().map(|l| &l.content) {
                 Some(Content::Item(_)) => (0.25, 0.25),
                 Some(Content::Orb(_)) => (0.5, 0.5),
@@ -131,8 +145,10 @@ impl State {
             if e.loose.is_none() && e.living.is_none() {
                 continue;
             }
-            e.velocity = std::array::from_fn(|a| e.velocity[a] + hit.push[a] * strength);
-            e.pushed = true;
+            if let Some(e) = self.entities.all.get_mut(&id) {
+                e.velocity = std::array::from_fn(|a| e.velocity[a] + hit.push[a] * strength);
+                e.pushed = true;
+            }
         }
         for id in broken {
             self.entity_destroyed(id);

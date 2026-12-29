@@ -22,19 +22,17 @@ runs:
       shell: bash
       run: |
         # The checked out commit is the change merged into main.
-        case "$GITHUB_EVENT_NAME" in pull_request | merge_group)
-          if git diff --quiet HEAD^1 HEAD -- \
-            deny.toml .github/scripts/deny.sh Cargo.lock '**/Cargo.lock' Cargo.toml '**/Cargo.toml'; then
-            echo "No dependency changed."
-            exit
-          fi ;;
-        esac
+        if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- \
+          deny.toml .github/scripts/deny.sh Cargo.lock '**/Cargo.lock' Cargo.toml '**/Cargo.toml'; then
+          echo "No dependency changed."
+          exit
+        fi
         .github/scripts/deny.sh bans licenses sources
     - name: Format, lints, generated code and standards
       shell: bash
       run: |
         scope=()
-        case "$GITHUB_EVENT_NAME" in pull_request | merge_group) scope=(--changed) ;; esac
+        if [ "$GITHUB_EVENT_NAME" = pull_request ]; then scope=(--changed); fi
         cargo xtask check "${scope[@]}" --fast
     - name: Title of the pull request
       if: github.event_name == 'pull_request'

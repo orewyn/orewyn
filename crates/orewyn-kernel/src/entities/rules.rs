@@ -35,6 +35,7 @@ fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
             rest: 6_000,
             growth: 24_000,
             experience: [1, 7],
+            item: None,
         }),
         taming: tamed_by.map(|item| Taming {
             items: vec![item.to_owned()],
