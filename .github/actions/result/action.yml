@@ -20,7 +20,7 @@ runs:
           | with_entries(.value |= .result)
           | .gate == "success"
             and ($needs.lint == "false" or .lint == "success")
-            and ($needs.tests == "false" or (.build == "success"
+            and ($needs.tests == "false" or (.build == "success" and .plugins == "success"
               and (.test == "success" or $shards == "[]")))
             and ($needs.examples == "false" or .examples == "success")
         ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run, as it does for a draft (docs/guides/github-actions.md)"; exit 1; }

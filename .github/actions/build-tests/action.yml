@@ -36,7 +36,7 @@ runs:
         if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
         scope=()
         if [ "$GITHUB_EVENT_NAME" = pull_request ]; then scope=(--changed); fi
-        cargo xtask shards "${scope[@]}" --out shards
+        cargo xtask shards "${scope[@]}" --plugins-elsewhere --out shards
         echo "shards=$(cat shards/matrix)" >> "$GITHUB_OUTPUT"
     # Anyone can download an artifact, so none holds Mojang's data.
     - uses: actions/upload-artifact@v7.0.2
@@ -47,8 +47,6 @@ runs:
         path: |
           rust-toolchain.toml
           shards
-          test/plugins/target/packages
-          test/plugins/target/wasm32-wasip2/release/*.wasm
         retention-days: 1
         compression-level: 0
         if-no-files-found: error

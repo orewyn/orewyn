@@ -95,11 +95,24 @@ jobs:
           data: ${{ needs.gate.outputs.data }}
           recordings: ${{ needs.gate.outputs.key }}
 
+  # The plugins that the tests load, built beside the tests on a runner of their own.
+  plugins:
+    name: Build the test plugins
+    needs: gate
+    if: needs.gate.outputs.tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: $/.github/actions/build-plugins
+
   test:
     name: Tests (${{ matrix.shard }} of ${{ strategy.job-total }})
-    needs: [gate, build]
+    needs: [gate, build, plugins]
     if: >-
       !cancelled() && needs.build.result == 'success' &&
+      needs.plugins.result == 'success' &&
       needs.build.outputs.shards != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -159,7 +172,7 @@ jobs:
   result:
     name: Result
     if: ${{ always() && !github.event.repository.private && github.event.action != 'closed' }}
-    needs: [gate, lint, build, test, examples]
+    needs: [gate, lint, build, plugins, test, examples]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
