@@ -63,7 +63,7 @@ Two players join a running creative instance, one breaks blocks, and the time un
 
 ## The view that plugins read
 
-Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-0322](../adr/ADR-0322-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
+Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
 
 | One block change in a chunk that a reader holds | Before | After | Budget |
 |---|---|---|---|

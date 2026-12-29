@@ -35,7 +35,7 @@ pub struct Formats {
 }
 
 /// A column of chunk sections. A clone shares the parts of its original until one of the two
-/// changes a part ([ADR-0322](../../../../docs/adr/ADR-0322-a-chunk-clone-shares-its-parts.md)).
+/// changes a part ([ADR-3243](../../../../docs/adr/ADR-3243-a-chunk-clone-shares-its-parts.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chunk {
     /// Where the chunk is.
