@@ -1,11 +1,5 @@
 use super::*;
-
-pub(in crate::standards) fn source(path: &str, text: &str) -> Source {
-    Source {
-        path: path.to_owned(),
-        text: text.to_owned(),
-    }
-}
+use crate::standards::sources::source;
 
 fn shipped(sources: &[Source]) -> Vec<(&str, usize)> {
     outside(sources)
