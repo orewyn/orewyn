@@ -30,7 +30,7 @@ impl Ctx {
     ) -> Result<(), Error> {
         let at: BlockPos = at.into();
         let states = self.block_states(&structure.palette)?;
-        let shift = |[x, y, z]: [i32; 3]| {
+        let shift = |BlockPos { x, y, z }: BlockPos| {
             BlockPos::new(
                 at.x.saturating_add(x),
                 at.y.saturating_add(y),

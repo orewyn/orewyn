@@ -1,0 +1,16 @@
+# A vanilla save in online mode, with every key of its world written out.
+config-version = 2
+motd = "A vanilla world on orewyn"
+max-players = 20
+
+[worlds]
+view-distance = 10
+
+[worlds."orewyn:world"]
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
+game-mode = "survival"
+path      = "worlds/world"
+# seed = "my seed"   # empty picks a random seed that the world keeps

@@ -5,15 +5,12 @@
 use orewyn_shared::world::mobs::{MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MobAttack, MobHit, MobTarget};
 use uuid::Uuid;
 
-use crate::kernel::combat::{Cause, Difficulty, Source};
+use crate::kernel::combat::{Cause, Difficulty, Source, asked_effect};
 use crate::kernel::entities::anger::{AGGRESSIVE, Anger, MOB_FLAGS};
 use crate::kernel::melee::{Blow, OnHit};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Effect, EffectInstance, GameMode, MetadataValue};
-
-/// The strongest instant effect of a hit: harming does 768, under [`MAX_HIT_DAMAGE`].
-const MAX_INSTANT_AMPLIFIER: u8 = 7;
+use crate::model::{EffectInstance, GameMode, MetadataValue};
 
 impl State {
     /// Whether the mobs of a world go only for whom their plugin chooses.
@@ -84,7 +81,7 @@ impl State {
         match attack {
             MobAttack::Bite => self.mob_bite(id),
             MobAttack::Hit(hit) => self.mob_hit(id, hit),
-            MobAttack::Shoot(shot) => self.mob_shoot(id, shot),
+            MobAttack::Shoot(shot) => self.mob_shoot(id, &shot),
         }
     }
 
@@ -104,20 +101,8 @@ impl State {
             return;
         };
         let effects = hit.effects.into_iter().take(MAX_HIT_EFFECTS);
-        let effects: Vec<EffectInstance> = effects
-            .filter_map(|given| {
-                let effect = Effect::from_name(&given.name)?;
-                (given.duration != 0).then(|| {
-                    let most = if effect.is_instant() {
-                        MAX_INSTANT_AMPLIFIER
-                    } else {
-                        u8::MAX
-                    };
-                    let amplifier = given.amplifier.min(most);
-                    EffectInstance::new(effect, amplifier, given.duration.max(-1))
-                })
-            })
-            .collect();
+        let effects: Vec<EffectInstance> =
+            effects.filter_map(|given| asked_effect(&given)).collect();
         // A hit that does no damage only gives its effects.
         if hit.damage <= 0.0 {
             return self.affect_all(anger.at, Some(id), position, effects);

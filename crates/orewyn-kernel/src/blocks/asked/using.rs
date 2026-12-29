@@ -82,7 +82,11 @@ impl State {
     }
 
     /// Changes the world and takes what the use costs.
-    pub(super) fn finish_use(&mut self, player: EntityId, using: Using) -> Result<(), String> {
+    pub(in crate::blocks) fn finish_use(
+        &mut self,
+        player: EntityId,
+        using: Using,
+    ) -> Result<(), String> {
         let Using {
             hotbar,
             creative,

@@ -4,7 +4,7 @@ use crate::wire::NbtCompound;
 
 use super::fields::Fields;
 use super::{
-    ArmorStand, BlockDisplay, EndCrystal, ExperienceOrb, FallingBlock, Interaction, Item,
+    ArmorStand, BlockDisplay, Cushion, EndCrystal, ExperienceOrb, FallingBlock, Interaction, Item,
     ItemDisplay, ItemFrame, LeashKnot, Painting, TextDisplay,
 };
 
@@ -59,6 +59,8 @@ families! {
     ItemFrame(ItemFrame): "item_frame" | "glow_item_frame",
     /// A painting.
     Painting(Painting): "painting",
+    /// A cushion.
+    Cushion(Cushion): "cushion",
     /// An end crystal.
     EndCrystal(EndCrystal): "end_crystal",
     /// A leash knot.

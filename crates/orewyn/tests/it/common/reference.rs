@@ -74,11 +74,23 @@ pub fn find(dimension_type: &'static str, set: &str) -> Vec<Reference> {
 impl Reference {
     /// The chunk of the recording, which holds the targets and the chunks around them.
     pub fn chunk(&self, x: i32, z: i32) -> Chunk {
+        self.try_chunk(x, z).unwrap()
+    }
+
+    /// The chunk of the recording, if it holds one there.
+    pub fn try_chunk(&self, x: i32, z: i32) -> Option<Chunk> {
         let mut regions = WorldFolder::new(&self.dir)
             .dimension(self.dimension_type, false)
             .unwrap();
-        let nbt = regions.read_nbt(x, z).unwrap().unwrap();
-        self.codec.decode(&nbt).unwrap()
+        let nbt = regions.read_nbt(x, z).unwrap()?;
+        Some(self.codec.decode(&nbt).unwrap())
+    }
+
+    /// The chunks that the recorder compares, as its manifest lists them.
+    pub fn targets(&self) -> Vec<(i32, i32)> {
+        let text = std::fs::read_to_string(self.dir.join("manifest.json")).unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(&text).unwrap();
+        serde_json::from_value(manifest["targets"].clone()).unwrap()
     }
 
     /// Writes a world folder that holds the recorded chunks within `radius` of `center`

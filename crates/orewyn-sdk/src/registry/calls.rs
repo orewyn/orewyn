@@ -96,7 +96,8 @@ impl Ctx {
         item_of(&read::item(name)?).ok_or_else(unreadable)
     }
 
-    /// The blocks in a block tag, such as `minecraft:logs`.
+    /// The blocks in a block tag, such as `minecraft:logs`, in vanilla's order. That is
+    /// the order of the tag files, pack after pack, a nested tag in its place.
     ///
     /// # Errors
     ///
@@ -105,7 +106,8 @@ impl Ctx {
         self.registry_tag(TagRegistry::Block, tag)
     }
 
-    /// The items in an item tag, such as `minecraft:beds`.
+    /// The items in an item tag, such as `minecraft:beds`, in the order of
+    /// [`Ctx::block_tag`].
     ///
     /// # Errors
     ///
@@ -132,7 +134,8 @@ impl Ctx {
         self.registry_tagged(TagRegistry::Item, item, tag)
     }
 
-    /// The members of a tag of a registry, with what the world's data packs add.
+    /// The members of a tag of a registry, with what the world's data packs add, in the
+    /// order of [`Ctx::block_tag`].
     ///
     /// # Errors
     ///

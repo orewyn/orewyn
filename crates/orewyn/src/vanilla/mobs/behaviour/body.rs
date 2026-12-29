@@ -1,6 +1,6 @@
 //! What the goals of one mob see and ask for.
 
-use orewyn_shared::ai::block_of;
+use super::block_of;
 use orewyn_shared::world::mobs::{Graze, MobHive, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 

@@ -3,12 +3,13 @@
 use crate::model::Deed;
 use crate::model::statistics::StatType;
 
+use crate::kernel::combat::Source;
 use crate::kernel::statistics::facts::{Fact, Killer};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
-    pub(super) fn count_death(&mut self, player: EntityId, killer: Option<EntityId>) {
+    pub(super) fn count_death(&mut self, player: EntityId, killer: Option<EntityId>, last: Source) {
         self.count(player, StatType::Custom, "minecraft:deaths", 1);
         // As vanilla: phantoms start over.
         if let Some(statistics) = self.statistics.get(&player) {
@@ -35,8 +36,9 @@ impl State {
             self.count(killer, StatType::Custom, "minecraft:player_kills", 1);
             // As vanilla: killing oneself is no kill.
             if killer != player {
-                self.deed(killer, || Deed::Killed("minecraft:player".to_owned()));
-                self.deed(player, || Deed::KilledByPlayer);
+                let blow = self.deed_blow(last, Some(killer));
+                self.kill_deeds(killer, "minecraft:player", last);
+                self.deed(player, || Deed::KilledByPlayer(blow));
             }
         }
     }

@@ -3,7 +3,7 @@
 use alloc::vec::Vec;
 
 use crate::world::db::Wire;
-use crate::world::mobs::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
+use crate::world::mobs::{Breeding, Grazing, Healing, Laying, MobRules, Shearing, Taming};
 
 impl Wire for Breeding {
     fn put(&self, out: &mut Vec<u8>) {
@@ -40,6 +40,20 @@ impl Wire for Taming {
             items: Wire::take(input)?,
             one_in: Wire::take(input)?,
             trusts: u8::take(input)? != 0,
+        })
+    }
+}
+
+impl Wire for Healing {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.item.put(out);
+        u32::from(self.health).put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            item: Wire::take(input)?,
+            health: u16::try_from(u32::take(input)?).ok()?,
         })
     }
 }
@@ -96,6 +110,8 @@ impl Wire for MobRules {
         self.breeding.put(out);
         self.taming.put(out);
         u8::from(self.wild_young).put(out);
+        self.healing.put(out);
+        u8::from(self.tamed_food).put(out);
         self.shearing.put(out);
         self.grazing.put(out);
         self.laying.put(out);
@@ -107,6 +123,8 @@ impl Wire for MobRules {
             breeding: Wire::take(input)?,
             taming: Wire::take(input)?,
             wild_young: u8::take(input)? != 0,
+            healing: Wire::take(input)?,
+            tamed_food: u8::take(input)? != 0,
             shearing: Wire::take(input)?,
             grazing: Wire::take(input)?,
             laying: Wire::take(input)?,

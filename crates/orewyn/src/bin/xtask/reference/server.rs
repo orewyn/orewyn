@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 
 /// The heap a server may use, unless `JDK_JAVA_OPTIONS` says otherwise. The default, a quarter
-/// of the machine's memory, ran out while recording the `structures` sets.
+/// of the machine's memory, ran out in a large recording.
 const HEAP: &str = "-Xmx8G";
 
 const START_TIMEOUT: Duration = Duration::from_mins(5);

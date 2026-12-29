@@ -5,11 +5,8 @@
 //! For each old version the old server generates a few chunks and console
 //! commands place a fixture of blocks that upgrades have to change. The world
 //! is `input`. The current server upgrades a copy with `--forceUpgrade`
-//! (`forced`), then loads and saves the chunks (`expected`). Last it generates
-//! new chunks around that world (`blended`), which vanilla blends with it.
-//! Nothing it writes is committed (ADR-0011).
+//! (`forced`), then loads and saves the chunks (`expected`). Nothing it writes is committed (ADR-0011).
 
-mod blend;
 mod fixture;
 mod java;
 mod record;
@@ -22,7 +19,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 use crate::extract_data::mojang;
-use crate::reference::{data_format, target_version};
+use crate::reference::target_version;
 use crate::{flag_value, vanilla, workspace_root};
 
 /// The old versions, besides the release before the current one.
@@ -54,10 +51,6 @@ pub fn run(args: &[String]) -> Result<()> {
     let current = release(&cache, &target_version(&root)?, java)
         .context("the current version, which does every upgrade")?;
     let vanilla = root.join("data/vanilla").join(&current.version);
-    let pack = blend::Pack {
-        data: vanilla.join("data"),
-        format: data_format(&vanilla)?,
-    };
     let versions = match flag_value(args, "--version") {
         Some(v) => vec![v.to_owned()],
         None => OLD_VERSIONS
@@ -75,7 +68,6 @@ pub fn run(args: &[String]) -> Result<()> {
                 &current,
                 &cache.join("upgrade").join(version),
                 &out.join(version),
-                &pack,
             )
         });
         if let Err(error) = result {

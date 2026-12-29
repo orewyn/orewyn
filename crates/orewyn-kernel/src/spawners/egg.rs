@@ -150,9 +150,10 @@ impl State {
             physics: &*physics,
         };
         let hit = physics.trace(&sea, eyes, end, &what)?;
-        let name = chunks.block_name_at(hit.pos)?;
+        let pos = <[i32; 3]>::from(hit.pos);
+        let name = chunks.block_name_at(pos)?;
         // A waterlogged block is no fluid block, as in vanilla.
-        matches!(name, "minecraft:water" | "minecraft:lava").then_some(hit.pos)
+        matches!(name, "minecraft:water" | "minecraft:lava").then_some(pos)
     }
 
     /// The mob of an egg appears `height` over the floor of the block at `cell`, looking any

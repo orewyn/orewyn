@@ -46,14 +46,14 @@ impl State {
         if outcome.success {
             self.wear_weapon(blow);
             let taken = outcome.resolved.health + outcome.resolved.absorbed;
-            self.hit_deeds(blow.target, blow.attacker, blow.amount, taken);
+            self.hit_deeds(blow, taken);
             self.after_hit(blow);
             for next in &blow.sweep {
                 self.strike(next.clone());
             }
         }
         if died {
-            self.die(blow.target, blow.source.kind, blow.attacker);
+            self.die(blow.target, blow.source, blow.attacker);
         }
         if outcome.success {
             self.on_hit(blow);

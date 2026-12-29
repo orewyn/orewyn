@@ -85,7 +85,7 @@ impl Worms {
             let Ok(Some(state)) = ctx.entity(world, worm.number) else {
                 continue;
             };
-            worm.mind.at = state.position.into();
+            worm.mind.at = state.position;
             drives.push(worm.live(age, state.rotation.yaw));
             // Spread over the ticks, so they do not all think at once.
             if !(now + u64::from(worm.number)).is_multiple_of(THINK) {
@@ -99,7 +99,7 @@ impl Worms {
                 let mut path = PathQuery::new(
                     id,
                     PathMode::Walk,
-                    state.position.into(),
+                    state.position,
                     WIDTH,
                     HEIGHT,
                     target,
@@ -148,9 +148,8 @@ impl Worms {
                 self.worms.remove(index);
                 continue;
             };
-            let [x, y, z] = worm.mind.at;
-            let [px, py, pz] = nearest.position;
-            let far = (px - x) * (px - x) + (py - y) * (py - y) + (pz - z) * (pz - z);
+            let Vec3 { x, y, z } = nearest.position - worm.mind.at;
+            let far = x * x + y * y + z * z;
             let smelt = (far <= CHASE * CHASE).then_some(nearest.position);
             if let (Some(owner), Some(_), None) = (worm.owner, smelt, worm.mind.player) {
                 let _ = ctx.tell(owner, "The worm smells a player.");

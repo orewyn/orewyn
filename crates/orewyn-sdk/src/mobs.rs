@@ -22,7 +22,7 @@
 //! fn step(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error> {
 //!     if let Some(state) = ctx.entity(world, 1)? {
 //!         let (yaw, drive) = walk
-//!             .steer(state.position.into(), 0.4, 0.25)
+//!             .steer(state.position, 0.4, 0.25)
 //!             .unwrap_or((state.rotation.yaw, Default::default()));
 //!         ctx.drive_mobs(world, &[MobDrive { number: 1, yaw, drive }])?;
 //!     }

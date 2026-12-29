@@ -17,6 +17,15 @@ const REVOKE: &str = "orewyn:advancement/revoke";
 /// A statistic changed.
 const STATISTIC: &str = "orewyn:statistic/change";
 
+/// The counters of time, which the instance or a plugin adds to in every tick.
+const TIMES: [&str; 5] = [
+    "minecraft:play_time",
+    "minecraft:total_world_time",
+    "minecraft:time_since_death",
+    "minecraft:time_since_rest",
+    "minecraft:sneak_time",
+];
+
 /// What the next tick tells plugins.
 #[derive(Debug, Default)]
 pub(crate) struct News {
@@ -30,8 +39,8 @@ pub(crate) struct News {
 }
 
 impl State {
-    /// Keeps a counted change for the plugins that listen. Distances change with each
-    /// step and are left out, as are the counters of time, which do not come here.
+    /// Keeps a counted change for the plugins that listen. Distances and counters of time
+    /// change all the time and are left out, whoever counts them.
     pub(crate) fn tell_statistic(
         &mut self,
         player: EntityId,
@@ -40,7 +49,7 @@ impl State {
         value: i32,
         amount: i32,
     ) {
-        if key.ends_with("_one_cm") || !self.watched(STATISTIC) {
+        if key.ends_with("_one_cm") || TIMES.contains(&key) || !self.watched(STATISTIC) {
             return;
         }
         let change = (player, kind, key.to_owned(), value, amount);

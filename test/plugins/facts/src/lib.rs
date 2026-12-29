@@ -112,6 +112,9 @@ fn lines(ctx: &mut Ctx, player: PlayerHandle) -> Result<Vec<String>, Error> {
         format!("heights {}", heights(ctx, player)?),
         entities(ctx)?,
         tagged(ctx)?,
+        ctx.registry_tag(TagRegistry::EntityType, "skeletons")?
+            .join(" ")
+            .replace("minecraft:", ""),
     ])
 }
 

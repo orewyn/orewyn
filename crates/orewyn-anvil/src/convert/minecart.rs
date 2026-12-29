@@ -69,6 +69,21 @@ pub(super) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
     })
 }
 
+/// The cart `new`, which the running world made, with the keys of `data` on it. Where and
+/// which it is stays.
+pub(crate) fn cart_with(new: &SavedCart, data: &NbtCompound) -> Option<SavedCart> {
+    let mut entity = compound(new, "a minecart").ok()?;
+    for (key, value) in data.iter() {
+        if !matches!(
+            key,
+            "id" | "UUID" | "Pos" | "Motion" | "Rotation" | "Passengers"
+        ) {
+            entity.insert(key.to_owned(), value.clone());
+        }
+    }
+    cart(&entity)
+}
+
 /// Puts the minecarts back into the entity list.
 pub(super) fn write(
     carts: Option<&[SavedCart]>,

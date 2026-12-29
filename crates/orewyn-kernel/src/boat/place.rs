@@ -66,12 +66,13 @@ impl State {
         let Some(hit) = physics.trace(&sea, eyes, end, &what) else {
             return false;
         };
-        if !physics.is_free(&sea, Aabb::of_entity(hit.point, WIDTH, HEIGHT)) {
+        let point = <[f64; 3]>::from(hit.point);
+        if !physics.is_free(&sea, Aabb::of_entity(point, WIDTH, HEIGHT)) {
             return false;
         }
-        let number = chunks.boats.add(Boat::at(kind, hit.point, yaw));
-        chunks.touch(crate::kernel::vehicle::chunk_at(hit.point));
-        tracing::debug!("placed boat {number} at {:?}", hit.point);
+        let number = chunks.boats.add(Boat::at(kind, point, yaw));
+        chunks.touch(crate::kernel::vehicle::chunk_at(point));
+        tracing::debug!("placed boat {number} at {point:?}");
         true
     }
 }
