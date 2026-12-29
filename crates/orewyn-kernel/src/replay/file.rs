@@ -1,4 +1,4 @@
-//! The replay file: the magic `OREWRPL4`, then records, each a little-endian
+//! The replay file: the magic `OREWRPL5`, then records, each a little-endian
 //! `u32` length and that many bytes of JSON. The first record is the
 //! [`Header`], every other one a [`TickRecord`].
 
@@ -10,7 +10,7 @@ use crate::model::Input;
 use serde::{Deserialize, Serialize};
 
 /// The first eight bytes of a replay file.
-pub const MAGIC: &[u8; 8] = b"OREWRPL4";
+pub const MAGIC: &[u8; 8] = b"OREWRPL5";
 
 /// The largest record the reader accepts.
 const MAX_RECORD: usize = 256 * 1024 * 1024;
@@ -55,13 +55,17 @@ pub struct ChunkJobs {
     /// ([ADR-2953](../../../../docs/adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)).
     #[serde(skip_serializing_if = "is_zero")]
     pub written: u32,
+    /// The stored chunks whose reads the tick applied, as ADR-3231 decides.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub loaded: Vec<(i32, i32)>,
 }
 
 impl ChunkJobs {
     /// Whether the tick did none of these.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.handed_out.is_empty() && self.taken_in.is_empty() && self.written == 0
+        let steps = self.handed_out.is_empty() && self.taken_in.is_empty();
+        steps && self.written == 0 && self.loaded.is_empty()
     }
 }
 

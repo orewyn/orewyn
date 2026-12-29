@@ -8,7 +8,6 @@ roles = ["game"]
 [plugin.permissions]
 request = [
   "host:loot/write",
-  "host:players/message",
   "host:display/write",
   "host:blocks/read",
   "host:worlds/read",
@@ -28,7 +27,6 @@ roles = ["game"]
 [plugin.permissions]
 request = [
   "host:loot/write",
-  "host:players/message",
   "host:display/write",
   "host:blocks/read",
   "host:worlds/read",

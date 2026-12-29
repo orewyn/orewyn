@@ -70,7 +70,7 @@ orewyn_shared::guest (bindings generated at build time; plugins under test/plugi
 - `orewyn::model` holds neutral types. The edge turns Java packets into them and the kernel never sees anything else.
 - `orewyn::kernel` owns the store, the 20 TPS tick loop and the plugin scheduler. It talks to the edge through bounded channels and to plugins through the `PluginInstance` trait. Each call to a plugin is a message with an answer, which the slot of the plugin sends ([ADR-0661](../adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 - `orewyn::plugin` parses manifests, resolves toggles and the dependency graph.
-- `orewyn::plugin::host` is the only module that uses Wasmtime.
+- `orewyn::plugin::host` (the crate `orewyn-host`) is the only crate that ships Wasmtime; `cargo xtask check` holds it by manifest.
 - `orewyn::plugin::contracts` holds the generated contract traits and the registry.
 - The layering rules are checked by `cargo xtask check` ([ADR-0022](../adr/ADR-0022-plugin-host-crate-layout.md)), between crates and between the modules of `orewyn` ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)).
 

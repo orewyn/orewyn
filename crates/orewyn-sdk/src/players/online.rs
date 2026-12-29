@@ -158,8 +158,6 @@ impl Ctx {
     }
 
     fn tell_all(&mut self, players: &[OnlinePlayer], text: &Text) -> Result<(), Error> {
-        players
-            .iter()
-            .try_for_each(|p| self.tell_styled(p.handle, text))
+        players.iter().try_for_each(|p| self.tell(p.handle, text))
     }
 }

@@ -5,9 +5,10 @@ use std::path::Path;
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::{BookSeen, Seen, TestClient};
 
+use crate::common::answers::{answered, seen_until};
 use crate::common::building::{item, place, state};
 use crate::common::folders::pack_meta;
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::{message, stays, until};
 
 use super::{put, started};
 
@@ -33,26 +34,39 @@ fn extra(world: &Path) {
     );
 }
 
-async fn told(client: &mut TestClient, line: &str) -> Vec<Seen> {
+/// Runs `line` and returns all that the client is told until `done` holds for it, and
+/// what was on its way by then: the refusal of a command that does not exist comes after it.
+async fn told(client: &mut TestClient, line: &str, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
     client.command(line).await.unwrap();
-    client
-        .seen_for(std::time::Duration::from_secs(2))
-        .await
-        .unwrap()
+    let mut heard = all_until(client, &done).await;
+    assert!(done(&heard), "{line}: {heard:?}");
+    client.command("end-of-told").await.unwrap();
+    let over = |got: &[Seen]| {
+        let mark = |s: &Seen| matches!(s, Seen::Message(m) if m.ends_with("end-of-told"));
+        got.iter().any(mark)
+    };
+    let rest = all_until(client, over).await;
+    assert!(over(&rest), "{line}: {rest:?}");
+    heard.extend(rest);
+    heard
+}
+
+/// Like `seen_until`, with the book and the advancements, which `seen` leaves out.
+async fn all_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    until(client, read, done).await
+}
+
+/// Whether the client was told `text`.
+fn says(text: &str) -> impl Fn(&[Seen]) -> bool {
+    let wanted = message(text);
+    move |heard| heard.contains(&wanted)
 }
 
 /// What the client sees of the tags that a reload sends, once the plugin is answered.
 async fn reloaded(client: &mut TestClient, line: &str) -> (bool, Vec<Seen>) {
-    let mut heard = told(client, line).await;
     // The packs are read beside the ticks, which takes a while in a debug build.
-    for _ in 0..30 {
-        if heard.iter().any(|s| matches!(s, Seen::Message(_))) {
-            break;
-        }
-        let more = client.seen_for(std::time::Duration::from_secs(1)).await;
-        heard.extend(more.unwrap());
-    }
-    assert!(heard.contains(&message("reloaded")), "{line}: {heard:?}");
+    let heard = told(client, line, says("reloaded")).await;
     let marked = heard.iter().any(|s| {
         matches!(s, Seen::Tags(names) if names.contains(&"minecraft:block/t:marked".to_owned()))
     });
@@ -81,17 +95,12 @@ async fn a_plugin_switches_a_pack_off_and_on_while_players_are_online() {
     let off = || world.read_data_packs().unwrap().disabled;
     ann.recipe_book = true;
 
-    let heard = told(&mut ann, "recipe give Ann t:thing").await;
-    assert!(knows(&heard), "{heard:?}");
-    let heard = told(&mut ann, "pack-grant t:won").await;
-    assert!(toasts(&heard), "{heard:?}");
-    let heard = told(&mut ann, "pack-loot t:prize").await;
-    assert!(
-        heard.contains(&message("loot minecraft:emerald")),
-        "{heard:?}"
-    );
+    told(&mut ann, "recipe give Ann t:thing", knows).await;
+    told(&mut ann, "pack-grant t:won", toasts).await;
+    let prize = says("loot minecraft:emerald");
+    told(&mut ann, "pack-loot t:prize", &prize).await;
     // A recipe of a plugin, which a reload keeps.
-    told(&mut ann, "pack-recipe").await;
+    told(&mut ann, "pack-recipe", says("added")).await;
 
     // The reload reads all again and keeps what is on.
     let (marked, heard) = reloaded(&mut ann, "pack-reload").await;
@@ -105,32 +114,26 @@ async fn a_plugin_switches_a_pack_off_and_on_while_players_are_online() {
         ("pack-grant t:won", "no advancement `t:won`"),
         ("pack-packs", "packs file/extra=false"),
     ] {
-        let heard = told(&mut ann, line).await;
-        assert!(heard.contains(&message(said)), "{line}: {heard:?}");
+        told(&mut ann, line, says(said)).await;
     }
-    let heard = told(&mut ann, "pack-loot t:prize").await;
+    let answer = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Message(_)));
+    let heard = told(&mut ann, "pack-loot t:prize", answer).await;
     assert!(
         !heard.contains(&message("loot minecraft:emerald")),
         "{heard:?}"
     );
-    let heard = told(&mut ann, "recipe give Ann t:mine").await;
-    let said = message("Unlocked 1 recipe(s) for Ann");
-    assert!(heard.contains(&said), "{heard:?}");
+    let unlocked = says("Unlocked 1 recipe(s) for Ann");
+    told(&mut ann, "recipe give Ann t:mine", unlocked).await;
 
     // A choice that cannot be made keeps the old content.
-    let heard = told(&mut ann, "pack-only file/none").await;
-    let said = message("not reloaded: there is no data pack `file/none`");
-    assert!(heard.contains(&said), "{heard:?}");
+    let kept = says("not reloaded: there is no data pack `file/none`");
+    told(&mut ann, "pack-only file/none", kept).await;
     assert_eq!(off(), ["file/extra"]);
 
     let (marked, heard) = reloaded(&mut ann, "pack-only file/extra").await;
     assert!(marked && knows(&heard), "{heard:?}");
     assert!(off().is_empty());
-    let heard = told(&mut ann, "pack-loot t:prize").await;
-    assert!(
-        heard.contains(&message("loot minecraft:emerald")),
-        "{heard:?}"
-    );
+    told(&mut ann, "pack-loot t:prize", &prize).await;
     instance.shutdown().await;
 }
 
@@ -148,8 +151,16 @@ fn soil(world: &Path) {
 /// Whether a poppy that Ann puts on the ground at `x` stays there.
 async fn plants(ann: &mut TestClient, x: i32, sequence: i32) -> bool {
     place(ann, "poppy", [x, 62, 2], sequence).await;
-    seen(ann, 600).await;
-    ann.block_at(x, 63, 2) == state("poppy")
+    let handled = |s: &Seen| matches!(s, Seen::BlockAck(n) if *n >= sequence);
+    seen_until(ann, |got| got.iter().any(handled)).await;
+    answered(ann, "pack-packs").await;
+    let planted = |c: &TestClient| c.block_at(x, 63, 2) == state("poppy");
+    let there = planted(ann);
+    if there {
+        // And it does not break off right after.
+        stays(ann, 600, planted).await;
+    }
+    there
 }
 
 #[tokio::test]

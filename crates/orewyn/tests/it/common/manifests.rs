@@ -36,6 +36,7 @@ pub const WORLD_PERMS: &[&str] = &[
     "host:saved-worlds/manage",
     "host:saved-worlds/delete",
     "host:players/message",
+    "host:display/write",
     "host:entities/write",
     "host:players/state",
 ];
