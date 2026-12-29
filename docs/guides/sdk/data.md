@@ -282,7 +282,7 @@ Whoever sneaks makes no `Step`, `HitGround` or `ProjectileShoot`, and a spectato
 
 ## Find paths
 
-`ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR-0272](../../adr/ADR-0272-plugins-ask-for-paths.md)).
+`ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). For a mob that walks on lava, such as a strider, set `can_walk_on_lava` on its query ([striders](mob-providers.md#striders)). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR-0272](../../adr/ADR-0272-plugins-ask-for-paths.md)).
 
 ```rust
 use orewyn::paths::{PathAnswer, PathMode, PathQuery};
