@@ -171,7 +171,15 @@ A number provider is the number that `/compute` gives. `provider` is the ID of o
 | a block | `block`, and `at` for conditions on the blocks around it |
 | an entity | `mob` with what you know of it, and `holder` with its score holder |
 
-A `score` provider reads the scoreboard. `minecraft:storage` and `minecraft:environment_attribute` providers are not computed yet.
+A `score` provider reads the scoreboard.
+
+A `storage` provider reads one number from command storage, such as `{type:'minecraft:storage',storage:'acme:arena',path:'round'}`. It gives its `fallback`, else 0, if the path does not select one number. A change that the plugin asked for is there from the next call of the plugins.
+
+An `environment_attribute` provider gives the value of an [environment attribute](https://minecraft.wiki/w/Environment_attribute) in the world, as a float. No attribute is a whole number, so `compute_int` refuses the provider, as vanilla does.
+
+- Set `at` in the context. Without it, a positional attribute gives its default. `gameplay/sky_light_level` is not positional.
+- The biome at `at` counts only if its chunk is loaded.
+- A biome that a pack or a plugin adds changes the attribute as its file says.
 
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 

@@ -42,6 +42,14 @@ pub(super) struct Context {
     explosion_radius: Option<f32>,
 }
 
+impl Context {
+    /// The block that holds the place of the roll, if the caller names one.
+    pub(super) fn block_at(&self) -> Option<[i32; 3]> {
+        #[expect(clippy::cast_possible_truncation, reason = "a block of a world")]
+        self.at.map(|(x, y, z)| [x, y, z].map(|v| v.floor() as i32))
+    }
+}
+
 /// What `roll-with` is asked for.
 pub(super) struct Asked<'a> {
     pub(super) plugin: &'a str,
@@ -76,8 +84,7 @@ pub(super) fn in_world<T>(
     if !context.luck.is_finite() || radius.is_some_and(|r| !(r.is_finite() && r > 0.0)) {
         return Err(failed("luck is finite, and an explosion radius is above 0"));
     }
-    #[expect(clippy::cast_possible_truncation, reason = "a block of a world")]
-    let block_at = at.map(|at| at.map(|v| v.floor() as i32));
+    let block_at = context.block_at();
     let biome = block_at.and_then(|at| worlds.biomes_at(&id, &[at]).first().copied().flatten());
     let registry = worlds.block_registry();
     let block = context

@@ -4,12 +4,15 @@
 //!
 //! `ponytail:` the file is parsed for each call. Upgrade path: keep what it was parsed to.
 
-use orewyn_shared::world::loot::{AskedLoot, AskedScores, LootStack, Named, Refused};
+use std::sync::Arc;
+
+use orewyn_shared::world::loot::{AskedLoot, AskedReads, LootStack, Named, Refused};
 
 use super::State;
 use super::rolls::{neutral, tool};
-use crate::vanilla::loot::compute::{self, Number, Provider, Scores};
+use crate::vanilla::loot::compute::{self, Number, Provider, Reads};
 use crate::vanilla::loot::condition::{Condition, Predicates};
+use crate::vanilla::loot::environment::Attribute;
 use crate::vanilla::loot::function::Function;
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::roll::Env;
@@ -44,7 +47,7 @@ impl State {
     pub(super) fn number<T: Number>(
         &mut self,
         loot: &AskedLoot<'_>,
-        scores: AskedScores<'_>,
+        reads: AskedReads<'_>,
     ) -> Result<T, Refused> {
         let provider = self.provider::<T>(loot.table)?;
         // A written provider draws from one sequence of the plugin.
@@ -52,9 +55,13 @@ impl State {
             Some(_) => id("minecraft:compute"),
             None => id(loot.table),
         };
-        let scores = Scores {
-            holder: scores.holder,
-            read: scores.read,
+        let environment = Arc::clone(&self.environment);
+        let attribute = |a: &Attribute| environment.value(a, reads.environment);
+        let reads = Reads {
+            holder: reads.holder,
+            score: reads.score,
+            storage: reads.storage,
+            attribute: &attribute,
         };
         self.in_context(loot, &sequence, |tables, context, random| {
             let env = &mut Env {
@@ -62,7 +69,7 @@ impl State {
                 context,
                 random,
             };
-            provider.get(env, &scores)
+            provider.get(env, &reads)
         })
         .ok_or_else(|| "the number cannot be computed".to_owned())
     }

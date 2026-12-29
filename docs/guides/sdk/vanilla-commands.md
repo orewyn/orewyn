@@ -24,7 +24,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
 | `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; scheduled ticks with `ctx.scheduled_ticks` and `schedule_ticks`; biomes with `ctx.biomes` and `set_biomes` | |
-| `compute` | `ctx.compute_int`, `compute_float` ([number providers](data.md#number-providers)) | `minecraft:storage` and `minecraft:environment_attribute` providers |
+| `compute` | `ctx.compute_int`, `compute_float` ([number providers](data.md#number-providers)) | |
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs::packs` and `ctx.reload_data_packs` ([switch and reload packs](data.md#switch-and-reload-packs)) | |
