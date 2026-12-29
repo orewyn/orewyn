@@ -524,4 +524,6 @@ orewyn::mob_provider::spawns(&[husks])
 
 A `MobMind` gets the `MobSenses` of its mob and a `MobWorld` for blocks and paths, and returns a `MobAction`. The minds are in your plugin's memory. After a trap the new copy makes them again from the type and seed of each mob, and the mobs stay where they are.
 
+`MobWorld` answers from the chunks as published, which can be a tick behind what `MobSenses` shows. Blocks also change under a mob. Do not keep a path for as long as the mob walks: find it again now and then, as the strider of `test/plugins/herd` does.
+
 A mind that traps every time is left out: the instance finds it by asking in smaller groups, tries it again after growing waits of up to a minute, and logs an alert. The other mobs go on.
