@@ -6,7 +6,7 @@ Status: done. Planned and built on 2026-12-21.
 
 ---
 
-You are a senior Rust engineer. You build the temporary worlds milestone of Orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the temporary worlds milestone of Orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a minigame plugin creates a temporary world from a template (an Anvil world made in vanilla or in Orewyn), plays a match in it and throws it away. A hundred copies of one template cost little more memory than one, a copy starts within one tick of the request, and a copy never writes to the template.
 
@@ -88,7 +88,6 @@ Integration tests assert what a client observes.
 
 - Update `docs/design/worlds.md` (templates and copy-on-write), `docs/guides/worlds.md` (templates and copies), `docs/guides/plugins.md` (the new permissions), `README.md`, `docs/design/roadmap.md` (mark done when it is), `cargo xtask docs`.
 - Update `docs/glossary.md`: template, copy (of a template).
-- Skills: `orewyn-game-logic` covers `create-world` with a template, `reset-world`, `host:blocks/write`; `orewyn-scopes` covers a world-scope plugin in many copies of one template.
 - An ADR for each decision. At least: templates in config, copy-on-write chunks, the shared packet cache.
 
 ## Acceptance criteria
@@ -97,7 +96,7 @@ Integration tests assert what a client observes.
 - [ ] A plugin creates, plays in, resets and unloads worlds from a template; clients see the right blocks in each copy.
 - [ ] A template is never written. 256 copies of one template stay within the memory curve.
 - [ ] The lobby example uses templates.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 
@@ -105,7 +104,7 @@ Integration tests assert what a client observes.
 2. Copy-on-write chunks and `create-world` with a template.
 3. `host:blocks/write`, `reset-world`, `save-template`.
 4. The shared packet cache. Benchmarks.
-5. The lobby example, docs and skills.
+5. The lobby example and docs.
 
 Push each step to `main` as conventional commits; each commit passes `cargo xtask check`. Ask before you change the scope or the acceptance criteria. Report as in the overworld milestone.
 

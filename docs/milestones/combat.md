@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Melee between players is built ([#196](https://gi
 
 ---
 
-You are a senior Rust engineer. You build the combat milestone of Orewyn, on top of the entities milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the combat milestone of Orewyn, on top of the entities milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: survival works against the world and other players with vanilla numbers: damage, armour, food, effects, death and respawn.
 
@@ -76,7 +76,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/events.md` (damage stages), `docs/glossary.md` (damage stage, status effect).
-- Skills: `orewyn-game-logic` (damage and death events).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -86,7 +85,7 @@ Integration tests assert what a client observes.
 - [ ] Damage, hunger and effect cases match vanilla.
 - [ ] PvP works between two vanilla clients.
 - [ ] Attack and interact events reach plugins at instance, world and region scope.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

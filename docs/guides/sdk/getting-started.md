@@ -10,7 +10,7 @@ This guide takes you from nothing to a plugin that runs in an instance and a tes
 cargo install --path crates/orewyn --bin cargo-orewyn --no-default-features --features cargo-orewyn
 ```
 
-Keep the checkout: `cargo orewyn new` takes its templates and skills from it ([ADR-0696](../../adr/ADR-0696-cargo-orewyn-takes-the-templates-from-its-checkout.md)).
+Keep the checkout: `cargo orewyn new` takes its templates from it ([ADR-0696](../../adr/ADR-0696-cargo-orewyn-takes-the-templates-from-its-checkout.md)).
 
 ## 2. Make a plugin
 
@@ -22,8 +22,6 @@ cargo orewyn test                     # builds, then runs tests/ with the harnes
 ```
 
 `cargo orewyn new` copies a template from `templates/` ([ADR-0073](../../adr/ADR-0073-the-template-set.md)): `plugin` (one handler, one component), `contract` (a provider and a consumer plugin), `provider` (one plugin that provides engine contracts and handles an event, with a caller for its tests). It sets the crate name and the plugin ID (`acme:my-plugin`) and points the path dependencies at your checkout.
-
-`cargo orewyn new` also installs the agent [skills](skills.md) into the crate (`--no-skills` leaves them out).
 
 ## 3. Read the plugin
 
@@ -55,4 +53,3 @@ Copy `target/orewyn/my-plugin.wasm` into the `plugins/` folder of an instance. T
 - [Events](events.md), [contracts](contracts.md), [data](data.md): the three ways a plugin talks to the server.
 - [Worlds](scopes.md) and [reload](reload.md): state for each world, and keeping state.
 - [Testing](testing.md) and [limits](limits.md).
-- [Skills](skills.md): how an agent learns to build plugins.
