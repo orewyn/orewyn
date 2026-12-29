@@ -119,7 +119,7 @@ async fn the_block_decay_rule_decides_whether_a_beds_blast_loses_loot() {
         let instance = start(NETHER, "stone").await;
         instance.command(&format!("gamerule block_explosion_drop_decay {decay}"));
         let mut bob = stand(&instance, "Bob", 0.5).await;
-        instance.command("fill -3 63 -5 7 64 5 air");
+        craters::cleared(&instance, &mut bob).await;
         bed(&instance, "red_bed");
         passes(&mut bob, HEAD, RED_BED).await;
         let before = craters::ground_around(&bob, [2, 0], "stone");
