@@ -40,7 +40,7 @@ fn assert_near(got: (f64, f64, f64), want: (f64, f64, f64)) {
 
 /// The Nether portal blocks that the point of interest files of a dimension name.
 fn indexed(path: &Path, dimension: &str, (x, _, z): (f64, f64, f64)) -> usize {
-    let mut regions = WorldFolder::new(path).poi(dimension, false).unwrap();
+    let regions = WorldFolder::new(path).poi(dimension, false).unwrap();
     #[allow(clippy::cast_possible_truncation, reason = "a small position")]
     let chunk = |v: f64| v.floor() as i32 >> 4;
     let mut found = 0;

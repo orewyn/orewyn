@@ -1,17 +1,24 @@
 //! The region files of one dimension.
+//!
+//! Threads share them. Each open file has a lock of its own, which is held for the reads and
+//! writes of the file and never to compress, decompress or parse a chunk
+//! ([ADR-0320](../../../../docs/adr/ADR-0320-anvil-locks-each-region-file.md)).
 
-mod open;
+pub(crate) mod open;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 use crate::wire::NbtCompound;
 
 use crate::compression::Compression;
-use crate::container::{RegionContainer, RegionFormat};
+use crate::container::RegionFormat;
 use crate::error::AnvilError;
 use crate::region::RegionFile;
 use crate::region::{ChunkData, REGION_CHUNKS};
+use crate::upgrade::Backup;
+use open::{OpenFiles, lock};
 use orewyn_storage::region::REGION_EXTENSIONS;
 
 /// The most region files of one dimension that stay open. A file holds a descriptor and its
@@ -24,16 +31,14 @@ pub const OPEN_FILES: usize = 64;
 pub const HELD_BYTES: usize = 256 << 20;
 
 /// The region files of one dimension, opened when first used. At most [`OPEN_FILES`] stay open:
-/// the one that was used longest ago closes for the next.
+/// the one that was used longest ago closes for the next. A file that a thread is using stays.
 #[derive(Debug)]
 pub struct Regions {
     dir: PathBuf,
     create: bool,
     read_only: bool,
     format: RegionFormat,
-    /// Each open file with the count of [`Self::uses`] when it was last used.
-    files: BTreeMap<(i32, i32), (u64, Box<dyn RegionContainer>)>,
-    uses: u64,
+    files: Mutex<OpenFiles>,
 }
 
 impl Regions {
@@ -43,8 +48,7 @@ impl Regions {
             create,
             read_only: false,
             format: RegionFile::FORMAT,
-            files: BTreeMap::new(),
-            uses: 0,
+            files: Mutex::default(),
         }
     }
 
@@ -82,7 +86,17 @@ impl Regions {
     /// How many region files are open now.
     #[must_use]
     pub fn open_files(&self) -> usize {
-        self.files.len()
+        lock(&self.files).len()
+    }
+
+    /// The region file of a chunk, for a test to hold as a thread that uses it does.
+    #[cfg(test)]
+    pub(crate) fn hold(&self, cx: i32, cz: i32) -> open::Shared {
+        let (key, ..) = split(cx, cz);
+        std::fs::create_dir_all(&self.dir).expect("the folder is made");
+        self.file(key, true)
+            .expect("the file opens")
+            .expect("the folder can be written")
     }
 
     /// The region file that holds, or would hold, a chunk.
@@ -101,12 +115,33 @@ impl Regions {
     /// # Errors
     ///
     /// Fails if the region file or the chunk is invalid.
-    pub fn read_nbt(&mut self, cx: i32, cz: i32) -> Result<Option<NbtCompound>, AnvilError> {
+    pub fn read_nbt(&self, cx: i32, cz: i32) -> Result<Option<NbtCompound>, AnvilError> {
         let (key, x, z) = split(cx, cz);
-        match self.file(key, false)? {
-            Some(file) => file.read_nbt(x, z),
-            None => Ok(None),
-        }
+        let Some(file) = self.file(key, false)? else {
+            return Ok(None);
+        };
+        let (packed, what) = {
+            let mut file = lock(&file);
+            let Some(packed) = file.read_packed(x, z)? else {
+                return Ok(None);
+            };
+            (packed, file.chunk_name(x, z))
+        };
+        let bytes = packed.unpack(&what)?;
+        NbtCompound::decode_named(&mut bytes.as_slice())
+            .map(|(_, nbt)| Some(nbt))
+            .map_err(|e| AnvilError::Nbt {
+                what,
+                reason: e.to_string(),
+            })
+    }
+
+    /// Copies the region file of a chunk to `backup`, while no thread writes it.
+    pub(crate) fn keep(&self, cx: i32, cz: i32, backup: &Backup) -> Result<(), AnvilError> {
+        let (key, ..) = split(cx, cz);
+        let file = self.file(key, false)?;
+        let _held = file.as_deref().map(lock);
+        backup.keep(&self.path(key))
     }
 
     /// Writes a chunk: `nbt` is uncompressed named-root NBT.
@@ -115,7 +150,7 @@ impl Regions {
     ///
     /// Fails if the region file cannot be created or written.
     pub fn write_chunk(
-        &mut self,
+        &self,
         cx: i32,
         cz: i32,
         nbt: &[u8],
@@ -132,7 +167,7 @@ impl Regions {
     ///
     /// Fails if a region file cannot be created or written.
     pub fn write_chunks(
-        &mut self,
+        &self,
         chunks: &[ChunkData<'_>],
         compression: Compression,
         timestamp: u32,
@@ -151,13 +186,26 @@ impl Regions {
             std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
         }
         for (key, chunks) in regions {
-            match self.file(key, true)? {
-                Some(file) => file.write_chunks(&chunks, compression, timestamp)?,
-                None => {
-                    return Err(AnvilError::Invalid(format!(
-                        "no region file {key:?} and the dimension is read-only"
-                    )));
+            // Compressed before the file is taken.
+            let packed: Option<Vec<Vec<u8>>> = self.format.takes_packed.then(|| {
+                let compress = |(_, _, nbt): &ChunkData<'_>| compression.compress(nbt);
+                chunks.iter().map(compress).collect()
+            });
+            let Some(file) = self.file(key, true)? else {
+                return Err(AnvilError::Invalid(format!(
+                    "no region file {key:?} and the dimension is read-only"
+                )));
+            };
+            match packed {
+                Some(packed) => {
+                    let chunks: Vec<ChunkData<'_>> = chunks
+                        .iter()
+                        .zip(&packed)
+                        .map(|(&(x, z, _), data)| (x, z, data.as_slice()))
+                        .collect();
+                    lock(&file).write_packed(&chunks, compression, timestamp)?;
                 }
+                None => lock(&file).write_chunks(&chunks, compression, timestamp)?,
             }
         }
         Ok(())
@@ -168,10 +216,10 @@ impl Regions {
     /// # Errors
     ///
     /// Fails if the region file cannot be read or written.
-    pub fn delete_chunk(&mut self, cx: i32, cz: i32) -> Result<(), AnvilError> {
+    pub fn delete_chunk(&self, cx: i32, cz: i32) -> Result<(), AnvilError> {
         let (key, x, z) = split(cx, cz);
         match self.file(key, false)? {
-            Some(file) => file.delete_chunk(x, z),
+            Some(file) => lock(&file).delete_chunk(x, z),
             None => Ok(()),
         }
     }
@@ -191,11 +239,12 @@ impl Regions {
     /// # Errors
     ///
     /// Fails if the folder or a region file cannot be read.
-    pub fn chunks(&mut self) -> Result<Vec<(i32, i32)>, AnvilError> {
+    pub fn chunks(&self) -> Result<Vec<(i32, i32)>, AnvilError> {
         let mut out = Vec::new();
         for key in self.keys(self.format.extension) {
             if let Some(file) = self.file(key, false)? {
-                for (x, z) in file.chunks()? {
+                let stored = lock(&file).chunks()?;
+                for (x, z) in stored {
                     out.push((key.0 * REGION_CHUNKS + x, key.1 * REGION_CHUNKS + z));
                 }
             }

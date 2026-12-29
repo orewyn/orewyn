@@ -2250,6 +2250,7 @@ dependencies = [
 name = "orewyn-anvil"
 version = "0.0.1"
 dependencies = [
+ "criterion",
  "flate2",
  "orewyn-behaviour",
  "orewyn-datapack",
