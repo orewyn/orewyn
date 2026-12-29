@@ -190,6 +190,8 @@ impl Packed {
                 Out::Int => MetadataValue::Int(value),
                 Out::SnifferState => MetadataValue::SnifferState(value.to_le_bytes()[0]),
                 Out::Bool => MetadataValue::Bool(value != 0),
+                // A client takes a mob for angry until this time: never, or always.
+                Out::AngerEnd => MetadataValue::Long(if value != 0 { i64::MAX } else { -1 }),
                 Out::Direction => MetadataValue::Direction(value.to_le_bytes()[0]),
                 Out::ArmadilloState => MetadataValue::ArmadilloState(value.to_le_bytes()[0]),
                 Out::CopperGolemState => MetadataValue::CopperGolemState(value.to_le_bytes()[0]),
