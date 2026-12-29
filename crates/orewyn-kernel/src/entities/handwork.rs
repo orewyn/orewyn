@@ -149,6 +149,17 @@ impl State {
         let Some(filled) = kind.and_then(|k| ItemStack::new(k, 1)) else {
             return;
         };
+        self.give_filled(player, slot, filled, once);
+    }
+
+    /// [`fill`](Self::fill) with a stack that is made already, such as a mob's bucket.
+    pub(super) fn give_filled(
+        &mut self,
+        player: EntityId,
+        slot: usize,
+        filled: ItemStack,
+        once: bool,
+    ) {
         self.made_flow(&filled, crate::kernel::item_flow::Cause::Crafted);
         if self.mode_of(player) == GameMode::Creative {
             if !once {

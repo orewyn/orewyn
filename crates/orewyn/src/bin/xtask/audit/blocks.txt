@@ -25,7 +25,7 @@ BrushableBlock | Fallow | fallow#307 | Falls in the core
 SoulSandBlock MagmaBlock BubbleColumnBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/bubble_columns.json` and `crates/orewyn/tests/it/environment_hazards.rs`
 CarpetBlock WoolCarpetBlock MangroveRootsBlock MudBlock StructureVoidBlock NetherRootsBlock NetherSproutsBlock DryVegetationBlock BushBlock FireflyBushBlock SporeBlossomBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/plain.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json`; where they stand and fall off
 RedstoneWireBlock LeverBlock ButtonBlock PressurePlateBlock WeightedPressurePlateBlock | Fallow | done | Fallow `plugins/fallow-redstone/tests/it/circuit.rs` and `crates/orewyn/tests/vanilla/redstone/cases/dust_steps_and_corners.json` and `crates/orewyn/tests/vanilla/redstone/cases/buttons.json` and `crates/orewyn/tests/vanilla/redstone/cases/pressure_plates.json`
-CactusBlock | Orewyn | orewyn#2901 | Grows by Fallow `plugins/fallow-growth` and hurts. Dropped items that touch it stay
+CactusBlock | Orewyn | done | Grows by Fallow `plugins/fallow-growth`, hurts, and destroys dropped items: `crates/orewyn/tests/it/drops/harm.rs`
 CactusFlowerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs`
 CakeBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/cakes.json` and `crates/orewyn/tests/it/composters.rs`
 CalibratedSculkSensorBlock | Fallow | fallow#298 |
@@ -68,7 +68,7 @@ FenceBlock IronBarsBlock StainedGlassPaneBlock | Orewyn | done | `crates/orewyn/
 FenceGateBlock TrapDoorBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/gates_and_trapdoors.json` and `crates/orewyn/tests/vanilla/blocks/cases/openings.json`; by hand. Signals are in the circuit cases
 FireBlock | Fallow | done | Fallow `plugins/fallow-fire`
 FlowerPotBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/pots.json` and `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json`
-SnifferEggBlock FrogspawnBlock | Fallow | fallow#235 |
+SnifferEggBlock FrogspawnBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/eggs.rs` and Fallow `plugins/fallow-growth/tests/it/eggs.rs`
 GrassBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal`
 GrindstoneBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/grind.rs`
 HayBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/pillars.json` and `crates/orewyn/tests/vanilla/blocks/cases/campfires.json`
@@ -82,12 +82,12 @@ JigsawBlock | Orewyn | done | `crates/orewyn/tests/it/jigsaw_blocks.rs`
 JukeboxBlock | Orewyn | done | `crates/orewyn/tests/it/jukeboxes.rs`
 KelpBlock TwistingVinesBlock WeepingVinesBlock | Fallow | fallow#546 | Grows; shears do not stop the tip
 KelpPlantBlock TwistingVinesPlantBlock WeepingVinesPlantBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/plants.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs`
-LayeredCauldronBlock | Orewyn | orewyn#2901 | Water and powder snow in it do not put out who burns
+LayeredCauldronBlock | Orewyn | done | Puts out who burns: `crates/orewyn/tests/it/environment/inside.rs` and `crates/orewyn/tests/vanilla/blocks/cases/cauldrons.json`
 LeavesBlock MangroveLeavesBlock TintedParticleLeavesBlock UntintedParticleLeavesBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/spread.rs`
 LecternBlock | Orewyn | done | `crates/orewyn/tests/it/displays/lecterns.rs` and `crates/orewyn/tests/vanilla/redstone/cases/lectern_pages.json`
 LightBlock | Orewyn | orewyn#2897 | Placed and broken; an operator cannot yet cycle its light level by hand
 LightningRodBlock WeatheringLightningRodBlock | Fallow | done | `crates/orewyn/tests/vanilla/lightning/cases/targets.json` and `crates/orewyn/tests/it/storms.rs`; ageing: Fallow `plugins/fallow-copper`
-LilyPadBlock | Orewyn | orewyn#2901 | A boat does not break it
+LilyPadBlock | Orewyn | done | A boat breaks it: `crates/orewyn/tests/it/vehicles/boats_blocks.rs`
 LiquidBlock | Orewyn | done | `crates/orewyn/tests/it/fluids.rs` and `crates/orewyn/tests/vanilla/blocks/cases/water.json` and `crates/orewyn/tests/vanilla/blocks/cases/lava.json`
 LoomBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/loom.rs`
 PistonBaseBlock MovingPistonBlock | Fallow | fallow#551 | Pushes blocks, mobs and items, not carts, boats or falling blocks; a moving block is not broken by hand
@@ -97,7 +97,7 @@ SnowyBlock NetherrackBlock RootedDirtBlock | Orewyn | done | `crates/orewyn/test
 NoteBlock | Fallow | fallow#552 | Tunes and plays; the sound of a custom head is missing
 PoweredBlock RedstoneLampBlock ObserverBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/observer_pulses.json` and `crates/orewyn/tests/it/redstone.rs`
 PathBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/farmland.rs` and `crates/orewyn/tests/it/tools_by_hand.rs`
-SkullBlock WallSkullBlock PlayerHeadBlock PlayerWallHeadBlock PiglinWallSkullBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs`
+SkullBlock WallSkullBlock PlayerHeadBlock PlayerWallHeadBlock PiglinWallSkullBlock | Fallow | fallow#585 | Placed and dropped: `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs`. A redstone signal does not set `powered`
 PistonHeadBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/piston_extend_retract.json`
 PointedDripstoneBlock | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/falling/mod.rs`
 PotentSulfurBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/potent_sulfur.json`
@@ -126,12 +126,12 @@ TestBlock TestInstanceBlock | Orewyn | done | `crates/orewyn/tests/it/block_base
 TntBlock | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/explosions.rs`
 TorchBlock WallTorchBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json`
 TrialSpawnerBlock | Fallow | fallow#553 | Fights run in Fallow `plugins/fallow-trials`; a spawn egg does not set its mob
-TurtleEggBlock | Fallow | fallow#235 | Cracks, never hatches, no trampling
+TurtleEggBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/eggs.rs` and Fallow `plugins/fallow-growth/tests/it/eggs.rs`
 VaultBlock | Fallow | fallow#289 |
 VineBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs`
 WallBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/walls.json`
 WaterloggedTransparentBlock | Orewyn | done | `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/tests/vanilla/blocks/cases/plain.json`
 WeatheringCopperFullBlock WeatheringCopperSlabBlock WeatheringCopperStairBlock WeatheringCopperGrateBlock WeatheringCopperBarsBlock WeatheringCopperChainBlock WeatheringLanternBlock WeatheringCopperDoorBlock WeatheringCopperTrapDoorBlock WeatheringCopperGolemStatueBlock | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs`; by hand: `crates/orewyn/tests/it/tools_by_hand.rs`
 WebBlock | Orewyn | done | `crates/orewyn-behaviour/src/physics/block.rs` slows who is in it
-WitherRoseBlock | Orewyn | orewyn#2901 | It withers nobody
+WitherRoseBlock | Orewyn | done | Gives Wither: `crates/orewyn/tests/it/environment/inside.rs`
 WitherSkullBlock WitherWallSkullBlock | Orewyn | done | `crates/orewyn/tests/it/golems.rs`; the fight of the wither is an entity
