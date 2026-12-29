@@ -181,7 +181,7 @@ impl State {
     /// The head of the bed that has a half at `pos`, and the way it faces.
     pub(super) fn bed_head(&self, world: &str, pos: Pos) -> Option<(Pos, Side)> {
         let facing = self.facing_at(world, pos)?;
-        let head = match self.property_at(world, pos, "part").as_deref() {
+        let head = match self.property(world, pos, "part") {
             Some("foot") => facing.from(pos),
             _ => pos,
         };
