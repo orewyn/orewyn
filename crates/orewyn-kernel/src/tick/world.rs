@@ -1,7 +1,7 @@
 //! The steps of a tick that move the worlds: what stands still while the
 //! instance is paused, between the events and the plugin systems.
 
-use crate::kernel::replay::clock;
+use crate::kernel::step_times;
 use crate::kernel::tick::State;
 
 /// A step of the simulation: its name in the step times, what it does, and whether it runs
@@ -24,28 +24,31 @@ impl State {
     /// to who joins, and nothing else moves.
     /// Returns whether a periodic save was announced.
     pub(super) fn tick_world(&mut self) -> bool {
-        let paused = self.pause();
+        let paused = self.timed("pause", Self::pause);
         if !paused {
-            self.start_game_tick();
+            self.timed("game_tick", Self::start_game_tick);
         }
         // Before anything else of the tick moves, as in vanilla.
-        self.tick_functions(paused || self.ticking.stands());
+        let stands = paused || self.ticking.stands();
+        self.timed("functions", |st| st.tick_functions(stands));
         if !paused {
-            self.tick_clocks();
-            self.tick_borders();
-            self.tick_client_rules();
-            self.autosave_values();
-            self.tick_weather();
-            self.show_ticking();
+            self.timed("clocks", Self::tick_clocks);
+            self.timed("borders", Self::tick_borders);
+            self.timed("client_rules", Self::tick_client_rules);
+            self.timed("autosave_values", Self::autosave_values);
+            self.timed("weather", Self::tick_weather);
+            self.timed("show_ticking", Self::show_ticking);
         }
-        self.poll_locate();
-        self.poll_placements();
+        self.timed("locate", Self::poll_locate);
+        self.timed("placements", Self::poll_placements);
         if !paused {
-            self.tick_tickets();
+            self.timed("tickets", Self::tick_tickets);
         }
-        let writes = self.autosaves();
-        self.chunks.values_mut().for_each(|c| c.autosave = writes);
-        let autosave = self.begin_autosave();
+        let autosave = self.timed("begin_autosave", |st| {
+            let writes = st.autosaves();
+            st.chunks.values_mut().for_each(|c| c.autosave = writes);
+            st.begin_autosave()
+        });
         self.next_point();
         self.timed("chunks", |st| {
             st.begin_block_tick(paused);
@@ -159,9 +162,9 @@ impl State {
 
     /// Runs `work` and records how long it took under `step`.
     pub(super) fn timed<T>(&mut self, step: &'static str, work: impl FnOnce(&mut Self) -> T) -> T {
-        let began = clock::now();
+        let began = step_times::begin();
         let out = work(self);
-        self.stats.steps.add(step, began.elapsed());
+        self.stats.steps.add(step, began);
         out
     }
 

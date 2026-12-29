@@ -79,7 +79,7 @@ impl Reference {
 
     /// The chunk of the recording, if it holds one there.
     pub fn try_chunk(&self, x: i32, z: i32) -> Option<Chunk> {
-        let mut regions = WorldFolder::new(&self.dir)
+        let regions = WorldFolder::new(&self.dir)
             .dimension(self.dimension_type, false)
             .unwrap();
         let nbt = regions.read_nbt(x, z).unwrap()?;
@@ -99,8 +99,8 @@ impl Reference {
     pub fn copy_unlit(&self, into: &Path, (cx, cz): (i32, i32), radius: i32) {
         let from = WorldFolder::new(&self.dir);
         let to = WorldFolder::new(into);
-        let mut source = from.dimension(self.dimension_type, false).unwrap();
-        let mut target = to.dimension(self.dimension_type, true).unwrap();
+        let source = from.dimension(self.dimension_type, false).unwrap();
+        let target = to.dimension(self.dimension_type, true).unwrap();
         for x in cx - radius..=cx + radius {
             for z in cz - radius..=cz + radius {
                 let nbt = source.read_nbt(x, z).unwrap().unwrap();

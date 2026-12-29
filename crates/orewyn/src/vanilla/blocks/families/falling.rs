@@ -113,6 +113,9 @@ fn gives_way(w: &World<'_>, there: State) -> bool {
         && (w.name(there) != "minecraft:snow" || w.prop(there, "layers") == "1")
 }
 
+/// The level event of an anvil that a fall destroys.
+const ANVIL_DESTROYED: i32 = 1029;
+
 /// What a falling block does after its move.
 pub(crate) fn land(w: &World<'_>, fall: &Fall, random: &mut TickRandom) -> Landing {
     let Fall { pos, state, .. } = *fall;
@@ -133,14 +136,23 @@ pub(crate) fn land(w: &World<'_>, fall: &Fall, random: &mut TickRandom) -> Landi
         return speleothem::land(w, pos, state);
     }
     let there = w.get(pos);
+    // It waits for a piston to set its block.
+    if w.name(there) == "minecraft:moving_piston" {
+        return Landing::Fly;
+    }
     let held = water_at.is_some() || !is_free(w, w.get(Side::Down.from(pos)));
     let stands = !w.is(state, "ScaffoldingBlock") || scaffolding::distance(w, pos) < UNSUPPORTED;
     let Some(mut state) = worn(w, state, fall.distance, random) else {
-        return Landing::Break;
+        return Landing::Destroy {
+            event: Some(ANVIL_DESTROYED),
+        };
     };
     // A suspicious block always breaks.
-    if w.is(state, "BrushableBlock") || !(gives_way(w, there) && held && stands) {
-        return Landing::Break;
+    if w.is(state, "BrushableBlock") {
+        return Landing::Destroy { event: None };
+    }
+    if !(gives_way(w, there) && held && stands) {
+        return Landing::Break { state, event: None };
     }
     if w.water_source(pos) {
         state = w.with(state, "waterlogged", "true");

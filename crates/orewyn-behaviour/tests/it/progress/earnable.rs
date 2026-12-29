@@ -1,5 +1,5 @@
 //! Every vanilla criterion can be earned through `Progress::handle`, apart from
-//! those with a part on the committed list and the `impossible` trigger.
+//! those of the `impossible` trigger.
 
 use crate::progress::common;
 use crate::progress::witness;
@@ -43,14 +43,5 @@ fn every_criterion_can_be_earned() {
         }
     }
     assert!(earned > 1900, "{earned}");
-    // The committed list: each needs a part of `unsupported.txt`.
-    assert_eq!(
-        blocked,
-        [
-            "minecraft:adventure/play_jukebox_in_meadows play_jukebox_in_meadows",
-            "minecraft:adventure/voluntary_exile voluntary_exile",
-            "minecraft:husbandry/repair_wolf_armor repair_wolf_armor",
-            "minecraft:husbandry/silk_touch_nest silk_touch_nest",
-        ]
-    );
+    assert_eq!(blocked, Vec::<String>::new());
 }

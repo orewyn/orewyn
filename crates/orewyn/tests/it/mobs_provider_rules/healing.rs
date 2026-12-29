@@ -7,7 +7,7 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use crate::common::mobs::herd_world;
 use crate::common::worlds::{entity_kind, others_until};
 use crate::mobs_taming;
@@ -17,7 +17,7 @@ const HEALTH: u8 = 9;
 const LOVE: i8 = 18;
 
 /// The healths that the client was told the mob has, in turn.
-fn healths(seen: &[Other], mob: i32) -> impl Iterator<Item = f32> {
+pub(super) fn healths(seen: &[Other], mob: i32) -> impl Iterator<Item = f32> {
     seen.iter()
         .filter_map(move |o| match o {
             Other::Described { id, values } if *id == mob => Some(values),
@@ -31,19 +31,19 @@ fn healths(seen: &[Other], mob: i32) -> impl Iterator<Item = f32> {
 }
 
 /// Whether the client was told that the mob now has `health`.
-fn has(seen: &[Other], mob: i32, health: f32) -> bool {
+pub(super) fn has(seen: &[Other], mob: i32, health: f32) -> bool {
     healths(seen, mob).any(|h| h.to_bits() == health.to_bits())
 }
 
 /// Waits for `done`, and returns what the client saw until then.
-async fn wait(ann: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+pub(super) async fn wait(ann: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     let got = others_until(ann, &done).await;
     assert!(done(&got), "{got:?}");
     got
 }
 
 /// Brings the wolf, which may have walked off, back to Ann.
-async fn fetch(instance: &Instance, ann: &mut TestClient) {
+pub(super) async fn fetch(instance: &Instance, ann: &mut TestClient) {
     instance.command("tp @e[type=wolf,limit=1] 1.5 63 0.5");
     ann.others_in(Duration::from_millis(200)).await.unwrap();
 }
@@ -59,7 +59,7 @@ async fn offer(instance: &Instance, ann: &mut TestClient, wolf: i32) {
 
 /// Has Ann hit the wolf once with the diamond sword in her first slot, and returns what she
 /// saw until the wolf's health was one that `hurt` takes.
-async fn hit(
+pub(super) async fn hit(
     instance: &Instance,
     ann: &mut TestClient,
     wolf: i32,
@@ -75,6 +75,7 @@ async fn hit(
 
 #[tokio::test]
 async fn beef_heals_a_hurt_tamed_wolf_and_then_has_it_fall_in_love() {
+    hurry();
     let (instance, mut ann) = herd_world().await;
     let wolf = mobs_taming::tame(&instance, &mut ann, "").await;
     instance.command("clear Ann");

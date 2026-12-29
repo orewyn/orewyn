@@ -18,7 +18,7 @@ mod strider;
 pub(crate) use blow::mob_size;
 pub(crate) use death::Fallen;
 
-use crate::kernel::combat::Exposure;
+use crate::kernel::combat::{Exposure, MAX_AIR};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effects, MetadataValue};
@@ -64,6 +64,14 @@ pub(crate) struct Wounds {
 }
 
 impl Wounds {
+    /// Those of a new mob of this type, which has all the air that it holds.
+    pub(crate) fn of(kind: Option<&str>) -> Self {
+        Self {
+            exposure: Exposure::holding(kind.map_or(MAX_AIR, breath::max_air)),
+            ..Self::default()
+        }
+    }
+
     pub(crate) const fn is_dying(&self) -> bool {
         self.dead.is_some()
     }

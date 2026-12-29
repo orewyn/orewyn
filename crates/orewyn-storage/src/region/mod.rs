@@ -8,6 +8,6 @@ mod format;
 mod lz4;
 
 pub use compression::{Compression, MAX_DECOMPRESSED};
-pub use container::{ChunkData, RegionContainer};
+pub use container::{ChunkData, PackedChunk, RegionContainer};
 pub use error::{RegionError, same_version};
 pub use format::{Access, OpenRegion, REGION_CHUNKS, REGION_EXTENSIONS, RegionFormat, region_key};

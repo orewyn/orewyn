@@ -9,21 +9,22 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 
-/// The ticks under water that one of the air of an [`Exposure`] lasts: with them, its
-/// [`MAX_AIR`] lasts the 4,800 ticks of vanilla's dolphin.
-const LASTS: u64 = 16;
+/// The most air of vanilla's dolphin.
+const DIVER_AIR: i32 = 4_800;
 
-/// One tick of the breath of a diver: at the surface it takes all its air at once, and under
-/// water most ticks use none of it. Once the air is gone, it drowns as others do.
-///
-/// `ponytail:` its air is saved on the scale of a player, so vanilla loads a dolphin with less
-/// than it can hold, which surfaces sooner. Upgrade path: the most air of each type, here and
-/// in the saved `Air`.
-fn dive(exposure: &mut Exposure, at: &mut Surroundings, tick: u64) {
+/// The most air that a mob of this type holds, in ticks.
+pub(super) fn max_air(kind: &str) -> i32 {
+    if DIVERS.contains(&kind) {
+        DIVER_AIR
+    } else {
+        MAX_AIR
+    }
+}
+
+/// At the surface a diver takes all its air at once.
+fn dive(exposure: &mut Exposure, at: &Surroundings) {
     if !at.eyes_in_water {
-        exposure.air = MAX_AIR;
-    } else if exposure.air > 0 && !tick.is_multiple_of(LASTS) {
-        (at.water_breathing, at.holds_air) = (true, true);
+        exposure.air = exposure.max_air;
     }
 }
 
@@ -40,7 +41,7 @@ impl State {
         };
         let is = |types: &[&str]| e.kind.info().is_some_and(|k| types.contains(&k.name));
         if is(DIVERS) {
-            return dive(&mut e.wounds.exposure, at, tick);
+            return dive(&mut e.wounds.exposure, at);
         }
         if is(AMPHIBIANS) || is(WADERS) || !(swims || drifts) {
             return;
@@ -84,15 +85,15 @@ mod tests {
 
     #[test]
     fn a_diver_holds_its_breath_for_4800_ticks_and_then_drowns_each_second() {
-        let mut exposure = Exposure::default();
+        let mut exposure = Exposure::holding(max_air("dolphin"));
         let harmed: Vec<u64> = (1..=4_860)
             .filter(|&tick| {
-                let mut at = Surroundings {
+                let at = Surroundings {
                     eyes_in_water: true,
                     water: true,
                     ..Surroundings::default()
                 };
-                dive(&mut exposure, &mut at, tick);
+                dive(&mut exposure, &at);
                 !exposure.tick_as(&at, tick, -1).is_empty()
             })
             .collect();

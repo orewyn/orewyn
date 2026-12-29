@@ -42,7 +42,9 @@ pub use native::{
     MobWorld,
 };
 pub use provider::{NativeMobs, RemoteMobs};
-pub use rules::{Breeding, Grazing, Healing, Laying, MobRules, Shearing, Taming};
+pub use rules::{
+    BodyArmor, Breeding, Grazing, Healing, Laying, MobRules, Repair, Shearing, Taming,
+};
 pub use tame::{Tame, is_horse_kin};
 
 /// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.

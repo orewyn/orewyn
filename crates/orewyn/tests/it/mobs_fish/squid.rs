@@ -1,7 +1,7 @@
 //! Squids: a client sees them swim in pulses, squirt ink and flee when hit, a glow squid go
 //! dark, both suffocate on land and drop their ink, and `[plugins]` turns one off alone.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -102,6 +102,7 @@ async fn a_hit_glow_squid_goes_dark() {
 
 #[tokio::test]
 async fn squids_on_land_suffocate_and_drop_their_ink() {
+    hurry();
     for (kind, ink) in [("squid", "ink_sac"), ("glow_squid", "glow_ink_sac")] {
         let instance = start(&config(None), "stone").await;
         let mut ann = joined(&instance, "Ann").await;

@@ -44,7 +44,7 @@ pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Lo
     }
     entity.wounds.absorption = saved.absorption;
     if living_size(&saved.kind).is_some() {
-        entity.wounds.exposure = exposure::read(&saved.nbt);
+        exposure::read(&saved.nbt, &mut entity.wounds.exposure);
     }
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {

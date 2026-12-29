@@ -81,6 +81,37 @@ async fn a_plugin_scores_a_player_that_selectors_find_and_the_sidebar_shows() {
     instance.shutdown().await;
 }
 
+#[tokio::test]
+async fn a_plugin_sets_the_criterion_number_formats_and_display_name_of_scores() {
+    let dir = common::packages::packages_of(&["orewyn_test_scoreboard"]);
+    let instance = common::plugins::start(&dir, "").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    run(&mut ann, "setup").await;
+
+    let decorated = run(&mut ann, "decorate").await;
+    for wanted in [
+        SeenScoreboard::FormattedObjective("kills".into(), "Slain".into(), "blank".into()),
+        SeenScoreboard::LookedScore(
+            "kills".into(),
+            "Ann".into(),
+            3,
+            "Queen Ann".into(),
+            "fixed [gold]many".into(),
+        ),
+    ] {
+        let wanted = Seen::Scoreboard(wanted);
+        assert!(decorated.contains(&wanted), "{wanted:?}: {decorated:?}");
+    }
+
+    let report = concat!(
+        r#"Some(("Slain", "playerKillCount", Some(Blank), true)) "#,
+        r#"Some((Some("Queen Ann"), Some("many")))"#
+    );
+    let said = run(&mut ann, "looks").await;
+    assert!(said.contains(&message(report)), "{said:?}");
+    instance.shutdown().await;
+}
+
 /// An instance that keeps its default world in `world`.
 async fn start_saved(dir: &common::plugins::Dir, world: &Path) -> Instance {
     let path = world.display().to_string();

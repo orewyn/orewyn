@@ -1,7 +1,7 @@
 //! Reads the data packs again for a plugin, beside the ticks
 //! ([ADR-2267](../../../docs/adr/ADR-2267-plugins-reload-the-data-packs.md)).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -34,6 +34,8 @@ pub(super) struct Parts {
     pub(super) biomes: BiomeRegistry,
     /// The providers that read tags, as the last reload left them.
     pub(super) tagged: Arc<Mutex<Tagged>>,
+    /// The registry files of the plugins, which stay until the instance stops.
+    pub(super) plugins: BTreeMap<crate::plugin::PluginId, crate::plugin::host::Declared>,
 }
 
 pub(super) struct Reload(Parts);
@@ -87,7 +89,7 @@ impl Reload {
         } = &self.0;
         let world = self.world().map_err(anyhow::Error::msg)?;
         let packs = Arc::new(data_packs::open_listed(&world, &lists));
-        let read = vanilla::read_with(config, Arc::clone(&packs))?;
+        let read = vanilla::read_with(config, Arc::clone(&packs), &self.0.plugins)?;
         let (registries, content) = (read.registries, read.content);
         let version = config.data_dir.join(VERSION_NAME);
         let items = vanilla::items(&config.data_dir)?;

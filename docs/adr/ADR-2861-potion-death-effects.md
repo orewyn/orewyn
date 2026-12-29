@@ -14,4 +14,4 @@ Wind charged, weaving, oozing and infested are effects that Orewyn gives and cou
 
 - No particles show, as for a wind charge.
 - A player who leaves between the death and the respawn leaves no cobwebs, slimes or gust.
-- A diver that another program saved with more air than a player keeps it while it breathes, and loses it to the player's scale once it holds its breath.
+- A diver's air is saved on its own scale. A mob such as an axolotl, whose vanilla air the running world does not count, keeps the stored `Air` while it breathes and is saved on the scale of a player once it holds its breath.

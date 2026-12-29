@@ -49,6 +49,10 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return spoils;
         };
+        // As vanilla, a mannequin leaves no gear, loot or experience: it is no mob.
+        if e.is_mannequin() {
+            return spoils;
+        }
         let (world, baby) = (e.world().clone(), e.life.is_baby());
         let credited = e.wounds.credit > 0;
         if !self.rules_of(&world).bool(MOB_DROPS) {
