@@ -175,7 +175,7 @@ async fn an_arrow_breaks_it_and_a_snowball_does_not() {
 }
 
 /// Whether the client was told of an item stack with the custom name `name`.
-fn drops_named(got: &[Other], name: &str) -> bool {
+pub(super) fn drops_named(got: &[Other], name: &str) -> bool {
     let name = TextComponent::from_nbt(Nbt::String(name.into())).unwrap();
     let name = DataComponent::CustomName { value: name };
     got.iter().any(|o| {
