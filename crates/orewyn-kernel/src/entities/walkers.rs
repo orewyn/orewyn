@@ -74,6 +74,8 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("iron_golem", 1.0),
     ("llama", 1.0),
     ("magma_cube", 0.6),
+    // No mind drives it, so it only falls and is pushed.
+    ("mannequin", 0.6),
     ("mooshroom", 0.6),
     ("mule", 1.0),
     ("ocelot", 0.6),

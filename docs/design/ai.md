@@ -211,6 +211,12 @@ A villager with a profession other than `none` and `nitwit` trades ([ADR-0507](.
 
 Not as in vanilla: trades that run a loot function (enchanted books and gear, dyed leather, maps, potions on arrows, stews) are not offered ([#251](https://github.com/orewyn/orewyn/issues/251)); nothing restocks an offer or raises demand, so demand is what a save holds ([#1326](https://github.com/orewyn/orewyn/issues/1326)); gossip and the hero effect change no price ([#1327](https://github.com/orewyn/orewyn/issues/1327)); a new level gives no regeneration; and the villager stands where it is.
 
+## Mannequins
+
+A mannequin is a body with no mind, so the core runs it ([ADR-2870](../adr/ADR-2870-the-core-runs-mannequins.md)). It shows what its data says (`profile`, `hidden_layers`, `main_hand`, `pose`, `immovable`, `description`, `hide_description` and the name keys). The client looks up the skin of a `profile` that has no textures. It has 20 health, its box follows its pose, and it falls and is pushed unless it is `immovable`. It never despawns and leaves no drops or experience.
+
+Not as in vanilla: the pose changes the box that hits reach, not the box that falls and collides with blocks, and it does not move the eyes.
+
 ## Mobs of a world
 
 A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
