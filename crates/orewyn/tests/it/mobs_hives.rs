@@ -73,6 +73,25 @@ async fn a_bee_gathers_nectar_at_a_flower_and_takes_it_into_a_hive() {
     instance.shutdown().await;
 }
 
+/// A path to a flower may end a block short of it. A bee that waited there gave the flower
+/// up after 30 seconds, and often flew out of sight.
+#[tokio::test]
+async fn a_bee_just_above_a_flower_flies_down_to_it() {
+    let (instance, mut ann) = meadow(&config(None)).await;
+    instance.command("setblock 4 63 4 poppy");
+    instance.command("summon bee 4.18 64.58 4.63");
+    let seen = next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
+    let bee = spawned(&seen, "bee")[0];
+
+    let deadline = Instant::now() + Duration::from_secs(50);
+    let mut seen = Vec::new();
+    while !has_nectar(&seen, bee) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
+    }
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_bee_that_comes_out_leaves_its_nectar_as_honey() {
     let (instance, mut ann) = meadow(&config(None)).await;
