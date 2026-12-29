@@ -113,6 +113,8 @@
         { "title": "Projectiles", "status": "built" },
         { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
         { "title": "Ghast fireballs and wither skulls", "status": "built" },
+        { "title": "Shulker bullets that follow and lift", "status": "built" },
+        { "title": "Arrows and blasts take down shulker bullets", "status": "open" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }

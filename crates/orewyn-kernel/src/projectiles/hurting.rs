@@ -108,6 +108,14 @@ impl State {
         self.explode(world, blast);
     }
 
+    /// Whether an attack of `player` reaches a projectile of the box `body` in `world`.
+    pub(super) fn may_strike_shot(&mut self, player: EntityId, world: &str, body: Aabb) -> bool {
+        self.members.get(&player).is_some_and(|w| w == world)
+            && self.mode_of(player) != GameMode::Spectator
+            && !self.deaths.is_dead(player)
+            && self.attack_reaches(player, body)
+    }
+
     /// The attack packet of a player on a large fireball, which sends it the way the player
     /// looks, as that player's own. `false` if `target` is none.
     pub(crate) fn deflect_fireball(&mut self, player: EntityId, target: EntityId) -> bool {
@@ -120,10 +128,7 @@ impl State {
         }
         let (world, position) = (e.world().clone(), e.position);
         let body = Aabb::of_entity(position, SIZE, SIZE).shrunk(-PICK);
-        let may = self.members.get(&player) == Some(&world)
-            && self.mode_of(player) != GameMode::Spectator
-            && !self.deaths.is_dead(player)
-            && self.attack_reaches(player, body);
+        let may = self.may_strike_shot(player, &world, body);
         let at = self.activity.positions.get(&player).copied();
         let Some(at) = at.filter(|_| may) else {
             return true;

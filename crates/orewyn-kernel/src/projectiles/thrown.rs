@@ -26,6 +26,8 @@ pub(crate) enum Thrown {
     WitherSkull,
     /// The dangerous skull of a wither. It is a `wither_skull` to clients.
     BlueWitherSkull,
+    /// Only a mob shoots one, at whom it goes for.
+    ShulkerBullet,
 }
 
 impl Thrown {
@@ -62,6 +64,7 @@ impl Thrown {
             Self::LlamaSpit => "llama_spit",
             Self::LargeFireball => "fireball",
             Self::WitherSkull | Self::BlueWitherSkull => "wither_skull",
+            Self::ShulkerBullet => "shulker_bullet",
         }
     }
 
@@ -88,6 +91,7 @@ impl Thrown {
             Self::LargeFireball => Flight::large_fireball(position, velocity),
             Self::WitherSkull => Flight::wither_skull(position, velocity),
             Self::BlueWitherSkull => Flight::blue_wither_skull(position, velocity),
+            Self::ShulkerBullet => Flight::bullet(position, velocity),
             Self::Snowball | Self::IceBall | Self::Egg | Self::EnderPearl => {
                 Flight::thrown(position, velocity)
             }
@@ -112,7 +116,8 @@ impl Thrown {
             | Self::LlamaSpit
             | Self::LargeFireball
             | Self::WitherSkull
-            | Self::BlueWitherSkull => 0,
+            | Self::BlueWitherSkull
+            | Self::ShulkerBullet => 0,
         }
     }
 
@@ -127,7 +132,11 @@ impl Thrown {
 
     /// Whether it flies by itself until it meets something or leaves the world.
     pub(super) const fn driven(self) -> bool {
-        self.explodes() || matches!(self, Self::WindCharge | Self::SmallFireball)
+        self.explodes()
+            || matches!(
+                self,
+                Self::WindCharge | Self::SmallFireball | Self::ShulkerBullet
+            )
     }
 
     pub(super) const fn throw_sound(self) -> &'static str {
@@ -147,6 +156,7 @@ impl Thrown {
             Self::LlamaSpit => "entity.llama.spit",
             Self::LargeFireball => "entity.ghast.shoot",
             Self::WitherSkull | Self::BlueWitherSkull => "entity.wither.shoot",
+            Self::ShulkerBullet => "entity.shulker.shoot",
         }
     }
 }

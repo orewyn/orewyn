@@ -107,6 +107,9 @@ impl State {
         if shot.flight.stuck {
             return self.step_stuck(id, &world, shot);
         }
+        if !self.steer_bullet(id, &world, &mut shot) {
+            return;
+        }
         let Some(chunks) = self.chunks.get(&world) else {
             return;
         };
@@ -147,12 +150,18 @@ impl State {
                 return;
             }
         }
+        self.turn_bullet(id, &world, &mut shot);
         self.douse(id, &world, &mut shot, before);
-        if gone || doused {
+        self.keep_or_end(id, shot, gone || doused);
+    }
+
+    /// Keeps a shot that flies on, and takes one away that ended without a hit.
+    fn keep_or_end(&mut self, id: EntityId, shot: Box<Shot>, ended: bool) {
+        if ended {
             self.remove_entity(id);
-            return;
+        } else {
+            self.keep_shot(id, shot);
         }
-        self.keep_shot(id, shot);
     }
 
     /// The entities that a shot can hit on its way, and their boxes. A spent arrow hits none.

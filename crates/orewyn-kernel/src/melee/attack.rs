@@ -50,6 +50,7 @@ impl State {
         }
         if self.attack_crystal(attacker, EntityId(target))
             || self.deflect_fireball(attacker, EntityId(target))
+            || self.swat_bullet(attacker, EntityId(target))
             || self.attack_knot(attacker, EntityId(target))
             || self.attack_placed(attacker, EntityId(target))
             || self.attack_mob(attacker, EntityId(target), queued)

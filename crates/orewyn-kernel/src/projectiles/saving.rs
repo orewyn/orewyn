@@ -36,9 +36,12 @@ impl Shot {
         self.flight.velocity
     }
 
-    /// Whether it is saved. A firework rocket is not: its fuse and stars are not kept.
+    /// Whether it is saved. A firework rocket is not: its fuse and stars are not kept. Nor is
+    /// a shulker bullet.
     pub(crate) fn is_saved(&self) -> bool {
-        self.rocket.is_none()
+        // ponytail: a bullet loses its target on unload and is not saved. Upgrade path:
+        // save its target and way, as vanilla does.
+        self.rocket.is_none() && self.kind != Thrown::ShulkerBullet
     }
 
     /// What a chunk holds of it, with the stack that a thrown thing shows.
@@ -159,6 +162,7 @@ impl State {
             arrow,
             rocket: None,
             potion,
+            seek: None,
             wait: super::impact::Wait::default(),
         };
         let told = if saved.state.is_some() {

@@ -85,6 +85,10 @@ pub enum MobProjectile {
     WitherSkull,
     /// The blue skull of a wither: slower, and it breaks almost every block.
     BlueWitherSkull,
+    /// The bullet of a shulker. It follows whom the mob goes for and gives Levitation. A
+    /// mob that goes for nobody shoots none. It takes no account of where the shot aims,
+    /// nor of its speed and spread.
+    ShulkerBullet,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that
