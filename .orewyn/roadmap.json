@@ -90,7 +90,8 @@
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
-        { "title": "Names kept on boats and minecarts", "status": "built" }
+        { "title": "Names kept on boats and minecarts", "status": "built" },
+        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" }
       ]
     },
     {
@@ -102,6 +103,7 @@
         { "title": "Death and respawn", "status": "built" },
         { "title": "Projectiles", "status": "built" },
         { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
+        { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }
       ]

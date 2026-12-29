@@ -1,5 +1,6 @@
 //! `vanilla:anvil`: the storage provider for the world storage contract.
 
+use crate::model::saving::{Held, Saving};
 use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -172,6 +173,14 @@ impl WorldStorage for AnvilStorage {
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
         writable(open.lock.as_ref(), world)?;
+        let held = Held::default();
+        open.save(self.format, chunks.iter().map(|c| (c, &held)).collect())
+    }
+
+    fn save_shared(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
+        let open = self.world(world)?;
+        writable(open.lock.as_ref(), world)?;
+        let chunks = chunks.iter().map(|s| (&*s.chunk, &s.held)).collect();
         open.save(self.format, chunks)
     }
 

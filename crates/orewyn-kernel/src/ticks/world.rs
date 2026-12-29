@@ -1,8 +1,8 @@
 //! What a world's chunks keep for ticks: the queues, and which states random ticks reach.
 
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::ticks::{ChunkTicks, TickPriority};
-use orewyn_shared::world::{Chunk, ChunkPos};
 
 use super::queue::{Due, TickQueue};
 use crate::kernel::chunks::WorldChunks;
@@ -61,15 +61,12 @@ impl WorldChunks {
         self.ticks.fluids.close(pos);
     }
 
-    /// Writes the ticks that wait into a chunk that is about to be saved.
-    pub(crate) fn save_ticks(&self, pos: ChunkPos, chunk: &mut Chunk) {
+    /// The ticks that wait in a chunk that is about to be saved.
+    pub(crate) fn held_ticks(&self, pos: ChunkPos) -> Option<ChunkTicks> {
         let now = self.now();
-        if let (Some(blocks), Some(fluids)) = (
-            self.ticks.blocks.saved(pos, now),
-            self.ticks.fluids.saved(pos, now),
-        ) {
-            chunk.ticks = ChunkTicks { blocks, fluids };
-        }
+        let blocks = self.ticks.blocks.saved(pos, now)?;
+        let fluids = self.ticks.fluids.saved(pos, now)?;
+        Some(ChunkTicks { blocks, fluids })
     }
 
     /// Whether ticks of a chunk wait. Their delays change with time, so the chunk must be saved

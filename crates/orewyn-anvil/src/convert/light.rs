@@ -45,20 +45,23 @@ fn compact(data: Box<[u8; LIGHT_BYTES]>) -> SectionLight {
     SectionLight::Data(data)
 }
 
-/// The array of a section's light, or `None` when vanilla leaves it out.
-pub fn write(light: &SectionLight) -> Option<Nbt> {
-    let bytes: Vec<i8> = match light {
-        SectionLight::Unlit | SectionLight::Uniform(0) => return None,
+/// Whether vanilla stores an array for the light of a section: it leaves out darkness.
+pub fn is_stored(light: &SectionLight) -> bool {
+    match light {
+        SectionLight::Unlit | SectionLight::Uniform(0) => false,
+        SectionLight::Uniform(_) => true,
+        SectionLight::Data(data) => data.iter().any(|b| *b != 0),
+    }
+}
+
+/// Appends the 2048 bytes of the array of a stored light.
+pub fn write_bytes(light: &SectionLight, out: &mut Vec<u8>) {
+    match light {
+        SectionLight::Unlit => {}
         SectionLight::Uniform(level) => {
-            let b = ((level & 15) | ((level & 15) << 4)).cast_signed();
-            vec![b; LIGHT_BYTES]
+            let b = (level & 15) | ((level & 15) << 4);
+            out.resize(out.len() + LIGHT_BYTES, b);
         }
-        SectionLight::Data(data) => {
-            if data.iter().all(|b| *b == 0) {
-                return None;
-            }
-            data.iter().map(|b| b.cast_signed()).collect()
-        }
-    };
-    Some(Nbt::ByteArray(bytes))
+        SectionLight::Data(data) => out.extend_from_slice(&data[..]),
+    }
 }
