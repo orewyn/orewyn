@@ -280,8 +280,10 @@ interface write {
 /// Acts on any entity, a player or not, whoever spawned it, named by its UUID as
 /// a selector gives it. Needs the permission `host:entities/any`. Each call
 /// applies after the plugin calls of this tick, in the order asked, and does
-/// nothing when no entity has the UUID by then. NPCs and the placed entities of
-/// `read.placed` are not found this way.
+/// nothing when no entity has the UUID by then. NPCs are not found this way.
+/// Minecarts, boats and placed entities take `teleport`, `turn`, `remove`, `kill`,
+/// `push`, `equip`, `mount`, `dismount` and the tags as each says; the other calls
+/// do nothing to them.
 ///
 /// orewyn:contract host
 interface any {
@@ -289,7 +291,8 @@ interface any {
   use host:types/attributes@0.2.0.{attribute-modifier};
 
   /// Puts the entity at `x`, `y`, `z` of a world, looking to `yaw` and `pitch`. A
-  /// player who is dead stays dead where they are.
+  /// player who is dead stays dead where they are. A minecart, boat or placed entity
+  /// moves only inside its own world, to a loaded chunk.
   teleport: func(uuid: string, target: world-handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
 
   /// Turns the entity to `yaw` and `pitch` where it is.
@@ -316,7 +319,8 @@ interface any {
   /// and are otherwise the same UUID. Nothing happens when nobody has one of them.
   damage-by: func(uuid: string, kind: string, amount: f32, by: string, cause: string) -> result<_, string>;
 
-  /// Gives the entity a velocity in blocks per tick, each from -3.9 to 3.9.
+  /// Gives the entity a velocity in blocks per tick, each from -3.9 to 3.9. A placed
+  /// entity has none.
   push: func(uuid: string, x: f64, y: f64, z: f64) -> result<_, string>;
 
   /// Gives a player or a mob a status effect, as `host:players/change.add-effect`.
@@ -346,16 +350,17 @@ interface any {
   attribute-modifiers: func(uuid: string, name: string) -> result<list<attribute-modifier>, string>;
 
   /// Sets the base value of an attribute, with the names and ranges of
-  /// `host:players/change.set-attribute`, until it is reset or the entity
-  /// unloads. A mob heeds `max_health`, `jump_strength` and `step_height`.
+  /// `host:players/change.set-attribute`, until it is reset. It is saved
+  /// with the entity. A mob heeds `max_health`, `movement_speed`, `jump_strength`,
+  /// `step_height`, `gravity`, `safe_fall_distance` and `fall_damage_multiplier`.
   set-attribute: func(uuid: string, name: string, value: f64) -> result<_, string>;
 
   /// Gives an attribute its vanilla base value again.
   reset-attribute: func(uuid: string, name: string) -> result<_, string>;
 
   /// Adds or replaces a modifier, as `host:players/change.add-attribute-modifier`. It
-  /// lasts until it is removed or the entity unloads. A mob heeds those of `max_health`,
-  /// `jump_strength` and `step_height`.
+  /// lasts until it is removed, and is saved with the entity. A mob heeds the modifiers of
+  /// the attributes that it heeds a base of.
   add-attribute-modifier: func(uuid: string, name: string, modifier: attribute-modifier) -> result<_, string>;
 
   /// Takes the modifier whose ID is `modifier` off an attribute. Does nothing when there is none.
@@ -364,7 +369,7 @@ interface any {
   /// Sets what a player or a mob holds and wears. `items` are entries of
   /// `orewyn_world::item_stacks`, where the slot is main hand, off hand, feet,
   /// legs, chest or head, 0 to 5, and a count of 0 empties it. Slots without an
-  /// entry keep what they have.
+  /// entry keep what they have. Of placed entities, only an armour stand takes it.
   equip: func(uuid: string, items: list<u8>) -> result<_, string>;
 
   /// Puts the player or entity on the player, entity, minecart or boat
@@ -386,7 +391,8 @@ interface any {
   /// Empty when nobody has the UUID. A plugin that imports it gets it from the next tick.
   riding: func(uuid: string) -> result<string, string>;
 
-  /// Gives a player or an entity a tag, which the `tag=` selector reads. A tag is
+  /// Gives a player or an entity a tag, which the `tag=` selector reads. Minecarts,
+  /// boats and placed entities save theirs as `Tags`, as vanilla does. A tag is
   /// one word of letters, digits, `_`, `-`, `.` and `+`, at most 1024 bytes; an
   /// entity keeps 1024 tags at most.
   add-tag: func(uuid: string, tag: string) -> result<_, string>;

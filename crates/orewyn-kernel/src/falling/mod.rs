@@ -3,10 +3,10 @@
 //! [ADR-0271](../../../../docs/adr/ADR-0271-explosions.md)). What falls and what it lands on is
 //! the block provider's to say.
 //!
-//! `ponytail:` a falling block moves only down, water currents push neither falling blocks nor
-//! TNT, and of the heavy blocks only anvils and stalactites hurt. Upgrade path: the entity
-//! framework of 0.3.0.
+//! `ponytail:` a falling block moves only down, and water currents push neither falling blocks
+//! nor TNT. Upgrade path: the entity framework of 0.3.0.
 
+mod ended;
 mod step;
 mod tnt;
 mod weigh;
@@ -73,6 +73,8 @@ pub(crate) struct Fallers {
     next: u64,
     /// The heavy blocks that landed since the last look.
     pub(crate) struck: Vec<Struck>,
+    /// The blocks that ended as items since the last look: where, and their state.
+    pub(crate) dropped: Vec<([f64; 3], u32)>,
 }
 
 /// A heavy block that landed: where, and what it does to who is there.
@@ -205,11 +207,16 @@ impl Fallers {
 
     /// Writes the falling blocks of a chunk into the copy that is saved.
     pub(crate) fn save(&self, pos: ChunkPos, chunk: &mut Chunk) {
-        let Some(ids) = self.chunks.get(&pos) else {
-            return;
-        };
+        if let Some(saved) = self.saved(pos) {
+            chunk.falling = Some(saved);
+        }
+    }
+
+    /// The falling blocks of a chunk as chunk data holds them; `None` leaves the chunk's.
+    pub(crate) fn saved(&self, pos: ChunkPos) -> Option<Vec<SavedFall>> {
+        let ids = self.chunks.get(&pos)?;
         let saved = ids.iter().filter_map(|id| self.all.get(id));
-        chunk.falling = Some(saved.map(Faller::saved).collect());
+        Some(saved.map(Faller::saved).collect())
     }
 
     /// Drops the falling blocks of a chunk that left memory.

@@ -38,10 +38,7 @@ impl State {
         wear: u32,
     ) {
         self.used(player, "minecraft:crossbow");
-        let crossbow = crate::model::DeedItem {
-            name: held.kind.name.clone(),
-            count: held.count,
-        };
+        let crossbow = crate::kernel::advancements::item(&held);
         self.deed(player, || crate::model::Deed::ShotCrossbow(crossbow));
         self.inventory(player).set_held(hand, hotbar, Some(held));
         if self.game_mode(player) != GameMode::Creative {

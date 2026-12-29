@@ -30,7 +30,7 @@ impl State {
             self.breathe_gas(player);
         }
         self.expose_mobs();
-        self.drop_on_players();
+        self.end_falls();
     }
 
     fn expose(&mut self, player: EntityId) {

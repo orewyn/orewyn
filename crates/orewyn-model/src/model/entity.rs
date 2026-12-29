@@ -143,6 +143,11 @@ pub enum MetadataValue {
     Hooked(Option<Hooked>),
     /// The number of what a sniffer does, from 0 (idling) to 6 (rising).
     SnifferState(u8),
+    /// The profile whose skin a mannequin wears, as network NBT of the compound that a
+    /// world stores.
+    Profile(Arc<[u8]>),
+    /// The main hand of a mannequin: the right one, else the left one.
+    RightHanded(bool),
 }
 
 /// The index of a value in the data of its entity type, and the value.

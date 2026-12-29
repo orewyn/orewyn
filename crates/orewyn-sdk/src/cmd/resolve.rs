@@ -3,7 +3,8 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::{Arg, Entity};
 use crate::answer::Answer;
@@ -108,7 +109,7 @@ fn value(value: &Tag) -> Option<Arg> {
 impl Resolved {
     /// Reads the bytes of the host's message.
     pub(crate) fn read(payload: &[u8]) -> Option<Self> {
-        let c = binary::read(payload).ok()?;
+        let c = nbt::read_unnamed(payload).ok()?;
         let number = |key| match c.get(key) {
             Some(Tag::Int(v)) => Some(v.cast_unsigned()),
             _ => None,

@@ -25,11 +25,20 @@ fn disconnect(st: &mut State, player: EntityId, why: String) {
     st.apply_client(player, ClientOp::Kick(Text::plain(why)));
 }
 
+/// The reason with its selectors replaced; the sender is told of a wrong one.
+fn said(st: &mut State, by: &Source, i: &Invocation, otherwise: &str) -> Option<String> {
+    st.message(by, reason(i, otherwise))
+        .map_err(|why| st.reply(by, &why))
+        .ok()
+}
+
 pub(super) fn kick(st: &mut State, by: &Source, i: &Invocation) {
-    let why = reason(i, "Kicked by an operator");
+    let Some(why) = said(st, by, i, "Kicked by an operator") else {
+        return;
+    };
     for p in st.targets(by, i.arg("targets")) {
         let name = st.player_name(p);
-        disconnect(st, p, why.to_owned());
+        disconnect(st, p, why.clone());
         st.success(by, &format!("Kicked {name}: {why}"));
     }
 }
@@ -37,7 +46,10 @@ pub(super) fn kick(st: &mut State, by: &Source, i: &Invocation) {
 /// Bans the players a word means: those online, or one name that is offline.
 pub(super) fn ban(st: &mut State, by: &Source, i: &Invocation) {
     let word = i.arg("targets");
-    let (why, source) = (reason(i, REASON), st.source_name(by));
+    let Some(why) = said(st, by, i, REASON) else {
+        return;
+    };
+    let source = st.source_name(by);
     let online = match st.find(by, &ArgKind::Players, word) {
         Ok(online) => online,
         Err(why) => return st.reply(by, &why),
@@ -56,7 +68,7 @@ pub(super) fn ban(st: &mut State, by: &Source, i: &Invocation) {
     for (id, name, player) in banned {
         let by_whom = BanBy {
             source: &source,
-            reason: why,
+            reason: &why,
         };
         st.commands.access.ban(id, &name, by_whom);
         if let Some(p) = player {
@@ -81,10 +93,13 @@ pub(super) fn ban_ip(st: &mut State, by: &Source, i: &Invocation) {
     let Some(ip) = found else {
         return st.reply(by, "Not an address or a player online");
     };
-    let (why, source) = (reason(i, REASON), st.source_name(by));
+    let Some(why) = said(st, by, i, REASON) else {
+        return;
+    };
+    let source = st.source_name(by);
     let by_whom = BanBy {
         source: &source,
-        reason: why,
+        reason: &why,
     };
     st.commands.access.ban_address(ip, by_whom);
     let there: Vec<EntityId> = st
@@ -113,12 +128,12 @@ pub(super) fn banlist(st: &mut State, by: &Source, i: &Invocation) {
 }
 
 pub(super) fn pardon(st: &mut State, by: &Source, i: &Invocation) {
-    let name = i.arg("name");
-    if st.commands.access.pardon(name) {
-        st.success(by, &format!("Unbanned {name}"));
-    } else {
-        st.reply(by, "Nothing changed. The player isn't banned");
-    }
+    let names = st.profile_names(by, i.arg("name"));
+    let unchanged = "Nothing changed. The player isn't banned";
+    st.change_each(by, names, unchanged, |st, name| {
+        let lifted = st.commands.access.pardon(&name);
+        lifted.then(|| format!("Unbanned {name}"))
+    });
 }
 
 pub(super) fn pardon_ip(st: &mut State, by: &Source, i: &Invocation) {

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Fall, Landing, Pos};
+use orewyn_shared::world::game_rules::ENTITY_DROPS;
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -165,12 +166,13 @@ impl Editor<'_> {
         let seed = self.chunks.seed().cast_unsigned();
         let now = self.chunks.now().cast_unsigned();
         let mut random = TickRandom::new(&[seed, SALT, x, y, z, now]);
-        let landing = self
-            .chunks
-            .behaviour(fall.state)
-            .map_or(Landing::Break, |b| {
-                b.land(&*self.chunks, &fall, &mut random)
-            });
+        let landing = self.chunks.behaviour(fall.state).map_or(
+            Landing::Break {
+                state: fall.state,
+                event: None,
+            },
+            |b| b.land(&*self.chunks, &fall, &mut random),
+        );
         let gone = faller.time > LIFE
             || (faller.time > OUTSIDE_LIFE && !self.chunks.inside_height(fall.pos[1]));
         // Back first: the blocks of a landing may start more blocks to fall.
@@ -183,10 +185,11 @@ impl Editor<'_> {
         }
         match landing {
             Landing::Fly if !gone => {}
-            Landing::Fly | Landing::Break => self.chunks.falls.remove(id),
-            Landing::Shatter(event) => {
+            Landing::Fly => self.drop_fall(id, fall.pos, fall.state, None),
+            Landing::Break { state, event } => self.drop_fall(id, fall.pos, state, event),
+            Landing::Destroy { event } => {
                 self.chunks.falls.remove(id);
-                self.shatter(fall.pos, fall.state, event);
+                self.level_event(fall.pos, event);
             }
             Landing::Place(blocks) => {
                 self.chunks.falls.remove(id);
@@ -195,6 +198,18 @@ impl Editor<'_> {
                     self.set(pos, state, true);
                 }
             }
+        }
+    }
+}
+
+impl Editor<'_> {
+    /// Ends a falling block that leaves an item of `state`, unless entities drop nothing.
+    fn drop_fall(&mut self, id: u64, pos: Pos, state: u32, event: Option<i32>) {
+        let at = self.chunks.falls.all.get(&id).map(|f| f.position);
+        self.chunks.falls.remove(id);
+        if let Some(at) = at.filter(|_| self.chunks.game_rules().bool(ENTITY_DROPS)) {
+            self.level_event(pos, event);
+            self.chunks.falls.dropped.push((at, state));
         }
     }
 }

@@ -47,6 +47,7 @@ impl State {
         let (Some(kind), Some(chunks)) = (kind, self.chunks.get(world)) else {
             return;
         };
+        let blaster = blast.mob.and_then(|id| self.blaster(id));
         let blows: Vec<Blow> = near
             .into_iter()
             .filter(|&id| blast.mob != Some(id))
@@ -55,7 +56,9 @@ impl State {
                 let (width, height) = mob_size(e)?;
                 let body = Aabb::of_entity(e.position, width, height);
                 let hit = impact(blast, chunks, physics, e.position, height * EYES, body)?;
-                Some(blow_of(blast, kind, id, hit.damage))
+                let mut blow = blow_of(blast, kind, id, hit.damage);
+                blow.blaster.clone_from(&blaster);
+                Some(blow)
             })
             .collect();
         for blow in blows {

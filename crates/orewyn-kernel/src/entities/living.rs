@@ -74,6 +74,8 @@ struct Walk<'a> {
     body: Mover,
     drive: Drive,
     flaps: bool,
+    /// What its mind chose, before what plugins changed of its speed.
+    chosen: Option<Drive>,
 }
 
 impl Walk<'_> {
@@ -82,6 +84,8 @@ impl Walk<'_> {
         let body = &mut self.body;
         self.physics
             .live(&Loaded(Some(self.chunks)), body, self.drive);
+        // The next tick heeds the change anew.
+        body.drive = self.chosen.or(body.drive);
         // A chicken and a parrot flap as they fall, as vanilla does.
         if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
             body.velocity[1] *= 0.6;
@@ -128,6 +132,7 @@ impl State {
         [body.yaw, body.pitch] = e.rotation;
         body.effects = move_effects(&e.wounds.effects);
         body.no_gravity = e.no_gravity();
+        body.gravity = e.heeded_gravity();
         let mut drive = body.drive.unwrap_or_default();
         let kind = e.kind.info().map(|k| k.name);
         // One with no mind stays where it is: gravity would take a bat off its ceiling.
@@ -141,6 +146,8 @@ impl State {
             drive.flight = None;
         }
         let flaps = matches!(kind, Some("chicken" | "parrot"));
+        let chosen = body.drive;
+        e.heed_speed(&mut drive, chunks.providers.mobs.as_deref());
         Some(Walk {
             id,
             chunks,
@@ -148,6 +155,7 @@ impl State {
             body,
             drive,
             flaps,
+            chosen,
         })
     }
 

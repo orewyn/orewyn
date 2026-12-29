@@ -112,14 +112,24 @@ impl TestClient {
     ///
     /// Fails on a timeout, a closed connection, a bad packet or a disconnect.
     pub async fn reconfigure(&mut self) -> Result<Joined, ClientError> {
+        Ok(self.reconfigure_seeing().await?.1)
+    }
+
+    /// As [`Self::reconfigure`], and also gives what configuration sent.
+    ///
+    /// # Errors
+    ///
+    /// As `reconfigure`.
+    pub async fn reconfigure_seeing(&mut self) -> Result<(Configured, Joined), ClientError> {
         self.send_packet(&ConfigurationAcknowledged).await?;
         self.state = crate::protocol::State::Configuration;
         let mut seen = Configured::default();
         self.read_configuration(None, &mut seen).await?;
-        match seen.disconnected {
-            Some(reason) => Err(ClientError::Unexpected(reason)),
-            None => self.join().await,
+        if let Some(reason) = seen.disconnected.take() {
+            return Err(ClientError::Unexpected(reason));
         }
+        let joined = self.join().await?;
+        Ok((seen, joined))
     }
 
     /// Accepts the position that the instance moved the player to, and says that the world

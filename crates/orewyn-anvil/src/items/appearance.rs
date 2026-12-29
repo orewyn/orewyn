@@ -17,6 +17,7 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 mod bucket;
 mod interactive;
+mod mannequin;
 pub(super) mod name;
 
 impl AppearanceFormat for VanillaContainers {
@@ -38,6 +39,9 @@ impl AppearanceFormat for VanillaContainers {
         }
         looks(kind, &c, &mut out);
         own_flags(kind, &c, &mut out);
+        if kind == "mannequin" {
+            mannequin::show(&c, &mut out);
+        }
         out.finish()
     }
 

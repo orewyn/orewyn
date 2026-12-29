@@ -40,6 +40,11 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     /// The `max_health` of a mob of the type, which some have more of when tamed. `None` is for one
     /// that cannot be hurt.
     fn health(&self, kind: &str, tamed: bool) -> Option<f32>;
+    /// The `movement_speed` of a mob of the type that has none of its own, which its mind
+    /// moves it by. `None` is for one whose mind does not say.
+    fn speed(&self, _kind: &str) -> Option<f32> {
+        None
+    }
     /// The `attack_damage` of a mob that turns on whoever hurts it. `None` is for one that does
     /// not.
     fn bite(&self, kind: &str) -> Option<f32>;

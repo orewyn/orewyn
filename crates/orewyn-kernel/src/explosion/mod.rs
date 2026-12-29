@@ -9,6 +9,7 @@ mod entities;
 mod exposure;
 mod mobs;
 mod rays;
+mod resistance;
 mod wind;
 
 use crate::kernel::store::EntityId;

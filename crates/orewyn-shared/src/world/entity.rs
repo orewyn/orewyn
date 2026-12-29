@@ -169,6 +169,9 @@ pub struct SavedState {
     pub values: Vec<u8>,
     /// What a mob has of its own, as its provider gave it.
     pub attributes: Option<MobAttributes>,
+    /// What plugins changed of its attributes, as the kernel encodes it. It is empty for
+    /// none.
+    pub changed: Vec<u8>,
 }
 
 /// What the spawn cycle keeps of a mob.
@@ -223,6 +226,7 @@ impl PartialEq for SavedState {
     fn eq(&self, other: &Self) -> bool {
         (self.data, self.steered, &self.synced, &self.values)
             == (other.data, other.steered, &other.synced, &other.values)
+            && self.changed == other.changed
             && (&self.natural, &self.owner) == (&other.natural, &other.owner)
             && self.attributes.map(bits) == other.attributes.map(bits)
     }
