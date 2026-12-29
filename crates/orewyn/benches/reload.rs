@@ -77,12 +77,12 @@ fn pause_by_rows() {
         let dir = temp("rows");
         let v1 = format!(
             "{}[components.\"test:score\"]\nsize = 4\n\
-             [queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:score\"]\n",
+             [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:score\"]\n",
             orewyn_plugin_manifest("test:scores", "")
         );
         let v2 = format!(
             "{}[components.\"test:score\"]\nsize = 8\nversion = 2\nmigrates-from = [1]\n\
-             [queries.scored]\nread = [\"test:score\"]\nread-versions = {{ \"test:score\" = 2 }}\n",
+             [events.\"orewyn:instance/tick\"]\n[queries.scored]\nread = [\"test:score\"]\nread-versions = {{ \"test:score\" = 2 }}\n",
             orewyn_plugin_manifest("test:scores", "")
         );
         stage(&dir, "orewyn_test_reload_components_v1", &v1);

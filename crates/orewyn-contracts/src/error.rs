@@ -51,6 +51,9 @@ pub enum ManifestError {
     /// The WebAssembly file could not be read.
     #[error("not a WebAssembly file: {}", visible(.0))]
     Wasm(String),
+    /// The `orewyn:data` section cannot be read.
+    #[error("the `orewyn:data` section: {}", visible(.0))]
+    Data(String),
     /// A package has no `orewyn:manifest` section.
     #[error("the package has no `orewyn:manifest` custom section")]
     NoSection,
@@ -65,6 +68,16 @@ pub enum ManifestError {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum GraphError {
+    /// Two plugins add the same registry entry.
+    #[error("{first} and {second} both add the registry entry of `{}`", visible(.file))]
+    EntryConflict {
+        /// The path of the entry.
+        file: String,
+        /// The first plugin in ID order.
+        first: PluginId,
+        /// The second.
+        second: PluginId,
+    },
     /// Two plugins add a command with one name.
     #[error("{first} and {second} both add the command `{}`", visible(.command))]
     CommandConflict {

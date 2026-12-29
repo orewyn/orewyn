@@ -20,7 +20,7 @@ fn done(pos: Pos, state: u32, held: Held, sound: Option<Effect>) -> Used {
 }
 
 /// The lit form of an unlit campfire, candle or candle cake that is not under water.
-fn lit(w: &World<'_>, state: u32) -> Option<u32> {
+pub(in crate::vanilla::blocks::families) fn lit(w: &World<'_>, state: u32) -> Option<u32> {
     let lights = ["campfires", "candles", "candle_cakes"];
     let can = lights.iter().any(|tag| w.tagged(state, tag))
         && w.prop(state, "lit") == "false"

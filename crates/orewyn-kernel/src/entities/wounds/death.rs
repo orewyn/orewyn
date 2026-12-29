@@ -1,5 +1,7 @@
 //! The death of a mob and what plugins decide about it (`orewyn:world/entity-death`).
 
+use std::sync::Arc;
+
 use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
@@ -13,6 +15,7 @@ use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{Body, MobDeathCall};
 use crate::kernel::item_flow::Cause;
+use crate::kernel::plugin_input::EventEntity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::EquipmentSlot;
@@ -33,6 +36,23 @@ struct Spoils {
     experience: u32,
 }
 
+/// A mob that exploded, as it was then: it is gone when the deaths of its blast are raised.
+#[derive(Debug)]
+pub(crate) struct Blaster {
+    pub mob: EventEntity,
+    pub charged: bool,
+}
+
+/// A death that plugins watch and that is not raised yet.
+#[derive(Debug)]
+pub(crate) struct Dying {
+    pub id: EntityId,
+    pub killer: Option<EntityId>,
+    pub last: Source,
+    /// Set when the blast of a mob killed it.
+    pub blaster: Option<Arc<Blaster>>,
+}
+
 /// A death that waits for the plugins.
 #[derive(Debug)]
 pub(crate) struct Fallen {
@@ -49,6 +69,10 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return spoils;
         };
+        // As vanilla, a mannequin leaves no gear, loot or experience: it is no mob.
+        if e.is_mannequin() {
+            return spoils;
+        }
         let (world, baby) = (e.world().clone(), e.life.is_baby());
         let credited = e.wounds.credit > 0;
         if !self.rules_of(&world).bool(MOB_DROPS) {
@@ -124,7 +148,13 @@ impl State {
     pub(crate) fn mob_death_events(&mut self) -> Vec<New> {
         std::mem::take(&mut self.melee.dying)
             .into_iter()
-            .filter_map(|(id, killer, last)| {
+            .filter_map(|dying| {
+                let Dying {
+                    id,
+                    killer,
+                    last,
+                    blaster,
+                } = dying;
                 let e = self.entities.all.get(&id)?;
                 let (world, entity) = (e.world().clone(), event_entity(e)?);
                 let data = self.player_settings.combat.as_ref();
@@ -133,9 +163,11 @@ impl State {
                 let spoils = self.spoils(id, killer, last);
                 let seq = self.melee.numbered.take();
                 let by_mob = killer.and_then(|k| self.entities.all.get(&k));
+                let blown = blaster.as_ref().map(|b| b.mob.clone());
                 let call = MobDeathCall {
                     entity,
-                    killer_mob: by_mob.and_then(event_entity),
+                    killer_mob: blown.or_else(|| by_mob.and_then(event_entity)),
+                    killer_charged: blaster.is_some_and(|b| b.charged),
                     killer: killer
                         .filter(|k| self.members.contains_key(k))
                         .map(|k| self.handles.ensure(k)),

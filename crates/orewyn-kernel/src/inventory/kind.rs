@@ -90,6 +90,14 @@ impl Kind {
         })
     }
 
+    /// Whether it is a chest, of any wood or metal; not a barrel or an ender chest.
+    pub(crate) fn is_chest(self) -> bool {
+        matches!(
+            self,
+            Self::Rows("minecraft:chest" | "minecraft:trapped_chest")
+        )
+    }
+
     /// Whether a player can open it.
     pub(crate) const fn has_screen(self) -> bool {
         !matches!(

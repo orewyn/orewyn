@@ -6,6 +6,9 @@ use std::collections::BTreeMap;
 
 use super::{AttributeModifier, Modifiers};
 
+mod saved;
+pub use saved::{SavedAttribute, loaded_attributes, saved_attributes};
+
 /// An entry of vanilla's `attribute` registry.
 #[derive(Debug, Clone, Copy)]
 pub struct AttributeKind {

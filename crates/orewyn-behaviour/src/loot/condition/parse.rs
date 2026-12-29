@@ -96,6 +96,7 @@ impl<'a> Predicates<'a> {
                     "this" => Target::This,
                     "attacker" => Target::Attacker,
                     "direct_attacker" => Target::DirectAttacker,
+                    "target_entity" => Target::Computed,
                     other => return Err(LootError::unsupported(at, "key", other)),
                 };
                 let predicate = fields.take("predicate");

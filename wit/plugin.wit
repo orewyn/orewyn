@@ -1,4 +1,4 @@
-package orewyn:plugin@0.5.0;
+package orewyn:plugin@0.6.0;
 
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
@@ -101,8 +101,11 @@ interface types {
     entity: entity-info,
     /// The player who dealt the last blow, if one did.
     killer: option<player-handle>,
-    /// The mob that dealt the last blow, if no player did: it bit, hit or shot it.
+    /// The mob that dealt the last blow, if no player did: it bit, hit or shot it, or blew
+    /// up, and then this is the mob as it was when it did.
     killer-mob: option<entity-info>,
+    /// Whether `killer-mob` blew up charged, as a creeper that lightning struck.
+    killer-charged: bool,
     /// The damage type, such as `minecraft:player_attack`.
     kind: string,
     /// What the mob drops, one entry for each kind of item.
@@ -283,6 +286,9 @@ interface types {
     events: list<world-event>,
     /// The messages of the host since the last tick.
     messages: list<message>,
+    /// `orewyn:instance/tick`, when this call carries it: how many ticks the event stands
+    /// for. `tick` is its number. It is 1, or more for a plugin that was behind.
+    ticked: option<u32>,
   }
 
   /// What only the end of a call can say. All else goes out through `send` when the
@@ -297,8 +303,8 @@ interface types {
   record requirements {
     reads: list<string>,
     contracts: list<string>,
-    /// Whether the plugin has a tick system. Such a plugin is called every
-    /// tick, with or without queries.
+    /// Whether the plugin has a tick system. That subscribes it to
+    /// `orewyn:instance/tick`, as the event in the manifest does.
     ticks: bool,
   }
 }
@@ -361,6 +367,7 @@ world world-plugin {
   include logging-plugin;
   import host:worlds/read@0.5.0;
   import host:worlds/manage@0.5.0;
+  import host:players/read@0.3.0;
   import host:players/message@0.3.0;
   import host:players/state@0.3.0;
   import host:players/change@0.3.0;

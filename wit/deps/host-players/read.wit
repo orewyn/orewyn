@@ -1,0 +1,29 @@
+package host:players@0.3.0;
+
+/// Lists the players who are online. Needs the permission `host:players/read`, as
+/// the `host:player/*` components do. A read sees the players as the last tick left
+/// them, and may be called in decide.
+///
+/// orewyn:contract host
+interface read {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// One player who is online: the name that the player joined with, the two halves
+  /// of the UUID, and where the player stands and looks. `yaw` is 0 to the south and
+  /// 90 to the west, `pitch` -90 up and 90 down.
+  record player-row {
+    player: player-handle,
+    name: string,
+    uuid-high: u64,
+    uuid-low: u64,
+    %world: world-handle,
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw: f32,
+    pitch: f32,
+  }
+
+  /// Every player who is online, in any world, ordered by name.
+  online: func() -> result<list<player-row>, string>;
+}

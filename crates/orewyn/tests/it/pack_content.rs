@@ -1,6 +1,8 @@
 //! The tags and recipes of a data pack, as a client meets them.
 
 mod advancements;
+mod number_providers;
+mod plugins;
 mod registry;
 mod rules;
 

@@ -6,8 +6,10 @@
 mod form;
 mod forms;
 mod load;
+mod path;
 
 pub use load::{Added, Candidate, Refused, load};
+pub use path::{File, parse_path};
 
 /// The registries that can be added to, by the folder of their files.
 pub const REGISTRIES: [&str; 9] = [

@@ -65,7 +65,8 @@ fn shot_of(item: &str) -> Option<(Thrown, &str)> {
     Some(match name {
         "arrow" | "tipped_arrow" => (Thrown::Arrow, "arrow"),
         "spectral_arrow" => (Thrown::Arrow, name),
-        "snowball" | "ice_ball" => (Thrown::Snowball, name),
+        "snowball" => (Thrown::Snowball, name),
+        "ice_ball" => (Thrown::IceBall, name),
         "egg" | "blue_egg" | "brown_egg" => (Thrown::Egg, "egg"),
         "splash_potion" => (Thrown::SplashPotion, name),
         "lingering_potion" => (Thrown::LingeringPotion, name),
@@ -107,9 +108,6 @@ fn shot_sound(kind: Thrown, random: &mut TickRandom) -> (&'static str, (f32, f32
 
 impl State {
     /// Shoots what `stack` is out of the front of the dispenser at `pos`.
-    ///
-    /// `ponytail:` an ice ball hurts like a snowball. Upgrade path: the variants of
-    /// projectiles (issue 680).
     pub(crate) fn dispense_shot(
         &mut self,
         world: &str,
