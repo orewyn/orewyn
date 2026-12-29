@@ -8,7 +8,7 @@ use crate::protocol::generated::play::Clientbound;
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::shown::{Pending, simple};
+use crate::tools::testclient::shown::{Pending, changes, simple};
 
 use crate::tools::testclient::seen::Seen;
 

@@ -72,6 +72,17 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# A frame or a painting is about to break, or a frame to lose its item, and no online player
+# caused it. A cancel keeps it.
+[event."orewyn:world/break-entity"]
+world = true
+
+[event."orewyn:world/break-entity".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 # A mob is about to be hurt. The fields are those of `orewyn:player/damage`.
 [event."orewyn:world/entity-damage"]
 world = true

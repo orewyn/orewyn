@@ -119,6 +119,8 @@ impl State {
                 levels.fade(&weather)
             };
             self.weather.levels.insert(world.clone(), levels);
+            // The clocks published the levels of the tick before.
+            self.publish_settings(&world);
             if let Some(chunks) = self.chunks.get_mut(&world) {
                 chunks.set_weather(levels);
             }

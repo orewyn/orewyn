@@ -201,6 +201,12 @@ impl Body {
             "calm" => calm(ctx, player)?,
             "launch" => ctx.set_velocity(player, [0.5, 1.5, 0.0])?,
             "waypoints" => return waypoints(ctx),
+            "blur" => ctx.add_post_effect(player, "minecraft:blur")?,
+            "creeper" => ctx.add_post_effect(player, "minecraft:creeper")?,
+            "unblur" => ctx.remove_post_effect(player, "minecraft:blur")?,
+            "unveil" => ctx.clear_post_effects(player)?,
+            "effects" => return Ok(format!("effects {}", ctx.post_effects(player)?.join(" "))),
+            "unnamed" => return Ok(unnamed(ctx, player)),
             "misprint" => return Ok(misprint(ctx, player)),
             "paint" => ctx.set_waypoint(player, Some(0x12_3456), "bowtie")?,
             "unpaint" => ctx.set_waypoint(player, None, "minecraft:default")?,
@@ -222,6 +228,11 @@ fn waypoints(ctx: &mut Ctx) -> Result<String, Error> {
     }
     lines.sort();
     Ok(format!("waypoints {}", lines.join(" ")))
+}
+
+fn unnamed(ctx: &mut Ctx, player: PlayerHandle) -> String {
+    ctx.add_post_effect(player, "No Effect")
+        .map_or_else(|e| e.to_string(), |()| "ok".to_string())
 }
 
 fn misprint(ctx: &mut Ctx, player: PlayerHandle) -> String {

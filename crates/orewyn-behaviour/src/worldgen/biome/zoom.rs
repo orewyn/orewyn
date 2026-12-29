@@ -70,6 +70,37 @@ fn uniform_cells(noise: &[Arc<str>], y_size: usize) -> Vec<bool> {
         .collect()
 }
 
+/// Which of the eight quarts around a block is nearest to it after the jitters, as a step
+/// of 0 or 1 along each axis from the first. `abs` is the block, two less on each axis.
+fn nearest(abs: [i32; 3], mut jitter: impl FnMut([i32; 3]) -> [f64; 3]) -> [i32; 3] {
+    let fract = abs.map(|a| f64::from(a & 3) / 4.0);
+    let (mut best, mut min_distance) = ([0; 3], f64::INFINITY);
+    for i in 0..8 {
+        let step = [i >> 2 & 1, i >> 1 & 1, i & 1];
+        let j = jitter(step);
+        let distance = |a: usize| fract[a] - f64::from(step[a]) + j[a];
+        let (dx, dy, dz) = (distance(0), distance(1), distance(2));
+        let next = dx * dx + dy * dy + dz * dz;
+        if min_distance > next {
+            best = step;
+            min_distance = next;
+        }
+    }
+    best
+}
+
+/// The quart whose noise biome the block at `at` has: vanilla's `BiomeManager.getBiome`
+/// for one block. `zoom_seed` is [`obfuscate_seed`] of the world seed.
+#[must_use]
+pub(crate) fn zoomed_quart(zoom_seed: i64, at: [i32; 3]) -> [i32; 3] {
+    let abs = at.map(|a| a.wrapping_sub(2));
+    let parent = abs.map(|a| a >> 2);
+    let [x, y, z] = nearest(abs, |[x, y, z]| {
+        fiddles(zoom_seed, parent[0] + x, parent[1] + y, parent[2] + z)
+    });
+    [parent[0] + x, parent[1] + y, parent[2] + z]
+}
+
 /// The noise biomes around a chunk (a margin of one quart on each side) and their jitters.
 pub struct ChunkBiomes {
     min_quart: [i32; 3],
@@ -135,31 +166,30 @@ impl ChunkBiomes {
         if self.uniform[own] {
             return Arc::clone(&self.noise[own]);
         }
-        let fract = [
-            f64::from(abs_x & 3) / 4.0,
-            f64::from(abs_y & 3) / 4.0,
-            f64::from(abs_z & 3) / 4.0,
-        ];
-        let (mut best, mut min_distance) = (0, f64::INFINITY);
-        for i in 0..8 {
-            let even = [i & 4 == 0, i & 2 == 0, i & 1 == 0];
-            let corner = |a: usize| if even[a] { parent[a] } else { parent[a] + 1 };
-            let distance = |a: usize| if even[a] { fract[a] } else { fract[a] - 1.0 };
-            let j = self.fiddle[self.index(corner(0), corner(1), corner(2))];
-            let (dx, dy, dz) = (distance(0) + j[0], distance(1) + j[1], distance(2) + j[2]);
-            let next = dx * dx + dy * dy + dz * dz;
-            if min_distance > next {
-                best = i;
-                min_distance = next;
+        let [x, y, z] = nearest([abs_x, abs_y, abs_z], |[x, y, z]| {
+            self.fiddle[self.index(parent[0] + x, parent[1] + y, parent[2] + z)]
+        });
+        let at = (parent[0] + x, parent[1] + y, parent[2] + z);
+        Arc::clone(&self.noise[self.index(at.0, at.1, at.2)])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::{ChunkBiomes, obfuscate_seed, zoomed_quart};
+
+    #[test]
+    fn one_block_zooms_as_the_table_of_its_chunk() {
+        let seed = obfuscate_seed(42);
+        let name = |x, y, z| Arc::from(format!("{x} {y} {z}"));
+        let chunk = ChunkBiomes::new((-1, 2), (-64, 64), seed, name);
+        for y in -60..-4 {
+            for (x, z) in (-16..0).flat_map(|x| (32..48).map(move |z| (x, z))) {
+                let [qx, qy, qz] = zoomed_quart(seed, [x, y, z]);
+                assert_eq!(chunk.biome(x, y, z), name(qx, qy, qz), "{x} {y} {z}");
             }
         }
-        let pick = |bit: i32, a: usize| {
-            if best & bit == 0 {
-                parent[a]
-            } else {
-                parent[a] + 1
-            }
-        };
-        Arc::clone(&self.noise[self.index(pick(4, 0), pick(2, 1), pick(1, 2))])
     }
 }

@@ -116,14 +116,16 @@ impl State {
         // What pushes a mob with `NoAI` is never run, so it must not pile up until it has its
         // AI again.
         for id in &active {
-            if let Some(e) = self.entities.all.get_mut(id).filter(|e| e.no_ai) {
+            let entity = self.entities.all.get_mut(id);
+            if let Some(e) = entity.filter(|e| e.no_ai || e.is_anchored()) {
                 e.velocity = [0.0; 3];
             }
         }
         active.retain(|id| {
             let e = self.entities.all.get(id);
-            e.is_some_and(|e| e.vehicle.is_none() && !e.no_ai && self.simulates(e))
-                && !self.is_reined(*id)
+            e.is_some_and(|e| {
+                e.vehicle.is_none() && !e.no_ai && !e.is_anchored() && self.simulates(e)
+            }) && !self.is_reined(*id)
         });
         let mut pace = std::mem::take(&mut self.entities.paces.living);
         let mut walks: Vec<Walk<'_>> = active.iter().filter_map(|&id| self.walk(id)).collect();

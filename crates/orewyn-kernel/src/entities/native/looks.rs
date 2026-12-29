@@ -18,7 +18,11 @@ impl State {
             return;
         };
         let key = match mob_looks(kind, &e.metadata, looks.values()) {
-            Ok(changed) => return e.describe(changed),
+            Ok(changed) => {
+                let before = e.peek();
+                e.describe(changed);
+                return self.sound_shell(id, before);
+            }
             Err(key) => key,
         };
         let world = e.world().clone();
