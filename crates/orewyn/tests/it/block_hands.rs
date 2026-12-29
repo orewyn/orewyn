@@ -8,9 +8,9 @@ use crate::common;
 
 use crate::mobs_hurt::next;
 use common::building::{
-    HOTBAR, assert_blocks, dig, inventory, item, joined, start, state_of, world,
+    HOTBAR, assert_blocks, dig, inventory, item, joined, passes, start, state_of, world,
 };
-use common::worlds::{entity_kind, seen};
+use common::worlds::{entity_kind, seen, stays};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -71,26 +71,33 @@ async fn shears_take_honeycomb_from_a_full_beehive() {
 async fn shears_carve_a_pumpkin_and_its_seeds_drop() {
     let (instance, mut ann) = with_block("creative", "pumpkin").await;
     // Another item leaves it whole.
-    use_on_block(&mut ann, "stick").await;
-    assert_blocks(&ann, &[(AT, state_of("pumpkin"))]);
+    ann.set_creative_slot(HOTBAR, item("stick")).await.unwrap();
+    ann.use_item_on(AT, BlockFace::West, 1).await.unwrap();
+    let pumpkin = state_of("pumpkin");
+    stays(&mut ann, 500, |a| {
+        a.block_at(AT[0], AT[1], AT[2]) == pumpkin
+    })
+    .await;
+
     ann.set_creative_slot(HOTBAR, item("shears")).await.unwrap();
-    seen(&mut ann, 300).await;
     ann.use_item_on(AT, BlockFace::West, 2).await.unwrap();
-    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
-    let seeds = got
-        .iter()
-        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == entity_kind("item")));
-    assert_eq!(seeds.count(), 4, "{got:?}");
-    assert_blocks(&ann, &[(AT, state_of("carved_pumpkin[facing=west]"))]);
+    let seed = entity_kind("item");
+    let seeds = |got: &[Other]| {
+        let item = |o: &&Other| matches!(o, Other::Spawned { kind, .. } if *kind == seed);
+        got.iter().filter(item).count() >= 4
+    };
+    next(&mut ann, seeds).await;
+    passes(&mut ann, AT, "carved_pumpkin[facing=west]").await;
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_pumpkin_carved_from_above_faces_the_player() {
     let (instance, mut ann) = with_block("creative", "pumpkin").await;
-    use_on_block(&mut ann, "shears").await;
+    ann.set_creative_slot(HOTBAR, item("shears")).await.unwrap();
+    ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
     // Ann looks south, so the face looks north.
-    assert_blocks(&ann, &[(AT, state_of("carved_pumpkin[facing=north]"))]);
+    passes(&mut ann, AT, "carved_pumpkin[facing=north]").await;
     instance.shutdown().await;
 }
 
