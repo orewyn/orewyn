@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn::vanilla
 
-Purpose: the first-party vanilla providers, which make an orewyn world behave like a Java Edition world. One module for each provider or engine ([ADR-0312](../../../../docs/adr/ADR-0312-four-crates.md)). What stays in the core is in [orewyn-behaviour](../../../orewyn-behaviour/README.md) and re-exported here; what leaves for plugins ([what the core is](../../../../docs/design/core.md)) has its code here:
+Purpose: the first-party vanilla providers, which make an Orewyn world behave like a Java Edition world. One module for each provider or engine ([ADR-0312](../../../../docs/adr/ADR-0312-four-crates.md)). What stays in the core is in [orewyn-behaviour](../../../orewyn-behaviour/README.md) and re-exported here; what leaves for plugins ([what the core is](../../../../docs/design/core.md)) has its code here:
 
 | Module | What it is |
 |---|---|

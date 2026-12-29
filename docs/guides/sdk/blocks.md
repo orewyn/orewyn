@@ -117,7 +117,7 @@ A move has these steps.
 4. In `#[orewyn::moving_tick]`, read `level.moving(at)`, add to `progress` and write it back. `level.push_entities(at, &moving, progress)` pushes what is in the way.
 5. When the block arrives, call `level.remove_moving(at)` and set the block.
 
-The plugin decides what moves, how fast, and what happens on arrival. orewyn keeps the moving blocks, saves them with the world, sends them to clients and pushes entities.
+The plugin decides what moves, how fast, and what happens on arrival. Orewyn keeps the moving blocks, saves them with the world, sends them to clients and pushes entities.
 
 A block entity travels with its block. Read it with `level.block_entity(from)` before the block leaves, put it in `moving.block_entity`, and write it back with `level.set_block_entity(at, nbt)` after you set the block.
 
@@ -132,7 +132,7 @@ level.set_flagged(from, air, 82)?;
 
 A hook also has `level.update_neighbours`, `level.notify`, `level.shape_update`, `level.shaped` and `level.drop_resources`, for the updates that a move sends itself.
 
-Loose items and experience orbs are pushed by orewyn, and clients move their own players. Other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
+Loose items and experience orbs are pushed by Orewyn, and clients move their own players. Other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
 
 ## Steps and falls
 

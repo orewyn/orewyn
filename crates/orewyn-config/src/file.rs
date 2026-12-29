@@ -166,7 +166,7 @@ impl Default for ConfigFile {
             cluster: crate::config::cluster::ClusterFile::default(),
             bind: "0.0.0.0".to_owned(),
             port: 25565,
-            motd: "An orewyn server".to_owned(),
+            motd: "An Orewyn server".to_owned(),
             favicon: String::new(),
             max_players: 20,
             online_mode: true,

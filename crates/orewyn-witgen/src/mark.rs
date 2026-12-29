@@ -24,7 +24,7 @@ pub(crate) fn read(
     if engine && !allow_engine {
         bail!(
             "{full}: `orewyn:contract engine` is only for the contracts of the core, in the `wit/` \
-             folder of orewyn; a plugin cannot define an engine contract. Use `exclusive` or `shared`"
+             folder of Orewyn; a plugin cannot define an engine contract. Use `exclusive` or `shared`"
         );
     }
     let kind = match mark {

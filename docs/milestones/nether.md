@@ -6,7 +6,7 @@ Status: built; closed on 2026-12-23. Terrain, features and light match vanilla o
 
 ---
 
-You are a senior Rust engineer. You build the Nether milestone of orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the Nether milestone of Orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: an admin adds a Nether world with one config table, and a vanilla client sees the same Nether that the vanilla server makes for the same seed, block for block, biome for biome and light level for light level, except structures. The Nether is vanilla data on the machinery of the overworld milestone: the new code is what the overworld does not need.
 
@@ -49,7 +49,7 @@ path      = "worlds/world"            # the same save as the overworld, as in va
 seed      = "orewyn"
 ```
 
-- Two orewyn worlds can share a vanilla save folder when their dimension types differ; `vanilla:anvil` picks the dimension's folder. Two worlds with the same `path` and the same type stop the start.
+- Two Orewyn worlds can share a vanilla save folder when their dimension types differ; `vanilla:anvil` picks the dimension's folder. Two worlds with the same `path` and the same type stop the start.
 - A generator that does not support a world's dimension type stops the start, with the world, the generator and the types it supports. `orewyn:world-gen/api` gains `dimension-types() -> list<string>`; `example:flat` supports all of them.
 - The default config stays one overworld. The guide shows how to add the Nether.
 
@@ -72,7 +72,7 @@ Integration tests assert what a client observes.
 
 - A test client joins a Nether world and gets the Nether dimension type, then chunks whose blocks, biomes and block light match the reference, with no sky light.
 - A plugin moves a player from the overworld to the Nether and back; each time the client gets the right dimension type and only the new world's chunks.
-- orewyn opens the Nether of a vanilla save from the same `path` as its overworld.
+- Orewyn opens the Nether of a vanilla save from the same `path` as its overworld.
 - `type = "minecraft:the_nether"` with `vanilla:overworld` stops the start with the supported types in the message.
 - The parity check runs a sample of the Nether sets in `cargo xtask check` (not `--fast`); `cargo xtask parity --dimension nether --full` runs them all by hand.
 
@@ -93,7 +93,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes, with the Nether parity sample.
 - [ ] A vanilla client in a Nether world sees blocks, biomes and light that match vanilla for the same seed, without structures.
 - [x] The full Nether `terrain` and `features` sets pass, apart from listed load-order chunks.
-- [ ] orewyn opens the Nether of a vanilla save, and vanilla opens a Nether that orewyn saved.
+- [ ] Orewyn opens the Nether of a vanilla save, and vanilla opens a Nether that Orewyn saved.
 - [ ] The overworld parity still passes.
 - [ ] Docs, skills, ADRs and the glossary are updated as listed.
 

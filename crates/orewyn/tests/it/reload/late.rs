@@ -27,6 +27,6 @@ async fn a_plugin_added_by_a_late_reload_is_removed_by_the_next_one() {
     run.wait_for("v1 frame 1").await;
 
     run.dir.delete("9-late.wasm");
-    run.wait_for("An orewyn server").await;
+    run.wait_for("An Orewyn server").await;
     run.shutdown().await;
 }
