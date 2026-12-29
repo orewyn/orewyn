@@ -5,7 +5,7 @@ version = "1.0.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:worlds/read", "host:worlds/manage", "host:players/message", "host:blocks/read", "host:blocks/write", "host:templates/write", "host:storage/write", "host:settings/read", "host:entities/write"]
+request = ["host:worlds/read", "host:worlds/manage", "host:display/write", "host:blocks/read", "host:blocks/write", "host:templates/write", "host:storage/write", "host:settings/read", "host:entities/write"]
 
 [plugin.events."orewyn:world/player-entered"]
 [plugin.events."orewyn:world/reset"]

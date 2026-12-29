@@ -32,4 +32,6 @@ pub struct Settings {
     /// Whether chunks are generated and lit beside the ticks. If not, each tick runs one step for
     /// every chunk that is ready and waits for it, so what a tick does depends on no clock.
     pub beside_ticks: bool,
+    /// Most neighbour updates of one chain; 0 for no limit.
+    pub max_chained_neighbor_updates: u32,
 }

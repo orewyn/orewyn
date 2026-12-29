@@ -2,7 +2,7 @@
 //! session check and the profile lookups by name and by ID, over plain HTTP.
 
 use std::collections::BTreeMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -14,8 +14,15 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 
+/// Who joined, and from where if the test says.
+#[derive(Clone, Copy)]
+struct Joined {
+    id: Uuid,
+    from: Option<IpAddr>,
+}
+
 struct State {
-    joins: Mutex<BTreeMap<(String, String), Uuid>>,
+    joins: Mutex<BTreeMap<(String, String), Joined>>,
     /// The players the stub knows, by their name in lower case.
     profiles: Mutex<BTreeMap<String, (String, Uuid)>>,
     down: AtomicBool,
@@ -75,7 +82,18 @@ impl StubSessionService {
     /// Records that `name` joined with `server_id`, as the session service
     /// does when a vanilla client calls `join`.
     pub fn join(&self, name: &str, server_id: &str, id: Uuid) {
-        locked(&self.state.joins).insert((name.to_owned(), server_id.to_owned()), id);
+        self.record(name, server_id, Joined { id, from: None });
+    }
+
+    /// The same, from `address`: a session check that names another address
+    /// then finds nobody.
+    pub fn join_from(&self, name: &str, server_id: &str, id: Uuid, address: IpAddr) {
+        let from = Some(address);
+        self.record(name, server_id, Joined { id, from });
+    }
+
+    fn record(&self, name: &str, server_id: &str, joined: Joined) {
+        locked(&self.state.joins).insert((name.to_owned(), server_id.to_owned()), joined);
     }
 
     /// A chat key pair for `player` that the services signed until
@@ -178,6 +196,12 @@ fn verify(query: &str, state: &State) -> (&'static str, String) {
     let found = locked(&state.joins)
         .get(&(name.clone(), server_id))
         .copied();
+    let asked: Option<IpAddr> = param("ip").parse().ok();
+    let found = found.filter(|joined| {
+        let elsewhere = joined.from.zip(asked);
+        elsewhere.is_none_or(|(from, asked)| from == asked)
+    });
+    let found = found.map(|joined| joined.id);
     match found {
         Some(id) => signed(&id.simple().to_string(), &name),
         None => ("204 No Content", String::new()),
