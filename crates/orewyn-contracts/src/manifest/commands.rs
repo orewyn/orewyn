@@ -111,7 +111,9 @@ fn specificity(s: &CommandSyntax) -> (Vec<u8>, &str) {
             | K::ItemPredicate
             | K::Slot
             | K::Slots
-            | K::Particle => 5,
+            | K::Particle
+            | K::ScoreHolder
+            | K::ScoreHolders => 5,
             K::Text | K::Message => 6,
         },
     };

@@ -50,7 +50,7 @@ pub(crate) async fn carries(
 
 /// Asks `line` until the answer that `who` hears has every part of `parts`: a read sees the
 /// last tick, and the command that seats may still be queued.
-async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
+pub(crate) async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut last = String::new();
     loop {
@@ -163,17 +163,25 @@ async fn a_plugin_reads_who_rides_what_and_in_which_world() {
     instance.command("any dismount @e[type=pig]");
     reads(&instance, &mut ann, all, &alone).await;
 
-    // A minecart and a boat are in no selector, and are read by the UUID they are placed by.
+    // A minecart is in no selector, and is read by the UUID it is placed by.
     instance.command("any dismount Ann");
     instance.command("cart");
     next(&mut ann, |s| !spawned(s, "minecart").is_empty()).await;
     instance.command("board Ann minecart");
     let carted = ["Ann in orewyn:world on minecart with []"];
     reads(&instance, &mut ann, "riding Ann", &carted).await;
+    instance.shutdown().await;
+}
 
-    // Ann places a boat and gets in by hand.
-    instance.command("any dismount Ann");
-    reads(&instance, &mut ann, all, &alone).await;
+/// No mob is in this world: one that fits gets into a boat by itself and takes a seat.
+#[tokio::test]
+async fn a_plugin_reads_a_rider_of_what_no_selector_names() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let instance = start_plugins(&dir, &config(None)).await;
+    let (mut ann, _) = enter(&instance, "Ann").await;
+
+    // A boat is in no selector, so it is read by the kind it was placed as. Ann places one
+    // and gets in by hand.
     instance.command("gamemode creative Ann");
     instance.command("fill 0 63 -4 8 63 4 stone");
     ann.set_creative_slot(HOTBAR, item("oak_boat"))

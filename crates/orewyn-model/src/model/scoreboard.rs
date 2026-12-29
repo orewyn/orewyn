@@ -3,6 +3,7 @@
 //! ([ADR-0719](../../../docs/adr/ADR-0719-the-instance-keeps-the-scoreboard.md)).
 
 mod apply;
+mod holders;
 mod slot;
 mod store;
 mod teams;
@@ -12,8 +13,8 @@ mod tests;
 use std::collections::BTreeMap;
 
 use crate::model::Text;
-use crate::model::selector::Range;
 
+pub use orewyn_shared::world::Score;
 pub use slot::Slot;
 pub use store::ScoreboardStore;
 pub use teams::{MAX_TEAM_MEMBERS, MAX_TEAMS, Team, TeamChange, TeamUpdate, Teams, team_name};
@@ -38,15 +39,6 @@ pub struct Objective {
     pub hearts: bool,
     /// Whether players set their own scores, once for each time it is enabled.
     pub trigger: bool,
-}
-
-/// One score.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Score {
-    /// The number.
-    pub value: i32,
-    /// Whether the holder can use the trigger.
-    pub enabled: bool,
 }
 
 /// One change of the scoreboard that a plugin asks for.
@@ -165,15 +157,6 @@ impl Scoreboard {
     #[must_use]
     pub fn shown(&self, slot: Slot) -> Option<&str> {
         self.slots.get(&slot).map(String::as_str)
-    }
-
-    /// Whether a holder has a score in every range of a selector's `scores=`.
-    #[must_use]
-    pub fn matches(&self, holder: &str, ranges: &[(String, Range)]) -> bool {
-        ranges.iter().all(|(objective, range)| {
-            self.score(holder, objective)
-                .is_some_and(|s| range.holds(f64::from(s.value)))
-        })
     }
 
     fn is_shown(&self, objective: &str) -> bool {

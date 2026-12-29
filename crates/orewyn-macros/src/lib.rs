@@ -98,8 +98,12 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::placed]` | when the block was set | `old: BlockState` |
 /// | `#[orewyn::removed]` | when the block is gone | `old: BlockState` |
 /// | `#[orewyn::block_event]` | when a block event is due | `id: u8, param: u8` |
+/// | `#[orewyn::bone_meal]` | when bone meal reaches the block | none `-> bool` |
 /// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
 /// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
+/// | `#[orewyn::hold_use]` | when a player right-clicks the block, claim `held-use` | `used: BlockUse, item: &str` `-> u32` (ticks to hold) |
+/// | `#[orewyn::held_use]` | in each tick that a player still holds | `held: HeldUse, item: &str` `-> u32` (wear) |
+/// | `#[orewyn::held_use_ended]` | when a hold ended | `held: HeldUse, item: &str` |
 /// | `#[orewyn::smelt]` | to ask what one input becomes | `input: &Item` `-> Option<Smelted>` |
 /// | `#[orewyn::brew]` | to ask what the bottles become | `ingredient: &Item, bottles: &[Option<Item>; 3]` `-> Option<Brewed>` |
 /// | `#[orewyn::enchant_offers]` | to ask for the buttons of an enchanting table | `player: PlayerHandle, item: &Item, seed: u32` `-> [Option<EnchantOffer>; 3]` |

@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 
 use super::decisions::{FieldDef, Kind, Rule, decide_fn};
 use super::{Decisions, Raised, Step};
+use crate::Uuid;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 use crate::{Rotation, Vec3};
@@ -13,8 +14,8 @@ use crate::{Rotation, Vec3};
 /// `orewyn:player/login`: raised after the session check and before login success.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerLogin {
-    /// The player's UUID, as text.
-    pub uuid: String,
+    /// The player's UUID.
+    pub uuid: Uuid,
     /// The player's name.
     pub name: String,
     /// The protocol of the client.
@@ -51,8 +52,8 @@ impl PlayerLogin {
 pub struct PlayerJoin {
     /// The player.
     pub player: PlayerHandle,
-    /// The player's UUID, as text.
-    pub uuid: String,
+    /// The player's UUID.
+    pub uuid: Uuid,
     /// The player's name.
     pub name: String,
 }

@@ -11,7 +11,6 @@ use crate::kernel::events::wire::PlayerAct;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ContainerFormat, ItemStack};
-use crate::model::statistics::StatType;
 use crate::model::{BlockDeed, GameMode, Hand};
 
 /// The buttons of the screen; from `TO_PAGE` on, a button names the page to turn to.
@@ -82,7 +81,7 @@ impl State {
         self.write_container(&world, pos, Kind::Lectern, &data);
         self.set_book(&world, pos, true);
         self.block_sound(&world, pos, "item.book.put", 1.0);
-        self.count(player, StatType::Used, &held.kind.name, 1);
+        self.used(player, &held.kind.name);
         Some(BlockDeed::ItemUsedOn)
     }
 

@@ -4,33 +4,36 @@ use alloc::vec::Vec;
 
 use crate::world::paths::FoundPath;
 use crate::world::physics::{BUOYANCY, Drive};
+use crate::world::{BlockPos, Vec3};
 
 /// What a mob that walks steps up without a jump: vanilla's default `step_height`.
 const STEP_HEIGHT: f64 = 0.6;
 
 /// The block that a position is in: what a path leads to.
 #[must_use]
-pub fn block_of(position: [f64; 3]) -> [i32; 3] {
+pub fn block_of(position: impl Into<Vec3>) -> BlockPos {
     #[allow(clippy::cast_possible_truncation, reason = "a world is far smaller")]
-    position.map(|v| libm::floor(v) as i32)
+    <[f64; 3]>::from(position.into())
+        .map(|v| libm::floor(v) as i32)
+        .into()
 }
 
 /// How far a mob is along one path.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Walk {
-    nodes: Vec<[i32; 3]>,
+    nodes: Vec<BlockPos>,
     next: usize,
 }
 
 /// The place in the node that a mob of this width heads for.
-fn centre(node: [i32; 3], width: f32) -> [f64; 3] {
+fn centre(node: BlockPos, width: f32) -> Vec3 {
     let half = f64::from(libm::floorf(width + 1.0)) * 0.5;
-    let [x, y, z] = node.map(f64::from);
-    [x + half, y, z + half]
+    let [x, y, z] = <[i32; 3]>::from(node).map(f64::from);
+    Vec3::new(x + half, y, z + half)
 }
 
-fn flat_distance_sq(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let (x, z) = (a[0] - b[0], a[2] - b[2]);
+fn flat_distance_sq(a: Vec3, b: Vec3) -> f64 {
+    let (x, z) = (a.x - b.x, a.z - b.z);
     x * x + z * z
 }
 
@@ -46,7 +49,7 @@ impl Walk {
 
     /// Whether the node ahead is behind the mob: a path asked for some ticks ago starts
     /// where the mob was.
-    fn passed(&self, position: [f64; 3], width: f32) -> bool {
+    fn passed(&self, position: Vec3, width: f32) -> bool {
         let at = |i: usize| self.nodes.get(i).map(|n| centre(*n, width));
         let (Some(node), Some(after)) = (at(self.next), at(self.next + 1)) else {
             return false;
@@ -54,7 +57,7 @@ impl Walk {
         flat_distance_sq(position, after) < flat_distance_sq(node, after)
     }
 
-    fn reached(&self, position: [f64; 3], width: f32) -> bool {
+    fn reached(&self, position: Vec3, width: f32) -> bool {
         let near = f64::from(if width > 0.75 {
             width / 2.0
         } else {
@@ -62,26 +65,26 @@ impl Walk {
         });
         self.nodes.get(self.next).is_some_and(|node| {
             let to = centre(*node, width);
-            (position[0] - to[0]).abs() < near
-                && (position[2] - to[2]).abs() < near
-                && (position[1] - to[1]).abs() < 1.0
+            (position.x - to.x).abs() < near
+                && (position.z - to.z).abs() < near
+                && (position.y - to.y).abs() < 1.0
         })
     }
 
     /// The middle of the floor of the node ahead, where a mob of this width heads.
     #[must_use]
-    pub fn ahead(&self, width: f32) -> Option<[f64; 3]> {
+    pub fn ahead(&self, width: f32) -> Option<Vec3> {
         self.nodes.get(self.next).map(|node| centre(*node, width))
     }
 
     /// Which way a mob at `position` that flies heads up or down for the node ahead: 1,
     /// -1 or 0, as in vanilla. Call it after [`Walk::steer`].
     #[must_use]
-    pub fn climb(&self, position: [f64; 3]) -> f32 {
+    pub fn climb(&self, position: impl Into<Vec3>) -> f32 {
         let Some(node) = self.nodes.get(self.next) else {
             return 0.0;
         };
-        let up = f64::from(node[1]) - position[1];
+        let up = f64::from(node.y) - position.into().y;
         if up.abs() < 1.0e-5 {
             0.0
         } else if up > 0.0 {
@@ -94,11 +97,11 @@ impl Walk {
     /// What a fish at `position` that swims at `speed` adds upwards for the node ahead, as vanilla
     /// does. Call it after [`Walk::steer`].
     #[must_use]
-    pub fn lift(&self, position: [f64; 3], width: f32, speed: f32) -> f32 {
+    pub fn lift(&self, position: impl Into<Vec3>, width: f32, speed: f32) -> f32 {
         let Some(to) = self.ahead(width) else {
             return 0.0;
         };
-        let [x, y, z] = [0, 1, 2].map(|i| to[i] - position[i]);
+        let Vec3 { x, y, z } = to - position.into();
         let far = libm::sqrt(x * x + y * y + z * z);
         #[allow(clippy::cast_possible_truncation, reason = "a part of 1")]
         let up = (y / far.max(1.0e-5)) as f32;
@@ -110,7 +113,13 @@ impl Walk {
     /// tick. `None` once the path is swum: stay with [`Drive::AFLOAT`].
     ///
     /// [`PathMode::Swim`]: crate::world::paths::PathMode::Swim
-    pub fn swim(&mut self, position: [f64; 3], width: f32, speed: f32) -> Option<(f32, Drive)> {
+    pub fn swim(
+        &mut self,
+        position: impl Into<Vec3>,
+        width: f32,
+        speed: f32,
+    ) -> Option<(f32, Drive)> {
+        let position = position.into();
         let (yaw, mut drive) = self.steer(position, width, speed)?;
         drive.jump = false;
         drive.flight = Some(self.lift(position, width, speed) + BUOYANCY);
@@ -120,16 +129,18 @@ impl Walk {
     /// The yaw and the inputs for a mob at `position` that walks at `speed`, its movement
     /// speed attribute. `None` once the path is walked: stop the mob with a default
     /// [`Drive`]. Call it in every tick that the mob moves.
-    pub fn steer(&mut self, position: [f64; 3], width: f32, speed: f32) -> Option<(f32, Drive)> {
+    pub fn steer(
+        &mut self,
+        position: impl Into<Vec3>,
+        width: f32,
+        speed: f32,
+    ) -> Option<(f32, Drive)> {
+        let position = position.into();
         while self.reached(position, width) || self.passed(position, width) {
             self.next += 1;
         }
         let to = centre(*self.nodes.get(self.next)?, width);
-        let (x, y, z) = (
-            to[0] - position[0],
-            to[1] - position[1],
-            to[2] - position[2],
-        );
+        let Vec3 { x, y, z } = to - position;
         #[allow(clippy::cast_possible_truncation, reason = "an angle in degrees fits")]
         let yaw = libm::atan2(z, x).to_degrees() as f32 - 90.0;
         let drive = Drive {
@@ -149,7 +160,13 @@ impl Walk {
     /// is walked: hover with [`Drive::HOVER`].
     ///
     /// [`PathMode::Fly`]: crate::world::paths::PathMode::Fly
-    pub fn fly(&mut self, position: [f64; 3], width: f32, speed: f32) -> Option<(f32, Drive)> {
+    pub fn fly(
+        &mut self,
+        position: impl Into<Vec3>,
+        width: f32,
+        speed: f32,
+    ) -> Option<(f32, Drive)> {
+        let position = position.into();
         let (yaw, drive) = self.steer(position, width, speed)?;
         Some((yaw, drive.flying(self.climb(position))))
     }
@@ -161,8 +178,8 @@ mod tests {
 
     fn walk(nodes: &[[i32; 3]]) -> Walk {
         Walk::new(&FoundPath {
-            nodes: Vec::from(nodes),
-            target: [0; 3],
+            nodes: nodes.iter().map(|n| BlockPos::from(*n)).collect(),
+            target: BlockPos::default(),
             reached: true,
             distance: 0.0,
             climb_to: None,
@@ -171,7 +188,7 @@ mod tests {
 
     #[test]
     fn a_position_is_in_the_block_below_and_west_of_it() {
-        assert_eq!(block_of([-0.5, 63.0, 2.9]), [-1, 63, 2]);
+        assert_eq!(block_of([-0.5, 63.0, 2.9]), BlockPos::new(-1, 63, 2));
     }
 
     #[test]

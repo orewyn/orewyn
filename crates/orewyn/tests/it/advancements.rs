@@ -4,6 +4,8 @@
 mod creatures;
 mod deeds;
 mod falls;
+mod places;
+mod shots;
 mod spyglass;
 
 use crate::common::clock::InGame;

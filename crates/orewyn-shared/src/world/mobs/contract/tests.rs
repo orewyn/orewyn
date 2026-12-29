@@ -15,6 +15,8 @@ use crate::world::mobs::{
 use crate::world::physics::Drive;
 use crate::world::spawning::Category;
 
+mod answer;
+
 const OWN: MobAttributes = MobAttributes {
     speed: 0.25,
     jump: 0.5,
@@ -76,6 +78,9 @@ fn a_batch_round_trips() {
             }),
             riders: Vec::from([11, 12]),
             tamed: true,
+            resting: true,
+            note: Some([1, -2, 3]),
+            jukebox: Some([4, 5, 6]),
             attributes: Some(OWN),
             parents: Some([MobAttributes::default(); 2]),
             variant: Some("gold".into()),
@@ -95,63 +100,6 @@ fn a_batch_round_trips() {
         }]),
     };
     assert_eq!(decode(&encode(&batch)), Some(batch));
-}
-
-#[test]
-fn an_answer_round_trips() {
-    let answer = MobAnswer {
-        number: 4,
-        action: MobAction {
-            yaw: 90.0,
-            head: [1.0, 2.0],
-            drive: Drive {
-                side: 0.0,
-                ahead: 1.0,
-                speed: 0.2,
-                jump: true,
-                floats: false,
-                flight: Some(0.1),
-            },
-            mate: Some(12),
-            baby: Some(String::from("mule")),
-            lays: true,
-            hop: Some(0.4),
-            teleport: Some([1.0, 2.0, 3.0]),
-            target: MobTarget::Entity(9),
-            attack: Some(MobAttack::Hit(MobHit {
-                damage: 3.0,
-                effects: Vec::from([StatusEffect {
-                    name: String::from("poison"),
-                    amplifier: 1,
-                    duration: -1,
-                }]),
-            })),
-            enter: Some([1, 2, 3]),
-            gathered: true,
-            graze: Some(Graze::Bites),
-            door: Some(DoorStrike {
-                at: [1, 2, 3],
-                ticks: 5,
-            }),
-            jet: Some(Jet::Push([0.1; 3])),
-            curl: Some(Curl::Stands),
-            fuse: Some(Fuse::Explodes),
-            looks: MobLooks::default()
-                .name("variant", "cold")
-                .flag("charged", true)
-                .number("level", 2),
-            take: Some(3),
-            throw_item: Some([4.0; 3]),
-            consumes: true,
-            keep: true,
-            answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
-            becomes: Some(String::from("drowned")),
-            throws: true,
-            tames: true,
-            attributes: Some(OWN),
-        },
-    };
-    assert_eq!(decode(&encode(&answer)), Some(answer));
 }
 
 #[test]
@@ -226,6 +174,12 @@ fn each_attack_and_target_round_trips() {
         at: [1.0, 2.0, 3.0],
         speed: 1.6,
         spread: 6.0,
+        damage: 0.5,
+        effects: Vec::from([StatusEffect {
+            name: String::from("poison"),
+            amplifier: 0,
+            duration: 100,
+        }]),
     };
     for attack in [MobAttack::Bite, MobAttack::Shoot(shot)] {
         assert_eq!(decode(&encode(&attack)), Some(attack));

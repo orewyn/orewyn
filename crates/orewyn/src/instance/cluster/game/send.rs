@@ -19,6 +19,12 @@ pub(super) async fn send_commands(
     replaced: CancellationToken,
 ) -> u64 {
     while let Some(command) = commands.recv().await {
+        let command = match command {
+            PlayerCommand::Chat(chat) if sender.version() < protocol::SIGNED_CHAT => {
+                PlayerCommand::Message(chat.line)
+            }
+            command => command,
+        };
         if !protocol::has_command(sender.version(), &command) {
             tracing::warn!("the proxy is too old for a system message, which was left out");
             continue;

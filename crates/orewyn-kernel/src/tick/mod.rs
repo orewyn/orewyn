@@ -184,6 +184,7 @@ pub(crate) struct State {
     pub tap: Option<crate::kernel::replay::Tap>,
     /// What is taken in between ticks and between steps.
     pub intake: intake::Intake,
+    pub(crate) backlog: Vec<(String, crate::kernel::worlds::Op)>,
 }
 
 impl State {
@@ -205,6 +206,7 @@ impl State {
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
         self.apply_added_keys();
+        self.take_sent_in(usize::MAX);
         tracing::info_span!("minecraft.tick.prepare")
             .in_scope(|| self.timed("prepare", Self::prepare));
         self.resume_paused();

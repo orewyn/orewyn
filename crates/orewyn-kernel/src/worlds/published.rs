@@ -27,6 +27,8 @@ pub struct Seen {
     pub turn: u8,
     /// The slot and the network NBT of each stack that it holds or wears.
     pub stacks: Vec<(u8, Vec<u8>)>,
+    /// The number of the dye colour of a cushion.
+    pub color: Option<u8>,
 }
 
 /// One living mob as the last tick left it.

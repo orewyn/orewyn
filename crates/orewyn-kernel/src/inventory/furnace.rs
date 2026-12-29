@@ -53,7 +53,7 @@ pub(crate) struct Furnaces {
 
 impl Furnaces {
     /// The furnace at `pos`, if one is active. A caller checks that its block entity is
-    /// still there: a furnace that was broken and replaced has none.
+    /// still there: a furnace whose chunk left memory has none.
     pub(crate) fn get(&self, world: &str, pos: Pos) -> Option<&Active> {
         self.active.get(&(world.to_owned(), pos))
     }

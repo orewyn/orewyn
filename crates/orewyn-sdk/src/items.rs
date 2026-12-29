@@ -33,9 +33,9 @@ use crate::npcs::Skin;
 use crate::text::Text;
 
 pub use equipment::EquipmentSlot;
-pub(crate) use wire::entries;
+pub(crate) use wire::{entries, pack};
 #[cfg(orewyn_worlds)]
-pub(crate) use wire::{pack, packed, unpack};
+pub(crate) use wire::{packed, unpack};
 
 /// The slots of a player's inventory, numbered as the client's window numbers them.
 pub mod slot {
@@ -156,6 +156,22 @@ impl Item {
     #[must_use]
     pub fn component(mut self, id: &str, value: Tag) -> Self {
         self.components.insert(id.into(), value);
+        self
+    }
+
+    /// Takes a default component away, as `!` does in a command: without
+    /// `minecraft:max_stack_size`, the item does not stack.
+    #[must_use]
+    pub fn without(mut self, id: &str) -> Self {
+        let id = if id.contains(':') {
+            String::from(id)
+        } else {
+            alloc::format!("minecraft:{id}")
+        };
+        self.components.remove(&id);
+        let removed = alloc::format!("!{id}");
+        self.components
+            .insert(removed, Tag::Compound(Compound::new()));
         self
     }
 

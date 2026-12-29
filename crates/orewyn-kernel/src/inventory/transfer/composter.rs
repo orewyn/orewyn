@@ -1,21 +1,20 @@
 //! Items that hoppers and droppers put into composters, and the bone meal that a hopper takes out,
 //! as in vanilla.
 
+use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Held, ItemFacts, Pos, Side, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::Store;
 use super::holder::Holder;
+use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemStack;
 
 /// Keeps the random source of the layers apart from those of ticks and drops.
 const SALT: u64 = 0xC0_4905;
 
-/// The level of the composter at `pos`; `None` for another block.
-fn level<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<u8> {
-    let chunks = store.chunks()?;
-    let registry = chunks.registry()?;
-    let id = chunks.state(pos)?;
+/// The level of a composter of this state; `None` for another block.
+pub(crate) fn level_of(registry: &BlockRegistry, id: u32) -> Option<u8> {
     if registry.block_name(id)? != "minecraft:composter" {
         return None;
     }
@@ -23,9 +22,17 @@ fn level<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<u8> {
     level.parse().ok()
 }
 
+/// The level of the composter at `pos`; `None` for another block.
+pub(crate) fn level_at(chunks: &WorldChunks, pos: Pos) -> Option<u8> {
+    level_of(chunks.registry()?, chunks.state(pos)?)
+}
+
+fn level<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<u8> {
+    level_at(store.chunks()?, pos)
+}
+
 /// What the providers make of a click on the composter at `pos` with the item of `stack`.
-fn click<S: Store + ?Sized>(store: &mut S, pos: Pos, stack: &ItemStack) -> Option<Reaction> {
-    let chunks = store.chunks()?;
+pub(crate) fn click(chunks: &mut WorldChunks, pos: Pos, stack: &ItemStack) -> Option<Reaction> {
     let [x, y, z] = pos.map(|v| i64::from(v).cast_unsigned());
     let now = chunks.now().cast_unsigned();
     let mut random = TickRandom::new(&[chunks.seed().cast_unsigned(), SALT, x, y, z, now]);
@@ -64,7 +71,7 @@ pub(super) fn feed<S: Store>(
     level(store, to)?;
     let reaction = own.slots[slot]
         .as_ref()
-        .and_then(|stack| click(store, to, stack));
+        .and_then(|stack| click(store.chunks()?, to, stack));
     let Some(reaction) = reaction else {
         return Some(false);
     };

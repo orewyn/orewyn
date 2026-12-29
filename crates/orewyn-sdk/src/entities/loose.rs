@@ -1,11 +1,12 @@
 //! The loose items and minecarts of a world, whoever made them.
 
 use alloc::string::String;
+use alloc::string::ToString;
 use alloc::vec::Vec;
 
 use orewyn_shared::world::{CartRow, LooseItemRow, db};
 
-use super::placed::hex;
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -16,7 +17,7 @@ use crate::{BlockPos, Vec3};
 /// One loose item, as the last tick left it. It names the item in the calls that take from it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LooseItem {
-    id: u128,
+    id: Uuid,
     /// Where it lies.
     pub position: Vec3,
     /// Its stack.
@@ -26,7 +27,7 @@ pub struct LooseItem {
 /// One minecart, as the last tick left it. It names the cart in the calls that move it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Minecart {
-    id: u128,
+    id: Uuid,
     /// Its type, without `minecraft:`, such as `chest_minecart`.
     pub kind: String,
     /// Its feet.
@@ -35,7 +36,6 @@ pub struct Minecart {
     pub velocity: Vec3,
 }
 
-/// The 32 hex digits that the host reads a UUID from.
 fn rows<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, Error> {
     db::decode(bytes).ok_or_else(|| Error::new("the instance sent a list that does not read"))
 }
@@ -45,7 +45,7 @@ fn loose_item(row: &LooseItemRow) -> Result<LooseItem, Error> {
         .pop()
         .ok_or_else(|| Error::new("a loose item has no stack"))?;
     Ok(LooseItem {
-        id: row.uuid,
+        id: Uuid(row.uuid),
         position: row.position.into(),
         item,
     })
@@ -97,7 +97,7 @@ impl Ctx {
         let bytes = read::carts(world.to_wit(), x, y, z, radius)?;
         let rows: Vec<CartRow> = rows(&bytes)?;
         let cart = |row: CartRow| Minecart {
-            id: row.uuid,
+            id: Uuid(row.uuid),
             kind: row.kind,
             position: row.position.into(),
             velocity: row.velocity.into(),
@@ -119,7 +119,11 @@ impl Ctx {
         loose: &LooseItem,
         count: u8,
     ) -> Result<(), Error> {
-        Ok(write::take_item(world.to_wit(), &hex(loose.id), count)?)
+        Ok(write::take_item(
+            world.to_wit(),
+            &loose.id.to_string(),
+            count,
+        )?)
     }
 
     /// Moves what fits of a loose item into the container at `block` at the end of the tick,
@@ -135,7 +139,7 @@ impl Ctx {
         block: impl Into<BlockPos>,
     ) -> Result<(), Error> {
         let BlockPos { x, y, z } = block.into();
-        let id = hex(loose.id);
+        let id = loose.id.to_string();
         Ok(write::move_item_into(world.to_wit(), &id, x, y, z)?)
     }
 
@@ -152,6 +156,12 @@ impl Ctx {
         velocity: impl Into<Vec3>,
     ) -> Result<(), Error> {
         let Vec3 { x, y, z } = velocity.into();
-        Ok(write::push_cart(world.to_wit(), &hex(cart.id), x, y, z)?)
+        Ok(write::push_cart(
+            world.to_wit(),
+            &cart.id.to_string(),
+            x,
+            y,
+            z,
+        )?)
     }
 }

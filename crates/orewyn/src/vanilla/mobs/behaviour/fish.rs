@@ -5,7 +5,7 @@
 //! by at most 90 degrees a tick. Upgrade path: schooling and puffing up, each with what it needs of
 //! others near it.
 
-use orewyn_shared::ai::block_of;
+use super::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, GoalSelector, is_full_tick};
 use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{PathMode, PathQuery};

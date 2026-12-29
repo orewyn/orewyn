@@ -1,6 +1,6 @@
 //! Between the kernel's types and the generated WIT types.
 
-use crate::kernel::{Command, QueryInput, TickInput, TickOutput, WriteColumn};
+use crate::kernel::{Command, QueryInput, TickInput, TickOutput};
 use crate::model::{Extra, SampleEntry, Span, StatusRequest, StatusView, Style, Text};
 
 mod act_events;
@@ -147,34 +147,11 @@ pub fn output_from_wit(out: wit::TickOutput) -> TickOutput {
         .map(|batch| events::decided_from_wit(batch, &mut refused))
         .collect();
     let mut output = TickOutput {
-        writes: out
-            .writes
-            .into_iter()
-            .map(|w| WriteColumn {
-                query: w.query,
-                component: w.component,
-                data: w.data,
-            })
-            .collect(),
-        commands: out
-            .commands
-            .into_iter()
-            .map(|c| match c {
-                wit::Command::Log(l) => Command::Log {
-                    level: l.level,
-                    message: l.message,
-                },
-                wit::Command::Raise(r) => Command::Raise {
-                    event: r.event,
-                    payload: r.payload,
-                },
-            })
-            .collect(),
         decided,
         verdict: out.verdict.map(|v| crate::kernel::events::wire::Verdict {
             failed_check: v.failed_check,
         }),
-        overran: false,
+        ..TickOutput::default()
     };
     output
         .commands

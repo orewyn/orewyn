@@ -5,11 +5,11 @@
 //! and a changed size does not change its box. Upgrade path: the equipment packet, and
 //! metadata values for the references.
 
-use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::tag::{Compound, Tag};
+use orewyn_shared::world::{SavedCart, SavedPlaced};
 
 use super::{VanillaContainers, decode, stack::int};
-use crate::convert::stand_with;
+use crate::convert::{cart_with, stand_with};
 use crate::model::appearance::{DYES, Out, Packed, name_of, row, villager};
 use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
 use crate::tag::bytes_or_none;
@@ -43,6 +43,10 @@ impl AppearanceFormat for VanillaContainers {
 
     fn stand_with(&self, stand: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced> {
         stand_with(stand, &decode(data))
+    }
+
+    fn cart_with(&self, cart: &SavedCart, data: &[u8]) -> Option<SavedCart> {
+        cart_with(cart, &decode(data))
     }
 }
 
