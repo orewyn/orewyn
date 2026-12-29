@@ -59,7 +59,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 |---|---|
 | Lint what you changed | `cargo xtask check --changed --fast`: lints and static checks, no tests |
 | All checks | `OREWYN_FULL_CHECK=1 cargo xtask check`, run on the latest main by one thread and by no other ([below](#merging-and-main)) |
-| Merge a pull request | `cargo xtask merge <number>`, right after you open every pull request that is ready, without waiting for CI: it turns on merge when ready |
+| Merge a pull request | `cargo xtask merge <number>`, right after you open every pull request that is ready, without waiting for CI: it merges, or turns on merge when ready |
 | Check the workflows | `gh actions-lock --verify`, `actionlint` and `zizmor --persona pedantic .github` ([guide](docs/guides/github-actions.md#change-a-workflow)) |
 | Balance the test shards | `cargo xtask test-times <run id>`, from a run of every test on GitHub ([guide](docs/guides/github-actions.md#the-shards)) |
 | Build | `cargo build --workspace` |
@@ -104,7 +104,7 @@ Most rules are enforced by `cargo xtask check`, which GitHub Actions runs ([ADR-
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - Each concern is a crate `orewyn-<concern>` with nested modules, which `orewyn` re-exports ([ADR-0693](docs/adr/ADR-0693-a-crate-for-each-concern.md)). A new crate needs a row in `crates/orewyn/src/bin/xtask/layering/rules/crates.rs`. Put a new module in the crate of its concern. How to move one: [Crates](docs/design/coding-standards.md#crates).
 - Fix a bug only after a regression test that fails because of it ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged by the merge queue with `cargo xtask merge`. GitHub Actions runs the lints and every test that the change can break on each pull request, and the lints and every test in the merge queue; both `Result` checks must pass ([ADR-2654](docs/adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [guide](docs/guides/github-actions.md#the-merge-queue)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation alone needs no local checks.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. GitHub Actions runs the lints and every test that the change can break on each pull request, whose `Result` check must pass, and every test on main after the merge ([ADR-3057](docs/adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md), [guide](docs/guides/github-actions.md#merging)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation alone needs no local checks.
 - A merge conflict in generated files (`docs/reference/`): do not merge it by hand. Keep either side, then run the generator again (`cargo xtask docs`).
 - Orewyn and Fallow do not overlap. Survival and vanilla gameplay behaviour belongs in [Fallow](https://github.com/orewyn/fallow). Orewyn gives plugins the capabilities (SDK, hooks, protocol) to provide it and does not implement it itself ([ADR-0745](docs/adr/ADR-0745-plugins-run-looms-and-cartography-tables.md)). Never add to Orewyn a behaviour that Fallow provides or could provide, also when the client fixes what it does. Check this before you build anything in Orewyn that looks like gameplay behaviour; if it is unclear, open a Decision issue first.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
@@ -113,7 +113,7 @@ Most rules are enforced by `cargo xtask check`, which GitHub Actions runs ([ADR-
 
 ## Definition of done
 
-1. `cargo xtask check --changed --fast` passes, and the merge queue has merged the pull request.
+1. `cargo xtask check --changed --fast` passes, and the pull request has merged.
 2. Behaviour changes have an integration test that asserts what a client observes.
 3. Docs change in the same commit as the behaviour.
 4. Each decision has an ADR.
@@ -124,7 +124,7 @@ One thread watches main; every other thread checks only what it changed ([ADR-01
 
 - The watching thread runs `OREWYN_FULL_CHECK=1 cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails, open a Bug issue that says what fails and at which commit, and have another thread fix it.
-- A pull request whose `Result` check fails because of main, on itself or in the queue, waits for the fix. Others merge as usual ([ADR-0775](docs/adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)).
+- A pull request whose `Result` check fails because of main waits for the fix. Others merge as usual ([ADR-3057](docs/adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md)).
 
 ## Template
 
