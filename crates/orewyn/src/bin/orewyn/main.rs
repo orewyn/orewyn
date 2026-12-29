@@ -13,7 +13,7 @@ mod service;
 mod signals;
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, bail};
 use orewyn::config::{Cluster, Config, LogLevel, LogSettings};
@@ -30,6 +30,8 @@ use orewyn::instance::{CrashReporter, Instance};
 use tracing::Instrument as _;
 
 const DEFAULT_CONFIG: &str = "orewyn.toml";
+/// Read from the working folder, where vanilla has it.
+const SERVER_PROPERTIES: &str = "server.properties";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -75,6 +77,7 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!(file.path = %path.display(), "created a config file with the defaults");
     }
     orewyn::instance::warn_readable_secrets(&config);
+    orewyn::instance::log_server_properties(&config);
     if let Some(world) = &args.upgrade {
         return upgrade(&config, world);
     }
@@ -199,7 +202,7 @@ fn start_log(settings: &LogSettings, plugins: &BTreeMap<String, LogLevel>, expor
 /// the defaults, which the flag says.
 fn load_config(path: Option<PathBuf>) -> anyhow::Result<(Config, bool, PathBuf)> {
     let path = path.unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG));
-    let (config, created) =
-        Config::load_or_create(&path).with_context(|| format!("loading {}", path.display()))?;
+    let (config, created) = Config::load_or_create_beside(&path, Path::new(SERVER_PROPERTIES))
+        .with_context(|| format!("loading {}", path.display()))?;
     Ok((config, created, path))
 }

@@ -4,34 +4,61 @@ use std::collections::BTreeMap;
 
 /// The pairs of the file; a later line wins, as in Java.
 pub(super) fn parse(text: &str) -> BTreeMap<String, String> {
-    text.lines()
-        .map(str::trim_start)
-        .filter(|l| !l.is_empty() && !l.starts_with(['#', '!']))
-        .map(pair)
-        .collect()
+    lines(text).iter().map(|line| pair(line)).collect()
 }
 
-/// Splits a line at its first `=` or `:` that no backslash escapes.
-// ponytail: no line continuations; vanilla writes one line for each property.
+/// The lines that hold a pair. A line that ends in an odd number of backslashes
+/// goes on in the next one, so that no half of a value is read as a name.
+fn lines(text: &str) -> Vec<String> {
+    let mut all = Vec::new();
+    let mut open = String::new();
+    for line in text.lines().map(str::trim_start) {
+        if open.is_empty() && (line.is_empty() || line.starts_with(['#', '!'])) {
+            continue;
+        }
+        let slashes = line.len() - line.trim_end_matches('\\').len();
+        if slashes % 2 == 1 {
+            open.push_str(line.strip_suffix('\\').unwrap_or(line));
+        } else {
+            open.push_str(line);
+            all.push(std::mem::take(&mut open));
+        }
+    }
+    if !open.is_empty() {
+        all.push(open);
+    }
+    all
+}
+
+/// Splits a line at its first `=`, `:` or space that no backslash escapes.
 fn pair(line: &str) -> (String, String) {
     let mut key = String::new();
     let mut chars = line.chars();
+    let mut ended = ' ';
     while let Some(c) = chars.next() {
         match c {
-            '=' | ':' => break,
+            '=' | ':' | ' ' | '\t' | '\u{c}' => {
+                ended = c;
+                break;
+            }
             '\\' => key.extend(escaped(&mut chars)),
             c => key.push(c),
         }
     }
+    let mut rest = chars.as_str().trim_start();
+    // After spaces, one `=` or `:` still belongs to the separator.
+    if !matches!(ended, '=' | ':') {
+        rest = rest.strip_prefix(['=', ':']).unwrap_or(rest).trim_start();
+    }
     let mut value = String::new();
-    let mut chars = chars.as_str().trim_start().chars();
+    let mut chars = rest.chars();
     while let Some(c) = chars.next() {
         match c {
             '\\' => value.extend(escaped(&mut chars)),
             c => value.push(c),
         }
     }
-    (key.trim_end().to_owned(), value)
+    (key, value)
 }
 
 /// The character after a backslash.
