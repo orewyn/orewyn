@@ -81,6 +81,31 @@ async fn polar_to_anvil() {
 }
 
 #[tokio::test]
+async fn a_conversion_names_the_world_data_that_the_target_cannot_keep() {
+    common::logs::capture();
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("from");
+    visit(ANVIL, &source, common::flat::flat()).await;
+    let end = |storage: &str, name: &str| End {
+        storage: storage.to_owned(),
+        path: dir.path().join(name).display().to_string(),
+    };
+    let lost = |to: &End| {
+        let overworld = DimensionType::OVERWORLD;
+        let from = end(ANVIL, "from");
+        convert(&config(ANVIL, &source), &from, to, overworld, |_| {})
+            .expect("converts")
+            .unconverted
+    };
+    for to in [end(POLAR, "to.polar"), end(SLIME, "to.slime")] {
+        let lost = lost(&to);
+        assert!(lost.contains(&"seed"), "{lost:?}");
+        assert!(lost.contains(&"spawn point"), "{lost:?}");
+    }
+    assert_eq!(lost(&end(LINEAR, "to")), Vec::<&str>::new());
+}
+
+#[tokio::test]
 async fn anvil_to_linear() {
     round_trip((ANVIL, "from"), (LINEAR, "to")).await;
 }

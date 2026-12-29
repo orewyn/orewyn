@@ -66,7 +66,10 @@ pub trait WorldStorage: OldChunks {
         None
     }
 
-    /// Saves chunks.
+    /// Saves chunks, and returns when they are on disk. It may drop what
+    /// [`WorldStorage::losses`] names, also a whole chunk. A format that writes one file for a
+    /// world or a region replaces that file whole, so a crash or an error leaves the old one.
+    /// One call that writes several files is not atomic across them.
     ///
     /// # Errors
     ///
@@ -120,6 +123,12 @@ pub trait WorldStorage: OldChunks {
     /// What the open `world` holds outside its chunks, which a conversion therefore does not
     /// carry over, for the report of the converter. The default holds nothing.
     fn unconverted(&self, _world: &str) -> Vec<&'static str> {
+        Vec::new()
+    }
+
+    /// What the storage cannot keep of the world data that [`WorldStorage::world_ready`] gives
+    /// it, for the report of the converter. The default keeps all of it.
+    fn world_losses(&self, _meta: &WorldMeta, _preset: &Preset) -> Vec<&'static str> {
         Vec::new()
     }
 

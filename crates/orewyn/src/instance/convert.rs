@@ -42,13 +42,17 @@ pub fn convert(
     );
     let (source, meta) = open(config, from, dimension)?;
     let (target, _) = open(config, to, dimension)?;
+    let preset = source.preset(WORLD).map_err(anyhow::Error::msg)?;
+    let preset = preset.unwrap_or_default();
     if let Some(seed) = meta.seed {
-        let preset = source.preset(WORLD).map_err(anyhow::Error::msg)?;
         target
-            .world_ready(WORLD, seed, meta.spawn, &preset.unwrap_or_default())
+            .world_ready(WORLD, seed, meta.spawn, &preset)
             .map_err(anyhow::Error::msg)?;
     }
-    let report = crate::storage::convert(source.as_ref(), target.as_ref(), WORLD, progress)?;
+    let mut report = crate::storage::convert(source.as_ref(), target.as_ref(), WORLD, progress)?;
+    report
+        .unconverted
+        .extend(target.world_losses(&meta, &preset));
     source.close(WORLD).map_err(anyhow::Error::msg)?;
     target.close(WORLD).map_err(anyhow::Error::msg)?;
     Ok(report)

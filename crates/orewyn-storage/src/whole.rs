@@ -223,6 +223,18 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
         }
     }
 
+    fn world_losses(&self, meta: &WorldMeta, preset: &Preset) -> Vec<&'static str> {
+        let keeps = self.format.keeps_meta();
+        [
+            ("seed", !keeps && meta.seed.is_some()),
+            ("spawn point", !keeps && meta.spawn.is_some()),
+            ("world preset", *preset != Preset::default()),
+        ]
+        .into_iter()
+        .filter_map(|(what, lost)| lost.then_some(what))
+        .collect()
+    }
+
     fn saves_whole(&self) -> bool {
         true
     }
