@@ -45,6 +45,7 @@ CPU rules:
 - Batch light updates.
 - Track entities with a spatial grid.
 - Compress with libdeflate ([ADR-0115](../adr/ADR-0115-libdeflate-and-batched-writes.md)). Reuse cached chunk packets.
+- Write what one tick sends a client in one write ([ADR-2909](../adr/ADR-2909-a-tick-s-packets-leave-in-one-write.md)).
 - Encode each update once for each online variant.
 - Set a time budget for each plugin. Work that can wait stops when the tick budget ends.
 - Keep the core free of global locks on world data. Keep atomics off hot paths. Use the system allocator: mimalloc saved no CPU and took about 60 % more memory ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).

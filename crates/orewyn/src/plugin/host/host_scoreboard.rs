@@ -2,12 +2,13 @@
 //! ([ADR-0719](../../../docs/adr/ADR-0719-the-instance-keeps-the-scoreboard.md)).
 
 use crate::kernel::{Sender, Worlds};
-use crate::model::scoreboard::{self, Objective, ScoreChange, Scoreboard, Slot};
+use crate::model::scoreboard::{self, ObjectiveBasics, ScoreChange, Scoreboard, Slot};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
 use crate::plugin::host::host_worlds::done;
 
+mod looks;
 mod teams;
 
 /// Appends a text of a packed list.
@@ -46,6 +47,7 @@ pub(crate) fn read(
             let slot = Slot::parse(slot).map_err(failed)?;
             Value::Str(board.shown(slot).unwrap_or_default().to_owned())
         }
+        ("objective" | "score-looks", _) => looks::read(&board, function, args)?,
         _ => return teams::read(&board, function, args),
     })
 }
@@ -55,7 +57,7 @@ fn objectives(board: &Scoreboard) -> Vec<u8> {
     for (name, objective) in board.objectives() {
         pack(&mut out, name.as_bytes());
         pack(&mut out, objective.title.to_plain().as_bytes());
-        out.push(u8::from(objective.hearts) | u8::from(objective.trigger) << 1);
+        out.push(u8::from(objective.hearts) | u8::from(objective.trigger()) << 1);
     }
     out
 }
@@ -96,12 +98,12 @@ fn change(worlds: &Worlds, function: &str, args: &[Value]) -> Result<ScoreChange
             ],
         ) => {
             let items = worlds.item_data().unwrap_or_default();
-            let objective = Objective {
+            let basics = ObjectiveBasics {
                 title: host_items::text(&items.table, title)?,
                 hearts: *hearts,
                 trigger: *trigger,
             };
-            ScoreChange::SetObjective(named(name)?, objective)
+            ScoreChange::SetObjective(named(name)?, basics)
         }
         ("remove-objective", [Value::Str(name)]) => ScoreChange::RemoveObjective(named(name)?),
         (
@@ -151,6 +153,14 @@ fn change(worlds: &Worlds, function: &str, args: &[Value]) -> Result<ScoreChange
                 .transpose()?;
             ScoreChange::Display(Slot::parse(slot).map_err(failed)?, objective)
         }
+        (
+            "set-criterion"
+            | "set-objective-format"
+            | "set-auto-update"
+            | "set-score-name"
+            | "set-score-format",
+            _,
+        ) => looks::change(worlds, function, args)?,
         _ => ScoreChange::Team(teams::change(worlds, function, args)?),
     })
 }

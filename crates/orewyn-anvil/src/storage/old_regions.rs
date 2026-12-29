@@ -1,11 +1,11 @@
-//! Which region files of a world can hold old chunks, told without the lock of the world.
+//! Which region files of a world can hold old chunks, told without reading a file.
 //!
-//! A save holds that lock while it compresses and writes, and a generator asks for old chunks
-//! for every chunk that it makes, so the threads that make chunks would wait for each save
+//! A generator asks for old chunks for every chunk that it makes, so the threads that make
+//! chunks must not read every stored chunk of a region that cannot hold one
 //! ([ADR-0703](../../../../docs/adr/ADR-0703-old-chunk-reads-skip-new-regions.md)).
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{PoisonError, RwLock};
 
 use orewyn_shared::world::ChunkPos;
 
@@ -13,12 +13,12 @@ use crate::region::REGION_CHUNKS;
 
 /// The regions that were there when the world was opened, and those that a save has put a
 /// chunk with `blending_data` in since.
-#[derive(Clone, Default)]
-pub(super) struct OldRegions(Arc<RwLock<BTreeSet<(i32, i32)>>>);
+#[derive(Default)]
+pub(super) struct OldRegions(RwLock<BTreeSet<(i32, i32)>>);
 
 impl OldRegions {
     pub(super) fn new(stored: Vec<(i32, i32)>) -> Self {
-        Self(Arc::new(RwLock::new(stored.into_iter().collect())))
+        Self(RwLock::new(stored.into_iter().collect()))
     }
 
     /// Whether the chunk at `pos` can be an old one.

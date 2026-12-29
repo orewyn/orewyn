@@ -17,7 +17,8 @@ The command reads the folder of a vanilla server and writes a config (`orewyn.to
 - The values of `server.properties` become keys. The command prints each property that it did not carry over, or carried with a change, and why.
 - `ops.json`, `whitelist.json`, `banned-players.json`, `banned-ips.json` and `eula.txt` are copied next to the config, as they are. Orewyn never writes `eula=true` itself.
 - The overworld, the Nether and the End become the worlds `orewyn:world`, `orewyn:world_nether` and `orewyn:world_the_end`. They stay in the vanilla folder, and the instance saves into them: copy the server folder first to keep it for vanilla, and import the copy.
-- RCON and Query listen on localhost only, also where vanilla listened on every address. The management protocol is carried only with TLS off, since Orewyn reads PEM files and not a Java keystore.
+- RCON, Query and the management protocol listen on localhost only, also where vanilla listened on every address. The command prints which key opens them.
+- The management protocol is carried only with TLS off, since Orewyn reads PEM files and not a Java keystore. Set [TLS](operations.md#management-protocol) up before you open it.
 
 The command changes nothing in the vanilla folder and overwrites no file.
 

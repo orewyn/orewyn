@@ -17,15 +17,15 @@ pub(crate) struct Source<'a> {
     pub codec: &'a ChunkCodec,
     pub upgrade: Option<&'a Upgrade>,
     pub folder: &'a WorldFolder,
-    pub regions: &'a mut Regions,
-    pub sidecars: &'a mut Sidecars,
+    pub regions: &'a Regions,
+    pub sidecars: &'a Sidecars,
     pub seed: Option<i64>,
 }
 
 impl Source<'_> {
     /// The chunk at `pos`, or `None` if it is not stored. An older chunk is upgraded,
     /// after its region file went to the backup.
-    pub(crate) fn load(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, AnvilError> {
+    pub(crate) fn load(&self, pos: ChunkPos) -> Result<Option<Chunk>, AnvilError> {
         let Some(mut nbt) = self.current(pos, true)? else {
             return Ok(None);
         };
@@ -44,16 +44,13 @@ impl Source<'_> {
 
     /// The `blending_data` of the chunk at `pos`, which only a chunk of an older version
     /// has.
-    pub(crate) fn blending_data(
-        &mut self,
-        pos: ChunkPos,
-    ) -> Result<Option<NbtCompound>, AnvilError> {
+    pub(crate) fn blending_data(&self, pos: ChunkPos) -> Result<Option<NbtCompound>, AnvilError> {
         let nbt = self.current(pos, false)?;
         Ok(nbt.and_then(|n| n.get("blending_data").and_then(Nbt::as_compound).cloned()))
     }
 
     /// The NBT at `pos` in the current format.
-    fn current(&mut self, pos: ChunkPos, keep: bool) -> Result<Option<NbtCompound>, AnvilError> {
+    fn current(&self, pos: ChunkPos, keep: bool) -> Result<Option<NbtCompound>, AnvilError> {
         let Some(nbt) = self.regions.read_nbt(pos.x, pos.z)? else {
             return Ok(None);
         };
@@ -62,8 +59,8 @@ impl Source<'_> {
             return Ok(Some(nbt));
         };
         if keep {
-            let file = self.regions.file_path(pos.x, pos.z);
-            Backup::new(self.folder.root(), from).keep(&file)?;
+            let backup = Backup::new(self.folder.root(), from);
+            self.regions.keep(pos.x, pos.z, &backup)?;
         }
         let what = format!("chunk ({}, {})", pos.x, pos.z);
         let new = upgrade.apply(&what, UPGRADE_CHUNK, from, &nbt)?;
@@ -73,7 +70,7 @@ impl Source<'_> {
     /// The chunk and its stored neighbours, for their biomes. A neighbour that cannot be
     /// read is left out: it reports its own error when it loads.
     fn neighbours(
-        &mut self,
+        &self,
         pos: ChunkPos,
         centre: &Chunk,
     ) -> Result<BTreeMap<ChunkPos, Chunk>, AnvilError> {

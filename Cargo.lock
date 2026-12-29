@@ -2186,6 +2186,7 @@ dependencies = [
  "orewyn-codegen",
  "orewyn-config",
  "orewyn-contracts",
+ "orewyn-database",
  "orewyn-datapack",
  "orewyn-edge",
  "orewyn-kernel",
@@ -2220,9 +2221,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1",
- "sha2 0.11.3",
  "sqlx",
- "sqlx-core",
  "stats_alloc",
  "syn 2.0.119",
  "tempfile",
@@ -2250,6 +2249,7 @@ dependencies = [
 name = "orewyn-anvil"
 version = "0.0.1"
 dependencies = [
+ "criterion",
  "flate2",
  "orewyn-behaviour",
  "orewyn-datapack",
@@ -2328,6 +2328,30 @@ dependencies = [
  "tracing-subscriber",
  "wasmparser",
  "wat",
+]
+
+[[package]]
+name = "orewyn-database"
+version = "0.0.1"
+dependencies = [
+ "futures-util",
+ "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-database",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+ "orewyn-telemetry",
+ "rcgen",
+ "sha2 0.11.3",
+ "sqlx",
+ "sqlx-core",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
