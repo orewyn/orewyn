@@ -3,7 +3,6 @@
 
 use crate::common::clock::hurry;
 use std::collections::BTreeMap;
-use std::time::Duration;
 
 use crate::common;
 
@@ -12,6 +11,7 @@ use common::worlds::{TWO_WORLDS, join, seen};
 use orewyn::instance::replay::run;
 use orewyn::kernel::replay::read;
 use orewyn::model::{ClientAction, Input};
+use orewyn::tools::testclient::protocol::generated::play::Clientbound;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::{ClientTickEnd, KeepAlive};
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -73,13 +73,19 @@ async fn a_plugin_reads_why_packets_were_refused() {
 
     ann.send_packet(&KeepAlive { id: -5 }).await.unwrap();
     ann.move_to(f64::NAN, 63.0, 1.0).await.unwrap();
-    // The client does not read, so it has not taken the new position.
-    instance.command("tp Ann 3 63 3");
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    ann.move_to(1.0, 63.0, 1.0).await.unwrap();
+    // Before the teleport: while one is pending, the move would count as stale.
     let refused = figures(&mut ann).await;
     assert_eq!(refused["unasked"], 1, "{refused:?}");
     assert_eq!(refused["invalid"], 1, "{refused:?}");
+
+    instance.command("tp Ann 3 63 3");
+    // Reading the new position does not take it, so the teleport stays pending.
+    while !matches!(
+        ann.recv_play().await.unwrap(),
+        Clientbound::PlayerPosition(_)
+    ) {}
+    ann.move_to(1.0, 63.0, 1.0).await.unwrap();
+    let refused = figures(&mut ann).await;
     assert_eq!(refused["stale"], 1, "{refused:?}");
     instance.shutdown().await;
 }

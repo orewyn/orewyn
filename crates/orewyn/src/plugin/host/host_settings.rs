@@ -3,11 +3,11 @@
 
 use orewyn_shared::world::db::encode;
 
-use crate::kernel::{Edited, FolderWrite, Worlds};
+use crate::kernel::{Edited, FolderWrite, PluginFolder, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::valid_file_path;
 
-use crate::plugin::host::folders::{CONFIG, MAX_BYTES, MAX_FILES};
+use crate::plugin::host::folders::{MAX_BYTES, MAX_FILES};
 use crate::plugin::host::host_api::{bad, failed};
 
 /// Answers one call.
@@ -37,7 +37,7 @@ pub(crate) fn call(
             .ok_or_else(|| no_file(path)),
         ("tree", [Value::Str(path)]) => {
             let text = text(worlds, plugin, path)?.ok_or_else(|| no_file(path))?;
-            crate::config::plugin_tree(&text)
+            crate::config::plugin_tree(path, &text)
                 .map(|tree| Value::Bytes(encode(&tree)))
                 .map_err(|e| failed(format!("{path}: {e}")))
         }
@@ -70,6 +70,9 @@ fn add(
         return Err(failed(format!("`{path}` is not a TOML file of the folder")));
     }
     let folder = worlds.plugin_folder(plugin).unwrap_or_default();
+    if set_in_another_format(&folder, path, key)? {
+        return Ok(Value::Bool(false));
+    }
     let old = text(worlds, plugin, path)?.unwrap_or_default();
     let added = crate::config::add_key(&old, key, value, comment)
         .map_err(|e| failed(format!("{path}: {e}")))?;
@@ -97,6 +100,32 @@ fn add(
     Ok(Value::Bool(true))
 }
 
+/// Whether `path` is a settings file that the admin has in another format, which
+/// holds `key`. Adding a key that it lacks would give the folder both.
+fn set_in_another_format(
+    folder: &PluginFolder,
+    path: &str,
+    key: &str,
+) -> Result<bool, ContractError> {
+    let settings = crate::config::SETTINGS_FILES;
+    let other = settings
+        .iter()
+        .filter(|name| settings.contains(&path) && **name != path)
+        .find_map(|name| folder.files.get_key_value(*name));
+    let Some((name, bytes)) = other else {
+        return Ok(false);
+    };
+    let tree = std::str::from_utf8(bytes)
+        .ok()
+        .and_then(|t| crate::config::plugin_tree(name, t).ok());
+    if tree.is_some_and(|tree| tree.get(key).is_some()) {
+        return Ok(true);
+    }
+    Err(failed(format!(
+        "the admin's settings are in {name}, which no key is added to"
+    )))
+}
+
 /// The file with the key, when it still lacks it and still fits.
 fn edit(old: &str, write: &FolderWrite) -> Option<Edited> {
     let text = crate::config::add_key(old, &write.key, &write.value, &write.comment)
@@ -105,8 +134,9 @@ fn edit(old: &str, write: &FolderWrite) -> Option<Edited> {
     if text.len() as u64 > MAX_BYTES {
         return None;
     }
-    let values = (write.path == CONFIG)
-        .then(|| crate::config::plugin_values(&text).ok())
+    let values = crate::config::SETTINGS_FILES
+        .contains(&write.path.as_str())
+        .then(|| crate::config::plugin_values(&write.path, &text).ok())
         .flatten();
     Some(Edited { text, values })
 }

@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::{ClientError, unexpected};
+use crate::tools::testclient::play::reason_of;
 
 pub use hello::Hello;
 pub use tags::{Entries, TagsOfRegistry};
@@ -153,7 +154,7 @@ impl TestClient {
                 }
                 Clientbound::Ping(p) => self.send_packet(&Pong { id: p.id }).await?,
                 Clientbound::Disconnect(d) => {
-                    seen.disconnected = Some(d.reason.plain_text().unwrap_or("?").to_owned());
+                    seen.disconnected = Some(reason_of(&d.reason).unwrap_or_default());
                     return Ok(());
                 }
                 Clientbound::FinishConfiguration(_) => {
