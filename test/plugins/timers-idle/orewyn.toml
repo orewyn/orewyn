@@ -1,5 +1,5 @@
-# The plugin of the idle timer test (ADR-0354): it has no query, so a timer and the join
-# are all that call it.
+# The plugin of the idle timer test (ADR-0354): it has a query and no subscription to the
+# tick, so a timer and the join are all that call it (ADR-1990).
 [[plugin]]
 id = "test:timers-idle"
 version = "0.0.2"
@@ -7,5 +7,8 @@ roles = ["game"]
 
 [plugin.permissions]
 request = ["host:players/message", "host:schedule/timers"]
+
+[plugin.queries.players]
+read = ["host:player/profile"]
 
 [plugin.events."orewyn:world/player-entered"]
