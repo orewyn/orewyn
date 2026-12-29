@@ -6,18 +6,20 @@ use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, Pla
 use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
 
 use crate::common::building::{HOTBAR, dig, item, joined, start, state, state_of, world};
-use crate::common::worlds::others_until;
+use crate::common::worlds::{others_until, until};
 use crate::environment::{hurt, standing, watch};
 use crate::minecarts::{others, spawned};
 
 /// The ID of Wither in the effect registry.
 const WITHER: i32 = 19;
 
-async fn effects(client: &mut TestClient) -> Vec<Effected> {
-    client
-        .effected_for(Duration::from_millis(500))
-        .await
-        .unwrap()
+/// Waits until the client has the block state `want` at `at`.
+async fn becomes(client: &mut TestClient, [x, y, z]: [i32; 3], want: Option<u32>) {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    while client.block_at(x, y, z) != want {
+        assert!(tokio::time::Instant::now() < deadline, "no {want:?}");
+        others(client, 100).await;
+    }
 }
 
 #[tokio::test]
@@ -49,11 +51,10 @@ async fn a_cactus_destroys_a_thrown_item() {
 async fn a_wither_rose_withers() {
     let (instance, mut ann) = standing("survival").await;
     instance.command("setblock 0 63 0 wither_rose");
-    let got = effects(&mut ann).await;
-    let withered = got
-        .iter()
-        .any(|e| matches!(e, Effected::Started { effect, duration: 40, .. } if *effect == WITHER));
-    assert!(withered, "{got:?}");
+    let withered = |e: &Effected| matches!(e, Effected::Started { effect, duration: 40, .. } if *effect == WITHER);
+    let read = async |c: &mut TestClient, time| c.effected_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().any(withered)).await;
+    assert!(got.iter().any(withered), "{got:?}");
     assert_eq!(hurt(&mut ann, 1).await.len(), 1);
     instance.shutdown().await;
 }
@@ -71,9 +72,9 @@ async fn a_wither_rose_does_nothing_in_a_peaceful_world() {
     instance.shutdown().await;
 }
 
-/// Sets Ann on fire, then puts `cauldron` around them. Returns the state that the client
-/// has there once the flames are gone.
-async fn put_out(cauldron: &str) -> Option<u32> {
+/// Sets Ann on fire, then puts `cauldron` around them, and waits until the flames are gone
+/// and the block is `left`.
+async fn put_out(cauldron: &str, left: Option<u32>) {
     let (instance, mut ann) = standing("survival").await;
     instance.command("setblock 0 63 0 fire");
     let mut got = Vec::new();
@@ -85,24 +86,21 @@ async fn put_out(cauldron: &str) -> Option<u32> {
     while !got.contains(&Fought::Burning(false)) {
         got.extend(watch(&mut ann, 100).await);
     }
-    watch(&mut ann, 300).await;
-    let left = ann.block_at(0, 63, 0);
+    becomes(&mut ann, [0, 63, 0], left).await;
     instance.shutdown().await;
-    left
 }
 
 #[tokio::test]
 async fn a_water_cauldron_puts_out_a_burning_player_and_loses_a_level() {
-    let left = put_out("water_cauldron[level=3]").await;
-    assert_eq!(left, state_of("water_cauldron[level=2]"));
-    let left = put_out("water_cauldron[level=1]").await;
-    assert_eq!(left, state("cauldron"));
+    let lower = state_of("water_cauldron[level=2]");
+    put_out("water_cauldron[level=3]", lower).await;
+    put_out("water_cauldron[level=1]", state("cauldron")).await;
 }
 
 #[tokio::test]
 async fn a_powder_snow_cauldron_puts_out_a_burning_player_and_melts() {
-    let left = put_out("powder_snow_cauldron[level=3]").await;
-    assert_eq!(left, state_of("water_cauldron[level=2]"));
+    let water = state_of("water_cauldron[level=2]");
+    put_out("powder_snow_cauldron[level=3]", water).await;
 }
 
 #[tokio::test]
@@ -121,9 +119,11 @@ async fn a_boat_breaks_a_lily_pad() {
     let (_, (x, _, z)) = spawned(&got)[0];
     let (x, z) = (x.floor(), z.floor());
     instance.command(&format!("setblock {x} 63 {z} lily_pad"));
-    others(&mut ann, 1000).await;
     #[allow(clippy::cast_possible_truncation, reason = "a block coordinate")]
-    let left = ann.block_at(x as i32, 63, z as i32);
-    assert_eq!(left, state("air"));
+    let pad = [x as i32, 63, z as i32];
+    // The pad breaks in the tick that it appears in, and drops as an item.
+    let got = others_until(&mut ann, |got| !spawned(got).is_empty()).await;
+    assert!(!spawned(&got).is_empty(), "no dropped pad: {got:?}");
+    becomes(&mut ann, pad, state("air")).await;
     instance.shutdown().await;
 }
