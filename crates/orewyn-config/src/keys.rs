@@ -101,7 +101,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "plugins.threads",
-        doc: "Threads that run the plugins, beside the thread of the ticks and at a lower priority than it. 0 is as many as there are cores. One plugin handles one call at a time; plugins that reach each other through contracts share their turn. Read at start. 0 to 256.",
+        doc: "Threads that run the plugins, beside the thread of the ticks and at a lower priority than it. 0 is as many as there are cores. One plugin handles one call at a time; plugins that reach each other through contracts share their turn. It is also how many plugins start at the same time. Read at start. 0 to 256.",
     },
     Key {
         name: "plugins.cache-dir",

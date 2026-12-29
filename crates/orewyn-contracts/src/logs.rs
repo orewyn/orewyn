@@ -16,6 +16,10 @@ use orewyn_shared::world::telemetry::Value;
 
 use crate::model::window::{Pass, Window};
 
+mod held;
+
+pub use held::{Held, held, in_turn};
+
 /// The target of a plugin's own lines, by which `log-level` of its table finds
 /// them.
 pub const TARGET: &str = "orewyn::plugin";
@@ -71,10 +75,13 @@ fn admit(plugin: &str, window: u8, lines: u32) -> bool {
         .or_default()
         .pass(Instant::now(), lines);
     if pass == Pass::FirstRefusal {
-        tracing::warn!(
-            plugin.id = %plugin,
-            "the plugin writes too many log lines; some are left out"
-        );
+        let plugin = plugin.to_owned();
+        in_turn(move || {
+            tracing::warn!(
+                plugin.id = %plugin,
+                "the plugin writes too many log lines; some are left out"
+            );
+        });
     }
     pass == Pass::Yes
 }
@@ -153,8 +160,13 @@ pub fn with(plugin: impl Display, level: u8, message: &str, own: &OwnAttributes)
         return;
     }
     let (message, cut) = bounded(message);
+    let (message, own) = (message.to_owned(), own.0.clone());
+    in_turn(move || write(&plugin, level, &message, cut, OwnAttributes(own)));
+}
+
+fn write(plugin: &str, level: u8, message: &str, cut: &str, own: OwnAttributes) {
     let own: Option<&(dyn std::error::Error + 'static)> =
-        if own.0.is_empty() { None } else { Some(own) };
+        if own.0.is_empty() { None } else { Some(&own) };
     macro_rules! write_at {
         ($level:ident) => {
             tracing::$level!(

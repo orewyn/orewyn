@@ -117,6 +117,7 @@ pub(crate) fn prepare(
             raised: &settings.raised,
             worlds: Arc::clone(&worlds),
             state_max: pipeline.reload.state_max_bytes,
+            threads: settings.threads,
         },
         &engine,
         limits,

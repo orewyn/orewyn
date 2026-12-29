@@ -199,6 +199,7 @@ Dependencies:
 - The contract author sets the contract as exclusive (one provider) or shared (all providers).
 - The host resolves the dependency graph at start and at each reload. A missing contract, a version conflict or a cycle stops the load with an error.
 - The graph has no cycles. Thus two plugins cannot wait on each other.
+- Plugins start side by side. Those that can reach a common plugin through contracts, or that use the database, start one after another, in plugin-ID order, and what they log comes out in that order ([ADR-2783](../adr/ADR-2783-plugins-start-side-by-side.md)). Each logs how long its start took.
 - Disable a provider: hard dependents disable. Optional dependents see "unavailable".
 - A reload keeps dependents if the contract version matches. A major version change needs compatible dependents first.
 

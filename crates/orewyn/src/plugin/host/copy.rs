@@ -92,7 +92,10 @@ impl Copy {
                 return Err(wasmtime::Error::msg("the hang deadline passed"));
             }
             cx.data_mut().overrun = true;
-            tracing::warn!(plugin.id = %id, "a call passed the soft deadline");
+            let id = id.clone();
+            crate::plugin::logs::in_turn(move || {
+                tracing::warn!(plugin.id = %id, "a call passed the soft deadline");
+            });
             Ok(UpdateDeadline::Continue(extra.max(1)))
         });
         let mut copy = Self::arm_new(shared, store)?;
