@@ -77,6 +77,8 @@ impl State {
                 dispense::dispense(&mut store, pos);
             }
         }
+        // What the hooks of claimed blocks set gives their plugins more to do.
+        self.run_claimed();
         let crafting: Vec<String> = self
             .chunks
             .iter()

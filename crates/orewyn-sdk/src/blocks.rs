@@ -92,6 +92,21 @@ pub struct BlockUse {
     pub hand: crate::events::Hand,
 }
 
+/// What a dispenser's use of an item on a claimed block costs it
+/// (`#[orewyn::dispensed]`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DispenseCost {
+    /// Nothing.
+    Keep,
+    /// One item is used up.
+    UseOne,
+    /// A tool loses this much durability, and breaks when it has none left.
+    Damage(u32),
+    /// One item turns into the item of this ID, such as `minecraft:honey_bottle`.
+    Becomes(crate::__private::String),
+}
+
 /// A player who holds an item in use on a claimed block, for `#[orewyn::held_use]` and
 /// `#[orewyn::held_use_ended]`. The claim is `held-use`, and `#[orewyn::hold_use]` starts it.
 #[cfg(orewyn_blocks)]

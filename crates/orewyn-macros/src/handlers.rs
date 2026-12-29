@@ -61,6 +61,7 @@ const BLOCKS: [&str; 28] = [
     "block_event",
     "moving_tick",
     "use_block",
+    "dispensed",
     "hold_use",
     "held_use",
     "held_use_ended",

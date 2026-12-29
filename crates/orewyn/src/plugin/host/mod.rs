@@ -25,6 +25,7 @@ mod ctx;
 pub mod db;
 mod deadline;
 mod discover;
+mod dispense_cost;
 mod engine;
 mod error;
 mod events;

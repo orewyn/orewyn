@@ -161,6 +161,22 @@ pub trait BlockHandlers: StationHandlers {
         false
     }
 
+    /// A dispenser that faces the claimed block at `at` gives out `item`
+    /// (`#[orewyn::dispensed]`). `facing` is the way it faces: down, up, north, south, west,
+    /// east. Return what its use of the item costs, or `None` to let the dispenser go on as for
+    /// any block.
+    #[cfg(orewyn_blocks)]
+    fn dispensed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _facing: u8,
+        _item: &str,
+    ) -> Option<crate::blocks::DispenseCost> {
+        None
+    }
+
     /// A player right-clicks a claimed block (`#[orewyn::hold_use]`, claim `held-use`). Return
     /// a number above 0 to take the use and hold the item on the block for that many ticks at
     /// most. It is asked before `use_block`, also of a sneaking player.

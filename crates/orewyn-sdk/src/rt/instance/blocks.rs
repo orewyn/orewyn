@@ -85,6 +85,15 @@ forwarded! {
         used: crate::blocks::BlockUse,
         item: &str,
     ) -> bool;
+    /// See [`BlockHandlers::dispensed`].
+    #[cfg(orewyn_blocks)]
+    fn dispensed(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        facing: u8,
+        item: &str,
+    ) -> Option<crate::blocks::DispenseCost>;
     /// See [`BlockHandlers::hold_use`].
     #[cfg(orewyn_blocks)]
     fn hold_use(

@@ -8,6 +8,7 @@ mod composter;
 mod change;
 mod choice;
 mod container;
+mod dispense;
 mod entity_tick;
 mod hold;
 mod lent;

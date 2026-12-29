@@ -64,6 +64,18 @@ macro_rules! __export_blocks {
             ) -> Result<bool, $crate::__private::String> {
                 $crate::rt::blocks::use_block(target, seed, at, player, face, off_hand, &item)
             }
+            fn dispense(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                facing: u8,
+                item: $crate::__private::String,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::behaviour::DispenseCost>,
+                $crate::__private::String,
+            > {
+                $crate::rt::blocks::dispense(target, seed, at, facing, &item)
+            }
             fn hold_use(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

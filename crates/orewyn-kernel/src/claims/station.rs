@@ -238,7 +238,7 @@ impl State {
         let at = packed::block(pos);
         match self.lend(world, owner, Ask::Station { at, question })? {
             Done::Station(answer) => Some(answer),
-            Done::Hook | Done::Taken(_) | Done::Hold(_) | Done::Wear(_) => None,
+            Done::Hook | Done::Taken(_) | Done::Hold(_) | Done::Wear(_) | Done::Dispense(_) => None,
         }
     }
 }
