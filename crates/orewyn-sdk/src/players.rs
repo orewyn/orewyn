@@ -169,7 +169,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale or the attribute is none that can be set.
+    /// When the handle is stale or the game has no such attribute.
     pub fn attribute(&self, player: PlayerHandle, name: &str) -> Result<f64, Error> {
         Ok(state::attribute(player.to_wit(), name)?)
     }
@@ -179,7 +179,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, the attribute is none that can be set or the
+    /// When the handle is stale, the game has no such attribute or the
     /// value is out of its range.
     pub fn set_attribute(
         &mut self,
@@ -194,7 +194,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale or the attribute is none that can be set.
+    /// When the handle is stale or the game has no such attribute.
     pub fn reset_attribute(&mut self, player: PlayerHandle, name: &str) -> Result<(), Error> {
         Ok(change::reset_attribute(player.to_wit(), name)?)
     }

@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use orewyn_datapack::{Content, Packs};
-use orewyn_shared::world::loot::LootBook;
 
 use crate::config::Cluster;
 use crate::config::Config;
@@ -44,8 +43,16 @@ pub(crate) struct Data {
 ///
 /// A file of the vanilla data cannot be read.
 pub(crate) fn read(config: &Config) -> anyhow::Result<Data> {
+    read_with(config, crate::instance::data_packs::of(config))
+}
+
+/// As [`read`], with the packs that a reload opened.
+///
+/// # Errors
+///
+/// As [`read`].
+pub(crate) fn read_with(config: &Config, packs: Arc<Packs>) -> anyhow::Result<Data> {
     let mut registries = super::load(&config.data_dir)?;
-    let packs = crate::instance::data_packs::of(config);
     let mut candidates = added::read(&packs, &registries);
     if matches!(config.cluster, Cluster::Game { .. }) && !candidates.is_empty() {
         tracing::warn!(
@@ -105,7 +112,7 @@ fn content(
 
 /// The loot tables of blocks, containers and plugins, with the tags and recipes of
 /// `content`. The plugin host reads them at the start.
-pub(crate) fn loot(data_dir: &Path, content: &Arc<Content>) -> Arc<dyn LootBook> {
+pub(crate) fn loot(data_dir: &Path, content: &Arc<Content>) -> Arc<crate::vanilla::loot::Book> {
     let book = crate::vanilla::loot::Book::new(data_dir.join(VERSION_NAME));
     Arc::new(book.with_content(Arc::clone(content)))
 }

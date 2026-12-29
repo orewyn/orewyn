@@ -15,7 +15,7 @@ pub(super) fn edge_settings(
     worlds: crate::model::WorldSet,
     blocks: Option<Arc<orewyn_shared::world::BlockRegistry>>,
     access: Arc<crate::model::access::Access>,
-    spawns: crate::model::Spawns,
+    (spawns, tags): (crate::model::Spawns, crate::model::LiveTags),
     ids: crate::instance::vanilla::EdgeIds,
 ) -> EdgeSettings {
     EdgeSettings {
@@ -40,6 +40,7 @@ pub(super) fn edge_settings(
         blocks,
         access,
         spawns,
+        tags,
         player_type: ids.player_type,
         statistics: Arc::new(ids.statistics),
         chat: None,

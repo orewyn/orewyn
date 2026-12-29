@@ -3,7 +3,9 @@
 use super::{
     ClientError, Clientbound, Duration, NetError, Pending, Seen, TestClient, markup, simple,
 };
-use crate::tools::testclient::protocol::generated::play::clientbound::UpdateAdvancements;
+use crate::tools::testclient::protocol::generated::play::clientbound::{
+    UpdateAdvancements, UpdateTags,
+};
 
 impl TestClient {
     /// Reads play packets until a world change, a system message or a
@@ -27,6 +29,7 @@ impl TestClient {
                     let stats = stats.map(|s| (s.stat.stat_type.0, s.stat.value.0, s.value.0));
                     return Ok(Some(Seen::Statistics(stats.collect())));
                 }
+                Clientbound::UpdateTags(t) => return Ok(Some(tags(&t))),
                 Clientbound::UpdateAdvancements(a) => {
                     if let Some(seen) = advancements(&a) {
                         return Ok(Some(seen));
@@ -104,6 +107,16 @@ impl TestClient {
         }
         Ok(out)
     }
+}
+
+/// The tags of the packs that the client is told.
+fn tags(packet: &UpdateTags) -> Seen {
+    let all = packet.registries.iter().flat_map(|r| {
+        let named = r.tags.iter().map(|t| t.name.to_string());
+        let own = named.filter(|name| !name.starts_with("minecraft:"));
+        own.map(move |name| format!("{}/{name}", r.registry))
+    });
+    Seen::Tags(all.collect())
 }
 
 /// What a change of the advancement screen shows.

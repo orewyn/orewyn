@@ -98,6 +98,8 @@ forwarded! {
     fn job(ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error>;
     /// See [`Handlers::job_done`].
     fn job_done(ctx: &mut Ctx, done: &crate::Answer<Vec<u8>>);
+    /// See [`Handlers::data_packs_reloaded`].
+    fn data_packs_reloaded(ctx: &mut Ctx, reply: &crate::Answer<()>);
     /// See [`Handlers::cluster_done`].
     fn cluster_done(ctx: &mut Ctx, answer: &crate::Answer<crate::cluster::Plain>);
     /// See [`Handlers::settings_changed`].

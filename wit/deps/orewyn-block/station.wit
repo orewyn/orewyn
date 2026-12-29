@@ -2,7 +2,7 @@ package orewyn:block@0.1.0;
 
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
 /// `smelt`, `brew`, `enchant`, `smith`,
-/// `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit`
+/// `forge`, `grind`, `weave`, `chart`, `beacon`, `conduit` and `loot`
 /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
 /// [ADR-0675](../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
 /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md),
@@ -164,4 +164,23 @@ interface station {
   /// Asked every 40 ticks while the conduit at `at` stands in water with `frame` blocks, at
   /// least 16, of its frame. `players` as for `beacon`.
   conduit: func(target: world-handle, seed: u64, at: u64, frame: u8, players: list<nearby>) -> result<list<gift>, string>;
+
+  /// What a container is filled with.
+  record container-loot {
+    /// The loot table, such as `minecraft:chests/simple_dungeon`.
+    table: string,
+    /// The loot seed; 0 draws from the random sequence of the table.
+    seed: s64,
+    /// The luck of who opens it, which `bonus_rolls` and entry qualities read.
+    luck: f32,
+  }
+
+  /// Asked before a claimed container with a loot table gets its items: when a player opens
+  /// it, a hopper or dropper uses it, it breaks or a plugin writes to it. `at` is the block,
+  /// or the block that a cart or boat is in, and `vehicle` is then its type. `opener` is the
+  /// player who opened it, if one did. `asked` holds the table and seed of the container and
+  /// the luck of the opener. The core fills the container with the answer, as vanilla spreads
+  /// it over the free slots, and gives the opener the advancement trigger. `none` leaves it
+  /// unfilled.
+  fill-loot: func(target: world-handle, seed: u64, at: u64, vehicle: option<string>, opener: option<player-handle>, asked: container-loot) -> result<option<container-loot>, string>;
 }

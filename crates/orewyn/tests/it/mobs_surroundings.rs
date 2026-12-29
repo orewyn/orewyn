@@ -8,7 +8,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use crate::mobs_hurt::{config, next, ranch, spawned};
+use crate::mobs_hurt::{config, next, ranch, spawned, until};
 use common::building::{joined, registry_id, rejoined, start};
 use common::mobs::{byte, dropped};
 
@@ -92,6 +92,29 @@ async fn a_cow_held_under_water_drowns() {
     .await;
     // Its air lasts 15 seconds.
     hurt(&mut ann, cow).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_zombie_held_under_water_outlasts_a_cow() {
+    let (instance, mut ann, cow) = ranch_with(&[
+        "fill 0 63 -1 4 66 1 glass",
+        "fill 1 63 0 1 65 0 water",
+        "fill 3 63 0 3 65 0 water",
+        "setblock 1 66 0 oak_slab[type=top,waterlogged=true]",
+        "setblock 3 66 0 oak_slab[type=top,waterlogged=true]",
+        "summon zombie 3.5 63 0.5",
+    ])
+    .await;
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| !spawned(s, "zombie").is_empty()).await;
+    let zombie = spawned(&seen, "zombie")[0];
+    // Both have air for 15 seconds, and the cow drowns after it.
+    until(&mut ann, &mut seen, |s| {
+        s.contains(&Other::Signalled(cow, DIES))
+    })
+    .await;
+    assert!(!seen.contains(&Other::Damaged(zombie)), "{seen:#?}");
     instance.shutdown().await;
 }
 

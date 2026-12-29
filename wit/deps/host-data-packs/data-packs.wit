@@ -21,3 +21,20 @@ interface files {
   /// `count - 1` is the one that wins. A file is at most 16 MiB.
   read: func(path: string, copy: u32, offset: u64) -> result<list<u8>, string>;
 }
+
+/// Lists the data packs, switches them and reads them again. Needs the permission
+/// `host:data-packs/manage`.
+///
+/// orewyn:contract host
+interface manage {
+  /// Every pack of the folder, one on each line: its ID, such as `file/bonus`, a tab, and
+  /// `true` if `level.dat` switches it on. Those that are on come first, the lowest first.
+  %list: func() -> result<string, string>;
+
+  /// Reads tags, recipes, loot tables, predicates, item modifiers, advancements and
+  /// functions again, beside the ticks. With `enabled` it also switches the packs: those
+  /// named are on, the lowest first, and every other one is off. `level.dat` keeps the
+  /// choice. The answer arrives in a later tick, at the plugin that asked. Its bytes are
+  /// empty when the new content holds, else they say why the old content stays.
+  reload: func(enabled: option<list<string>>) -> result<u64, string>;
+}

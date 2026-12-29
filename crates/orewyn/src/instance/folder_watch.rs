@@ -33,7 +33,7 @@ pub(crate) fn start(
     worlds: Arc<Worlds>,
     link: EdgeLink,
     stop: CancellationToken,
-) -> impl Future<Output = ()> + Send + 'static {
+) -> impl Future<Output = ()> + Send + 'static + use<> {
     worlds.save_folder_writes();
     let mut watch = Watch {
         dir: dir.to_path_buf(),

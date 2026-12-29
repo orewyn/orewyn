@@ -63,12 +63,43 @@ impl AttributeModifier {
 }
 
 impl Ctx {
+    /// The value of any attribute of a player, as the last tick left it. It is the base with
+    /// what items, enchantments, effects, sprinting, creative mode and plugins add.
+    ///
+    /// ```
+    /// use orewyn::prelude::*;
+    ///
+    /// fn hits(ctx: &mut Ctx, player: PlayerHandle) -> Result<f64, Error> {
+    ///     ctx.attribute_value(player, "attack_damage")
+    /// }
+    /// # let _ = hits;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale or the game has no such attribute.
+    pub fn attribute_value(&self, player: PlayerHandle, name: &str) -> Result<f64, Error> {
+        Ok(state::attribute_value(player.to_wit(), name)?)
+    }
+
+    /// The value of any attribute of any player or mob, as [`Self::attribute_value`] gives
+    /// it. Needs `host:entities/any`.
+    ///
+    /// # Errors
+    ///
+    /// When no player or mob has the UUID, the game has no such attribute, or the base is
+    /// one that [`Self::attribute_any`] does not know.
+    pub fn attribute_value_any(&self, uuid: Uuid, name: &str) -> Result<f64, Error> {
+        let uuid = alloc::format!("{uuid}");
+        Ok(any::attribute_value(&uuid, name)?)
+    }
+
     /// The modifiers that plugins added to an attribute of a player, as the last tick left
     /// them, in the order they were added. Those of items and effects are not listed.
     ///
     /// # Errors
     ///
-    /// When the handle is stale or the attribute is none that can be set.
+    /// When the handle is stale or the game has no such attribute.
     pub fn attribute_modifiers(
         &self,
         player: PlayerHandle,
@@ -99,7 +130,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, the attribute is none that can be set, the ID is no
+    /// When the handle is stale, the game has no such attribute, the ID is no
     /// `namespace:path` or the amount is not finite.
     pub fn add_attribute_modifier(
         &mut self,
@@ -120,7 +151,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, the attribute is none that can be set or the ID is no
+    /// When the handle is stale, the game has no such attribute or the ID is no
     /// `namespace:path`.
     pub fn remove_attribute_modifier(
         &mut self,
@@ -142,7 +173,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the attribute is none that can be set, the ID is no `namespace:path` or the
+    /// When the game has no such attribute, the ID is no `namespace:path` or the
     /// amount is not finite.
     pub fn add_attribute_modifier_any(
         &mut self,
@@ -163,7 +194,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the attribute is none that can be set or the ID is no `namespace:path`.
+    /// When the game has no such attribute or the ID is no `namespace:path`.
     pub fn remove_attribute_modifier_any(
         &mut self,
         uuid: Uuid,
@@ -181,7 +212,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When no player or mob has the UUID, or the attribute is none that can be set. Also
+    /// When no player or mob has the UUID, or the game has no such attribute. Also
     /// for the `movement_speed` or `max_health` of a mob that has none of its own or its type.
     pub fn attribute_any(&self, uuid: Uuid, name: &str) -> Result<f64, Error> {
         let uuid = alloc::format!("{uuid}");
@@ -193,7 +224,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When no player or mob has the UUID or the attribute is none that can be set.
+    /// When no player or mob has the UUID or the game has no such attribute.
     pub fn attribute_modifiers_any(
         &self,
         uuid: Uuid,

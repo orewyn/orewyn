@@ -96,6 +96,9 @@ hooks! {
     Conduit = "conduit" => "conduit",
     /// Bone meal reaches the block.
     BoneMeal = "bone-meal" => "bone-meal",
+    /// A container that has a loot table is about to be filled. A claim may name a cart or a
+    /// chest boat too, such as `minecraft:chest_minecart`.
+    Loot = "loot" => "fill-loot",
 }
 
 impl BlockHook {
@@ -115,6 +118,7 @@ impl BlockHook {
                 | Self::Chart
                 | Self::Beacon
                 | Self::Conduit
+                | Self::Loot
         )
     }
 }

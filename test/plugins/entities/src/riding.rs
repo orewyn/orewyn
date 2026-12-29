@@ -5,10 +5,13 @@ use alloc::vec::Vec;
 use orewyn::Uuid;
 
 use orewyn::cmd::Entity;
+use orewyn::entities::Placed;
 use orewyn::prelude::*;
 
+use crate::placed;
+
 /// Tells every player one line with a part for each of `who`. A vehicle or rider that `who`
-/// does not name is `?`.
+/// does not name is its kind if it was placed, such as a cart, and `?` otherwise.
 pub fn tell(ctx: &mut Ctx, who: &[Entity]) -> Result<(), Error> {
     let mut labels = Vec::new();
     for one in who {
@@ -18,9 +21,15 @@ pub fn tell(ctx: &mut Ctx, who: &[Entity]) -> Result<(), Error> {
         };
         labels.push((one.uuid, label));
     }
+    let (_, placed) = placed::near(ctx)?;
     let label = |uuid: &Uuid| {
         let found = labels.iter().find(|(known, _)| known == uuid);
-        found.map_or("?", |(_, label)| label.as_str())
+        let found = found.map(|(_, label)| label.as_str());
+        let same = |p: &&Placed| format!("{:032x}", p.uuid).parse() == Ok(*uuid);
+        let placed = || placed.iter().find(same);
+        found
+            .or_else(|| placed().map(|p| p.kind.as_str()))
+            .unwrap_or("?")
     };
     let mut parts = Vec::new();
     for (uuid, name) in &labels {

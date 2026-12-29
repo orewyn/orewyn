@@ -2,6 +2,8 @@
 
 use wasmtime::component::{ComponentType, Lift};
 
+mod loot;
+
 use crate::kernel::{
     Answer, Brewed, Charted, Lent, Offered, PluginFault, Question, Reforged, Reground, Smelted,
 };
@@ -152,6 +154,7 @@ impl Cell {
             Question::Beacon { .. } | Question::Conduit { .. } => {
                 self.giving(level, seed, at, question)
             }
+            Question::FillLoot { .. } => self.fill_loot(level, seed, at, question),
         }
     }
 }

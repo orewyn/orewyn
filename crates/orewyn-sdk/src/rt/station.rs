@@ -8,10 +8,11 @@ use alloc::vec::Vec;
 use super::blocks::{pos, with_level};
 pub use work::{chart, forge, grind, smith, weave};
 
-use crate::blocks::{Beacon, Gift, Nearby};
+use crate::blocks::{Beacon, ContainerFill, Gift, Nearby};
 use crate::handles::PlayerHandle;
 use crate::items::Item;
 use crate::items::{pack, unpack};
+use crate::loot::ContainerLoot;
 use crate::world::exports::orewyn::block::station as t;
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 
@@ -172,6 +173,38 @@ pub fn beacon(
         inst.beacon(ctx, level, pos(at), beacon, &players)
     })
     .map(gifts)
+}
+
+/// `fill-loot` of the station export.
+///
+/// # Errors
+///
+/// As for [`beacon`].
+pub fn fill_loot(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    vehicle: Option<String>,
+    opener: Option<WitPlayer>,
+    asked: t::ContainerLoot,
+) -> Result<Option<t::ContainerLoot>, String> {
+    let fill = ContainerFill {
+        vehicle,
+        opener: opener.map(PlayerHandle::from_wit),
+        asked: ContainerLoot {
+            table: asked.table,
+            seed: asked.seed,
+            luck: asked.luck,
+        },
+    };
+    let answer = with_level(world, seed, |inst, ctx, level| {
+        inst.fill_loot(ctx, level, pos(at), &fill)
+    })?;
+    Ok(answer.map(|l| t::ContainerLoot {
+        table: l.table,
+        seed: l.seed,
+        luck: l.luck,
+    }))
 }
 
 /// `conduit` of the station export.

@@ -420,6 +420,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-loot-fill"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-maps"
 version = "0.0.2"
 dependencies = [

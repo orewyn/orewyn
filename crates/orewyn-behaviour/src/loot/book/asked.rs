@@ -11,9 +11,9 @@ use crate::vanilla::loot::tables::LootTables;
 use crate::vanilla::worldgen::random::LegacyRandom;
 
 /// What the host read of the world around the origin.
-struct Surroundings<'a> {
-    biome: Option<&'a str>,
-    blocks: &'a [AskedBlock<'a>],
+pub(super) struct Surroundings<'a> {
+    pub(super) biome: Option<&'a str>,
+    pub(super) blocks: &'a [AskedBlock<'a>],
 }
 
 impl LootWorld for Surroundings<'_> {
