@@ -73,7 +73,7 @@ async fn a_placed_stand_and_frame_and_a_mob_keep_their_values_over_a_restart() {
         assert_eq!(say(&mut ann, &format!("uread {uuid}")).await, stored(2));
     }
     assert_eq!(
-        say(&mut ann, "uread 1").await,
+        say(&mut ann, "uread 00000000000000000000000000000001").await,
         "no entity 00000000-0000-0000-0000-000000000001 in this world"
     );
     instance.shutdown().await;

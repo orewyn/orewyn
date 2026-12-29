@@ -59,6 +59,8 @@ let sheep = MobType {
 |---|---|---|
 | `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the [`mate`](#breeding) |
 | `taming` | The items, one use in how many tames, and whether it only [trusts](#cats-and-ocelots) | |
+| `healing` | The items that [heal](#food-of-a-tamed-mob) a tamed one, and the health that each gives back | |
+| `tamed_food` | Only a tamed one takes [food](#food-of-a-tamed-mob) | |
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound, which can be empty | Set `lays` |
@@ -68,7 +70,7 @@ let sheep = MobType {
 - A sheep, a snow golem and a bogged show that they are shorn and give no more. Another type gives each time. A baby gives nothing.
 - A table is one of vanilla or of a data pack. It is rolled for the mob, so it can ask for the variant and the colour of a sheep.
 - In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
-- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a name of over 256 bytes, or more than 64 pieces of gear or names in `wants` or `clicks` stops the instance at start.
+- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a healing of 0, a name of over 256 bytes, or more than 64 items in `healing`, pieces of gear or names in `wants` or `clicks` stops the instance at start.
 
 ### Cats and ocelots
 
@@ -82,6 +84,28 @@ use orewyn::chunks::mobs::Taming;
 let items = vec!["minecraft:cod".into(), "minecraft:salmon".into()];
 let cat = Taming { items: items.clone(), one_in: 3, trusts: false };
 let ocelot = Taming { items, one_in: 3, trusts: true };
+```
+
+### Food of a tamed mob
+
+`healing` names the items that heal a tamed mob, each with its health in half hearts. A player who uses one on a tamed mob that is hurt heals it, and the item is used up. A mob at full health takes the item as food only if it is one of `eats`. An item that only heals does not have to be one of them.
+
+Set `tamed_food` to have a wild mob take no food at all, so it neither falls in love nor grows by it.
+
+```rust,ignore
+use orewyn::chunks::mobs::{Healing, MobRules, MobType};
+
+// A wolf that beef heals, and that breeds by it only when it is tamed.
+let wolf = MobType {
+    kind: "wolf".into(),
+    eats: vec!["minecraft:beef".into()],
+    rules: MobRules {
+        healing: vec![Healing { item: "minecraft:beef".into(), health: 6 }],
+        tamed_food: true,
+        ..MobRules::default()
+    },
+    ..MobType::default()
+};
 ```
 
 ## Breeding
@@ -201,6 +225,10 @@ Your mind decides when the mob gives in:
 `senses.tamed` says whether the mob has an owner. A horse and its kin (also donkeys, mules, llamas and camels) are not told to sit. A baby gets the owner of a tamed parent. Set `wild_young` in the `MobRules` of the baby's type to have it born wild, as vanilla's foals are.
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
+
+## Dolphins
+
+A dolphin swims as a fish does: follow a `PathMode::Swim` path with `walk.swim`, or drive it yourself. To leap out of the water, answer `jet: Some(Jet::Push(velocity))`, in blocks a tick, for one tick: gravity brings it back. The instance never lets it flop. It breathes air: it holds its breath under water for 4,800 ticks, then drowns, so bring it up in time. Drying out on land is yours: use `ctx.damage_any` with `minecraft:dry_out`, which needs `host:entities/any`.
 
 ## Parrots
 

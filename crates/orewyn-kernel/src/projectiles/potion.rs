@@ -9,6 +9,7 @@ use super::{Shot, Struck, Thrown};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::combat::{Potion, splash_duration, splash_scale};
+use crate::kernel::melee::Projectile;
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -26,6 +27,8 @@ const RANGE: [f64; 3] = [4.0, 2.0, 4.0];
 const RANGE_SQUARED: f64 = 16.0;
 /// What a lingering potion multiplies durations by, unless the item says otherwise.
 const LINGERING_SCALE: f32 = 0.25;
+/// The entity types that water hurts: a property of the type in vanilla, not a tag.
+const WATER_SENSITIVE: [&str; 4] = ["blaze", "enderman", "snow_golem", "strider"];
 
 impl State {
     /// What the potion that `stack` holds does.
@@ -50,7 +53,7 @@ impl State {
         };
         let at = shot.flight.position;
         if potion.is_water() {
-            self.extinguish_around(world, shot);
+            self.splash_water(world, shot);
         }
         if !potion.effects.is_empty() {
             if shot.kind == Thrown::LingeringPotion {
@@ -130,24 +133,45 @@ impl State {
         }
     }
 
-    /// A water bottle puts out the players near it.
-    fn extinguish_around(&mut self, world: &str, shot: &Shot) {
+    /// A water bottle hurts the mobs near it that water hurts, and puts out the players and
+    /// mobs near it.
+    fn splash_water(&mut self, world: &str, shot: &Shot) {
         let from = shot.flight.position;
         for (player, _) in self.around(world, &shot.flight.body()) {
             let near = self.feet_of(player).is_some_and(|at| {
                 let apart: f64 = at.iter().zip(from).map(|(a, b)| (a - b).powi(2)).sum();
                 apart < RANGE_SQUARED
             });
-            if near {
-                if let Some(e) = self.entities.all.get_mut(&player) {
-                    let fire = &mut e.wounds.exposure.fire;
-                    *fire = (*fire).min(0);
-                } else {
-                    let fire = &mut self.exposure(player).fire;
-                    *fire = (*fire).min(0);
-                }
+            if !near {
+                continue;
+            }
+            self.scald(player, shot);
+            if let Some(e) = self.entities.all.get_mut(&player) {
+                let fire = &mut e.wounds.exposure.fire;
+                *fire = (*fire).min(0);
+            } else {
+                let fire = &mut self.exposure(player).fire;
+                *fire = (*fire).min(0);
             }
         }
+    }
+
+    /// One damage from the water of `shot`, for a mob that water hurts.
+    fn scald(&mut self, target: EntityId, shot: &Shot) {
+        let kind = self.entities.all.get(&target).and_then(|e| e.kind.info());
+        if !kind.is_some_and(|k| WATER_SENSITIVE.contains(&k.name)) {
+            return;
+        }
+        let hurt = Projectile {
+            attacker: shot.owner,
+            direct: Some(shot.kind.entity()),
+            velocity: [0.0; 3],
+            kind: "indirect_magic",
+            amount: 1.0,
+            knocks_back: false,
+            shove: None,
+        };
+        self.projectile_hit(target, &hurt);
     }
 
     /// A water bottle that hits a block puts out the fire, candles and campfires at the face

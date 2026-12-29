@@ -20,6 +20,10 @@ pub fn run(args: &[String]) -> Result<()> {
         ("contracts.md", contracts()?),
         ("metrics.md", metrics()),
         ("telemetry.md", telemetry()),
+        (
+            "vanilla-audit.md",
+            crate::audit::reference(HEADER, &workspace_root())?,
+        ),
         ("README.md", index()),
     ]);
     if check {
@@ -45,7 +49,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [metrics.md](metrics.md): every metric\n- [telemetry.md](telemetry.md): every attribute of the log and the metrics\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [metrics.md](metrics.md): every metric\n- [telemetry.md](telemetry.md): every attribute of the log and the metrics\n- [vanilla-audit.md](vanilla-audit.md): each entry of vanilla, its owner and its state\n"
     )
 }
 

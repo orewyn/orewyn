@@ -18,7 +18,7 @@ impl Hives {
     fn take(&mut self, ctx: &mut Ctx, _: &Command, bees: &[Entity]) -> Result<(), Error> {
         let world = ctx.world(WORLD)?;
         for bee in bees {
-            ctx.take_into_hive(world, HIVE, bee.uuid.parse()?, 600)?;
+            ctx.take_into_hive(world, HIVE, bee.uuid, 600)?;
         }
         Ok(())
     }

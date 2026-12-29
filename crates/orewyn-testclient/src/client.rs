@@ -53,8 +53,7 @@ pub struct TestClient {
     pub(crate) merchant: Option<crate::protocol::generated::play::clientbound::MerchantOffers>,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
-    /// Where the last join or respawn said that the player last died: the dimension and
-    /// the block.
+    /// Where the last join or respawn said that the player last died: dimension and block.
     pub last_death: Option<(String, [i32; 3])>,
     /// The entity ID that the instance gave this player.
     pub(crate) entity_id: Option<i32>,
@@ -65,8 +64,7 @@ pub struct TestClient {
     pub(crate) restricted: Vec<String>,
     /// The last `(game time, day time)`.
     pub(crate) time: Option<(i64, i64)>,
-    /// Whether the recipe book packets are among what is seen. Every join sends them, so a
-    /// test of something else turns this off.
+    /// Whether recipe book packets are seen. Every join sends them, so other tests turn this off.
     pub recipe_book: bool,
     /// The last world border.
     pub(crate) border: Option<InitializeBorder>,
@@ -78,6 +76,8 @@ pub struct TestClient {
     verify: bool,
     /// What the client says about itself in configuration.
     pub hello: crate::tools::testclient::configuration::Hello,
+    /// The signed chat, boxed.
+    pub(crate) chat: Box<crate::tools::testclient::signed::ChatState>,
     /// Answers login plugin requests, as a proxy does; without it, none.
     pub query_answer: Option<QueryAnswer>,
     /// The cookies the client has, by name; a login request gets them.
@@ -130,6 +130,7 @@ impl TestClient {
             sky: Sky::default(),
             ticking: (None, None),
             recipe_book: true,
+            chat: Box::default(),
             query_answer: None,
             cookies: std::collections::BTreeMap::new(),
         })

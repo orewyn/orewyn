@@ -46,6 +46,7 @@ pub(super) fn saved_player(d: PlayerData, statistics: Statistics) -> Option<Save
         absorption: d.absorption,
         food: d.food,
         exposure: d.exposure,
+        shoulders: d.shoulders,
     })
 }
 

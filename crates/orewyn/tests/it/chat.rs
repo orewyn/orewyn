@@ -2,6 +2,8 @@
 
 use crate::common;
 
+pub(crate) mod signed;
+
 use common::clients::only;
 use common::movement::PATIENCE;
 use common::plugins;

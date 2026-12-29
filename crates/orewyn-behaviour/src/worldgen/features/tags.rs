@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 /// The tags of one registry.
 pub struct Tags {
     sets: BTreeMap<String, BTreeSet<String>>,
-    /// The members in the order of the files, for draws that depend on it.
+    /// The members in the order of the files.
     raw: BTreeMap<String, Vec<String>>,
 }
 
@@ -34,14 +34,6 @@ impl Tags {
         self.sets.iter().map(|(name, set)| (name.as_str(), set))
     }
 
-    /// The members in the order the game's `HolderSet` holds them: the file's order, a
-    /// nested tag in place, each block once.
-    #[must_use]
-    pub fn ordered(&self, tag: &str) -> Vec<&str> {
-        let members = self.raw.get(short(tag)).into_iter().flatten();
-        members.map(String::as_str).collect()
-    }
-
     /// Whether `member` (such as `minecraft:dirt`) is in the tag `tag` (such as
     /// `minecraft:dirt` or `dirt`).
     #[must_use]
@@ -51,17 +43,11 @@ impl Tags {
             .is_some_and(|s| s.contains(member))
     }
 
-    /// The members of a tag.
+    /// The members in the order the game's `HolderSet` holds them: the files' order, pack
+    /// after pack, a nested tag in place, each once. A draw picks by position.
     #[must_use]
     pub fn members(&self, tag: &str) -> Vec<&str> {
-        let mut v: Vec<&str> = self
-            .sets
-            .get(short(tag))
-            .into_iter()
-            .flatten()
-            .map(String::as_str)
-            .collect();
-        v.sort_unstable();
-        v
+        let members = self.raw.get(short(tag)).into_iter().flatten();
+        members.map(String::as_str).collect()
     }
 }

@@ -113,7 +113,7 @@ pregenerate resume
 pregenerate cancel
 ```
 
-- It needs operator level 4, and works on the world of whoever runs it; from the console that is the default world, and `execute in <world> run pregenerate …` names another. Each world has one run at a time.
+- It needs operator level 4, and works on the world of whoever runs it; from the console that is the default world. `execute in <dimension type> run pregenerate …`, such as `execute in the_nether`, moves it to a world of that dimension type: your own if it has that type, else a linked one, else the first by world ID. It cannot name a world. Each world has one run at a time.
 - The world must be saved: a world with no `storage`, a read-only world and a copy of a template are refused.
 - Chunks that storage holds already are only read. The new ones are the chunks that a player would have made: the same generator, seed and lighting.
 - Players can play while it runs. Their chunks go first, and the run shares `tick.generation-threads` with them. It asks for 64 chunks at a time and frees them again, so memory does not grow with the area.

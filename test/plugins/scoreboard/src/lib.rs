@@ -78,10 +78,10 @@ impl Scores {
         who: &[orewyn::cmd::Entity],
     ) -> Result<(), Error> {
         who.iter()
-            .try_for_each(|one| ctx.set_score(&one.uuid, "kills", 7))?;
+            .try_for_each(|one| ctx.set_score(&one.uuid.to_string(), "kills", 7))?;
         ctx.set_instance_team("marked", &Team::new())?;
         who.iter()
-            .try_for_each(|one| ctx.add_team_member("marked", &one.uuid))?;
+            .try_for_each(|one| ctx.add_team_member("marked", &one.uuid.to_string()))?;
         Ok(())
     }
 

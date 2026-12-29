@@ -40,12 +40,11 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn-shared/src/guest` | Guest bindings for test plugins, one module for each world of `wit/` |
 | `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
 | `crates/orewyn/src/tools/harness` | The plugin test harness (preview): scenarios |
-| `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
-| `templates` | Plugin templates for `cargo orewyn new` |
+| `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn build`, `test` |
 | `crates/orewyn-witgen` | The contract generator (WIT to contract code, and the bindings of a plugin with its own WIT); `orewyn::tools::witgen` |
 | `crates/orewyn-codegen` | The packet codec generator (`schema/java/` to Rust), run by the build |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
-| `test/plugins` | Test plugins, outside the workspace |
+| `test/plugins` | Test plugins and the example plugins of the guides (`motd`, `greeting`, `engines`, `worm`), outside the workspace |
 | `crates/orewyn/src/bin/xtask` | `codegen`, `extract-data`, `docs`, `check` |
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
@@ -80,7 +79,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | Benchmarks (by hand) | `cargo bench -p orewyn -p orewyn` |
 | Mutants, coverage (by hand) | `cargo mutants -p orewyn`, `cargo llvm-cov nextest --workspace` |
 | Replay a recording | `cargo xtask replay <file> [--config orewyn.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
-| Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`; with `--changed`, after a change to the plugin author's surface) |
+| Examples build and pass their tests | `cargo xtask examples` (part of `cargo xtask check` without `--fast`; with `--changed`, after a change to the plugin author's surface) |
 | Run the server | `cargo run -p orewyn -- --config orewyn.toml` |
 
 ## Rules
@@ -103,7 +102,7 @@ Most rules are enforced by `cargo xtask check`, which GitHub Actions runs ([ADR-
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - Each concern is a crate `orewyn-<concern>` with nested modules, which `orewyn` re-exports ([ADR-0693](docs/adr/ADR-0693-a-crate-for-each-concern.md)). A new crate needs a row in `crates/orewyn/src/bin/xtask/layering/rules/crates.rs`. Put a new module in the crate of its concern. How to move one: [Crates](docs/design/coding-standards.md#crates).
 - Fix a bug only after a regression test that fails because of it ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged by the merge queue with `cargo xtask merge`. GitHub Actions runs the lints and every test that the change can break on each pull request, and the lints and every test in the merge queue; both `Result` checks must pass ([ADR-2654](docs/adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [guide](docs/guides/github-actions.md#the-merge-queue)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no local checks.
+- Conventional commits on a branch, then a pull request, squash merged by the merge queue with `cargo xtask merge`. GitHub Actions runs the lints and every test that the change can break on each pull request, and the lints and every test in the merge queue; both `Result` checks must pass ([ADR-2654](docs/adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [guide](docs/guides/github-actions.md#the-merge-queue)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation alone needs no local checks.
 - A merge conflict in generated files (`docs/reference/`): do not merge it by hand. Keep either side, then run the generator again (`cargo xtask docs`).
 - Orewyn and Fallow do not overlap. Survival and vanilla gameplay behaviour belongs in [Fallow](https://github.com/orewyn/fallow). Orewyn gives plugins the capabilities (SDK, hooks, protocol) to provide it and does not implement it itself ([ADR-0745](docs/adr/ADR-0745-plugins-run-looms-and-cartography-tables.md)). Never add to Orewyn a behaviour that Fallow provides or could provide, also when the client fixes what it does. Check this before you build anything in Orewyn that looks like gameplay behaviour; if it is unclear, open a Decision issue first.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.

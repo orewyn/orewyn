@@ -10,6 +10,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use orewyn::Uuid;
 use orewyn::chunks::BlockPos;
 use orewyn::data::EntityName;
 use orewyn::events::{HitTarget, PlayerChat, PlayerInteractEntity, Reaction, WorldEvent};
@@ -143,6 +144,7 @@ fn about_kept(
 
 /// The words about a player, each followed by its UUID.
 fn about_player(ctx: &mut Ctx, word: &str, uuid: &str) -> Result<Option<String>, Error> {
+    let uuid: Uuid = uuid.parse()?;
     Ok(match word {
         "pset" => {
             for (key, value) in entries() {
@@ -188,7 +190,7 @@ fn about_entity(ctx: &mut Ctx, world: WorldHandle, word: &str) -> Result<Option<
 }
 
 /// What the values of an entity named by its UUID are.
-fn about_any(ctx: &Ctx, world: WorldHandle, uuid: u128) -> Result<String, Error> {
+fn about_any(ctx: &Ctx, world: WorldHandle, uuid: Uuid) -> Result<String, Error> {
     let data = ctx.entity_data(world, EntityName::Uuid(uuid))?;
     Ok(summary("any", &data))
 }
@@ -207,15 +209,14 @@ fn mark(ctx: &mut Ctx, used: &PlayerInteractEntity) -> Result<(), Error> {
         ctx.set_entity_data(world, it, &key, value)?;
     }
     ctx.share_entity_data(world, it, "test:data/open", 1)?;
-    ctx.tell(used.player, &format!("marked {:x}", entity.uuid))
+    ctx.tell(used.player, &format!("marked {}", entity.uuid))
 }
 
 fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>, Error> {
     let world = ctx.world("orewyn:world")?;
     if let Some((word, uuid)) = word.split_once(' ') {
         if word == "uread" {
-            let uuid = u128::from_str_radix(uuid, 16).unwrap_or_default();
-            return about_any(ctx, world, uuid).map(Some);
+            return about_any(ctx, world, uuid.parse()?).map(Some);
         }
         return about_player(ctx, word, uuid);
     }
@@ -402,6 +403,7 @@ impl Other {
     fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
         let player = r.event.player;
         if let Some(uuid) = r.event.message.strip_prefix("ptry ") {
+            let uuid: Uuid = uuid.parse().unwrap_or_default();
             let own = said(ctx.set_player_data(uuid, "test:data/int", 0));
             let drop = said(ctx.remove_player_data(uuid, "test:data/open"));
             let open = said(ctx.set_player_data(uuid, "test:data/open", 2));
@@ -409,7 +411,7 @@ impl Other {
             return;
         }
         if let Some(uuid) = r.event.message.strip_prefix("utry ") {
-            let it = EntityName::Uuid(u128::from_str_radix(uuid, 16).unwrap_or_default());
+            let it = EntityName::Uuid(uuid.parse().unwrap_or_default());
             in_world(ctx, player, |ctx, world| {
                 let own = said(ctx.set_entity_data(world, it, "test:data/int", 0));
                 let open = said(ctx.set_entity_data(world, it, "test:data/open", 2));

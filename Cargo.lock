@@ -2221,6 +2221,7 @@ dependencies = [
  "sha1",
  "sha2 0.11.3",
  "sqlx",
+ "sqlx-core",
  "stats_alloc",
  "syn 2.0.119",
  "tempfile",
@@ -2446,6 +2447,7 @@ version = "0.0.1"
 dependencies = [
  "aes",
  "aws-lc-rs",
+ "base64 0.22.1",
  "bytes",
  "cfb8",
  "flate2",
@@ -2537,6 +2539,8 @@ dependencies = [
  "orewyn-sdk",
  "orewyn-shared",
  "proptest",
+ "serde",
+ "serde_json",
  "trybuild",
  "wit-bindgen 0.64.1",
 ]
@@ -2602,10 +2606,14 @@ dependencies = [
 name = "orewyn-testclient"
 version = "0.0.1"
 dependencies = [
+ "aws-lc-rs",
+ "base64 0.22.1",
+ "num-bigint",
  "orewyn-net",
  "orewyn-protocol",
  "orewyn-shared",
  "serde_json",
+ "sha1",
  "thiserror",
  "tokio",
  "uuid",
@@ -3643,6 +3651,8 @@ dependencies = [
 [[package]]
 name = "sqlx-core"
 version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c08f9787cc5aff062567dea2205f8ae37a617b04342633ab4f74944858ea6072"
 dependencies = [
  "base64 0.22.1",
  "bytes",

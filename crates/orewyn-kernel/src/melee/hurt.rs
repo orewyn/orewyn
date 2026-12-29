@@ -52,6 +52,7 @@ impl State {
             position: Some(behind),
             direct: hit.direct,
             zero_knocks_back: hit.knocks_back,
+            arrow: on_hit.arrow,
             ..Source::environment(kind)
         };
         let mut blow = Blow::new(target, source, hit.amount);
