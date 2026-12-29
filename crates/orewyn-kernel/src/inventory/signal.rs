@@ -50,9 +50,8 @@ impl WorldChunks {
         // A large chest answers for both halves at once.
         let (kind, halves) = resolve(self.registry()?, |at| self.state(at), pos)?;
         let (_, size) = kind.entity()?;
-        // ponytail: a sitting cat does not hold the signal back, as blocks alone are read
-        // here. Upgrade path: note the cats on chests as `live.touching` notes the carts.
-        if kind.is_chest() && halves.iter().any(|&at| self.roofed(at)) {
+        let sat_on = |[x, y, z]: Pos| self.live.cat_seats.contains(&[x, y + 1, z]);
+        if kind.is_chest() && halves.iter().any(|&at| self.roofed(at) || sat_on(at)) {
             return Some(0);
         }
         let data = self.live.items.as_ref()?;

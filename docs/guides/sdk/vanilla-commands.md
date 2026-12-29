@@ -56,13 +56,13 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `<x:score_holders>` and `<x:score_holder>` for the holders; `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
-| `setworldspawn` | `ctx.set_world_spawn` | |
+| `setworldspawn` | `ctx.set_world_spawn`, with a `Rotation` for the angle | |
 | `spawnpoint` | `ctx.set_respawn_point` | |
 | `spectate` | `ctx.spectate`, `stop_spectating` ([camera](events.md#camera)); refuse a player who is no spectator, as vanilla does | |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any`; to keep teams together, `ctx.team_of` | |
 | `summon` | `ctx.summon` for a mob with its NBT, `strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | |
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
-| `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message` ([teams](data.md#teams)); `deathMessageVisibility` has no setting | |
+| `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message`; `deathMessageVisibility` is `Team::death_messages` ([teams](data.md#teams)) | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
 | `test` | `ctx.run_test`, `rerun_test`, `reset_test`, `clear_test`, `stop_tests` ([game tests](data.md#run-game-tests)); the block for `run` and the closest block with `ctx.height` and `ctx.block_entities` | |

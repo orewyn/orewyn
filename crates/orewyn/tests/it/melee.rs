@@ -12,6 +12,7 @@ use crate::mobs_hurt::{next, spawned};
 use common::clients::only;
 use common::worlds::join;
 
+mod attributes;
 mod gear;
 mod hits;
 mod poses;

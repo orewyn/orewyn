@@ -17,6 +17,7 @@ use crate::plugin::host::{Declared, NativePlugin, Refusal, RegistryData, declare
 use crate::version::VERSION_NAME;
 use orewyn_model::model::Tag;
 use orewyn_registry::Candidate;
+use orewyn_shared::world::BlockRegistry;
 
 /// The entries of each registry with their IDs, by the folder of its tags, such as `block`.
 fn entries(sync: &RegistrySync) -> BTreeMap<String, BTreeMap<String, i32>> {
@@ -31,6 +32,8 @@ fn entries(sync: &RegistrySync) -> BTreeMap<String, BTreeMap<String, i32>> {
 
 /// What an instance reads of vanilla and its data packs before anything else.
 pub(crate) struct Data {
+    /// The block report.
+    pub(crate) blocks: BlockRegistry,
     /// The registries, with the tags that clients are sent.
     pub(crate) registries: RegistrySync,
     pub(crate) packs: Arc<Packs>,
@@ -38,7 +41,7 @@ pub(crate) struct Data {
     pub(crate) content: Arc<Content>,
 }
 
-/// Reads the registries, opens the packs of the default world and merges their tags,
+/// Reads the block report and the registries, opens the packs of the default world and merges their tags,
 /// entries and recipes with those of the plugins. A plugin with a file that is wrong is
 /// refused, and what is left is read again.
 ///
@@ -49,12 +52,13 @@ pub(crate) fn read(
     config: &Config,
     natives: &[Box<dyn NativePlugin>],
 ) -> anyhow::Result<(Data, RegistryData)> {
+    let blocks = super::read_blocks(&config.data_dir)?;
     let packs = crate::instance::data_packs::of(config);
     let mut refused = BTreeMap::<PluginId, Refusal>::new();
     loop {
         let off = refused.keys().cloned().collect();
         let plugins = declared_data(&config.plugins, natives, &off)?;
-        let (data, problems) = build(config, Arc::clone(&packs), &plugins)?;
+        let (data, problems) = build(config, blocks.clone(), Arc::clone(&packs), &plugins)?;
         if problems.is_empty() {
             let held = plugins.into_iter().map(|(id, p)| (id, p.files)).collect();
             return Ok((data, RegistryData { held, refused }));
@@ -76,36 +80,41 @@ pub(crate) fn read(
     }
 }
 
-/// As [`read`], for a reload with the packs that it opened and the plugin files of the start.
+/// As [`read`], for a reload with the block report and the plugin files of the start, and
+/// the packs that it opened.
 ///
 /// # Errors
 ///
 /// As [`read`].
 pub(crate) fn read_with(
     config: &Config,
+    blocks: BlockRegistry,
     packs: Arc<Packs>,
     plugins: &BTreeMap<PluginId, Declared>,
 ) -> anyhow::Result<Data> {
-    build(config, packs, plugins).map(|(data, _)| data)
+    build(config, blocks, packs, plugins).map(|(data, _)| data)
 }
 
 /// The data with what the packs and `plugins` add, and what is wrong of the plugins.
 fn build(
     config: &Config,
+    blocks: BlockRegistry,
     packs: Arc<Packs>,
     plugins: &BTreeMap<PluginId, Declared>,
 ) -> anyhow::Result<(Data, Problems)> {
-    let mut registries = super::load(&config.data_dir)?;
+    let mut registries = super::load(&config.data_dir, &blocks)?;
     let candidates = added::read(&packs, &registries);
     let mut theirs = Added::of(plugins);
     let content = content(
         &config.data_dir,
+        &blocks,
         &packs,
         &mut registries,
         candidates,
         &mut theirs,
     )?;
     let data = Data {
+        blocks,
         registries,
         packs,
         content,
@@ -122,15 +131,24 @@ pub(crate) fn check(
     data_dir: &Path,
     plugins: &BTreeMap<PluginId, Declared>,
 ) -> anyhow::Result<Problems> {
-    let mut registries = super::load(data_dir)?;
+    let blocks = super::read_blocks(data_dir)?;
+    let mut registries = super::load(data_dir, &blocks)?;
     let mut theirs = Added::of(plugins);
     let packs = Packs::default();
-    content(data_dir, &packs, &mut registries, Vec::new(), &mut theirs)?;
+    content(
+        data_dir,
+        &blocks,
+        &packs,
+        &mut registries,
+        Vec::new(),
+        &mut theirs,
+    )?;
     Ok(theirs.problems)
 }
 
 fn content(
     data_dir: &Path,
+    blocks: &BlockRegistry,
     packs: &Packs,
     sync: &mut RegistrySync,
     from_packs: Vec<Candidate>,
@@ -161,7 +179,7 @@ fn content(
     for (at, why) in tags {
         plugins.tag_refused(at, why);
     }
-    for r in added::add(candidates, sync, &vanilla, &content, data_dir)? {
+    for r in added::add(candidates, sync, &vanilla, &content, blocks)? {
         if !plugins.entry_refused(&r.registry, &r.id, &r.why) {
             added::left_out(&r.registry, &r.id, &r.why);
         }

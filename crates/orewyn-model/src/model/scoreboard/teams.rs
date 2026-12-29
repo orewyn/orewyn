@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::Text;
-use crate::model::board::TeamRules;
+use crate::model::board::{TeamRules, Who};
 
 /// The most teams.
 pub const MAX_TEAMS: usize = 256;
@@ -30,13 +30,18 @@ pub struct Team {
     pub friendly_fire: bool,
     /// What the members see of and do to others.
     pub rules: TeamRules,
+    /// Who reads that a member died. No client is sent it.
+    pub death_messages: Who,
 }
 
 /// One change of the teams.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TeamChange {
-    /// Adds a team, or changes it and keeps its members.
+    /// Adds a team, or changes it and keeps its members and its `death_messages`: a new
+    /// team takes those of the change.
     Set(String, Box<Team>),
+    /// Sets who reads that a member of a team died.
+    DeathMessages(String, Who),
     /// Removes a team.
     Remove(String),
     /// Puts a holder in a team, and takes it out of its old one.
@@ -103,6 +108,25 @@ impl Teams {
         })
     }
 
+    /// Whether `other` reads that the player `dead` died, as vanilla: a team that keeps it to
+    /// itself does not tell `dead` either, which has its death screen.
+    #[must_use]
+    pub fn tells_death(&self, dead: &str, other: &str) -> bool {
+        let Some(name) = self.of(dead) else {
+            return true;
+        };
+        let who = self
+            .teams
+            .get(name)
+            .map_or_else(Who::default, |t| t.death_messages);
+        match who {
+            Who::Everyone => true,
+            Who::Nobody => false,
+            Who::OwnTeam => other != dead && self.of(other) == Some(name),
+            Who::OtherTeams => self.of(other) != Some(name),
+        }
+    }
+
     /// Applies one change and says what the clients must be told.
     ///
     /// # Errors
@@ -110,12 +134,21 @@ impl Teams {
     /// The team is not there or a limit is reached. The teams are then as they were.
     pub(super) fn apply(&mut self, change: TeamChange) -> Result<Vec<TeamUpdate>, String> {
         Ok(match change {
-            TeamChange::Set(name, team) => {
+            TeamChange::Set(name, mut team) => {
                 if !self.teams.contains_key(&name) && self.teams.len() >= MAX_TEAMS {
                     return Err(format!("at most {MAX_TEAMS} teams"));
                 }
+                if let Some(old) = self.teams.get(&name) {
+                    team.death_messages = old.death_messages;
+                }
                 self.teams.insert(name.clone(), (*team).clone());
                 vec![TeamUpdate::Set(name, team)]
+            }
+            TeamChange::DeathMessages(name, who) => {
+                let team = self.teams.get_mut(&name);
+                team.ok_or_else(|| format!("no team `{name}`"))?
+                    .death_messages = who;
+                Vec::new()
             }
             TeamChange::Remove(name) => {
                 if self.teams.remove(&name).is_none() {

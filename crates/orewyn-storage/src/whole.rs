@@ -13,7 +13,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 use crate::storage::file::{MAX_WORLD, check_size, read_within, write_atomic};
 
 /// The content of one world file.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct WorldImage {
     /// The chunks, by position.
     pub chunks: BTreeMap<ChunkPos, Chunk>,
@@ -201,6 +201,7 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
             open.image.meta = WorldMeta {
                 seed: Some(seed),
                 spawn,
+                spawn_rotation: [0.0; 2],
             };
         }
         Ok(())

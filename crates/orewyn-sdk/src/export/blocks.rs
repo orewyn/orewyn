@@ -39,6 +39,15 @@ macro_rules! __export_blocks {
             ) -> Result<bool, $crate::__private::String> {
                 $crate::rt::blocks::bone_meal(target, seed, at)
             }
+            fn build(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                head: u32,
+                player: Option<$crate::world::host::types::handles::PlayerHandle>,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::build(target, seed, at, head, player)
+            }
             fn step_ons(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

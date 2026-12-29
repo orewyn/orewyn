@@ -62,7 +62,7 @@ pub async fn join(
     })
     .await?;
     count(&shared.logged_in, names.len(), "a player to log in").await?;
-    let grid = Grid::resumed(stats.ticks(), plan.steps, done);
+    let grid = Grid::resumed(stats.ticks(), plan.steps, done).lasting(plan.step_ticks);
     let _ = shared.grid.set(grid);
     // What a restarted instance shows before the mark of its first tick is of its first step.
     enter(instance, gates, 0).await?;

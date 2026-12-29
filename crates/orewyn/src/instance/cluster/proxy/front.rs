@@ -42,8 +42,10 @@ pub(super) struct Front {
 
 impl Front {
     pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
-        let registries = crate::instance::vanilla::load(&config.data_dir)?;
-        let (blocks, _) = crate::instance::vanilla::registries(&config.data_dir, &registries)?;
+        let data = &config.data_dir;
+        let report = crate::instance::vanilla::read_blocks(data)?;
+        let registries = crate::instance::vanilla::load(data, &report)?;
+        let (blocks, _) = crate::instance::vanilla::registries(data, &report, &registries)?;
         Ok(Self {
             config: config.clone(),
             java: Java::prepare(config, metrics)?,

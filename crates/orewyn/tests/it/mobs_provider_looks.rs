@@ -5,6 +5,7 @@
 mod axolotl;
 mod bat;
 mod climber;
+mod combat;
 mod dolphin;
 mod fireproof;
 mod fox;

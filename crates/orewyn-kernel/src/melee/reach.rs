@@ -6,7 +6,7 @@ use orewyn_shared::world::physics::Aabb;
 use crate::model::item::ItemStack;
 use crate::model::{EquipmentSlot, GameMode};
 
-use crate::kernel::combat::{self, Equipment};
+use crate::kernel::combat::{self, Changed, Equipment};
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -71,7 +71,20 @@ impl State {
     /// What the armour of a player adds up to.
     pub(super) fn equipment_of(&self, player: EntityId) -> Equipment {
         let inventory = self.inventories.players.get(&player);
-        self.protection(|slot| inventory.and_then(|i| i.shown(slot)))
+        let mut worn = self.protection(|slot| inventory.and_then(|i| i.shown(slot)));
+        if let Some(changed) = self.player_changes(player) {
+            changed.protect(&mut worn, 0.0);
+        }
+        worn
+    }
+
+    /// What plugins changed of the attributes of a player.
+    pub(crate) fn player_changes(&self, player: EntityId) -> Option<Changed<'_>> {
+        let inventory = self.inventories.players.get(&player)?;
+        Some(Changed {
+            bases: &inventory.bases,
+            modifiers: &inventory.modifiers,
+        })
     }
 
     /// What the armour of whoever wears `item_in` in each slot adds up to.

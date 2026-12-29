@@ -2268,7 +2268,6 @@ dependencies = [
  "serde_json",
  "stats_alloc",
  "tempfile",
- "thiserror",
  "tracing",
  "uuid",
 ]

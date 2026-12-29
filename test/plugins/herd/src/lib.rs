@@ -304,6 +304,11 @@ impl Herd {
             "drowned",
             "giant",
             "frostbite",
+            "vindicator",
+            "pillager",
+            "evoker",
+            "witch",
+            "piglin",
             "spider",
             "cave_spider",
         ];

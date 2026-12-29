@@ -22,12 +22,15 @@ use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::provider::{WorldCtx, check_dimension};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
 
+/// A spawn point, and the yaw and pitch of a player there.
+type Placed = ((f64, f64, f64), [f32; 2]);
+
 /// What the config and the providers decided for the worlds.
 pub(crate) struct Chunked {
     /// The worlds that load chunks.
     pub worlds: BTreeMap<String, ChunkWorld>,
     /// The spawn points that storage or the generator found, for worlds with no `spawn`.
-    pub spawns: BTreeMap<String, (f64, f64, f64)>,
+    pub spawns: BTreeMap<String, Placed>,
     /// The seed of each world that loads chunks.
     pub seeds: BTreeMap<String, i64>,
     /// The physics of each world that names one.
@@ -53,11 +56,11 @@ pub(crate) struct Chunked {
 /// A world names a provider that does not exist, or storage cannot open a world.
 pub(crate) fn chunked(
     config: &Config,
-    sync: &RegistrySync,
+    read: &crate::instance::vanilla::Data,
     p: &WorldProviders,
     replay: Option<&BTreeMap<String, i64>>,
-    tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<Chunked> {
+    let tags = &read.content.tags;
     let loads = |w: &crate::config::WorldDef| {
         let keys = [&w.generator, &w.storage, &w.lighting, &w.physics, &w.mobs];
         keys.iter().any(|key| key.is_some())
@@ -66,7 +69,8 @@ pub(crate) fn chunked(
     // block states and build in a temporary world there.
     // ponytail: an instance where no plugin ever builds pays about 75 MB for it. Upgrade path:
     // read them when the first plugin that may use blocks loads, also at a reload.
-    let (blocks, biomes) = crate::instance::vanilla::registries(&config.data_dir, sync)?;
+    let (blocks, biomes) =
+        crate::instance::vanilla::registries(&config.data_dir, &read.blocks, &read.registries)?;
     let mut out = Chunked {
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),
@@ -152,7 +156,7 @@ pub(crate) struct Shared<'a> {
     pub(crate) formats: Formats,
 }
 
-type Spawn = Option<(f64, f64, f64)>;
+type Spawn = Option<Placed>;
 
 fn one_world(
     sh: &Shared<'_>,
@@ -218,13 +222,7 @@ fn one_world(
                 .map_err(|e| anyhow::anyhow!(e))?,
         }
     }
-    let (mut found_spawn, mut spawn) = (None, None);
-    if !w.spawn_set {
-        found_spawn = meta
-            .spawn
-            .or_else(|| providers.generator.as_ref().and_then(|g| g.spawn(&ctx)));
-        spawn = found_spawn.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
-    }
+    let (found_spawn, spawn) = kept::found_spawn(w, &meta, &providers, &ctx);
     // A plugin generator that gives the spawn point is asked once the plugins have loaded,
     // and the storage keeps the seed and the spawn point together then.
     let spawn_later = !w.spawn_set

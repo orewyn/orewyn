@@ -45,8 +45,8 @@ pub(crate) fn prepare_worlds(
             continue;
         };
         let spawn = (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5);
-        parts.worlds.set_spawn(id, spawn);
-        parts.commands.spawns.set(id, spawn);
+        parts.worlds.set_spawn(id, spawn, [0.0; 2]);
+        parts.commands.spawns.set(id, spawn, [0.0; 2]);
         for world in parts.world_set.worlds.iter_mut().filter(|w| w.id == *id) {
             world.spawn = spawn;
         }
