@@ -85,6 +85,7 @@ Permissions:
 | `host:instance/manage` | Setting the ticks of the instance: rate, freeze, step and sprint. A frozen or sprinting instance affects every player. |
 | `host:old-chunks/read` | Reading the chunks of an older version, for a generator that blends with them. |
 | `host:registry/read` | Reading properties of blocks and items, names and climates of biomes, and tags of blocks, items, fluids, biomes, enchantments and entity types. |
+| `host:registry/write` | Adding enchantments, biomes and other registry entries from the package ([Add registry entries](sdk/data.md#add-registry-entries)). A bad entry can keep every client out. |
 | `host:cache/use` | Sharing values between the copies of the plugin ([generators](sdk/generators.md#share-values-between-the-copies)). |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
 | `host:data-packs/read` | Reading the files of the data packs of the default world ([Data packs](sdk/data.md#data-packs)). |

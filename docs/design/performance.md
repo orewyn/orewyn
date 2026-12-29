@@ -142,6 +142,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 - The migration runs once for all rows of a component. 10,000 rows of 4 bytes cost 1 ms, so it is far from the budget. `ponytail:` split large migrations across ticks if a benchmark ever shows otherwise.
 - The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
+- One large package compiles on all cores ([ADR-2780](../adr/ADR-2780-packages-compile-on-a-pool-of-their-own.md)). `fallow.wasm` (5.4 MB) on a 4-core cloud machine: 7.8 s at a start on one core (`taskset -c 0`), 2.5 s on four. At a reload it compiles on two threads in 4.1 s; the instance, with no player online, kept 20 ticks a second, no tick took over 1 ms, and the tick thread waited 0 ms for a core.
 - These are measured by hand with the bench above and recorded here. See the milestone report.
 
 ## Framing, compression and encryption
@@ -354,7 +355,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 ### The tick under load
 
-`cargo bench -p orewyn --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network and no recording. It prints the median tick, and the mean time that a tick spends in the plugin: packing its input, the call, and reading its output. Players stand 1,024 blocks apart. Measured on 4 shared cores, the median and the range of three runs, release build without link-time optimisation. "Before" is `b51fd49`; "after" has the changes of issues [338](https://github.com/orewyn/orewyn/issues/338), [339](https://github.com/orewyn/orewyn/issues/339) and [343](https://github.com/orewyn/orewyn/issues/343).
+`cargo bench -p orewyn --features metrics --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network and no recording. It prints the [time of each step](../guides/benchmarks.md#the-steps-of-a-tick) and the median tick, and the mean time that a tick spends in the plugin: packing its input, the call, and reading its output. Players stand 1,024 blocks apart. Measured on 4 shared cores, the median and the range of three runs, release build without link-time optimisation. "Before" is `b51fd49`; "after" has the changes of issues [338](https://github.com/orewyn/orewyn/issues/338), [339](https://github.com/orewyn/orewyn/issues/339) and [343](https://github.com/orewyn/orewyn/issues/343).
 
 | Load | Players | In the plugin, before | In the plugin, after |
 |---|---|---|---|
@@ -377,7 +378,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 ### Entities that plugins read
 
-After each tick the kernel publishes what plugins read in the next: their own entities, the values of every entity and the boxes that rays hit. Each is a map that stays, and a tick writes only what changed ([ADR-0576](../adr/ADR-0576-publish-what-changed.md)). `cargo bench -p orewyn --bench load` owns armour stands with `test:horde`, which also traces a ray and reads an entity by UUID, so all three maps are published. Measured on 4 shared cores, one run, release build without link-time optimisation; "before" is `f73291d`:
+After each tick the kernel publishes what plugins read in the next: their own entities, the values of every entity and the boxes that rays hit. Each is a map that stays, and a tick writes only what changed ([ADR-0576](../adr/ADR-0576-publish-what-changed.md)). `cargo bench -p orewyn --features metrics --bench load` owns armour stands with `test:horde`, which also traces a ray and reads an entity by UUID, so all three maps are published. Measured on 4 shared cores, one run, release build without link-time optimisation; "before" is `f73291d`:
 
 | Entities | That move each tick | Publishing before | Publishing after | Tick before | Tick after |
 |---|---|---|---|---|---|

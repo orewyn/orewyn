@@ -2,7 +2,7 @@
 
 use crate::common;
 
-use common::building::{HOTBAR, dig, joined, place, registry_id, start, state, state_of, world};
+use common::building::{HOTBAR, dig, joined, place, registry_id, start_still, state, state_of};
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -68,7 +68,8 @@ async fn click(client: &mut TestClient, at: [i32; 3], sequence: i32) {
 }
 
 pub async fn start_three() -> (Instance, [TestClient; 3]) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    // No random tick: an aged cactus is another block state than the one a test names.
+    let instance = start_still("creative").await;
     let mut players = three(&instance).await;
     for p in &mut players {
         let _ = heard(p).await;

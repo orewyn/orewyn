@@ -200,51 +200,49 @@ impl State {
     pub(crate) fn run_tick(&mut self) {
         let _tick = tracing::info_span!(parent: None, "minecraft.tick", minecraft.tick.number = self.tick + 1).entered();
         self.intake.point = 0;
-        self.begin_tick();
+        self.timed("begin", Self::begin_tick);
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
-        self.apply_added_keys();
-        self.take_sent_in(usize::MAX);
+        self.timed("added_keys", Self::apply_added_keys);
+        self.timed("intake", |st| st.take_sent_in(usize::MAX));
         tracing::info_span!("minecraft.tick.prepare")
             .in_scope(|| self.timed("prepare", Self::prepare));
-        self.resume_paused();
-        self.give_waiting_answers();
+        self.timed("resume", Self::resume_paused);
+        self.timed("answers", Self::give_waiting_answers);
         tracing::info_span!("minecraft.tick.events").in_scope(|| self.run_events());
-        self.apply_ops();
+        self.timed("ops", Self::apply_ops);
         let autosave = tracing::info_span!("minecraft.tick.worlds").in_scope(|| self.tick_world());
         tracing::info_span!("minecraft.tick.systems")
             .in_scope(|| self.step("systems", Self::run_systems));
         self.next_point();
         let send = tracing::info_span!("minecraft.tick.send").entered();
-        let send_began = crate::kernel::replay::clock::now();
-        self.settle_traps();
-        self.apply_requests();
-        self.let_go();
+        self.timed("traps", Self::settle_traps);
+        self.timed("requests", Self::apply_requests);
+        self.timed("let_go", Self::let_go);
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
-        self.apply_recipe_edits();
-        self.apply_data_swap();
+        self.timed("recipes", Self::apply_recipe_edits);
+        self.timed("data_swap", Self::apply_data_swap);
         // What entities and systems did to claimed blocks, still in this tick.
-        self.run_claimed();
-        self.worlds.seal_writes();
+        self.timed("claimed", Self::run_claimed);
+        self.timed("seal_writes", |st| st.worlds.seal_writes());
         self.timed("publish", Self::publish_reads);
-        self.flush_blocks();
-        self.tick_senses();
-        self.track_entities();
-        self.count_item_flow();
-        self.stats.steps.add("send", send_began.elapsed());
+        self.timed("block_flush", Self::flush_blocks);
+        self.timed("senses", Self::tick_senses);
+        self.timed("player_tracking", Self::track_entities);
+        self.timed("item_flow", Self::count_item_flow);
         drop(send);
         let save = tracing::info_span!("minecraft.tick.save").entered();
-        self.autosave_players();
-        self.end_autosave(autosave);
-        self.periodic_saves();
-        self.watch_saves();
+        self.timed("autosave_players", Self::autosave_players);
+        self.timed("end_autosave", |st| st.end_autosave(autosave));
+        self.timed("periodic_saves", Self::periodic_saves);
+        self.timed("watch_saves", Self::watch_saves);
         // Last, so a backup holds the worlds as this tick leaves them.
-        self.tick_backup();
+        self.timed("backup", Self::tick_backup);
         drop(save);
-        self.close_tap();
-        self.publish_tick_view();
-        self.mark_tick();
-        self.publish_gauges();
+        self.timed("tap", Self::close_tap);
+        self.timed("tick_view", Self::publish_tick_view);
+        self.timed("mark", |st| st.mark_tick());
+        self.timed("gauges", |st| st.publish_gauges());
     }
 }
