@@ -29,6 +29,8 @@ pub use crate::dialogs::{AfterAction, Dialog, DialogButton, DialogInput};
 pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team, Weather};
 #[cfg(orewyn_worlds)]
 pub use crate::entities::EntityState;
+#[cfg(orewyn_worlds)]
+pub use crate::entities::SwingAnimation;
 pub use crate::events::{
     AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, BlockBurn, BlockDecay,
     BlockDrop, BlockExplode, BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,

@@ -3,7 +3,7 @@
 //! a feather, spit at the player;
 //! a spider eye, shoot the player with an arrow that poisons and hits harder;
 //! a fire charge, a wither skeleton skull or a nether star, shoot the player with a large
-//! fireball or a black or a blue wither skull; wheat, go for nobody. With an empty hand it hits back at whoever hurt it.
+//! fireball or a black or a blue wither skull; dragon's breath, shoot a dragon fireball at the player; wheat, go for nobody. With an empty hand it hits back at whoever hurt it.
 
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -22,6 +22,7 @@ const SPIDER_EYE: &str = "minecraft:spider_eye";
 const FIRE_CHARGE: &str = "minecraft:fire_charge";
 const SKULL: &str = "minecraft:wither_skeleton_skull";
 const STAR: &str = "minecraft:nether_star";
+const BREATH: &str = "minecraft:dragon_breath";
 
 #[derive(Debug, Default)]
 pub struct Hunter {
@@ -42,7 +43,7 @@ impl MobMind for Hunter {
             (
                 Some(
                     "minecraft:carrot" | "minecraft:bamboo" | "minecraft:feather" | SPIDER_EYE
-                    | FIRE_CHARGE | SKULL | STAR,
+                    | FIRE_CHARGE | SKULL | STAR | BREATH,
                 ),
                 Some(p),
             ) => (MobTarget::Entity(p.id), Some(p.feet)),
@@ -67,6 +68,7 @@ impl MobMind for Hunter {
             Some(FIRE_CHARGE) => player.map(|p| shot_at(p, MobProjectile::LargeFireball, 0.1)),
             Some(SKULL) => player.map(|p| shot_at(p, MobProjectile::WitherSkull, 0.6)),
             Some(STAR) => player.map(|p| shot_at(p, MobProjectile::BlueWitherSkull, 0.6)),
+            Some(BREATH) => player.map(|p| shot_at(p, MobProjectile::DragonFireball, 0.6)),
             _ => near(at).then(hit),
         });
         if attack.is_some() {

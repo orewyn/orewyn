@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, NpcLook, Tracked};
+use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, NpcLook, SwingAnimation, Tracked};
 use uuid::Uuid;
 
 use super::deliver::Outbox;
@@ -131,7 +131,14 @@ impl State {
                 continue;
             }
             let (only, what) = match *gesture {
-                NpcGesture::Swing(hand) => (None, Tracked::Swing { id: id.0, hand }),
+                NpcGesture::Swing(hand) => (
+                    None,
+                    Tracked::Swing {
+                        id: Some(id.0),
+                        hand,
+                        animation: SwingAnimation::default(),
+                    },
+                ),
                 NpcGesture::Hurt => {
                     let hurt = Hurt {
                         kind: "minecraft:generic".to_owned(),

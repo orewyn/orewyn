@@ -22,6 +22,9 @@ struct VersionFile {
     name: String,
     data_version: i32,
     data_pack_format: [u32; 2],
+    resource_pack_format: [u32; 2],
+    series: String,
+    build_time: String,
 }
 
 /// The schema for the version in `schema/java/version.toml`.
@@ -98,6 +101,14 @@ pub fn write_codecs(dir: &Path, out: &Path) -> Result<()> {
 /// Fails on a bad `version.toml` and on a file that cannot be written.
 pub fn write_version(dir: &Path, out: &Path) -> Result<()> {
     let v = version(dir)?;
-    let content = emit::version_file(v.protocol, &v.name, v.data_version, v.data_pack_format);
+    let content = emit::version_file(&emit::Release {
+        protocol: v.protocol,
+        name: &v.name,
+        data_version: v.data_version,
+        data_packs: v.data_pack_format,
+        resource_packs: v.resource_pack_format,
+        series: &v.series,
+        build_time: &v.build_time,
+    });
     fs::write(out, content).with_context(|| out.display().to_string())
 }

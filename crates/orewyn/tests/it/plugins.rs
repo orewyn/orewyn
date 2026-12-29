@@ -2,6 +2,7 @@
 mod advancements;
 pub(crate) mod any_entity;
 pub(crate) mod any_mount;
+mod any_swing;
 mod approvals;
 mod arrival;
 mod biomes;
@@ -78,6 +79,7 @@ mod player_acts;
 mod point_claims;
 mod portal_search;
 mod portals;
+mod post_effects;
 mod precompile;
 mod progress;
 mod provider;
