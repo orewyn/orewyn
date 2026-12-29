@@ -11,6 +11,9 @@ const COMMIT_TYPES: [&str; 11] = [
     "feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert",
 ];
 
+/// How a line that declares a test starts.
+const TEST_ATTRIBUTES: [&str; 3] = ["#[test]", "#[tokio::test]", "#[tokio::test("];
+
 pub(crate) fn run(args: &[String]) -> Result<()> {
     let file = args
         .first()
@@ -59,9 +62,11 @@ fn changes_a_test(diff: &str) -> bool {
         let in_test_folder = line
             .strip_prefix("+++ b/")
             .is_some_and(|path| path.split('/').any(|part| part == "tests"));
-        let declares_test = line
-            .strip_prefix('+')
-            .is_some_and(|added| added.trim_start().starts_with("#[test]"));
+        let declares_test = line.strip_prefix('+').is_some_and(|added| {
+            TEST_ATTRIBUTES
+                .iter()
+                .any(|attribute| added.trim_start().starts_with(attribute))
+        });
         in_test_folder || declares_test
     })
 }
@@ -83,5 +88,13 @@ mod tests {
         assert!(changes_a_test("+++ b/crates/a/tests/it/paging.rs"));
         assert!(changes_a_test("+    #[test]"));
         assert!(!changes_a_test("+++ b/crates/a/src/lib.rs\n+let a = 1;"));
+    }
+
+    #[test]
+    fn a_tokio_test_counts_as_a_test() {
+        assert!(changes_a_test("+    #[tokio::test]"));
+        assert!(changes_a_test(
+            "+    #[tokio::test(flavor = \"multi_thread\")]"
+        ));
     }
 }
