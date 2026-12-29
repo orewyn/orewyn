@@ -11,7 +11,8 @@ use crate::kernel::blocks::effects::Cue;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{
-    BlockDeed, ClientAction, Face, Hand, PlayerCommand, SignEdit, SignState, SignSubmit, UseOnBlock,
+    BlockDeed, BlockScreen, ClientAction, Face, Hand, PlayerCommand, SignEdit, SignState,
+    SignSubmit, UseOnBlock,
 };
 
 /// How far a player may be from a sign that it edits: its reach and vanilla's 4 more.
@@ -99,7 +100,8 @@ impl State {
     /// Sends the editors that were opened in this tick.
     pub(super) fn send_sign_editors(&mut self) {
         for (player, pos, front) in std::mem::take(&mut self.blocks.editors) {
-            self.send_command(player, PlayerCommand::OpenSignEditor { pos, front });
+            let screen = BlockScreen::SignEditor { pos, front };
+            self.send_command(player, PlayerCommand::BlockScreen(screen));
         }
     }
 

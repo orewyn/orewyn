@@ -20,7 +20,7 @@ pub(crate) const MOB_DAMAGE: &str = "orewyn:world/entity-damage";
 
 impl State {
     /// What `attacker` threw or shot hits `target`, from the way `velocity`. Returns whether
-    /// it can hurt the target now.
+    /// it can hurt the target now: not one that turns it away.
     pub(crate) fn projectile_hit(&mut self, target: EntityId, hit: &Projectile) -> bool {
         self.projectile_hit_then(target, hit, OnHit::default())
     }
@@ -37,6 +37,15 @@ impl State {
         let Some(at) = player.or_else(|| mob.as_ref().map(|m| m.position)) else {
             return false;
         };
+        // The entity tells a spectral arrow apart, which hits as an arrow.
+        let arrow = on_hit
+            .arrow
+            .and_then(|a| self.entities.all.get(&EntityId(a.entity)));
+        let thrown = arrow.and_then(|e| e.kind.info()).map(|k| k.name);
+        let turned = thrown.or(hit.direct);
+        if turned.is_some_and(|kind| self.turns_away(target, kind)) {
+            return false;
+        }
         let [vx, _, vz] = hit.velocity;
         let behind = [at[0] - vx, at[1], at[2] - vz];
         let data = self.player_settings.combat.as_ref();

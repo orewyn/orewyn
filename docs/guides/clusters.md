@@ -173,6 +173,7 @@ What a player says reaches the players of every game instance that names the sam
 - The line arrives as the instance of the sender shows it, after its chat plugins.
 - A line from another instance is not signed. Players cannot report it, and blocking its author does not hide it. Signed chat works among the players of one instance ([`chat-signing`](configure.md#signed-chat) of the proxy).
 - A line whose readers a plugin picked, such as team chat or a muted player, stays on that instance. A plugin that takes one reader out of every line therefore keeps all chat there.
+- A line also stays when the call of a plugin that can pick readers fails or misses its deadline ([ADR-3197](../adr/ADR-3197-a-line-stays-when-its-readers-are-unknown.md)). On its own instance it then goes to every player that no other plugin removed.
 - A click that tells a plugin does not work on the other instances; other clicks and hovers do.
 - While the service instance is away, chat goes on within each instance. What was said then is not sent later.
 - `say` and `me` reach the players of one instance.

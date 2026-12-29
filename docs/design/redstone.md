@@ -54,8 +54,7 @@ behaviour is not built:
 | Chest | Goes onto the tamed donkey, mule or llama in front that has none | Thrown out |
 | Boat or raft, with or without chest | Appears on the water in front, or in the air over water, turned as the dispenser faces | Thrown out |
 | Spawn egg | Its mob appears in front, with the name, type and looks that the item gives. A named mob never despawns | Stays |
-| Minecart: plain, chest, furnace, hopper, TNT | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
-| Command block minecart | Thrown out: not built ([#1363](https://github.com/orewyn/orewyn/issues/1363)) | Thrown out |
+| Minecart: plain, chest, furnace, hopper, TNT, command block | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
 | Splash and lingering potions, bottle o' enchanting | Flies out and bursts as a thrown one | Always flies |

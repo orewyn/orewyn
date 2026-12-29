@@ -8,7 +8,7 @@
 //!    \--------------------------------------------------------> Done  (cut by the depth limit)
 //! ```
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::marker::PhantomData;
 use std::ops::{Deref, DerefMut};
 
@@ -64,6 +64,9 @@ pub struct Work {
     pub resolution: Resolution,
     /// Plugins whose fail-closed field counted as a Cancel: `(plugin, why)`.
     pub closed_by: Vec<(String, String)>,
+    /// The fields of plugins whose call failed or missed its deadline, so
+    /// nobody knows what they would have decided.
+    pub unanswered: BTreeSet<String>,
 }
 
 /// What an event is made of.

@@ -613,6 +613,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/set-command`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/settings`
 
 Raised with a world: yes.

@@ -7,6 +7,7 @@ mod bat;
 mod climber;
 mod combat;
 mod dolphin;
+mod dragon;
 mod fireproof;
 mod fox;
 mod giant;

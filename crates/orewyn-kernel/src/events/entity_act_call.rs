@@ -43,7 +43,7 @@ pub enum Impact {
     },
 }
 
-/// Why a frame or a painting that no online player harmed is about to break.
+/// Why an entity is about to break with no act of a player at it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BreakCause {
     /// A blast reaches it.
@@ -155,12 +155,14 @@ pub enum EntityAct {
     },
     /// `orewyn:world/break-entity`.
     BreakEntity {
-        /// The frame or the painting.
+        /// The frame, painting, boat, minecart or end crystal.
         target: TargetEntity,
         /// What breaks it.
         cause: BreakCause,
         /// What it would lose.
         loss: BreakLoss,
+        /// The online player who caused the explosion, if one did.
+        player: Option<Handle>,
     },
 }
 

@@ -102,6 +102,8 @@ pub enum Raised {
     PlayerMenuText(PlayerMenuText),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/set-command`.
+    PlayerSetCommand(super::set_command::PlayerSetCommand),
     /// `orewyn:player/sign-answer`.
     PlayerSignAnswer(super::sign_answer::PlayerSignAnswer),
     /// `orewyn:player/custom-click`.

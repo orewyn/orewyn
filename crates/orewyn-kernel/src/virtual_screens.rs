@@ -5,8 +5,8 @@
 use orewyn_shared::world::spawning::SpawnView;
 
 use crate::model::{
-    BookView, ClientAction, Fake, FakeSign, GameMode, Hand, PlayerCommand, SignAnswer, SignSide,
-    Text,
+    BlockScreen, BookView, ClientAction, Fake, FakeSign, GameMode, Hand, PlayerCommand, SignAnswer,
+    SignSide, Text,
 };
 
 use crate::kernel::store::EntityId;
@@ -100,7 +100,8 @@ impl State {
         };
         self.fakes.editors.insert(player, editor);
         self.tell_fakes();
-        self.send_command(player, PlayerCommand::OpenSignEditor { pos, front: true });
+        let screen = BlockScreen::SignEditor { pos, front: true };
+        self.send_command(player, PlayerCommand::BlockScreen(screen));
     }
 
     /// The world of the player, the position of the sign and its block state.

@@ -9,7 +9,7 @@ use orewyn_shared::world::tag::{Compound, Tag};
 use orewyn_shared::world::{SavedCart, SavedPlaced};
 
 use super::{VanillaContainers, decode, stack::int};
-use crate::convert::{cart_with, stand_with};
+use crate::convert::{cart_compound, cart_of, cart_with, stand_with};
 use crate::model::appearance::{DYES, Out, Packed, name_of, row, villager};
 use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
 use crate::tag::bytes_or_none;
@@ -51,6 +51,15 @@ impl AppearanceFormat for VanillaContainers {
 
     fn cart_with(&self, cart: &SavedCart, data: &[u8]) -> Option<SavedCart> {
         cart_with(cart, &decode(data))
+    }
+
+    fn cart_data(&self, saved: &SavedCart) -> Option<Vec<u8>> {
+        let entity = cart_compound(saved, "a minecart").ok()?;
+        Some(encode_to_vec(&entity))
+    }
+
+    fn cart_of_data(&self, data: &[u8]) -> Option<SavedCart> {
+        cart_of(&decode(data))
     }
 }
 
@@ -152,6 +161,14 @@ fn of_a_villager(kind: &str, c: &NbtCompound, out: &mut Packed) {
 // complexity: 21, from before the limit (#1446)
 fn own_flags(kind: &str, c: &NbtCompound, out: &mut Packed) {
     match kind {
+        // What the cart's screen shows.
+        "command_block_minecart" => {
+            let command = c.get("Command").and_then(Nbt::as_str);
+            let command = command.unwrap_or_default().into();
+            out.value(13, MetadataValue::String(command));
+            let output = c.get("LastOutput").and_then(name::text);
+            out.value(14, MetadataValue::Text(output.unwrap_or_default()));
+        }
         "horse" | "donkey" | "mule" | "llama" | "trader_llama" | "skeleton_horse"
         | "zombie_horse" | "camel" | "camel_husk" => {
             if set(c, "Tame") {

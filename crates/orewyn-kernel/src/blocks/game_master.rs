@@ -101,7 +101,7 @@ impl State {
     }
 
     /// Whether the player is a creative player of operator level 2 or more.
-    fn is_game_master_player(&mut self, player: EntityId) -> bool {
+    pub(crate) fn is_game_master_player(&mut self, player: EntityId) -> bool {
         self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2
     }
 
