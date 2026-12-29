@@ -175,6 +175,9 @@ impl State {
             (false, _) if shot.kind == Thrown::SmallFireball => {
                 return self.fireball_hit(id, &shot, hit, target);
             }
+            (false, _) if shot.kind == Thrown::DragonFireball => {
+                return self.dragon_fireball_hit(id, &shot);
+            }
             (false, _) if shot.kind == Thrown::ShulkerBullet => {
                 return self.bullet_hit(id, &shot, hit, target);
             }

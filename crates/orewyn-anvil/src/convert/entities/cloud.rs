@@ -1,7 +1,7 @@
 //! The fields of vanilla's area effect cloud.
 //!
-//! `ponytail:` one with a `custom_particle` does not run, and `DurationOnUse` is not read.
-//! Upgrade path: keep both with the cloud.
+//! `ponytail:` one with a `custom_particle` other than the breath of a dragon does not run, and
+//! `DurationOnUse` is not read. Upgrade path: keep both with the cloud.
 
 use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::{SavedCloud, SavedEffect};
@@ -11,6 +11,8 @@ use crate::effects::write_effects;
 use crate::items::potion::contents as potion_contents;
 use crate::model::EffectInstance;
 
+const PARTICLE: &str = "custom_particle";
+const BREATH: &str = "minecraft:dragon_breath";
 const CONTENTS: &str = "potion_contents";
 const SCALE: &str = "potion_duration_scale";
 /// Vanilla's waits of a cloud that states none.
@@ -35,7 +37,15 @@ fn float(c: &NbtCompound, key: &str, default: f32) -> f32 {
 /// What a cloud of `id` keeps. One without `potion_contents` gives nothing and does not run.
 pub(super) fn read(id: &str, nbt: &NbtCompound) -> Option<SavedCloud> {
     let name = id.strip_prefix("minecraft:").unwrap_or(id);
-    if name != "area_effect_cloud" || nbt.get("custom_particle").is_some() {
+    let breath = match nbt.get(PARTICLE) {
+        Some(Nbt::Compound(particle)) => match particle.get("type") {
+            Some(Nbt::String(kind)) if kind == BREATH => true,
+            _ => return None,
+        },
+        Some(_) => return None,
+        None => false,
+    };
+    if name != "area_effect_cloud" {
         return None;
     }
     let contents = potion_contents(nbt.get(CONTENTS)?);
@@ -57,6 +67,7 @@ pub(super) fn read(id: &str, nbt: &NbtCompound) -> Option<SavedCloud> {
             .collect(),
         color: contents.custom_color,
         scale: float(nbt, SCALE, 1.0).max(0.0),
+        breath,
     })
 }
 
@@ -74,6 +85,12 @@ pub(super) fn write(cloud: Option<&SavedCloud>, out: &mut NbtCompound) {
     out.insert("RadiusPerTick", Nbt::Float(cloud.radius_per_tick));
     out.insert("RadiusOnUse", Nbt::Float(cloud.radius_on_use));
     out.insert(SCALE, Nbt::Float(cloud.scale));
+    if cloud.breath {
+        let mut particle = NbtCompound::new();
+        particle.insert("type", Nbt::String(BREATH.into()));
+        particle.insert("power", Nbt::Float(1.0));
+        out.insert(PARTICLE, Nbt::Compound(particle));
+    }
     if let Some(uuid) = cloud.owner {
         out.insert("Owner", uuid_ints(uuid));
     }
@@ -95,4 +112,21 @@ pub(super) fn write(cloud: Option<&SavedCloud>, out: &mut NbtCompound) {
         contents.insert("custom_effects", list.clone());
     }
     out.insert(CONTENTS, Nbt::Compound(contents));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cloud_of_breath_stays_one() {
+        let breath = SavedCloud {
+            breath: true,
+            ..SavedCloud::default()
+        };
+        let mut nbt = NbtCompound::new();
+        write(Some(&breath), &mut nbt);
+        let read = read("minecraft:area_effect_cloud", &nbt);
+        assert_eq!(read.map(|c| c.breath), Some(true));
+    }
 }

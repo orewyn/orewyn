@@ -85,6 +85,8 @@ pub enum MobProjectile {
     WitherSkull,
     /// The blue skull of a wither: slower, and it breaks almost every block.
     BlueWitherSkull,
+    /// The fireball of the ender dragon, which leaves a cloud of its breath that harms.
+    DragonFireball,
     /// The bullet of a shulker. It follows whom the mob goes for and gives Levitation. A
     /// mob that goes for nobody shoots none. It takes no account of where the shot aims,
     /// nor of its speed and spread.

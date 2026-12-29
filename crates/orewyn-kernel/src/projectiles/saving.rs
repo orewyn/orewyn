@@ -104,6 +104,7 @@ impl Thrown {
             Self::Rocket,
             Self::LargeFireball,
             Self::WitherSkull,
+            Self::DragonFireball,
         ]
         .into_iter()
         .find(|k| k.entity() == name || (*k == Self::Arrow && name == "spectral_arrow"))
