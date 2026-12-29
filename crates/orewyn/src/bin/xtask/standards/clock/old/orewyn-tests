@@ -5,6 +5,7 @@ crates/orewyn/tests/it/backups.rs 2
 crates/orewyn/tests/it/beacons.rs 4
 crates/orewyn/tests/it/block_cases/play.rs 1
 crates/orewyn/tests/it/block_cases/player.rs 5
+crates/orewyn/tests/it/block_drops/experience.rs 4
 crates/orewyn/tests/it/buckets.rs 2
 crates/orewyn/tests/it/chat/signed.rs 9
 crates/orewyn/tests/it/chat/signed/commands.rs 1
@@ -16,6 +17,7 @@ crates/orewyn/tests/it/claimed_blocks/chain.rs 2
 crates/orewyn/tests/it/claimed_blocks/cut.rs 1
 crates/orewyn/tests/it/claimed_blocks/late.rs 2
 crates/orewyn/tests/it/claimed_blocks/sources.rs 2
+crates/orewyn/tests/it/claimed_blocks_hooks/held.rs 2
 crates/orewyn/tests/it/cluster/chat.rs 9
 crates/orewyn/tests/it/cluster/contracts.rs 1
 crates/orewyn/tests/it/cluster/entries.rs 6
@@ -43,10 +45,12 @@ crates/orewyn/tests/it/common/inventory.rs 6
 crates/orewyn/tests/it/common/movement.rs 3
 crates/orewyn/tests/it/common/reload.rs 9
 crates/orewyn/tests/it/common/replays.rs 1
+crates/orewyn/tests/it/common/setups.rs 2
 crates/orewyn/tests/it/common/status.rs 1
 crates/orewyn/tests/it/common/templates.rs 2
 crates/orewyn/tests/it/common/walking.rs 3
-crates/orewyn/tests/it/common/worlds.rs 2
+crates/orewyn/tests/it/common/worlds.rs 4
+crates/orewyn/tests/it/composters.rs 4
 crates/orewyn/tests/it/configuration.rs 1
 crates/orewyn/tests/it/console.rs 1
 crates/orewyn/tests/it/containers/mod.rs 2
@@ -54,9 +58,11 @@ crates/orewyn/tests/it/convert/slime_releases.rs 3
 crates/orewyn/tests/it/crash.rs 3
 crates/orewyn/tests/it/creative_items.rs 1
 crates/orewyn/tests/it/drops.rs 2
+crates/orewyn/tests/it/end_crystals.rs 2
 crates/orewyn/tests/it/environment/inside.rs 2
 crates/orewyn/tests/it/eyeblossoms.rs 2
 crates/orewyn/tests/it/forceload.rs 1
+crates/orewyn/tests/it/game_master_blocks.rs 2
 crates/orewyn/tests/it/game_rules.rs 2
 crates/orewyn/tests/it/hostile.rs 1
 crates/orewyn/tests/it/hostile/log_flood.rs 1
@@ -153,6 +159,7 @@ crates/orewyn/tests/it/profiles.rs 2
 crates/orewyn/tests/it/rcon_lockout.rs 3
 crates/orewyn/tests/it/rcon_places.rs 1
 crates/orewyn/tests/it/redstone.rs 2
+crates/orewyn/tests/it/redstone_contacts.rs 2
 crates/orewyn/tests/it/redstone_contacts/mobs.rs 2
 crates/orewyn/tests/it/reload/components.rs 1
 crates/orewyn/tests/it/reload/players.rs 4
@@ -168,6 +175,7 @@ crates/orewyn/tests/it/schematic_entities.rs 5
 crates/orewyn/tests/it/scoreboard.rs 2
 crates/orewyn/tests/it/session_rules.rs 4
 crates/orewyn/tests/it/shutdown.rs 4
+crates/orewyn/tests/it/signs/commands.rs 2
 crates/orewyn/tests/it/spawning/phantoms.rs 3
 crates/orewyn/tests/it/status_effects.rs 1
 crates/orewyn/tests/it/storage/anvil_crash.rs 1
