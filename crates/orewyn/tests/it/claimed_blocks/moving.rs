@@ -17,7 +17,7 @@ use crate::redstone::item_at;
 async fn start() -> (Dir, Instance, Player) {
     logs::capture();
     let manifest = "id = \"test:pistons\"\nversion = \"1.0.0\"\n\
-        [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\", \"host:worlds/read\"]\n\
+        [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:display/write\", \"host:log/write\", \"host:worlds/read\"]\n\
         [blocks]\n\"minecraft:piston\" = [\"neighbour-change\", \"block-event\"]\n\
         \"minecraft:moving_piston\" = [\"moving-tick\"]\n"
         .to_owned();
@@ -43,6 +43,10 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     let in_front = |x| (4.0..5.0).contains(&x);
     let before = item_at(&mut ann.client, &mut item, in_front).await;
     assert!(in_front(before), "the item lies at {before}");
+    // Bob is 100 blocks away, too far to hear the piston.
+    let mut bob = joined(&instance, "Bob").await;
+    bob.move_to(100.5, 63.0, 0.5).await.unwrap();
+    bob.seen_for(Duration::from_millis(500)).await.unwrap();
     instance.command("setblock 1 63 0 redstone_block");
 
     // The block event is what makes a client slide the blocks.
@@ -50,6 +54,14 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     let block = registry_id("block", "piston");
     let slid = Seen::BlockEvent((2, 63, 0), 0, 5, block);
     assert!(got.contains(&slid), "{got:?} {:#?}", logs::lines());
+    let extend = |s: &Seen| {
+        matches!(s, Seen::PlayedSound { name, category, at, .. }
+            if name == "minecraft:block.piston.extend" && category == "Block"
+                && *at == (2.5, 63.5, 0.5))
+    };
+    assert!(got.iter().any(extend), "{got:?}");
+    let far = bob.seen_for(Duration::from_millis(500)).await.unwrap();
+    assert!(!far.iter().any(extend), "{far:?}");
     passes(&mut ann.client, [4, 63, 0], "chest").await;
     passes(&mut ann.client, [3, 63, 0], "air").await;
     passes(

@@ -98,7 +98,7 @@ Players hear and see what others do to blocks ([ADR-0252](../adr/ADR-0252-sounds
 | An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
 | A player goes through a portal | Level event 1032, to that player alone |
 
-Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../adr/ADR-0338-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
+Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../adr/ADR-0338-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does. With `world-sound` the plugin names a place of a world instead, and every player who is near enough hears it, as above ([ADR-2547](../adr/ADR-2547-plugins-play-sounds-at-places.md)).
 
 A piston plays its sound when it extends or retracts, and the clients move its arm from the block event.
 

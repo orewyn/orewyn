@@ -87,6 +87,7 @@ impl State {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
                 Op::Wake(plugin) => self.wake(plugin),
+                Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
                 Op::Ticks(change) => self.change_ticks(change),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
