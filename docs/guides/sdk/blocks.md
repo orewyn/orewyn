@@ -93,7 +93,7 @@ While no plugin watches the event, the blocks are set at once and the call retur
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 | `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
 
-The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
+The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
 A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
 
@@ -376,6 +376,27 @@ impl Beacons {
 - A beacon asks every 80 ticks while its beam reaches the sky and it has a layer, also before a player paid. A conduit asks every 40 ticks while 16 or more frame blocks surround it in water.
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
 - A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
+
+## Containers with a loot table
+
+A chest of a structure holds a loot table until its contents are needed. Claim `loot` to say what fills it ([ADR-1620](../../adr/ADR-1620-plugins-claim-the-loot-of-containers.md)). Claim the block, such as `minecraft:chest` or `minecraft:barrel`. For a chest or hopper minecart or a chest boat, claim its type, such as `minecraft:chest_minecart`.
+
+```rust,ignore
+#[orewyn::fill_loot]
+fn fill_loot(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, fill: &ContainerFill) -> Option<ContainerLoot> {
+    Some(ContainerLoot { luck: fill.asked.luck + 1.0, ..fill.asked.clone() })
+}
+```
+
+The handler is asked before the container is first used: a player opens it, a hopper or dropper moves items, it breaks or a plugin writes to it. `fill.asked` holds the table and seed of the container and the luck of `fill.opener`. The instance fills the container with what you return, spread over the free slots as vanilla does, and gives the opener the advancement trigger for container loot. `None` leaves the table on the container. A claimed container is asked about also when `vanilla:loot` is off.
+
+`ctx.fill_loot(world, at, loot, opener)` and `ctx.fill_entity_loot(world, uuid, loot, opener)` fill a container yourself (`host:loot/write`). No claim is needed. `None` for `loot` takes the table of the container.
+
+Limits:
+
+- A plugin call cannot ask another plugin. `level.container` of a claimed container that is not filled yet answers it without the loot, and the claimant is asked right after the call.
+- `level.destroy` of such a container does not ask.
+- A treasure map in the loot stays blank.
 
 ## Scheduled ticks
 

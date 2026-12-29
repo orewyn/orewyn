@@ -15,7 +15,7 @@ mod stations;
 mod suggests;
 use dispatch::{Role, Traits, impls};
 
-const PLAIN: [&str; 27] = [
+const PLAIN: [&str; 28] = [
     "tick",
     "timer",
     "database",
@@ -29,6 +29,7 @@ const PLAIN: [&str; 27] = [
     "rendered",
     "job",
     "job_done",
+    "data_packs_reloaded",
     "cluster_done",
     "profiled",
     "settings_changed",
@@ -75,6 +76,7 @@ const BLOCKS: [&str; 28] = [
     "chart",
     "beacon",
     "conduit",
+    "fill_loot",
 ];
 
 /// The plain methods that are hooks of the `stateful-world-plugin` world.

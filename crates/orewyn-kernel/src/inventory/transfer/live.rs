@@ -64,13 +64,13 @@ impl Store for Running<'_> {
 
     fn read_block(&mut self, pos: Pos) -> ContainerData {
         if let Some((kind, _)) = self.state.container_at(self.world, pos) {
-            self.state.unpack_loot(self.world, pos, kind);
+            self.state.unpack_loot(self.world, pos, kind, None);
         }
         self.state.read_container(self.world, pos)
     }
 
     fn unpack_vehicle(&mut self, held: Holding) {
-        self.state.unpack_vehicle_loot(self.world, held);
+        self.state.unpack_vehicle_loot(self.world, held, None);
     }
 
     fn vehicle_changed(&mut self, held: Holding) {

@@ -46,6 +46,12 @@ impl PackFiles {
         })
     }
 
+    /// Forgets what was read, because a reload switched the packs.
+    pub(crate) fn forget(&self) {
+        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
+        *cache = Cache::default();
+    }
+
     /// The packs themselves.
     pub(crate) fn packs(&self) -> Arc<Packs> {
         Arc::clone(&self.packs)

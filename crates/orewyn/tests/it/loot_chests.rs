@@ -82,18 +82,23 @@ pub(crate) async fn start_with(path: &Path, extra: &str) -> Instance {
 
 /// What vanilla puts in the 27 slots of the chest.
 fn expected() -> Vec<Option<Stack>> {
+    rolled(TABLE, SEED)
+}
+
+/// What vanilla puts in the 27 slots of a container with `table` and `seed`.
+pub(crate) fn rolled(table: &str, seed: i64) -> Vec<Option<Stack>> {
     let dir = common::vanilla::dir();
     let tables = LootTables::load(&dir).unwrap();
-    let mut random = LegacyRandom::new(SEED);
-    let mut rolled = Vec::new();
+    let mut random = LegacyRandom::new(seed);
+    let mut out = Vec::new();
     tables.roller().roll(
-        tables.get(TABLE).unwrap(),
+        tables.get(table).unwrap(),
         &LootContext::default(),
         &mut random,
-        &mut rolled,
+        &mut out,
     );
     let mut slots = vec![None; 27];
-    for (at, stack) in fill(rolled, (0..27).collect(), &mut random) {
+    for (at, stack) in fill(out, (0..27).collect(), &mut random) {
         slots[at] = Some(Stack {
             item: item(stack.item.strip_prefix("minecraft:").unwrap()),
             count: stack.count,

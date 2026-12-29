@@ -76,7 +76,8 @@ pub use nearest::Nearest;
 pub(crate) use nearest::{NEAREST, nearest};
 #[cfg(orewyn_worlds)]
 pub use station::{
-    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,
+    Beacon, Brewed, Charted, ContainerFill, EnchantOffer, Forged, Forging, Gift, Ground, Nearby,
+    Smelted,
 };
 
 /// A right click on a claimed block, for `#[orewyn::use_block]`.

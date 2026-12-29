@@ -33,6 +33,8 @@ pub(crate) struct Parts<'a> {
     pub(crate) blocks: Arc<orewyn_shared::world::BlockRegistry>,
     pub(crate) access: Arc<crate::model::access::Access>,
     pub(crate) spawns: crate::model::Spawns,
+    /// The tags of the last reload of the data packs.
+    pub(crate) tags: crate::model::LiveTags,
     pub(crate) registries: &'a crate::model::RegistrySync,
     /// The players that a game instance holds in the cluster service.
     pub(crate) players: Option<cluster::PlayerHolds>,

@@ -1,25 +1,34 @@
-//! The `attack_range` and `attribute_modifiers` components, for the reach of an attack.
+//! The `attack_range` component, for the reach of an attack, and the
+//! `attribute_modifiers` component.
 
-use crate::model::item::{AttackRange, ItemReach};
+use crate::model::item::{AttackRange, ItemModifier, ItemReach};
 use crate::model::{AttributeModifier, Operation};
 use crate::wire::{Nbt, NbtCompound};
 
 use super::decode;
 
-const ATTRIBUTE: &str = "minecraft:entity_interaction_range";
+const MODIFIERS: &str = "minecraft:attribute_modifiers";
 
 pub(super) fn item_reach(components: &[u8]) -> ItemReach {
     let components = decode(components);
     let range = components.get("minecraft:attack_range");
-    let modifiers = components.get("minecraft:attribute_modifiers");
-    let modifiers = match modifiers {
-        Some(Nbt::List(list)) => list.items(),
-        _ => &[],
-    };
     ItemReach {
         attack_range: range.and_then(Nbt::as_compound).map(attack_range),
-        modifiers: modifiers.iter().filter_map(modifier).collect(),
     }
+}
+
+/// The modifiers that a component patch sets; a patch that takes the component away sets
+/// none.
+pub(super) fn attribute_modifiers(components: &[u8]) -> Option<Vec<ItemModifier>> {
+    let components = decode(components);
+    if components.get(&format!("!{MODIFIERS}")).is_some() {
+        return Some(Vec::new());
+    }
+    let list = match components.get(MODIFIERS)? {
+        Nbt::List(list) => list.items(),
+        _ => &[],
+    };
+    Some(list.iter().filter_map(modifier).collect())
 }
 
 /// A key that the component leaves out has vanilla's default.
@@ -35,13 +44,11 @@ fn attack_range(range: &NbtCompound) -> AttackRange {
     }
 }
 
-/// An entry that changes the interaction range, with its slot group.
-fn modifier(entry: &Nbt) -> Option<(String, AttributeModifier)> {
+/// One entry of the component.
+fn modifier(entry: &Nbt) -> Option<ItemModifier> {
     let entry = entry.as_compound()?;
     let text = |key: &str| entry.get(key).and_then(Nbt::as_str);
-    if text("type")? != ATTRIBUTE {
-        return None;
-    }
+    let short = |id: &str| id.strip_prefix("minecraft:").unwrap_or(id).to_owned();
     let operation = match text("operation")? {
         "add_value" => Operation::AddValue,
         "add_multiplied_base" => Operation::AddMultipliedBase,
@@ -49,11 +56,15 @@ fn modifier(entry: &Nbt) -> Option<(String, AttributeModifier)> {
         _ => return None,
     };
     let modifier = AttributeModifier {
-        id: text("id")?.to_owned(),
+        id: short(text("id")?),
         amount: number(entry.get("amount"))?,
         operation,
     };
-    Some((text("slot").unwrap_or("any").to_owned(), modifier))
+    Some(ItemModifier {
+        attribute: short(text("type")?),
+        slot: text("slot").unwrap_or("any").to_owned(),
+        modifier,
+    })
 }
 
 fn number(tag: Option<&Nbt>) -> Option<f64> {

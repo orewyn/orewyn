@@ -6,7 +6,7 @@ use crate::protocol::{Identifier, PrefixedVec, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Framed;
-use crate::model::RegistrySync;
+use crate::model::{RegistrySync, Tags};
 
 /// The packets, built once at start.
 #[derive(Debug)]
@@ -29,6 +29,29 @@ fn id(s: &str) -> Result<Identifier, EdgeError> {
 
 fn list<T>(items: Vec<T>, what: &str) -> Result<PrefixedVec<T>, EdgeError> {
     PrefixedVec::new(items).map_err(|_| EdgeError::Setup(format!("too many {what}")))
+}
+
+/// The tags of `UpdateTags`, in the configuration and in the play state.
+pub(crate) fn registry_tags(tags: &Tags) -> Result<PrefixedVec<RegistryTags>, EdgeError> {
+    let tags = tags
+        .iter()
+        .map(|(registry, tags)| {
+            let tags = tags
+                .iter()
+                .map(|(name, ids)| {
+                    Ok(TagEntries {
+                        name: id(name)?,
+                        entries: list(ids.iter().copied().map(VarInt).collect(), "tag entries")?,
+                    })
+                })
+                .collect::<Result<Vec<_>, EdgeError>>()?;
+            Ok(RegistryTags {
+                registry: id(registry)?,
+                tags: list(tags, "tags")?,
+            })
+        })
+        .collect::<Result<Vec<_>, EdgeError>>()?;
+    list(tags, "tag registries")
 }
 
 impl SyncPackets {
@@ -71,28 +94,6 @@ impl SyncPackets {
                 })
             })
             .collect::<Result<_, EdgeError>>()?;
-        let tags = sync
-            .tags
-            .iter()
-            .map(|(registry, tags)| {
-                let tags = tags
-                    .iter()
-                    .map(|(name, ids)| {
-                        Ok(TagEntries {
-                            name: id(name)?,
-                            entries: list(
-                                ids.iter().copied().map(VarInt).collect(),
-                                "tag entries",
-                            )?,
-                        })
-                    })
-                    .collect::<Result<Vec<_>, EdgeError>>()?;
-                Ok(RegistryTags {
-                    registry: id(registry)?,
-                    tags: list(tags, "tags")?,
-                })
-            })
-            .collect::<Result<Vec<_>, EdgeError>>()?;
         let dimension_types = sync
             .registries
             .iter()
@@ -106,7 +107,7 @@ impl SyncPackets {
             .map(|(_, entries)| entries.clone())
             .unwrap_or_default();
         let tags = UpdateTags {
-            registries: list(tags, "tag registries")?,
+            registries: registry_tags(&sync.tags)?,
         };
         let mut packets: Vec<_> = registries
             .iter()

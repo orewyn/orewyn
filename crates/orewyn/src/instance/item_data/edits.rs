@@ -4,9 +4,10 @@
 //! turns on whole kinds of vanilla recipes
 //! ([ADR-0709](../../../../../docs/adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
 
+use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use crate::model::item::ContainerFormat;
 use crate::model::item::{ItemTable, RecipeEdits, Recipes};
@@ -51,7 +52,7 @@ pub(super) struct Editor {
     vanilla: bool,
     version: PathBuf,
     items: ItemTable,
-    content: Arc<Content>,
+    content: RwLock<Arc<Content>>,
     state: Mutex<State>,
 }
 
@@ -66,7 +67,7 @@ impl Editor {
             vanilla,
             version,
             items,
-            content,
+            content: RwLock::new(content),
             state: Mutex::default(),
         })
     }
@@ -75,11 +76,9 @@ impl Editor {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn tags(&self) -> Tags<'_> {
-        Tags {
-            all: &self.content.tags,
-            registry: "item",
-        }
+    /// The content that the recipes are built from now.
+    fn content(&self) -> Arc<Content> {
+        Arc::clone(&self.content.read().unwrap_or_else(PoisonError::into_inner))
     }
 
     fn edit(
@@ -109,7 +108,12 @@ impl RecipeEdits for Editor {
             return Err(format!("the JSON is over {MAX_JSON} bytes"));
         }
         let recipe: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        check::recipe(&self.items, &self.tags(), &recipe).map_err(|e| format!("{id}: {e:#}"))?;
+        let content = self.content();
+        let tags = Tags {
+            all: &content.tags,
+            registry: "item",
+        };
+        check::recipe(&self.items, &tags, &recipe).map_err(|e| format!("{id}: {e:#}"))?;
         self.edit(plugin, id, |own| {
             own.added.insert(id.to_owned(), recipe.clone()) != Some(recipe)
         })
@@ -117,7 +121,7 @@ impl RecipeEdits for Editor {
 
     fn remove(&self, plugin: &str, id: &str) -> Result<(), String> {
         check::id(id)?;
-        if !self.content.recipes.contains_key(id) {
+        if !self.content().recipes.contains_key(id) {
             return Err(format!("there is no recipe `{id}`"));
         }
         self.edit(plugin, id, |own| own.removed.insert(id.to_owned()))
@@ -143,6 +147,15 @@ impl RecipeEdits for Editor {
         }
     }
 
+    fn reload(&self, content: Arc<dyn Any + Send + Sync>) {
+        // Only the content of a reload comes here.
+        let Ok(content) = content.downcast::<Content>() else {
+            return;
+        };
+        *self.content.write().unwrap_or_else(PoisonError::into_inner) = content;
+        self.state().changed = true;
+    }
+
     fn take(&self) -> Option<Recipes> {
         let mut state = self.state();
         if !std::mem::take(&mut state.changed) {
@@ -162,7 +175,7 @@ impl RecipeEdits for Editor {
             self.vanilla,
             &self.version,
             &self.items,
-            &self.content,
+            &self.content(),
             &format,
             &changes,
         )

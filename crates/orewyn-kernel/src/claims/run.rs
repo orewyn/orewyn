@@ -16,7 +16,7 @@ use crate::kernel::item_flow::Cause;
 use crate::kernel::plugin::PluginFault;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
-use orewyn_contracts::{Part, PluginId};
+use orewyn_contracts::{BlockHook, Part, PluginId};
 
 /// Keeps the seeds of the calls apart from the draws of the ticks.
 const SALT: u64 = 0xC1A1;
@@ -89,6 +89,10 @@ impl State {
         let Some(&Start { owner, hook, .. }) = starts.first() else {
             return;
         };
+        if hook == BlockHook::Loot {
+            self.fill_waiting(world, starts);
+            return;
+        }
         let words: Vec<u64> = starts
             .iter()
             .flat_map(|s| [Some(s.at), s.data])

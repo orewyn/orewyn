@@ -80,6 +80,18 @@ impl Claims {
         u16::try_from(at + 1).ok()
     }
 
+    /// The number of the plugin that claims the `loot` hook of a vehicle type, such as
+    /// `minecraft:chest_minecart`. The last one wins, as for blocks.
+    pub(crate) fn vehicle_loot(&self, kind: &str) -> Option<u16> {
+        let claimed = |c: &&Claimant| {
+            c.blocks
+                .get(kind)
+                .is_some_and(|h| h.contains(&BlockHook::Loot))
+        };
+        let at = self.claimants.iter().rposition(|c| claimed(&c))?;
+        u16::try_from(at + 1).ok()
+    }
+
     /// Makes the table of a world again, if the claimants changed since it was made.
     pub(crate) fn apply(&self, chunks: &mut WorldChunks) {
         if chunks.ticks.claimed.stamp == self.stamp {
@@ -115,8 +127,11 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
         return Vec::new();
     };
     for (_, c) in claimants {
-        for block in c.blocks.keys() {
-            if !registry.block_names().contains(block) {
+        for (block, hooks) in &c.blocks {
+            // Carts and boats are no blocks, and only the loot hook takes them.
+            let vehicle = block.ends_with("_minecart") || block.contains("_chest_");
+            let only_loot = hooks.iter().all(|h| *h == BlockHook::Loot);
+            if !(registry.block_names().contains(block) || (vehicle && only_loot)) {
                 tracing::warn!(plugin.id = %c.id, "the plugin claims `{block}`, which is no block");
             }
         }
@@ -147,7 +162,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
 pub(crate) struct Start {
     pub(super) owner: u16,
     pub(super) hook: BlockHook,
-    pub(super) at: u64,
+    pub(crate) at: u64,
     /// The second word of the hooks that have one.
     pub(super) data: Option<u64>,
 }

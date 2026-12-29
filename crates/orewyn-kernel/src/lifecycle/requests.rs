@@ -86,6 +86,7 @@ impl State {
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
+                Op::FillLoot(fill) => self.fill_asked(*fill),
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
                 Op::Ticks(change) => self.change_ticks(change),
