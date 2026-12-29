@@ -32,7 +32,9 @@ impl MobLooks {
     /// `pumpkin`, `standing`, `resting`, `dancing` or `playing_dead`. A fox also has `crouching`,
     /// `interested`, `pouncing` and `faceplanted`. A panda also has `eating`, `rolling`,
     /// `sneezing` and `on_back`. A strider has `cold`. Monsters have `aggressive`, `celebrating`,
-    /// `charging_crossbow`, `drinking` and `charging`. A guardian has `moving`.
+    /// `charging_crossbow`, `drinking` and `charging`.
+    ///
+    /// A guardian has `moving`. An enderman has `angry`, which opens its mouth.
     #[must_use]
     pub fn flag(mut self, key: &str, on: bool) -> Self {
         self.0.insert(key.into(), Tag::Byte(on.into()));
@@ -41,6 +43,8 @@ impl MobLooks {
 
     /// Sets a key that takes a number: the `level` of a villager, the `puff_state` of a
     /// pufferfish or the `peek` of a shulker.
+    ///
+    /// The `carried_block` of an enderman is a block state ID, and 0 is none.
     #[must_use]
     pub fn number(mut self, key: &str, value: i32) -> Self {
         self.0.insert(key.into(), Tag::Int(value));

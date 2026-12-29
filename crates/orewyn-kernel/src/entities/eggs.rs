@@ -72,7 +72,8 @@ impl State {
     /// [`wear`](Self::wear) for what nothing made now, such as the mob of a bucket.
     pub(super) fn wear_made(&mut self, id: EntityId, kind: &str, nbt: Vec<u8>) {
         let format = self.player_settings.items.format.as_ref();
-        let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
+        let mut looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
+        looks.extend(self.carried_of(kind, &nbt));
         let gear = self.gear_of(kind, &nbt);
         let nbt = self.entities.tags.take_from(id, nbt);
         let Some(entity) = self.entities.all.get_mut(&id) else {

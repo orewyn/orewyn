@@ -314,6 +314,7 @@ impl Herd {
             "bat",
             "panda",
             "sniffer",
+            "enderman",
             "donkey",
             "mule",
             "llama",

@@ -124,6 +124,10 @@ impl State {
                 entity.metadata.push((index, value));
             }
         }
+        if let Some(carried) = self.carried_of(&saved.kind, &saved.nbt) {
+            entity.metadata.retain(|(i, _)| *i != carried.0);
+            entity.metadata.push(carried);
+        }
         let owned = saved.state.as_ref().is_some_and(|s| s.owner.is_some());
         for (index, value) in display {
             if !owned {

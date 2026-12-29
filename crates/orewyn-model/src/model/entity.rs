@@ -97,6 +97,8 @@ pub enum MetadataValue {
     String(Arc<str>),
     /// A block state ID, of a block display.
     BlockState(i32),
+    /// A block state ID, or 0 for none, such as what an enderman carries.
+    OptionalBlockState(i32),
     /// Who an entity belongs to, such as the owner of a tamed animal.
     Owner(Uuid),
     /// A name that an entity may lack, such as its custom name.

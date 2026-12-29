@@ -41,6 +41,8 @@ pub enum Out {
     Bool,
     /// The state of an armadillo, an enum of its own on the wire.
     ArmadilloState,
+    /// A block state ID, or 0 for none.
+    OptionalBlockState,
     /// A side of a block, by the number vanilla gives it.
     Direction,
     /// What a copper golem does, an enum of its own on the wire.

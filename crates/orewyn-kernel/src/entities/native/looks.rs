@@ -2,6 +2,7 @@
 //! ([ADR-0726](../../../../../docs/adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)).
 
 use orewyn_shared::world::mobs::{MobLooks, MobTarget};
+use orewyn_shared::world::tag::Tag;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -45,7 +46,15 @@ impl State {
         let Some(kind) = e.kind.info().map(|k| k.name) else {
             return;
         };
-        let key = match mob_looks(kind, &e.metadata, &looks) {
+        let blocks = self.worlds.block_registry();
+        let states = blocks.map_or(0, |b| b.state_count());
+        let unknown = |tag: &Tag| matches!(tag, Tag::Int(s) if usize::try_from(*s).map_or(true, |s| s >= states));
+        let carried = looks.get("carried_block");
+        let result = match carried {
+            Some(tag) if unknown(tag) => Err("carried_block".to_owned()),
+            _ => mob_looks(kind, &e.metadata, &looks),
+        };
+        let key = match result {
             Ok(changed) => {
                 let before = e.peek();
                 e.describe(changed);

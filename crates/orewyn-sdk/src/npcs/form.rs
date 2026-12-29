@@ -1,6 +1,7 @@
 //! What entity an NPC appears as.
 
 mod combat;
+mod enderman;
 mod shulker;
 
 use alloc::string::String;

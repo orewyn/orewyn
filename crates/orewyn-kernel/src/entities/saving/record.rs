@@ -42,6 +42,7 @@ impl State {
         let kind = e.kind.info()?.name;
         let mut kept = e.kept.as_deref().cloned().unwrap_or_default();
         self.write_gear(e, &mut kept.nbt);
+        self.write_carried(kind, e, &mut kept.nbt);
         if living_size(kind).is_some() {
             exposure::write(&e.wounds.exposure, &mut kept.nbt);
         }

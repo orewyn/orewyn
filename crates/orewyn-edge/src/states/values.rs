@@ -160,6 +160,9 @@ pub(super) fn value(
         MetadataValue::BlockState(state) => EntityDataValue::BlockState {
             value: VarInt(state),
         },
+        MetadataValue::OptionalBlockState(state) => EntityDataValue::OptionalBlockState {
+            value: VarInt(state),
+        },
         MetadataValue::Vector([x, y, z]) => EntityDataValue::Vector3 {
             value: Vec3f { x, y, z },
         },
