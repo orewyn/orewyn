@@ -36,7 +36,7 @@ fn create(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
             warning_ticks: 40,
         },
     )?;
-    ctx.set_world_spawn(world, "4.5 70 4.5")?;
+    ctx.set_world_spawn(world, "4.5 70 4.5", Rotation::new(90.0, 15.0))?;
     ctx.move_player(player, world)
 }
 

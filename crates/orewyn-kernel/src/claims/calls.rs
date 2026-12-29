@@ -66,6 +66,20 @@ pub trait ClaimedBlocks {
         item: &str,
     ) -> Result<Option<Held>, PluginFault>;
 
+    /// A block with the claim `build` is set; whether the plugin took it.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_build(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        head: u32,
+        player: Option<Handle>,
+    ) -> Result<bool, PluginFault>;
+
     /// Bone meal reaches a claimed block; whether the block took it.
     ///
     /// # Errors

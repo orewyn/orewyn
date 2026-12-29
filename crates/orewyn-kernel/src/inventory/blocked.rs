@@ -6,6 +6,7 @@ use orewyn_shared::world::physics::Aabb;
 
 use super::container::Kind;
 use crate::kernel::boat::{HEIGHT, WIDTH};
+use crate::kernel::entities::Entity;
 use crate::kernel::movement::Loaded;
 use crate::kernel::tick::State;
 
@@ -13,6 +14,16 @@ use crate::kernel::tick::State;
 const LID: f64 = 0.5;
 /// What vanilla takes off the box of the lid, so that what only touches it is no hindrance.
 const TOUCH: f64 = 1.0e-6;
+
+/// The box of `e`, if it is a cat that sits.
+pub(crate) fn sitting_cat(e: &Entity) -> Option<Aabb> {
+    e.tame.filter(|t| t.sitting)?;
+    e.kind.info().filter(|k| k.name == "cat")?;
+    let body = e.living.as_ref()?;
+    let [height, ..] = body.build.heights;
+    let width = f64::from(body.build.width);
+    Some(Aabb::of_entity(e.position, width, f64::from(height)))
+}
 
 impl State {
     /// Whether the container at `pos` cannot open.
@@ -41,16 +52,8 @@ impl State {
         let area = Aabb::of_block([x, y + 1, z]);
         let near = self.entities.all.near(world, &area);
         near.iter().any(|id| {
-            self.entities.all.get(id).is_some_and(|e| {
-                let sits = e.tame.is_some_and(|t| t.sitting);
-                let cat = e.kind.info().is_some_and(|k| k.name == "cat");
-                sits && cat
-                    && e.living.as_ref().is_some_and(|body| {
-                        let [height, ..] = body.build.heights;
-                        let width = f64::from(body.build.width);
-                        Aabb::of_entity(e.position, width, f64::from(height)).intersects(&area)
-                    })
-            })
+            let cat = self.entities.all.get(id).and_then(sitting_cat);
+            cat.is_some_and(|body| body.intersects(&area))
         })
     }
 

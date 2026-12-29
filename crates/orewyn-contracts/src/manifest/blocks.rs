@@ -98,6 +98,8 @@ hooks! {
     Conduit = "conduit" => "conduit",
     /// Bone meal reaches the block.
     BoneMeal = "bone-meal" => "bone-meal",
+    /// The block is the head that a player or a dispenser sets to build something of blocks.
+    Build = "build" => "build",
     /// A container that has a loot table is about to be filled. A claim may name a cart or a
     /// chest boat too, such as `minecraft:chest_minecart`.
     Loot = "loot" => "fill-loot",

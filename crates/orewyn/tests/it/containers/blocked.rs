@@ -118,3 +118,20 @@ async fn a_comparator_reads_nothing_from_a_chest_under_a_solid_block() {
     assert_blocks(&ann.client, &want);
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_comparator_reads_nothing_from_a_chest_under_a_sitting_cat() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = survivor(&instance, "Ann").await;
+    let full = r#"chest{Items:[{Slot:0b,id:"minecraft:stone",count:64}]}"#;
+    set(&instance, &mut ann, "chest", "2 63 0").await;
+    instance.command("summon cat 2.5 63.875 0.5 {Owner:[I;1,2,3,4],Sitting:1b}");
+    ann.wait(600).await;
+    // The chest comes last, so that the comparator beside it hears of it.
+    instance.command("setblock 3 63 0 comparator[facing=west]");
+    set(&instance, &mut ann, full, "2 63 0").await;
+    ann.wait(600).await;
+    let off = state_of("comparator[facing=west,powered=false]");
+    assert_blocks(&ann.client, &[([3, 63, 0], off)]);
+    instance.shutdown().await;
+}

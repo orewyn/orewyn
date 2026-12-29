@@ -1,7 +1,5 @@
 //! The client side of the play state: joining and keep-alives.
 
-use std::time::Duration;
-
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::clientbound::PlayerPosition;
 use crate::protocol::generated::play::serverbound::{
@@ -13,6 +11,9 @@ use crate::protocol::{Nbt, TextComponent};
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::configuration::Configured;
 use crate::tools::testclient::error::ClientError;
+
+mod keep_alive;
+pub use keep_alive::KeptAlive;
 
 /// What the client saw when it joined the world.
 #[derive(Debug, Clone, PartialEq)]
@@ -32,19 +33,12 @@ pub struct Joined {
     pub own_mode_at_load_start: Option<GameType>,
     /// The position the player was moved to.
     pub position: (f64, f64, f64),
+    /// The `(yaw, pitch)` that the player was turned to.
+    pub rotation: (f32, f32),
     /// Whether the join packet shows a hardcore world.
     pub hardcore: bool,
     /// Whether the join packet says that chat must be signed.
     pub enforces_secure_chat: bool,
-}
-
-/// How a keep-alive run ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum KeptAlive {
-    /// The time ran out with the connection open; the count of keep-alives seen.
-    Open(u32),
-    /// The instance disconnected with this translation key or text.
-    Disconnected(String),
 }
 
 impl TestClient {
@@ -96,6 +90,7 @@ impl TestClient {
                         chunks_load_start,
                         own_mode_at_load_start,
                         position: (pos.x, pos.y, pos.z),
+                        rotation: (p.change.y_rot, p.change.x_rot),
                         hardcore,
                         enforces_secure_chat,
                     });
@@ -146,41 +141,6 @@ impl TestClient {
         })
         .await?;
         self.send_packet(&PlayerLoaded).await
-    }
-
-    /// Reads play packets for `time`, answering keep-alives if `answer`,
-    /// and chunk batches as a vanilla client does.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection or a bad packet.
-    pub async fn keep_alive_for(
-        &mut self,
-        time: Duration,
-        answer: bool,
-    ) -> Result<KeptAlive, ClientError> {
-        let mut seen = 0;
-        let deadline = tokio::time::Instant::now() + time;
-        loop {
-            let Some(packet) = self.recv_play_by(deadline).await? else {
-                return Ok(KeptAlive::Open(seen));
-            };
-            match packet {
-                Clientbound::KeepAlive(k) => {
-                    seen += 1;
-                    if answer {
-                        // A closing instance no longer reads; its reason is still to be read.
-                        let _ = self.send_packet(&KeepAlive { id: k.id }).await;
-                    }
-                }
-                Clientbound::Disconnect(d) => {
-                    return Ok(KeptAlive::Disconnected(
-                        reason_of(&d.reason).unwrap_or_default(),
-                    ));
-                }
-                _ => {}
-            }
-        }
     }
 
     /// The next play packet, with what it says kept track of and answered.
