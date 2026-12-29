@@ -20,8 +20,9 @@ const ALLOWED: i8 = 1;
 const CREATIVE_ONLY: i8 = 2;
 
 const ARROWS: [&str; 3] = ["arrow", "spectral_arrow", "trident"];
-const THROWN: [&str; 8] = [
+const THROWN: [&str; 9] = [
     "snowball",
+    "ice_ball",
     "egg",
     "ender_pearl",
     "splash_potion",

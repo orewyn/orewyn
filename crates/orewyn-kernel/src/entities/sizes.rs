@@ -169,7 +169,9 @@ pub(crate) fn kind_size(kind: &str) -> Option<(f64, f64)> {
         "fireball" => (1.0, 1.0),
         "arrow" | "spectral_arrow" | "trident" => (0.5, 0.5),
         "small_fireball" | "shulker_bullet" | "wind_charge" => (0.3125, 0.3125),
-        "snowball" | "egg" | "ender_pearl" | "experience_bottle" | "llama_spit" => (0.25, 0.25),
+        "snowball" | "ice_ball" | "egg" | "ender_pearl" | "experience_bottle" | "llama_spit" => {
+            (0.25, 0.25)
+        }
         k if k.ends_with("minecart") => (0.98, 0.7),
         k if k.ends_with("_boat") || k.ends_with("_raft") => (1.375, 0.5625),
         _ => return None,
