@@ -6,14 +6,17 @@
 //! Upgrade path: a table holds these.
 
 mod eval;
+mod float;
 mod number;
 mod parse;
 
+use orewyn_model::wire::nbt::path::NbtPath;
 use serde_json::Value;
 
 use crate::vanilla::loot::condition::Condition;
+use crate::vanilla::loot::environment::Attribute;
 
-pub(crate) use eval::Scores;
+pub(crate) use eval::Reads;
 pub(crate) use number::Number;
 
 /// Whose score a `score` provider reads.
@@ -39,6 +42,10 @@ pub(crate) enum Provider<T: Number> {
     Cases(Vec<(Condition, Provider<T>)>, Box<Provider<T>>),
     Weighted(Vec<(i32, Provider<T>)>),
     Score(Holder, String, Box<Provider<T>>),
+    /// The number of a command storage at a path, else the last provider.
+    Storage(String, NbtPath, Box<Provider<T>>),
+    /// An environment attribute. Only a float provider has one.
+    Attribute(&'static Attribute),
 }
 
 /// The JSON of a provider that is written out; `None` if `text` is a name.

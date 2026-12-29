@@ -9,13 +9,15 @@ use orewyn_shared::world::loot::Refused;
 
 use super::rebuild::rebuild;
 use super::{Book, State};
+use crate::vanilla::loot::environment::Environment;
 use crate::vanilla::loot::item::Id;
 use crate::vanilla::loot::tables::LootTables;
 
 impl State {
-    pub(super) fn new(tables: LootTables) -> Self {
+    pub(super) fn new(tables: LootTables, environment: Arc<Environment>) -> Self {
         Self {
             tables,
+            environment,
             edits: BTreeMap::new(),
             sequences: BTreeMap::new(),
             asked: BTreeMap::new(),
@@ -45,18 +47,18 @@ impl Book {
     ///
     /// A table of the vanilla data cannot be read.
     pub fn reload(self: &Arc<Self>, content: &Content) -> Result<impl FnOnce() + use<>, Refused> {
-        let tables = LootTables::load_with(&self.dir, content).map_err(|e| e.to_string())?;
+        let fresh = self.open(content)?;
         let book = Arc::clone(self);
-        Ok(move || book.replace(tables))
+        Ok(move || book.replace(fresh))
     }
 
-    fn replace(&self, tables: LootTables) {
+    fn replace(&self, fresh: State) {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(state) = state.as_mut() else {
-            *state = Some(State::new(tables));
+            *state = Some(fresh);
             return;
         };
-        state.tables = tables;
+        state.tables = fresh.tables;
         let edited: Vec<Id> = state.edits.keys().map(Id::clone).collect();
         for table in edited {
             state.reapply(&self.dir, &table);

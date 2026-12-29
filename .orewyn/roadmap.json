@@ -149,7 +149,7 @@
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
-        { "title": "Number providers that read command storage and environment attributes", "status": "open" },
+        { "title": "Number providers that read command storage and environment attributes", "status": "built" },
         { "title": "Removing a signed chat message", "status": "open" },
         { "title": "Signatures of /msg and its kin", "status": "open" }
       ]

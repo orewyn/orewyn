@@ -10,7 +10,7 @@ use crate::model::time::WorldTime;
 use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::border::Border;
 use orewyn_shared::world::game_rules::{GameRule, GameRules, RuleValue};
-use orewyn_shared::world::weather::Weather;
+use orewyn_shared::world::weather::{Weather, WeatherLevels};
 
 use super::table::Table;
 use super::{Op, Sender, Worlds, lock_err};
@@ -24,6 +24,8 @@ pub struct WorldState {
     pub difficulty: Difficulty,
     /// The weather timers.
     pub weather: Weather,
+    /// How hard it rains and thunders now.
+    pub levels: WeatherLevels,
     /// The world border.
     pub border: Border,
 }
