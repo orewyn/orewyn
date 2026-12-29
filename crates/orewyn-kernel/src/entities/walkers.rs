@@ -20,6 +20,9 @@ pub(super) const HOVERERS: [&str; 2] = ["allay", "bat"];
 /// in water, never flop and no current pushes them.
 pub(super) const AMPHIBIANS: &[&str] = &["axolotl"];
 
+/// The walkers that lava holds up, as the strider of 26.4.1: fire and lava do not hurt them,
+/// and water does.
+pub(super) const LAVA_WALKERS: &[&str] = &["strider"];
 /// The walkers that swim as a fish does but breathe air, as the dolphin of 26.4.1: they never
 /// flop, no current pushes them and they hold their breath for long.
 pub(super) const DIVERS: &[&str] = &["dolphin"];
@@ -97,6 +100,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("spider", 0.6),
     ("squid", 0.6),
     ("stray", 0.6),
+    ("strider", 0.6),
     ("sulfur_cube", 0.6),
     ("trader_llama", 1.0),
     ("tropical_fish", 0.6),

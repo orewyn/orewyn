@@ -1,19 +1,21 @@
-//! The shapes that depend on who asks: powder snow and scaffolding.
+//! The shapes that depend on who asks: powder snow, scaffolding and, for a strider, lava.
 
 use std::borrow::Cow;
 
-use orewyn_shared::world::physics::Aabb;
+use orewyn_shared::world::physics::{Aabb, BlockReader};
 
 use crate::vanilla::physics::VanillaPhysics;
 use crate::vanilla::physics::block::Kind;
 
-/// Who asks: what decides the shape of powder snow and of scaffolding.
+/// Who asks: what decides the shape of powder snow, of scaffolding and of lava.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Who {
     /// The height of the feet.
     pub bottom: f64,
     pub descending: bool,
     pub fall: f64,
+    /// Lava holds it up, as a strider.
+    pub strides: bool,
 }
 
 /// A box within a block, in sixteenths.
@@ -34,7 +36,13 @@ fn whole(height: f64) -> Aabb {
 impl VanillaPhysics {
     /// The boxes of a state at the origin, as `who` finds them; `None` for
     /// nobody in particular.
-    pub(super) fn shape_for(&self, state: u32, y: i32, who: Option<Who>) -> Cow<'_, [Aabb]> {
+    pub(super) fn shape_for(
+        &self,
+        blocks: &dyn BlockReader,
+        state: u32,
+        [x, y, z]: [i32; 3],
+        who: Option<Who>,
+    ) -> Cow<'_, [Aabb]> {
         let Some(who) = who else {
             return Cow::Borrowed(self.shape(state));
         };
@@ -55,7 +63,26 @@ impl VanillaPhysics {
                     Cow::Borrowed(&[])
                 }
             }
+            // A strider stands in the middle of a lava source that no lava covers.
+            _ if who.strides
+                && above(0.5)
+                && self.lava_source(Some(state))
+                && !self.is_lava_at(blocks, [x, y + 1, z]) =>
+            {
+                Cow::Owned(vec![whole(8.0)])
+            }
             _ => Cow::Borrowed(self.shape(state)),
         }
+    }
+
+    fn lava_source(&self, state: Option<u32>) -> bool {
+        let fluid = self.traits_of(state).fluid;
+        fluid.is_some_and(|f| f.lava && f.amount == 8 && !f.falling)
+    }
+
+    /// Whether the block at a position holds lava.
+    pub(crate) fn is_lava_at(&self, blocks: &dyn BlockReader, [x, y, z]: [i32; 3]) -> bool {
+        let fluid = self.traits_of(blocks.block(x, y, z)).fluid;
+        fluid.is_some_and(|f| f.lava)
     }
 }

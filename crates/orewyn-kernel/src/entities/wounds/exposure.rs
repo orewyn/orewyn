@@ -11,8 +11,7 @@
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
 
-use super::mob_size;
-use super::shown::{show_exposure, show_swimming};
+use super::{mob_size, shown::{show_exposure, show_swimming}, strider};
 use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
 use crate::kernel::entities::goats;
 use crate::kernel::entities::sizes::living_size;
@@ -90,7 +89,8 @@ impl State {
         at.water_breathing |= gills;
         at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
         show_swimming(e, at.eyes_in_water);
-        let harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
+        let mut harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
+        strider::weather(e, &at, &mut harms);
         show_exposure(e);
         for (kind, amount) in harms {
             self.hurt_mob(data, id, kind, amount);
@@ -117,7 +117,8 @@ impl State {
         let held = floats
             || at.water
             || at.powder_snow
-            || cells.holds_a_fall(feet, &self.commands.block_tags);
+            || cells.holds_a_fall(feet, &self.commands.block_tags)
+            || at.lava && self.entities.all.get(&id).is_some_and(strider::strides);
         let landing = cells.landing(feet);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;

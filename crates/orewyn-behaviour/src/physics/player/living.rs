@@ -36,7 +36,30 @@ impl Step<'_> {
         self.body.in_powder_snow = false;
         self.soak();
         self.advance(self.body.keys);
+        self.float();
         self.freeze();
+    }
+
+    /// Whether it moves as in a fluid. To a strider lava is a floor, so it moves as on land.
+    pub(super) fn in_fluid(&self) -> bool {
+        self.wet.in_water() || self.wet.in_liquid() && !self.body.strides
+    }
+
+    /// Keeps a strider on the surface of lava: in the lava it rises, until it stands in the
+    /// middle of the top block, as `floatStrider` of 26.4.1.
+    fn float(&mut self) {
+        if !self.body.strides || !self.wet.lava_deeper_than(0.0) {
+            return;
+        }
+        let [x, y, z] = self.feet();
+        let surfaced = self.body.pos[1] > f64::from(y) + 0.5 - f64::from(1.0e-5_f32)
+            && !self.physics.is_lava_at(self.blocks, [x, y + 1, z]);
+        if surfaced {
+            self.body.on_ground = true;
+        } else {
+            let [vx, vy, vz] = self.body.velocity;
+            self.body.velocity = [vx * 0.5, vy * 0.5 + 0.05, vz * 0.5];
+        }
     }
 }
 

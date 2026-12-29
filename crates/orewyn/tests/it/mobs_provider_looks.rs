@@ -8,6 +8,7 @@ mod fox;
 mod panda;
 mod parrot;
 mod sniffer;
+mod strider;
 
 use std::path::Path;
 
