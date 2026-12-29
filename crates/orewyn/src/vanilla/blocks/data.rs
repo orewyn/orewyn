@@ -194,6 +194,7 @@ impl Data {
                 fluid: false,
                 leaves: false,
                 replaceable: false,
+                conductor: false,
             };
         };
         let s = &self.states;
@@ -210,6 +211,7 @@ impl Data {
             fluid: s.has(state, flag::FLUID),
             leaves: s.is_class(state, "LeavesBlock"),
             replaceable: s.has(state, flag::REPLACEABLE),
+            conductor: s.has(state, flag::CONDUCTOR),
         }
     }
 }

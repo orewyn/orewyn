@@ -18,7 +18,7 @@ pub(crate) struct Kept {
 impl Entity {
     /// Keeps `nbt`, what storage, a command or an item says of it, and runs its `NoAI`.
     pub(super) fn keep(&mut self, nbt: Vec<u8>) {
-        self.no_ai = stored_flag(&nbt, "NoAI");
+        self.no_ai = stored_flag(&nbt, "NoAI") || self.stands_fast(&nbt);
         self.kept = Some(Box::new(Kept {
             nbt,
             passengers: Vec::new(),

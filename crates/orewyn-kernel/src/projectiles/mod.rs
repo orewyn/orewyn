@@ -1,5 +1,5 @@
-//! What is in the air: thrown snowballs, eggs, ender pearls, potions, bottles o' enchanting and
-//! wind charges, small fireballs, firework rockets, the arrows of bows and crossbows, tridents
+//! What is in the air: thrown snowballs, ice balls, eggs, ender pearls, potions, bottles o'
+//! enchanting and wind charges, small fireballs, firework rockets, the arrows of bows and crossbows, tridents
 //! and the bobbers of fishing rods
 //! ([ADR-0398](../../../../docs/adr/ADR-0398-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
@@ -13,6 +13,7 @@
 mod affect;
 mod ammo;
 mod arrow;
+mod blocks;
 mod bottle;
 mod bow;
 mod channeling;

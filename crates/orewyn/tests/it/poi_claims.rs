@@ -14,7 +14,7 @@ const OVERWORLD: &str = "minecraft:overworld";
 
 /// The record of the bed, and the chunk that holds it.
 fn stored(path: &Path) -> (PoiChunk, PoiRecord) {
-    let mut regions = WorldFolder::new(path).poi(OVERWORLD, false).unwrap();
+    let regions = WorldFolder::new(path).poi(OVERWORLD, false).unwrap();
     let nbt = regions.read_nbt(0, 0).unwrap().unwrap();
     let chunk = PoiChunk::decode(&nbt, "a test").unwrap();
     let record = chunk.sections[&3].records().next().unwrap().clone();

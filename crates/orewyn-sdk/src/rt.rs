@@ -131,6 +131,7 @@ pub fn tick(input: t::TickInput) -> Result<t::TickOutput, String> {
         queries::update(ctx, input.queries);
         let decided = if input.decide.is_empty() {
             run_systems(inst, ctx, input.events, input.messages, input.react);
+            hear_tick(inst, ctx, input.ticked);
             Vec::new()
         } else {
             decide(inst, ctx, input.decide)
@@ -160,7 +161,16 @@ fn run_systems(
         inst.react(ctx, &raw_reaction(r));
     }
     ctx.arrival = None;
+}
+
+/// `orewyn:instance/tick`, after all else that the call brings.
+fn hear_tick(inst: &mut dyn Instance, ctx: &mut Ctx, ticked: Option<u32>) {
+    let Some(ticks) = ticked else {
+        return;
+    };
+    ctx.elapsed = ticks;
     inst.tick(ctx);
+    ctx.elapsed = 0;
 }
 
 /// The arrival of the client message behind an event.

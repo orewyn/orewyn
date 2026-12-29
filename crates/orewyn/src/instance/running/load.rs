@@ -2,6 +2,7 @@
 //! It reads files and compiles plugins, so it does not hold up the runtime.
 
 use crate::plugin::logs;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use orewyn_datapack::{Content, Packs};
@@ -19,7 +20,10 @@ use crate::kernel::CommandEnv;
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink, RegistrySync};
-use crate::plugin::host::{ClusterCalls, Host, NativePlugin, PathData, PipelineSettings};
+use crate::plugin::PluginId;
+use crate::plugin::host::{
+    ClusterCalls, Declared, Host, NativePlugin, PathData, PipelineSettings, RegistryData,
+};
 use orewyn_shared::world::BiomeRegistry;
 
 /// What the start was asked for.
@@ -65,7 +69,7 @@ pub(super) fn load(
     events: EdgeEvents,
 ) -> anyhow::Result<Loaded> {
     let config = start.config;
-    let read = vanilla::read(config)?;
+    let (read, registry_data) = vanilla::read(config, &start.natives)?;
     let items = Arc::new(vanilla::items(&config.data_dir)?);
     let chunked = world_providers::chunked(config, &read, start.providers, None)?;
     let (registries, packs, content) = (read.registries, read.packs, read.content);
@@ -103,6 +107,7 @@ pub(super) fn load(
         blocks: Arc::clone(&chunked.blocks),
         biomes: chunked.biomes,
         tagged: Arc::new(Mutex::new(chunked.tagged)),
+        plugins: declared(&registry_data),
     };
     let loot = reloadable(
         config, &packs, &players, &services, providers, &content, reload,
@@ -130,6 +135,7 @@ pub(super) fn load(
             paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
             services,
+            registry_data,
         },
     )?;
     Ok(Loaded {
@@ -148,6 +154,8 @@ struct Providers {
     blocks: Arc<orewyn_shared::world::BlockRegistry>,
     biomes: BiomeRegistry,
     tagged: Arc<Mutex<Tagged>>,
+    /// The registry files of the plugins.
+    plugins: BTreeMap<PluginId, Declared>,
 }
 
 /// The loot tables, and with them what a plugin's reload of the data packs runs.
@@ -171,8 +179,20 @@ fn reloadable(
         blocks: providers.blocks,
         biomes: providers.biomes,
         tagged: providers.tagged,
+        plugins: providers.plugins,
     }));
     loot
+}
+
+/// The files that hold, as a reload of the data packs reads them again.
+fn declared(data: &RegistryData) -> BTreeMap<PluginId, Declared> {
+    let held = data.held.iter();
+    held.map(|(id, files)| {
+        let files = files.clone();
+        let may_add = true;
+        (id.clone(), Declared { files, may_add })
+    })
+    .collect()
 }
 
 /// Gives `commands` what the registries name, and returns the biomes among them.

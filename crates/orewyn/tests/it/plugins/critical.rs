@@ -33,7 +33,7 @@ async fn start(dir: &plugins::Dir, extra: &str) -> anyhow::Result<Instance> {
 
 /// The chunks that the save in `dir` holds, fully generated.
 pub(crate) fn saved(dir: &Path) -> BTreeSet<(i32, i32)> {
-    let mut regions = WorldFolder::new(dir.join("world"))
+    let regions = WorldFolder::new(dir.join("world"))
         .dimension("minecraft:overworld", false)
         .unwrap();
     let all = regions.chunks().unwrap();

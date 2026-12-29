@@ -8,7 +8,7 @@ use crate::world::host::entities::write;
 use crate::world::host::players::state;
 use crate::{Uuid, Vec3};
 use alloc::string::ToString;
-use orewyn_shared::world::tag::binary;
+use orewyn_shared::nbt;
 
 /// Which shoulder of a player.
 // closed: a player has two
@@ -103,7 +103,7 @@ impl Ctx {
         side: Shoulder,
     ) -> Result<Option<Compound>, Error> {
         let bytes = state::shoulder(player.to_wit(), side == Shoulder::Left)?;
-        let read = |b: alloc::vec::Vec<u8>| binary::read(&b);
+        let read = |b: alloc::vec::Vec<u8>| nbt::read_unnamed(&b);
         let bad = |_| Error::new("the instance sent data that does not read");
         bytes.map(read).transpose().map_err(bad)
     }

@@ -12,6 +12,7 @@ mod login;
 mod meter;
 mod presence;
 mod shares;
+mod ticks;
 
 pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 pub use meter::Meter;
@@ -24,13 +25,14 @@ use std::thread::Thread;
 use std::time::{Duration, Instant};
 
 use tokio::sync::{Notify, mpsc};
-use uuid::Uuid;
 
 use crate::model::action::Acted;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::window::Quiet;
 use crate::model::world::PlayerCommand;
 use crate::telemetry::Instruments;
+#[cfg(feature = "harness")]
+use uuid::Uuid;
 
 /// Commands the kernel may queue for one player before it drops the newest.
 pub const COMMAND_QUEUE: usize = 256;
@@ -91,6 +93,8 @@ struct Acts {
     login_full: Quiet,
     reader: OnceLock<Thread>,
     barriers: AtomicU64,
+    /// Counts where the ticks begin and end: odd while one runs.
+    ticking: tokio::sync::watch::Sender<u64>,
     /// Who left and has not entered play since, for a test harness.
     #[cfg(feature = "harness")]
     gone: Mutex<std::collections::BTreeSet<Uuid>>,
@@ -126,6 +130,7 @@ pub fn edge_channel(
         login_full: Quiet::default(),
         reader: OnceLock::new(),
         barriers: AtomicU64::new(0),
+        ticking: tokio::sync::watch::Sender::default(),
         #[cfg(feature = "harness")]
         gone: Mutex::default(),
     });
@@ -239,11 +244,5 @@ impl EdgeLink {
         if let Some(reader) = self.acts.reader.get() {
             reader.unpark();
         }
-    }
-
-    /// The counts of a player who entered play.
-    #[must_use]
-    pub fn meter(&self, uuid: Uuid) -> Meter {
-        self.meters.open(uuid)
     }
 }

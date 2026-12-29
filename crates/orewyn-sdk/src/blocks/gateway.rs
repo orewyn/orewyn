@@ -42,19 +42,15 @@ impl Ctx {
 /// The block entity of a gateway that leads to `exit`, which keeps the rest of `old`. It is
 /// network NBT: a compound without a name.
 fn with_exit(old: Option<&[u8]>, exit: [i32; 3], exact: bool) -> Vec<u8> {
-    let mut entries = match old.map(nbt::read_unnamed) {
-        Some(Ok(Tag::Compound(entries))) => entries,
-        _ => Vec::new(),
-    };
+    let mut entries = old
+        .and_then(|old| nbt::read_unnamed(old).ok())
+        .unwrap_or_default();
     for (name, value) in [
         ("id", Tag::String("minecraft:end_gateway".into())),
-        ("exit_portal", Tag::Ints(exit.to_vec())),
+        ("exit_portal", Tag::IntArray(exit.to_vec())),
         ("ExactTeleport", Tag::Byte(i8::from(exact))),
     ] {
-        entries.retain(|(n, _)| n != name);
-        entries.push((String::from(name), value));
+        entries.insert(String::from(name), value);
     }
-    let mut out = Vec::from([10]);
-    nbt::write_payload(&Tag::Compound(entries), &mut out);
-    out
+    nbt::write_unnamed(&entries)
 }

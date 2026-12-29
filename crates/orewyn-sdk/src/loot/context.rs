@@ -150,6 +150,68 @@ impl Ctx {
     }
 }
 
+impl Ctx {
+    /// The whole number that the number provider `provider` gives for `context`, as
+    /// `compute ... integer` does. `provider` is the ID of one of vanilla or a data pack, or
+    /// one that is written out as JSON or SNBT. `holder` is the score holder of the entity
+    /// of the context, such as a player's name, which a `score` provider reads.
+    ///
+    /// ```
+    /// use orewyn::loot::LootContext;
+    /// use orewyn::prelude::*;
+    ///
+    /// fn coal(ctx: &Ctx, world: WorldHandle) -> Result<i32, Error> {
+    ///     let context = LootContext::default();
+    ///     ctx.compute_int(world, "minecraft:cooking/time_coal", &context, None)
+    /// }
+    /// # let _ = coal;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// When there is no such provider or block state, or the provider cannot be read.
+    /// Also when vanilla's arithmetic fails, such as a division by 0. Also when the world
+    /// handle is stale or the permission is missing.
+    pub fn compute_int(
+        &self,
+        world: WorldHandle,
+        provider: &str,
+        context: &LootContext<'_>,
+        holder: Option<&str>,
+    ) -> Result<i32, Error> {
+        let asked = wit(context)?;
+        Ok(tables::integer(
+            world.to_wit(),
+            provider,
+            &asked,
+            holder,
+            context.seed,
+        )?)
+    }
+
+    /// As [`compute_int`](Ctx::compute_int), for a float, as `compute ... float` does.
+    ///
+    /// # Errors
+    ///
+    /// As [`compute_int`](Ctx::compute_int), and when the value is not finite.
+    pub fn compute_float(
+        &self,
+        world: WorldHandle,
+        provider: &str,
+        context: &LootContext<'_>,
+        holder: Option<&str>,
+    ) -> Result<f32, Error> {
+        let asked = wit(context)?;
+        Ok(tables::float(
+            world.to_wit(),
+            provider,
+            &asked,
+            holder,
+            context.seed,
+        )?)
+    }
+}
+
 /// The context as the host takes it.
 fn wit(context: &LootContext<'_>) -> Result<tables::Context, Error> {
     let tool = context.tool.map_or(&[][..], core::slice::from_ref);

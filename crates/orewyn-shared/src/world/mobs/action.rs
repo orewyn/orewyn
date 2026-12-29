@@ -92,6 +92,10 @@ pub struct MobAction {
     /// type needs a [`breeding`](super::MobRules::breeding) rule, whose `rest` both then
     /// take: a baby or a resting mob makes none.
     pub duplicate: bool,
+    /// A vanilla level event that plays at the block of the mob now, with no data. Clients
+    /// know the sound or particles by number, such as 1025 for a bat that takes off. Only a
+    /// plugin's mind sets it.
+    pub level_event: Option<i32>,
 }
 
 impl MobAction {
@@ -128,6 +132,7 @@ impl MobAction {
             throws: false,
             tames: false,
             attributes: None,
+            level_event: None,
         }
     }
 }

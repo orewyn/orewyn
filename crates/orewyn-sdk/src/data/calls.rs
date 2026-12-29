@@ -3,7 +3,8 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::DataValue;
 use crate::ctx::Ctx;
@@ -26,7 +27,7 @@ impl Data {
         if bytes.is_empty() {
             return Ok(Self::default());
         }
-        binary::read(bytes)
+        nbt::read_unnamed(bytes)
             .map(Self)
             .map_err(|e| Error::new(alloc::format!("{e}")))
     }
@@ -61,7 +62,7 @@ fn entry(value: &DataValue, shared: bool) -> Vec<u8> {
     if shared {
         out.insert("s".into(), Tag::Byte(1));
     }
-    binary::write(&out)
+    nbt::write_unnamed(&out)
 }
 
 impl Ctx {
