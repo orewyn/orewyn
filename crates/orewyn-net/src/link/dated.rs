@@ -86,6 +86,7 @@ impl<V: ClientCertVerifier + ?Sized> ClientCertVerifier for Dated<V> {
         self.inner.verify_client_cert(leaf, between, now)
     }
 
+    // copy: each of the two TLS traits asks for the signature checks itself
     fn verify_tls12_signature(
         &self,
         message: &[u8],
