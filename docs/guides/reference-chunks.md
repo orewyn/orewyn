@@ -11,7 +11,7 @@ cargo xtask extract-data
 cargo xtask reference-chunks --accept-eula
 ```
 
-`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local, throwaway server that the task starts. The full run starts the server for every set and seed and takes a long time (about two runs of 1,100 chunks for each of three seeds and two sets). Options:
+`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local, throwaway server that the task starts. `eula=true` in the `eula.txt` of the folder you run the task from accepts it too, and then you can leave the flag out. This holds for every task on this page. Without either, the task stops ([ADR-2820](../adr/ADR-2820-eula-txt-accepts-the-eula.md)). The full run starts the server for every set and seed and takes a long time (about two runs of 1,100 chunks for each of three seeds and two sets). Options:
 
 | Option | Meaning |
 |---|---|

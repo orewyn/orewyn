@@ -75,6 +75,9 @@ pub struct PathQuery {
     pub can_walk_over_fences: bool,
     /// It can leave the water, as a dolphin does.
     pub can_breach: bool,
+    /// It walks on the surface of lava, as a strider does: lava costs it nothing, and in lava it
+    /// starts its path at the surface.
+    pub can_walk_on_lava: bool,
     /// Costs that differ from the mode's defaults, by vanilla's path type, such as `water` or
     /// `damage_fire`. A negative cost blocks.
     pub costs: Vec<(String, f32)>,
@@ -113,6 +116,7 @@ impl PathQuery {
             can_open_doors: false,
             can_walk_over_fences: false,
             can_breach: false,
+            can_walk_on_lava: false,
             costs: Vec::new(),
             seed: 0,
         }
@@ -153,6 +157,7 @@ mod tests {
         let mut query = PathQuery::new(7, PathMode::Fly, [0.5, -1.0, 2.5], 0.6, 1.8, [1, -2, 3]);
         query.costs.push(("water".into(), -1.0));
         query.can_breach = true;
+        query.can_walk_on_lava = true;
         assert_eq!(
             decode::<Vec<PathQuery>>(&encode(&Vec::from([query.clone()]))),
             Some(Vec::from([query]))

@@ -149,3 +149,23 @@ fn a_mob_in_the_air_gets_no_walking_path() {
     let mut scratch = orewyn_kernel::path::Scratch::default();
     assert!(orewyn_kernel::path::find_path(&world, &wanted, &mut scratch).is_none());
 }
+
+#[test]
+fn a_walker_on_lava_goes_around_a_wall_in_a_lake() {
+    // Two deep, so that only the surface leads across.
+    let floor = [".......", ".......", "......."];
+    let lake = ["LLLLLLL", "LLLLLLL", "LLLLLLL"];
+    let surface = ["LLL#LLL", "LLL#LLL", "LLLLLLL"];
+    let air = [".......", ".......", "......."];
+    let world = MapWorld::new(&[&floor, &lake, &surface, &air, &air]);
+    let mut wanted = request(Mode::Walk, at(1, 1, 0), at(5, 2, 0));
+    wanted.mover.on_ground = false;
+    wanted.mover.can_walk_on_lava = true;
+    wanted.mover.malus.set(PathType::Lava, 0.0);
+    let found = path(&world, &wanted);
+    assert!(found.reached, "{found:?}");
+    let cells = cells(&found);
+    assert_eq!(cells.first(), Some(&at(1, 2, 0)), "from the surface");
+    assert!(cells.contains(&at(3, 2, 2)), "through the gap: {cells:?}");
+    assert!(cells.iter().all(|c| c.y == 2), "{cells:?}");
+}

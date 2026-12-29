@@ -68,6 +68,11 @@ impl<'a, W: PathWorld + ?Sized> Ctx<'a, W> {
         containing(x, y, z)
     }
 
+    /// Whether the mob walks on lava and its feet are in it.
+    pub(super) fn in_lava_it_walks(&mut self) -> bool {
+        self.mover.can_walk_on_lava && self.block(self.mob_pos()).kind == PathType::Lava
+    }
+
     /// The mob's bounding box.
     pub(super) fn bounds(&self) -> ([f64; 3], [f64; 3]) {
         let [x, y, z] = self.mover.pos;

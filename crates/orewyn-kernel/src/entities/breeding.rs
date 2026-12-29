@@ -5,6 +5,7 @@
 //! sizes.
 
 use crate::kernel::entities::Role;
+use crate::kernel::entity_tracking::EntityKind;
 use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
@@ -89,9 +90,9 @@ impl State {
         }
     }
 
-    /// The baby of `parent` and the animal with the UUID `mate`, if both are still in love.
-    /// It is of the type `baby`, or of the type that both parents have. The breeding rule of
-    /// `parent` counts for both.
+    /// Breeds `parent` with the animal that has the UUID `mate`, if both are still in love.
+    /// Their baby is of the type `baby`, or of the type that both parents have. The breeding
+    /// rule of `parent` counts for both, and can drop an item instead of the baby.
     pub(super) fn breed(&mut self, parent: EntityId, mate: u128, baby: Option<&str>) {
         let Some((mate, other)) = self.entities.find(Uuid::from_u128(mate)) else {
             return;
@@ -116,6 +117,45 @@ impl State {
             return;
         };
         let mut random = TickRandom::new(&[self.tick, SALT, parent.0]);
+        let lover = first.lover.or(other_lover);
+        let (world, position) = (first.world().clone(), first.position);
+        if let Some(item) = &rules.item {
+            self.drop_off(&world, position, 0.0, item);
+        } else {
+            self.bear([parent, mate], kind, rules.growth, &mut random);
+        }
+        for parent in [parent, mate] {
+            if let Some(e) = self.entities.all.get_mut(&parent) {
+                e.life.bred(rules.rest);
+                e.lover = None;
+                self.tracking.status(world.clone(), parent, HEARTS);
+            }
+        }
+        if self.rules_of(&world).bool(MOB_DROPS) {
+            let [least, most] = rules.experience;
+            let experience = least + random.next_below(most - least + 1);
+            self.award_experience(&world, position, experience);
+        }
+        if let (Some(player), Some(kind)) = (lover, kind.info()) {
+            self.interacted(player, "animals_bred");
+            let kind = format!("minecraft:{}", kind.name);
+            self.deed(player, || Deed::BredAnimals(kind));
+        }
+    }
+
+    /// Spawns the baby of two parents where the first one stands.
+    fn bear(
+        &mut self,
+        [parent, mate]: [EntityId; 2],
+        kind: EntityKind,
+        growth: u32,
+        random: &mut TickRandom,
+    ) {
+        let (Some(first), Some(second)) =
+            (self.entities.all.get(&parent), self.entities.all.get(&mate))
+        else {
+            return;
+        };
         // The baby takes after a parent of its own type: the values of another type mean
         // other things to it.
         let picked = if random.next_below(2) == 0 {
@@ -144,7 +184,6 @@ impl State {
                 metadata.push(coat);
             }
         }
-        let lover = first.lover.or(other_lover);
         let hash = first.uuid.as_u64_pair().1 ^ self.tick.rotate_left(32) ^ SALT;
         let id = self.staged.spawn(&mut self.store, &world);
         let mut baby = Entity::new(
@@ -156,26 +195,9 @@ impl State {
         baby.metadata = metadata;
         baby.born_tamed(tame);
         baby.parents = parents;
-        baby.new_kid(&mut random);
-        baby.grown_to(Life::born(rules.growth));
+        baby.new_kid(random);
+        baby.grown_to(Life::born(growth));
         self.entities.add(id, baby);
         self.raise_entity(SPAWNED, id);
-        for parent in [parent, mate] {
-            if let Some(e) = self.entities.all.get_mut(&parent) {
-                e.life.bred(rules.rest);
-                e.lover = None;
-                self.tracking.status(world.clone(), parent, HEARTS);
-            }
-        }
-        if self.rules_of(&world).bool(MOB_DROPS) {
-            let [least, most] = rules.experience;
-            let experience = least + random.next_below(most - least + 1);
-            self.award_experience(&world, position, experience);
-        }
-        if let (Some(player), Some(kind)) = (lover, kind.info()) {
-            self.interacted(player, "animals_bred");
-            let kind = format!("minecraft:{}", kind.name);
-            self.deed(player, || Deed::BredAnimals(kind));
-        }
     }
 }
