@@ -132,8 +132,10 @@ impl State {
                 let named = damage.map_or_else(String::new, |t| format!("minecraft:{}", t.name));
                 let spoils = self.spoils(id, killer, last);
                 let seq = self.melee.numbered.take();
+                let by_mob = killer.and_then(|k| self.entities.all.get(&k));
                 let call = MobDeathCall {
                     entity,
+                    killer_mob: by_mob.and_then(event_entity),
                     killer: killer
                         .filter(|k| self.members.contains_key(k))
                         .map(|k| self.handles.ensure(k)),

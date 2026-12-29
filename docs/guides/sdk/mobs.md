@@ -34,7 +34,7 @@ fn brute(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | What | Event |
 |---|---|
 | A hit | `orewyn:world/entity-damage`: lower, raise or cancel it |
-| Its death | `orewyn:world/entity-death`: change the drops and experience, or cancel it |
+| Its death | `orewyn:world/entity-death`: who killed it, change the drops and experience, or cancel it |
 | A lead | `orewyn:player/leash-entity` and `unleash-entity`: cancel |
 | A rider | `orewyn:player/interact-entity`: cancel it to use the click yourself; `orewyn:player/mount` and `dismount` tell of getting on and off |
 
