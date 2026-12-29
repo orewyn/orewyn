@@ -3,6 +3,9 @@ package host:loot@0.1.0;
 /// The loot tables of the instance: read vanilla's, add and change tables, and
 /// roll them. Needs the permission `host:loot/write`.
 ///
+/// Where a function says so, a table or item modifier is named by its ID or written out as
+/// SNBT or JSON, which starts with `{` or `[`, as vanilla's arguments take it.
+///
 /// Edits are kept for each plugin, so doing one again changes nothing. The host
 /// drops them when the plugin is reloaded or removed, then raises
 /// `orewyn:loot/load` again.
@@ -70,11 +73,12 @@ interface tables {
 
   /// The stacks of one roll of `table` with the loot seed `seed` and no context,
   /// one line for each: the item, a tab, the count, a tab, the components as JSON.
+  /// `table` may be written out.
   roll: func(table: string, seed: s64) -> result<string, string>;
 
   /// One roll of `table` with what `context` says, as vanilla rolls a broken block, a dead
   /// mob or a command. The seed 0 draws from the random sequence of the table, which each
-  /// plugin has of its own for each world. The answer is the stacks, packed as for
+  /// plugin has of its own for each world. `table` may be written out. The answer is the stacks, packed as for
   /// `host:inventory`, with slots from 0. It puts nothing in the world.
   roll-with: func(target: world-handle, table: string, context: context, seed: s64) -> result<list<u8>, string>;
 
@@ -86,7 +90,7 @@ interface tables {
 
   /// Applies the item modifier `modifier` of vanilla or a data pack to each of `stacks`,
   /// packed as for `host:inventory`, as `item modify` does. The answer is packed the same
-  /// way and keeps the slots; a stack of which nothing is left is not in it. It puts
+  /// way and keeps the slots. `modifier` may be written out; a stack of which nothing is left is not in it. It puts
   /// nothing in the world.
   modify: func(target: world-handle, modifier: string, stacks: list<u8>, context: context, seed: s64) -> result<list<u8>, string>;
 
@@ -104,7 +108,7 @@ interface tables {
   /// One roll of `table` for a line in a world, as vanilla rolls a catch: `tool` is the rod,
   /// packed as for `host:inventory` with one entry or none, `luck` the luck, `open-water`
   /// whether the bobber is in open water and `x`, `y`, `z` its position. The answer is the
-  /// stacks, packed as for `host:inventory`, with slots from 0.
+  /// stacks, packed as for `host:inventory`, with slots from 0. `table` may be written out.
   roll-fishing: func(target: world-handle, table: string, tool: list<u8>, luck: s32, open-water: bool, x: f64, y: f64, z: f64) -> result<list<u8>, string>;
 
   /// Fills the container block at `x y z` as vanilla does, at the end of the tick: the loot

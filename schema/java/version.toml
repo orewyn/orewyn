@@ -5,9 +5,3 @@ protocol = 779
 data_version = 5141
 # `pack_version.data_major` and `data_minor` of the release's `version.json`.
 data_pack_format = [129, 0]
-# `pack_version.resource_major` and `resource_minor` of the same file.
-resource_pack_format = [104, 0]
-# `series_id` of the same file.
-series = "main"
-# `build_time` of the same file, as Java writes that date in UTC.
-build_time = "Thu Dec 17 14:34:37 UTC 2026"

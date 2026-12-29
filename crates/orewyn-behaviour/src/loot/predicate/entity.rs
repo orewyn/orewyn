@@ -68,7 +68,9 @@ impl EntityPredicate {
             value.finish()?;
             Ok(Some(found))
         };
-        let flag = |v: Option<&Value>| v.map(|v| v.as_bool().unwrap_or_default());
+        // NBT has no boolean: a written value has a 0 or a 1.
+        let flag =
+            |v: Option<&Value>| v.map(|v| v.as_bool().unwrap_or_else(|| v.as_u64() == Some(1)));
         self.sheared = flag(one("minecraft:type_specific/sheep", "sheared")?);
         self.in_open_water = flag(one(
             "minecraft:type_specific/fishing_hook",
