@@ -1,11 +1,13 @@
 //! Whether what hangs still does, as vanilla looks every 100 ticks: its box is free of blocks
-//! and the blocks behind it hold it. What does not drops.
+//! and the blocks behind it hold it. What does not drops, unless a plugin keeps it.
 
 use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::physics::Physics;
 
 use super::geometry;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::events::wire::BreakCause;
+use crate::kernel::placed::{Change, Unprompted};
 use crate::kernel::projectiles::Blocks;
 use crate::kernel::structure_blocks::placed_box;
 use crate::kernel::tick::State;
@@ -46,8 +48,24 @@ impl State {
             }
         }
         for (world, placed) in fallen {
-            self.break_hanging(&world, &placed, false);
+            let lost = Unprompted {
+                uuid: placed.uuid,
+                change: Change::Destroy,
+                cause: BreakCause::Support,
+                mob: false,
+            };
+            self.break_unprompted(&world, &placed, lost);
         }
+    }
+
+    /// Whether the next look would keep it: it is `Fixed`, or its box is free and held.
+    pub(crate) fn still_hangs(&self, world: &str, placed: &SavedPlaced) -> bool {
+        let chunks = self.chunks.get(world);
+        let physics = chunks.and_then(|c| c.providers.physics.as_deref());
+        chunks.zip(physics).is_none_or(|(chunks, physics)| {
+            has_flag(&placed.nbt, "Fixed")
+                || survives(chunks, physics, placed, self.hanging_size(placed))
+        })
     }
 }
 

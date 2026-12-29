@@ -175,6 +175,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Shoot(r) => super::entity_acts::shoot(r),
         t::Body::ProjectileHit(r) => super::entity_acts::projectile_hit(r),
         t::Body::EditStand(r) => super::entity_acts::edit_stand(r),
+        t::Body::BreakEntity(r) => super::entity_acts::break_entity(r),
         t::Body::BreakHanging(r) => super::entity_acts::break_hanging(r),
         t::Body::PlaceHanging(r) => super::entity_acts::place_hanging(r),
         t::Body::EntityDamage(r) => super::mob::damage(r),
