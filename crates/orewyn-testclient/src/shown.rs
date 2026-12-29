@@ -12,6 +12,17 @@ use crate::tools::testclient::signed;
 
 mod board;
 
+/// Whether `seen` changes the screen, which has post effects if `affected`. Each join and
+/// respawn sends the list, and an empty one where there was none shows nothing.
+pub(crate) const fn changes(affected: &mut bool, seen: &Seen) -> bool {
+    let Seen::PostEffects(effects) = seen else {
+        return true;
+    };
+    let had = *affected;
+    *affected = !effects.is_empty();
+    had || *affected
+}
+
 /// What one packet shows on its own, if anything.
 #[allow(
     clippy::cast_possible_truncation,

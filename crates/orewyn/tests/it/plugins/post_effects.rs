@@ -67,9 +67,9 @@ async fn a_client_gets_the_post_effects_after_each_change_and_keeps_them() {
     let world = save.path().join("world");
     let (_dir, instance) = start(&world).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    // As vanilla: each join says what is on the screen, also when nothing is.
-    let got = told(&mut ann).await;
-    assert_eq!(lists(&got), [Vec::<&str>::new()], "{got:?}");
+    // The join's empty list changes nothing on the screen.
+    let got = seen(&mut ann, 700).await;
+    assert!(lists(&got).is_empty(), "{got:?}");
 
     assert_eq!(after(&mut ann, "blur").await, ["minecraft:blur"]);
     let both = ["minecraft:blur", "minecraft:creeper"];

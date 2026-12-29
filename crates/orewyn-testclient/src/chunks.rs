@@ -61,6 +61,8 @@ pub(crate) struct View {
     /// The dimension type of the world that the client is in.
     pub dimension_type: String,
     pub batches: u32,
+    /// Whether the screen has post effects.
+    pub affected: bool,
 }
 
 impl View {
