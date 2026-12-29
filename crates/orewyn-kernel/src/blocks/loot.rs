@@ -14,6 +14,7 @@ impl State {
     /// held it up, or a command destroyed it. Also lets the mobs that blocks spawn appear.
     pub(super) fn drop_broken(&mut self) {
         let mut broken = Vec::new();
+        let mut emptied = Vec::new();
         let mut spawns = Vec::new();
         let mut releases = Vec::new();
         for (world, changed) in &mut self.blocks.changed {
@@ -23,6 +24,11 @@ impl State {
             releases.extend(mobs.into_iter().map(|m| (world.clone(), m)));
             let blocks = std::mem::take(&mut changed.broken);
             broken.extend(blocks.into_iter().map(|b| (world.clone(), b)));
+            let containers = std::mem::take(&mut changed.emptied);
+            emptied.extend(containers.into_iter().map(|c| (world.clone(), c)));
+        }
+        for (world, (pos, container)) in emptied {
+            self.spill_container(&world, pos, container, false);
         }
         for (world, (pos, state)) in broken {
             self.drop_block(&world, pos, state, None, None);
