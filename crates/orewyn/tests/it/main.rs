@@ -18,7 +18,6 @@ mod arrow_effects;
 mod backups;
 mod beacons;
 mod beds;
-mod blast_knockback;
 mod block_based_tests;
 mod block_cases;
 mod block_drops;

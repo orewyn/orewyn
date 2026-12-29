@@ -16,6 +16,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
+mod knockback;
+
 /// What the client is told in the time that a fuse burns and a little more.
 async fn blast(client: &mut TestClient) -> Vec<Other> {
     client.others_in(Duration::from_secs(8)).await.unwrap()
