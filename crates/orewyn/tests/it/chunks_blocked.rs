@@ -12,7 +12,7 @@ use common::movement::PATIENCE;
 use common::worlds::join;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 /// The flat world, whose generator waits while the latch is shut.
 struct Latched {
@@ -45,7 +45,7 @@ impl WorldGenerator for Latched {
         self.flat.generate(ctx, chunk, status, near)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 

@@ -15,7 +15,7 @@ use common::worlds::{join, message, seen};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 /// The flat world with its surface at y = 63, and at the spawn point a wall
 /// to the east, a slab to the west and a stair to the north.
@@ -48,7 +48,7 @@ impl WorldGenerator for Course {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 

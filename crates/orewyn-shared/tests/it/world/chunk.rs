@@ -151,7 +151,7 @@ fn the_small_tables_survive_their_bytes() {
     );
     assert_eq!(decode_spawn(&encode_spawn(None)).ok(), Some(None));
     assert_eq!(
-        decode_spawn(&encode_spawn(Some((1, -2, 3)))).ok(),
-        Some(Some((1, -2, 3)))
+        decode_spawn(&encode_spawn(Some([1, -2, 3].into()))).ok(),
+        Some(Some([1, -2, 3].into()))
     );
 }

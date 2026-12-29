@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{BiomeRegistry, Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BiomeRegistry, BlockPos, Chunk, Status, StatusPlan};
 
 use super::{GROUND, earned, give_and_use, saved};
 use crate::common::building::{joined, plain, world};
@@ -43,7 +43,7 @@ impl WorldGenerator for Meadow {
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.flat.spawn(ctx)
     }
 

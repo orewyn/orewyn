@@ -38,7 +38,7 @@ pub(crate) const SENDER: &str = "host:structures";
 /// yourself.
 pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Option<BlockPos>> {
     let result = match decode_located(bytes) {
-        Some(answer) => answer.map(|at| at.map(BlockPos::from)).map_err(Error::from),
+        Some(answer) => answer.map_err(Error::from),
         None => Err(Error::new(
             "the answer of the structure search is not valid",
         )),

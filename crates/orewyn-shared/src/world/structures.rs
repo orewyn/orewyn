@@ -1,12 +1,12 @@
 //! The structure data of a chunk, as a generator hands it to storage: the starts in the chunk
 //! and the chunks whose starts reach it.
 
-use crate::world::Compound;
 use crate::world::prelude::{String, Vec};
+use crate::world::{BlockPos, ChunkPos, Compound};
 
 /// The answer of a structure search: the position, `None` when there is none in reach, or why
 /// the search did not run.
-pub type Located = Result<Option<[i32; 3]>, String>;
+pub type Located = Result<Option<BlockPos>, String>;
 
 /// The bytes of a [`Located`] on its way from the host to a plugin. They are a tag (0 none, 1
 /// found, 2 error), then three little-endian `i32` or the message.
@@ -15,7 +15,7 @@ pub fn encode_located(answer: &Located) -> Vec<u8> {
     match answer {
         Ok(None) => [0].into(),
         Ok(Some(at)) => core::iter::once(1)
-            .chain(at.iter().flat_map(|v| v.to_le_bytes()))
+            .chain(<[i32; 3]>::from(*at).iter().flat_map(|v| v.to_le_bytes()))
             .collect(),
         Err(why) => core::iter::once(2).chain(why.bytes()).collect(),
     }
@@ -30,7 +30,7 @@ pub fn decode_located(bytes: &[u8]) -> Option<Located> {
         1 => {
             let (words, tail) = rest.as_chunks::<4>();
             match (words, tail) {
-                ([x, y, z], []) => Some(Ok(Some([*x, *y, *z].map(i32::from_le_bytes)))),
+                ([x, y, z], []) => Some(Ok(Some([*x, *y, *z].map(i32::from_le_bytes).into()))),
                 _ => None,
             }
         }
@@ -41,11 +41,15 @@ pub fn decode_located(bytes: &[u8]) -> Option<Located> {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_located, encode_located};
+    use super::{BlockPos, decode_located, encode_located};
 
     #[test]
     fn a_located_answer_survives_its_bytes() {
-        for answer in [Ok(None), Ok(Some([-30_000_000, 0, 7])), Err("no".into())] {
+        for answer in [
+            Ok(None),
+            Ok(Some(BlockPos::new(-30_000_000, 0, 7))),
+            Err("no".into()),
+        ] {
             assert_eq!(decode_located(&encode_located(&answer)), Some(answer));
         }
         for bad in [&[][..], &[0, 1], &[1, 2, 3], &[9]] {
@@ -59,8 +63,8 @@ mod tests {
 pub struct ChunkStructures {
     /// The starts in this chunk.
     pub starts: Vec<StructureStart>,
-    /// By structure ID, the chunks `(x, z)` whose start of it reaches this chunk.
-    pub references: Vec<(String, Vec<(i32, i32)>)>,
+    /// By structure ID, the chunks whose start of it reaches this chunk.
+    pub references: Vec<(String, Vec<ChunkPos>)>,
 }
 
 /// One start with its jigsaw pieces.
@@ -68,8 +72,8 @@ pub struct ChunkStructures {
 pub struct StructureStart {
     /// The structure ID.
     pub id: String,
-    /// The chunk `(x, z)` it starts in.
-    pub chunk: (i32, i32),
+    /// The chunk it starts in.
+    pub chunk: ChunkPos,
     /// The pieces.
     pub pieces: Vec<SavedPiece>,
 }
@@ -104,7 +108,7 @@ pub struct JigsawPiece {
     /// The lowest corner, then the highest.
     pub bounding_box: [i32; 6],
     /// The template origin.
-    pub position: [i32; 3],
+    pub position: BlockPos,
     /// `NONE`, `CLOCKWISE_90`, `CLOCKWISE_180` or `COUNTERCLOCKWISE_90`.
     pub rotation: &'static str,
     /// The height of the ground above the box's floor.
@@ -119,7 +123,7 @@ pub struct JigsawPiece {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PieceJunction {
     /// X, ground height and Z of the join.
-    pub source: [i32; 3],
+    pub source: BlockPos,
     /// The height of the other piece's jigsaw over this one's.
     pub delta_y: i32,
     /// Whether the other piece is rigid.

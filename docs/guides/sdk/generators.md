@@ -22,7 +22,7 @@ Every function gets `about`: `orewyn::chunks::codec::decode_world` gives the wor
 
 - `statuses(world, about)` gives the plan: the steps the generator takes and the neighbours each one reads or writes, as the bytes of `StatusPlan`.
 - `generate(world, about, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. It runs beside the ticks.
-- `spawn(world, about)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
+- `spawn(world, about)` gives the spawn point as 12 bytes (`encode_spawn` of a `BlockPos`), or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world, about)` gives the dimension types that the generator fills, one ID on each line. Give an error for a preset that the generator does not have.
 
 Every call has the deadline of a job (`plugin-limits.job-deadline-ms`, 10 seconds) and runs on a copy of the plugin that is there for it, so it does not see what an earlier call left in memory. A plugin with state hooks keeps one copy and has the hard deadline.

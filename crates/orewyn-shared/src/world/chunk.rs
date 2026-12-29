@@ -159,7 +159,7 @@ impl Chunk {
 
     /// The positions of the blocks whose state `wanted` accepts, lowest first. A chunk section
     /// whose palette has none costs no look at its blocks.
-    pub fn find_blocks(&self, wanted: impl Fn(u32) -> bool + Copy) -> Vec<[i32; 3]> {
+    pub fn find_blocks(&self, wanted: impl Fn(u32) -> bool + Copy) -> Vec<BlockPos> {
         let mut out = Vec::new();
         let base = [self.pos.x.saturating_mul(16), self.pos.z.saturating_mul(16)];
         for (bottom, section) in (self.dimension.min_y..).step_by(16).zip(&self.sections) {
@@ -169,7 +169,7 @@ impl Chunk {
             for (y, z, x) in (0..16).flat_map(|y| (0..256).map(move |i| (y, i / 16, i % 16))) {
                 let at = |v: i32| usize::try_from(v).unwrap_or(0);
                 if wanted(section.block(at(x), at(y), at(z))) {
-                    out.push([base[0] + x, bottom + y, base[1] + z]);
+                    out.push(BlockPos::new(base[0] + x, bottom + y, base[1] + z));
                 }
             }
         }

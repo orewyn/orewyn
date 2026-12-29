@@ -8,8 +8,8 @@ use crate::model::saving::Saving;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{NeighbourRef, OldChunks, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
-    Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status, StatusPlan,
-    Step,
+    BlockPos, Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status,
+    StatusPlan, Step,
 };
 
 /// A generator that writes the status number into one block of its chunk, and in `features`
@@ -62,7 +62,7 @@ impl WorldGenerator for Test {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 }

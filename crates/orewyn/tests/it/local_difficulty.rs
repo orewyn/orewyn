@@ -8,7 +8,7 @@ use std::sync::Arc;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common;
 use crate::common::flat::{Flat, config, flat};
@@ -25,7 +25,7 @@ impl WorldGenerator for Stayed {
         self.0.plan(ctx)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.0.spawn(ctx)
     }
 

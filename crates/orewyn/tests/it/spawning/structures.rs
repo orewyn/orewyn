@@ -11,7 +11,7 @@ use orewyn::storage::anvil::structures_opaque;
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::structures::{ChunkStructures, CodedPiece, SavedPiece, StructureStart};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common;
 use common::building::{joined, mob_world, plain, registry_id};
@@ -42,7 +42,7 @@ impl WorldGenerator for Built {
         let starts = if (chunk.pos.x, chunk.pos.z) == (self.start, 0) {
             vec![StructureStart {
                 id: self.id.to_owned(),
-                chunk: (self.start, 0),
+                chunk: [self.start, 0].into(),
                 pieces: vec![SavedPiece::Coded(CodedPiece {
                     id: "minecraft:test",
                     bounding_box: [-200, 0, -200, 200, 100, 200],
@@ -56,12 +56,12 @@ impl WorldGenerator for Built {
         };
         chunk.opaque = structures_opaque(&ChunkStructures {
             starts,
-            references: vec![(self.id.to_owned(), vec![(self.start, 0)])],
+            references: vec![(self.id.to_owned(), vec![[self.start, 0].into()])],
         });
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.flat.spawn(ctx)
     }
 

@@ -13,7 +13,7 @@ use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Status, StatusPlan};
 
 const WHEAT: [i32; 3] = [3, 63, 0];
 const SAPLING: [i32; 3] = [-6, 63, 5];
@@ -67,7 +67,7 @@ impl WorldGenerator for Garden {
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.stone.spawn(ctx)
     }
 

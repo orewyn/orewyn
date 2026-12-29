@@ -22,7 +22,7 @@ use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Status, StatusPlan};
 
 use crate::common;
 use common::flat::{Flat, flat, registry};
@@ -84,7 +84,7 @@ impl WorldGenerator for Arena {
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.flat.spawn(ctx)
     }
 

@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator, one_by_one};
-use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan, Step};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, Status, StatusPlan, Step};
 
 use super::super::{Providers, WorldChunks};
 use super::mock::{Dark, Memory};
@@ -100,7 +100,7 @@ impl WorldGenerator for Spill {
         one_by_one(self, ctx, region, centres, step)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 }

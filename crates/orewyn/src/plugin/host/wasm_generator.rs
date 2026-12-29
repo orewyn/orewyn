@@ -141,7 +141,10 @@ impl WasmGenerator {
         worlds
             .iter()
             .filter(|served| served.needs_spawn)
-            .map(|served| (served.ctx.world.clone(), self.spawn(&served.ctx)))
+            .map(|served| {
+                let at = self.spawn(&served.ctx).map(|p| (p.x, p.y, p.z));
+                (served.ctx.world.clone(), at)
+            })
             .collect()
     }
 

@@ -58,11 +58,11 @@ impl Explore for Explorer {
     fn map(&self, destination: &str, zoom: i32) -> Option<Explored> {
         let tag = format!("#{}", destination.trim_start_matches('#'));
         let sought = Sought::Structure(&tag);
-        let found = self.generator.find(&self.ctx, sought, self.from);
+        let found = self.generator.find(&self.ctx, sought, self.from.into());
         let found = found
             .map_err(|e| tracing::warn!(exception.message = %e, "a map found no structure"))
             .ok()??;
-        let at = [found.at[0], found.at[2]];
+        let at = [found.at.x, found.at.z];
         let scale = u8::try_from(zoom.clamp(0, i32::from(MAX_SCALE))).unwrap_or(MAX_SCALE);
         let mut data = MapData::fresh(&self.ctx.world, at, scale);
         data.unlimited = true;
