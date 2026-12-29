@@ -42,6 +42,9 @@ pub struct Mount {
     /// that takes no chest. [`MobAttributes::strength`](super::MobAttributes::strength)
     /// gives one mob its own.
     pub chest: u8,
+    /// The jump key dashes, as for a camel: the client of the rider who steers moves it on
+    /// ahead, and the instance takes that move.
+    pub dashes: bool,
 }
 
 impl Mount {

@@ -8,6 +8,7 @@ use orewyn_shared::world::physics::{Aabb, Physics};
 use super::reins::Reins;
 use crate::kernel::boat::drive::{TOO_FAST, WRONG, squared};
 use crate::kernel::boat::float::Sea;
+use crate::kernel::entities::camel;
 use crate::kernel::entities::{Entity, worn_slot};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -109,7 +110,7 @@ impl State {
     }
 
     /// The mount that `player` steers, and what it is.
-    fn reins_of(&self, player: EntityId) -> Option<(EntityId, Mount)> {
+    pub(super) fn reins_of(&self, player: EntityId) -> Option<(EntityId, Mount)> {
         let vehicle = self.entities.riding.vehicle_of(player)?;
         let first = self.entities.riding.riders(vehicle).first() == Some(&player);
         let mount = self.mount_of(vehicle)?;
@@ -139,7 +140,8 @@ impl State {
         let finite =
             to.position.iter().all(|v| v.is_finite()) && to.yaw.is_finite() && to.pitch.is_finite();
         let mut supported = to.on_ground;
-        let mut blocked = !finite || squared(to.position, from) > TOO_FAST;
+        let mut blocked =
+            !finite || squared(to.position, from) > TOO_FAST || camel::gets_nowhere(e, to.position);
         if let Some(physics) = chunks.providers.physics.as_deref().filter(|_| !blocked) {
             let sea = Sea { chunks, physics };
             let size = [hull.width, hull.height];
