@@ -155,7 +155,7 @@ pub struct Mover {
     /// Lava holds it up and it walks on it as on land, as vanilla's striders do.
     pub strides: bool,
     /// For a mob that climbs walls, as vanilla's spiders do: whether its last move ran into
-    /// one, which lets it climb in this tick. `None` for every other body.
+    /// one, which lets it climb in this tick. Cobwebs do not hold it. `None` for every other body.
     pub clings: Option<bool>,
     /// The ticks until it can jump again.
     pub jump_delay: u8,

@@ -1,9 +1,9 @@
-//! The spiders of `test:herd`, as a client sees them climb a wall.
+//! The spiders of `test:herd`, as a client sees them climb a wall and cross cobwebs.
 
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
-use super::started;
+use super::{at, started};
 use crate::mobs_hurt::{next, spawned};
 
 /// Whether the spider shows that it climbs.
@@ -44,5 +44,48 @@ async fn a_spider_and_a_cave_spider_climb_a_wall_that_they_are_driven_into() {
         })
     };
     next(&mut ann, |s| climbed(&[seen.as_slice(), s].concat())).await;
+    instance.shutdown().await;
+}
+
+/// How far south each message moved the mob, while it was among the cobwebs.
+fn steps(seen: &[Other], mob: i32) -> Vec<f64> {
+    let among: Vec<f64> = seen
+        .iter()
+        .filter_map(|o| match o {
+            Other::Moved { id, position, .. } if *id == mob => Some(position.2),
+            _ => None,
+        })
+        .filter(|z| (5.0..11.0).contains(z))
+        .collect();
+    among.windows(2).map(|w| w[1] - w[0]).collect()
+}
+
+#[tokio::test]
+async fn a_spider_and_a_cave_spider_cross_cobwebs_at_full_speed() {
+    let dir = tempfile::tempdir().unwrap();
+    let (instance, mut ann) = started(&dir.path().join("world")).await;
+    instance.command("summon spider -2.5 63 -6.5");
+    instance.command("summon cave_spider 3.5 63 -6.5");
+    let mut seen = next(&mut ann, |s| {
+        spawned(s, "spider").len() == 1 && spawned(s, "cave_spider").len() == 1
+    })
+    .await;
+    instance.command("fill -8 63 4 8 63 12 cobweb");
+    let spiders = [
+        spawned(&seen, "spider")[0],
+        spawned(&seen, "cave_spider")[0],
+    ];
+    let across = |s: &[Other]| {
+        spiders
+            .iter()
+            .all(|&m| at(s, m).is_some_and(|p| p.2 > 11.0))
+    };
+    let rest = next(&mut ann, |s| across(&[seen.as_slice(), s].concat())).await;
+    seen.extend(rest);
+    for mob in spiders {
+        // In a cobweb a mob makes less than 0.1 of a block in a tick.
+        let steps = steps(&seen, mob);
+        assert!(steps.iter().all(|&step| step > 0.15), "{steps:?}");
+    }
     instance.shutdown().await;
 }
