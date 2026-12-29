@@ -5,18 +5,21 @@ use orewyn::instance::Instance;
 use orewyn::protocol::{Nbt, Position, VarInt};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SignUpdate;
 
-use crate::common::building::{item, joined, state_of};
+use crate::common::building::{joined, state_of};
 use crate::common::inventory::Player;
+use crate::common::setups::caught_up;
 use crate::displays::books::setup;
+
+mod commands;
 
 /// The stone that the sign is placed on, and the sign.
 pub(crate) const GROUND: [i32; 3] = [1, 62, 1];
 pub(crate) const SIGN: [i32; 3] = [1, 63, 1];
 
-async fn give(instance: &Instance, ann: &mut Player, item: &str) {
+pub(super) async fn give(instance: &Instance, ann: &mut Player, item: &str) {
     instance.command("clear Ann");
     instance.command(&format!("give Ann {item}"));
-    ann.wait(500).await;
+    caught_up(instance, ann, "Ann").await;
 }
 
 pub(crate) async fn type_on(player: &mut Player, at: [i32; 3], front: bool, first: &str) {
@@ -69,13 +72,12 @@ async fn a_placed_sign_opens_its_editor_and_others_see_what_is_typed() {
     give(&instance, &mut ann, "oak_sign").await;
 
     ann.use_on(GROUND).await;
-    ann.until(|ann| !ann.editors.is_empty()).await;
-    assert_eq!(ann.editors, [(SIGN, true)]);
     let [x, y, z] = SIGN;
-    assert_eq!(
-        ann.client.block_at(x, y, z),
-        state_of("oak_sign[rotation=8]")
-    );
+    let placed = state_of("oak_sign[rotation=8]");
+    ann.until(|ann| !ann.editors.is_empty() && ann.client.block_at(x, y, z) == placed)
+        .await;
+    assert_eq!(ann.editors, [(SIGN, true)]);
+    assert_eq!(ann.client.block_at(x, y, z), placed);
 
     type_on(&mut ann, SIGN, true, "§cHello").await;
     bob.until(|bob| first_line(bob).as_deref() == Some("Hello"))
@@ -83,8 +85,10 @@ async fn a_placed_sign_opens_its_editor_and_others_see_what_is_typed() {
 
     // The editor shut with that: more of it changes nothing.
     type_on(&mut ann, SIGN, true, "again").await;
-    ann.wait(600).await;
-    bob.wait(100).await;
+    // A click after it is handled after it.
+    ann.use_on(GROUND).await;
+    bob.stays(600, |bob| first_line(bob).as_deref() == Some("Hello"))
+        .await;
     assert_eq!(first_line(&bob).as_deref(), Some("Hello"));
 
     // A click opens it again, but not for two players at once.
@@ -92,6 +96,7 @@ async fn a_placed_sign_opens_its_editor_and_others_see_what_is_typed() {
     ann.use_on(SIGN).await;
     ann.until(|ann| ann.editors.len() == 2).await;
     bob.use_on(SIGN).await;
+    bob.stays(300, |bob| bob.editors.is_empty()).await;
     assert!(bob.editors.is_empty());
     type_on(&mut bob, SIGN, true, "Bob").await;
     type_on(&mut ann, SIGN, true, "Ann").await;
@@ -116,6 +121,7 @@ async fn dyes_ink_sacs_and_honeycomb_change_a_sign_which_is_kept_over_a_restart(
     type_on(&mut ann, SIGN, true, "Shop").await;
     give(&instance, &mut ann, "stick").await;
     ann.use_on(SIGN).await;
+    ann.until(|ann| ann.editors.len() == 2).await;
     type_on(&mut ann, SIGN, true, "Shop").await;
     ann.until(|ann| first_line(ann).as_deref() == Some("Shop"))
         .await;
@@ -141,6 +147,7 @@ async fn dyes_ink_sacs_and_honeycomb_change_a_sign_which_is_kept_over_a_restart(
     let editors = ann.editors.len();
     give(&instance, &mut ann, "blue_dye").await;
     ann.use_on(SIGN).await;
+    ann.stays(300, |ann| ann.editors.len() == editors).await;
     assert_eq!(ann.editors.len(), editors);
     assert_eq!(tag(&ann, "color"), Some(Nbt::String("red".into())));
     drop(ann);
@@ -151,74 +158,6 @@ async fn dyes_ink_sacs_and_honeycomb_change_a_sign_which_is_kept_over_a_restart(
         .await;
     assert_eq!(tag(&ann, "color"), Some(Nbt::String("red".into())));
     assert_eq!(tag(&ann, "is_waxed"), Some(Nbt::Byte(1)));
-    instance.shutdown().await;
-}
-
-/// A sign at `SIGN` whose first two front lines run these commands, beside `extra` data.
-fn command_sign(instance: &Instance, extra: &str, [first, second]: [&str; 2]) {
-    let line = |text: &str, command: &str| {
-        format!(r#"{{text:"{text}",click_event:{{action:"run_command",command:"{command}"}}}}"#)
-    };
-    let (first, second) = (line("go", first), line("on", second));
-    let [x, y, z] = SIGN;
-    instance.command(&format!(
-        r#"setblock {x} {y} {z} oak_sign[rotation=8]{{{extra}front_text:{{messages:[{first},{second},{{text:""}},{{text:""}}]}}}}"#
-    ));
-}
-
-#[tokio::test]
-async fn a_click_runs_the_commands_of_a_sign_from_its_block_as_an_operator_in_silence() {
-    let (instance, mut ann) = setup(None).await;
-    // Above the sign, from its middle; then what only an operator may, on who clicked.
-    command_sign(
-        &instance,
-        "allow_op_features:1b,",
-        ["setblock ~ ~2 ~ stone", "/give @s diamond"],
-    );
-    let [x, y, z] = SIGN;
-    let sign = state_of("oak_sign[rotation=8]");
-    ann.until(|ann| ann.client.block_at(x, y, z) == sign).await;
-
-    ann.use_on(SIGN).await;
-    let mut said = Vec::new();
-    ann.until(|ann| ann.client.block_at(x, y + 2, z) == state_of("stone"))
-        .await;
-    said.extend(ann.wait(600).await);
-    let diamond = item("diamond");
-    assert!(ann.own.slots.iter().any(|(_, s)| s.item == diamond));
-    assert_eq!(said, Vec::<String>::new());
-    assert!(ann.editors.is_empty());
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_sign_that_may_not_run_commands_says_so_and_typed_text_runs_nothing() {
-    let (instance, mut ann) = setup(None).await;
-    command_sign(&instance, "", ["setblock ~ ~2 ~ stone", "give @s diamond"]);
-    let [x, y, z] = SIGN;
-    let sign = state_of("oak_sign[rotation=8]");
-    ann.until(|ann| ann.client.block_at(x, y, z) == sign).await;
-    ann.use_on(SIGN).await;
-    ann.until(|ann| !ann.bar.is_empty()).await;
-    assert!(
-        ann.bar[0].contains("click_actions_disabled"),
-        "{:?}",
-        ann.bar
-    );
-    assert!(ann.editors.is_empty());
-    assert_eq!(ann.client.block_at(x, y + 2, z), state_of("air"));
-
-    // What a player types is only text, so a click opens the editor again.
-    instance.command(&format!("setblock {x} {y} {z} air"));
-    give(&instance, &mut ann, "oak_sign").await;
-    ann.use_on(GROUND).await;
-    ann.until(|ann| ann.editors.len() == 1).await;
-    type_on(&mut ann, SIGN, true, "/give @s diamond").await;
-    give(&instance, &mut ann, "stick").await;
-    ann.use_on(SIGN).await;
-    ann.until(|ann| ann.editors.len() == 2).await;
-    let diamond = item("diamond");
-    assert!(ann.own.slots.iter().all(|(_, s)| s.item != diamond));
     instance.shutdown().await;
 }
 
