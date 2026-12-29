@@ -44,6 +44,7 @@ impl State {
         self.publish_loose();
         self.publish_carts();
         self.publish_tags();
+        self.publish_chunked_tags();
         self.publish_eyes(&changed);
         self.publish_attributes(&changed);
         self.publish_seatings(&changed);

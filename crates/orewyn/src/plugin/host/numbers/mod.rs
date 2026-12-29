@@ -12,6 +12,7 @@ mod entities;
 mod entities_any;
 mod instance;
 mod loot;
+mod online;
 mod players;
 mod recipes;
 mod rest;
@@ -114,6 +115,7 @@ pub(crate) fn link(
         worlds,
     };
     match contract {
+        "host:players/read" => online::players(import),
         "host:players/state" | "host:players/change" => players::body(import),
         "host:clients/read" | "host:clients/manage" => clients::client(import),
         "host:worlds/read" | "host:worlds/manage" | "host:saved-worlds/manage" => {

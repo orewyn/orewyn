@@ -186,6 +186,7 @@ impl Flight {
         Self {
             position,
             velocity,
+            met: [0.0; 3],
             ticks: 0,
             stuck: false,
             pressed: false,

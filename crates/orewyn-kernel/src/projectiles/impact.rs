@@ -156,7 +156,7 @@ impl State {
         let target = match met {
             Met::Entity(target) => Some(target),
             Met::Block(struck) => {
-                self.hit_block(&world, struck, &shot);
+                self.hit_block(&world, id, struck, &shot);
                 None
             }
         };

@@ -114,6 +114,7 @@ public final class BehaviourReport {
             .append(named("block.composter.ready", SoundEvents.COMPOSTER_READY))
             .append(named("block.cake.add_candle", SoundEvents.CAKE_ADD_CANDLE))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
+            .append(named("block.amethyst_block.chime", SoundEvents.AMETHYST_BLOCK_CHIME))
             .append(signalSounds())
             .append(named("item.honeycomb.wax_on", SoundEvents.HONEYCOMB_WAX_ON.value()))
             .append(named("item.axe.strip", SoundEvents.AXE_STRIP.value()))

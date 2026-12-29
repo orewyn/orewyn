@@ -1,14 +1,13 @@
 //! What the fuse of a creeper does, as in vanilla 26.4.1.
-//!
-//! `ponytail:` a charged one knocks no head off the mobs that it kills. Upgrade path: the
-//! loot of `charged_creeper`.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use orewyn_shared::world::game_rules::{MOB_EXPLOSION_DROP_DECAY, MOB_GRIEFING};
 use orewyn_shared::world::mobs::Fuse;
 
 use super::around::NEAR;
+use crate::kernel::entities::{Blaster, Entity, event_entity};
 use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -20,6 +19,10 @@ const POWERED: u8 = 17;
 /// The radius of the explosion, and how many times that of a charged one.
 const RADIUS: f32 = 3.0;
 const CHARGED: f32 = 2.0;
+
+fn charged(e: &Entity) -> bool {
+    e.metadata.contains(&(POWERED, MetadataValue::Bool(true)))
+}
 
 impl State {
     /// Those of `ids` that see whom they go for, and want to know it: a mob that explodes,
@@ -47,6 +50,13 @@ impl State {
         ids.iter().copied().filter(sees).collect()
     }
 
+    /// The mob that explodes, as the deaths of its blast name it.
+    pub(crate) fn blaster(&self, id: EntityId) -> Option<Arc<Blaster>> {
+        let e = self.entities.all.get(&id)?;
+        let (mob, charged) = (event_entity(e)?, charged(e));
+        Some(Arc::new(Blaster { mob, charged }))
+    }
+
     pub(super) fn fuse(&mut self, id: EntityId, fuse: Fuse) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -61,7 +71,7 @@ impl State {
             }
             Fuse::Shrinks => e.describe(vec![(SWELL_DIRECTION, MetadataValue::Int(-1))]),
             Fuse::Explodes => {
-                let charged = e.metadata.contains(&(POWERED, MetadataValue::Bool(true)));
+                let charged = charged(e);
                 let rules = self.rules_of(&world);
                 let blast = Blast {
                     center,

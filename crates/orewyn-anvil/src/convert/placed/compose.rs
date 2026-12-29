@@ -16,6 +16,7 @@ use crate::tag::uuid_ints;
 pub(super) fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut out = unmarked(placed, what)?;
     turned(&mut out, placed.rotation, what)?;
+    moved(&mut out, placed, what)?;
     if placed.values.is_empty() {
         out.remove(VALUES);
     } else {
@@ -36,6 +37,28 @@ fn turned(out: &mut NbtCompound, rotation: [f32; 2], what: &str) -> Result<(), A
             Nbt::List(list.map_err(|e| bad(what, e.to_string()))?),
         );
     }
+    Ok(())
+}
+
+/// Notes a move since the compound was loaded: a teleport moves what is placed.
+fn moved(out: &mut NbtCompound, placed: &SavedPlaced, what: &str) -> Result<(), AnvilError> {
+    let saved = Entity::decode(out).base.pos;
+    // By the bits, as a turn.
+    if saved.map(|p| p.map(f64::to_bits)) == Some(placed.position.map(f64::to_bits)) {
+        return Ok(());
+    }
+    let list = NbtList::new(placed.position.map(Nbt::Double).to_vec());
+    out.insert(
+        "Pos",
+        Nbt::List(list.map_err(|e| bad(what, e.to_string()))?),
+    );
+    let block = match &placed.body {
+        PlacedBody::Frame(f) => f.block,
+        PlacedBody::Painting { block, .. } => *block,
+        PlacedBody::Cushion { .. } => block_of(placed.position),
+        PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => return Ok(()),
+    };
+    out.insert("block_pos", Nbt::IntArray(block.to_vec()));
     Ok(())
 }
 

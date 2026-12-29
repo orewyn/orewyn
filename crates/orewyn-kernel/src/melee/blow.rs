@@ -1,6 +1,9 @@
 //! A hit that may happen, and what it is made from.
 
+use std::sync::Arc;
+
 use crate::kernel::combat::{ArrowShot, Source};
+use crate::kernel::entities::Blaster;
 use crate::kernel::store::EntityId;
 use crate::model::EffectInstance;
 
@@ -76,6 +79,8 @@ pub(crate) struct Blow {
     /// Asked for by a plugin or a command, so that no enchantment of the attacker answers it.
     pub commanded: bool,
     pub on_hit: OnHit,
+    /// The mob whose blast this is.
+    pub blaster: Option<Arc<Blaster>>,
 }
 
 impl Blow {
@@ -94,6 +99,7 @@ impl Blow {
             sweep: Vec::new(),
             commanded: false,
             on_hit: OnHit::default(),
+            blaster: None,
         }
     }
 }
