@@ -11,7 +11,8 @@
         { "title": "Every packet encoded and decoded", "status": "built" },
         { "title": "Resource packs and forms", "status": "built" },
         { "title": "Answering a ping during play", "status": "open" },
-        { "title": "One write a tick to each client", "status": "built" }
+        { "title": "One write a tick to each client", "status": "built" },
+        { "title": "A change is encoded once for all viewers", "status": "built" }
       ]
     },
     {
@@ -39,6 +40,7 @@
         { "title": "Saved player data", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Movement checks", "status": "built" },
+        { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" },
         { "title": "Fall damage of a ridden mount and its riders", "status": "built" }
       ]
@@ -86,8 +88,10 @@
         { "title": "Paths over lava", "status": "built" },
         { "title": "The spawn cycle and its caps", "status": "built" },
         { "title": "Plugin entities", "status": "built" },
+        { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
-        { "title": "Names kept on boats and minecarts", "status": "built" }
+        { "title": "Names kept on boats and minecarts", "status": "built" },
+        { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" }
       ]
     },
     {
@@ -114,6 +118,8 @@
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
+        { "title": "Number providers for plugins", "status": "built" },
+        { "title": "Number providers that read command storage and environment attributes", "status": "open" },
         { "title": "Removing a signed chat message", "status": "open" },
         { "title": "Signatures of /msg and its kin", "status": "open" },
         { "title": "Every argument form of the built-in commands", "status": "open" }
