@@ -439,6 +439,9 @@ interface events {
     /// One value for each argument of the declaration, in its order.
     args: list<command-value>,
     source: command-source,
+    /// Names the `minecraft:message` argument of a line that a player typed, to
+    /// send it on with their signature; empty without one.
+    message: option<string>,
   }
 
   /// A command that a player typed.

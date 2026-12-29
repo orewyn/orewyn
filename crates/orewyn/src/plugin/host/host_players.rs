@@ -11,6 +11,7 @@ use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_worlds::done;
 
 mod fishing;
+mod relay;
 pub(super) mod vitals;
 
 /// Answers one call; the player handle is the first argument of every function.
@@ -24,6 +25,9 @@ pub(crate) fn call(
 ) -> Result<Value, ContractError> {
     if let ("host:players/message", "send", [Value::Str(text)]) = (contract, function, rest) {
         return done(worlds.message(by, player, Text::plain(text.clone())));
+    }
+    if let ("host:players/message", "relay", args) = (contract, function, rest) {
+        return relay::call(worlds, by, player, args);
     }
     let row = worlds.client(player).map_err(failed)?;
     if let Some(answer) = fishing::call(worlds, by, contract, (function, player, rest)) {

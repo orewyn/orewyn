@@ -5,23 +5,37 @@ use crate::protocol::generated::types::{BoundChatType, ChatType, ChatTypeParamet
 use crate::protocol::{IdOr, Nbt};
 use crate::tools::testclient::markup::markup;
 
-pub(crate) fn player(packet: &PlayerChat) -> String {
-    bound(&packet.chat_type, packet.body.content.as_str())
+pub(crate) fn player(types: &[String], packet: &PlayerChat) -> String {
+    bound(types, &packet.chat_type, packet.body.content.as_str())
 }
 
-pub(crate) fn disguised(packet: &DisguisedChat) -> String {
-    bound(&packet.chat_type, &markup(&packet.message))
+pub(crate) fn disguised(types: &[String], packet: &DisguisedChat) -> String {
+    bound(types, &packet.chat_type, &markup(&packet.message))
 }
 
-fn bound(bound: &BoundChatType, content: &str) -> String {
+/// `types` are the IDs of the `minecraft:chat_type` registry.
+fn bound(types: &[String], bound: &BoundChatType, content: &str) -> String {
     let name = markup(&bound.name);
+    let target = bound.target_name.as_ref().map(markup).unwrap_or_default();
     match &bound.chat_type {
-        // The only registered type that is sent is `minecraft:chat`.
-        IdOr::Id(_) => format!("<{name}> {content}"),
-        IdOr::Inline(kind) => {
-            let target = bound.target_name.as_ref().map(markup).unwrap_or_default();
-            inline(kind, &name, content, &target)
+        IdOr::Id(id) => {
+            let id = usize::try_from(*id).ok().and_then(|id| types.get(id));
+            registered(id.map_or("", String::as_str), &name, content, &target)
         }
+        IdOr::Inline(kind) => inline(kind, &name, content, &target),
+    }
+}
+
+/// A registered chat type, in the English of the vanilla client.
+fn registered(id: &str, name: &str, content: &str, target: &str) -> String {
+    match id {
+        "minecraft:say_command" => format!("[{name}] {content}"),
+        "minecraft:emote_command" => format!("* {name} {content}"),
+        "minecraft:msg_command_incoming" => format!("{name} whispers to you: {content}"),
+        "minecraft:msg_command_outgoing" => format!("You whisper to {target}: {content}"),
+        "minecraft:team_msg_command_incoming" => format!("{target} <{name}> {content}"),
+        "minecraft:team_msg_command_outgoing" => format!("-> {target} <{name}> {content}"),
+        _ => format!("<{name}> {content}"),
     }
 }
 

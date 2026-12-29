@@ -10,6 +10,7 @@ use tokio_util::sync::CancellationToken;
 
 mod chat;
 
+use crate::model::ChatKind;
 pub use chat::ChatSigning;
 use chat::chat_type;
 
@@ -119,6 +120,8 @@ pub struct EdgeContext {
     pub(crate) game: Option<String>,
     /// The ID of `minecraft:chat` in the chat type registry.
     pub(crate) chat_type: i32,
+    /// The IDs of the chat types of commands, in the order of `ChatKind::ALL`.
+    pub(crate) command_types: [i32; ChatKind::ALL.len()],
     /// Item components between their stored and packet forms.
     pub(crate) components: ComponentCodec,
     /// Cancelled when the instance shuts down.
@@ -147,7 +150,8 @@ impl EdgeContext {
                     .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
             )?,
             components: ComponentCodec::new(registries),
-            chat_type: chat_type(registries),
+            chat_type: chat_type(registries, "minecraft:chat"),
+            command_types: ChatKind::ALL.map(|kind| chat_type(registries, kind.id())),
             shared: Arc::new(Shared::new(settings.max_logins_per_address_per_minute)),
             game: None,
             settings,

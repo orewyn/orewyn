@@ -8,8 +8,12 @@ use super::sent::{Signal, Waiting};
 use super::share::Share;
 use super::{Job, NpcKey, Op, plugin_data};
 
+mod messages;
+
 #[derive(Debug, Default)]
 pub(super) struct Queue {
+    /// The messages of players that plugins can still send on.
+    recent: messages::RecentMessages,
     /// Each change with its plugin, its place among that plugin's changes and the number
     /// of the call that asked for it.
     pub(super) ops: Vec<((String, u64, u64), Op)>,

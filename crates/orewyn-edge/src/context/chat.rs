@@ -35,12 +35,12 @@ impl EdgeContext {
     }
 }
 
-/// The ID of the vanilla chat type, which a data pack can change.
-pub(super) fn chat_type(registries: &RegistrySync) -> i32 {
+/// The ID of a vanilla chat type, which a data pack can change.
+pub(super) fn chat_type(registries: &RegistrySync, id: &str) -> i32 {
     let entries = registries
         .registries
         .iter()
         .find(|(name, _)| name == "minecraft:chat_type");
-    let at = entries.and_then(|(_, names)| names.iter().position(|n| n == "minecraft:chat"));
+    let at = entries.and_then(|(_, names)| names.iter().position(|n| n == id));
     at.and_then(|at| i32::try_from(at).ok()).unwrap_or(0)
 }

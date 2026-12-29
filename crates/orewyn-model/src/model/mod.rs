@@ -120,7 +120,9 @@ pub use advancement::{
 };
 pub use attribute::{ATTRIBUTES, AttributeKind, AttributesRead};
 pub use body::{BodyChange, MAX_VELOCITY, Modifiers, Vitals};
-pub use chat::{ChatForm, ChatLine, ChatMessage, ChatSender, SignedChat};
+pub use chat::{
+    ChatForm, ChatKind, ChatLine, ChatMessage, ChatSender, CommandLine, CommandMessage, SignedChat,
+};
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo, Steering};

@@ -43,6 +43,8 @@ Operators, bans and the whitelist are vanilla's four JSON files ([commands](comm
 | `"relay"` | Signatures are relayed, and players without a key can chat. |
 | `"off"` | Every line is sent unsigned, as a system message. |
 
+The message of a command such as `/msg`, `/say` and `/me` is signed as chat is. With `"require"`, a command with a message argument and no valid signature does not run.
+
 `orewyn import` reads vanilla's `enforce-secure-profile`: `true` becomes `"require"`, `false` becomes `"relay"`.
 
 ## The server list and idle players

@@ -539,6 +539,7 @@ Version 0.3.0; implemented by the host.
 Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
+- `relay(player: Handle, message: String, kind: u8, name: Vec<u8>, target: Vec<u8>, text: String) -> ()`
 
 ## `host:players/state`
 

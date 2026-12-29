@@ -39,6 +39,8 @@ pub(crate) struct Actions {
     /// The arrival of the client action that is handled now; an event that it
     /// raises carries it.
     pub(crate) arrival: Option<u32>,
+    /// The signed message of the line that runs now.
+    pub(crate) saying: Option<Box<crate::model::ChatMessage>>,
     /// When the actions of the running tick began to count: arrivals count from here.
     pub(crate) drained: Option<Instant>,
     /// When the kernel stopped taking actions for the tick before the next one.

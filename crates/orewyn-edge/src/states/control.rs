@@ -176,7 +176,7 @@ impl Control {
             | PlayerCommand::Border(_)
             | PlayerCommand::Weather(_)
             | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,
-            PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
+            PlayerCommand::CommandTree(roots) => self.relay.tree(io, roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::ReducedDebugInfo(reduced) => self.set_reduced_debug(io, reduced).await,
             PlayerCommand::LimitedCrafting(on) => operator_level::limited_crafting(io, on).await,

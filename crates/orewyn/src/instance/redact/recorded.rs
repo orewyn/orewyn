@@ -114,7 +114,12 @@ fn hide_line(acted: &mut Acted) {
         // A signature covers the text.
         said.signed = None;
     }
-    if let ClientAction::Command(line) | ClientAction::Suggest { line, .. } = &mut acted.action {
+    if let ClientAction::Command(typed) = &mut acted.action {
+        typed.line = text(&typed.line);
+        // The message and its signature would show the line.
+        typed.said = None;
+    }
+    if let ClientAction::Suggest { line, .. } = &mut acted.action {
         *line = text(line);
     }
 }

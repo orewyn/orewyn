@@ -9,6 +9,7 @@ mod fits;
 mod kind;
 mod matching;
 mod parse;
+mod signable;
 mod suggest;
 mod tree;
 
@@ -19,6 +20,7 @@ pub use fits::{selector_at, ticks};
 pub use kind::{ArgKind, REGISTRIES};
 pub use matching::{Invocation, Mismatch, matches};
 pub use parse::{SyntaxError, parse_optional, parse_syntax, usage};
+pub use signable::message_argument;
 pub use suggest::{Completing, Suggestions, completing, suggest};
 pub use tree::{Node, NodeKind, Redirect, restrict, tree};
 

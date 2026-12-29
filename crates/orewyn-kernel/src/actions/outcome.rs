@@ -44,7 +44,7 @@ impl State {
                         seq,
                         arrival,
                         command: match &action {
-                            ClientAction::Command(line) => self.command_call(entity, line),
+                            ClientAction::Command(typed) => self.typed_call(entity, typed),
                             ClientAction::SignCommand(c) => {
                                 self.sign_command_call(entity, c.sign, &c.line)
                             }
@@ -96,9 +96,9 @@ impl State {
             }
             return Ok(());
         }
-        if let ClientAction::Command(line) = &e.action {
+        if let ClientAction::Command(typed) = &e.action {
             return match self.handles.resolve(e.player) {
-                Some(player) => self.run_command(Some(player), line),
+                Some(player) => self.run_typed(Some(player), typed),
                 None => Ok(()),
             };
         }

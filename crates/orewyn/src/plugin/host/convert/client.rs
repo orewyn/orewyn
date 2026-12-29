@@ -118,7 +118,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::MenuText(t) => menu_text(t),
         ClientAction::MenuTrade(t) => menu_trade(t),
         ClientAction::Chat(m) => chat(m),
-        ClientAction::Command(line) => command(line, None, None),
+        ClientAction::Command(c) => command(&c.line, None, None),
         ClientAction::SignCommand(c) => command(&c.line, None, Some(c.sign)),
         ClientAction::CustomClick(c) => custom_click(c),
         ClientAction::CommandSuggest(s) => suggest(s),
@@ -222,7 +222,7 @@ pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
             after_click: f.after_click,
         }),
         action: match &c.action {
-            ClientAction::Command(line) => command(line, c.command.as_deref(), None),
+            ClientAction::Command(c2) => command(&c2.line, c.command.as_deref(), None),
             ClientAction::SignCommand(s) => command(&s.line, c.command.as_deref(), Some(s.sign)),
             // What the kernel cannot name, such as an entity that just went, is only a swing.
             ClientAction::Attack { .. } => c.target.as_ref().map_or(pe::ClientAction::Swing, |t| {

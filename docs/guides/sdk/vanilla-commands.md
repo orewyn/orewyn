@@ -45,7 +45,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `kill` | `ctx.kill_any` | |
 | `locate` | `ctx.locate_structure`, `ctx.locate_biome`, `ctx.locate_point` | |
 | `loot` | `ctx.roll_loot_with`, `roll_fishing`, `give_items`, `set_slot`, `spawn_item` | |
-| `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
+| `me`, `msg`, `say` | a `<x:message>` argument and `ctx.send_player_message` to each reader, which keeps the player's signature ([events](events.md#commands)) | |
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [Fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities`. `structures::saved` reads what a structure block saved | |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_at`, `play_sound_from`, `stop_sound` | |

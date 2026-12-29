@@ -115,6 +115,8 @@ pub struct Command<'a> {
     pub sign: Option<BlockPos>,
     /// Who runs it, as whom and where. It is `None` for a command that has no call.
     source: Option<&'a CommandSource>,
+    /// What [`Command::message`] gives.
+    message: Option<crate::uuid::Uuid>,
 }
 
 impl<'a> Command<'a> {
@@ -123,6 +125,13 @@ impl<'a> Command<'a> {
     #[must_use]
     pub fn source(&self) -> Option<&'a CommandSource> {
         self.source
+    }
+
+    /// The ID of the `<x:message>` argument of a typed line, which
+    /// `Ctx::send_player_message` takes to send it on with the player's signature.
+    #[must_use]
+    pub fn message(&self) -> Option<crate::uuid::Uuid> {
+        self.message
     }
 
     /// The player who runs it, for a command that declares `needs_player`: the player
@@ -185,6 +194,7 @@ impl<'a> Command<'a> {
             console: event.console,
             sign: event.sign,
             source: event.call.as_ref().map(|c| &c.source),
+            message: event.call.as_ref().and_then(|c| c.message),
         }
     }
 }
