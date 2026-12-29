@@ -180,9 +180,12 @@ impl State {
             ),
             (Some(open), _) => {
                 let (name, mut title) = layout::menu(open);
-                if let Some(Holding::Cart(number)) = open.vehicle {
-                    title = self.cart_name(&open.world, number).unwrap_or(title);
-                }
+                let named = match open.vehicle {
+                    Some(Holding::Cart(number)) => self.cart_name(&open.world, number),
+                    Some(Holding::Boat(number)) => self.boat_name(&open.world, number),
+                    _ => None,
+                };
+                title = named.unwrap_or(title);
                 let mut id = None;
                 if let Kind::Merchant(villager) = open.kind {
                     let shop = inventory.and_then(|i| i.shop.as_ref());
