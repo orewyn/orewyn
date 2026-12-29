@@ -23,6 +23,8 @@ pub(crate) enum Met {
 pub(crate) struct Wait {
     /// A hit waits for them.
     pub(super) waiting: bool,
+    /// What it hit was the head or the neck of an ender dragon.
+    pub(super) head: bool,
     /// Those that it flies through because they refused the hit.
     pub(super) passed: Vec<EntityId>,
 }

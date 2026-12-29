@@ -15,7 +15,6 @@ use crate::kernel::melee::{Blow, MOB_DAMAGE, Struck, decide, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hurt};
-use orewyn_shared::world::physics::Aabb;
 
 /// The width and height of a mob; a baby is half as big, and a cube as big as its size.
 pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
@@ -41,7 +40,7 @@ impl State {
     pub(crate) fn attack_mob(
         &mut self,
         attacker: EntityId,
-        target: EntityId,
+        (target, head): (EntityId, bool),
         queued: Option<Option<u64>>,
     ) -> bool {
         let Some(mob) = self.mob_at(target) else {
@@ -54,13 +53,14 @@ impl State {
         let may = mode != GameMode::Spectator
             && !self.deaths.is_dead(attacker)
             && self.members.get(&attacker) == Some(&mob.world)
-            && self.attack_reaches(attacker, Aabb::of_entity(mob.position, width, height));
+            && self.reaches_mob(attacker, (target, head), mob.position, (width, height));
         let Some(data) = self.player_settings.combat.clone().filter(|_| may) else {
             return true;
         };
         self.sync_held(attacker);
         let since = queued.unwrap_or_else(|| self.since_reset(attacker));
-        if let Some(blow) = self.swing_at(&data, attacker, (target, &mob.living), since) {
+        if let Some(mut blow) = self.swing_at(&data, attacker, (target, &mob.living), since) {
+            blow.on_hit.head = head;
             self.wound(&data, mob, &blow);
         }
         self.melee_swung(attacker);
@@ -126,6 +126,7 @@ impl State {
             raised_shield: None,
         };
         let amount = self.past_shell(blow.target, blow.amount);
+        let amount = self.past_scales(blow, amount);
         mob.living
             .prepare(data, blow.source, amount, &stance, difficulty)
     }
@@ -155,6 +156,8 @@ impl State {
             resistance: mob.living.equipment.knockback_resistance,
         };
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
+        // Nothing knocks a dragon back.
+        let velocity = velocity.filter(|_| !self.hits_dragon(blow.target));
         let dies = mob.living.is_dead();
         let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));

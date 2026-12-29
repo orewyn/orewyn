@@ -121,7 +121,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 20 done in Orewyn, 47 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 21 done in Orewyn, 46 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -154,7 +154,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 | `egg` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/hit.rs` hatches the chicks |
 | `guardian`, `elder_guardian`, `turtle`, `frog`, `tadpole`, `nautilus`, `zombie_nautilus` | Orewyn | open: [orewyn#2881](https://github.com/orewyn/orewyn/issues/2881) | Not in `crates/orewyn-kernel/src/entities/walkers.rs`: a mind cannot swim or walk it |
 | `end_crystal` | Orewyn | done | `crates/orewyn/tests/it/end_crystals.rs` |
-| `ender_dragon` | Orewyn | open: [orewyn#2884](https://github.com/orewyn/orewyn/issues/2884) | No movement, no hit parts and no phase that clients see (`crates/orewyn-kernel/src/entities/walkers.rs`) |
+| `ender_dragon` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_looks/dragon.rs` |
 | `ender_pearl` | Orewyn | done | `crates/orewyn/tests/it/projectiles.rs`, endermites: `crates/orewyn-kernel/src/projectiles/hit.rs` |
 | `enderman` | Orewyn | open: [orewyn#2886](https://github.com/orewyn/orewyn/issues/2886) | No look for the carried block and the open mouth (`crates/orewyn-model/src/model/appearance/table.rs`). Water hurts it (`crates/orewyn-kernel/src/projectiles/potion.rs`) |
 | `endermite`, `silverfish` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |

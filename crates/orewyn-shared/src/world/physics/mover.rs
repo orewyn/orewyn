@@ -171,6 +171,8 @@ pub struct Mover {
     pub drifts: bool,
     /// Lava holds it up and it walks on it as on land, as vanilla's striders do.
     pub strides: bool,
+    /// It flies through blocks and fluids, which never stop it, as vanilla's ender dragon.
+    pub ghost: bool,
     /// The ticks until it can jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -219,6 +221,7 @@ impl Mover {
             swims: false,
             drifts: false,
             strides: false,
+            ghost: false,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,

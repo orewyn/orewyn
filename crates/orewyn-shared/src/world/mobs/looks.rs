@@ -13,12 +13,14 @@ pub struct MobLooks(Compound);
 
 impl MobLooks {
     /// Sets a key that takes a name of vanilla, without `minecraft:`: `variant`, `color`,
-    /// `markings`, `collar_color`, `pose`, `state`, `weather_state`, `profession` or
+    /// `markings`, `collar_color`, `pose`, `state`, `phase`, `weather_state`, `profession` or
     /// `villager_type`. An evoker or illusioner also has `spell`.
     ///
     /// The `state` of an armadillo is `idle`, `rolling`, `scared` or `unrolling`. That of a
     /// copper golem is `idle`, `getting_item`, `getting_no_item`, `dropping_item` or
-    /// `dropping_no_item`. That of a sniffer is `idling`, `feeling_happy`, `scenting`,
+    /// `dropping_no_item`. The `phase` of an ender dragon is `holding_pattern`, `strafe_player`,
+    /// `landing_approach`, `landing`, `takeoff`, `sitting_flaming`, `sitting_scanning`,
+    /// `sitting_attacking`, `charging_player`, `dying` or `hovering`. That of a sniffer is `idling`, `feeling_happy`, `scenting`,
     /// `sniffing`, `searching`, `digging` or `rising`.
     #[must_use]
     pub fn name(mut self, key: &str, name: &str) -> Self {

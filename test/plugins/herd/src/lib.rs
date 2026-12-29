@@ -14,7 +14,8 @@
 //! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
 //! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
-//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`].
+//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. An ender
+//! dragon hovers and flies: see [`Dragon`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -26,6 +27,7 @@ mod bronco;
 mod changeling;
 mod cross;
 mod dolphin;
+mod dragon;
 mod dresser;
 mod flapper;
 mod drowned;
@@ -58,6 +60,7 @@ use bronco::Bronco;
 use changeling::Changeling;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
+use dragon::Dragon;
 use dresser::Dresser;
 use flapper::Flapper;
 use drowned::Drowned;
@@ -360,6 +363,7 @@ impl Herd {
                 "allay" => Box::new(Fetcher::default()),
                 "axolotl" => Box::new(Axolotl),
                 "dolphin" => Box::new(Dolphin),
+                "ender_dragon" => Box::new(Dragon),
                 "drowned" => Box::new(Drowned::default()),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
