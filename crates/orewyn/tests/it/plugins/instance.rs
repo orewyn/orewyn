@@ -16,8 +16,6 @@ use super::status::status;
 async fn motd_of(online: bool) -> String {
     let dir =
         common::packages::package_of("orewyn_test_instance").toggle("test:instance/slow", false);
-    // Not `config_text` alone: it keeps the 20 ms of an instance, and a ping whose plugin
-    // takes longer on a busy machine gets the default list.
     let mut config = plugins::config(&dir, "");
     if online {
         config.mode = Mode::Online;
