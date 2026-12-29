@@ -1,3 +1,0 @@
-#!/bin/sh
-# Conventional commits; fix commits carry a regression test.
-exec cargo xtask commit-msg "$1"

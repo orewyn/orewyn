@@ -45,7 +45,6 @@ Design topics:
 
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence
-- Milestone prompts: from the overworld milestone on, each has a "Skills" line under Docs and decisions that names the skills it adds or changes, or says "none" ([ADR-0080](adr/ADR-0080-the-skills-update-rule.md)).
 - [roadmap.md](design/roadmap.md): the roadmap to the stable release
 
 Guides:
