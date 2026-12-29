@@ -10,7 +10,9 @@ use crate::config::Config;
 use crate::storage::anvil::WorldFolder;
 
 /// The kinds of files that the core reads.
-const READ: [&str; 21] = [
+const READ: [&str; 23] = [
+    "context_float_provider",
+    "context_int_provider",
     "advancement",
     "banner_pattern",
     "damage_type",

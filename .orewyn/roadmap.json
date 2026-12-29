@@ -115,6 +115,8 @@
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
+        { "title": "Number providers for plugins", "status": "built" },
+        { "title": "Number providers that read command storage and environment attributes", "status": "open" },
         { "title": "Removing a signed chat message", "status": "open" },
         { "title": "Signatures of /msg and its kin", "status": "open" },
         { "title": "Every argument form of the built-in commands", "status": "open" }

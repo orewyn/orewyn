@@ -84,6 +84,39 @@ fn drop_rolled(ctx: &mut Ctx, world: WorldHandle, at: Vec3) -> Result<(), Error>
     Ok(())
 }
 
+/// The numbers of vanilla's, a data pack's and a written provider for the default context, a
+/// blast furnace and a pig.
+fn computed(ctx: &mut Ctx, world: WorldHandle) -> Result<String, Error> {
+    let furnace = LootContext {
+        block: Some(ctx.block_state("minecraft:blast_furnace")?),
+        ..LootContext::default()
+    };
+    let pig = LootContext {
+        mob: Some(LootMob {
+            kind: "minecraft:pig",
+            ..LootMob::default()
+        }),
+        ..LootContext::default()
+    };
+    // Written as SNBT: 1 for a pig and 0 for all else.
+    let written = "{type:'minecraft:conditional',condition:{type:'minecraft:entity_properties',\
+                   entity:'target_entity',predicate:{'minecraft:entity_type':'minecraft:pig'}},\
+                   on_true:1}";
+    let mut lines = Vec::new();
+    for context in [LootContext::default(), furnace, pig] {
+        let coal = ctx.compute_int(world, "minecraft:cooking/time_coal", &context, None)?;
+        let speed = ctx.compute_float(world, "minecraft:cooking/speed_default", &context, None)?;
+        let pack = ctx.compute_int(world, "t:seven", &context, None)?;
+        let pigs = ctx.compute_int(world, written, &context, None)?;
+        lines.push(format!("{coal} {speed} {pack} {pigs}"));
+    }
+    let zero = r#"{"type":"div","left":1,"right":0}"#;
+    if let Err(e) = ctx.compute_int(world, zero, &LootContext::default(), None) {
+        lines.push(e.message().to_string());
+    }
+    Ok(lines.join(", "))
+}
+
 #[orewyn::plugin(id = "test:loot-viewer")]
 #[derive(Default)]
 struct Viewer;
@@ -95,6 +128,12 @@ impl Viewer {
         let world = ctx.world_of(cmd.player()?)?;
         drop_rolled(ctx, world, cmd.position())?;
         Ok(text!("dropped"))
+    }
+
+    #[orewyn::command("computed", needs_player)]
+    fn compute(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<Text, Error> {
+        let world = ctx.world_of(cmd.player()?)?;
+        Ok(text!("{}", computed(ctx, world)?))
     }
 
     #[orewyn::command("dropped", needs_player)]
