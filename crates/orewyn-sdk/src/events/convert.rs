@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 
 use super::client::{client, console};
 use super::decisions::Value;
-use super::player::{PlayerJoin, PlayerLogin};
+use super::player::{PlayerJoin, PlayerLogin, PlayerSwitch};
 use super::status::{SampleEntry, StatusPing, StatusView};
 pub(crate) use super::world_events::world_event;
 use super::{Event, Raised};
@@ -135,6 +135,12 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             online: r.online,
             max: r.max,
             cookies: r.cookies.into_iter().map(|c| (c.key, c.data)).collect(),
+        }),
+        t::Body::Switch(r) => Raised::PlayerSwitch(PlayerSwitch {
+            uuid: Uuid::sent(&r.uuid),
+            name: r.name,
+            from: r.from,
+            to: r.to,
         }),
         t::Body::Join(r) => Raised::PlayerJoin(PlayerJoin {
             player: PlayerHandle::from_wit(r.player),

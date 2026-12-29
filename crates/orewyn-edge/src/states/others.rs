@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::model::{EntityUpdate, GameMode, TabListing, Tracked};
-use crate::protocol::generated::play::clientbound::RemoveEntities;
+use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, RemoveEntities};
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
@@ -59,6 +59,41 @@ impl Others {
     /// The client has its own entry from the join, so a change of it adds no profile.
     pub(crate) fn listed_self(&mut self, uuid: Uuid) {
         self.listed.insert(uuid);
+    }
+
+    /// Removes every entity that the client shows, when no respawn does it.
+    pub(crate) async fn remove_shown(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        board: &mut Board,
+    ) -> Result<(), EdgeError> {
+        self.forget_npcs(io, board).await?;
+        let entities: Vec<_> = self.shown.values().map(|&(id, _)| VarInt(id)).collect();
+        if !entities.is_empty() {
+            let entity_ids = PrefixedVec::new(entities)
+                .map_err(|_| EdgeError::Setup("entity removal".into()))?;
+            io.send(&RemoveEntities { entity_ids }).await?;
+        }
+        self.respawned();
+        Ok(())
+    }
+
+    /// Removes the entities and the players in the list, but not the client's own.
+    pub(crate) async fn clear(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        board: &mut Board,
+        own: Uuid,
+    ) -> Result<(), EdgeError> {
+        self.remove_shown(io, board).await?;
+        let listed: Vec<_> = self.listed.iter().copied().filter(|&u| u != own).collect();
+        if !listed.is_empty() {
+            let uuids = PrefixedVec::new(listed)
+                .map_err(|_| EdgeError::Setup("tab list removal".into()))?;
+            io.send(&PlayerInfoRemove { profile_ids: uuids }).await?;
+        }
+        *self = Self::default();
+        Ok(())
     }
 
     /// The client forgot every entity: it got a respawn.

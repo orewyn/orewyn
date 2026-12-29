@@ -1,6 +1,7 @@
 //! What the kernel drains from the edge, in a form a replay can feed back
 //! ([ADR-0052](../../docs/adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md)).
 
+use crate::model::link::EdgeEvent;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Semaphore, mpsc, oneshot};
 use uuid::Uuid;
@@ -79,6 +80,8 @@ pub enum Input {
     Login(LoginRequest),
     /// A status request waited for decisions.
     Status(StatusRequest),
+    /// A move of a proxy's player waited for decisions.
+    Switching(crate::model::SwitchRequest),
     /// The database answered a plugin; a replay needs no database.
     Database(Box<HostReply>),
     /// A structure search of a plugin ended; a replay searches nothing.
@@ -142,6 +145,11 @@ impl EdgeLink {
             }
             Input::Login(request) => return self.feed_login(request),
             Input::Status(request) => return self.feed_status(request),
+            // Nobody waits for the answer of a replay.
+            Input::Switching(request) => {
+                let (answer, _) = oneshot::channel();
+                self.presence_event(EdgeEvent::Switching { request, answer });
+            }
             Input::Left { uuid } => self.left(uuid),
             Input::LoginAbandoned { uuid } => self.login_abandoned(uuid),
             Input::Client { uuid, change } => self.queue_change(uuid, change),

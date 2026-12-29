@@ -3,7 +3,7 @@ package orewyn:plugin@0.6.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use orewyn:status/ping@0.4.0.{ping-request, span, sample-entry};
-  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, block-position, sleep-request, wake-request, respawn-point-request, death-request, block-drop, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request, player-act, leash-request, unleash-request, shear-request, fish-request, shoot-request, projectile-impact, stand-edit, hanging-break, hanging-place, entity-break};
+  use orewyn:player/events@0.1.0.{login-request, switch-request, join-request, client-event, block-change, portal-travel, block-position, sleep-request, wake-request, respawn-point-request, death-request, block-drop, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request, player-act, leash-request, unleash-request, shear-request, fish-request, shoot-request, projectile-impact, stand-edit, hanging-break, hanging-place, entity-break};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -178,6 +178,7 @@ interface types {
   variant body {
     ping(ping-request),
     login(login-request),
+    switch(switch-request),
     join(join-request),
     client(client-event),
     /// `orewyn:player/command` from the console or RCON.

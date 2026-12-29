@@ -8,6 +8,7 @@ use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
 use crate::edge::states::chat::ChatGate;
 use crate::edge::states::control::Control;
+use crate::edge::states::handover::Handover;
 use crate::edge::states::health;
 use crate::edge::states::idle::Idle;
 use crate::edge::states::kick;
@@ -42,6 +43,8 @@ pub(crate) struct End {
     pub commands: mpsc::Receiver<PlayerCommand>,
     /// Cancelled when the player logs in again on another connection.
     pub replaced: tokio_util::sync::CancellationToken,
+    /// What the client holds of the instance before, on a seamless move.
+    pub handover: Option<Box<Handover>>,
 }
 
 /// Puts the player in the world and keeps the connection alive until the
@@ -55,16 +58,28 @@ pub(crate) async fn run(
     end: End,
     connection: &mut ConnectionInfo,
     entity_id: i32,
-) -> Result<Next, EdgeError> {
+) -> Result<(Next, Option<Box<Handover>>), EdgeError> {
     let End {
         mut commands,
         replaced,
+        handover,
     } = end;
     let _online = ctx.shared.join();
     let mut moves = Moves::new();
-    let mut control = Control::new(entity_id);
-    control.last_death = first_command(io, ctx, &mut commands, &replaced).await?;
-    enter(io, ctx, profile, &mut control).await?;
+    let last_death = first_command(io, ctx, &mut commands, &replaced).await?;
+    let (mut control, pending) = match handover {
+        None => {
+            let mut control = Control::new(entity_id);
+            control.last_death = last_death;
+            enter(io, ctx, profile, &mut control).await?;
+            (control, None)
+        }
+        Some(from) => {
+            let who = (profile.id, connection.operator);
+            let pending = from.pending;
+            (from.arrive(io, ctx, who, last_death).await?, pending)
+        }
+    };
     let s = &ctx.settings;
     let (mut ticker, mut chunk_tick) = timers(s.keep_alive_interval);
     // Registered once: each registration takes the lock that every connection shares.
@@ -81,7 +96,7 @@ pub(crate) async fn run(
         gate: ChatGate::new(),
         rate: PacketBudget::new(s.max_packets_per_second, start),
         idle: Idle::new(start),
-        pending: None,
+        pending,
         meter: ctx.link.meter(profile.id),
         burst: health::Burst::default(),
     };
@@ -106,7 +121,14 @@ pub(crate) async fn run(
             () = batch.tick_over(), if batch.waits() => io.flush().await?,
             event = moves.wait() => {
                 if let Some(next) = moves.handle(event, io, ctx, &mut control, (profile, connection)).await? {
-                    return Ok(next);
+                    let handover = next.seamless().then(|| {
+                        Box::new(Handover {
+                            control: std::mem::take(&mut control),
+                            pending: inbound.pending,
+                            chat_session: ctx.roster.chat_session(profile.id),
+                        })
+                    });
+                    return Ok((next, handover));
                 }
             }
             Ok(()) = sessions.changed() => {
@@ -197,6 +219,7 @@ async fn enter(
     world::join(io, ctx, control.entity_id, world, died).await?;
     show_in_tab_list(io, profile).await?;
     control.others.listed_self(profile.id);
+    control.place.enter(ctx, &world.id);
     world::arrive(io, world, &mut control.teleports).await
 }
 

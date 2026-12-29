@@ -1,0 +1,78 @@
+//! The commands that put the player somewhere else.
+
+use crate::model::{GameMode, PlayerCommand, WorldInfo};
+use crate::protocol::{Uuid, marker};
+
+use super::Control;
+use crate::edge::states::menu::closed;
+use crate::edge::states::world;
+use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
+
+impl Control {
+    /// Puts the client in a world. In its own level it keeps its entities.
+    pub(super) async fn respawn(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        to: &WorldInfo,
+        new_level: bool,
+    ) -> Result<(), EdgeError> {
+        // A client that was moved to another world without a respawn still calls
+        // it by the old name. A respawn to that name would keep what it shows.
+        if new_level && self.place.label != self.place.world && to.id == self.place.label {
+            self.others.remove_shown(io, &mut self.board).await?;
+            self.chunks.forget_all(io).await?;
+        }
+        self.chunks.clear();
+        self.place.world.clone_from(&to.id);
+        self.place.label.clone_from(&to.id);
+        ctx.dimension_type(&to.id).clone_into(&mut self.place.kind);
+        self.place.at = None;
+        if new_level {
+            self.chunks.fakes.clear();
+            self.others.forget_npcs(io, &mut self.board).await?;
+            self.others.respawned();
+        }
+        if let Some(menu) = self.menu.forget() {
+            closed(ctx, player, menu);
+        }
+        self.screens.forget();
+        self.dialog.forget();
+        let died = self.last_death.as_ref();
+        world::respawn(io, ctx, to, died, &mut self.teleports).await?;
+        self.screens.resend_own(io).await?;
+        self.environment.respawned(io, new_level).await?;
+        // The respawn packet makes the client a spectator again.
+        if self.mode != GameMode::Spectator {
+            self.game_mode(io, player, self.mode, self.abilities)
+                .await?;
+        }
+        // Vanilla sends the level again after each respawn.
+        self.tell_operator_level(io).await
+    }
+
+    /// A setback, or a dead player brought back. Moves from before it do not count until the
+    /// client confirms the new position.
+    pub(super) async fn put(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        command: PlayerCommand,
+    ) -> Result<(), EdgeError> {
+        match command {
+            PlayerCommand::Teleport { position, rotation } => {
+                self.ordered += 1;
+                self.teleport(io, position, rotation).await
+            }
+            PlayerCommand::Revive { world, new_level } => {
+                self.respawn(io, ctx, player, &world, new_level).await?;
+                self.ordered += 1;
+                self.awaiting = Some(self.teleports);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+}

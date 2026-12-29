@@ -26,6 +26,18 @@ merge   = "value"
 kinds   = ["override", "set"]
 timeout = "open"
 
+# A proxy moves a player to another instance, which has accepted them.
+[event."orewyn:player/switch"]
+world = false
+roles = ["proxy"]
+
+# The loading screen of the move. A cancel keeps the client in play.
+[event."orewyn:player/switch".field.loading-screen]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."orewyn:player/join"]
 world = true
 

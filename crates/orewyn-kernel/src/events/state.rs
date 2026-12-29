@@ -26,6 +26,8 @@ pub enum Reply {
     Ping(oneshot::Sender<StatusDecision>),
     /// A login.
     Login(oneshot::Sender<LoginDecision>),
+    /// Whether a move skips the loading screen.
+    Switch(oneshot::Sender<bool>),
 }
 
 /// What identifies an event and what it carries; it does not change after Raised.

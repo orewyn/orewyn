@@ -37,9 +37,19 @@ pub(crate) enum Next {
         ctx: Arc<EdgeContext>,
         /// Gives the place back if the player does not get there.
         slot: LoginSlot,
+        /// The client stays in play: a plugin of the proxy skips the loading
+        /// screen.
+        seamless: bool,
     },
     /// An external instance, whose login waits for the client.
     External(Box<external::LoggedIn>),
+}
+
+impl Next {
+    /// Whether the client stays in play on the way there.
+    pub(crate) const fn seamless(&self) -> bool {
+        matches!(self, Self::Game { seamless: true, .. })
+    }
 }
 
 /// A move of a player on a game instance. A second ask meanwhile is dropped.
@@ -91,7 +101,10 @@ pub(super) async fn take(
                 let why = Text::plain("The instance that you were moving to is gone.");
                 return world::message(io, &why).await.map(|()| None);
             }
-            control.leave(io).await?;
+            // A seamless move clears up once the next instance has the player.
+            if !next.seamless() {
+                control.leave(io).await?;
+            }
             Ok(Some(next))
         }
         Err(reason) => world::message(io, &reason).await.map(|()| None),

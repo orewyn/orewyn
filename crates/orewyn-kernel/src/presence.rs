@@ -126,6 +126,10 @@ impl State {
             }
             EdgeEvent::Folder(change) => self.folder_changed(*change),
             EdgeEvent::Http(call) => self.http_request(*call),
+            EdgeEvent::Switching { request, answer } => {
+                self.note(|| Input::Switching(request.clone()));
+                self.pending_switches.push((request, answer));
+            }
             EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
             EdgeEvent::Left { uuid } => self.quit(uuid),
         }

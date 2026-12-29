@@ -14,6 +14,7 @@ use crate::edge::io::Io;
 use crate::edge::roster::Member;
 use crate::edge::sessions::Session;
 use crate::edge::states::external::{self, Carried, Relayed};
+use crate::edge::states::handover::Handover;
 use crate::edge::states::switch::{self, Next};
 use crate::edge::states::{configuration, play};
 
@@ -43,13 +44,14 @@ pub(super) async fn run(
     let (session, mut at) = match start {
         Start::Game(io) => {
             let io = *io;
-            let entity_id = list(&ctx, profile, &connection);
+            let entity_id = list(&ctx, profile, &connection, None);
             let joined = || ctx.link.joined(player.clone(), connection.clone());
             let (session, commands) = shared.sessions.begin(profile.id, ctx.session_id, joined);
             let there = Game {
                 io,
                 entity_id,
                 commands,
+                handover: None,
             };
             (session, At::Game(Box::new(there)))
         }
@@ -68,12 +70,12 @@ pub(super) async fn run(
             At::Game(there) => on_game(*there, &mut stay, profile).await.map(Some),
             At::External(relayed) => on_external(*relayed, &mut stay, profile).await,
         };
-        let (io, next) = match moving {
+        let (io, next, handover) = match moving {
             Ok(Some(moving)) => moving,
             Ok(None) => break Ok(()),
             Err(e) => break Err(e),
         };
-        at = match go(io, next, &mut stay, profile, &player).await {
+        at = match go(io, (next, handover), &mut stay, profile, &player).await {
             Ok(there) => there,
             Err(e) => break Err(e),
         };
@@ -101,24 +103,27 @@ struct Game {
     io: Io<marker::Play>,
     entity_id: i32,
     commands: mpsc::Receiver<PlayerCommand>,
+    /// What the client holds of the instance before, on a seamless move.
+    handover: Option<Box<Handover>>,
 }
 
+/// A player on the way to another instance.
+type Moving = (Io<marker::Play>, Next, Option<Box<Handover>>);
+
 /// Plays on a game instance, which hears that the player left however it ends.
-async fn on_game(
-    there: Game,
-    stay: &mut Stay<'_>,
-    profile: &Profile,
-) -> Result<(Io<marker::Play>, Next), EdgeError> {
+async fn on_game(there: Game, stay: &mut Stay<'_>, profile: &Profile) -> Result<Moving, EdgeError> {
     let Game {
         mut io,
         entity_id,
         commands,
+        handover,
     } = there;
     let end = play::End {
         commands,
         replaced: stay.session.replaced(),
+        handover,
     };
-    let next = play::run(
+    let moved = play::run(
         &mut io,
         &stay.ctx,
         profile,
@@ -129,7 +134,8 @@ async fn on_game(
     .await;
     stay.session.leave(|| stay.ctx.link.left(profile.id));
     stay.ctx.roster.remove(profile.id, entity_id);
-    Ok((io, next?))
+    let (next, handover) = moved?;
+    Ok((io, next, handover))
 }
 
 /// Carries the player on an external instance.
@@ -137,7 +143,7 @@ async fn on_external(
     relayed: Relayed,
     stay: &mut Stay<'_>,
     profile: &Profile,
-) -> Result<Option<(Io<marker::Play>, Next)>, EdgeError> {
+) -> Result<Option<Moving>, EdgeError> {
     let carried = Carried {
         profile,
         connection: &mut stay.connection,
@@ -147,13 +153,19 @@ async fn on_external(
     if moving.is_some() {
         stay.session.leave(|| {});
     }
-    Ok(moving)
+    Ok(moving.map(|(io, next)| (io, next, None)))
 }
 
 /// Puts the player in the roster, before the kernel can name them to others,
 /// and returns their entity ID.
-fn list(ctx: &EdgeContext, profile: &Profile, connection: &ConnectionInfo) -> i32 {
-    let entity_id = ctx.shared.entity_id();
+/// A player who stays in play keeps the ID: only a login packet changes it.
+fn list(
+    ctx: &EdgeContext,
+    profile: &Profile,
+    connection: &ConnectionInfo,
+    keep: Option<i32>,
+) -> i32 {
+    let entity_id = keep.unwrap_or_else(|| ctx.shared.entity_id());
     ctx.roster.add(Member {
         entity_id,
         profile: profile.clone(),
@@ -167,7 +179,7 @@ fn list(ctx: &EdgeContext, profile: &Profile, connection: &ConnectionInfo) -> i3
 /// Takes a player who left one instance to the next.
 async fn go(
     io: Io<marker::Play>,
-    next: Next,
+    (next, handover): (Next, Option<Box<Handover>>),
     stay: &mut Stay<'_>,
     profile: &Profile,
     player: &PlayerProfile,
@@ -180,6 +192,13 @@ async fn go(
     let after = ctx.settings.pre_play_timeout;
     let info = &mut stay.connection.client;
     let arrive = async {
+        // A seamless move leaves the client in play, with nothing to wait for.
+        let next = match next {
+            Next::Game { slot, .. } if handover.is_some() => {
+                return Ok(Arrived::Game(Box::new(io), slot));
+            }
+            next => next,
+        };
         let mut io = switch::leave_play(io, &ctx, info).await?;
         Ok::<_, EdgeError>(match next {
             Next::Game { slot, .. } => {
@@ -205,7 +224,8 @@ async fn go(
         }
         Arrived::Game(io, slot) => (*io, slot),
     };
-    let entity_id = list(&ctx, profile, &stay.connection);
+    let keep = handover.as_ref().map(|h| h.entity_id());
+    let entity_id = list(&ctx, profile, &stay.connection, keep);
     stay.connection.operator = ctx.settings.access.level(profile.id);
     let joined = || ctx.link.joined(player.clone(), stay.connection.clone());
     let Some(commands) = stay.session.arrive(ctx.session_id, joined) else {
@@ -218,6 +238,7 @@ async fn go(
         io,
         entity_id,
         commands,
+        handover,
     })))
 }
 

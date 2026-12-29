@@ -95,6 +95,7 @@ pub mod statistics;
 mod status;
 mod status_effect;
 mod structure_block;
+mod switching;
 mod tab;
 mod team;
 mod testing;
@@ -215,6 +216,7 @@ pub use structure_block::{
     MAX_RIDER_DEPTH, SchematicEntity, StructureBlockFormat, StructureButton, StructureMode,
     StructureSettings, StructureSubmit, StructureThing, each_rider, plain_id_part, structure_id,
 };
+pub use switching::SwitchRequest;
 pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{

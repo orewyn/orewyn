@@ -117,6 +117,7 @@ impl State {
             pending_events: _,
             data_load: _,
             pending_joins: _,
+            pending_switches: _,
             player_settings: _,
             offered: _,
             inboxes: _,

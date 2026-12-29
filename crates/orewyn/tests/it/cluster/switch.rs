@@ -3,9 +3,11 @@
 
 use std::time::{Duration, Instant};
 
+use orewyn::protocol::Packet;
+use orewyn::protocol::generated::play::clientbound::Login;
 use orewyn::tools::testclient::{Joined, Seen, TestClient};
 
-use super::messages::{WAIT, cluster_of};
+use super::messages::{WAIT, cluster_of, cluster_with};
 use super::play::join;
 use crate::common;
 use common::lists::{Lists, offline, run};
@@ -123,6 +125,69 @@ async fn a_player_that_an_instance_refuses_stays_where_they_are() {
     })
     .await;
     lists(&mut ann, "Ann", true).await;
+    proxy.shutdown().await;
+    for game in games {
+        game.shutdown().await;
+    }
+}
+
+/// A plugin of the proxy takes the loading screen away from a move: the
+/// client stays in play, and without one the move shows it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_proxy_plugin_moves_a_player_without_a_loading_screen() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("switch-seamless");
+    let extra = offline(&ops, "");
+    let package = package_of("orewyn_test_route");
+    let plugins = format!(
+        "plugins = {{ dir = {:?}, cache-dir = \"\", approve-all-permissions = true }}\n",
+        package.path.display().to_string()
+    );
+    let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra, &extra], &plugins).await;
+    let mut ann = join(proxy.local_addr(), "Ann").await;
+    assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
+    let (x, y, z) = MARK;
+    run(&mut ann, &format!("setblock {x} {y} {z} minecraft:stone")).await;
+    assert!(has_mark(&ann));
+
+    // To `game-2`, which the plugin moves seamlessly.
+    ann.take_recording();
+    ann.record();
+    let placed = std::cell::Cell::new(None);
+    ask(&mut ann, "instance game-2", |seen| {
+        assert_ne!(*seen, Seen::Reconfigure, "the client was configured again");
+        if let Seen::Teleport { id, position, .. } = seen {
+            placed.set(Some((*id, *position)));
+        }
+        placed.get().is_some()
+    })
+    .await;
+    let (id, position) = placed.get().unwrap();
+    ann.confirm_teleport(id, position).await.unwrap();
+    let started = Instant::now();
+    while has_mark(&ann) {
+        let got = ann.next_seen(Duration::from_millis(200)).await.unwrap();
+        assert!(!matches!(
+            got,
+            Some(Seen::Reconfigure | Seen::Respawn { .. })
+        ));
+        assert!(
+            started.elapsed() < WAIT,
+            "a block of the old instance is left"
+        );
+    }
+    let joins = ann.take_recording().into_iter();
+    let joins = joins.filter(|p| p.payload.first() == u8::try_from(Login::ID).ok().as_ref());
+    assert_eq!(joins.count(), 0, "a join packet shows a loading screen");
+    ann.say("from game-2").await.unwrap();
+    assert!(format!("{:?}", seen(&mut ann, 800).await).contains("from game-2"));
+
+    // Back, where the plugin says nothing, and on to where it fails.
+    switch(&mut ann, "instance game-1").await;
+    assert!(has_mark(&ann));
+    switch(&mut ann, "instance game-3").await;
+    assert!(!has_mark(&ann));
+
     proxy.shutdown().await;
     for game in games {
         game.shutdown().await;

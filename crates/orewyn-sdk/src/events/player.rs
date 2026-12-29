@@ -47,6 +47,27 @@ impl PlayerLogin {
     }
 }
 
+/// `orewyn:player/switch`: raised on a proxy when another instance has
+/// accepted a player, before they leave the one that they are on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerSwitch {
+    /// The player's UUID.
+    pub uuid: Uuid,
+    /// The player's name.
+    pub name: String,
+    /// The name of the instance that they leave.
+    pub from: String,
+    /// The name of the instance that they go to.
+    pub to: String,
+}
+
+/// The fields of `orewyn:player/switch`.
+pub const SWITCH_FIELDS: &[FieldDef] = &[FieldDef {
+    field: "loading-screen",
+    rule: Rule::Veto,
+    kinds: &[Kind::Allow, Kind::Cancel],
+}];
+
 /// `orewyn:player/join`: raised when the player enters play.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerJoin {
@@ -112,6 +133,23 @@ event! {
     PlayerJoin => "orewyn:player/join";
     PlayerMove => "orewyn:player/move", MOVE_FIELDS;
     PlayerPong => "orewyn:player/pong";
+    PlayerSwitch => "orewyn:player/switch";
+}
+
+impl Decisions<PlayerSwitch> {
+    /// Moves the player with no loading screen: the client stays in play and
+    /// keeps its world. It works between two game instances whose world data
+    /// is the same; other moves show the screen.
+    #[must_use]
+    pub fn skip_loading_screen(self) -> Self {
+        self.add_op(SWITCH_FIELDS, "loading-screen", super::Op::Cancel)
+    }
+
+    /// Keeps the loading screen, whatever a plugin of lower priority asks.
+    #[must_use]
+    pub fn keep_loading_screen(self) -> Self {
+        self.add_op(SWITCH_FIELDS, "loading-screen", super::Op::Allow)
+    }
 }
 
 impl Decisions<PlayerJoin> {

@@ -169,6 +169,18 @@ impl EdgeContext {
         })
     }
 
+    /// The dimension type of a world.
+    pub(crate) fn dimension_type(&self, world: &str) -> &str {
+        let kind = self.settings.dimension_types.get(world);
+        kind.map_or("minecraft:overworld", String::as_str)
+    }
+
+    /// Whether a client in play on `self` can go on to `other` without being
+    /// configured again: the registries and tags are the same.
+    pub(crate) fn same_world_data(&self, other: &Self) -> bool {
+        self.sync.same(&other.sync) && self.settings.tags.get() == other.settings.tags.get()
+    }
+
     /// The chunks around a player that the client sees.
     #[must_use]
     pub fn view_distance(&self) -> u32 {

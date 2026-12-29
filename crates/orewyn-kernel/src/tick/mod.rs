@@ -13,7 +13,7 @@ mod stances;
 mod views;
 mod world;
 
-pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, TICK};
+pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, TICK};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -75,6 +75,11 @@ pub(crate) struct State {
     /// Whether the next tick asks plugins for their loot, recipe and advancement edits.
     pub data_load: bool,
     pub pending_joins: Vec<JoinInfo>,
+    /// Moves of a proxy's players that wait for their event.
+    pub pending_switches: Vec<(
+        crate::model::SwitchRequest,
+        tokio::sync::oneshot::Sender<bool>,
+    )>,
     /// The rules of players, from the config.
     pub player_settings: crate::kernel::PlayerSettings,
     /// The moves of each player in this tick.

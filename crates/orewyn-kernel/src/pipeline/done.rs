@@ -115,6 +115,12 @@ impl State {
                 self.tee(|| format!("status {decision:?}"));
                 let _ = tx.send(decision);
             }
+            Reply::Switch(tx) => {
+                // Cancelled means that a plugin skips the loading screen.
+                let skip = work.resolution.cancelled && core.refused.is_none();
+                self.tee(|| format!("switch without a loading screen: {skip}"));
+                let _ = tx.send(skip);
+            }
             Reply::Login(tx) => {
                 let d = refusal(&core, work).map_or_else(|| allowed(work), LoginDecision::Refuse);
                 self.tee(|| format!("login {d:?}"));

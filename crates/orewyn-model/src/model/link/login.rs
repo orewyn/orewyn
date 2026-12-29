@@ -8,6 +8,7 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use super::{EdgeEvent, EdgeLink, LoginEvent, StatusEvent};
+use crate::model::SwitchRequest;
 use crate::model::login::{LoginDecision, LoginRequest};
 use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::text::Text;
@@ -80,6 +81,19 @@ impl EdgeLink {
                 answer.try_recv().unwrap_or_else(|_| busy())
             }
         }
+    }
+
+    /// Raises the switch event and waits for the answer: whether the move
+    /// skips the loading screen. A full queue, a kernel that is gone or a
+    /// wait that ends keeps the screen.
+    pub async fn switching(&self, request: SwitchRequest) -> bool {
+        let (answer, reply) = oneshot::channel();
+        if !self.presence_event(EdgeEvent::Switching { request, answer }) {
+            return false;
+        }
+        self.bell.notify_one();
+        let wait = self.status_wait.saturating_add(LOGIN_SLACK).max(LOGIN_WAIT);
+        matches!(tokio::time::timeout(wait, reply).await, Ok(Ok(true)))
     }
 
     /// How many logins the edge has queued for the kernel, whether or not it has answered.

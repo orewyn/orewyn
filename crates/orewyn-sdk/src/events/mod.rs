@@ -143,7 +143,7 @@ pub use menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrad
 pub use message_click::PlayerMessageClick;
 pub use mob::{EntityDamage, EntityDeath};
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
-pub use player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
+pub use player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong, PlayerSwitch};
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 pub use raised::Raised;

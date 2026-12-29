@@ -114,6 +114,17 @@ impl ChunkOut {
         self.held.clear();
     }
 
+    /// Takes over what the client holds, on a move that keeps it in play.
+    pub(crate) fn take_over(&mut self, from: &mut Self) {
+        self.held = std::mem::take(&mut from.held);
+    }
+
+    /// Makes the client forget every chunk that it holds.
+    pub(crate) async fn forget_all(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        let held: Vec<_> = self.held.iter().copied().collect();
+        self.forget(io, &held).await
+    }
+
     /// The client answered a batch with the chunks per tick it can take.
     pub(crate) fn acked(&mut self, rate: f32) {
         self.unacked = false;

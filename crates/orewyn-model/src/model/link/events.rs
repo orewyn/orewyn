@@ -157,6 +157,14 @@ pub enum EdgeEvent {
         /// Who.
         uuid: Uuid,
     },
+    /// A proxy is about to move a player, and asks whether the client may
+    /// stay in play.
+    Switching {
+        /// The move.
+        request: crate::model::SwitchRequest,
+        /// Whether a plugin skips the loading screen. The edge may have stopped waiting.
+        answer: oneshot::Sender<bool>,
+    },
     /// An accepted login ended before play.
     LoginAbandoned {
         /// Who.

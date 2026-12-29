@@ -55,6 +55,17 @@ pub(crate) fn registry_tags(tags: &Tags) -> Result<PrefixedVec<RegistryTags>, Ed
 }
 
 impl SyncPackets {
+    /// Whether a client that got `self` holds what `other` would send.
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        self.entries == other.entries
+            && self.packets.len() == other.packets.len()
+            && self
+                .packets
+                .iter()
+                .zip(&other.packets)
+                .all(|(a, b)| a.same(b))
+    }
+
     /// The registry ID of a painting variant; the first for a name that the data does not
     /// The ID of an entry of `minecraft:<registry>`; 0 for an unknown one.
     pub(crate) fn entry(&self, registry: &str, name: &str) -> i32 {
