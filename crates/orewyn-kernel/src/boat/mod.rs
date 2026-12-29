@@ -24,9 +24,9 @@ use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
-use crate::kernel::vehicle::{Fleet, Wobble, cargo};
-use crate::model::item::{ContainerData, ItemData};
-use crate::model::{Metadata, MetadataValue};
+use crate::kernel::vehicle::{Fleet, ShownName, Wobble, cargo};
+use crate::model::item::{ContainerData, CustomName, ItemData};
+use crate::model::{AppearanceFormat, Metadata, MetadataValue, Text};
 
 /// The width and height of a boat.
 // Vanilla states them as `float`, and the physics sees what that rounds to.
@@ -67,6 +67,7 @@ pub(crate) struct Boat {
     drowned: u32,
     /// Every field of the saved entity, a chest boat's items among them.
     nbt: Vec<u8>,
+    name: ShownName,
 }
 
 pub(crate) use float::Sea;
@@ -96,12 +97,27 @@ impl Boat {
             water: float::Water::default(),
             drowned: 0,
             nbt: Vec::new(),
+            name: ShownName::default(),
         }
     }
 
+    /// The same boat with the custom name of the item that it comes from.
+    pub(crate) fn with_name(mut self, name: Option<&CustomName>) -> Self {
+        if let Some(nbt) = name.and_then(|n| n.on_entity(&self.nbt)) {
+            self.nbt = nbt;
+        }
+        self
+    }
+
+    /// The custom name that it shows, if it has one.
+    pub(crate) fn shown_name(&self, format: Option<&dyn AppearanceFormat>) -> Option<Text> {
+        self.name.text(format, self.kind.id(), &self.nbt)
+    }
+
     /// The values of its synchronised data.
-    pub(crate) fn metadata(&self) -> Vec<Metadata> {
+    pub(crate) fn metadata(&self, format: Option<&dyn AppearanceFormat>) -> Vec<Metadata> {
         let mut data = self.wobble.metadata().to_vec();
+        data.extend_from_slice(self.name.metadata(format, self.kind.id(), &self.nbt));
         for (index, &paddle) in (PADDLES..).zip(&self.paddles) {
             data.push((index, MetadataValue::Bool(paddle)));
         }
