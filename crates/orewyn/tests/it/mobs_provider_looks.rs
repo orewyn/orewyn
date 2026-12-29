@@ -6,6 +6,7 @@ mod axolotl;
 mod dolphin;
 mod fireproof;
 mod fox;
+mod giant;
 mod panda;
 mod parrot;
 mod sniffer;
