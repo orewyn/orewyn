@@ -128,9 +128,9 @@ impl WorldGenerator for WithCart {
                 .encode(&mut nbt);
             chunk.minecarts = Some(vec![SavedCart {
                 kind: CartKind::Chest,
-                position: [2.5, 63.0, 1.5],
-                motion: [0.0; 3],
-                rotation: [0.0; 2],
+                position: [2.5, 63.0, 1.5].into(),
+                motion: [0.0; 3].into(),
+                rotation: [0.0; 2].into(),
                 flipped: false,
                 nbt,
             }]);

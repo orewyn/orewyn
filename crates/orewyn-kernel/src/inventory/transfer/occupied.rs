@@ -37,7 +37,7 @@ impl State {
             near.any(|p| {
                 // As vanilla, a cushion keeps no block out.
                 let low = matches!(p.body, PlacedBody::Cushion { .. });
-                !low && p.hangs().is_none() && hits(p.position, STAND)
+                !low && p.hangs().is_none() && hits(p.position.into(), STAND)
             })
         });
         players || mob || stand

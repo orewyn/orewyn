@@ -1,4 +1,3 @@
-use crate::world::Vec3;
 use alloc::string::ToString as _;
 
 use super::*;

@@ -71,15 +71,15 @@ impl State {
             return Vec::new();
         };
         let carts = chunks.carts.all_saved().map(|c| {
-            let body = Aabb::of_entity(c.position, 0.98, 0.7);
+            let body = Aabb::of_entity(c.position.into(), 0.98, 0.7);
             (body, StructureThing::Cart(c))
         });
         let boats = chunks.boats.all_saved().map(|b| {
-            let body = Aabb::of_entity(b.position, BOAT_WIDTH, BOAT_HEIGHT);
+            let body = Aabb::of_entity(b.position.into(), BOAT_WIDTH, BOAT_HEIGHT);
             (body, StructureThing::Boat(b))
         });
         let falls = chunks.falls.all_saved().map(|f| {
-            let body = Aabb::of_entity(f.position, 0.98, 0.98);
+            let body = Aabb::of_entity(f.position.into(), 0.98, 0.98);
             (body, StructureThing::Fall(f))
         });
         // Those that ride go with their vehicle.

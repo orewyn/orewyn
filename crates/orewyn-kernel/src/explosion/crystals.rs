@@ -17,8 +17,8 @@ impl State {
         let reached: Vec<SavedPlaced> = self
             .crystals(world)
             .filter(|c| {
-                let body = Aabb::of_entity(c.position, SIZE, SIZE);
-                impact(blast, chunks, physics, c.position, 0.0, body).is_some()
+                let body = Aabb::of_entity(c.position.into(), SIZE, SIZE);
+                impact(blast, chunks, physics, c.position.into(), 0.0, body).is_some()
             })
             .collect();
         for crystal in reached {

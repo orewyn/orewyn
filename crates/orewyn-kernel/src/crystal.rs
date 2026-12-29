@@ -28,7 +28,7 @@ impl State {
     pub(crate) fn crystal_boxes(&self, world: &str) -> impl Iterator<Item = (EntityId, Aabb)> {
         self.crystals(world).filter_map(|c| {
             let id = self.placed_number(world, c.uuid)?;
-            Some((id, Aabb::of_entity(c.position, SIZE, SIZE)))
+            Some((id, Aabb::of_entity(c.position.into(), SIZE, SIZE)))
         })
     }
 
@@ -42,7 +42,7 @@ impl State {
             clippy::cast_possible_truncation,
             reason = "a block coordinate; saturates"
         )]
-        let [x, z] = [crystal.position[0], crystal.position[2]].map(|v| v.floor() as i32);
+        let [x, z] = [crystal.position.x, crystal.position.z].map(|v| v.floor() as i32);
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.remove_placed(ChunkPos::of_block(x, z), crystal.uuid);
         }
@@ -60,7 +60,7 @@ impl State {
         };
         self.remove_crystal(world, &crystal);
         let blast = Blast {
-            center: crystal.position,
+            center: crystal.position.into(),
             radius: RADIUS,
             decay: true,
             owner: by,
@@ -84,7 +84,7 @@ impl State {
         };
         if self.mode_of(player) != GameMode::Spectator
             && !self.deaths.is_dead(player)
-            && self.attack_reaches(player, Aabb::of_entity(crystal.position, SIZE, SIZE))
+            && self.attack_reaches(player, Aabb::of_entity(crystal.position.into(), SIZE, SIZE))
         {
             self.hit_crystal(&world, target, Some(player));
         }

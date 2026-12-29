@@ -50,7 +50,7 @@ impl State {
             }
             match self.held_look(player, &hold).filter(|_| ticks < hold.most) {
                 Some(hit) => {
-                    hold.call.at = packed::block(hit.pos.into());
+                    hold.call.at = packed::block(hit.pos);
                     hold.call.face = hit.face as u8;
                     hold.call.ticks = ticks;
                     self.note_hold(player, &hold, false);

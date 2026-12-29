@@ -47,7 +47,7 @@ impl State {
             let mut states = BTreeMap::new();
             for chunk in chunks.placed_chunks() {
                 for placed in chunk.placed.iter().flatten() {
-                    let [x, _, z] = block_of(placed.position);
+                    let [x, _, z] = block_of(placed.position.into());
                     if !falls(placed) || !self.activity.in_footprint(world, x, z) {
                         continue;
                     }
@@ -57,7 +57,7 @@ impl State {
                     states.insert(placed.uuid, StandState { speed, hit });
                     if way != 0.0 {
                         let mut placed = placed.clone();
-                        placed.position[1] += way;
+                        placed.position.y += way;
                         moved.push((world.clone(), placed));
                     }
                 }
@@ -81,7 +81,7 @@ impl State {
             chunks.stands.remove(&placed.uuid);
             return;
         }
-        let [x, y, z] = placed.position;
+        let [x, y, z] = <[f64; 3]>::from(placed.position);
         if y < f64::from(chunks.min_y() - VOID) {
             chunks.remove_placed(crate::kernel::chunks::chunk_of(x, z), placed.uuid);
             chunks.stands.remove(&placed.uuid);
@@ -107,14 +107,14 @@ fn fall(
         return (0.0, 0.0);
     }
     let [width, height] = placed_size(placed, [1, 1]);
-    let body = Aabb::of_entity(placed.position, width, height);
+    let body = Aabb::of_entity(placed.position.into(), width, height);
     let [_, way, _] = physics.collide(&Blocks(chunks), body, [0.0, speed, 0.0], 0.0, false);
     let left = if (way - speed).abs() > BLOCKED {
         0.0
     } else {
         speed
     };
-    let state = chunks.state(block_of(placed.position));
+    let state = chunks.state(block_of(placed.position.into()));
     let next = if state.is_some_and(|s| physics.is_water(s)) {
         left * 0.8 - PULL / 16.0
     } else {

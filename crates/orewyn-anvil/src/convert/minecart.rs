@@ -46,7 +46,7 @@ pub(crate) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
                 Some(Nbt::Short(v)) => *v,
                 _ => 0,
             },
-            push: [number(PUSH_X), 0.0, number(PUSH_Z)],
+            push: [number(PUSH_X), 0.0, number(PUSH_Z)].into(),
         },
         CartKind::Tnt { .. } => CartKind::Tnt {
             fuse: match entity.extra.get(FUSE) {
@@ -61,9 +61,9 @@ pub(crate) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
     };
     Some(SavedCart {
         kind,
-        position: entity.base.pos?,
-        motion: entity.base.motion.unwrap_or_default(),
-        rotation: entity.base.rotation.unwrap_or_default(),
+        position: entity.base.pos?.into(),
+        motion: entity.base.motion.unwrap_or_default().into(),
+        rotation: entity.base.rotation.unwrap_or_default().into(),
         flipped: matches!(entity.extra.get(FLIPPED), Some(Nbt::Byte(1))),
         nbt: encode_to_vec(&entity.encode()),
     })
@@ -96,9 +96,9 @@ pub(super) fn write(
 pub(crate) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut entity = entity_list::loaded(&cart.nbt, what, "a minecart")?;
     entity.id = Some(cart.kind.id().to_owned());
-    entity.base.pos = Some(cart.position);
-    entity.base.motion = Some(cart.motion);
-    entity.base.rotation = Some(cart.rotation);
+    entity.base.pos = Some(cart.position.into());
+    entity.base.motion = Some(cart.motion.into());
+    entity.base.rotation = Some(cart.rotation.into());
     entity
         .extra
         .insert(FLIPPED, Nbt::Byte(i8::from(cart.flipped)));
@@ -108,8 +108,8 @@ pub(crate) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, Anvi
         }
         CartKind::Furnace { fuel, push } => {
             entity.extra.insert(FUEL, Nbt::Short(fuel));
-            entity.extra.insert(PUSH_X, Nbt::Double(push[0]));
-            entity.extra.insert(PUSH_Z, Nbt::Double(push[2]));
+            entity.extra.insert(PUSH_X, Nbt::Double(push.x));
+            entity.extra.insert(PUSH_Z, Nbt::Double(push.z));
         }
         CartKind::Tnt { fuse, fall, .. } => {
             entity.extra.insert(FUSE, Nbt::Int(i32::from(fuse)));

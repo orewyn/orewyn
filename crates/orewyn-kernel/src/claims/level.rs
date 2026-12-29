@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{Flags, Pos};
 use orewyn_shared::world::loot::LootBook;
+use orewyn_shared::world::packed;
 use orewyn_shared::world::palette::PalettedContainer;
-use orewyn_shared::world::{ChunkPos, packed};
 
 use super::build::KeepOut;
 use super::spawns::Wild;

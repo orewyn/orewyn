@@ -45,7 +45,7 @@ pub(in super::super) fn dress_stand<S: Store + ?Sized>(
         let (width, height) = size(stand.flags);
         // A hand is shut on a stand without arms.
         let shut = equip == Equip::OffHand && stand.flags & Stand::ARMS == 0;
-        let there = Aabb::of_entity(entity.position, width, height).intersects(&block);
+        let there = Aabb::of_entity(entity.position.into(), width, height).intersects(&block);
         if shut || !there || !stand.equipment.get(slot).is_some_and(Vec::is_empty) {
             continue;
         }
@@ -60,7 +60,7 @@ pub(in super::super) fn dress_stand<S: Store + ?Sized>(
         chunks.update_placed(entity);
         store.dressed(uuid, slot, &worn);
         if let Some(sound) = &stack.kind.equip_sound {
-            store.equip_sound(at, sound, false);
+            store.equip_sound(at.into(), sound, false);
         }
         return true;
     }

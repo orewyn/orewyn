@@ -54,8 +54,8 @@ impl Faller {
     fn saved(&self) -> SavedFall {
         SavedFall {
             state: self.state,
-            position: self.position,
-            motion: self.velocity,
+            position: self.position.into(),
+            motion: self.velocity.into(),
             fuse: self.fuse,
             time: self.time,
             nbt: self.nbt.clone(),
@@ -182,8 +182,8 @@ impl Fallers {
         for f in falls {
             self.add(Faller {
                 state: f.state,
-                position: f.position,
-                velocity: f.motion,
+                position: f.position.into(),
+                velocity: f.motion.into(),
                 fuse: f.fuse,
                 owner: None,
                 gravity: Gravity::stored(&f.nbt),

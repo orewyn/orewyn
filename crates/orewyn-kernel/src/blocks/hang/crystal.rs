@@ -43,8 +43,8 @@ impl State {
         let at = [min[0] + 0.5, min[1], min[2] + 0.5];
         let entity = SavedPlaced {
             uuid: uuid(random),
-            position: at,
-            rotation: [0.0; 2],
+            position: at.into(),
+            rotation: [0.0; 2].into(),
             body: PlacedBody::Crystal {
                 show_bottom: false,
                 beam: None,

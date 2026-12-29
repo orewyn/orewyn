@@ -112,10 +112,10 @@ fn the_stack_of_a_frame_that_generation_hung_is_saved() {
     elytra.encode(&mut item);
     chunk.placed = Some(vec![SavedPlaced {
         uuid: [1; 16],
-        position: [0.03125, 70.5, 0.5],
-        rotation: [270.0, 0.0],
+        position: [0.03125, 70.5, 0.5].into(),
+        rotation: [270.0, 0.0].into(),
         body: PlacedBody::Frame(Frame {
-            block: [0, 70, 0],
+            block: [0, 70, 0].into(),
             facing: 5,
             item: item.clone(),
             ..Frame::default()

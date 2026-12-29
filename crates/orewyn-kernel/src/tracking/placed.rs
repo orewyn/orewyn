@@ -52,10 +52,11 @@ impl State {
                     }
                     kept.insert(key, id);
                     // A hanging entity is tracked and sent at the block that it occupies.
-                    let at = placed
-                        .hangs()
-                        .map_or(placed.position, |(block, _)| block.map(f64::from));
-                    let [yaw, pitch] = placed.rotation;
+                    let at: [f64; 3] = match placed.hangs() {
+                        Some((block, _)) => <[i32; 3]>::from(block).map(f64::from),
+                        None => placed.position.into(),
+                    };
+                    let [yaw, pitch] = <[f32; 2]>::from(placed.rotation);
                     let tracked = turned(
                         input(id, crate::kernel::placed::kind(&placed.body), at),
                         yaw,
@@ -115,7 +116,7 @@ impl State {
             .map(|p| TargetEntity {
                 uuid: u128::from_be_bytes(p.uuid),
                 size: placed_size(&p, self.hanging_size(&p)),
-                ..vanilla(crate::kernel::placed::kind(&p.body), p.position)
+                ..vanilla(crate::kernel::placed::kind(&p.body), p.position.into())
             })
     }
 
@@ -150,7 +151,9 @@ impl State {
                 (DIRECTION, MetadataValue::Direction(*facing)),
                 (VARIANT, MetadataValue::Painting(variant.as_str().into())),
             ],
-            PlacedBody::Crystal { show_bottom, beam } => crystal_data(*show_bottom, *beam),
+            PlacedBody::Crystal { show_bottom, beam } => {
+                crystal_data(*show_bottom, beam.map(<[i32; 3]>::from))
+            }
             PlacedBody::Cushion { color } => vec![(COLOR, MetadataValue::Dye(*color))],
         }
     }

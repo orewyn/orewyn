@@ -109,7 +109,8 @@ fn pig(chunk: &Chunk) -> SavedEntity {
             f64::from(chunk.pos.x * 16) + 8.0,
             70.0,
             f64::from(chunk.pos.z * 16) + 8.0,
-        ],
+        ]
+        .into(),
         ..SavedEntity::default()
     }
 }

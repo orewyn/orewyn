@@ -39,7 +39,7 @@ impl State {
         if let Some(uuid) = self.placed_uuid(world, target) {
             let placed = self.placed_by_uuid(world, uuid)?;
             let [_, height] = placed_size(&placed, self.hanging_size(&placed));
-            return Some((placed.position, height));
+            return Some((placed.position.into(), height));
         }
         let (_, faller) = self.faller(world, target)?;
         Some((faller.position, FALL_SIZE))

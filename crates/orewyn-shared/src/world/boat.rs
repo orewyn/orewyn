@@ -1,6 +1,7 @@
 //! A boat or raft as chunk data holds it.
 
 use crate::world::prelude::*;
+use crate::world::{BlockPos, Rotation, Vec3};
 
 /// Every boat and raft of the game, by entity type, which is also the item that places it.
 pub const BOATS: [&str; 22] = [
@@ -70,24 +71,25 @@ pub struct SavedBoat {
     /// What it is.
     pub kind: BoatKind,
     /// The middle of its lower face.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Blocks per tick.
-    pub motion: [f64; 3],
+    pub motion: Vec3,
     /// Yaw and pitch in degrees.
-    pub rotation: [f32; 2],
+    pub rotation: Rotation,
     /// Every other field of the entity as network NBT, written back as it was. It is empty for a
     /// boat that the running world made. A chest boat keeps its items here.
     pub nbt: Vec<u8>,
     /// The fence block whose knot holds its leash, as vanilla's `leash`.
-    pub leash: Option<[i32; 3]>,
+    pub leash: Option<BlockPos>,
 }
 
 /// By the bits of the numbers, so that a chunk stays `Eq`.
 impl PartialEq for SavedBoat {
     fn eq(&self, other: &Self) -> bool {
-        let bits = |v: [f64; 3]| v.map(f64::to_bits);
+        let turn = |r: Rotation| <[f32; 2]>::from(r).map(f32::to_bits);
+        let bits = |v: Vec3| <[f64; 3]>::from(v).map(f64::to_bits);
         (self.kind, &self.nbt, self.leash) == (other.kind, &other.nbt, other.leash)
-            && self.rotation.map(f32::to_bits) == other.rotation.map(f32::to_bits)
+            && turn(self.rotation) == turn(other.rotation)
             && bits(self.position) == bits(other.position)
             && bits(self.motion) == bits(other.motion)
     }
