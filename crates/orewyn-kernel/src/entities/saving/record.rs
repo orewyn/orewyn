@@ -20,13 +20,18 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
-        let passing =
-            |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud" | "fishing_bobber");
+        let passing = |k: &str| matches!(k, "lightning_bolt" | "fishing_bobber");
+        // A cloud that neither runs nor was stored would stay for ever.
+        let idle = |k: &str| {
+            k == "area_effect_cloud" && e.kept.is_none() && !self.projectiles.runs_cloud(id)
+        };
         // As vanilla, a knot is never saved: its mobs keep the fence.
         !self.entities.knots.contains(&id)
-            && e.shot.as_ref().is_none_or(|s| s.is_saved())
             && !e.wounds.is_dying()
-            && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
+            && (e.owner.is_some()
+                || e.kind
+                    .info()
+                    .is_some_and(|k| !passing(k.name) && !idle(k.name)))
     }
 
     /// An entity and its riders as a chunk holds them.
@@ -55,6 +60,7 @@ impl State {
             absorption: e.wounds.absorption,
             loose: e.loose.as_ref().map(record_loose),
             shot: e.shot.as_ref().map(|s| Box::new(s.record(&e.metadata))),
+            cloud: self.projectiles.saved_cloud(id).map(Box::new),
             state: Some(Box::new(self.record_state(id, e))),
             tags: self.entities.tags.saved(id),
             passengers,
@@ -74,8 +80,12 @@ impl State {
             .metadata
             .iter()
             .filter(|(index, _)| e.loose.is_none() || *index != CONTENT)
-            // Whom a beam or a tongue reaches is named by an ID of this run.
-            .filter(|(_, v)| !matches!(v, MetadataValue::Beam(_) | MetadataValue::Tongue(_)))
+            // A rocket is lit on a glider only until it is saved, as in vanilla. Whom a beam or
+            // a tongue reaches is named by an ID of this run.
+            .filter(|(_, value)| {
+                use MetadataValue::{AttachedTo, Beam, Tongue};
+                !matches!(value, AttachedTo(_) | Beam(_) | Tongue(_))
+            })
             .collect();
         let synced = if shown.is_empty() {
             Vec::new()

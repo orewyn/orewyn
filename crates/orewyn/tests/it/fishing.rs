@@ -14,6 +14,7 @@ use common::inventory::Player;
 use common::worlds::{entity_kind, others_until, until};
 
 mod edges;
+mod flying;
 mod scenery;
 
 /// The hotbar slot that the rod goes into.

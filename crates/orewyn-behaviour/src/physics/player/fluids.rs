@@ -1,7 +1,12 @@
-//! The fluids around a body, and the push of their currents.
+//! The fluids around a body.
 
-use super::Step;
-use super::math::{add, length_squared, normalize};
+mod push;
+
+use orewyn_shared::world::physics::{Aabb, BlockReader};
+
+use super::math::{add, normalize};
+use crate::vanilla::physics::VanillaPhysics;
+use crate::vanilla::physics::block::Kind;
 use crate::vanilla::physics::collide::floor;
 
 /// What a body finds of one fluid.
@@ -53,7 +58,14 @@ impl Wet {
 /// The horizontal neighbours.
 const SIDES: [[i32; 2]; 4] = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 
-impl Step<'_> {
+/// Where fluids are looked for: the blocks around a body.
+#[derive(Clone, Copy)]
+struct Fluids<'a> {
+    physics: &'a VanillaPhysics,
+    blocks: &'a dyn BlockReader,
+}
+
+impl Fluids<'_> {
     /// The eighths of the block at a position that `lava` or water fills; 0
     /// for none, `None` for the other fluid.
     fn amount(&self, [x, y, z]: [i32; 3], lava: bool) -> Option<u8> {
@@ -68,7 +80,7 @@ impl Step<'_> {
     fn walled(&self, [x, y, z]: [i32; 3], [dx, dz]: [i32; 2], lava: bool) -> bool {
         let state = self.blocks.block(x, y, z);
         let traits = self.physics.traits_of(state);
-        if traits.fluid.is_some_and(|f| f.lava == lava) || traits.kind == super::Kind::Ice {
+        if traits.fluid.is_some_and(|f| f.lava == lava) || traits.kind == Kind::Ice {
             return false;
         }
         // Whether the shape covers the whole face on that side.
@@ -102,7 +114,7 @@ impl Step<'_> {
                 .physics
                 .traits_of(self.blocks.block(next[0], y, next[2]))
                 .kind
-                == super::Kind::Air
+                == Kind::Air
                 || self.open(next)
             {
                 let below = self.amount([next[0], y - 1, next[2]], lava).unwrap_or(0);
@@ -131,13 +143,13 @@ impl Step<'_> {
         state.is_none_or(|s| self.physics.shape(s).is_empty())
     }
 
-    /// Updates how the body touches fluids.
+    /// How the body in `bounds` with its eyes at `eyes` touches fluids.
     // complexity: 24, from before the limit (#1446)
-    fn survey(&self) -> Wet {
-        let feet = self.bounds().min[1];
-        let area = self.bounds().shrunk(0.001);
-        let eye = self.body.pos[1] + f64::from(super::size(self.body, self.body.pose).1);
-        let column = [floor(self.body.pos[0]), floor(self.body.pos[2])];
+    fn survey(&self, bounds: Aabb, eyes: [f64; 3]) -> Wet {
+        let feet = bounds.min[1];
+        let area = bounds.shrunk(0.001);
+        let [at_x, eye, at_z] = eyes;
+        let column = [floor(at_x), floor(at_z)];
         let mut wet = Wet::default();
         let cells = |a: usize| floor(area.min[a])..=floor(area.max[a].ceil() - 1.0);
         for x in cells(0) {
@@ -172,40 +184,5 @@ impl Step<'_> {
             }
         }
         wet
-    }
-
-    /// Looks at the fluids and lets their currents push.
-    pub(super) fn soak(&mut self) {
-        self.wet = self.survey();
-        // No current pushes a squid, or most swimmers.
-        let held = self.body.swim.is_some_and(|s| !s.drifted);
-        if self.body.flying || held || self.body.drifts {
-            return;
-        }
-        let mut push = [0.0; 3];
-        for (pool, scale) in [
-            (self.wet.water, 0.014),
-            (self.wet.lava, 0.002_333_333_333_333_333_5),
-        ] {
-            if pool.count > 0 && length_squared(pool.current) >= f64::from(1.0e-5_f32) {
-                let each = 1.0 / f64::from(pool.count);
-                let mut current = pool.current.map(|v| v * each);
-                // Only a player keeps the strength of the current; others take its direction.
-                if self.body.drive.is_some() {
-                    current = normalize(current);
-                }
-                push = add(push, current.map(|v| v * scale));
-            }
-        }
-        let [vx, _, vz] = self.body.velocity;
-        let length = length_squared(push).sqrt();
-        let (x, z) = (vx + push[0], vz + push[2]);
-        if x * x + z * z < 9.0e-6
-            && length > f64::from(1.0e-5_f32)
-            && length < 0.004_500_000_000_000_000_5
-        {
-            push = normalize(push).map(|v| v * 0.004_500_000_000_000_000_5);
-        }
-        self.body.velocity = add(self.body.velocity, push);
     }
 }

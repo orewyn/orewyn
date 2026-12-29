@@ -67,6 +67,9 @@ pub(super) const DIVERS: &[&str] = &["dolphin"];
 /// floor of water, as the drowned of 26.4.1. They breathe in water.
 pub(super) const WADERS: &[&str] = &["drowned"];
 
+/// The walkers that climb the walls they run into, as `Spider` of 26.4.1.
+pub(super) const CLIMBERS: &[&str] = &["cave_spider", "spider"];
+
 /// Whether a mob of this type lives in water and out of it.
 pub(super) fn breathes_anywhere(name: &str) -> bool {
     AMPHIBIANS.contains(&name) || WADERS.contains(&name)

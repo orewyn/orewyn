@@ -1,7 +1,10 @@
 //! A body that moves by itself from tick to tick: what the client of a player
 //! keeps between two moves.
 
+mod effects;
 mod keys;
+
+pub use effects::MoveEffects;
 pub use keys::Keys;
 mod swim;
 pub use swim::Swim;
@@ -98,26 +101,6 @@ impl Build {
     };
 }
 
-/// The status effects that change how a body moves. A level is the amplifier plus one,
-/// and 0 when the effect is not active.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct MoveEffects {
-    /// Speed.
-    pub speed: u16,
-    /// Slowness.
-    pub slowness: u16,
-    /// Jump boost.
-    pub jump_boost: u16,
-    /// Levitation.
-    pub levitation: u16,
-    /// Slow falling.
-    pub slow_falling: bool,
-    /// Dolphin's grace.
-    pub dolphins_grace: bool,
-    /// Weaving, which eases cobwebs.
-    pub weaving: bool,
-}
-
 /// A moving body and all that one tick leaves to the next.
 #[derive(Debug, Clone, PartialEq)]
 #[expect(
@@ -173,6 +156,9 @@ pub struct Mover {
     pub drifts: bool,
     /// Lava holds it up and it walks on it as on land, as vanilla's striders do.
     pub strides: bool,
+    /// For a mob that climbs walls, as vanilla's spiders do: whether its last move ran into
+    /// one, which lets it climb in this tick. Cobwebs do not hold it. `None` for every other body.
+    pub clings: Option<bool>,
     /// The ticks until it can jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -221,6 +207,7 @@ impl Mover {
             swim: None,
             drifts: false,
             strides: false,
+            clings: None,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,

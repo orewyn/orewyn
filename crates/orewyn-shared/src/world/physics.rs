@@ -207,6 +207,10 @@ pub trait Physics: Send + Sync {
         what: &Blocks,
     ) -> Option<BlockHit>;
 
+    /// What the currents of water and lava add in one tick to the `velocity` of `body`, which
+    /// is no player.
+    fn current(&self, blocks: &dyn BlockReader, body: Aabb, velocity: [f64; 3]) -> [f64; 3];
+
     /// Whether the water reaches into `body`.
     fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool;
 }

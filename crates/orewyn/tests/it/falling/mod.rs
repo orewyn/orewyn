@@ -2,6 +2,7 @@
 //! them: it gets a falling entity, then the block where that landed, also over a restart.
 
 mod recorded;
+mod water;
 
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Other, TestClient};
