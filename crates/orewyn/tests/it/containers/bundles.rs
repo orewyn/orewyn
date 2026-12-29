@@ -1,13 +1,14 @@
 //! Bundles: filling one by clicks, scrolling in it, emptying it by use and what a destroyed
 //! one leaves (#1335).
 
-use crate::common::clock::InGame;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::common;
 
 use common::building::{dig, item, joined, start, world};
 use common::inventory::{Player, some};
+use common::movement::PATIENCE;
+use common::worlds::nothing_for;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, InteractionHand, PlayerActionKind,
@@ -20,7 +21,9 @@ async fn with_items(instance: &Instance, items: &[&str]) -> Player {
     for give in items {
         instance.command(&format!("give Ann {give}"));
     }
-    ann.wait(500).await;
+    let hotbar = 36..36 + items.len();
+    ann.until(|p| hotbar.clone().all(|slot| p.own.at(slot).is_some()))
+        .await;
     ann
 }
 
@@ -31,8 +34,8 @@ fn inside(ann: &Player, slot: usize) -> String {
 }
 
 async fn click(ann: &mut Player, slot: i16, button: i8) {
-    ann.click(0, slot, button, ContainerInput::Pickup).await;
-    ann.wait(300).await;
+    ann.click_shown(0, slot, button, ContainerInput::Pickup)
+        .await;
 }
 
 /// Puts the stacks of the slots into the bundle in slot 36, which is empty at the end of it.
@@ -44,15 +47,19 @@ async fn fill(ann: &mut Player, slots: &[i16]) {
     click(ann, 36, 0).await;
 }
 
-/// The stacks that appear on the ground in the next `ms` milliseconds.
-async fn dropped(ann: &mut Player, ms: u64) -> Vec<Stack> {
-    let arrived = ann.client.seen_in(Duration::from_millis(ms)).await;
+/// The stacks that appear on the ground until `done` holds.
+async fn dropped(ann: &mut Player, done: impl Fn(&Player, &[Stack]) -> bool) -> Vec<Stack> {
+    let deadline = Instant::now() + PATIENCE;
     let mut stacks = Vec::new();
-    for event in arrived.unwrap() {
-        match event {
-            Seen::Dropped(Dropped::Item(_, stack)) => stacks.push(stack),
-            Seen::Screen(screen) if screen.window == 0 => ann.own = screen,
-            _ => {}
+    while !done(ann, &stacks) {
+        assert!(Instant::now() < deadline, "{stacks:?} {:?}", ann.own);
+        let arrived = ann.client.seen_for(Duration::from_millis(100)).await;
+        for event in arrived.unwrap() {
+            match event {
+                Seen::Dropped(Dropped::Item(_, stack)) => stacks.push(stack),
+                Seen::Screen(screen) if screen.window == 0 => ann.own = screen,
+                _ => {}
+            }
         }
     }
     stacks
@@ -103,7 +110,7 @@ async fn a_bundle_in_a_bundle_weighs_a_sixteenth_and_what_it_holds() {
     click(&mut ann, 37, 0).await;
     fill(&mut ann, &[37]).await;
     instance.command("give Ann stone 64");
-    ann.wait(500).await;
+    ann.until(|p| p.own.at(37) == some("stone", 64)).await;
     fill(&mut ann, &[37]).await;
     // 64 - 4 - 32 stone still fit.
     assert_eq!(ann.own.at(37), some("stone", 36), "{:?}", ann.own);
@@ -118,22 +125,35 @@ async fn using_a_bundle_throws_out_one_stack_and_holding_on_empties_it() {
     ann.client.select_slot(0).await.unwrap();
 
     // A short use: one stack, the one that went in last.
+    let full = inside(&ann, 36);
     ann.client
         .use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await
         .unwrap();
     ann.client.release_use_item(2).await.unwrap();
-    let out = dropped(&mut ann, 1000).await;
+    let out = dropped(&mut ann, |p, out| !out.is_empty() && inside(p, 36) != full).await;
     assert_eq!(out.first().copied(), some("egg", 5), "{out:?}");
-    assert!(out.iter().all(|s| s.item == item("egg")), "{out:?}");
+    let egg = item("egg");
+    assert!(out.iter().all(|s| s.item == egg), "{out:?}");
+    // Nothing else follows the eggs.
+    nothing_for(
+        &mut ann.client,
+        1000,
+        |s| matches!(s, Seen::Dropped(Dropped::Item(_, stack)) if stack.item != egg),
+    )
+    .await;
     assert!(inside(&ann, 36).contains("BundleContents"));
 
     ann.client
         .use_item(InteractionHand::MainHand, (0.0, 0.0), 3)
         .await
         .unwrap();
-    let out = dropped(&mut ann, 1500).await;
-    assert!(out.contains(&some("stone", 10).unwrap()), "{out:?}");
+    let stone = some("stone", 10).unwrap();
+    let out = dropped(&mut ann, |p, out| {
+        out.contains(&stone) && inside(p, 36).is_empty()
+    })
+    .await;
+    assert!(out.contains(&stone), "{out:?}");
     assert_eq!(inside(&ann, 36), "", "{:?}", ann.own);
     instance.shutdown().await;
 }
@@ -145,9 +165,12 @@ async fn a_struck_bundle_leaves_what_it_held() {
     fill(&mut ann, &[37]).await;
     ann.client.select_slot(0).await.unwrap();
     dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
-    ann.wait(1000).await;
+    // The bundle lies on the ground, within reach of the lightning.
+    let bundle = item("bundle");
+    dropped(&mut ann, |_, out| out.iter().any(|s| s.item == bundle)).await;
     instance.command("summon lightning_bolt 0.5 63 2.5");
-    let out = dropped(&mut ann, 3000).await;
-    assert!(out.contains(&some("stone", 10).unwrap()), "{out:?}");
+    let stone = some("stone", 10).unwrap();
+    let out = dropped(&mut ann, |_, out| out.contains(&stone)).await;
+    assert!(out.contains(&stone), "{out:?}");
     instance.shutdown().await;
 }

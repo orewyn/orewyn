@@ -2,10 +2,10 @@
 
 use crate::common;
 
-use common::building::{item, joined, start, world};
+use common::building::{handled, item, joined, passes, start, world};
 use common::mobs::spawned;
-use common::worlds::others as got;
-use orewyn::tools::testclient::{Other, Seen};
+use common::worlds::{others_until, until, watch};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 const MAIN_HAND: u8 = 0;
 const CHEST: u8 = 4;
@@ -39,26 +39,37 @@ async fn a_dispenser_dresses_the_player_in_front_once() {
     instance.command(&format!(
         "setblock 3 63 0 dispenser[facing=west]{{Items:[{{Slot:0b,{helmet}}},{{Slot:1b,{helmet}}}]}}"
     ));
-    got(&mut bob, 500).await;
+    passes(&mut bob, [3, 63, 0], "dispenser[facing=west]").await;
+    // Ann stands there by the time the instance answers this.
+    handled(&mut ann, 1).await;
 
     instance.command("setblock 4 63 0 redstone_block");
-    let seen = got(&mut bob, 1_000).await;
+    let seen = watch(&instance, &mut bob, |got| !put_on(got, HEAD).is_empty()).await;
     assert_eq!(put_on(&seen, HEAD), [item("iron_helmet")], "{seen:?}");
     assert_eq!(spawned(&seen, "item"), 0, "{seen:?}");
     // The player hears it, from among the sounds of players.
-    let heard = common::worlds::seen(&mut ann, 500).await;
     let equip = |s: &Seen| {
         matches!(s, Seen::PlayedSound { name, category, .. }
             if name == "minecraft:item.armor.equip_iron" && category == "Player")
     };
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let heard = until(&mut ann, read, |got| got.iter().any(equip)).await;
     assert!(heard.iter().any(equip), "{heard:?}");
 
     // The slot is taken now, so the second one is thrown out, at the feet of the player, who
     // picks it up into the empty hand.
     instance.command("setblock 4 63 0 air");
-    got(&mut bob, 500).await;
+    passes(
+        &mut bob,
+        [3, 63, 0],
+        "dispenser[facing=west,triggered=false]",
+    )
+    .await;
     instance.command("setblock 4 63 0 redstone_block");
-    let seen = got(&mut bob, 1_000).await;
+    let seen = watch(&instance, &mut bob, |got| {
+        !put_on(got, MAIN_HAND).is_empty()
+    })
+    .await;
     assert_eq!(put_on(&seen, HEAD), Vec::<i32>::new(), "{seen:?}");
     assert_eq!(put_on(&seen, MAIN_HAND), [item("iron_helmet")], "{seen:?}");
     instance.shutdown().await;
@@ -74,15 +85,15 @@ async fn a_dispenser_dresses_an_armour_stand_but_not_its_hand() {
     instance.command(&dispenser("6 63 0", "west", "iron_chestplate"));
     // A shield goes into a hand, which a stand without arms keeps shut.
     instance.command(&dispenser("4 63 0", "east", "shield"));
-    got(&mut bob, 1_000).await;
+    others_until(&mut bob, |got| spawned(got, "armor_stand") > 0).await;
 
     instance.command("setblock 7 63 0 redstone_block");
-    let seen = got(&mut bob, 1_000).await;
+    let seen = watch(&instance, &mut bob, |got| !put_on(got, CHEST).is_empty()).await;
     assert_eq!(put_on(&seen, CHEST), [item("iron_chestplate")], "{seen:?}");
     assert_eq!(spawned(&seen, "item"), 0, "{seen:?}");
 
     instance.command("setblock 3 63 0 redstone_block");
-    let seen = got(&mut bob, 1_000).await;
+    let seen = watch(&instance, &mut bob, |got| spawned(got, "item") > 0).await;
     assert_eq!(spawned(&seen, "item"), 1, "{seen:?}");
     instance.shutdown().await;
 }

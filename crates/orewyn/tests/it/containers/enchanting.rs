@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::common;
 use crate::statistics::Screen;
 
-use common::building::{give_ann, joined, registry_id, start, world};
+use common::building::{give_ann, joined, registry_id, start, state_of, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use flate2::Compression;
@@ -62,7 +62,8 @@ async fn a_table_enchants_as_vanilla_does_for_the_seed() {
             }
         }
     }
-    ann.wait(300).await;
+    let shelf = state_of("bookshelf");
+    ann.until(|p| p.client.block_at(4, 63, 2) == shelf).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(TABLE).await;
     assert_eq!(
@@ -79,14 +80,14 @@ async fn a_table_enchants_as_vanilla_does_for_the_seed() {
 
     ann.client.click_button(window, 2).await.unwrap();
     ann.until(|p| p.experience == Some((27, 0))).await;
-    ann.wait(400).await;
-    assert_eq!(ann.screen().at(0), some("diamond_sword", 1));
-    assert_eq!(ann.screen().at(1), some("lapis_lazuli", 2));
-    let enchanted = format!("{:?}", ann.screen().components);
-    assert!(enchanted.contains("Enchantments"), "{enchanted}");
+    ann.until(|p| {
+        let slots = [(0, some("diamond_sword", 1)), (1, some("lapis_lazuli", 2))];
+        let offered = data(p)[0..3] == [0, 0, 0] && data(p)[3] != 42;
+        let enchanted = format!("{:?}", p.open.as_ref().map(|s| &s.components));
+        p.shows(&slots) && offered && enchanted.contains("Enchantments")
+    })
+    .await;
     // The next seed gives other offers, and an enchanted item gets none.
-    assert_eq!(data(&ann)[0..3], [0, 0, 0]);
-    assert_ne!(data(&ann)[3], 42);
 
     let screen = Screen::ask(&mut ann.client).await;
     assert_eq!(screen.custom("enchant_item"), Some(1));

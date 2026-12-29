@@ -11,15 +11,15 @@ use common::building::{joined, start_plugins, world};
 use common::flat::{Flat, flat};
 use common::inventory::Player;
 use common::plugins::{self, Dir};
-use common::worlds::{join, seen};
+use common::worlds::{join, until, watch};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::{Encode, Nbt, NbtCompound};
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
-use orewyn::tools::testclient::{Dropped, Seen, Stack};
+use orewyn::tools::testclient::{Dropped, Seen, Stack, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{CartKind, Chunk, SavedCart, Status, StatusPlan};
 
-use crate::vehicles::minecarts::{others, spawned};
+use crate::vehicles::minecarts::spawned;
 
 const CHEST: [i32; 3] = [2, 63, 0];
 const HOPPER: [i32; 3] = [2, 62, 0];
@@ -43,6 +43,29 @@ fn screen(ann: &Player) -> Vec<Option<Stack>> {
     (0..27).map(|slot| ann.screen().at(slot)).collect()
 }
 
+/// Waits until the client sees `block` at `at`.
+async fn placed(ann: &mut Player, [x, y, z]: [i32; 3], block: &str) {
+    let want = common::building::state_of(block);
+    ann.until(|p| p.client.block_at(x, y, z) == want).await;
+}
+
+/// Waits until the open container holds what the plugin fills it with.
+async fn filled(ann: &mut Player) {
+    let want = rolled(IGLOO, 42);
+    ann.until(|p| p.open.is_some() && screen(p) == want).await;
+    assert_eq!(screen(ann), want);
+}
+
+/// The stacks that dropped.
+fn drops(got: &[Seen]) -> Vec<Stack> {
+    got.iter()
+        .filter_map(|s| match s {
+            Seen::Dropped(Dropped::Item(_, stack)) => Some(*stack),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The items of `stacks`, each once.
 fn items<'a>(stacks: impl IntoIterator<Item = &'a Stack>) -> Vec<i32> {
     let mut items: Vec<_> = stacks.into_iter().map(|s| s.item).collect();
@@ -55,9 +78,9 @@ fn items<'a>(stacks: impl IntoIterator<Item = &'a Stack>) -> Vec<i32> {
 async fn an_opened_chest_gets_what_the_plugin_that_claims_its_loot_says() {
     let (instance, mut ann) = start().await;
     instance.command(&format!("setblock 2 63 0 chest{DUNGEON}"));
-    ann.wait(500).await;
+    placed(&mut ann, CHEST, "chest").await;
     ann.use_on(CHEST).await;
-    assert_eq!(screen(&ann), rolled(IGLOO, 42));
+    filled(&mut ann).await;
     instance.shutdown().await;
 }
 
@@ -65,22 +88,21 @@ async fn an_opened_chest_gets_what_the_plugin_that_claims_its_loot_says() {
 async fn a_destroyed_chest_drops_what_the_plugin_says() {
     let (instance, mut ann) = start().await;
     instance.command(&format!("setblock 2 63 0 chest{DUNGEON}"));
-    ann.wait(500).await;
-    instance.command("setblock 2 63 0 air destroy");
-    let got = seen(&mut ann.client, 1500).await;
-    let dropped: Vec<Stack> = got
-        .iter()
-        .filter_map(|s| match s {
-            Seen::Dropped(Dropped::Item(_, stack)) => Some(*stack),
-            _ => None,
-        })
-        .collect();
+    placed(&mut ann, CHEST, "chest").await;
     let mut want = items(rolled(IGLOO, 42).iter().flatten());
     // The chest itself drops too.
     want.push(common::building::item("chest"));
     want.sort_unstable();
     want.dedup();
-    assert_eq!(items(&dropped), want, "{got:?}");
+    instance.command("setblock 2 63 0 air destroy");
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let all = |got: &[Seen]| items(&drops(got)) == want;
+    let mut got = until(&mut ann.client, read, all).await;
+    // Anything more that dropped is on its way before these words.
+    instance.command("tellraw Ann \"done\"");
+    let done = Seen::Message("done".to_owned());
+    got.extend(until(&mut ann.client, read, |got| got.contains(&done)).await);
+    assert_eq!(items(&drops(&got)), want, "{got:?}");
     instance.shutdown().await;
 }
 
@@ -89,8 +111,15 @@ async fn a_hopper_takes_what_the_plugin_says() {
     let (instance, mut ann) = start().await;
     instance.command("setblock 2 62 0 hopper");
     instance.command(&format!("setblock 2 63 0 chest{DUNGEON}"));
-    ann.wait(1500).await;
+    placed(&mut ann, CHEST, "chest").await;
     ann.use_on(HOPPER).await;
+    // Three items, as many as it takes in a second or so.
+    ann.until(|p| {
+        let slots = p.open.iter().flat_map(|s| &s.slots);
+        let held = slots.filter(|s| s.0 < 5).map(|s| s.1.count);
+        held.sum::<i32>() >= 3
+    })
+    .await;
     let held: Vec<Stack> = (0..5).filter_map(|slot| ann.screen().at(slot)).collect();
     assert!(!held.is_empty());
     let loot = items(rolled(IGLOO, 42).iter().flatten());
@@ -158,8 +187,9 @@ async fn a_chest_cart_gets_what_the_plugin_says() {
         .inspect(count_ticks)
         .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = others(&mut ann, 3000).await;
-    let [(cart, _)] = spawned(&got)[..] else {
+    // A second cart would come before the cow that `watch` summons.
+    let got = watch(&instance, &mut ann, |got| !spawned(got).is_empty()).await;
+    let [(cart, _), _cow] = spawned(&got)[..] else {
         panic!("{got:?}");
     };
     let mut ann = Player::new(ann);
@@ -167,9 +197,7 @@ async fn a_chest_cart_gets_what_the_plugin_says() {
         .use_entity(cart, InteractionHand::MainHand)
         .await
         .unwrap();
-    ann.until(|p| p.open.is_some()).await;
-    ann.wait(500).await;
-    assert_eq!(screen(&ann), rolled(IGLOO, 42));
+    filled(&mut ann).await;
     instance.shutdown().await;
 }
 
@@ -177,10 +205,11 @@ async fn a_chest_cart_gets_what_the_plugin_says() {
 async fn a_plugin_fills_a_container_from_the_table_and_seed_that_it_names() {
     let (instance, mut ann) = start().await;
     instance.command("setblock 2 62 0 chest");
-    ann.wait(500).await;
+    placed(&mut ann, HOPPER, "chest").await;
     ann.client.command("fillchest").await.unwrap();
-    ann.wait(1000).await;
+    ann.until_said(|_, said| said.iter().any(|m| m == "filled"))
+        .await;
     ann.use_on(HOPPER).await;
-    assert_eq!(screen(&ann), rolled(IGLOO, 42));
+    filled(&mut ann).await;
     instance.shutdown().await;
 }

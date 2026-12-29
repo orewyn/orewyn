@@ -17,13 +17,13 @@ async fn smelted(instance: &Instance) -> (Player, i32) {
     // Worth 2 points, so nothing is left to chance.
     instance.command("give Ann ancient_debris");
     instance.command("give Ann coal");
-    ann.wait(300).await;
+    ann.until(|p| p.own.at(36) == some("furnace", 1) && p.own.at(38) == some("coal", 1))
+        .await;
     place_and_open(&mut ann).await;
     let window = ann.window();
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
     ann.click(window, 32, 0, ContainerInput::QuickMove).await;
-    ann.wait(11_000).await;
-    assert_eq!(ann.screen().at(2), some("netherite_scrap", 1));
+    ann.until_shows(&[(2, some("netherite_scrap", 1))]).await;
     (ann, window)
 }
 
@@ -37,17 +37,17 @@ async fn taking_from_a_furnace_pays_the_experience_once_and_it_is_kept() {
     assert_eq!(ann.experience, None);
     ann.click(window, 2, 0, ContainerInput::QuickMove).await;
     // The points come as orbs, which fly to the player and are taken one by one.
-    ann.wait(2_000).await;
-    assert!(!ann.collected.is_empty());
-    assert_eq!(ann.experience, Some((0, 2)));
+    ann.until(|p| !p.collected.is_empty() && p.experience == Some((0, 2)))
+        .await;
+    ann.stays(2_000, |p| p.experience == Some((0, 2))).await;
     drop(ann);
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
     // The bar comes with the chunks, which `joined` reads past.
     let mut ann = Player::new(join(&instance, "Ann").await.0);
-    ann.wait(2_000).await;
-    assert_eq!(ann.experience, Some((0, 2)));
+    ann.until(|p| p.experience == Some((0, 2))).await;
+    ann.stays(2_000, |p| p.experience == Some((0, 2))).await;
     instance.shutdown().await;
 }
 
@@ -59,8 +59,8 @@ async fn a_broken_furnace_drops_the_experience_that_it_owes() {
     let instance = start(&config, "stone").await;
     let (mut ann, _) = smelted(&instance).await;
     instance.command("setblock 2 63 0 air destroy");
-    ann.wait(3_000).await;
-    assert_eq!(ann.experience, Some((0, 2)));
+    ann.until(|p| p.experience == Some((0, 2))).await;
+    ann.stays(3_000, |p| p.experience == Some((0, 2))).await;
     drop(ann);
     instance.shutdown().await;
 }

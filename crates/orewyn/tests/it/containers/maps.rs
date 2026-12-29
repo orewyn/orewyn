@@ -17,9 +17,12 @@ use orewyn::tools::testclient::{MapPicture, Seen, TestClient};
 use crate::common;
 
 use super::enchanting::write_gzip_nbt;
-use common::building::{item, joined, registry_id, start, start_plugins, world};
+use common::building::{inventory, item, joined, registry_id, seen_until_ack};
+use common::building::{start, start_plugins, world};
+use common::inventory::some;
+use common::mobs::spawned;
 use common::plugins;
-use common::worlds::{entity_kind, join};
+use common::worlds::{entity_kind, join, nothing_for, others_until, until as gather};
 
 /// The colours of the drawing that the tests give a map, as whoever draws would leave them.
 fn painting() -> Vec<u8> {
@@ -73,7 +76,9 @@ pub(super) async fn watch(client: &mut TestClient, picture: &mut MapPicture, ms:
 /// Gives Ann an empty map, which she uses.
 async fn use_map(instance: &Instance, ann: &mut TestClient) {
     instance.command("give Ann map");
-    watch(ann, &mut MapPicture::default(), 500).await;
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let held = |got: &[Seen]| inventory(got).and_then(|s| s.at(36)) == some("map", 1);
+    assert!(held(&gather(ann, read, held).await));
     ann.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await
         .unwrap();
@@ -134,8 +139,7 @@ async fn a_plugin_makes_the_new_map_of_a_used_empty_map() {
     assert_eq!(picture.id, 0);
     assert!(picture.colors.iter().all(|c| *c == 0));
     // Nothing changes, so nothing is sent again.
-    let still = ann.seen_in(Duration::from_secs(1)).await.unwrap();
-    assert!(!still.iter().any(|s| matches!(s, Seen::MapData(_))));
+    nothing_for(&mut ann, 1_000, |s| matches!(s, Seen::MapData(_))).await;
     instance.shutdown().await;
     assert_eq!(saved_colors(dir.path()), picture.colors);
 }
@@ -147,8 +151,10 @@ async fn without_a_plugin_a_used_empty_map_makes_nothing() {
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     use_map(&instance, &mut ann).await;
-    let seen = ann.seen_in(Duration::from_secs(1)).await.unwrap();
+    // The use has sequence 1.
+    let seen = seen_until_ack(&mut ann, 1).await;
     assert!(!seen.iter().any(|s| matches!(s, Seen::MapData(_))));
+    nothing_for(&mut ann, 1_000, |s| matches!(s, Seen::MapData(_))).await;
     instance.shutdown().await;
     assert!(!dir.path().join("data/minecraft/maps/0.dat").exists());
 }
@@ -166,13 +172,12 @@ async fn a_framed_map_marks_its_frame_for_everyone_and_survives_a_restart() {
     // Bob has no map and is told of none.
     let mut bob = joined(&instance, "Bob").await;
     let mut seen_by_bob = MapPicture::default();
-    watch(&mut bob, &mut seen_by_bob, 1_000).await;
-    assert_eq!(seen_by_bob.id, -1);
+    nothing_for(&mut bob, 1_000, |s| matches!(s, Seen::MapData(_))).await;
     // Ann hangs a frame on the floor and puts the map in it.
     ann.set_creative_slot(37, item("item_frame")).await.unwrap();
     ann.select_slot(1).await.unwrap();
     ann.use_item_on([1, 62, 2], BlockFace::Up, 2).await.unwrap();
-    watch(&mut ann, &mut held, 800).await;
+    others_until(&mut ann, |got| spawned(got, "item_frame") > 0).await;
     let frame = ann.entity_of_kind(entity_kind("item_frame")).unwrap();
     ann.select_slot(0).await.unwrap();
     ann.use_entity(frame, InteractionHand::MainHand)

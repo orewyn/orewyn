@@ -11,6 +11,8 @@ use orewyn::instance::Instance;
 use orewyn::kernel::KernelStats;
 use orewyn::tools::testclient::{ClientError, Effected, Fought, Other, Seen, TestClient};
 
+use super::movement::PATIENCE;
+
 thread_local! {
     /// The clock of the instance that the test on this thread started last.
     static CLOCK: RefCell<Option<Arc<KernelStats>>> = const { RefCell::new(None) };
@@ -82,6 +84,18 @@ fn keeps_twenty_a_second(ticks: u64, busy: Duration) {
     };
     let tick = busy / ticks;
     assert!(tick <= Duration::from_millis(50), "a tick took {tick:?}");
+}
+
+/// Waits until `instance` has run `n` more ticks, for a timer of the game that nothing shows,
+/// such as how long a dig takes. A busy machine only makes this wait longer.
+pub async fn ticks(instance: &Instance, n: u64) {
+    let clock = instance.kernel_stats();
+    let until = clock.ticks() + n;
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while clock.ticks() < until {
+        assert!(tokio::time::Instant::now() < deadline, "no {n} ticks");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
 }
 
 /// The waits of a client, in game time: `time` at 20 ticks a second.

@@ -6,10 +6,12 @@ use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::DataComponent;
+use orewyn::tools::testclient::protocol::generated::types::{DataComponent, InteractionHand};
 use orewyn::tools::testclient::{Screen, Seen, TestClient};
 
-use super::building::{HOTBAR, assert_blocks, item, joined, providers, start, state_of, world};
+use super::building::{
+    HOTBAR, assert_blocks, item, joined, providers, seen_until_ack, start, state_of, world,
+};
 use super::inventory::Player;
 use super::plugins::{self, Dir};
 use super::worlds::{join, seen};
@@ -53,6 +55,16 @@ pub async fn hold_in_survival(
         .unwrap();
     ann.wait(300).await;
     instance.command("gamemode survival Ann");
+}
+
+/// Waits until the instance has handled what the client sent before this: a use of the item
+/// in its empty hand is acknowledged after it. `sequence` is one that the client has not used.
+pub async fn handled(client: &mut TestClient, sequence: i32) -> Vec<Seen> {
+    client
+        .use_item(InteractionHand::MainHand, (0.0, 0.0), sequence)
+        .await
+        .unwrap();
+    seen_until_ack(client, sequence).await
 }
 
 /// The player's inventory as the last screen of window 0 in `events` shows it.
