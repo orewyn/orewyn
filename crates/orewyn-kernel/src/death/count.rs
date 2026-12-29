@@ -8,8 +8,10 @@ use crate::kernel::statistics::facts::{Fact, Killer};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+use super::Slayer;
+
 impl State {
-    pub(super) fn count_death(&mut self, player: EntityId, killer: Option<EntityId>, last: Source) {
+    pub(super) fn count_death(&mut self, player: EntityId, killer: Option<&Slayer>, last: Source) {
         self.count(player, StatType::Custom, "minecraft:deaths", 1);
         // As vanilla: phantoms start over.
         if let Some(statistics) = self.statistics.get(&player) {
@@ -17,11 +19,12 @@ impl State {
             statistics.reset(StatType::Custom, "minecraft:time_since_rest");
             statistics.reset(StatType::Custom, "minecraft:time_since_death");
         }
-        // A mob counts by its type; an entity that is not living counts as nobody.
-        let mob = killer.filter(|&k| self.is_living(k));
-        let mob = mob.and_then(|k| self.entities.all.get(&k)?.kind.info());
-        let slayer = killer.filter(|k| self.members.contains_key(k));
-        let kind = mob.map(|mob| format!("minecraft:{}", mob.name));
+        // A mob counts by its type.
+        let mob = killer.and_then(|k| k.mob);
+        let slayer = killer
+            .map(|k| k.id)
+            .filter(|k| self.members.contains_key(k));
+        let kind = mob.map(|mob| format!("minecraft:{mob}"));
         let told = match (&kind, slayer) {
             (Some(kind), _) => Killer::Mob(kind),
             (None, Some(slayer)) => Killer::Player(slayer),
