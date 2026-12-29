@@ -72,7 +72,8 @@ impl Step<'_> {
 
     fn inside(&mut self, at: Cell, traits: Traits, precise: bool) {
         match traits.inside {
-            Inside::Web => self.stick(self.web_hold()),
+            // As `Spider.makeStuckInBlock` of 26.4.1: the climbers pass through cobwebs.
+            Inside::Web if self.body.clings.is_none() => self.stick(self.web_hold()),
             Inside::BerryBush => self.stick([0.8_f32, 0.75, 0.8].map(f64::from)),
             Inside::Honey => self.slide(at),
             Inside::PowderSnow => {
@@ -84,7 +85,7 @@ impl Step<'_> {
                 self.cold.pending = true;
             }
             Inside::Bubbles { down } if precise => self.bubble(at, down),
-            Inside::Nothing | Inside::Bubbles { .. } => {}
+            Inside::Nothing | Inside::Web | Inside::Bubbles { .. } => {}
         }
         if traits.fluid.is_some_and(|f| !f.lava) {
             self.body.fall = 0.0;

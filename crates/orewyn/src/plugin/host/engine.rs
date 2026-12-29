@@ -81,6 +81,13 @@ impl HostEngine {
             .map_or(0, |(_, cache)| cache.cache_hits())
     }
 
+    /// How many components the cache gave back or took in until now.
+    pub(crate) fn cache_answers(&self) -> usize {
+        self.cache
+            .as_ref()
+            .map_or(0, |(_, cache)| cache.cache_hits() + cache.cache_misses())
+    }
+
     /// The engine.
     #[must_use]
     pub fn engine(&self) -> &Engine {
