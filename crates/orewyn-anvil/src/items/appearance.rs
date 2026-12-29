@@ -15,7 +15,7 @@ use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
 use crate::tag::bytes_or_none;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
-mod bucket;
+pub(super) mod bucket;
 mod interactive;
 mod mannequin;
 pub(super) mod name;

@@ -641,6 +641,15 @@ fn paint(ctx: &mut Ctx) -> Result<(), Error> {
 - `ctx.set_waypoint(player, color, style)` replaces both. `color` is `0xRRGGBB`, or `None` for the colour that the client picks. `style` is a key in the client's waypoint style assets, such as `minecraft:default` or `bowtie`, of at most 256 bytes.
 - The change is shown from the next tick and is kept with the player's data, as `/waypoint modify` keeps it. A read in the same call still gives the old waypoint.
 
+## Post effects
+
+A plugin sets the shaders that change what a player sees, as `/posteffect` does. To read needs `host:players/state`, to change needs `host:players/change`.
+
+- `ctx.add_post_effect` puts an effect after those on the screen. One that is on it stays where it is. `ctx.remove_post_effect` takes one away and `ctx.clear_post_effects` all of them.
+- An effect is a `namespace:path` of at most 256 bytes, and a screen holds at most 1024. The client draws the effects that its resource packs have.
+- The client gets the list after each change, and after each join, respawn and world change. The effects are kept with the player's data as vanilla's `post_effects`, so they stay over a death and a restart.
+- A change applies after the plugin calls of the tick. A read in the same call still gives the old list.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).

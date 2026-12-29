@@ -97,6 +97,7 @@ impl Thrown {
             Self::Rocket,
             Self::LargeFireball,
             Self::WitherSkull,
+            Self::DragonFireball,
             Self::BreezeWindCharge,
         ]
         .into_iter()

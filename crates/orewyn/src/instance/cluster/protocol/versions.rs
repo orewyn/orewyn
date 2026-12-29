@@ -3,9 +3,8 @@
 use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
-/// The version of the messages of this release. 21 added
-/// [`ToProxy::Added`](super::ToProxy::Added).
-pub const VERSION: Version = Version(21);
+/// The version of the messages of this release. 22 added [`PlayerCommand::PostEffects`].
+pub const VERSION: Version = Version(22);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -29,6 +28,9 @@ const HELD_BOOKS: Version = Version(19);
 /// The first version with [`PlayerCommand::Chat`] and signed chat in
 /// [`ClientAction::Chat`](crate::model::ClientAction::Chat).
 pub(crate) const SIGNED_CHAT: Version = Version(20);
+
+/// The first version with [`PlayerCommand::PostEffects`].
+const POST_EFFECTS: Version = Version(22);
 
 /// The first version of a service link that carries chat.
 pub(crate) const CHATTING: Version = Version(14);
@@ -84,6 +86,7 @@ pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
         PlayerCommand::Outline(..) => OUTLINES,
         PlayerCommand::OpenBook(_) => BOOKS,
         PlayerCommand::ReadBook(_) => HELD_BOOKS,
+        PlayerCommand::PostEffects(_) => POST_EFFECTS,
         PlayerCommand::OpenMenu(menu) if menu.screen.is_some() => MENU_SCREENS,
         PlayerCommand::Message(text) if text.has_plugin_click() => MESSAGE_CLICKS,
         _ => return true,

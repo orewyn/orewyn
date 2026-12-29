@@ -21,7 +21,7 @@ const CREATIVE_ONLY: i8 = 2;
 
 const ROCKET: &str = "firework_rocket";
 const ARROWS: [&str; 3] = ["arrow", "spectral_arrow", "trident"];
-const THROWN: [&str; 12] = [
+const THROWN: [&str; 13] = [
     "snowball",
     "ice_ball",
     "egg",
@@ -34,6 +34,7 @@ const THROWN: [&str; 12] = [
     "llama_spit",
     "fireball",
     "wither_skull",
+    "dragon_fireball",
 ];
 
 fn flag(c: &NbtCompound, key: &str) -> bool {

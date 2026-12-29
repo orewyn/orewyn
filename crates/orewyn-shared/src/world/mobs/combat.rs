@@ -85,6 +85,8 @@ pub enum MobProjectile {
     WitherSkull,
     /// The blue skull of a wither: slower, and it breaks almost every block.
     BlueWitherSkull,
+    /// The fireball of the ender dragon, which leaves a cloud of its breath that harms.
+    DragonFireball,
     /// The wind charge of a breeze, which pushes further than a player's.
     BreezeWindCharge,
 }
