@@ -275,14 +275,14 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 3 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 open in Fallow, 46 done in Orewyn, 18 open in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 open in Fallow, 57 done in Orewyn, 7 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
 | `AirBlock`, `Block`, `BarrierBlock`, `TransparentBlock`, `HalfTransparentBlock`, `StainedGlassBlock`, `TintedGlassBlock`, `GlazedTerracottaBlock`, `HeavyCoreBlock`, `CryingObsidianBlock`, `DropExperienceBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/plain.json` and `crates/orewyn/tests/it/vanilla/blocks/coverage.rs` |
-| `AmethystBlock` | Orewyn | open: [orewyn#2895](https://github.com/orewyn/orewyn/issues/2895) | A projectile that hits it gives no chime |
+| `AmethystBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` |
 | `BuddingAmethystBlock`, `AmethystClusterBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/minerals.rs` and `crates/orewyn/tests/vanilla/blocks/cases/facing.json` |
-| `AnvilBlock` | Orewyn | open: [orewyn#2899](https://github.com/orewyn/orewyn/issues/2899) | Falls and wears; the use runs in Fallow `plugins/fallow-crafting`. It hurts players only, and drops nothing where it cannot land |
+| `AnvilBlock` | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs`, and the use in Fallow `plugins/fallow-crafting` |
 | `AttachedStemBlock` | Fallow | open: [fallow#547](https://github.com/orewyn/fallow/issues/547) | Stays attached when its fruit is gone, so it grows no other |
 | `SaplingBlock`, `MangrovePropaguleBlock`, `AzaleaBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/tree.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal` and `crates/orewyn/tests/it/vanilla/blocks/growth/trees.rs` |
 | `SugarCaneBlock`, `BambooStalkBlock`, `BambooSaplingBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs` and Fallow `plugins/fallow-growth/src/rules/bamboo.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
@@ -293,7 +293,7 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `BedBlock`, `StrawBedBlock` | Fallow | done | Fallow `plugins/fallow-daylight/tests/it/beds.rs` and `crates/orewyn/tests/it/beds.rs` |
 | `BeehiveBlock` | Fallow | open: [fallow#276](https://github.com/orewyn/fallow/issues/276) | Hives run; no smoke and no angry bees |
 | `CropBlock`, `CarrotBlock`, `PotatoBlock`, `BeetrootBlock`, `TorchflowerCropBlock`, `PitcherCropBlock`, `CocoaBlock`, `NetherWartBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/crop.rs` and Fallow `plugins/fallow-growth/tests/it` |
-| `BellBlock` | Orewyn | open: [orewyn#2895](https://github.com/orewyn/orewyn/issues/2895) | Rings by hand, signal and gust, not when a projectile hits it. Raiders that glow come with raids (fallow#315) |
+| `BellBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs`. Raiders that glow come with raids (fallow#315) |
 | `BigDripleafBlock`, `BigDripleafStemBlock`, `SmallDripleafBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/bamboo_and_dripleaves.json` and `crates/orewyn/tests/vanilla/dripleaf/cases/tilting.json`; bone meal: Fallow `plugins/fallow-growth` |
 | `FurnaceBlock`, `BlastFurnaceBlock`, `SmokerBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/vanilla` |
 | `BonemealableFeaturePlacerBlock`, `NetherFungusBlock`, `ShortDryGrassBlock`, `TallDryGrassBlock`, `SeagrassBlock`, `TallSeagrassBlock`, `SeaPickleBlock`, `GlowLichenBlock`, `MultifaceBlock`, `FlowerBedBlock`, `LeafLitterBlock`, `HangingMossBlock`, `HangingRootsBlock`, `MossyCarpetBlock` | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal_plants.rs` and `crates/orewyn/tests/vanilla/blocks/cases/ground_covers.json` and `crates/orewyn/tests/vanilla/blocks/cases/multiface.json`; the core places them and runs bone meal where Fallow claims none |
@@ -308,18 +308,18 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `CakeBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/cakes.json` and `crates/orewyn/tests/it/composters.rs` |
 | `CalibratedSculkSensorBlock` | Fallow | open: [fallow#298](https://github.com/orewyn/fallow/issues/298) |  |
 | `CampfireBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs` |
-| `CandleBlock`, `CandleCakeBlock` | Orewyn | open: [orewyn#2895](https://github.com/orewyn/orewyn/issues/2895) | Placed, lit and put out. A burning arrow does not light one |
+| `CandleBlock`, `CandleCakeBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` |
 | `SmithingTableBlock`, `CartographyTableBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/cartography.rs` and Fallow `plugins/fallow-crafting/tests/it/stations.rs` |
 | `CarvedPumpkinBlock` | Fallow | open: [fallow#557](https://github.com/orewyn/fallow/issues/557) | Building golems moves to a plugin; the rule in Orewyn gives a copper golem no weathering and joins its chest to no other |
 | `CauldronBlock`, `LavaCauldronBlock` | Orewyn | done | `crates/orewyn/tests/it/cauldrons.rs` and `crates/orewyn/tests/vanilla/blocks/cases/cauldrons.json` and `crates/orewyn/tests/it/environment.rs` |
 | `SweetBerryBushBlock`, `CaveVinesBlock`, `CaveVinesPlantBlock` | Fallow | open: [fallow#546](https://github.com/orewyn/fallow/issues/546) | Grows; the berries cannot be picked by hand |
 | `StandingSignBlock`, `WallSignBlock`, `CeilingHangingSignBlock`, `WallHangingSignBlock` | Orewyn | done | `crates/orewyn/tests/it/signs.rs` and `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` |
 | `LadderBlock`, `LanternBlock`, `ChainBlock`, `EndRodBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/attached.json` and `crates/orewyn/tests/vanilla/blocks/cases/pillars.json` and `crates/orewyn/tests/vanilla/blocks/cases/facing.json` |
-| `ChestBlock`, `TrappedChestBlock`, `CopperChestBlock`, `WeatheringCopperChestBlock`, `EnderChestBlock`, `ShulkerBoxBlock` | Orewyn | open: [orewyn#2900](https://github.com/orewyn/orewyn/issues/2900) | Holds and opens, and copper ages by Fallow `plugins/fallow-copper`. A blocked one still opens |
+| `ChestBlock`, `TrappedChestBlock`, `CopperChestBlock`, `WeatheringCopperChestBlock`, `EnderChestBlock`, `ShulkerBoxBlock` | Orewyn | done | `crates/orewyn/tests/it/containers/blocked.rs`, and copper ages by Fallow `plugins/fallow-copper` |
 | `ChiseledBookShelfBlock`, `ShelfBlock` | Orewyn | done | `crates/orewyn/tests/it/displays.rs` and `crates/orewyn/tests/vanilla/blocks/cases/bookshelves.json` and `crates/orewyn/tests/vanilla/blocks/cases/shelves.json` |
-| `ChorusFlowerBlock` | Orewyn | open: [orewyn#2895](https://github.com/orewyn/orewyn/issues/2895) | Grows in the core. A projectile does not break it |
+| `ChorusFlowerBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` |
 | `ChorusPlantBlock` | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/chorus.json`; the core still grows it, `fallow-growth` does not claim it |
-| `SandBlock`, `ColoredFallingBlock`, `ConcretePowderBlock` | Orewyn | open: [orewyn#2899](https://github.com/orewyn/orewyn/issues/2899) | Falls and hardens. One that cannot land is lost with no item |
+| `SandBlock`, `ColoredFallingBlock`, `ConcretePowderBlock` | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs` |
 | `CommandBlock` | Fallow | open: [fallow#229](https://github.com/orewyn/fallow/issues/229) | Placed by operators; runs nothing |
 | `ComparatorBlock` | Fallow | open: [fallow#552](https://github.com/orewyn/fallow/issues/552) | Reads containers in the core, not item frames |
 | `ComposterBlock` | Orewyn | done | `crates/orewyn/tests/it/composters.rs` |
@@ -353,8 +353,8 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `HoneyBlock`, `SlimeBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/redstone/cases/piston_honey.json` and `crates/orewyn/tests/vanilla/redstone/cases/piston_slime_loops.json` and `crates/orewyn/tests/it/advancements/falls.rs` |
 | `HopperBlock` | Fallow | done | `crates/orewyn/tests/it/hoppers.rs` and `crates/orewyn/tests/vanilla/transfer/cases/hopper_containers.json` |
 | `HugeMushroomBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/ground_covers.json` |
-| `IceBlock` | Orewyn | open: [orewyn#2896](https://github.com/orewyn/orewyn/issues/2896) | Melts by Fallow `plugins/fallow-growth/src/rules/decay.rs`. Broken without Silk Touch it leaves no water |
-| `IcicleBlock`, `SulfurSpikeBlock`, `IceCrystalBlock` | Orewyn | open: [orewyn#2899](https://github.com/orewyn/orewyn/issues/2899) | Grows and falls in the core; a falling tip hurts players only |
+| `IceBlock` | Orewyn | done | `crates/orewyn/tests/it/block_drops/left_behind.rs` and Fallow `plugins/fallow-growth/src/rules/decay.rs` |
+| `IcicleBlock`, `SulfurSpikeBlock`, `IceCrystalBlock` | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs` |
 | `InfestedBlock`, `InfestedRotatedPillarBlock` | Fallow | open: [fallow#281](https://github.com/orewyn/fallow/issues/281) |  |
 | `JigsawBlock` | Orewyn | done | `crates/orewyn/tests/it/jigsaw_blocks.rs` |
 | `JukeboxBlock` | Orewyn | done | `crates/orewyn/tests/it/jukeboxes.rs` |
@@ -377,7 +377,7 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `PathBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/farmland.rs` and `crates/orewyn/tests/it/tools_by_hand.rs` |
 | `SkullBlock`, `WallSkullBlock`, `PlayerHeadBlock`, `PlayerWallHeadBlock`, `PiglinWallSkullBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs` |
 | `PistonHeadBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/piston_extend_retract.json` |
-| `PointedDripstoneBlock` | Orewyn | open: [orewyn#2895](https://github.com/orewyn/orewyn/issues/2895) | Grows, drips and falls in the core. A trident does not break it; it hurts no mob (orewyn#2899) |
+| `PointedDripstoneBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/falling/mod.rs` |
 | `PotentSulfurBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/potent_sulfur.json` |
 | `PowderSnowBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fire.json` and `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fluids.json` |
 | `PumpkinBlock` | Orewyn | open: [orewyn#2897](https://github.com/orewyn/orewyn/issues/2897) | Shears do not carve it |
@@ -401,10 +401,10 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `TallFlowerBlock` | Fallow | open: [fallow#549](https://github.com/orewyn/fallow/issues/549) | Bone meal drops no flower |
 | `TripWireBlock`, `TripWireHookBlock`, `TargetBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/tripwire.json` and `crates/orewyn/tests/vanilla/redstone/cases/target.json` |
 | `TestBlock`, `TestInstanceBlock` | Orewyn | done | `crates/orewyn/tests/it/block_based_tests.rs` and `crates/orewyn/tests/it/game_tests.rs` |
-| `TntBlock` | Orewyn | open: [orewyn#2895](https://github.com/orewyn/orewyn/issues/2895) | Explodes. A burning arrow does not prime it, and breaking an unstable one does not (orewyn#2896) |
+| `TntBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/explosions.rs` |
 | `TorchBlock`, `WallTorchBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` |
 | `TrialSpawnerBlock` | Fallow | open: [fallow#553](https://github.com/orewyn/fallow/issues/553) | Fights run in Fallow `plugins/fallow-trials`; a spawn egg does not set its mob |
-| `TurtleEggBlock` | Fallow | open: [fallow#235](https://github.com/orewyn/fallow/issues/235) | Cracks, never hatches, no trampling. Mining takes all eggs at once (orewyn#2896) |
+| `TurtleEggBlock` | Fallow | open: [fallow#235](https://github.com/orewyn/fallow/issues/235) | Cracks, never hatches, no trampling |
 | `VaultBlock` | Fallow | open: [fallow#289](https://github.com/orewyn/fallow/issues/289) |  |
 | `VineBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
 | `WallBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/walls.json` |

@@ -55,8 +55,8 @@
         { "title": "Falling blocks", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava", "status": "built" },
-        { "title": "207 of 271 block classes behave as in vanilla", "status": "built" },
-        { "title": "Missing behaviour of the other 64 block classes", "status": "open" }
+        { "title": "228 of 271 block classes behave as in vanilla", "status": "built" },
+        { "title": "Missing behaviour of the other 43 block classes", "status": "open" }
       ]
     },
     {
