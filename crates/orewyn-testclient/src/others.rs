@@ -104,6 +104,10 @@ pub enum Other {
         id: i32,
         /// Whether it was the off hand.
         off_hand: bool,
+        /// How the arm moves, by the number of the protocol: 0 none, 1 whack, 2 stab.
+        animation: i32,
+        /// How long it takes, in ticks.
+        duration: i32,
     },
     /// An entity turned its head: the entity ID and the yaw.
     HeadTurned(i32, f32),
