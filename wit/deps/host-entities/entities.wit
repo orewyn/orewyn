@@ -112,6 +112,12 @@ interface write {
   /// that are not loaded stay.
   remove-restored: func(target: world-handle, tag: u32) -> result<_, string>;
 
+  /// Takes away, without drops, the armour stand, item frame, painting, end crystal or
+  /// cushion with `uuid` in a world, at the end of the tick. Its riders get off. Nothing
+  /// happens when it is gone, when its chunk is not loaded or when `uuid` names something
+  /// else, such as a cart or a boat.
+  remove-placed: func(target: world-handle, uuid: string) -> result<_, string>;
+
   /// Turns the armour stand with `uuid` in a world to `yaw` and `pitch`. Like the two below it
   /// applies at the end of the tick and does nothing when the stand is gone or `uuid` names
   /// something else by then. `uuid` is one that `read.placed` answered.

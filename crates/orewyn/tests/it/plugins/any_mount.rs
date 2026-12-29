@@ -50,7 +50,7 @@ pub(crate) async fn carries(
 
 /// Asks `line` until the answer that `who` hears has every part of `parts`: a read sees the
 /// last tick, and the command that seats may still be queued.
-async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
+pub(crate) async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut last = String::new();
     loop {

@@ -21,6 +21,7 @@ mod connection;
 mod console_commands;
 mod contracts;
 pub(crate) mod critical;
+mod cushions;
 mod damage_origin;
 mod data;
 mod database;

@@ -122,6 +122,8 @@ pub enum MetadataValue {
     Direction(u8),
     /// A painting variant by name.
     Painting(Arc<str>),
+    /// A dye colour by its number, such as that of a cushion.
+    Dye(u8),
     /// The player that a firework rocket pushes, by UUID.
     AttachedTo(Uuid),
     /// The coloured particles of an area effect cloud, as `0xAARRGGBB`.

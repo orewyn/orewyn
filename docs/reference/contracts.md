@@ -270,6 +270,7 @@ Version 0.1.0; implemented by the host.
 - `restore(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>) -> ()`
 - `restore-tagged(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>, tag: u32) -> ()`
 - `remove-restored(target: Handle, tag: u32) -> ()`
+- `remove-placed(target: Handle, uuid: String) -> ()`
 - `turn-stand(target: Handle, uuid: String, yaw: f32, pitch: f32) -> ()`
 - `dress-stand(target: Handle, uuid: String, items: Vec<u8>) -> ()`
 - `set-frame(target: Handle, uuid: String, item: Vec<u8>, turn: u8) -> ()`

@@ -3,9 +3,9 @@
 use crate::model::{Hooked, MetadataValue, Pose as ModelPose, VariantRegistry};
 use crate::protocol::IdOr;
 use crate::protocol::generated::types::{
-    BlockFace, EntityDataValue, Pose, Quaternion, Vec3f, VillagerData,
+    BlockFace, DyeColor, EntityDataValue, Pose, Quaternion, Vec3f, VillagerData,
 };
-use crate::protocol::{VarInt, VarLong};
+use crate::protocol::{Decode, VarInt, VarLong};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -22,6 +22,12 @@ fn direction(face: u8) -> BlockFace {
         4 => BlockFace::West,
         _ => BlockFace::East,
     }
+}
+
+fn dye(color: u8) -> EntityDataValue {
+    // A colour is one byte as a VarInt, and there are 16.
+    let value = DyeColor::decode(&mut [color].as_slice()).unwrap_or(DyeColor::White);
+    EntityDataValue::DyeColor { value }
 }
 
 fn wire_pose(pose: ModelPose) -> Pose {
@@ -146,6 +152,7 @@ pub(super) fn value(
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },
+        MetadataValue::Dye(color) => dye(color),
         MetadataValue::Tint(color) => tint(color),
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),

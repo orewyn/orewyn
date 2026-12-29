@@ -874,7 +874,7 @@ An entity goes when you remove it, when its world unloads and when the plugin is
 
 ## Placed entities
 
-A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(EquipmentSlot::Head)` of a stand and `framed()` of a frame.
+A map is built with armour stands, item frames, paintings and cushions that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, the `color` of a cushion, `worn(EquipmentSlot::Head)` of a stand and `framed()` of a frame.
 
 Change them by UUID (permission `host:entities/write`). Each change applies at the end of the tick and does nothing when the entity is gone:
 
@@ -897,7 +897,32 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed through these calls.
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, cushions, carts and boats can be listed, not changed through these calls. `ctx.remove_placed(world, uuid)` (an `orewyn::Uuid`, such as `Uuid(found.uuid)`) takes away a stand, frame, painting, end crystal or cushion without drops, and its riders get off. A cart or a boat stays.
+
+### Cushions
+
+A cushion is part of the world, as a placed armour stand is: it is saved with its chunk and does not count towards your entity limit. Place one as [a saved entity](#large-builds-and-structure-files), with its colour in its data. Without a colour it is white.
+
+```rust
+use orewyn::nbt::{self, Tag};
+use orewyn::prelude::*;
+use orewyn::schematic::Entity;
+
+fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    // Network NBT: the type of a compound, then what it holds, with no name.
+    let color = Tag::Compound([("color".into(), Tag::String("red".into()))].into());
+    let mut data = vec![10];
+    nbt::write_payload(&color, &mut data);
+    let cushion = Entity {
+        pos: [0.5, 0.0, 0.5],
+        id: "minecraft:cushion".into(),
+        data,
+    };
+    ctx.restore_entities(world, [0, 64, 0], &[cushion])
+}
+```
+
+`orewyn:player/interact-entity` and `orewyn:player/attack` name a hit or used cushion with `kind` `cushion` and its `uuid`. The instance does nothing else with it. Your plugin seats the player with [`ctx.mount_any`](#riders), and removes the cushion and drops the item when it is hit. Nothing checks the block below: a cushion stays in the air until you remove it ([ADR-2616](../../adr/ADR-2616-the-world-keeps-the-cushions-that-plugins-place.md)).
 
 ## TNT, items, projectiles, falling blocks and minecarts
 
@@ -1130,7 +1155,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a cart or a boat can be the vehicle of `mount_any`.
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a placed entity, a cart or a boat can be the vehicle of `mount_any`.
 
 ### Eyes
 
@@ -1159,7 +1184,7 @@ The answer is `None` when nobody has the UUID, for a placed entity that no tick 
 
 ### Riders
 
-`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), or a placed entity such as a cushion ([ADR-2616](../../adr/ADR-2616-the-world-keeps-the-cushions-that-plugins-place.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
 
 ```rust
 use orewyn::cmd::Entity;
@@ -1173,7 +1198,7 @@ fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
 - A vehicle takes any number of riders. A rider that already rides something gets off it first.
 - Nothing happens when the two are in different worlds, when the vehicle is the rider or rides it, or when one of them is dead or a spectator.
 - A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
-- An entity on an entity is saved with it. A rider on a player, a cart or a boat, and a player on an entity, are not saved.
+- An entity on an entity is saved with it. A rider on a player, a cart, a boat or a placed entity, and a player on an entity, are not saved.
 - A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
 
