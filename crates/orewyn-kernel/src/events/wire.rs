@@ -20,9 +20,12 @@ pub use super::command_call::{
 pub use super::damage_call::{DamageCall, EventEntity, MobDeathCall};
 pub use super::effect_call::EffectCall;
 pub(crate) use super::entity_act_call::{
-    BREAK_HANGING, EDIT_STAND, FISH, LEASH, PLACE_HANGING, PROJECTILE_HIT, SHEAR, SHOOT, UNLEASH,
+    BREAK_ENTITY, BREAK_HANGING, EDIT_STAND, FISH, LEASH, PLACE_HANGING, PROJECTILE_HIT, SHEAR,
+    SHOOT, UNLEASH,
 };
-pub use super::entity_act_call::{EntityAct, EntityActCall, FishState, Impact, StandAction};
+pub use super::entity_act_call::{
+    BreakCause, BreakLoss, EntityAct, EntityActCall, FishState, Impact, StandAction,
+};
 pub use super::gateway_call::{GatewayCall, GatewayTraveller};
 pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::life_call::LifeCall;

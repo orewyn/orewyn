@@ -34,6 +34,7 @@ mod plant;
 pub(crate) mod plants;
 pub(crate) mod portal;
 pub(crate) mod pots;
+mod pumpkin;
 mod scaffolding;
 pub(crate) mod shot;
 mod slab;
