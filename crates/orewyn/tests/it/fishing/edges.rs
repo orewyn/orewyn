@@ -9,7 +9,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{bobber, pool, removed, use_rod};
 use crate::common::building::{HOTBAR, item};
-use crate::common::worlds::{entity_kind, others_until};
+use crate::common::worlds::{entity_kind, no_others_for, others_until};
 
 /// Where `seen` puts the entity, in the order told.
 pub(super) fn path(seen: &[Other], entity: i32) -> Vec<(f64, f64, f64)> {
@@ -47,6 +47,16 @@ pub(super) async fn spawn_of(client: &mut TestClient, name: &str) -> i32 {
     found(&got).unwrap()
 }
 
+/// Whether the bobber of `seen` has turned back from the furthest east that it got.
+fn came_back(seen: &[Other]) -> bool {
+    let Some((id, _)) = bobber(seen) else {
+        return false;
+    };
+    let way = path(seen, id);
+    let furthest = way.iter().map(|p| p.0).fold(f64::MIN, f64::max);
+    way.last().is_some_and(|p| p.0 < furthest - 0.2)
+}
+
 #[tokio::test]
 async fn the_world_border_bounces_the_bobber() {
     let (instance, mut ann, mut bob) = pool().await;
@@ -58,16 +68,16 @@ async fn the_world_border_bounces_the_bobber() {
         .await
         .unwrap();
     use_rod(&mut ann, (-90.0, -20.0), 1).await;
-    let got = bob
-        .others_in(std::time::Duration::from_secs(3))
-        .await
-        .unwrap();
+    let got = others_until(&mut bob, came_back).await;
+    assert!(came_back(&got), "it did not come back: {got:?}");
     let (id, _) = bobber(&got).unwrap();
     let way = path(&got, id);
-    let furthest = way.iter().map(|p| p.0).fold(f64::MIN, f64::max);
-    let last = way.last().unwrap().0;
-    assert!(furthest < 5.0, "{way:?}");
-    assert!(last < furthest - 0.2, "it did not come back: {way:?}");
+    assert!(way.iter().all(|p| p.0 < 5.0), "{way:?}");
+    // It stays inside while it falls.
+    no_others_for(&mut bob, 2_000, |o| {
+        path(std::slice::from_ref(o), id).iter().any(|p| p.0 >= 5.0)
+    })
+    .await;
     instance.shutdown().await;
 }
 

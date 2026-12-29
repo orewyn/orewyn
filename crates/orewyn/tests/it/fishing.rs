@@ -37,7 +37,6 @@ pub(crate) async fn pool_on(instance: Instance) -> (Instance, Player, TestClient
     bob.move_to(0.5, 63.0, 6.5).await.unwrap();
     instance.command("fill 2 60 -3 9 62 3 water");
     equip(&instance, &mut ann, HAND, "fishing_rod", LURE, 0).await;
-    bob.others_in(Duration::from_millis(300)).await.unwrap();
     (instance, ann, bob)
 }
 

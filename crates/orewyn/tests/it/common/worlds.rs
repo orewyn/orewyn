@@ -71,6 +71,17 @@ pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen)
     assert!(found.is_empty(), "{found:?}");
 }
 
+/// [`nothing_for`] for what the client sees of others.
+pub async fn no_others_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Other) -> bool) {
+    let mut left = ms.div_ceil(100);
+    while left > 0 {
+        let got = others(client, 100).await;
+        let found: Vec<&Other> = got.iter().filter(|o| wrong(o)).collect();
+        assert!(found.is_empty(), "{found:?}");
+        left -= 1;
+    }
+}
+
 /// Waits `ms` milliseconds in which the client must go on to see what `holds`, such as a
 /// block that nothing may change.
 pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient) -> bool) {
@@ -79,6 +90,12 @@ pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient)
         seen(client, 100).await;
         assert!(holds(client), "it did not stay: {:#?}", logs::lines());
     }
+}
+
+/// What the client sees until `done` holds for all of it.
+pub async fn seen_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    until(client, read, done).await
 }
 
 /// What the client sees of others until `done` holds for all of it.

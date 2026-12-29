@@ -6,7 +6,9 @@ mod breaks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
+use orewyn::tools::testclient::protocol::generated::types::{
+    BlockFace, EntityDataValue, InteractionHand, ItemStack,
+};
 use orewyn::tools::testclient::{Other, Seen};
 
 use crate::common;
@@ -14,22 +16,35 @@ use crate::common::clock::InGame;
 use common::building::{item, joined, start, world};
 use common::inventory::Player;
 use common::mobs::{dropped, removed};
-use common::worlds::entity_kind;
+use common::worlds::{entity_kind, no_others_for, nothing_for, others_until, seen_until};
 
-/// Ann, the items that Bob saw appear, and the sounds that Ann heard after one hit.
-async fn hit(ann: &mut Player, bob: &mut Player, id: i32) -> (Vec<Other>, Vec<String>) {
+/// What Bob saw of one hit of Ann's, until `done` holds for it. No item appears after that.
+async fn hit(
+    ann: &mut Player,
+    bob: &mut Player,
+    id: i32,
+    done: impl Fn(&[Other]) -> bool,
+) -> Vec<Other> {
     ann.client.attack(id).await.unwrap();
-    let got = bob.client.others_in(Duration::from_secs(1)).await.unwrap();
-    let heard = ann
-        .client
-        .seen_in(Duration::from_millis(500))
-        .await
-        .unwrap();
-    let heard = heard.into_iter().filter_map(|s| match s {
-        Seen::PlayedSound { name, .. } => Some(name),
-        _ => None,
-    });
-    (got, heard.collect())
+    let got = others_until(&mut bob.client, done).await;
+    no_others_for(&mut bob.client, 500, |o| matches!(o, Other::Spawned { .. })).await;
+    got
+}
+
+/// Whether the client was told that the frame holds an item, or with `full` off none.
+fn holds(got: &[Other], frame: i32, full: bool) -> bool {
+    got.iter().any(|o| match o {
+        Other::Described { id, values } if *id == frame => values.iter().any(|(_, v)| {
+            matches!(v, EntityDataValue::ItemStack { value }
+                if matches!(value, ItemStack::Stack { .. }) == full)
+        }),
+        _ => false,
+    })
+}
+
+/// Whether Ann heard a sound whose name ends in `end`.
+fn sound(s: &Seen, end: &str) -> bool {
+    matches!(s, Seen::PlayedSound { name, .. } if name.ends_with(end))
 }
 
 /// Gives Ann one `name`, uses it on the north face of the block at `at`, and returns the
@@ -46,13 +61,16 @@ pub(crate) async fn hang(
         .use_item_on(at, BlockFace::North, 1)
         .await
         .unwrap();
-    let got = bob.client.others_in(Duration::from_secs(1)).await.unwrap();
-    ann.until(|a| a.own.total(item(name)) == 0).await;
     let wanted = entity_kind(name);
-    let spawned = got.iter().find_map(|o| match o {
-        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
-        _ => None,
-    });
+    let find = |got: &[Other]| {
+        got.iter().find_map(|o| match o {
+            Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
+            _ => None,
+        })
+    };
+    let got = others_until(&mut bob.client, |got| find(got).is_some()).await;
+    ann.until(|a| a.own.total(item(name)) == 0).await;
+    let spawned = find(&got);
     spawned.unwrap_or_else(|| panic!("no {name}: {got:?}"))
 }
 
@@ -69,6 +87,7 @@ async fn with_entity_drops_off_nothing_that_hangs_leaves_an_item() {
         .await
         .unwrap();
     ann.until(|a| a.own.total(item("diamond")) == 0).await;
+    others_until(&mut bob.client, |got| holds(got, frame, true)).await;
     let painting = hang(&instance, (&mut ann, &mut bob), ("painting", [1, 63, 2])).await;
     instance.command("gamerule entity_drops false");
     ann.client
@@ -77,23 +96,20 @@ async fn with_entity_drops_off_nothing_that_hangs_leaves_an_item() {
         .unwrap();
 
     // The first hit takes the item out of the frame, and the second breaks the frame.
-    let (got, _) = hit(&mut ann, &mut bob, frame).await;
+    let got = hit(&mut ann, &mut bob, frame, |got| holds(got, frame, false)).await;
+    assert!(holds(&got, frame, false), "{got:?}");
     assert!(dropped(&got).is_empty(), "{got:?}");
-    let (got, heard) = hit(&mut ann, &mut bob, frame).await;
+    let got = hit(&mut ann, &mut bob, frame, |got| removed(got, frame)).await;
     assert!(removed(&got, frame), "{got:?}");
     assert!(dropped(&got).is_empty(), "{got:?}");
-    assert!(
-        heard.iter().any(|s| s.ends_with("item_frame.break")),
-        "{heard:?}"
-    );
+    let broke = |got: &[Seen]| got.iter().any(|s| sound(s, "item_frame.break"));
+    let heard = seen_until(&mut ann.client, broke).await;
+    assert!(broke(&heard), "{heard:?}");
 
     // Vanilla breaks a painting without a sound, too.
-    let (got, heard) = hit(&mut ann, &mut bob, painting).await;
+    let got = hit(&mut ann, &mut bob, painting, |got| removed(got, painting)).await;
     assert!(removed(&got, painting), "{got:?}");
     assert!(dropped(&got).is_empty(), "{got:?}");
-    assert!(
-        !heard.iter().any(|s| s.ends_with("painting.break")),
-        "{heard:?}"
-    );
+    nothing_for(&mut ann.client, 500, |s| sound(s, "painting.break")).await;
     instance.shutdown().await;
 }
