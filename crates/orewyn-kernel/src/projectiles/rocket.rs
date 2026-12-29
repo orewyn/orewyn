@@ -178,7 +178,7 @@ impl State {
                 Some(Hit::Entity(index)) => targets.get(index).copied().map(Met::Entity),
                 Some(Hit::Block(struck)) if rocket.stars > 0 => Some(Met::Block(struck)),
                 Some(Hit::Block(struck)) => {
-                    self.hit_block(world, struck, &shot);
+                    self.hit_block(world, id, struck, &shot);
                     None
                 }
                 None => None,

@@ -41,6 +41,9 @@ impl Flight {
             .iter()
             .any(|&a| (moved[a] - self.velocity[a]).abs() > 1.0e-7);
         self.position = add(from, moved);
+        if matches!(hit, Some(Hit::Block(_))) {
+            self.met = self.velocity;
+        }
         hit
     }
 }
