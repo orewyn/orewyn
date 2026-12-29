@@ -159,6 +159,14 @@ cluster-services = ["acme:bank/api"]
 - permissions: the admin approves each one at install. A plugin with a permission that is not approved stays off, and the start prints the lines that approve it. For local test builds, `plugins.approve-all-permissions = true` approves them all; it is off by default ([ADR-0307](../adr/ADR-0307-approve-plugin-permissions-one-by-one.md)).
 - A plugin repository and signing come after the stable release.
 
+## Registry entries
+
+A package may hold the `orewyn:data` section beside the manifest: one JSON object that maps each path of a data pack, such as `data/acme/enchantment/zap.json`, to the file's content. It holds entries and tags of the registries of [ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md). A native plugin returns the same files.
+
+The instance reads the section of each plugin that may start before it reads the registries, and checks it with the loader of the data packs (`orewyn-registry`). A plugin with a wrong file is left out, with its dependents, and the registries are built again without it. A reload is measured against the files of the start: any difference refuses the set. `cargo orewyn build` writes the section from the crate's `data` folder and runs the same checks.
+
+A proxy is not sent added entries yet, so a game instance leaves them out.
+
 ## Plugin folders
 
 `orewyn.toml` holds the basic configuration of a plugin. The rest is in the plugin's folder, `<plugins.dir>/<namespace>.<name>/`. A plugin registers its default files in its manifest:

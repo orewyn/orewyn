@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use orewyn_model::wire::write_len;
 use wasmparser::{Parser, Payload};
 
+use crate::plugin::data::{DATA_SECTION, DataFiles, add_data, files_from_section};
 use crate::plugin::error::ManifestError;
 use crate::plugin::manifest::{CodeCommand, Manifest, declare};
 
@@ -36,6 +37,7 @@ const MAX_SECTION: usize = 1024 * 1024;
 pub fn manifests_from_wasm(bytes: &[u8]) -> Result<Vec<Manifest>, ManifestError> {
     let mut sections = Vec::new();
     let mut commands = Vec::new();
+    let mut data = DataFiles::new();
     // How deep the parser is in nested modules and components.
     let mut depth = 0u32;
     for payload in Parser::new(0).parse_all(bytes) {
@@ -43,6 +45,9 @@ pub fn manifests_from_wasm(bytes: &[u8]) -> Result<Vec<Manifest>, ManifestError>
             // Only the outer manifest section counts.
             Payload::CustomSection(s) if depth == 0 && s.name() == MANIFEST_SECTION => {
                 sections.push(s.data().to_vec());
+            }
+            Payload::CustomSection(s) if depth == 0 && s.name() == DATA_SECTION => {
+                data.extend(files_from_section(s.data())?);
             }
             Payload::CustomSection(s) if s.name() == COMMANDS_SECTION => {
                 commands.extend_from_slice(s.data());
@@ -61,6 +66,7 @@ pub fn manifests_from_wasm(bytes: &[u8]) -> Result<Vec<Manifest>, ManifestError>
     }
     no_duplicates(&all)?;
     add_commands(&mut all, &commands)?;
+    add_data(&mut all, data);
     Ok(all)
 }
 
@@ -136,10 +142,15 @@ fn no_duplicates(all: &[Manifest]) -> Result<(), ManifestError> {
 /// file is valid for a module and for a component.
 #[must_use]
 pub fn wasm_with_manifests(wasm: &[u8], manifests: &str) -> Vec<u8> {
+    with_section(wasm, MANIFEST_SECTION, manifests.as_bytes())
+}
+
+/// `wasm` with one more custom section at its end.
+pub(crate) fn with_section(wasm: &[u8], name: &str, data: &[u8]) -> Vec<u8> {
     let mut payload = Vec::new();
-    write_len(&mut payload, MANIFEST_SECTION.len());
-    payload.extend_from_slice(MANIFEST_SECTION.as_bytes());
-    payload.extend_from_slice(manifests.as_bytes());
+    write_len(&mut payload, name.len());
+    payload.extend_from_slice(name.as_bytes());
+    payload.extend_from_slice(data);
     let mut out = wasm.to_vec();
     out.push(0); // custom section
     write_len(&mut out, payload.len());

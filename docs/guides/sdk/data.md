@@ -125,6 +125,56 @@ Dialogs of packs may lead back to each other, such as a menu and a submenu with 
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
+## Add registry entries
+
+A plugin adds enchantments, biomes and the like as JSON files, in the form and at the paths of a data pack. No code adds an entry: the instance reads the files before any plugin runs, and each client gets the entries when it joins ([ADR-2615](../../adr/ADR-2615-plugins-add-registry-entries-as-data.md)). The registries are `banner_pattern`, `damage_type`, `enchantment`, `instrument`, `jukebox_song`, `painting_variant`, `trim_material`, `trim_pattern` and `worldgen/biome`.
+
+This gives the plugin `acme:arena` the enchantment `acme:zap`.
+
+1. Ask for the permission in `orewyn.toml`:
+
+   ```toml
+   [plugin.permissions]
+   request = ["host:registry/write"]
+   ```
+
+2. Write the entry to `data/acme/enchantment/zap.json`, beside `Cargo.toml`. An entry is in the namespace of the plugin's ID, here `acme`.
+
+   ```json
+   {
+     "description": {"text": "Zap"},
+     "supported_items": "#minecraft:swords",
+     "weight": 1,
+     "max_level": 3,
+     "min_cost": {"base": 1, "per_level_above_first": 8},
+     "max_cost": {"base": 20, "per_level_above_first": 8},
+     "anvil_cost": 2,
+     "slots": ["mainhand"],
+     "effects": {
+       "minecraft:damage": [{"effect": {"type": "minecraft:add", "value": 2.0}}]
+     }
+   }
+   ```
+
+3. To offer it at the enchanting table, add it to vanilla's tag in `data/minecraft/tags/enchantment/in_enchanting_table.json`. A tag file adds to a tag and cannot replace one.
+
+   ```json
+   {"values": ["acme:zap"]}
+   ```
+
+4. Build with `cargo orewyn build`. It puts the `data` folder into the package and refuses a file that an instance would refuse. It checks against the vanilla data of the Orewyn checkout, or of `OREWYN_DATA_DIR`.
+5. Restart the instance with the package and approve the permission. This command gives a sword with the enchantment, from the console or from the plugin with `ctx.run_command`:
+
+   ```
+   give Ann minecraft:diamond_sword[enchantments={"acme:zap":1}]
+   ```
+
+A plugin with a wrong file does not load, and the log names the file and the reason. Two plugins that add the same entry stop the start. A data pack with an entry of the same ID wins over the plugin's.
+
+The entries hold until the instance stops, also when you turn the plugin off. A reload of new code with the same files works; a reload that changes an entry or a tag is refused, and needs a restart. The section of the files is at most 1 MiB and 1024 files.
+
+A native plugin returns the same files from `NativePlugin::data`.
+
 ### Switch and reload packs
 
 With the permission `host:data-packs/manage` (a `world-plugin` or `stateful-world-plugin` crate), a plugin does what vanilla's `/datapack` and `/reload` do ([ADR-2267](../../adr/ADR-2267-plugins-reload-the-data-packs.md)):
