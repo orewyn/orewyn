@@ -249,6 +249,14 @@ Each world has one storage, built into the instance. The default is `vanilla:anv
 - The core chunk model is independent of format. Storages convert to and from it.
 - A separate world-upgrade step, `vanilla:upgrade`, upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
 
+Every storage passes one conformance suite, the crate [`orewyn-storage-conformance`](../../crates/orewyn-storage-conformance/README.md) ([ADR-2860](../adr/ADR-2860-a-conformance-suite-for-world-storages.md)). Each states what its format cannot hold:
+
+| Storage | Cannot hold |
+|---|---|
+| `vanilla:anvil`, `linear:storage` | Nothing that the suite puts in a chunk |
+| `slime:storage` | Light below and above the build height, the seed and spawn point |
+| `polar:storage` | Light below and above the build height, the seed and spawn point, scheduled ticks, partly generated chunks, entities, plugin data, unknown data of a chunk |
+
 ## World upgrades
 
 The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR-0109](../adr/ADR-0109-the-world-upgrade-contract.md)). A plugin cannot replace it: it is not a contract ([ADR-0479](../adr/ADR-0479-only-generation-is-a-plugin-engine-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR-0110](../adr/ADR-0110-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that Orewyn writes ([ADR-0111](../adr/ADR-0111-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
