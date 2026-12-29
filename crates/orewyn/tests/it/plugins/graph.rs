@@ -9,7 +9,8 @@ use common::status::motd;
 use common::worlds::join;
 use orewyn::tools::testclient::TestClient;
 
-const PROFILES: &str = "[queries.players]\nread = [\"host:player/profile\"]\n";
+const PROFILES: &str =
+    "[events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n";
 const LOG: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n";
 
 async fn max(instance: &orewyn::instance::Instance) -> i64 {
@@ -31,7 +32,7 @@ fn shared_a() -> String {
         "test:shared/a",
         &format!(
             "{LOG}[components]\n\"test:greeting\" = {{ size = 16 }}\n\
-             [queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:greeting\"]\n"
+             [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:greeting\"]\n"
         ),
     )
 }
@@ -54,7 +55,7 @@ async fn a_component_written_by_one_plugin_is_read_by_another() {
             shared_a(),
             shared_b(
                 "test:shared/b",
-                "[queries.players]\nread = [\"test:greeting\"]\n",
+                "[events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"test:greeting\"]\n",
             ),
         ],
     )]);

@@ -35,7 +35,7 @@ A plugin that runs a match in each copy of a template keeps the state of each ma
 
 ## Calls and limits
 
-The memory limit and the call deadline of a plugin are for all its worlds together ([limits](limits.md)). Do the work of one call for the worlds that changed, not for every world.
+The memory limit and the call deadline of a plugin are for all its worlds together ([limits](limits.md)). Do the work of one call for the worlds that changed, not for every world. [The tick event](events.md#the-tick) is one for the plugin, not one for each world.
 
 ## Timers
 
