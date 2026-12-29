@@ -12,9 +12,8 @@ use crate::common;
 use crate::mobs_anger::fight;
 use crate::mobs_hurt::{next, spawned};
 use crate::mobs_provider_looks::at;
-use common::building::state;
+use common::building::{joined, state};
 use common::plugins;
-use common::worlds::join;
 
 /// The metadata index of the pose.
 const POSE: u8 = 6;
@@ -27,7 +26,8 @@ async fn started(mode: &str) -> (Instance, TestClient) {
          spawn = [0.5, 63.0, 0.5]\n"
     );
     let instance = plugins::start(&dir, &config).await;
-    let (ann, _) = join(&instance, "Ann").await;
+    // `fill` is refused while a chunk of its box is not loaded, and it is asked for only once.
+    let ann = joined(&instance, "Ann").await;
     // The sun burns a drowned out of water.
     instance.command("time set night");
     (instance, ann)

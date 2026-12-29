@@ -146,6 +146,7 @@ impl State {
                 shove: None,
             };
             let on_hit = OnHit {
+                head: shot.wait.head,
                 channels,
                 ..OnHit::default()
             };

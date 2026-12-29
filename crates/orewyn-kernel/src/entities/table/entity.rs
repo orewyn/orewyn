@@ -87,6 +87,11 @@ pub(crate) struct Entity {
     ///
     /// `ponytail:` not saved; the mind says them again.
     pub wants: Option<Box<[String]>>,
+    /// The projectiles that it turns away, as bits of
+    /// [`projectile_bit`](orewyn_shared::world::mobs::projectile_bit).
+    ///
+    /// `ponytail:` not saved; the mind says them again.
+    pub turns_away: u32,
     /// Breaks wooden doors in a hard world. `ponytail:` not saved; upgrade: `CanBreakDoors`.
     pub breaks_doors: bool,
     /// The player whose food made it fall in love.
@@ -164,6 +169,7 @@ impl Entity {
             lover: None,
             anger: None,
             wants: None,
+            turns_away: 0,
             breaks_doors: false,
             leash: None,
         }

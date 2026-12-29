@@ -13,7 +13,7 @@ use crate::protocol::generated::play::clientbound::{
 use crate::protocol::{LpVec3, Nbt, NbtCompound, NbtList, TextComponent, VarInt, marker};
 
 use super::control::Control;
-use super::entity::data;
+use super::entity::{data, part_of};
 use super::explosion::explosion;
 use super::others::Others;
 use crate::edge::context::EdgeContext;
@@ -61,9 +61,19 @@ impl Control {
         let Serverbound::Attack(a) = packet else {
             return None;
         };
-        let mut shown = self.others.shown.iter();
-        let found = shown.find(|(_, (id, _))| *id == a.entity.0);
-        found.map(|(&target, _)| ClientAction::Attack { target })
+        let shown = |wanted: i32| {
+            let mut all = self.others.shown.iter();
+            all.find(|(_, (id, _))| *id == wanted)
+                .map(|(&target, _)| target)
+        };
+        let part = || {
+            let (whole, head) = part_of(a.entity.0)?;
+            Some((shown(whole)?, head))
+        };
+        let (target, head) = shown(a.entity.0)
+            .map(|target| (target, false))
+            .or_else(part)?;
+        Some(ClientAction::Attack { target, head })
     }
 
     /// The use of an entity that a packet reports. Only one that the client shows can be used.

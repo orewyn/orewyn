@@ -59,6 +59,7 @@ fn an_answer_round_trips() {
             duplicate: true,
             level_event: Some(1025),
             gesture: Some(MobGesture::Roar),
+            turns_away: Some(Vec::from([String::from("arrow")])),
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));
