@@ -1,4 +1,4 @@
-//! What a player does with entities and projectiles: `orewyn:player/leash-entity`,
+//! What players, projectiles and the world do to entities: `orewyn:player/leash-entity`,
 //! `unleash-entity`, `shear-entity`, `fish`, `shoot`, `edit-stand`, `break-hanging`,
 //! `orewyn:world/projectile-hit`: a projectile is about to hit. A cancel takes away the effects of
 //! the hit. The projectile then flies through an entity. On a block, an arrow or a trident sticks
@@ -13,9 +13,10 @@ use alloc::vec::Vec;
 use super::{BlockDrop, BlockFace, HitTarget, TargetEntity};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
-pub use crate::world::orewyn::player::events::{FishState, StandAction};
+pub use crate::world::orewyn::player::events::{BreakCause, BreakLoss, FishState, StandAction};
 pub(super) use convert::{
-    break_hanging, edit_stand, fish, leash, place_hanging, projectile_hit, shear, shoot, unleash,
+    break_entity, break_hanging, edit_stand, fish, leash, place_hanging, projectile_hit, shear,
+    shoot, unleash,
 };
 
 /// `orewyn:player/leash-entity`: a player is about to tie a lead to an entity, or to move its
@@ -131,6 +132,19 @@ pub struct PlayerBreakHanging {
     pub player: PlayerHandle,
     /// The frame, the painting or the stand.
     pub target: TargetEntity,
+}
+
+/// `orewyn:world/break-entity`: an item frame, a painting or an armour stand is about to break,
+/// or a frame to lose its item, and no online player caused it. A cancel keeps it. One that lost
+/// its support is asked about again 100 ticks later.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BreakEntity {
+    /// The frame, the painting or the stand.
+    pub target: TargetEntity,
+    /// What breaks it.
+    pub cause: BreakCause,
+    /// `Item` when a shot only knocks the item out of a frame, else `All`.
+    pub loss: BreakLoss,
 }
 
 /// `orewyn:player/place-hanging`: a player is about to hang an item frame or a painting.

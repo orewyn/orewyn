@@ -110,9 +110,9 @@ fn mob_box(e: &Entity) -> Option<Aabb> {
         let (width, height, _) = living_size(kind.name)?;
         (width * e.scale(), height * e.scale())
     };
-    Some(Aabb::of_entity(
+    Some(e.opened(Aabb::of_entity(
         e.position,
         f64::from(width),
         f64::from(height),
-    ))
+    )))
 }

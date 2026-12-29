@@ -1,6 +1,6 @@
 //! What a player does by hand with an armour stand, an item frame or a painting: put an item on
-//! it, turn it, take it or swap it, name a stand, and break what is placed; what a shot or a
-//! blast breaks of it ([ADR-2869](../../../../docs/adr/ADR-2869-hanging-entities-break-as-in-vanilla.md),
+//! it, turn it, take it or swap it, name a stand, and break what is placed; what a shot, a
+//! blast or a lost support breaks of it ([ADR-2869](../../../../docs/adr/ADR-2869-hanging-entities-break-as-in-vanilla.md),
 //! [ADR-2868](../../../../docs/adr/ADR-2868-armour-stands-break-and-fall.md)); and how stands
 //! fall.
 
@@ -11,6 +11,7 @@ mod falling;
 mod plugins;
 mod stand;
 mod swap;
+mod unprompted;
 
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand};
@@ -25,6 +26,7 @@ pub(crate) use change::{Change, PlacedChange};
 pub(crate) use falling::StandState;
 pub use plugins::PlacedEdit;
 pub(crate) use stand::breakable;
+pub(crate) use unprompted::Unprompted;
 
 const NAME_TAG: &str = "minecraft:name_tag";
 

@@ -5,6 +5,7 @@ mod fish;
 mod mobs;
 mod placed;
 mod shoot;
+mod unprompted;
 
 use std::time::{Duration, Instant};
 
@@ -24,6 +25,7 @@ fn only(id: &str) -> plugins::Dir {
         "test:entity-acts-change",
         "test:entity-acts-slack",
         "test:entity-acts-keep",
+        "test:entity-acts-guard",
     ];
     let dir = plugins::package_of("orewyn_test_entity_acts");
     all.iter().fold(dir, |d, one| d.toggle(one, *one == id))
@@ -47,12 +49,14 @@ async fn player(instance: &Instance, name: &str, x: f64) -> Player {
     player
 }
 
-/// Reads until the player is told each of `wanted`, which may come at once.
-async fn told(player: &mut Player, wanted: &[&str]) {
+/// Reads until the player is told each of `wanted`, which may come at once, and returns all
+/// that the player was told by then.
+async fn told(player: &mut Player, wanted: &[&str]) -> Vec<String> {
     let deadline = Instant::now() + Duration::from_secs(60);
     let mut heard = Vec::new();
     while !wanted.iter().all(|w| heard.iter().any(|m| m == w)) {
         assert!(Instant::now() < deadline, "no {wanted:?} in {heard:?}");
         heard.extend(player.wait(100).await);
     }
+    heard
 }

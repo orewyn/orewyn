@@ -6,7 +6,7 @@ A placed stand floated where it was put and could not be broken, so a survival p
 
 ## Decision
 
-Stands stay chunk data. The kernel drops each by vanilla's gravity, and keeps its speed and the tick of the last hit beside the chunk, unsaved. Hands, shots and explosions break it by vanilla's rules, and a use swaps the piece that the height of the click is on. A player who breaks one raises `orewyn:player/break-hanging`, and a swap or a name tag `orewyn:player/edit-stand`, so that a plugin that protects what hangs protects stands too.
+Stands stay chunk data. The kernel drops each by vanilla's gravity, and keeps its speed and the tick of the last hit beside the chunk, unsaved. Hands, shots and explosions break it by vanilla's rules, and a use swaps the piece that the height of the click is on. A player who breaks one raises `orewyn:player/break-hanging`, and a swap or a name tag `orewyn:player/edit-stand`, so that a plugin that protects what hangs protects stands too. A shot or a blast with no online player behind it raises `orewyn:world/break-entity`, as for a frame ([ADR-3136](ADR-3136-plugins-keep-hanging-entities-that-no-player-breaks.md)).
 
 ## Consequences
 

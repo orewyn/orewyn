@@ -8,7 +8,8 @@ use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use super::Blast;
 use super::entities::impact;
-use crate::kernel::placed::{Change, breakable};
+use crate::kernel::events::wire::BreakCause;
+use crate::kernel::placed::{Change, Unprompted, breakable};
 use crate::kernel::structure_blocks::placed_box;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -44,8 +45,15 @@ impl State {
             })
             .collect();
         for placed in reached {
-            if self.may_harm_hanging(world, &placed, blast.owner, blast.mob.is_some()) {
-                self.harm_hanging(world, &placed, blast.owner, Change::Destroy);
+            let mob = blast.mob.is_some();
+            if self.may_harm_hanging(world, &placed, blast.owner, mob) {
+                let burst = Unprompted {
+                    uuid: placed.uuid,
+                    change: Change::Destroy,
+                    cause: BreakCause::Explosion,
+                    mob,
+                };
+                self.harm_hanging(world, &placed, blast.owner, burst);
             }
         }
     }

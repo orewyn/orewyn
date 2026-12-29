@@ -765,6 +765,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:world/projectile-hit` | `ProjectileHit` | `projectile`, `shooter`, `impact` | `cancel` |
 | `orewyn:player/edit-stand` | `PlayerEditStand` | `player`, `target`, `action`, `item` | `cancel` |
 | `orewyn:player/break-hanging` | `PlayerBreakHanging` | `player`, `target` | `cancel` |
+| `orewyn:world/break-entity` | `BreakEntity` | `target`, `cause`, `loss` | `cancel` |
 | `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
 
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
@@ -774,6 +775,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
 - `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only). A swap on a stand is one `Put`, and a name tag is a `Put` of `minecraft:name_tag`.
 - `break-hanging` is an item frame, a painting or an armour stand. A stand raises it at each hit of a hand, also the first, which only wobbles it.
+- `break-entity` is a frame, a painting or an armour stand that no online player breaks. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused raises `break-hanging` or `edit-stand` instead.
 
 ```rust
 use orewyn::prelude::*;
