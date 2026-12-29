@@ -128,6 +128,7 @@ impl State {
             owner: Some(owner),
             thrower: None,
             left_owner: false,
+            calm: 0,
             gateway: Passage::default(),
             arrow: None,
             rocket: Some(rocket),

@@ -102,6 +102,14 @@ impl Thrown {
         }
     }
 
+    /// Ticks of flight before a hit can turn one: vanilla's `WindCharge.noDeflectTicks`.
+    pub(super) const fn calm(self) -> u8 {
+        match self {
+            Self::WindCharge => 5,
+            _ => 0,
+        }
+    }
+
     pub(super) const fn throw_sound(self) -> &'static str {
         match self {
             Self::Snowball => "entity.snowball.throw",

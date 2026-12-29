@@ -38,6 +38,11 @@ impl State {
     pub(crate) fn melee_attack(&mut self, attacker: EntityId, target: u64, seq: Option<u64>) {
         let queued: Option<Option<u64>> = seq.and_then(|s| self.melee.swings.remove(&s));
         self.note_click(attacker, target, true);
+        if self.deflect(attacker, EntityId(target)) {
+            let tick = self.tick;
+            self.fighter(attacker).reset = Some(tick);
+            return;
+        }
         if self.boat_of(attacker, target).is_some() {
             let since = queued.unwrap_or_else(|| self.since_reset(attacker));
             self.attack_boat(attacker, target, since);
