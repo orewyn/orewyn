@@ -5,6 +5,14 @@ use uuid::Uuid;
 use crate::edge::context::EdgeContext;
 use crate::model::{Acted, ClientAction, ClientChange, Ride, Steering, VehicleMove};
 use crate::protocol::generated::play::Serverbound;
+use crate::protocol::generated::types::PlayerInputFlags;
+
+/// Tells the kernel which of the keys that it needs the client holds: sneak leaves a
+/// vehicle, and forward is what a rider pushes a sitting mount with.
+pub(super) fn keys(ctx: &EdgeContext, me: Uuid, input: &PlayerInputFlags) {
+    ctx.link.client(me, ClientChange::Sneaking(input.shift));
+    ctx.link.client(me, ClientChange::Pushing(input.forward));
+}
 
 /// Tells the kernel of a move of the vehicle or of its paddles.
 pub(super) fn tell(ctx: &EdgeContext, me: Uuid, packet: &Serverbound) {

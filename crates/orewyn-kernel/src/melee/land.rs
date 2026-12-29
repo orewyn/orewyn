@@ -56,7 +56,7 @@ impl State {
             }
         }
         if died {
-            self.die(blow.target, blow.source, blow.attacker);
+            self.die(blow.target, blow.source, blow.slayer.clone());
         }
         if outcome.success {
             self.on_hit(blow);
