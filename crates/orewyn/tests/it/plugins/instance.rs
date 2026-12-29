@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use common::plugins::{self, stage};
 use common::reload;
+use orewyn::config::Mode;
 use orewyn::tools::testclient::protocol::VERSION_NAME;
 
 use super::status::status;
@@ -15,11 +16,12 @@ use super::status::status;
 async fn motd_of(online: bool) -> String {
     let dir =
         common::packages::package_of("orewyn_test_instance").toggle("test:instance/slow", false);
-    let mut text = plugins::config_text(&dir, "");
+    // Not `config_text` alone: it keeps the 20 ms of an instance, and a ping whose plugin
+    // takes longer on a busy machine gets the default list.
+    let mut config = plugins::config(&dir, "");
     if online {
-        text = text.replace("online-mode = false", "online-mode = true");
+        config.mode = Mode::Online;
     }
-    let config = orewyn::config::Config::from_toml(&text).unwrap();
     let instance = orewyn::instance::Instance::start(&config)
         .await
         .inspect(count_ticks)
