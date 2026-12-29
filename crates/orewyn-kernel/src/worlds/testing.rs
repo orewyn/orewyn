@@ -58,7 +58,9 @@ impl Worlds {
             .structure
             .as_ref()
             .ok_or_else(|| format!("Test structure {} could not be found", found.structure_id))?;
-        let chunks = self.chunks.read().map_err(|_| super::lock_err())?;
+        let Ok(chunks) = self.chunks.read() else {
+            return Err(super::lock_err());
+        };
         let chunks = chunks.get(&world);
         let loaded =
             |[x, _, z]: Pos| chunks.is_some_and(|c| c.contains_key(&ChunkPos::of_block(x, z)));

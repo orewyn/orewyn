@@ -164,10 +164,6 @@ mod calls {
         /// # Errors
         ///
         /// The reason in vanilla's words, a stale handle or a missing permission.
-        #[allow(
-            clippy::unused_self,
-            reason = "a call to the host goes through the context"
-        )]
         pub fn check_test(
             &self,
             world: WorldHandle,
@@ -183,10 +179,6 @@ mod calls {
         /// # Errors
         ///
         /// When the permission is missing.
-        #[allow(
-            clippy::unused_self,
-            reason = "a call to the host goes through the context"
-        )]
         pub fn in_test_environment(&self) -> Result<bool, Error> {
             Ok(run::in_environment()?)
         }

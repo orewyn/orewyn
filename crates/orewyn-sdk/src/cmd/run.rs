@@ -86,21 +86,6 @@ impl super::Command<'_> {
         let console = self.console.unwrap_or(0);
         ctx.run_function_for(source, function, arguments, console, tag)
     }
-
-    /// Runs `line` and ends the function that runs this command, with the result of the
-    /// line, as `return run <line>` does. Outside a function it runs the line.
-    ///
-    /// # Errors
-    ///
-    /// As [`Ctx::run_command`].
-    pub fn return_run(
-        &self,
-        ctx: &mut Ctx,
-        source: &CommandSource,
-        line: &str,
-    ) -> Result<(), Error> {
-        ctx.return_line(source, line, self.console.unwrap_or(0))
-    }
 }
 
 #[cfg(orewyn_worlds)]
@@ -142,11 +127,14 @@ impl Ctx {
     ) -> Result<(), Error> {
         self.run_function_for(source, function, arguments, 0, tag)
     }
+}
 
-    #[allow(
-        clippy::unused_self,
-        reason = "a call to the host goes through the context"
-    )]
+#[cfg(orewyn_worlds)]
+#[allow(
+    clippy::unused_self,
+    reason = "a call to the host goes through the context"
+)]
+impl Ctx {
     pub(crate) fn run_function_for(
         &mut self,
         source: &CommandSource,
@@ -171,10 +159,6 @@ impl Ctx {
         )?)
     }
 
-    #[allow(
-        clippy::unused_self,
-        reason = "a call to the host goes through the context"
-    )]
     pub(crate) fn run_line(
         &mut self,
         source: &CommandSource,
