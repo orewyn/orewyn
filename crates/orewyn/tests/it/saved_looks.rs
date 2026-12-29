@@ -36,7 +36,14 @@ pub fn described(of: &[Other], id: i32) -> Vec<(u8, EntityDataValue)> {
 }
 
 async fn check(instance: &Instance, client: &mut TestClient) {
-    let got = comes_back(instance, client, "Ann").await;
+    let mut got = comes_back(instance, client, "Ann").await;
+    // A busy machine sends the chunks late.
+    for _ in 0..10 {
+        if [SHEEP, COW].iter().all(|&m| appeared(&got, m).is_some()) {
+            break;
+        }
+        got.extend(seen(client).await);
+    }
     let sheep = appeared(&got, SHEEP).expect("the sheep loads").0;
     let cow = appeared(&got, COW).expect("the cow loads").0;
     // Red is 14, and 0x10 is shorn.

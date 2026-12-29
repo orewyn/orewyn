@@ -1,5 +1,6 @@
 //! The damage and fall counters, by the rules of vanilla's `Player`.
 
+use super::facts::Fact;
 use crate::kernel::combat::{Outcome, PendingHit};
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
@@ -39,6 +40,13 @@ impl State {
         let resisted = resolved.after_armor - resolved.after_resistance;
         let blocked = hit.shield.map_or(0.0, |shield| shield.blocked);
         let target = blow.target;
+        let points = [blocked, resisted, resolved.absorbed, resolved.health];
+        if points.iter().any(|&p| p > 0.0 && p < f32::MAX) {
+            self.tell_fact(target, Fact::Hurt(points));
+        }
+        if let Some(attacker) = blow.attacker.filter(|_| lost > 0.0 && lost < f32::MAX) {
+            self.tell_fact(attacker, Fact::Hit(lost, blow.exhausts));
+        }
         self.count_points(target, "minecraft:damage_blocked_by_shield", blocked);
         self.count_points(target, "minecraft:damage_resisted", resisted);
         self.count_points(target, "minecraft:damage_absorbed", resolved.absorbed);
@@ -52,6 +60,9 @@ impl State {
     /// A landing after falling `distance` blocks, as the block landed on counts it.
     #[expect(clippy::cast_possible_truncation, reason = "a distance; saturates")]
     pub(crate) fn count_fall(&mut self, player: EntityId, distance: f64) {
+        if distance > 0.0 {
+            self.tell_fact(player, Fact::Fell(distance));
+        }
         if distance >= SHORTEST_FALL {
             let centimetres = (distance * 100.0).round() as i32;
             self.custom(player, "minecraft:fall_one_cm", centimetres);

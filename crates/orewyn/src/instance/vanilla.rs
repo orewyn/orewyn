@@ -49,6 +49,7 @@ pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
         builtin: builtin(data_dir)?,
         tags,
         block_properties: block_properties(data_dir)?,
+        data: BTreeMap::new(),
     })
 }
 
@@ -94,11 +95,12 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
     registry_ids(data_dir, "minecraft:item")
 }
 
+mod added;
 mod statistics;
 mod tags;
 
 pub(crate) use statistics::statistic_keys;
-pub(crate) use tags::{loot, read};
+pub(crate) use tags::{loot, read, read_with};
 
 /// The ID of each map decoration type, which the markers of filled maps name.
 ///
@@ -240,9 +242,4 @@ pub(crate) fn registries(
     let blocks = read_blocks(data_dir)?.with_block_entities(types, of_blocks);
     let blocks = Arc::new(blocks);
     Ok((blocks, biome_registry(sync)))
-}
-
-/// The path report that `cargo xtask extract-data` writes, for `host:paths`.
-pub(crate) fn path_report(data_dir: &Path) -> std::path::PathBuf {
-    data_dir.join(VERSION_NAME).join("reports/path.json")
 }

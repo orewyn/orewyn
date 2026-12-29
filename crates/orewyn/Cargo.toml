@@ -1,6 +1,6 @@
 [package]
 name = "orewyn"
-description = "The orewyn instance, its libraries and its developer tools."
+description = "The Orewyn instance, its libraries and its developer tools."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -42,6 +42,8 @@ instance = [
     "dep:rustls",
     "dep:rustyline",
     "dep:sqlx",
+    "dep:sqlx-core",
+    "dep:tempfile",
     "dep:time",
     "dep:tokio-rustls",
     "dep:tokio-tungstenite",
@@ -58,13 +60,16 @@ instance = [
 # Java framing, compression, encryption and login.
 net = ["dep:orewyn-net"]
 testclient = ["java", "dep:orewyn-testclient"]
-bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-behaviour/bench", "orewyn-net/bench"]
+# The simulated players of the tests.
+swarm = ["testclient", "dep:rlimit"]
+# The readers that the fuzz targets call.
+fuzz = ["instance", "orewyn-behaviour/fuzz", "orewyn-net/fuzz"]
 # The plugin test harness, `orewyn::test` in the SDK.
-harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
+harness = ["instance", "testclient", "orewyn-model/harness"]
 # The contract generator.
 witgen = ["dep:orewyn-witgen"]
 cargo-orewyn = ["witgen"]
-xtask = ["witgen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
+xtask = ["witgen", "dep:orewyn-codegen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR-0055).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
@@ -86,8 +91,10 @@ orewyn-schematic = { path = "../orewyn-schematic" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-slime = { path = "../orewyn-slime" }
 orewyn-datapack = { path = "../orewyn-datapack" }
+orewyn-registry = { path = "../orewyn-registry" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
+orewyn-codegen = { path = "../orewyn-codegen", optional = true }
 orewyn-witgen = { path = "../orewyn-witgen", optional = true }
 orewyn-testclient = { path = "../orewyn-testclient", optional = true }
 anyhow = { workspace = true }
@@ -138,9 +145,9 @@ rustls = { workspace = true, features = ["std", "aws_lc_rs"], optional = true }
 rustyline = { workspace = true, features = ["signal-hook"], optional = true }
 sha1 = { workspace = true, optional = true }
 sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "mysql", "postgres"], optional = true }
+sqlx-core = { workspace = true, optional = true }
 stats_alloc = { workspace = true, optional = true }
 syn = { workspace = true, features = ["full", "visit"], optional = true }
-sysinfo = { workspace = true, features = ["system"], optional = true }
 tempfile = { workspace = true, optional = true }
 time = { workspace = true, features = ["std"], optional = true }
 tokio-rustls = { workspace = true, features = ["aws_lc_rs"], optional = true }
@@ -161,7 +168,7 @@ rustix = { workspace = true, features = ["pty", "stdio", "termios"] }
 
 [dev-dependencies]
 # Tests and benches see every module.
-orewyn = { path = ".", features = ["java", "instance", "testclient", "bench", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
+orewyn = { path = ".", features = ["java", "instance", "testclient", "swarm", "fuzz", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
 orewyn-shared = { path = "../orewyn-shared", features = ["logging-plugin"] }
 criterion = { workspace = true, features = ["cargo_bench_support"] }
 # An OpenTelemetry collector, to receive what an instance pushes.
@@ -182,11 +189,6 @@ wat = { workspace = true }
 name = "orewyn"
 path = "src/bin/orewyn/main.rs"
 required-features = ["instance"]
-
-[[bin]]
-name = "orewyn-bench"
-path = "src/bin/orewyn-bench/main.rs"
-required-features = ["bench"]
 
 [[bin]]
 name = "cargo-orewyn"

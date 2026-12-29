@@ -7,12 +7,12 @@ A plugin reads and writes the server's data through **queries**: named lists of 
 ## Declare
 
 ```toml
-[plugin.components."acme:template/seen"]   # a component this plugin defines
+[plugin.components."example:motd/seen"]   # a component this plugin defines
 size = 4                                   # bytes in one row
 
 [plugin.queries.players]
-read = ["host:player/profile", "acme:template/seen"]
-write = ["acme:template/seen"]
+read = ["host:player/profile", "example:motd/seen"]
+write = ["example:motd/seen"]
 ```
 
 ## Offline mode
@@ -29,7 +29,7 @@ With the same permission a plugin reads more about the instance:
 | `ctx.tick_rate()` | The ticks a second the instance aims for, 20 unless a plugin set another, or fewer when the average tick takes too long for it |
 | `ctx.max_players()` | The player limit |
 | `ctx.running_plugins()` | The IDs of the plugins that run, sorted; one that traps disabled is not in it |
-| `ctx.orewyn_version()`, `ctx.minecraft_version()` | The versions of orewyn and of the game |
+| `ctx.orewyn_version()`, `ctx.minecraft_version()` | The versions of Orewyn and of the game |
 
 The values do not change within a tick, and a replay gives the recorded tick time. A plugin can do less work when the tick is late:
 
@@ -75,8 +75,9 @@ With the permission `host:registry/read` (a `world-plugin` or `stateful-world-pl
 |---|---|
 | `ctx.block_properties(state)` | `solid`, `full_cube`, `replaceable`, `air`, `liquid`, `requires_tool`, `hardness` (-1 is unbreakable), `light_emission`, `light_opacity`, `map_color` (the base colour on a map, 0 for none), `fluid_map_color` (the base colour where it tops water or lava) |
 | `ctx.item_properties(name)` | `max_stack`, `max_damage` (durability, 0 for none), `food` (`nutrition`, `saturation`, `always_eat`) |
-| `ctx.block_tag(tag)`, `ctx.item_tag(tag)` | the members of a tag such as `logs` or `beds` |
+| `ctx.block_tag(tag)`, `ctx.item_tag(tag)` | the members of a tag such as `logs` or `beds`, in vanilla's order: that of the tag files, pack after pack, a nested tag in its place, each once |
 | `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
+| `ctx.registry_tag(registry, tag)`, `ctx.registry_tagged(registry, member, tag)` | the same for a `TagRegistry`: `Block`, `Item`, `Fluid`, `Biome`, `Enchantment` or `EntityType`, such as the biome tag `is_forest` or the enchantment tag `exclusive_set/damage`. Tags hold what the world's data packs add, in the same order |
 | `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
 | `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
 | `ctx.biome_id(name)`, `ctx.biome_name(biome)` | the biome of a name such as `plains`, and the name of a biome that `ctx.biomes` answered ([ADR-0591](../../adr/ADR-0591-plugins-read-biomes-by-name.md)) |
@@ -123,6 +124,36 @@ The context is that of `ctx.roll_loot_with`. A condition on a block reads it aro
 Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
+
+### Switch and reload packs
+
+With the permission `host:data-packs/manage` (a `world-plugin` or `stateful-world-plugin` crate), a plugin does what vanilla's `/datapack` and `/reload` do ([ADR-2267](../../adr/ADR-2267-plugins-reload-the-data-packs.md)):
+
+| Call | Does |
+|---|---|
+| `data_packs::packs()` | every pack of the folder with its ID, such as `file/acme`, and whether it is on; those that are on come first, the lowest first |
+| `ctx.reload_data_packs(None)` | reads the packs again |
+| `ctx.reload_data_packs(Some(&ids))` | switches on exactly these packs, the lowest first, and reads again; `level.dat` keeps the choice |
+
+A reload reads beside the ticks, and the new content holds from the end of one tick, for players who are online too. It reads tags, recipes, loot tables, predicates, item modifiers, advancements and functions, and runs `minecraft:load` again. The edits that plugins made to recipes, loot tables and advancements stay on top. A recipe or an advancement of a plugin that names a tag that is gone is left out until the tag is back.
+
+The answer arrives in a later tick at `#[orewyn::data_packs_reloaded]`, at the plugin that asked. An error says why, and the old content stays. One reload runs at a time.
+
+```rust
+# use orewyn::prelude::*;
+use orewyn::data_packs;
+
+fn switch_off(ctx: &mut Ctx, id: &str) -> Result<(), Error> {
+    let all = data_packs::packs()?;
+    let kept = all.iter().filter(|p| p.enabled && p.id != id);
+    let ids: Vec<&str> = kept.map(|p| p.id.as_str()).collect();
+    ctx.reload_data_packs(Some(&ids))?;
+    Ok(())
+}
+# let _ = switch_off;
+```
+
+The built-in block behaviour, physics and mob spawning read the new tags too, and so do the trees that grow from saplings ([ADR-2766](../../adr/ADR-2766-a-reload-replaces-the-providers-that-read-tags.md)). A replay does not read the packs again.
 
 ## Saved structures
 
@@ -186,7 +217,7 @@ use orewyn::prelude::*;
 
 fn total(ctx: &Ctx) -> u32 {
     ctx.query("players")
-        .map_or(0, |q| q.column::<u32>("acme:template/seen").iter().sum())
+        .map_or(0, |q| q.column::<u32>("example:motd/seen").iter().sum())
 }
 # let _ = total;
 ```
@@ -195,7 +226,7 @@ Rows come in entity-ID order, and the columns of one query line up: row `i` of e
 
 ## Write a column
 
-`ctx.write("players", "acme:template/seen", &values)` queues one write of the whole column. It must have the query's row count and the component must be in the query's `write` list; a mismatch is an error, not a partial write.
+`ctx.write("players", "example:motd/seen", &values)` queues one write of the whole column. It must have the query's row count and the component must be in the query's `write` list; a mismatch is an error, not a partial write.
 
 ## Cost
 
@@ -443,7 +474,7 @@ const LINE: &str = "Coins: {test:economy/balance|0} Rank: {test:missing/rank|non
 let line = ctx.fill_placeholders(player, LINE);
 ```
 
-`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [cooper](https://github.com/orewyn/cooper/blob/main/docs/guides/cooper.md#values-of-other-plugins): the value cannot add a tag.
+`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [Cooper](https://github.com/orewyn/cooper/blob/main/docs/guides/cooper.md#values-of-other-plugins): the value cannot add a tag.
 
 ## The scoreboard
 
@@ -590,7 +621,7 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 # let _ = house;
 ```
 
-`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
 
 To take them away again, as an undo does, place them with `ctx.restore_entities_tagged(world, at, &schematic.entities, tag)` and remove them with `ctx.remove_restored_entities(world, tag)`. The tag is a number that you choose, such as one for each paste; another plugin's same number names other entities. It is saved with each entity, so it works after a restart. A removal takes no drops and reaches the chunks that are loaded; call it once `ctx.building()` shows that the paste is done ([ADR-0520](../../adr/ADR-0520-a-plugin-removes-what-it-restored-by-tag.md)).
 
@@ -760,11 +791,14 @@ assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 
 `player_data`, `set_player_data`, `share_player_data` and `remove_player_data` do the same for a player, named by UUID and online or not; they need no loaded chunk. The values are saved in the player data. A write is refused for a UUID that was never on the instance.
 
+A UUID is an `orewyn::Uuid` in every call, event and answer of the SDK. `"069a79f4-44e9-4726-a5be-fca90e38aaf5".parse()?` reads one from text, with or without hyphens, and fails when the text is no UUID. `to_string` and serde write it with hyphens ([ADR-0671](../../adr/ADR-0671-the-api-of-the-sdk-has-one-form-for-each-idea.md)).
+
 ```rust
+use orewyn::Uuid;
 use orewyn::prelude::*;
 
 # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
-fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+fn visit(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
     let visits = ctx.player_data(uuid)?.get("acme:greet/visits").and_then(|v| v.as_int());
     ctx.set_player_data(uuid, "acme:greet/visits", visits.unwrap_or(0) + 1)
 }
@@ -859,7 +893,7 @@ fn shop(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `interaction` | `size` (what a player can click), `response` |
 | Every entity | `glowing` |
 
-A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. Clicks on an interaction entity do not reach plugins yet.
+A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. A use of an interaction entity raises `orewyn:player/interact-entity` and a hit raises `orewyn:player/attack`, each with your plugin ID and the number of the entity ([fights](events.md#fights)).
 
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is saved with its chunk, with its type, place, what `describe_entity` set and its components, and is there again after the chunk loads or the instance restarts, with the same number. A plugin has at most 1024.
 
@@ -870,7 +904,7 @@ An entity goes when you remove it, when its world unloads and when the plugin is
 
 ## Placed entities
 
-A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(EquipmentSlot::Head)` of a stand and `framed()` of a frame.
+A map is built with armour stands, item frames, paintings and cushions that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, the `color` of a cushion, `worn(EquipmentSlot::Head)` of a stand and `framed()` of a frame.
 
 Change them by UUID (permission `host:entities/write`). Each change applies at the end of the tick and does nothing when the entity is gone:
 
@@ -893,7 +927,32 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed through these calls.
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, cushions, carts and boats can be listed, not changed through these calls. `ctx.remove_placed(world, uuid)` (an `orewyn::Uuid`, such as `Uuid(found.uuid)`) takes away a stand, frame, painting, end crystal or cushion without drops, and its riders get off. A cart or a boat stays.
+
+### Cushions
+
+A cushion is part of the world, as a placed armour stand is: it is saved with its chunk and does not count towards your entity limit. Place one as [a saved entity](#large-builds-and-structure-files), with its colour in its data. Without a colour it is white.
+
+```rust
+use orewyn::nbt::{self, Tag};
+use orewyn::prelude::*;
+use orewyn::schematic::Entity;
+
+fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    // Network NBT: the type of a compound, then what it holds, with no name.
+    let color = Tag::Compound([("color".into(), Tag::String("red".into()))].into());
+    let mut data = vec![10];
+    nbt::write_payload(&color, &mut data);
+    let cushion = Entity {
+        pos: [0.5, 0.0, 0.5].into(),
+        id: "minecraft:cushion".into(),
+        data,
+    };
+    ctx.restore_entities(world, [0, 64, 0], &[cushion])
+}
+```
+
+`orewyn:player/interact-entity` and `orewyn:player/attack` name a hit or used cushion with `kind` `cushion` and its `uuid`. The instance does nothing else with it. Your plugin seats the player with [`ctx.mount_any`](#riders), and removes the cushion and drops the item when it is hit. Nothing checks the block below: a cushion stays in the air until you remove it ([ADR-2616](../../adr/ADR-2616-the-world-keeps-the-cushions-that-plugins-place.md)).
 
 ## TNT, items, projectiles, falling blocks and minecarts
 
@@ -920,13 +979,29 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
 
+`spawn_minecart_from(world, &item, position)` puts down the minecart that the item is, with the item's custom name and `entity_data`, as vanilla places one. As in vanilla, the `entity_data` counts only when its `id` is the type of the cart, and then its `CustomName` wins over the name of the item. Players see the name, and it is saved with the cart.
+
+```rust
+use orewyn::nbt_data::Tag;
+use orewyn::prelude::*;
+
+fn post(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let name = Tag::String("Post".into());
+    let cart = Item::new("chest_minecart").component("minecraft:custom_name", name);
+    ctx.spawn_minecart_from(world, &cart, [0.5, 64.0, 0.5])
+}
+```
+
 `summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The call counts with the 256 changes above.
 
 ```rust
 use orewyn::nbt_data::{Compound, Tag};
+use orewyn::prelude::*;
 
-let data = Compound::from([("CustomName".into(), Tag::String("Guard".into()))]);
-ctx.summon(world, "zombie", [0.5, 64.0, 0.5], 90.0, Some(&data))?;
+fn guard(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let data = Compound::from([("CustomName".into(), Tag::String("Guard".into()))]);
+    ctx.summon(world, "zombie", [0.5, 64.0, 0.5], 90.0, Some(&data))
+}
 ```
 
 ## Loose items and minecarts
@@ -996,15 +1071,35 @@ ctx.release_from_hive(world, [8, 64, 0], 0, [8.5, 64.0, -0.5], false)?;
 
 Read the list with [the block entities](#read-blocks): each entry has `entity_data`, `ticks_in_hive` and `min_ticks_in_hive`. The core does not count `ticks_in_hive` while the switch is off. A broken hive still lets its bees out.
 
+## Shoulders
+
+A plugin puts a parrot on a player's shoulder and takes it off ([ADR-2508](../../adr/ADR-2508-a-plugin-puts-parrots-on-shoulders.md)). The two changes need `host:entities/write`, apply at the end of the tick and count with the 256 causes of a tick. `ctx.shoulder` needs `host:players/state`.
+
+```rust
+# use orewyn::Uuid;
+# use orewyn::entities::Shoulder;
+# use orewyn::prelude::*;
+# fn example(ctx: &mut Ctx, world: WorldHandle, player: PlayerHandle, parrot: Uuid) -> Result<(), Error> {
+ctx.move_to_shoulder(world, parrot, player, Shoulder::Left)?;
+if ctx.shoulder(player, Shoulder::Right)?.is_some() {
+    ctx.take_off_shoulder(world, player, Shoulder::Right, [8.5, 64.0, -0.5])?;
+}
+# Ok(())
+# }
+```
+
+The parrot leaves the world and is saved with the player, under vanilla's `ShoulderEntityLeft` or `ShoulderEntityRight`. Clients see it on the shoulder. `take_off_shoulder` brings the same entity back, with its UUID, variant, owner and other data. Only a parrot that neither rides nor carries goes on, and only onto an empty shoulder of a living player in its world. A shoulder that vanilla saved is kept and shown. When a parrot gets on or off is yours: a player who is hurt or dies keeps it until your plugin takes it off.
+
 ## NBT of entities, players and storage
 
 What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
 
 ```rust
+use orewyn::Uuid;
 use orewyn::nbt_data::{DataTarget, Tag};
 use orewyn::prelude::*;
 
-fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+fn heal(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
     ctx.merge_data(DataTarget::Entity(uuid), "", "{Health:20f}")?;
     ctx.set_data(DataTarget::Storage("acme:arena"), "round", Tag::Int(1))?;
     ctx.remove_data(DataTarget::Entity(uuid), "Tags")?;
@@ -1022,8 +1117,8 @@ fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
-- Players who see an entity see a change of its looks, name and flags at once. A number, variant or villager look that you take away stays as they saw it until they track the entity again.
-- A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
+- Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
+- A player's changes are also written to the player file. Keys that Orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 
 ### Answer a command after a read
@@ -1098,7 +1193,7 @@ use orewyn::prelude::*;
 
 fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
     for target in targets {
-        ctx.push_any(&target.uuid, [0.0, 1.0, 0.0])?;
+        ctx.push_any(target.uuid, [0.0, 1.0, 0.0])?;
     }
     Ok(())
 }
@@ -1114,7 +1209,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
-| `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) a base value and the modifiers that plugins added. |
+| `attribute_value_any`, `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) the value, the base value and the modifiers that plugins added. |
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
@@ -1122,7 +1217,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a cart or a boat can be the vehicle of `mount_any`.
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a placed entity, a cart or a boat can be the vehicle of `mount_any`.
 
 ### Eyes
 
@@ -1133,7 +1228,7 @@ use orewyn::cmd::Entity;
 use orewyn::prelude::*;
 
 fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
-    let up = ctx.eye_height_any(target.uuid.parse()?)?.unwrap_or(0.0);
+    let up = ctx.eye_height_any(target.uuid)?.unwrap_or(0.0);
     let Vec3 { x, y, z } = target.position;
     Ok(Vec3 { x, y: y + f64::from(up), z })
 }
@@ -1143,7 +1238,7 @@ fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
 |---|---|
 | A standing player | 1.62 |
 | A sneaking player who does not fly | 1.27 |
-| A swimming or gliding player | 0.4 |
+| A swimming, gliding, spinning or crawling player | 0.4 |
 | A sleeping player | 0.2 |
 | A mob | That of its type and size, such as 1.3 for a cow |
 
@@ -1151,21 +1246,21 @@ The answer is `None` when nobody has the UUID, for a placed entity that no tick 
 
 ### Riders
 
-`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), or a placed entity such as a cushion ([ADR-2616](../../adr/ADR-2616-the-world-keeps-the-cushions-that-plugins-place.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
 
 ```rust
 use orewyn::cmd::Entity;
 use orewyn::prelude::*;
 
 fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
-    ctx.mount_any(&rider.uuid, &vehicle.uuid)
+    ctx.mount_any(rider.uuid, vehicle.uuid)
 }
 ```
 
 - A vehicle takes any number of riders. A rider that already rides something gets off it first.
 - Nothing happens when the two are in different worlds, when the vehicle is the rider or rides it, or when one of them is dead or a spectator.
 - A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
-- An entity on an entity is saved with it. A rider on a player, a cart or a boat, and a player on an entity, are not saved.
+- An entity on an entity is saved with it. A rider on a player, a cart, a boat or a placed entity, and a player on an entity, are not saved.
 - A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
 
@@ -1177,8 +1272,8 @@ use orewyn::prelude::*;
 
 /// Whether `vehicle` rides `rider`, at any depth.
 fn loops(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<bool, Error> {
-    let rider = rider.uuid.parse()?;
-    let mut under = Some(vehicle.uuid.parse()?);
+    let rider = rider.uuid;
+    let mut under = Some(vehicle.uuid);
     while let Some(uuid) = under {
         if uuid == rider {
             return Ok(true);
@@ -1189,11 +1284,11 @@ fn loops(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<bool, Error>
 }
 ```
 
-The vehicle of a rider in a boat is the boat's UUID. `riding_any` of that UUID gives `None`.
+The vehicle of a rider in a boat or a minecart is its `Placed::uuid`. `riding_any` of that UUID gives `None`.
 
 ### Read an attribute
 
-`attribute_any` gives the base value of an attribute, and `attribute_modifiers_any` the modifiers that plugins added. Both answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
+`attribute_value_any` gives the value of an attribute with everything on it, `attribute_any` its base value, and `attribute_modifiers_any` the modifiers that plugins added. All answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
 
 ```rust
 use orewyn::cmd::Entity;
@@ -1202,13 +1297,13 @@ use orewyn::prelude::*;
 fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
     let mut most: f64 = 0.0;
     for target in targets {
-        most = most.max(ctx.attribute_any(target.uuid.parse()?, "max_health")?);
+        most = most.max(ctx.attribute_any(target.uuid, "max_health")?);
     }
     Ok(most)
 }
 ```
 
-The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. For what else a type has in vanilla, such as the attack damage of a zombie, the provider of its mobs or your plugin sets the base. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
 
 
 ## Player NPCs
@@ -1353,7 +1448,7 @@ With the permission `host:rays/read` (a `world-plugin` or `stateful-world-plugin
 use orewyn::prelude::*;
 use orewyn::rays::{Ray, RayHit};
 
-fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Result<(), Error> {
+fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: Vec3, end: Vec3) -> Result<(), Error> {
     let glass = ctx.block_state("minecraft:glass")?;
     let mut shot = Ray::new(eye, end).and_entities();
     if let Some(blocks) = &mut shot.blocks {
@@ -1414,7 +1509,7 @@ A frame holds at most 8192 dots and 64 different particles; `Frame::dropped` cou
 
 ## Formatted text
 
-`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
+`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
 
 ## Clicks, hovers, translations and fonts
 

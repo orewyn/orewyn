@@ -1,23 +1,22 @@
-//! Developer tasks for orewyn. Run with `cargo xtask <task>`.
+//! Developer tasks for Orewyn. Run with `cargo xtask <task>`.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
 
-mod bench;
+mod audit;
 mod capture;
 mod cargo_orewyn;
 mod check;
 mod codegen;
 mod commit_msg;
-mod compare;
 mod docs;
 mod engine_plugins;
 mod events;
+mod examples;
 mod extract_data;
 mod files;
 mod fuzz;
 mod guides;
-mod hooks;
 mod instance_files;
 mod layering;
 mod locate;
@@ -29,9 +28,7 @@ mod query;
 pub(crate) mod reference;
 mod replay;
 mod selector;
-mod skills;
 mod standards;
-mod templates;
 mod upgrades;
 mod vanilla;
 mod workspace;
@@ -45,28 +42,23 @@ const USAGE: &str = "usage: cargo xtask <task>
 
 tasks:
   check [--changed] [--fast | --tests]
-                          every check (--changed: only what differs from origin/main, as the git hooks do;
-                          --fast: no tests; --tests: only the tests); installs the git hooks
+                          every check (--changed: only what differs from origin/main;
+                          --fast: no tests; --tests: only the tests)
+  shards [--changed] --out <folder>
+                          build the tests (--changed: those that a change can break) and split them over runners, for GitHub Actions
+  test-times <run id>     write .config/test-times.toml, which balances the shards, from a run of every test
   merge <number>          merge a pull request through the merge queue, once its checks pass
-  bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
-  bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
-  commit-msg <file>       check a commit message (the commit-msg hook)
-  install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
-  codegen [--check]       generate crates/orewyn-protocol/src/generated/ from schema/java/
+  commit-msg <file>       check a commit message (CI runs it on the title of a pull request)
+  codegen                 check schema/java/; the build generates the codecs from it
   plugins                 build the test and first-party plugins (wasm32-wasip2) into test/plugins/target/
-  skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
-  skills-examples         build and test each skill example, and check that cargo orewyn new installs the skills
-  skill-eval <list | setup <task> <dir> | check <task> <dir>>
-                          the manual skill evaluation: make the project and prompt of a task, score what an agent did
   docs [--check]          generate docs/reference/
   sync-locks              resolve the lock files outside the workspace again from Cargo.lock
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
-  compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
       --dimension <name>  overworld (default) or nether
@@ -99,9 +91,10 @@ fn main() -> Result<()> {
         .map_or(("", &[][..]), |(t, r)| (t.as_str(), r));
     match task {
         "check" => check::run(rest),
+        "shards" => check::shards::run(rest),
+        "test-times" => check::shards::times::record(rest),
         "merge" => merge::run(rest),
         "commit-msg" => commit_msg::run(rest),
-        "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),
         "fuzz" => fuzz::run(rest),
         "plugins" => plugins::run(rest),
@@ -113,13 +106,8 @@ fn main() -> Result<()> {
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "reference-upgrades" => upgrades::run(rest),
-        "bench" => bench::run(rest),
-        "compare" => compare::run(rest),
         "replay" => replay::run(rest),
-        "templates" => templates::run(),
-        "skills" => skills::run(rest),
-        "skill-eval" => skills::eval::run(rest),
-        "skills-examples" => skills::examples::run(),
+        "examples" => examples::run(),
         "sync-locks" => standards::sync_locks(&workspace_root()),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }

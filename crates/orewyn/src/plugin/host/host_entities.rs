@@ -19,7 +19,7 @@ mod mob;
 pub(crate) mod placed;
 mod restore;
 
-pub(crate) use mob::{body, living_kind};
+pub(crate) use mob::{body, living_kind, summon_data};
 
 /// The type of an entity that a plugin may spawn, without `minecraft:`.
 pub(crate) fn kind(name: &str) -> Result<String, ContractError> {

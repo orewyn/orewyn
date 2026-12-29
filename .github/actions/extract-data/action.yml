@@ -1,0 +1,19 @@
+name: Extract the vanilla data
+description: Extracts Mojang's data and keeps it for the jobs that read it
+
+inputs:
+  data:
+    description: The key of the cache to make
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/prepare
+      with:
+        data: ${{ inputs.data }}
+    # A pull request writes only to its own cache, which main never reads.
+    - uses: actions/cache/save@v6.1.0
+      with:
+        key: ${{ inputs.data }}
+        path: data/vanilla

@@ -6,13 +6,12 @@ use std::sync::Arc;
 use crate::model::MenuId;
 use crate::model::item::{Carried, InventoryOp, ItemData, ItemStack, SlotStacks, SlotWrite};
 use orewyn_contracts::contracts::Handle;
-use orewyn_shared::world::{BlockPos, ChunkPos};
 
+mod containers;
 mod publish;
 
 use super::share::Limit;
 use super::{Op, Sender, Worlds, lock_err};
-use crate::kernel::inventory::container::resolve;
 use crate::kernel::store::EntityId;
 
 /// What each player carries.
@@ -90,47 +89,6 @@ impl Worlds {
         Ok(held.map(|held| held.1.clone()).unwrap_or_default())
     }
 
-    fn block_state(&self, world: &str, [x, y, z]: [i32; 3]) -> Option<u32> {
-        self.blocks_at(world, &[[x, y, z]]).into_iter().next()?
-    }
-
-    /// The number of slots of the container at a position, and what they hold.
-    ///
-    /// # Errors
-    ///
-    /// A handle that is no world, a chunk that is not loaded, or a block that holds no items.
-    pub fn container(&self, world: Handle, pos: [i32; 3]) -> Result<(u8, SlotStacks), String> {
-        let (id, _) = self.row_of(world).ok_or("not a live world handle")?;
-        let none = || "no container is there, or its chunk is not loaded".to_owned();
-        let registry = self.registry_or_err()?;
-        let (kind, at) = resolve(&registry, |p| self.block_state(&id, p), pos).ok_or_else(none)?;
-        let (_, size) = kind
-            .entity()
-            .filter(|_| kind.has_screen())
-            .ok_or_else(none)?;
-        let data = self.item_data()?;
-        let format = data
-            .format
-            .as_ref()
-            .ok_or("this instance keeps no block entities")?;
-        let mut slots = SlotStacks::new();
-        let mut first = 0;
-        for [x, y, z] in &at {
-            let (x, y, z) = (*x, *y, *z);
-            let held = self.with_chunk(&id, ChunkPos::of_block(x, z), |c| {
-                let entity = c.block_entities.get(&BlockPos { x, y, z })?;
-                Some(format.read(&data.table, &entity.nbt))
-            });
-            for (slot, stack) in held.map(|d| d.items).unwrap_or_default() {
-                if slot < size {
-                    slots.push((first + slot, Some(stack)));
-                }
-            }
-            first = first.saturating_add(size);
-        }
-        Ok((first, slots))
-    }
-
     pub(crate) fn push_items(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         let (count, used) = q.share.used(by.plugin, Limit::Items);
@@ -177,33 +135,6 @@ impl Worlds {
         // Empty for a player who joined after a kept view.
         let shown = shown.carried(player).map(|c| c.slots).unwrap_or_default();
         self.inventory_op(by, player, InventoryOp::Set(writes(slots, &shown)))
-    }
-
-    /// Asks to set slots of a container at the end of the tick; `None` empties it.
-    ///
-    /// # Errors
-    ///
-    /// A handle that is no world, or too many changes in one tick.
-    pub fn set_container(
-        &self,
-        shown: &Self,
-        by: &Sender<'_>,
-        world: Handle,
-        pos: [i32; 3],
-        slots: Option<SlotStacks>,
-    ) -> Result<(), String> {
-        // A container that cannot be read yet, such as one placed in this tick, was shown as
-        // empty.
-        let shown: Vec<(u8, ItemStack)> = shown
-            .container(world, pos)
-            .map(|(_, slots)| slots)
-            .unwrap_or_default()
-            .into_iter()
-            .filter_map(|(i, s)| Some((i, s?)))
-            .collect();
-        let (world, _) = self.row_of(world).ok_or("not a live world handle")?;
-        let slots = slots.map(|slots| writes(slots, &shown));
-        self.push_items(by, Op::Container { world, pos, slots })
     }
 }
 

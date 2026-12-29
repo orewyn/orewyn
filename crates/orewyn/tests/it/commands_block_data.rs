@@ -7,7 +7,7 @@ use common::building::{assert_blocks, joined, start, state, world};
 use common::inventory::{Player, some};
 use common::lists::Lists;
 use common::worlds::{message, seen};
-use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 const CHEST: &str = r#"chest{Items:[{Slot:0b,id:"minecraft:diamond",count:3}]}"#;
 
@@ -27,8 +27,13 @@ async fn run(ann: &mut Player, command: &str) -> Vec<Seen> {
 }
 
 /// The front text of the sign that the client was told of.
-fn text_of(ann: &Player, [x, y, z]: [i32; 3]) -> String {
-    let Some((_, Some(data))) = ann.client.block_entity_at(x, y, z) else {
+fn text_of(ann: &Player, at: [i32; 3]) -> String {
+    text_of_front(&ann.client, at)
+}
+
+/// The same, as any client sees it.
+fn text_of_front(client: &TestClient, [x, y, z]: [i32; 3]) -> String {
+    let Some((_, Some(data))) = client.block_entity_at(x, y, z) else {
         panic!("no sign data at {x} {y} {z}");
     };
     format!("{data:?}")
@@ -103,4 +108,22 @@ async fn data_over_a_limit_changes_nothing() {
     assert!(said.contains("Too much block data"), "{said}");
     assert_blocks(&ann.client, &[([2, 63, 0], state("air"))]);
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_block_has_its_block_entity_from_the_moment_it_is_set() {
+    let (_lists, instance, mut ann) = operator_world("block-born").await;
+    ann.wait(400).await;
+    run(&mut ann, "setblock 2 63 0 chest").await;
+    run(&mut ann, "setblock 3 63 0 oak_sign").await;
+    let said = run(
+        &mut ann,
+        "fill 2 63 0 2 63 0 barrel replace chest{Items:[]}",
+    )
+    .await;
+    assert_eq!(said, [message("Successfully filled 1 block(s)")]);
+    // A player who joins is told of them with the chunk.
+    let bob = joined(&instance, "Bob").await;
+    assert!(bob.block_entity_at(2, 63, 0).is_some(), "the barrel");
+    assert!(text_of_front(&bob, [3, 63, 0]).contains("messages"));
 }

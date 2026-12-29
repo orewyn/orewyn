@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::kernel::Worlds;
 use crate::kernel::path::PathStates;
 use crate::plugin::PluginId;
-use crate::plugin::host::events::PipelineSettings;
+use crate::plugin::host::events::{PathData, PipelineSettings};
 
 /// Reads the loot tables before the first tick, and, when a plugin may use them, the facts of
 /// blocks and items and the path data.
@@ -35,7 +35,7 @@ pub(crate) fn load_data(
         tracing::error!(exception.message = %why, "the block and item facts were not read");
     }
     if wants("host:paths/find") {
-        load_paths(&pipeline.path_report, worlds);
+        load_paths(pipeline.paths.as_ref(), worlds);
     }
 }
 
@@ -43,18 +43,25 @@ pub(crate) fn load_data(
 /// does not see.
 pub(crate) fn load_mob_paths<'a>(
     mut worlds_of_chunks: impl Iterator<Item = &'a crate::kernel::ChunkWorld>,
-    file: &std::path::Path,
+    data: Option<&PathData>,
     worlds: &Worlds,
 ) {
     if worlds_of_chunks.any(|w| w.providers.mobs.is_some()) {
-        load_paths(file, worlds);
+        load_paths(data, worlds);
     }
 }
 
-fn load_paths(file: &std::path::Path, worlds: &Worlds) {
+fn load_paths(data: Option<&PathData>, worlds: &Worlds) {
+    let Some(data) = data else {
+        return;
+    };
+    let file = &data.report;
     let read = std::fs::read_to_string(file)
         .map_err(|e| e.to_string())
-        .and_then(|text| PathStates::from_report(&text).map_err(|e| e.to_string()));
+        .and_then(|text| {
+            PathStates::from_report(&text, &data.blocks, &data.content.tags)
+                .map_err(|e| e.to_string())
+        });
     match read {
         Ok(states) => worlds.set_path_states(Arc::new(states)),
         Err(why) => tracing::error!(

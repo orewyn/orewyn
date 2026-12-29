@@ -13,7 +13,8 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 serde_json = "1"
 bytes = "1"
-orewyn = { path = "../../crates/orewyn", features = ["bench"] }
+orewyn = { path = "../../crates/orewyn", features = ["fuzz"] }
+orewyn-registry = { path = "../../crates/orewyn-registry" }
 orewyn-shared = { path = "../../crates/orewyn-shared", features = ["report"] }
 uuid = "1"
 xxhash-rust = { version = "0.8", features = ["xxh64"] }
@@ -164,13 +165,6 @@ bench = false
 [[bin]]
 name = "replay_file"
 path = "fuzz_targets/replay_file.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "scenario_parse"
-path = "fuzz_targets/scenario_parse.rs"
 test = false
 doc = false
 bench = false
@@ -352,6 +346,13 @@ bench = false
 [[bin]]
 name = "backup_restore"
 path = "fuzz_targets/backup_restore.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "registry_entry"
+path = "fuzz_targets/registry_entry.rs"
 test = false
 doc = false
 bench = false

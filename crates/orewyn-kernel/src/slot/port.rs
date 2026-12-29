@@ -2,12 +2,13 @@
 //! ([ADR-0590](../../../../docs/adr/ADR-0590-plugin-threads-come-before-held-acts.md),
 //! [ADR-0661](../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
-use crate::kernel::claims::Footstep;
 use crate::kernel::claims::{Answer as StationAnswer, Lent, Question};
+use crate::kernel::claims::{Footstep, HeldCall};
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::{ContractError, Handle};
+use orewyn_shared::world::behaviour::Held;
 
 /// A call to a plugin.
 pub enum PluginCall {
@@ -120,6 +121,26 @@ pub enum Ask {
         /// The item in the hand.
         item: String,
     },
+    /// A dispenser uses an item on a claimed block.
+    Dispense {
+        /// Where the block is.
+        at: u64,
+        /// The way the dispenser faces.
+        facing: u8,
+        /// The item that it gives out.
+        item: String,
+    },
+    /// A click on a block of a `held-use` claim.
+    Hold(HeldCall),
+    /// The holds that go on.
+    Held(Vec<HeldCall>),
+    /// The holds that ended.
+    HeldEnds(Vec<HeldCall>),
+    /// Bone meal reaches a claimed block.
+    BoneMeal {
+        /// Where the block is.
+        at: u64,
+    },
     /// A question of a station.
     Station {
         /// Where the block is.
@@ -133,10 +154,16 @@ pub enum Ask {
 pub enum Done {
     /// The hook ran.
     Hook,
-    /// Whether the plugin took the use.
-    Use(bool),
+    /// Whether the plugin took the use or the bone meal.
+    Taken(bool),
+    /// What the dispenser pays, if the plugin used the item.
+    Dispense(Option<Held>),
     /// The answer of the station.
     Station(StationAnswer),
+    /// The ticks that the plugin holds the item for.
+    Hold(u32),
+    /// The durability that each hold costs.
+    Wear(Vec<u32>),
 }
 
 /// The answer to a [`PluginCall`].
@@ -183,14 +210,16 @@ impl PluginCall {
     pub(crate) fn in_step(&self) -> bool {
         match self {
             Self::Tick(input) => !input.decide.is_empty() || input.apply.is_some(),
-            Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. } | Ask::Steps { .. }),
+            Self::Claimed { ask, .. } => !matches!(
+                ask,
+                Ask::Hook { .. } | Ask::Steps { .. } | Ask::Held(_) | Ask::HeldEnds(_)
+            ),
             Self::NestedCommand(_)
             | Self::Types { .. }
             | Self::Spawns { .. }
             | Self::Ticks
             | Self::TakeTraps
             | Self::Revive
-            | Self::Save
             | Self::Prepare { .. }
             | Self::Migrate { .. }
             | Self::Commit(_)
@@ -200,6 +229,7 @@ impl PluginCall {
             | Self::Memory
             | Self::Stop
             | Self::Pause(_)
+            | Self::Save
             | Self::PeriodicSave => false,
         }
     }

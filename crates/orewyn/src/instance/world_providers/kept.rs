@@ -15,7 +15,7 @@ pub(super) fn check_named(w: &WorldDef, p: &super::WorldProviders) -> anyhow::Re
     let named = w.generator.as_deref();
     if let Some(id) = named.filter(|id| removed.contains(id) && !p.generators.contains_key(*id)) {
         anyhow::bail!(
-            "world `{}` has `generator = \"{id}\"`, which orewyn no longer has: install the \
+            "world `{}` has `generator = \"{id}\"`, which Orewyn no longer has: install the \
              plugin `{FALLOW_GENERATOR}` and name it instead",
             w.id
         );
@@ -72,6 +72,21 @@ pub(super) fn check_links(config: &Config, w: &WorldDef) -> anyhow::Result<()> {
     if plugin_storage && !w.read_only && folder.is_dir() {
         crate::storage::anvil::check_links(folder, &config.worlds.allowed_links)
             .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?;
+    }
+    Ok(())
+}
+
+/// Has the storage of a world that it may write keep the seed and the spawn point.
+pub(super) fn keep(
+    providers: &Providers,
+    w: &WorldDef,
+    seed: i64,
+    spawn: Option<(i32, i32, i32)>,
+    preset: &Preset,
+) -> anyhow::Result<()> {
+    if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
+        s.world_ready(&w.id, seed, spawn, preset)
+            .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
     Ok(())
 }

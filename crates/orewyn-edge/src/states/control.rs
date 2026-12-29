@@ -22,6 +22,7 @@ use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::message_clicks::MessageClicks;
 use crate::edge::states::others::Others;
 use crate::edge::states::plugin_packs::PluginPacks;
+use crate::edge::states::relay::{self, Relay};
 use crate::edge::states::window::Screens;
 use crate::edge::states::{
     advancements, display, effects, fakes, particles, recipe_book, sounds, world,
@@ -58,6 +59,8 @@ pub(crate) struct Control {
     pub message_clicks: MessageClicks,
     /// The inventory and the container screen.
     pub screens: Screens,
+    /// The signed chat of the connection.
+    pub relay: Relay,
     /// The other players the client knows.
     pub(super) others: Others,
     /// The entity ID of the player itself.
@@ -84,8 +87,7 @@ impl Control {
         self.others.uuid_of(id)
     }
 
-    /// The client confirmed a teleport. For the last one that the kernel
-    /// ordered, returns how many it ordered, to tell the kernel.
+    /// For the teleport that the kernel ordered last: how many it ordered.
     pub(crate) fn confirmed(&mut self, id: i32) -> Option<u32> {
         (self.awaiting == Some(id)).then(|| {
             self.awaiting = None;
@@ -93,8 +95,7 @@ impl Control {
         })
     }
 
-    /// Puts the client in a world. In the level that it is already in, it keeps its
-    /// entities, and tracking takes them back one by one.
+    /// Puts the client in a world. In its own level it keeps its entities.
     async fn respawn(
         &mut self,
         io: &mut Io<marker::Play>,
@@ -171,6 +172,7 @@ impl Control {
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => self.message_clicks.send(io, t).await,
+            PlayerCommand::Chat(line) => relay::deliver(io, ctx, self, *line).await,
             c @ (PlayerCommand::Time(_)
             | PlayerCommand::Border(_)
             | PlayerCommand::Weather(_)
@@ -224,11 +226,12 @@ impl Control {
             PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
             PlayerCommand::Cooldown(group, ticks) => sounds::cooldown(io, &group, ticks).await,
             c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
-                particles::show(io, c).await
+                particles::show(io, &ctx.components, c).await
             }
             PlayerCommand::Board(c) => self.board.run(io, *c).await,
             PlayerCommand::Map(update) => super::maps::send(io, *update).await,
             PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
+            PlayerCommand::Tags(tags) => super::tags::send(io, ctx, *tags).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)
             | PlayerCommand::HeldSlot(_)

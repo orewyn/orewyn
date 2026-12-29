@@ -38,6 +38,7 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
 fn ticks(state: &mut State, stop: &AtomicBool) {
     let mut next = clock::now() + state.tick_interval();
     state.events.wake_this_thread();
+    state.worlds.wake_this_thread();
     while !stop.load(Ordering::Relaxed) {
         state.stats.liveness.beat();
         if state.held() {
@@ -47,6 +48,7 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         }
         let started = clock::now();
         state.run_tick();
+        state.worlds.settle_signal();
         state.stats.pace().skipped();
         let took = started.elapsed();
         state.stats.add_busy(took);

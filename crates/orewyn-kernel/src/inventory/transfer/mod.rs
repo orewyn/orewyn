@@ -6,7 +6,7 @@
 //! recorded cases run on move items with the same code.
 
 mod cart_tick;
-mod composter;
+pub(crate) mod composter;
 mod craft;
 mod dispense;
 mod holder;
@@ -191,6 +191,12 @@ pub(crate) trait Store {
 
     /// Lets players hear and see what happens at `pos`.
     fn effect(&mut self, _pos: Pos, _effect: Effect) {}
+
+    /// Asks the plugin that claims the block in front of a dispenser to use `item` on it.
+    /// Returns what that costs, or `None` where no plugin used it.
+    fn claimed_dispense(&mut self, _front: Pos, _facing: Side, _item: &str) -> Option<Held> {
+        None
+    }
 
     /// Uses an item as the providers of the blocks know it, and returns what that costs.
     /// `None` where none of them can.

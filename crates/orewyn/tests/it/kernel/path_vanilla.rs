@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn::vanilla::physics::VanillaPhysics;
+use orewyn_datapack::Content;
 use orewyn_kernel::path::{
     Mode, Mover, Path, PathBlock, PathRequest, PathStates, PathType, PathWorld, Scratch, find_path,
 };
@@ -31,7 +32,8 @@ impl Data {
         };
         let blocks = BlockRegistry::from_report(&text("blocks")).unwrap();
         let physics = VanillaPhysics::from_report(&text("collision"), &blocks).unwrap();
-        let states = PathStates::from_report(&text("path")).unwrap();
+        let content = Content::vanilla(format!("{data}/{version}").as_ref()).unwrap();
+        let states = PathStates::from_report(&text("path"), &blocks, &content.tags).unwrap();
         Self {
             blocks,
             states,
@@ -222,7 +224,7 @@ fn paths_equal_vanillas() {
         let vanilla = recorded(&case["path"]);
         if found != vanilla {
             let name = case["name"].as_str().unwrap();
-            wrong.push(format!("{name}\n  vanilla {vanilla}\n  orewyn  {found}"));
+            wrong.push(format!("{name}\n  vanilla {vanilla}\n  Orewyn  {found}"));
         }
     }
     let count = wrong.len();

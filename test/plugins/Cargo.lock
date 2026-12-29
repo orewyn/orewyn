@@ -144,6 +144,7 @@ version = "0.0.1"
 dependencies = [
  "orewyn-macros",
  "orewyn-shared",
+ "serde",
  "wit-bindgen",
 ]
 
@@ -251,6 +252,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-deeds"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-entities"
 version = "0.0.2"
 dependencies = [
@@ -287,13 +295,6 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-fishing"
-version = "0.0.2"
-dependencies = [
- "orewyn-sdk",
-]
-
-[[package]]
-name = "orewyn-test-flood"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
@@ -419,6 +420,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-loot-fill"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-maps"
 version = "0.0.2"
 dependencies = [
@@ -531,13 +539,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-test-regions"
-version = "0.0.2"
-dependencies = [
- "orewyn-shared",
-]
-
-[[package]]
 name = "orewyn-test-reload-components-v1"
 version = "0.0.2"
 dependencies = [
@@ -601,13 +602,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-test-saves"
-version = "0.0.2"
-dependencies = [
- "orewyn-sdk",
-]
-
-[[package]]
 name = "orewyn-test-scoreboard"
 version = "0.0.2"
 dependencies = [
@@ -636,7 +630,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-shoulders"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-slots"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-spawner"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

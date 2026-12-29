@@ -2,6 +2,7 @@
 //! stonecutting recipes, and another removes and replaces some of them.
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use common::inventory::{Player, some};
 use common::plugins;
@@ -85,6 +86,7 @@ async fn unclaimed(
 
 #[tokio::test]
 async fn a_plugin_turns_on_vanilla_crafting_and_stonecutting() {
+    hurry();
     common::logs::capture();
     let dir = plugins::packages_of(&[
         "orewyn_test_flat",

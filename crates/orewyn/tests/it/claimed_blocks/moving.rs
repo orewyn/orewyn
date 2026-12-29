@@ -8,16 +8,18 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
-use crate::common::building::{dig, joined, passes, registry_id, start_plugins, world};
+use crate::common::building::{dig, joined, passes, registry_id, start_plugins, state_of, world};
+use crate::common::clients::only_in;
 use crate::common::inventory::{Player, some};
 use crate::common::logs;
-use crate::common::plugins::{Dir, stage};
+use crate::common::plugins::{Dir, packages_of, stage};
+use crate::common::worlds::seen;
 use crate::redstone::item_at;
 
 async fn start() -> (Dir, Instance, Player) {
     logs::capture();
     let manifest = "id = \"test:pistons\"\nversion = \"1.0.0\"\n\
-        [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\", \"host:worlds/read\"]\n\
+        [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:display/write\", \"host:log/write\", \"host:worlds/read\"]\n\
         [blocks]\n\"minecraft:piston\" = [\"neighbour-change\", \"block-event\"]\n\
         \"minecraft:moving_piston\" = [\"moving-tick\"]\n"
         .to_owned();
@@ -43,6 +45,10 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     let in_front = |x| (4.0..5.0).contains(&x);
     let before = item_at(&mut ann.client, &mut item, in_front).await;
     assert!(in_front(before), "the item lies at {before}");
+    // Bob is 100 blocks away, too far to hear the piston.
+    let mut bob = joined(&instance, "Bob").await;
+    bob.move_to(100.5, 63.0, 0.5).await.unwrap();
+    bob.seen_for(Duration::from_millis(500)).await.unwrap();
     instance.command("setblock 1 63 0 redstone_block");
 
     // The block event is what makes a client slide the blocks.
@@ -50,6 +56,14 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     let block = registry_id("block", "piston");
     let slid = Seen::BlockEvent((2, 63, 0), 0, 5, block);
     assert!(got.contains(&slid), "{got:?} {:#?}", logs::lines());
+    let extend = |s: &Seen| {
+        matches!(s, Seen::PlayedSound { name, category, at, .. }
+            if name == "minecraft:block.piston.extend" && category == "Block"
+                && *at == (2.5, 63.5, 0.5))
+    };
+    assert!(got.iter().any(extend), "{got:?}");
+    let far = bob.seen_for(Duration::from_millis(500)).await.unwrap();
+    assert!(!far.iter().any(extend), "{far:?}");
     passes(&mut ann.client, [4, 63, 0], "chest").await;
     passes(&mut ann.client, [3, 63, 0], "air").await;
     passes(
@@ -74,5 +88,61 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     ann.client.select_slot(8).await.unwrap();
     ann.use_on([4, 63, 0]).await;
     assert_eq!(ann.screen().at(0), some("diamond", 3));
+    instance.shutdown().await;
+}
+
+/// `test:hands` cancels `orewyn:block/piston` for a move that reaches west of x = 0.
+#[tokio::test]
+async fn a_cancelled_piston_event_stops_a_claimed_piston() {
+    logs::capture();
+    let dir = only_in(
+        packages_of(&["orewyn_test_pistons", "orewyn_test_clients"]),
+        "test:hands",
+    );
+    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    // Both push a stone east, the western one as far as x = -3.
+    for x in [-5, 2] {
+        instance.command(&format!("setblock {x} 63 0 piston[facing=east]"));
+        instance.command(&format!("setblock {} 63 0 stone", x + 1));
+        instance.command(&format!("setblock {} 63 0 redstone_block", x - 1));
+    }
+    passes(&mut ann, [4, 63, 0], "stone").await;
+    seen(&mut ann, 2_000).await;
+    for (x, block) in [(-5, "piston[facing=east]"), (-4, "stone"), (-3, "air")] {
+        let got = ann.block_at(x, 63, 0);
+        assert_eq!(got, state_of(block), "at {x}: {:#?}", logs::lines());
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_claimed_piston_pushes_a_mob_out_of_the_way() {
+    let (_dir, instance, mut ann) = start().await;
+    instance.command("setblock 2 63 0 piston[facing=east]");
+    instance.command("setblock 3 63 0 stone");
+    // A pig without AI stands where the stone arrives, so only the piston moves it.
+    ann.client.move_to(4.5, 63.0, 2.5).await.unwrap();
+    instance.command("summon pig 4.5 63 0.5 {NoAI:1b}");
+    let pig = |ann: &Player| ann.client.entities().map(|e| e.position.0).next();
+    for _ in 0..100 {
+        if pig(&ann).is_some() {
+            break;
+        }
+        ann.wait(100).await;
+    }
+    assert_eq!(pig(&ann), Some(4.5), "{:#?}", logs::lines());
+    instance.command("setblock 1 63 0 redstone_block");
+
+    passes(&mut ann.client, [4, 63, 0], "stone").await;
+    // Half a pig past the stone, which ends at 5.
+    for _ in 0..100 {
+        if pig(&ann).is_some_and(|x| x >= 5.4) {
+            break;
+        }
+        ann.wait(100).await;
+    }
+    let at = pig(&ann);
+    assert!(at.is_some_and(|x| x >= 5.4), "the pig is at {at:?}");
     instance.shutdown().await;
 }

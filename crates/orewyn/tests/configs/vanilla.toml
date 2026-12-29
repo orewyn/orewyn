@@ -1,6 +1,6 @@
 # A vanilla save in online mode, with every key of its world written out.
-config-version = 2
-motd = "A vanilla world on orewyn"
+config-version = 3
+motd = "A vanilla world on Orewyn"
 max-players = 20
 
 [worlds]

@@ -31,7 +31,7 @@ Numbers are those of the 26.4.1 classes.
 
 `crates/orewyn/tests/path/recording.json` holds, for each case of `cases.json`, the blocks, what the mob is, and the path that a vanilla server found. The test `kernel::path_vanilla` asks `find_path` the same and wants the same nodes, types, costs, target and distance. The cases cover walking, climbing, swimming and flying.
 
-What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
+What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. The report gives the path type of a block in no block tag, and `PathStates` applies the block tags of the world's packs, such as `#minecraft:fences` and `#minecraft:pathfinding/rails` ([ADR-2585](../adr/ADR-2585-path-and-spawn-data-follow-the-tags-of-packs.md)). A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
 
 Not compared, because they are not built: amphibious mobs, striders and the random start cell of a small flying mob that starts inside a block.
 
@@ -115,7 +115,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 ## Spawning
 
-`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR-0275](../adr/ADR-0275-the-spawn-cycle.md)).
+`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR-0275](../adr/ADR-0275-the-spawn-cycle.md)). The blocks a mob has room in, those that endanger it and the redstone conductors follow the block tags of the world's packs ([ADR-2585](../adr/ADR-2585-path-and-spawn-data-follow-the-tags-of-packs.md)).
 
 | Piece | What it does |
 |---|---|
@@ -130,7 +130,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee, the parrot, the fish and the axolotl, which a plugin steers by the flight of its drive, and the strider, which walks on land and lava ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the allay, the bee, the parrot, the fish, the axolotl and the drowned, which a plugin steers by the flight of its drive, and the strider, which walks on land and lava ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
@@ -153,7 +153,7 @@ A mob that the spawn cycle, a new chunk, a spawner, a spawn egg or `/summon` add
 
 After the first of its group or herd a mob is a baby with vanilla's chance: 1 in 20 for most animals, 1 in 5 for donkeys, mules and pandas, 1 in 10 for dolphins, 1 in 2 for striders, and always for rabbits, ocelots and polar bears. So one from an egg or a command is grown. `/summon` with data, also `{}`, draws none, as vanilla does: what the data does not say stays plain. A plugin's mob looks as the plugin says.
 
-Not as in vanilla: cats, axolotls, tropical fish, salmon and pandas get no random looks yet, a baby of a mob without a mind has the box of a grown one, and variants and colours are saved for orewyn, not as `variant` and `Color` for vanilla.
+Not as in vanilla: cats, axolotls, tropical fish, salmon and pandas get no random looks yet, a baby of a mob without a mind has the box of a grown one, and variants and colours are saved for Orewyn, not as `variant` and `Color` for vanilla.
 
 Not built:
 
@@ -189,7 +189,7 @@ Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` o
 
 `Walk` is simpler than vanilla: it does not cut corners, does not look ahead past a node and does not notice that it is stuck. A new path every few ticks stands in for that.
 
-The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
+The worm example (`test/plugins/worm`) shows it; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
 
 ## Gear
 
@@ -215,13 +215,13 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 
 A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
-Its minds can also give each mob its own speed, jump strength and health, and tame one that a player rides ([ADR-0750](../adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md), [guide](../guides/sdk/mob-providers.md#attributes-of-one-mob)). The provider also gives the rules of their bodies: how each type breeds, is tamed and sheared, grazes and lays ([ADR-0730](../adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md), [guide](../guides/sdk/mob-providers.md#rules-of-the-body)). Elsewhere the rules are vanilla's. The numbers of [vanilla mobs](#vanilla-mobs) below are those rules.
+Its minds can also give each mob its own speed, jump strength and health, and tame one that a player rides ([ADR-0750](../adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md), [guide](../guides/sdk/mob-providers.md#attributes-of-one-mob)). The provider also gives the rules of their bodies: how each type breeds, is tamed, healed and sheared, grazes and lays ([ADR-0730](../adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md), [guide](../guides/sdk/mob-providers.md#rules-of-the-body)). Elsewhere the rules are vanilla's. The numbers of [vanilla mobs](#vanilla-mobs) below are those rules.
 
 The provider also breeds mobs of two types. A mind names a mate of another type and the type of the baby, and without that type the pair has none ([ADR-0744](../adr/ADR-0744-the-mind-that-names-a-mate-chooses-the-type-of-the-baby.md), [guide](../guides/sdk/mob-providers.md#breeding)).
 
 The provider also turns a mob into one of another type in place, and the mob keeps its name, gear, age, vehicle, riders, lead, tags, plugin values and whether it despawns. Lightning and shears turn mobs through the same code. A mob that rides something is asked too, but only its looks and its new type are applied ([ADR-2112](../adr/ADR-2112-the-mind-of-a-mob-turns-it-into-another-type.md), [guide](../guides/sdk/mob-providers.md#turn-into-another-type)).
 
-The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)).
+The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)). A mind can hand items to and from a player, choose what its own mob looks for, hear note blocks and jukeboxes and duplicate its mob ([ADR-2518](../adr/ADR-2518-the-mind-of-a-mob-runs-allays.md)).
 
 | Part | Plugin | Core |
 |---|---|---|
@@ -240,7 +240,7 @@ The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-pr
 | Target | A player or mob by its ID, or nobody | Drops one that dies, leaves, goes into creative or spectator, or a player in peaceful |
 | Senses | | Who hit the mob, and up to 8 living mobs of other types near it |
 | Hit | Damage, effects, and when | Difficulty, armour, knockback, the death message |
-| Shot | Arrow, snowball, small fireball or llama spit, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
+| Shot | Arrow, snowball, small fireball, llama spit or trident, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
 | Looks | Variant, colour, pose and state that change ([ADR-0726](../adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)) | Checks them against the type, shows them to every client and saves them |
 
 ## Vanilla mobs
@@ -277,6 +277,10 @@ A mob of a type that vanilla makes fire immune takes nothing from what burns, be
 
 **Axolotls** have a body that swims as a fish's does and walks on land, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0767](../adr/ADR-0767-a-provider-can-run-axolotls.md)). They never drown or flop.
 
+**Drowned** have a body that walks, also on the floor of water, and swims as a fish's does while their drive has a flight. They have no mind in `vanilla:mobs`: a provider runs them ([ADR-2750](../adr/ADR-2750-a-provider-can-run-drowned.md)). They never drown, and show the swimming pose while they swim under water.
+
+**Dolphins** have a body that swims as a fish's does but breathes air, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0776](../adr/ADR-0776-a-provider-can-run-dolphins.md)). They never flop.
+
 **Parrots** have a body that walks and flies, with no mind in `vanilla:mobs`: a provider runs them. A parrot that nothing flies sinks slowly and takes no fall damage.
 
 **Striders** have a body that walks on land and on the surface of lava, with no mind in `vanilla:mobs`: a provider runs them ([ADR-2595](../adr/ADR-2595-a-provider-can-run-striders.md)). Nothing that burns hurts one, and water and rain do. The look `cold` shows one shaking and purple.
@@ -295,7 +299,7 @@ Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning o
 
 ### Potions and effects
 
-A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The types in `#inverted_healing_and_harm` (the undead) are healed by harming and hurt by healing, and a type takes no effect whose `#immune_to_…` tag holds it: the undead no poison or regeneration, spiders no poison, withers and wither skeletons no wither. The tags are those of the world's data packs ([ADR-2314](../adr/ADR-2314-core-rules-follow-the-tags-of-packs.md)). Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
+A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The types in `#inverted_healing_and_harm` (the undead) are healed by harming and hurt by healing, and a type takes no effect whose `#immune_to_…` tag holds it: the undead no poison or regeneration, spiders no poison, withers and wither skeletons no wither. The tags are those of the world's data packs ([ADR-2314](../adr/ADR-2314-core-rules-follow-the-tags-of-packs.md)). A type that `#can_breathe_under_water` holds never drowns (the undead among them); a fish or a squid in it still suffocates out of water. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out. It does 1 damage to a blaze, an enderman, a snow golem or a strider that it bursts near, as in vanilla, splash and lingering alike.
 
 Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
 
@@ -307,7 +311,7 @@ A player who leads animals and uses a fence ties them to a knot on it. Using a k
 
 ### Taming
 
-A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. As in vanilla, a sitting one that anything hurts stands up; the kernel does this, also in a world whose mobs are a plugin's. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR-0477](../adr/ADR-0477-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which items tame a type, and how often, is a rule of the mob. A wild mob takes such an item as a try to tame it, not as food. A rule can give trust instead of an owner, as for an ocelot: no order to sit, saved as vanilla's `Trusting` and not inherited ([ADR-0751](../adr/ADR-0751-a-taming-rule-takes-several-items-or-gives-trust.md)); sitting and following are shared. As in vanilla, the baby of a tamed parent has its owner and is born standing, unless the `wild_young` rule of its type has it born wild. Vanilla's wolves cannot be fed yet, so only wolves that a vanilla world or a plugin brought in love have one.
+A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. As in vanilla, a sitting one that anything hurts stands up; the kernel does this, also in a world whose mobs are a plugin's. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR-0477](../adr/ADR-0477-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which items tame a type, and how often, is a rule of the mob. A wild mob takes such an item as a try to tame it, not as food. A rule can give trust instead of an owner, as for an ocelot: no order to sit, saved as vanilla's `Trusting` and not inherited ([ADR-0751](../adr/ADR-0751-a-taming-rule-takes-several-items-or-gives-trust.md)); sitting and following are shared. As in vanilla, the baby of a tamed parent has its owner and is born standing, unless the `wild_young` rule of its type has it born wild. A rule can have food heal a tamed mob that is hurt, and have only tamed ones take food ([ADR-2592](../adr/ADR-2592-food-heals-a-tamed-mob-by-a-rule.md), [guide](../guides/sdk/mob-providers.md#food-of-a-tamed-mob)). Vanilla's wolves cannot be fed yet, so only wolves that a vanilla world or a plugin brought in love have one.
 
 ### Anger
 
@@ -317,7 +321,7 @@ A player who hurts a wolf that lives through it makes it angry for 20 to 39 seco
 
 A monster goes for players on sight ([ADR-0508](../adr/ADR-0508-a-monster-s-target-is-its-anger.md)). Every half second a zombie with no target takes the nearest player within 35 blocks, less for one who sneaks or wears a zombie head, whom it sees along the line from eye to eye; peaceful, creative and spectator players are passed over. It forgets a target that it has not seen for 3 seconds. While it goes for one it raises its arms, runs at 0.23 (a baby at 0.345) and bites once a second for 3, which the difficulty scales to 2.5, 3 and 4.5. Hurt, it calls the zombies within 35 blocks to the sides and 10 up or down.
 
-A zombie has 20 health and 2 armour, is undead (Smite, Instant Health hurts it) and leaves 5 experience, a baby 12, and its loot table, babies too. One new zombie in twenty is a baby for good. In a hard world a few break wooden doors (`CanBreakDoors`): they plan paths through them, knock for 12 seconds while the door cracks, and take it away without a drop. In daylight, under open sky, a zombie catches fire unless it wears something on its head or is in water, rain or powder snow. `/summon zombie` takes `IsBaby` and `CanBreakDoors`.
+A zombie has 20 health and 2 armour, is undead (Smite, Instant Health hurts it) and leaves 5 experience, a baby 12, and its loot table, babies too. One new zombie in twenty is a baby for good. In a hard world a few break wooden doors (`CanBreakDoors`): they plan paths through them, knock for 12 seconds while the door cracks, and take it away without a drop. While the game rule `mob_griefing` is off, the door gets no cracks and no knocks and stays. In daylight, under open sky, a zombie catches fire unless it wears something on its head or is in water, rain or powder snow. `/summon zombie` takes `IsBaby` and `CanBreakDoors`.
 
 Not yet as in vanilla: it goes for no villager, golem or turtle egg, calls no reinforcements, is born with no armour, wears its helmet out in no sun, drowns into no drowned, and whether it is a baby or breaks doors is not saved. The chance to break doors is that of the lowest local difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)). No recording of vanilla is compared with it.
 
@@ -338,7 +342,7 @@ The size is what clients see of it, so the kernel reads everything that follows 
 
 A new one of the spawn cycle, a spawn egg or `/summon` without data has size 1, 2 or 4. When the body of one larger than 1 goes, 2 to 4 of half its size take its place. Slime balls and magma cream come from the loot tables, which ask for the size. A magma cube takes no harm from fire, lava, magma blocks or falls. Where slimes appear (slime chunks, and swamps by the moon) is a [spawn rule](#spawning). `[plugins]` turns each off with `vanilla:mobs/slime` or `vanilla:mobs/magma_cube`.
 
-Not yet as in vanilla: local difficulty makes no larger one likelier ([#2147](https://github.com/orewyn/orewyn/issues/2147)), one does not give up a target after 15 seconds, a magma cube jumps no higher in lava, a plugin's cube does not split, and a size is saved for orewyn, not as `Size` for vanilla.
+Not yet as in vanilla: local difficulty makes no larger one likelier ([#2147](https://github.com/orewyn/orewyn/issues/2147)), one does not give up a target after 15 seconds, a magma cube jumps no higher in lava, a plugin's cube does not split, and a size is saved for Orewyn, not as `Size` for vanilla.
 
 ### Creepers
 
@@ -376,8 +380,8 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - The wait for an egg is not saved, so it starts anew after a restart, and there are no chicken jockeys.
-- An armadillo runs goals and not the brain of `ArmadilloAi`. It takes an undead mob to be as big as a player, and whoever hit it to stay near for 5 seconds. The time to its next scute is not saved, and its state is saved for orewyn, not as `state` for vanilla, though `state` is read from a vanilla world.
-- A goat does not ram, so it drops no horn, and does not make long jumps. It runs the goals of the table and not the brain of `GoatAi`. A goat born or summoned here saves its voice and horns for orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
+- An armadillo runs goals and not the brain of `ArmadilloAi`. It takes an undead mob to be as big as a player, and whoever hit it to stay near for 5 seconds. The time to its next scute is not saved, and its state is saved for Orewyn, not as `state` for vanilla, though `state` is read from a vanilla world.
+- A goat does not ram, so it drops no horn, and does not make long jumps. It runs the goals of the table and not the brain of `GoatAi`. A goat born or summoned here saves its voice and horns for Orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
 - A wolf fights for nobody, and only players anger it. Its anger is not saved, it does not leap at its target, it bites through a corner, and no plugin hears of its bite's attacker. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.

@@ -19,6 +19,9 @@ pub struct TargetEntity {
     pub size: [f64; 2],
 }
 
+/// A position and a size of an entity are finite.
+impl Eq for TargetEntity {}
+
 /// Who or what is hit or used.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HitTarget {

@@ -133,6 +133,21 @@ fn tags_tools_and_property_changes() {
     assert!(facts.tag("block", "no_such_tag").is_err());
     assert!(facts.tag("biome", "logs").is_err());
     assert!(facts.tagged("item", "beds", "no_such_item").is_err());
+    for (registry, tag, member) in [
+        ("fluid", "water", "water"),
+        ("biome", "is_forest", "minecraft:forest"),
+        ("enchantment", "exclusive_set/damage", "sharpness"),
+        ("entity_type", "skeletons", "stray"),
+    ] {
+        assert_eq!(
+            facts.tagged(registry, tag, member),
+            Ok(true),
+            "{registry} {tag}"
+        );
+        assert!(facts.tagged(registry, tag, "no_such_entry").is_err());
+    }
+    let banned = facts.tag("sound_event", "logs").unwrap_err();
+    assert!(banned.contains("`entity_type`"), "{banned}");
 
     let stone = state("minecraft:stone", &[]);
     assert_eq!(facts.correct_tool("", stone), Ok(false));
@@ -188,4 +203,31 @@ fn every_biome_has_its_id_name_and_climate() {
     assert!(facts.biome_id("minecraft:nowhere").is_err());
     assert!(facts.biome_name(u32::MAX).is_err());
     assert!(facts.biome_climate(u32::MAX).is_err());
+}
+
+/// A predicate compares the stored form of a component: every default must have one.
+#[cfg(feature = "java")]
+#[test]
+fn every_default_component_has_a_stored_form() {
+    use crate::model::item::{ComponentRefusal, ComponentRules};
+
+    let data = data_dir();
+    let sync = crate::instance::vanilla::load(&data).unwrap();
+    let rules = crate::edge::ComponentCodec::new(&sync);
+    let ids = crate::instance::vanilla::items(&data).unwrap();
+    let read = crate::instance::item_data::load_vanilla(&data, &ids).unwrap();
+    let format = read.format.as_ref().unwrap();
+    let items = data.join(VERSION_NAME).join("reports/items");
+    let mut refused = BTreeMap::new();
+    for file in std::fs::read_dir(items).unwrap() {
+        let path = file.unwrap().path();
+        let item: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let written = format.json_components(&item["components"].to_string());
+        for (name, value) in written.unwrap().iter() {
+            if rules.read(name, value) == Err(ComponentRefusal::Malformed) {
+                refused.insert(name.to_owned(), path.clone());
+            }
+        }
+    }
+    assert!(refused.is_empty(), "{refused:#?}");
 }

@@ -17,6 +17,8 @@ pub const MAX_HIT_DAMAGE: f32 = 1024.0;
 pub const MAX_SHOT_SPEED: f32 = 4.0;
 /// The widest spread of a shot, as vanilla's inaccuracy. A skeleton has up to 14.
 pub const MAX_SHOT_SPREAD: f32 = 64.0;
+/// The least that a shot adds to the damage of an arrow: it takes away all of it.
+pub const MIN_SHOT_DAMAGE: f32 = -2.0;
 
 /// A mob of another type near a mob.
 #[derive(Debug, Clone, PartialEq)]
@@ -75,11 +77,13 @@ pub enum MobProjectile {
     SmallFireball,
     /// The spit of a llama.
     LlamaSpit,
+    /// A trident, as a drowned throws it. Nobody can pick it up.
+    Trident,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that
 /// is dropped.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MobShot {
     /// What it shoots.
     pub projectile: MobProjectile,
@@ -89,6 +93,12 @@ pub struct MobShot {
     pub speed: f32,
     /// The scatter, as vanilla's inaccuracy: 0 is exact. At most [`MAX_SHOT_SPREAD`].
     pub spread: f32,
+    /// What an arrow adds to its damage of 2 for each block a tick of its speed, from
+    /// [`MIN_SHOT_DAMAGE`] to [`MAX_HIT_DAMAGE`]. Other projectiles ignore it.
+    pub damage: f32,
+    /// What an arrow gives whom it hurts, as a tipped arrow does, at most
+    /// [`MAX_HIT_EFFECTS`]. Other projectiles ignore it.
+    pub effects: Vec<StatusEffect>,
 }
 
 impl MobShot {
@@ -99,5 +109,7 @@ impl MobShot {
             && self.speed > 0.0
             && self.speed <= MAX_SHOT_SPEED
             && (0.0..=MAX_SHOT_SPREAD).contains(&self.spread)
+            && (MIN_SHOT_DAMAGE..=MAX_HIT_DAMAGE).contains(&self.damage)
+            && self.effects.len() <= MAX_HIT_EFFECTS
     }
 }

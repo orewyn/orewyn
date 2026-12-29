@@ -10,6 +10,15 @@ pub use fetch::{Fetch, FindPoints, NearestPoint, PointHold, PointSearch, PointsO
 /// A change that a plugin asked for, applied after the plugin calls of a tick, in order.
 #[derive(Debug)]
 pub enum Op {
+    /// A sound at a place of a world, for every player near, from `host:display/write`.
+    WorldSound {
+        /// The world.
+        world: String,
+        /// The place.
+        at: [f64; 3],
+        /// What plays.
+        sound: crate::model::NamedSound,
+    },
     /// A change of the scoreboard of the instance, from `host:scoreboard/write`.
     Scoreboard(Box<crate::model::scoreboard::ScoreChange>),
     /// The tick rate, a freeze, a step or a sprint.
@@ -102,6 +111,8 @@ pub enum Op {
         /// The slots to set; `None` empties every slot.
         slots: Option<Vec<SlotWrite>>,
     },
+    /// A fill of a container with loot, from `host:loot/tables`.
+    FillLoot(Box<crate::kernel::inventory::Fill>),
     /// A copy to wake in the next tick: the plugin of the copy.
     Wake(String),
     /// Chunks to bring to the reads, from `host:blocks/read.fetch`.

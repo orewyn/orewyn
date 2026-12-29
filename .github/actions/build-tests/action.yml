@@ -1,0 +1,54 @@
+name: Build the tests
+description: Builds the tests once and splits them into shards, or runs them when they are few
+
+inputs:
+  data:
+    description: The key of the cache with the vanilla data
+    required: true
+  recordings:
+    description: The key of the cache with the recordings
+    required: true
+
+outputs:
+  shards:
+    description: The numbers of the shards, as JSON. There are none when the tests ran here
+    value: ${{ steps.split.outputs.shards }}
+
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/prepare
+      id: prepare
+      with:
+        history: "true"
+        tools: nextest
+        data: ${{ inputs.data }}
+        build: tests
+    - name: Build the tests and split them
+      id: split
+      shell: bash
+      env:
+        # What this job restored, not what the gate saw: GitHub can drop the
+        # recordings between the two, and the prefix then matches the data alone.
+        RECORDED: ${{ steps.prepare.outputs.data == inputs.recordings }}
+      run: |
+        # A test whose recording is missing then fails instead of passing.
+        if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
+        scope=()
+        if [ "$GITHUB_EVENT_NAME" = pull_request ]; then scope=(--changed); fi
+        cargo xtask shards "${scope[@]}" --out shards
+        echo "shards=$(cat shards/matrix)" >> "$GITHUB_OUTPUT"
+    # Anyone can download an artifact, so none holds Mojang's data.
+    - uses: actions/upload-artifact@v7.0.2
+      if: steps.split.outputs.shards != '[]'
+      with:
+        name: tests
+        # The file at the root keeps the folders of the others in the artifact.
+        path: |
+          rust-toolchain.toml
+          shards
+          test/plugins/target/packages
+          test/plugins/target/wasm32-wasip2/release/*.wasm
+        retention-days: 1
+        compression-level: 0
+        if-no-files-found: error

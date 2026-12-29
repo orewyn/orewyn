@@ -28,7 +28,9 @@ fn choices(kind: &ArgKind, players: &[String]) -> Vec<String> {
         ArgKind::Choice(c) => c.clone(),
         ArgKind::Player => with(&["@p", "@s"]),
         ArgKind::Players => with(&["@a", "@p", "@s"]),
-        ArgKind::Entity | ArgKind::Entities => with(&["@a", "@e", "@n", "@p", "@r", "@s"]),
+        ArgKind::Entity | ArgKind::Entities | ArgKind::ScoreHolder | ArgKind::ScoreHolders => {
+            with(&["@a", "@e", "@n", "@p", "@r", "@s"])
+        }
         ArgKind::Position
         | ArgKind::BlockPos
         | ArgKind::Rotation

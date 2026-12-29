@@ -7,9 +7,10 @@ use super::{Id, Import, handle};
 use orewyn_shared::world::loot::{FishingLoot, LootStack};
 
 mod context;
+mod fill;
 mod named;
 
-use crate::kernel::Worlds;
+use crate::kernel::{FillTarget, Worlds};
 use crate::model::item::ItemData;
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::host_api::failed;
@@ -53,6 +54,28 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                     seed,
                 };
                 roll_with(worlds, handle(world), &asked)
+            },
+        ),
+        "fill" => import.answer(
+            |call,
+             (world, x, y, z, loot, opener): (
+                Id,
+                i32,
+                i32,
+                i32,
+                Option<fill::Loot>,
+                Option<Id>,
+            )| {
+                let (worlds, by) = call.by();
+                let into = FillTarget::Block([x, y, z]);
+                fill::fill(worlds, &by, handle(world), into, loot, opener.map(handle))
+            },
+        ),
+        "fill-entity" => import.answer(
+            |call, (world, uuid, loot, opener): (Id, String, Option<fill::Loot>, Option<Id>)| {
+                let (worlds, by) = call.by();
+                let into = fill::entity(&uuid)?;
+                fill::fill(worlds, &by, handle(world), into, loot, opener.map(handle))
             },
         ),
         _ => return named::link(import),

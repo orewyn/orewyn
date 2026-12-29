@@ -125,3 +125,30 @@ fn turning_on_a_kind_reads_nothing_again_with_vanillas_recipes_on() {
     assert!(error.contains("`crafting` or `stonecutting`"), "{error}");
     assert!(edits.take().is_none());
 }
+
+#[test]
+fn a_recipe_that_lost_its_tag_in_a_reload_is_the_only_one_left_out() {
+    let version = data().join(VERSION_NAME);
+    let items = vanilla();
+    let edits = items.edits.as_ref().unwrap();
+    let with = crate::instance::data_packs::tagged_content(&version).unwrap();
+    edits.reload(Arc::new(with));
+    let gives = |item: &str| format!(r#"{{"id":"{item}"}}"#);
+    let tagged = of_dirt(&gives("minecraft:emerald")).replace("minecraft:dirt", "#t:things");
+    edits.add("p", "p:tagged", &tagged).unwrap();
+    let plain = of_dirt(&gives("minecraft:diamond")).replace("minecraft:dirt", "minecraft:bedrock");
+    edits.add("p", "p:plain", &plain).unwrap();
+    let without = Content::vanilla(&version).unwrap();
+    edits.reload(Arc::new(without));
+    let recipes = edits.take().unwrap();
+    let crafts = |item: &str| {
+        let id = items.table.get(item).unwrap().id;
+        let made = recipes.craft(&[Some(id)], 1)?;
+        Some(made.kind.name.clone())
+    };
+    assert_eq!(
+        crafts("minecraft:bedrock").as_deref(),
+        Some("minecraft:diamond")
+    );
+    assert_eq!(crafts("minecraft:dirt"), None);
+}

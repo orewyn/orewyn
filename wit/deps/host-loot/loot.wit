@@ -9,7 +9,7 @@ package host:loot@0.1.0;
 ///
 /// orewyn:contract host
 interface tables {
-  use host:types/handles@0.2.0.{world-handle};
+  use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// A mob whose drops are rolled: what the tables of mobs ask about it.
   record mob {
@@ -46,6 +46,16 @@ interface tables {
     luck: f32,
     /// The radius of the explosion that took the block, which loses some of the drops.
     explosion-radius: option<f32>,
+  }
+
+  /// What a container is filled with.
+  record container-loot {
+    /// The loot table, such as `minecraft:chests/simple_dungeon`.
+    table: string,
+    /// The loot seed; 0 draws from the random sequence of the table.
+    seed: s64,
+    /// The looter's luck, beside that of the opener.
+    luck: f32,
   }
 
   /// The vanilla table `table`, such as `minecraft:blocks/stone`, as JSON and
@@ -85,4 +95,16 @@ interface tables {
   /// whether the bobber is in open water and `x`, `y`, `z` its position. The answer is the
   /// stacks, packed as for `host:inventory`, with slots from 0.
   roll-fishing: func(target: world-handle, table: string, tool: list<u8>, luck: s32, open-water: bool, x: f64, y: f64, z: f64) -> result<list<u8>, string>;
+
+  /// Fills the container block at `x y z` as vanilla does, at the end of the tick: the loot
+  /// is rolled with the loot seed and spread over the free slots, and the block loses its loot
+  /// table. `none` for `loot` takes the table and seed of the container itself, both halves of
+  /// a large chest, and does nothing to one without a table. A `loot` goes into the named
+  /// block alone. With an `opener` their luck counts and they get the advancement trigger for
+  /// container loot. A container that is not there is left alone. This works with
+  /// `vanilla:loot` off too.
+  fill: func(target: world-handle, x: s32, y: s32, z: s32, loot: option<container-loot>, opener: option<player-handle>) -> result<_, string>;
+
+  /// As `fill`, for the chest or hopper minecart or the chest boat with `uuid` in `target`.
+  fill-entity: func(target: world-handle, uuid: string, loot: option<container-loot>, opener: option<player-handle>) -> result<_, string>;
 }

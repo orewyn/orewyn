@@ -5,7 +5,6 @@ extern crate alloc;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
-use alloc::vec::Vec;
 
 use orewyn_shared::guest::columns::handles;
 use orewyn_shared::guest::greeter_consumer::exports::orewyn::plugin::entry::{
@@ -51,8 +50,6 @@ impl Guest for Consumer {
         );
         let decided = ping_batch(&input, |_| PingDecision::motd(line(first)));
         Ok(TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided,
             verdict: None,
         })

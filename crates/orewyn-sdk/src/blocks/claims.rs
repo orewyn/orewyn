@@ -16,12 +16,13 @@ pub(crate) fn claimed(ticket: u64, bytes: &[u8]) -> Answer<bool> {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use crate::BlockPos;
     use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
     use crate::world::host::blocks::write;
+    use crate::{BlockPos, Uuid};
+    use alloc::string::ToString;
 
     impl Ctx {
         /// Takes the point of interest at `at` for the mob with the UUID `mob`. Such a point
@@ -32,16 +33,16 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the world handle is stale, `mob` is no UUID, a limit is passed or the
+        /// When the world handle is stale, a limit is passed or the
         /// permission `host:blocks/write` is missing.
         pub fn claim_point(
             &mut self,
             world: WorldHandle,
-            mob: &str,
+            mob: Uuid,
             at: impl Into<BlockPos>,
         ) -> Result<Ticket, Error> {
             let BlockPos { x, y, z } = at.into();
-            let ticket = write::claim_point(world.to_wit(), mob, x, y, z)?;
+            let ticket = write::claim_point(world.to_wit(), &mob.to_string(), x, y, z)?;
             Ok(Ticket(ticket))
         }
 
@@ -53,11 +54,17 @@ mod calls {
         pub fn release_point(
             &mut self,
             world: WorldHandle,
-            mob: &str,
+            mob: Uuid,
             at: impl Into<BlockPos>,
         ) -> Result<(), Error> {
             let BlockPos { x, y, z } = at.into();
-            Ok(write::release_point(world.to_wit(), mob, x, y, z)?)
+            Ok(write::release_point(
+                world.to_wit(),
+                &mob.to_string(),
+                x,
+                y,
+                z,
+            )?)
         }
     }
 }

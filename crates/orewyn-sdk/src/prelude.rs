@@ -34,25 +34,27 @@ pub use crate::events::{
     BlockDrop, BlockExplode, BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
     BlockPiston, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions, DialogValue,
     DigStage, DismountReason, EntityDamage, EntityDeath, EventEntity, ExperienceCause, FishState,
-    GameModeCause, GatewayEntry, GatewayTraveller, Hand, HitTarget, Impact, InteractAction, Kind,
-    LightningCause, LightningStrike, LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock,
-    PlayerBreakHanging, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConnection,
-    PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft,
-    PlayerContainerDrag, PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem,
-    PlayerDeath, PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEditBook,
-    PlayerEditSign, PlayerEditStand, PlayerEffectChange, PlayerEnchantItem, PlayerExertion,
-    PlayerExperience, PlayerFish, PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteract,
-    PlayerInteractEntity, PlayerJoin, PlayerJump, PlayerLeashEntity, PlayerLogin, PlayerMenuClick,
-    PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMessageClick, PlayerMount, PlayerMove,
-    PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPlaceHanging, PlayerPong,
-    PlayerPortal, PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint,
-    PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerSleep,
-    PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerTakeLecternBook, PlayerTeleport,
-    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
-    PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerVehicleMove,
-    PlayerWake, PortalKind, ProjectileHit, Reaction, RecipeLoad, SampleEntry, StandAction,
-    StatisticChange, StatusPing, StatusView, Step, TargetEntity, TeleportCause, Value, WakeReason,
-    WorldEvent, WorldEventKind, WorldSetting,
+    GameModeCause, GatewayEntry, GatewayTraveller, Hand, HitTarget, Impact, InteractAction, Killer,
+    Kind, LightningCause, LightningStrike, LootLoad, Modifier, PackState, PlayerAttack,
+    PlayerBreakBlock, PlayerBreakHanging, PlayerBroke, PlayerChat, PlayerCommand,
+    PlayerCommandSuggest, PlayerConnection, PlayerConsumeItem, PlayerContainerClick,
+    PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+    PlayerCrafted, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
+    PlayerDialogAnswer, PlayerDied, PlayerDig, PlayerDismount, PlayerDropItem, PlayerDropped,
+    PlayerEditBook, PlayerEditSign, PlayerEditStand, PlayerEffectChange, PlayerEnchantItem,
+    PlayerExertion, PlayerExperience, PlayerFell, PlayerFish, PlayerGameMode, PlayerHeldSlot,
+    PlayerHit, PlayerHurt, PlayerIgnite, PlayerInteract, PlayerInteractEntity, PlayerInteracted,
+    PlayerJoin, PlayerJump, PlayerLeashEntity, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
+    PlayerMenuText, PlayerMenuTrade, PlayerMessageClick, PlayerMined, PlayerMount, PlayerMove,
+    PlayerPayload, PlayerPickedUp, PlayerPickupItem, PlayerPlaceBlock, PlayerPlaceHanging,
+    PlayerPong, PlayerPortal, PlayerPush, PlayerQuit, PlayerResourcePack, PlayerRespawn,
+    PlayerRespawnPoint, PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer,
+    PlayerSleep, PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerTakeLecternBook,
+    PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+    PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerUsed,
+    PlayerVehicleMove, PlayerWake, PortalKind, ProjectileHit, Reaction, RecipeLoad, SampleEntry,
+    StandAction, StatisticChange, StatusPing, StatusView, Step, TargetEntity, TeleportCause, Value,
+    WakeReason, WorldEvent, WorldEventKind, WorldSetting,
 };
 pub use crate::handles::{PlayerHandle, WorldHandle};
 pub use crate::hooks::StateHooks;
@@ -67,7 +69,7 @@ pub use crate::players::{RespawnPoint, StatusEffect, Vitals};
 pub use crate::plugin::{Handlers, Plugin};
 pub use crate::progress::{Advancement, Frame, StatKind};
 pub use crate::random::Random;
-pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties};
+pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties, TagRegistry};
 pub use crate::resource_packs::ResourcePack;
 pub use crate::saved_worlds::SavedWorldOptions;
 pub use crate::storage::ExportFormat;

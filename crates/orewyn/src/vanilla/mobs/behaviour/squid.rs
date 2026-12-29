@@ -6,7 +6,7 @@
 
 use std::f32::consts::{PI, TAU};
 
-use orewyn_shared::ai::block_of;
+use super::block_of;
 use orewyn_shared::world::mobs::{Jet, MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::ticks::TickRandom;
 

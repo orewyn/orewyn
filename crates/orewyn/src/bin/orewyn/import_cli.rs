@@ -65,7 +65,7 @@ fn copies(server: &Path, dir: &Path) -> Vec<(PathBuf, PathBuf)> {
 )]
 fn report(target: &Path, not_carried: &[(String, String)]) {
     println!("wrote {}", target.display());
-    println!("the worlds stay where they are; orewyn saves into them, so copy them first");
+    println!("the worlds stay where they are; Orewyn saves into them, so copy them first");
     if !not_carried.is_empty() {
         println!("not carried over, or carried with a change:");
     }

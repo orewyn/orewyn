@@ -4,20 +4,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// The members of each tag of a registry, such as `block`.
-pub(super) fn tags(
-    all: &orewyn_datapack::Tags,
-    registry: &str,
-) -> BTreeMap<String, BTreeSet<String>> {
+fn tags(all: &orewyn_datapack::Tags, registry: &str) -> BTreeMap<String, BTreeSet<String>> {
     all.of(registry)
         .map(|(tag, members)| (tag.to_owned(), members.iter().cloned().collect()))
         .collect()
 }
 
 /// The members of each tag of a registry in the order of the files.
-pub(super) fn ordered_tags(
-    all: &orewyn_datapack::Tags,
-    registry: &str,
-) -> BTreeMap<String, Vec<String>> {
+fn ordered_tags(all: &orewyn_datapack::Tags, registry: &str) -> BTreeMap<String, Vec<String>> {
     all.of(registry)
         .map(|(tag, members)| (tag.to_owned(), members.to_vec()))
         .collect()
@@ -35,4 +29,15 @@ pub(crate) fn block_entities(data_dir: &Path) -> BTreeMap<String, String> {
         Some((block, id.as_str()?.to_owned()))
     };
     report.into_iter().flatten().filter_map(kind).collect()
+}
+
+/// The tags that commands read.
+pub(crate) fn command_tags(all: &orewyn_datapack::Tags) -> crate::kernel::CommandTags {
+    crate::kernel::CommandTags {
+        dialog: ordered_tags(all, "dialog"),
+        block: tags(all, "block"),
+        entity: tags(all, "entity_type"),
+        biome: tags(all, "worldgen/biome"),
+        poi: tags(all, "point_of_interest_type"),
+    }
 }

@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.ServerPacksSource;
@@ -33,7 +34,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * {@code cargo xtask extract-data}; the output is not committed.
  *
  * <p>Each kind is {@code [path type, collision top, air, land pathfindable, water, no fluid,
- * solid]}, as {@code PathBlock} has them.
+ * solid]}, as {@code PathBlock} has them. The path type is that of a block in no block tag:
+ * {@code PathStates} applies the tags of the world's packs (ADR-2585).
  */
 public final class PathReport {
     public static void main(String[] args) throws Exception {
@@ -73,12 +75,13 @@ public final class PathReport {
                 "{\n\"kinds\":[\n" + String.join(",\n", kinds) + "\n],\n\"states\":[" + states + "]\n}\n");
     }
 
-    /** The block and fluid tags of the vanilla pack: the path types depend on them. */
+    /** The fluid tags of the vanilla pack, and every block tag empty. */
     private static void loadTags() {
         var resources = new MultiPackResourceManager(PackType.SERVER_DATA,
                 List.of(ServerPacksSource.createVanillaPackSource().fullResources()));
         RegistryAccess.Frozen builtin = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         TagLoader.loadTagsForExistingRegistries(resources, builtin).forEach(Registry.PendingTags::apply);
+        BuiltInRegistries.BLOCK.prepareTagReload(new TagLoader.LoadResult<>(Registries.BLOCK, Map.of())).apply();
     }
 
     /** A world with {@code state} at every position. */

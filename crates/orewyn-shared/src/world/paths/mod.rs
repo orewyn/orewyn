@@ -1,5 +1,6 @@
 //! What a plugin asks of `host:paths/query` and what comes back, with their byte forms.
 
+use crate::world::{BlockPos, Vec3};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -45,13 +46,13 @@ pub struct PathQuery {
     /// How the mob moves.
     pub mode: PathMode,
     /// Where its feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// The width of its box, at most 4.
     pub width: f32,
     /// The height of its box, at most 4.
     pub height: f32,
     /// The blocks it wants to reach, 1 to 8. Any one will do.
-    pub targets: Vec<[i32; 3]>,
+    pub targets: Vec<BlockPos>,
     /// A path reaches a target within this Manhattan distance.
     pub reach: u32,
     /// The `step_height` attribute.
@@ -88,19 +89,19 @@ impl PathQuery {
     pub fn new(
         id: u32,
         mode: PathMode,
-        feet: [f64; 3],
+        feet: impl Into<Vec3>,
         width: f32,
         height: f32,
-        target: [i32; 3],
+        target: impl Into<BlockPos>,
     ) -> Self {
         let swims = mode == PathMode::Swim;
         Self {
             id,
             mode,
-            feet,
+            feet: feet.into(),
             width,
             height,
-            targets: Vec::from([target]),
+            targets: Vec::from([target.into()]),
             reach: 1,
             step_height: 0.6,
             max_fall: 3,
@@ -122,15 +123,15 @@ impl PathQuery {
 #[derive(Debug, Clone, PartialEq)]
 pub struct FoundPath {
     /// The blocks that the mob's lowest corner passes, from the start.
-    pub nodes: Vec<[i32; 3]>,
+    pub nodes: Vec<BlockPos>,
     /// The target it leads to.
-    pub target: [i32; 3],
+    pub target: BlockPos,
     /// Whether the end is within the reach of the target.
     pub reached: bool,
     /// Manhattan distance from the end to the target.
     pub distance: f32,
     /// For a climber: where to head once the nodes are walked.
-    pub climb_to: Option<[i32; 3]>,
+    pub climb_to: Option<BlockPos>,
 }
 
 /// The answer to one query.
@@ -159,11 +160,11 @@ mod tests {
         let answer = PathAnswer {
             id: 7,
             path: Some(FoundPath {
-                nodes: Vec::from([[0, -1, 0]]),
-                target: [1, -2, 3],
+                nodes: Vec::from([BlockPos::new(0, -1, 0)]),
+                target: BlockPos::new(1, -2, 3),
                 reached: true,
                 distance: 0.0,
-                climb_to: Some([1, 2, 3]),
+                climb_to: Some(BlockPos::new(1, 2, 3)),
             }),
         };
         assert_eq!(decode(&encode(&answer)), Some(answer));

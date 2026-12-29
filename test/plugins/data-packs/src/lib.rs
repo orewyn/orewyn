@@ -1,6 +1,9 @@
 //! `/pack-run <line>` runs a command line and tells what it returned, as `ran <result>`.
 //! `/pack-list <folder>` and `/pack-read <path>` tell what the data packs hold.
 //! `/pack-test <predicate>`, `/pack-modify <modifier>` and `/pack-dialog <dialog>` use one.
+//! `/pack-packs` lists the packs, `/pack-reload` reads them again, `/pack-only <id>` switches on
+//! that pack alone, `/pack-none` switches all off, `/pack-recipe` adds a recipe of its own, and
+//! `/pack-loot` and `/pack-grant` roll a loot table and grant an advancement.
 //! `/pack-saved <structure>` tells the size of a structure that a structure block saved.
 //! `/pack-game <line>` runs, resets, clears or stops a game test, and tells how a run ended.
 #![no_std]
@@ -27,6 +30,25 @@ struct Packs {
     asked: Vec<CommandSource>,
     /// Who waits for each run of a game test, by its tag less one.
     games: Vec<PlayerHandle>,
+    /// Who waits for the reload that runs.
+    reloading: Option<PlayerHandle>,
+}
+
+impl Packs {
+    fn ask(
+        &mut self,
+        ctx: &mut Ctx,
+        player: PlayerHandle,
+        enabled: Option<&[&str]>,
+    ) -> Result<(), Error> {
+        match ctx.reload_data_packs(enabled) {
+            Ok(_) => {
+                self.reloading = Some(player);
+                Ok(())
+            }
+            Err(e) => ctx.tell(player, e.message()),
+        }
+    }
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -35,6 +57,73 @@ fn text(bytes: &[u8]) -> String {
 
 #[orewyn::handlers]
 impl Packs {
+    #[orewyn::command("pack-packs")]
+    fn packs(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let packs = data_packs::packs()?;
+        let told: Vec<String> = packs
+            .iter()
+            .map(|p| format!("{}={}", p.id, p.enabled))
+            .collect();
+        ctx.tell(cmd.player()?, &format!("packs {}", told.join(" ")))
+    }
+
+    #[orewyn::command("pack-reload")]
+    fn reload(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        self.ask(ctx, cmd.player()?, None)
+    }
+
+    #[orewyn::command("pack-only <id:text>")]
+    fn only(&mut self, ctx: &mut Ctx, cmd: &Command, id: &str) -> Result<(), Error> {
+        self.ask(ctx, cmd.player()?, Some(&[id]))
+    }
+
+    #[orewyn::command("pack-none")]
+    fn none(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        self.ask(ctx, cmd.player()?, Some(&[]))
+    }
+
+    #[orewyn::data_packs_reloaded]
+    fn reloaded(&mut self, ctx: &mut Ctx, reply: &Answer<()>) -> Result<(), Error> {
+        let Some(player) = self.reloading.take() else {
+            return Ok(());
+        };
+        let told = match &reply.result {
+            Ok(()) => "reloaded".into(),
+            Err(e) => format!("not reloaded: {}", e.message()),
+        };
+        ctx.tell(player, &told)
+    }
+
+    #[orewyn::command("pack-loot <table:text>")]
+    fn loot(&mut self, ctx: &mut Ctx, cmd: &Command, table: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let told = match ctx.roll_loot(table, 1) {
+            Ok(stacks) => {
+                let items: Vec<String> = stacks.into_iter().map(|s| s.item).collect();
+                format!("loot {}", items.join(","))
+            }
+            Err(e) => e.message().into(),
+        };
+        ctx.tell(player, &told)
+    }
+
+    #[orewyn::command("pack-grant <advancement:text>")]
+    fn grant(&mut self, ctx: &mut Ctx, cmd: &Command, id: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        match ctx.grant_advancement(player, id) {
+            Ok(()) => Ok(()),
+            Err(e) => ctx.tell(player, e.message()),
+        }
+    }
+
+    #[orewyn::command("pack-recipe")]
+    fn recipe(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let recipe = r#"{"type": "minecraft:crafting_shapeless",
+            "ingredients": ["minecraft:dirt"], "result": {"id": "minecraft:stick"}}"#;
+        ctx.add_recipe("t:mine", recipe)?;
+        ctx.tell(cmd.player()?, "added")
+    }
+
     #[orewyn::command("pack-run <line:text>")]
     fn start(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
         let source = cmd.source().ok_or_else(|| Error::new("no source"))?;
@@ -156,7 +245,7 @@ impl Packs {
     fn saved(&mut self, ctx: &mut Ctx, cmd: &Command, structure: &str) -> Result<(), Error> {
         let told = match structures::saved(structure)? {
             Some(bytes) => {
-                let [x, y, z] = Structure::read(&bytes)
+                let BlockPos { x, y, z } = Structure::read(&bytes)
                     .map_err(|e| Error::new(format!("{e}")))?
                     .size;
                 format!("saved {x}x{y}x{z}")

@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use crate::config::{Compression, Config, Forwarding, Mode};
-use crate::edge::{Auth, EdgeSettings};
+use crate::edge::{Auth, ChatSigning, EdgeSettings};
 use crate::net::Limits;
-use crate::net::auth::session::SessionService;
+use crate::net::auth::session::{ServiceKeys, SessionService};
 use crate::telemetry::Instruments;
 
 /// The settings of the edge, mapped from the config.
@@ -15,7 +15,7 @@ pub(super) fn edge_settings(
     worlds: crate::model::WorldSet,
     blocks: Option<Arc<orewyn_shared::world::BlockRegistry>>,
     access: Arc<crate::model::access::Access>,
-    spawns: crate::model::Spawns,
+    (spawns, tags): (crate::model::Spawns, crate::model::LiveTags),
     ids: crate::instance::vanilla::EdgeIds,
 ) -> EdgeSettings {
     EdgeSettings {
@@ -40,9 +40,34 @@ pub(super) fn edge_settings(
         blocks,
         access,
         spawns,
+        tags,
         player_type: ids.player_type,
         statistics: Arc::new(ids.statistics),
+        chat: None,
     }
+}
+
+/// How chat signatures are checked. Mojang's keys are read in the background
+/// from the start, so a game instance that takes no players reads none.
+pub(super) fn chat_signing(
+    config: &Config,
+    instruments: Instruments,
+) -> anyhow::Result<Option<ChatSigning>> {
+    let require = match config.chat_signing {
+        crate::config::ChatSigning::Require => true,
+        crate::config::ChatSigning::Relay => false,
+        crate::config::ChatSigning::Off => return Ok(None),
+    };
+    let keys = ServiceKeys::default();
+    let checked =
+        !matches!(config.mode, Mode::Offline) || !matches!(config.forwarding, Forwarding::None);
+    if checked {
+        let url = &config.services_discovery_url;
+        let service = SessionService::new(url, config.session_timeout)?.measured(instruments);
+        let refreshed = keys.clone();
+        tokio::spawn(async move { refreshed.refresh(&service).await });
+    }
+    Ok(Some(ChatSigning { require, keys }))
 }
 
 /// How players are checked: by a proxy, by Mojang or not at all.

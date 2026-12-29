@@ -120,6 +120,13 @@ pub(super) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 l.show_event(w.into(), at, state, (id, param))
             },
         ),
+        "can-move" => call(
+            def,
+            function,
+            |l, (w, at, id, param, to): (WitWorld, u64, u8, u8, u64)| {
+                l.can_move(w.into(), at, (id, param), to)
+            },
+        ),
         other => link_moving(def, other),
     }
 }

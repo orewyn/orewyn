@@ -32,7 +32,7 @@ impl Others {
                 properties: wire.properties,
             })
         };
-        self.put(io, shown, add_player).await
+        self.put(io, ctx, shown, add_player).await
     }
 
     /// The kernel no longer lists `uuid`. One who went to another game instance stays.
@@ -45,7 +45,9 @@ impl Others {
         let elsewhere = ctx.game.as_deref();
         let elsewhere = elsewhere.and_then(|own| ctx.shared.directory.find_elsewhere(own, uuid));
         match elsewhere {
-            Some(player) if self.listed.contains(&uuid) => self.put_elsewhere(io, player).await,
+            Some(player) if self.listed.contains(&uuid) => {
+                self.put_elsewhere(io, ctx, player).await
+            }
             _ => self.remove(io, uuid).await,
         }
     }
@@ -71,7 +73,7 @@ impl Others {
         for (uuid, player) in now {
             let kernels = self.listed.contains(&uuid) && !self.elsewhere.contains_key(&uuid);
             if uuid != viewer && !kernels && self.elsewhere.get(&uuid) != Some(&player.entry) {
-                self.put_elsewhere(io, player).await?;
+                self.put_elsewhere(io, ctx, player).await?;
             }
         }
         Ok(())
@@ -80,6 +82,7 @@ impl Others {
     async fn put_elsewhere(
         &mut self,
         io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
         player: ListedPlayer,
     ) -> Result<(), EdgeError> {
         let uuid = player.entry.uuid;
@@ -105,11 +108,12 @@ impl Others {
             })
         };
         self.elsewhere.insert(uuid, player.entry.clone());
-        self.put(io, player.entry, add_player).await
+        self.put(io, ctx, player.entry, add_player).await
     }
 
     async fn remove(&mut self, io: &mut Io<marker::Play>, uuid: Uuid) -> Result<(), EdgeError> {
         self.elsewhere.remove(&uuid);
+        self.sessions.remove(&uuid);
         if self.listed.remove(&uuid) {
             let profile_ids = PrefixedVec::new(vec![uuid])
                 .map_err(|_| EdgeError::Setup("tab list removal".into()))?;
@@ -118,9 +122,52 @@ impl Others {
         Ok(())
     }
 
+    /// Tells the client the chat sessions of listed players that it does not
+    /// have yet.
+    pub(crate) async fn tell_sessions(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+    ) -> Result<(), EdgeError> {
+        for (uuid, session) in ctx.roster.chat_sessions() {
+            if !self.listed.contains(&uuid) || self.sessions.get(&uuid) == Some(&session.session_id)
+            {
+                continue;
+            }
+            self.sessions.insert(uuid, session.session_id);
+            let entry = PlayerInfoEntry {
+                profile_id: uuid,
+                chat_session: Some(Some(session)),
+                add_player: None,
+                game_mode: None,
+                listed: None,
+                latency: None,
+                display_name: None,
+                list_order: None,
+                show_hat: None,
+            };
+            let entries = MaskedVec::new(entry.mask(), vec![entry])
+                .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
+            io.send(&PlayerInfoUpdate { entries }).await?;
+        }
+        Ok(())
+    }
+
+    /// Whether the client lists `uuid`, which it must to take their message
+    /// as theirs.
+    pub(crate) fn lists(&self, uuid: Uuid) -> bool {
+        self.listed.contains(&uuid)
+    }
+
+    /// The chat session that the client has of `uuid`.
+    pub(crate) fn session_of(&self, uuid: Uuid) -> Option<Uuid> {
+        self.sessions.get(&uuid).copied()
+    }
+
     async fn put(
         &mut self,
         io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
         shown: TabListing,
         add_player: Option<PlayerInfoAdd>,
     ) -> Result<(), EdgeError> {
@@ -128,12 +175,17 @@ impl Others {
         let name = shown.name.as_ref().map(component).transpose()?;
         // A new entry has no name of its own and order 0 without these fields.
         let display_name = (!new || name.is_some()).then_some(name);
+        // A new entry comes with the session that it already has.
+        let session = ctx.roster.chat_session(uuid).filter(|_| new);
+        if let Some(session) = &session {
+            self.sessions.insert(uuid, session.session_id);
+        }
         let list_order = (!new || shown.order != 0).then_some(VarInt(shown.order));
         let entry = PlayerInfoEntry {
             profile_id: uuid,
             listed: Some(shown.listed),
             add_player,
-            chat_session: None,
+            chat_session: session.map(Some),
             game_mode: Some(game_type(shown.mode)),
             latency: None,
             display_name,

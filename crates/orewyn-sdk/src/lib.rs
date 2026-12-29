@@ -1,6 +1,6 @@
 //! Preview: this API can still change.
 //!
-//! The Rust SDK for orewyn plugins. A plugin is a WebAssembly component. This crate is the thin,
+//! The Rust SDK for Orewyn plugins. A plugin is a WebAssembly component. This crate is the thin,
 //! typed layer between your code and the bindings of the host's WIT. It adds no behaviour that the
 //! host does not have: every call goes through the host.
 //!
@@ -95,7 +95,6 @@ pub mod rays;
 pub mod recipe;
 pub mod registry;
 pub mod resource_packs;
-mod rotation;
 #[doc(hidden)]
 pub mod rt;
 pub mod saved_worlds;
@@ -123,7 +122,6 @@ pub mod test {
     pub use instance::tools::harness::*;
 }
 pub mod text;
-mod vec3;
 #[doc(hidden)]
 // The allow list of `orewyn-guest`'s bindings: a plugin with its own WIT gets them here.
 #[allow(
@@ -147,11 +145,9 @@ pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests}
 /// The chunk model and the bytes that the world generator contract carries (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_shared::world as chunks;
-pub use orewyn_shared::world::{BlockPos, ChunkPos};
+pub use orewyn_shared::world::{BlockPos, ChunkPos, Rotation, Vec3};
 pub use orewyn_shared::{nbt, schematic, structure_file};
-pub use rotation::Rotation;
 pub use uuid::Uuid;
-pub use vec3::Vec3;
 
 /// What the macros expand to. Not for plugin code.
 #[doc(hidden)]

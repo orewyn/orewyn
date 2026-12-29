@@ -20,6 +20,13 @@ async fn others(client: &mut TestClient) -> Vec<Other> {
     client.others_in(Duration::from_millis(500)).await.unwrap()
 }
 
+/// The same without positions: every 60 ticks one is sent again, moved or not.
+async fn poses(client: &mut TestClient) -> Vec<Other> {
+    let mut got = others(client).await;
+    got.retain(|o| !matches!(o, Other::Moved { .. }));
+    got
+}
+
 fn spawned(of: &[Other]) -> (i32, (f64, f64, f64)) {
     of.iter()
         .find_map(|o| match o {
@@ -73,19 +80,20 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
         id: bob_id,
         flags,
         pose,
+        shoulders: [0; 2],
     };
-    assert_eq!(others(&mut ann).await, [posed(2, 5)]);
+    assert_eq!(poses(&mut ann).await, [posed(2, 5)]);
     bob.sneak(false).await.unwrap();
     bob.sprint(true).await.unwrap();
-    let got = others(&mut ann).await;
+    let got = poses(&mut ann).await;
     assert_eq!(got.last(), Some(&posed(8, 0)));
     bob.sprint(false).await.unwrap();
     // Nobody glides on nothing.
     bob.glide().await.unwrap();
-    assert!(!others(&mut ann).await.contains(&posed(-128, 1)));
+    assert!(!poses(&mut ann).await.contains(&posed(-128, 1)));
     wear_elytra(&instance, &mut bob, "Bob").await;
     bob.glide().await.unwrap();
-    let got = others(&mut ann).await;
+    let got = poses(&mut ann).await;
     assert_eq!(got.last(), Some(&posed(-128, 1)), "{got:?}");
 
     // Four chunks of view: 200 blocks away is out of it.
@@ -119,6 +127,7 @@ async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
         id: joined.entity_id,
         flags: 0,
         pose: 0,
+        shoulders: [0; 2],
     };
     assert!(got.contains(&standing), "{got:?}");
     instance.shutdown().await;
@@ -141,6 +150,7 @@ async fn an_elytra_put_on_with_a_right_click_glides() {
         id: joined.entity_id,
         flags: 0,
         pose: 0,
+        shoulders: [0; 2],
     };
     assert!(!got.contains(&standing), "{got:?}");
     instance.shutdown().await;

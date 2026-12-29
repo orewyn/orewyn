@@ -1,20 +1,17 @@
 //! One spawn of a spawner: the mobs that appear around it.
 
-use orewyn_shared::world::behaviour::{BlockView as _, Effect, Pos};
+use orewyn_shared::world::behaviour::{Effect, Pos};
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::spawning::Cycle;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::SPAWNED;
+use super::{SPAWNED, may_appear, rules};
 
 /// The most mobs that one spawn tries, whatever `SpawnCount` says.
 const MOST: i32 = 64;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::entity_tracking::EntityKind;
-use crate::kernel::region::Position;
 use crate::kernel::tick::State;
-use crate::model::item::{SpawnEntry, SpawnerSettings};
-use crate::model::{Difficulty, GameMode};
+use crate::model::item::SpawnerSettings;
 
 impl State {
     /// Tries the mobs of one spawn, and draws the next one if any appeared or none can.
@@ -38,11 +35,23 @@ impl State {
             self.redraw(world, pos, state, settings);
             return;
         }
+        let mut around_it = self.spawn_surroundings(world);
+        around_it.bodies = Some(self.living_in(world, &around_it.players).1);
         let mut spawned = false;
         for _ in 0..settings.count.min(MOST) {
             let feet = around(pos, settings.range, &mut random);
             let yaw = fraction(&mut random) * 360.0;
-            if !self.may_appear(world, kind, feet, next) {
+            let view = self.chunks.get(world);
+            if !view.is_some_and(|v| {
+                may_appear(
+                    v,
+                    &mut around_it,
+                    &self.entities.all,
+                    kind,
+                    feet,
+                    next.light,
+                )
+            }) {
                 continue;
             }
             if self.nearby(world, kind, pos, settings.range) >= settings.max_nearby {
@@ -56,6 +65,9 @@ impl State {
             if let Some(nbt) = &next.entity {
                 self.wear(id, kind, nbt.clone());
             }
+            if let Some(body) = self.entities.all.get(&id).and_then(rules::body_of) {
+                around_it.bodies.get_or_insert_default().push(body);
+            }
             let smoke = Effect::Level {
                 event: SPAWNED,
                 data: 0,
@@ -68,55 +80,6 @@ impl State {
         }
     }
 
-    fn may_appear(&mut self, world: &str, kind: &str, feet: [f64; 3], next: &SpawnEntry) -> bool {
-        let peaceful = self.difficulty_of(world) == Difficulty::Peaceful;
-        let day_time = self.time_of(world).day;
-        let border = self.border_of(world).bounds();
-        let players: Vec<[f64; 3]> = self
-            .members
-            .iter()
-            // The dead and spectators are in nobody's way.
-            .filter(|(p, w)| {
-                let mode = self.worlds.client_of(**p).map(|c| c.mode);
-                *w == world && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(**p)
-            })
-            .filter_map(|(p, _)| self.activity.positions.get(p).map(Position::block))
-            .collect();
-        let (_, bodies) = self.living_in(world, &players);
-        let Some(view) = self.chunks.get(world) else {
-            return false;
-        };
-        let Some(spawning) = &view.providers.spawning else {
-            return false;
-        };
-        if peaceful && spawning.monster(kind) {
-            return false;
-        }
-        #[allow(clippy::cast_possible_truncation, reason = "a position is in range")]
-        let block = feet.map(|c| c.floor() as i32);
-        if let Some([(low, high), (sky_low, sky_high)]) = next.light {
-            let (sky, lit) = view.light(block).unwrap_or((15, 0));
-            let sky = sky.saturating_sub(view.sky_darken());
-            if !(low..=high).contains(&lit) || !(sky_low..=sky_high).contains(&sky) {
-                return false;
-            }
-        }
-        let cycle = Cycle {
-            seed: view.seed(),
-            tick: self.tick,
-            day_time,
-            players: &players,
-            mobs: &[],
-            rules: &[],
-            bodies: &bodies,
-            chunks: &[],
-            spawn_point: None,
-            border,
-            monsters: true,
-        };
-        spawning.spawner_allows(view, &cycle, kind, feet, next.light.is_some())
-    }
-
     /// The entities of type `kind` within `range` of the block of the spawner.
     fn nearby(&self, world: &str, kind: &str, pos: Pos, range: i32) -> i32 {
         let low = pos.map(|c| f64::from(c) - f64::from(range));
@@ -125,14 +88,10 @@ impl State {
             min: low,
             max: high,
         };
-        let size = self.chunks.get(world);
-        let size = size.and_then(|c| c.providers.spawning.as_ref()?.size(kind));
-        let (width, height) = size.unwrap_or_default();
-        let found = self.entities.all.of(world).filter(|(_, e)| {
-            e.kind.info().is_some_and(|i| i.name == kind)
-                && area.intersects(&Aabb::of_entity(e.position, width, height))
-        });
-        i32::try_from(found.count()).unwrap_or(i32::MAX)
+        let view = self.chunks.get(world);
+        view.map_or(0, |v| {
+            rules::count_in(v, &self.entities.all, world, kind, &area)
+        })
     }
 }
 

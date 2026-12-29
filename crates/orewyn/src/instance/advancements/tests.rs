@@ -6,7 +6,7 @@ use orewyn_shared::world::BiomeRegistry;
 use serde_json::{Value, json};
 
 use super::facts::events;
-use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
+use crate::model::{BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::predicate::NoExternal;
 use crate::vanilla::progress::{Catalogue, Id, Progress, Tags, Timestamp};
 
@@ -15,6 +15,7 @@ fn here(dimension: &str, x: f64) -> Whereabouts {
         position: [x, 64.0, 0.0],
         biome: Some(0),
         dimension: dimension.to_owned(),
+        structures: Vec::new(),
     }
 }
 
@@ -40,6 +41,7 @@ fn earns(trigger: &str, conditions: &Value, deed: &Deed) -> bool {
     let doer = Doer {
         at: here("minecraft:overworld", 800.0),
         equipment,
+        stepping_on: None,
     };
     events(&biomes, &doer, deed).iter().any(|event| {
         let at = Timestamp::utc(0);
@@ -157,6 +159,11 @@ fn a_blow_between_players_earns_for_both() {
         struck,
         dealt: 7.0,
         taken: 5.0,
+        blow: DeedBlow {
+            kind: "minecraft:arrow".to_owned(),
+            source: Some("minecraft:player".to_owned()),
+            direct: Some("minecraft:arrow".to_owned()),
+        },
     };
     let strong = json!({ "damage": { "dealt": { "min": 7.0 } } });
     assert!(earns("player_hurt_entity", &strong, &hit(true)));
@@ -184,7 +191,10 @@ fn what_a_rod_brings_in_earns() {
 #[test]
 fn a_held_item_tells_of_its_use() {
     let spyglass = json!({ "item": { "items": "minecraft:spyglass" } });
-    let used = |name| Deed::UsingItem(stack(name));
+    let used = |name| Deed::UsingItem {
+        item: stack(name),
+        looking_at: None,
+    };
     assert!(earns("using_item", &spyglass, &used("spyglass")));
     assert!(!earns("using_item", &spyglass, &used("goat_horn")));
 }

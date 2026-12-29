@@ -12,7 +12,8 @@ use crate::kernel::worlds::{ClientOp, Op};
 impl State {
     /// Applies what plugins asked for in this tick.
     pub(crate) fn apply_requests(&mut self) {
-        let ops = self.worlds.take();
+        let mut ops = std::mem::take(&mut self.backlog);
+        ops.extend(self.worlds.take());
         self.worlds.drop_fetched();
         self.apply_asked(ops);
     }
@@ -20,9 +21,26 @@ impl State {
     /// Applies what plugins have asked for so far, in the middle of a tick.
     /// The limits of the tick stay until [`Self::apply_requests`].
     pub(crate) fn apply_ops(&mut self) {
+        self.apply_ops_up_to(usize::MAX);
+    }
+
+    /// As [`Self::apply_ops`], with at most `limit` changes of each plugin. The rest waits
+    /// for the next point.
+    pub(crate) fn apply_ops_up_to(&mut self, limit: usize) {
         // What a plugin that is turned off has asked for goes first.
         self.settle_traps();
-        let ops = self.worlds.take_ops();
+        let mut ops = std::mem::take(&mut self.backlog);
+        ops.extend(self.worlds.take_ops());
+        if limit < usize::MAX {
+            let mut taken = BTreeMap::<String, usize>::new();
+            let (now, later) = ops.into_iter().partition(|(by, _)| {
+                let n = taken.entry(by.clone()).or_default();
+                *n += 1;
+                *n <= limit
+            });
+            ops = now;
+            self.backlog = later;
+        }
         if !ops.is_empty() {
             self.apply_asked(ops);
         }
@@ -68,7 +86,9 @@ impl State {
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
+                Op::FillLoot(fill) => self.fill_asked(*fill),
                 Op::Wake(plugin) => self.wake(plugin),
+                Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
                 Op::Ticks(change) => self.change_ticks(change),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),

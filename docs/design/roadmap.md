@@ -2,7 +2,7 @@
 
 Milestones are grouped by capability area. Each milestone adds one part. The stable release supports the latest Java version only. This roadmap does not plan work after it.
 
-Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas below and belongs to plugins there is no longer added in this repository.
+Since 2026-12-25 Orewyn is [only the core](core.md). What is open in the areas below and belongs to plugins there is no longer added in this repository.
 
 ## Core and plugin host
 
@@ -10,11 +10,11 @@ Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas b
 - Instance plugins: Plugin support at instance scope, with the data-access design. First event: the status ping, which lets plugins set the MOTD, player counts, player sample and version text ([requirements](../milestones/instance-plugins.md)).
 - World plugins: Plugin support at world scope ([prompt](../milestones/world-plugins.md)).
 - Event pipeline: decide, resolve, apply, react. Merge rules. Conflict reports at load.
-- Benchmark tool: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate (run by hand since [ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)). Deterministic replay ([prompt](../milestones/benchmark-tool.md)).
+- Benchmark tool: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate. Deterministic replay ([prompt](../milestones/benchmark-tool.md)). The benchmark tool and its gate have since moved to [gauge](https://github.com/orewyn/gauge) ([ADR-2692](../adr/ADR-2692-the-server-benchmarks-live-in-gauge.md)); replay and the swarm of the tests stay.
 - Parallel regions: Region scope and parallel ticks ([prompt](../milestones/parallel-regions.md)). Done.
 - Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/hot-reload.md)). Done.
 - Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/rust-sdk.md)). Done.
-- Agent skills for building plugins, kept current by a drift check. One plugin can provide several engine contracts and add game logic ([prompt](../milestones/agent-skills.md)). Done.
+- Agent skills for building plugins, kept current by a drift check. One plugin can provide several engine contracts and add game logic ([prompt](../milestones/agent-skills.md)). Done. The skills have since left this repository ([ADR-2674](../adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)).
 - Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path; runs beside the overworld milestone ([prompt](../milestones/player-control.md)). Done.
 - Plugin display: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `cooper`; runs beside the overworld milestone, after player control ([prompt](../milestones/plugin-display.md)). Done.
 - Client events for plugins: movement and ping, swing, dig, place, held slot, custom payloads, menus, operator levels. Raised on the critical path; runs beside the worlds milestones ([prompt](../milestones/client-events.md)).
@@ -67,7 +67,7 @@ Each prompt ends with the choices that the planner made. The owner can change an
 
 ## Blocks and players
 
-- Movement: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [client events](../milestones/client-events.md) ([prompt](../milestones/movement.md)). In progress: players see each other, game modes, player data, collision, validation and payloads are in, and so are recorded vanilla traces, fluids, climbing, block effects, elytra and creative flight in `vanilla:physics` and the `player-walk` benchmark. A session with a vanilla client is not.
+- Movement: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [client events](../milestones/client-events.md) ([prompt](../milestones/movement.md)). In progress: players see each other, game modes, player data, collision, validation and payloads are in, and so are recorded vanilla traces, fluids, climbing, block effects, elytra and creative flight in `vanilla:physics` and a `player-walk` benchmark. A session with a vanilla client is not.
 - Breaking and placing: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [client events](../milestones/client-events.md). Setting blocks in bounded batches, for `cooper` ([plugin display](../milestones/plugin-display.md)) ([prompt](../milestones/breaking-and-placing.md)). In progress: breaking, placing, the behaviour contract, light updates and bounded batches are in; the [prompt](../milestones/breaking-and-placing.md) lists what is open.
 - Inventories, items, crafting, containers. Menus for `cooper` moved to [client events](../milestones/client-events.md) ([prompt](../milestones/inventories.md)). In progress: the inventory, containers, crafting and its stations, furnaces, campfires, tools and cancellable container events are in; the [prompt](../milestones/inventories.md) lists what is open.
 - Fluids and portals: Fluids, gravity blocks, fire, random ticks (the scheduled tick queue, the random tick dispatcher, growth and decay and gravity blocks are built). Nether and End portals (built, [ADR-0228](../adr/ADR-0228-portals-travel-in-the-kernel.md)) ([prompt](../milestones/fluids-and-portals.md)).

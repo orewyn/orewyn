@@ -33,7 +33,7 @@ impl State {
         // A value that is gone goes back to its default, which players must be told.
         let gone = before.iter().filter(|b| !after.iter().any(|a| a.0 == b.0));
         for (index, value) in gone {
-            match value.unset() {
+            match value.unset(&new.kind, *index) {
                 Some(unset) => entity.describe(vec![(*index, unset)]),
                 None => entity.metadata.retain(|(i, _)| i != index),
             }

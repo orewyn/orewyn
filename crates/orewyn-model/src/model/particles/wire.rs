@@ -1,12 +1,18 @@
 //! The wire form of a batch.
 
-use super::{MAX_DOTS, MAX_STYLES, ParticleBatch, ParticleData, ParticleDot, ParticleStyle};
+use super::{
+    MAX_DOTS, MAX_STYLES, ParticleBatch, ParticleData, ParticleDot, ParticleStyle, VibrationTarget,
+};
+use crate::model::item::ItemStack;
+
+/// Reads the one item of a particle, packed as a plugin's items are.
+pub type ReadItem<'a> = &'a dyn Fn(&[u8]) -> Result<ItemStack, String>;
 
 /// The longest particle name.
 const MAX_NAME: usize = 64;
 
 /// Reads fixed-size values from the front of the bytes.
-struct Reader<'a>(&'a [u8]);
+struct Reader<'a>(&'a [u8], ReadItem<'a>);
 
 impl<'a> Reader<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
@@ -28,8 +34,27 @@ impl<'a> Reader<'a> {
         Ok(self.array::<1>()?[0])
     }
 
+    fn u16(&mut self) -> Result<u16, String> {
+        Ok(u16::from_le_bytes(self.array()?))
+    }
+
+    fn ticks(&mut self) -> Result<u32, String> {
+        Ok(self.u32()?.min(i32::MAX.unsigned_abs()))
+    }
+
+    fn vibration(&mut self, to: VibrationTarget) -> Result<ParticleData, String> {
+        Ok(ParticleData::Vibration {
+            to,
+            ticks: self.ticks()?,
+        })
+    }
+
     fn u32(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.array()?))
+    }
+
+    fn i32(&mut self) -> Result<i32, String> {
+        Ok(i32::from_le_bytes(self.array()?))
     }
 
     fn f32(&mut self) -> Result<f32, String> {
@@ -89,6 +114,20 @@ impl<'a> Reader<'a> {
                 // The client refuses a life of no ticks.
                 ticks: self.u32()?.clamp(1, i32::MAX.unsigned_abs()),
             },
+            9 => {
+                let len = usize::from(self.u16()?);
+                let item = (self.1)(self.take(len)?)?;
+                ParticleData::Item(Box::new(item))
+            }
+            10 => {
+                let block = [self.i32()?, self.i32()?, self.i32()?];
+                self.vibration(VibrationTarget::Block(block))?
+            }
+            11 => {
+                let uuid = u128::from_be_bytes(self.array()?);
+                let y_offset = self.f32()?;
+                self.vibration(VibrationTarget::Uuid { uuid, y_offset })?
+            }
             tag => return Err(format!("no particle option {tag}")),
         })
     }
@@ -121,8 +160,8 @@ impl ParticleBatch {
     ///
     /// When the bytes are cut short, a limit is passed, a number is not
     /// finite or a dot names a style that is not there.
-    pub fn from_wire(bytes: &[u8]) -> Result<Self, String> {
-        Self::read(bytes).map(|(_, batch)| batch)
+    pub fn from_wire(bytes: &[u8], items: ReadItem<'_>) -> Result<Self, String> {
+        Self::read(bytes, items).map(|(_, batch)| batch)
     }
 
     /// The origin and the kind of a batch that has one kind and no particle.
@@ -131,16 +170,19 @@ impl ParticleBatch {
     ///
     /// As [`Self::from_wire`], and when there is not exactly one kind or there
     /// is a particle.
-    pub fn kind_from_wire(bytes: &[u8]) -> Result<([f64; 3], Vec<ParticleStyle>), String> {
-        let (origin, batch) = Self::read(bytes)?;
+    pub fn kind_from_wire(
+        bytes: &[u8],
+        items: ReadItem<'_>,
+    ) -> Result<([f64; 3], Vec<ParticleStyle>), String> {
+        let (origin, batch) = Self::read(bytes, items)?;
         if batch.styles.len() != 1 || !batch.dots.is_empty() {
             return Err("a burst has one kind of particle and no dots".to_owned());
         }
         Ok((origin, batch.styles))
     }
 
-    fn read(bytes: &[u8]) -> Result<([f64; 3], Self), String> {
-        let mut r = Reader(bytes);
+    fn read(bytes: &[u8], items: ReadItem<'_>) -> Result<([f64; 3], Self), String> {
+        let mut r = Reader(bytes, items);
         let origin = [r.f64()?, r.f64()?, r.f64()?];
         let count = usize::from(r.u8()?);
         if count > MAX_STYLES {

@@ -1,0 +1,13 @@
+# `test:loot-fill` claims the loot of chests: it swaps the dungeon table for the igloo table,
+# leaves the pyramid table and fills the chest at 2, 62, 0 on `/fillchest`.
+[[plugin]]
+id = "test:loot-fill"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:loot/write", "host:log/write", "host:worlds/read", "host:display/write"]
+
+[plugin.blocks]
+"minecraft:chest" = ["loot"]
+"minecraft:chest_minecart" = ["loot"]

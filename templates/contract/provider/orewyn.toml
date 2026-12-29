@@ -1,7 +1,0 @@
-[[plugin]]
-id = "acme:template-provider"
-version = "0.1.0"
-
-# The contract this plugin implements, and its version.
-[plugin.provides]
-"acme:template/greeter" = "1.0"

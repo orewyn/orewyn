@@ -10,8 +10,8 @@ mod tests;
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::tag::Tag;
+use orewyn_shared::world::{SavedCart, SavedPlaced};
 
 use super::{Metadata, MetadataValue, VariantRegistry};
 
@@ -49,6 +49,10 @@ pub trait AppearanceFormat {
     /// The new armour stand `stand` with what `data`, entity NBT from an item, says of it.
     /// `None` if the two make no stand.
     fn stand_with(&self, stand: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced>;
+
+    /// The new minecart `cart` with what `data`, entity NBT from an item, says of it. `None`
+    /// if the two make no cart.
+    fn cart_with(&self, cart: &SavedCart, data: &[u8]) -> Option<SavedCart>;
 }
 
 /// The name that the number `n` stands for in a key of a kind.
@@ -176,6 +180,7 @@ impl Packed {
                 // A set of 8 flags: the lowest byte.
                 Out::Byte => MetadataValue::Byte(i8::from_le_bytes([value.to_le_bytes()[0]])),
                 Out::Int => MetadataValue::Int(value),
+                Out::SnifferState => MetadataValue::SnifferState(value.to_le_bytes()[0]),
                 Out::Bool => MetadataValue::Bool(value != 0),
                 Out::ArmadilloState => MetadataValue::ArmadilloState(value.to_le_bytes()[0]),
                 Out::CopperGolemState => MetadataValue::CopperGolemState(value.to_le_bytes()[0]),

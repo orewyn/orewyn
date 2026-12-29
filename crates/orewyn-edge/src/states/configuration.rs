@@ -4,7 +4,7 @@
 use crate::protocol::generated::configuration::Serverbound;
 use crate::protocol::generated::configuration::clientbound::{
     CustomPayload, Disconnect, FinishConfiguration, SelectKnownPacks, ServerLinks,
-    UpdateEnabledFeatures,
+    UpdateEnabledFeatures, UpdateTags,
 };
 use crate::protocol::generated::types::KnownPack;
 use crate::protocol::{
@@ -17,10 +17,11 @@ use crate::model::ClientInfo;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, frame_limit};
+use crate::edge::registries::registry_tags;
 use crate::edge::states::{client_info, pause_links};
 
 /// The brand the client shows in its debug screen.
-const BRAND: &str = "orewyn";
+const BRAND: &str = "Orewyn";
 
 /// Sends what configuration sends and returns the connection; what the
 /// client says about itself goes into `info`. [`finish`] ends the state.
@@ -58,10 +59,25 @@ pub(crate) async fn begin(
     if !packs.iter().eq([&core]) {
         // ponytail: send the registry data itself, converted from the
         // extracted JSON to NBT, for clients without the core pack.
-        let reason = format!("orewyn needs the vanilla data of {VERSION_NAME}");
+        let reason = format!("Orewyn needs the vanilla data of {VERSION_NAME}");
         return Err(disconnect(&mut io, &reason).await);
     }
-    io.send_framed(&ctx.sync.packets).await?;
+    let packets = &ctx.sync.packets;
+    match ctx.settings.tags.get() {
+        // ponytail: framed for each client that joins after a reload. Upgrade path: frame the
+        // new tags once, as those of the start are.
+        Some(tags) => {
+            let registries = packets
+                .split_last()
+                .map_or_else(Default::default, |(_, rest)| rest);
+            io.send_framed(registries).await?;
+            io.send(&UpdateTags {
+                registries: registry_tags(&tags)?,
+            })
+            .await?;
+        }
+        None => io.send_framed(packets).await?,
+    }
     Ok(io)
 }
 

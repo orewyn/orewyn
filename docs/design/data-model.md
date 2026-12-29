@@ -20,8 +20,8 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 2. Before the plugin call, the host packs matching rows of the published view into columns of fixed-layout data. Each column is one `list<u8>`, copied with one memcpy.
 3. Rows arrive in stable entity-ID order.
 4. The guest SDK gives typed, zero-copy slices over the columns.
-5. The plugin returns write columns and a command buffer (spawn, despawn, events).
-6. The host checks write grants and applies writes once, in plugin-ID order.
+5. The plugin sends write columns and events when its handler makes them ([ADR-1989](../adr/ADR-1989-plugins-send-changes-when-made.md)).
+6. The host checks write grants and applies the writes of a phase once, in plugin-ID order.
 
 - The host copies a changed column only to plugins whose query matches it.
 - Pathfinding, collision and block queries are native host services. They work on batches.
@@ -86,7 +86,7 @@ A dropped item and an experience orb are entities with what they hold, their age
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR-0217](../adr/ADR-0217-recipes-that-read-components.md)).
 
-The recipes of the world's data packs lie over vanilla's, by ID. The tags of both are merged once, at the start, and every reader takes them from that one table ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md), [ADR-0725](../adr/ADR-0725-the-tags-of-packs-are-resolved-once.md)). Climbing, what stops a fall, the immunities and combat traits of mobs and the tags of points of interest follow it, as in vanilla ([ADR-2314](../adr/ADR-2314-core-rules-follow-the-tags-of-packs.md)). Plugins add recipes and remove those of vanilla and of packs; the instance then builds the recipes again with every plugin's edits and swaps them in ([ADR-0344](../adr/ADR-0344-plugins-edit-recipes.md)). While `vanilla:crafting` is off, a plugin turns on vanilla's crafting or stonecutting recipes of the data ([ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)). The smithing table does `smithing_transform`: the base becomes the result and keeps its damage and components. `smithing_trim` sets the base's `trim` component to the recipe's pattern and the material that the addition's `provides_trim_material` component names; a base that has that trim already gives no result. Plugins can remove trim recipes and cannot add them.
+The recipes of the world's data packs lie over vanilla's, by ID. The tags of both are merged once, at the start, and every reader takes them from that one table ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md), [ADR-0725](../adr/ADR-0725-the-tags-of-packs-are-resolved-once.md)). Climbing, what stops a fall, the immunities and combat traits of mobs and the tags of points of interest follow it, as in vanilla ([ADR-2314](../adr/ADR-2314-core-rules-follow-the-tags-of-packs.md)), and so do the path and spawn data ([ADR-2585](../adr/ADR-2585-path-and-spawn-data-follow-the-tags-of-packs.md)). Plugins add recipes and remove those of vanilla and of packs; the instance then builds the recipes again with every plugin's edits and swaps them in ([ADR-0344](../adr/ADR-0344-plugins-edit-recipes.md)). While `vanilla:crafting` is off, a plugin turns on vanilla's crafting or stonecutting recipes of the data ([ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)). The smithing table does `smithing_transform`: the base becomes the result and keeps its damage and components. `smithing_trim` sets the base's `trim` component to the recipe's pattern and the material that the addition's `provides_trim_material` component names; a base that has that trim already gives no result. Plugins can remove trim recipes and cannot add them.
 
 ## The recipe book
 

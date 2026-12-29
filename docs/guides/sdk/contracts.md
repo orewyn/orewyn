@@ -18,8 +18,8 @@ wit = "wit"
 ## Provide one
 
 ```rust,ignore
-// templates/contract/provider/src/lib.rs
-#[orewyn::provides("acme:template/greeter@1.0")]
+// test/plugins/greeting/provider/src/lib.rs
+#[orewyn::provides("example:greeting/greeter@1.0")]
 impl Provider { ... }
 ```
 
@@ -28,11 +28,11 @@ The manifest lists the contract under `[plugin.provides]`; `#[orewyn::provides]`
 ## Call one
 
 ```rust,ignore
-// templates/contract/consumer/src/lib.rs
-orewyn::contract!("acme:template/greeter@1.0");
+// test/plugins/greeting/consumer/src/lib.rs
+orewyn::contract!("example:greeting/greeter@1.0");
 ```
 
-`orewyn::contract!("vendor:pkg/iface@1.0" as name)` gives the module another name; use it when two contracts have the same interface name, such as the two test engine contracts (both are `api`). The macro checks that the consumer's manifest `requires` the contract or lists it under `optional`. Every call returns `Result<T, Error>`. A decide handler (an event handler that returns decisions) may call only read-only contracts, and no function of a plugin-defined contract is read-only. Call it from a system (`#[orewyn::tick]`) and keep the answer in the plugin's state, as the consumer in the template does.
+`orewyn::contract!("vendor:pkg/iface@1.0" as name)` gives the module another name; use it when two contracts have the same interface name, such as the two test engine contracts (both are `api`). The macro checks that the consumer's manifest `requires` the contract or lists it under `optional`. Every call returns `Result<T, Error>`. A decide handler (an event handler that returns decisions) may call only read-only contracts, and no function of a plugin-defined contract is read-only. Call it from a system (`#[orewyn::tick]`) and keep the answer in the plugin's state, as the consumer of the example does.
 
 Write a fallback for an optional contract: when the provider is disabled, the call returns an error, and the consumer carries on.
 

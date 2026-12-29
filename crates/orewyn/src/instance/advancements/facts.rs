@@ -38,6 +38,8 @@ fn place(biomes: &BiomeRegistry, at: &Whereabouts) -> Fact {
         ("position", position(at.position)),
         ("dimension", id(&at.dimension)),
     ]);
+    let structures = at.structures.iter().map(|s| id(s)).collect();
+    let fact = fact.with("structures", Fact::List(structures));
     let biome = at.biome.and_then(|b| biomes.name(b));
     match biome {
         Some(biome) => fact.with("biome", id(biome)),
@@ -59,9 +61,13 @@ fn player(biomes: &BiomeRegistry, doer: &Doer) -> Fact {
         .into_iter()
         .zip(&doer.equipment)
         .map(|(slot, stack)| (slot, held(stack.as_ref())));
+    let stepping_on = doer.stepping_on.as_ref().map_or(Fact::Absent, |(on, at)| {
+        place(biomes, at).with("block", block(on))
+    });
     Fact::record([
         ("type", id("minecraft:player")),
         ("location", place(biomes, &doer.at)),
+        ("stepping_on", stepping_on),
         ("equipment", Fact::record(worn)),
     ])
 }
@@ -153,6 +159,14 @@ fn animals(event: &dyn Fn(Trigger) -> TriggerEvent, deed: &Deed, kind: &str) -> 
     bred(event(Trigger::BredAnimals), kind)
 }
 
+/// The event of an item in use, with what the player sees through it.
+fn using(me: &Fact, used: &DeedItem, looking_at: Option<&str>) -> TriggerEvent {
+    let seen = looking_at.map_or(Fact::Absent, |kind| Fact::record([("type", id(kind))]));
+    TriggerEvent::new(Trigger::UsingItem)
+        .with("player", me.clone().with("looking_at", seen))
+        .with("item", item(used))
+}
+
 /// The events that a deed is, each with the player's own facts.
 pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
     let me = player(biomes, doer);
@@ -174,7 +188,10 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(crossbow)),
         Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(totem)),
-        Deed::UsingItem(used) => one(Trigger::UsingItem, "item", item(used)),
+        Deed::UsingItem {
+            item: used,
+            looking_at,
+        } => vec![using(&me, used, looking_at.as_deref())],
         Deed::UsedEnderEye { target } => {
             let distance = on_the_ground(doer.at.position, *target);
             one(Trigger::UsedEnderEye, "distance", distance)
@@ -208,10 +225,13 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         | Deed::NetherTravel { .. }
         | Deed::Fell { .. }
         | Deed::FellAfterExplosion { .. }
-        | Deed::SlidDown(_) => moves::events(biomes, &event, doer, deed),
+        | Deed::SlidDown(_)
+        | Deed::Levitated { .. } => moves::events(biomes, &event, doer, deed),
         Deed::Hit { .. }
-        | Deed::Killed(_)
-        | Deed::KilledByPlayer
+        | Deed::Killed { .. }
+        | Deed::KilledByPlayer(_)
+        | Deed::KilledByArrow { .. }
+        | Deed::HitTarget { .. }
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
         | Deed::ChanneledLightning { .. } => strikes::events(&event, doer, deed),

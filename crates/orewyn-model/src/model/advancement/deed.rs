@@ -27,6 +27,8 @@ pub struct Whereabouts {
     pub biome: Option<u32>,
     /// `minecraft:the_nether`.
     pub dimension: String,
+    /// The structures with a piece here, of those that have been read.
+    pub structures: Vec<String>,
 }
 
 /// The player who did something.
@@ -36,6 +38,19 @@ pub struct Doer {
     pub at: Whereabouts,
     /// The stacks in the main hand, off hand, head, chest, legs and feet.
     pub equipment: [Option<DeedItem>; 6],
+    /// The block that the player stands on, `None` in the air.
+    pub stepping_on: Option<(DeedBlock, Whereabouts)>,
+}
+
+/// What a blow that hurt or killed was made of.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DeedBlow {
+    /// The damage type, such as `minecraft:arrow`.
+    pub kind: String,
+    /// The type of the entity behind it, if any.
+    pub source: Option<String>,
+    /// The type of the entity that struck: an arrow, or the attacker itself.
+    pub direct: Option<String>,
 }
 
 /// How a block was used.
@@ -54,8 +69,13 @@ pub enum BlockDeed {
 /// Something that a player did or that happened to them.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Deed {
-    /// One tick of holding the use of an item, such as a spyglass.
-    UsingItem(DeedItem),
+    /// One tick of holding the use of an item.
+    UsingItem {
+        /// The item in use.
+        item: DeedItem,
+        /// The type of the entity that the player sees through a spyglass.
+        looking_at: Option<String>,
+    },
     /// One second online: vanilla's `tick` and `location`.
     Second,
     /// A stack of the inventory changed.
@@ -102,11 +122,41 @@ pub enum Deed {
         dealt: f32,
         /// What it cost in health and absorption.
         taken: f32,
+        /// What the blow was.
+        blow: DeedBlow,
     },
-    /// The player killed an entity of this type, with its namespace.
-    Killed(String),
+    /// The player killed an entity.
+    Killed {
+        /// Its type, with its namespace.
+        kind: String,
+        /// The blow that killed it.
+        blow: DeedBlow,
+    },
     /// Another player killed the player.
-    KilledByPlayer,
+    KilledByPlayer(DeedBlow),
+    /// An arrow of the player killed.
+    KilledByArrow {
+        /// The types of what it killed: all of them so far for one that pierces.
+        victims: Vec<String>,
+        /// Whether a crossbow shot it, else a bow.
+        crossbow: bool,
+    },
+    /// A projectile of the player hit a target block.
+    HitTarget {
+        /// The signal of the hit, 1 to 15.
+        strength: u8,
+        /// The entity type of the projectile.
+        projectile: String,
+        /// Where it hit.
+        at: [f64; 3],
+    },
+    /// The player floats up.
+    Levitated {
+        /// Where the levitation started.
+        start: [f64; 3],
+        /// The ticks since then.
+        ticks: u32,
+    },
     /// An entity of this type, with its namespace, was built near the player.
     Summoned(String),
     /// The fall that started at `start` ended: the player landed or was caught.

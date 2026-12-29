@@ -6,7 +6,7 @@ Status: planned on 2026-12-21, partly built on 2026-12-22. Built: the item stack
 
 ---
 
-You are a senior Rust engineer. You build the inventories milestone of orewyn, on top of the breaking and placing milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the inventories milestone of Orewyn, on top of the breaking and placing milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a player has a survival inventory, uses chests, crafting and furnaces as in vanilla, and keeps items across restarts; plugins see and can stop what happens in real containers.
 
@@ -79,7 +79,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/data-model.md` (item stacks), `docs/design/plugins.md`, `docs/design/cooper.md` in orewyn/cooper (schematic block entities with items), `docs/guides/plugins.md`, `docs/glossary.md` (item stack, data component, container).
-- Skills: `orewyn-game-logic` (container events, and how they differ from menu events).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -89,7 +88,7 @@ Integration tests assert what a client observes.
 - [ ] Clicks and recipes match vanilla on the test tables, and no sequence duplicates items.
 - [ ] Inventories and containers round-trip with vanilla.
 - [ ] Plugins hear and cancel clicks in real containers, and the menu tests of the client events milestone still pass.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

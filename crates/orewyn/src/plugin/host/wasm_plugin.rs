@@ -1,6 +1,7 @@
 //! The kernel's view of a WebAssembly plugin: a cell, called for each tick,
 //! hook and reload.
 
+use orewyn_shared::world::behaviour::Held;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -183,6 +184,15 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.block_hook(level, hook, seed, starts)
     }
 
+    fn bone_meal(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+    ) -> Result<bool, PluginFault> {
+        self.locked()?.bone_meal(level, seed, at)
+    }
+
     fn block_steps(
         &mut self,
         level: &crate::kernel::Lent,
@@ -204,6 +214,44 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
     ) -> Result<bool, PluginFault> {
         self.locked()?
             .block_use(level, seed, at, player, hand, item)
+    }
+
+    fn block_dispense(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+        facing: u8,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        self.locked()?.block_dispense(level, seed, at, facing, item)
+    }
+
+    fn hold_use(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        used: &crate::kernel::HeldCall,
+    ) -> Result<u32, PluginFault> {
+        self.locked()?.hold_use(level, seed, used)
+    }
+
+    fn held_steps(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<Vec<u32>, PluginFault> {
+        self.locked()?.held_steps(level, seed, uses)
+    }
+
+    fn held_ends(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.held_ends(level, seed, uses)
     }
 
     fn station(

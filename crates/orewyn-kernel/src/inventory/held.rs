@@ -1,52 +1,96 @@
 //! Containers as items: a shulker box keeps its contents when broken, and every container
 //! takes the contents of the item that places it.
 
-use crate::model::item::{ItemStack, PlacedBlock};
+use crate::model::item::{ContainerData, ItemStack, PlacedBlock};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::container::Kind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+/// A container as it was when its block went.
+#[derive(Debug)]
+pub(crate) struct Emptied {
+    pub(crate) kind: Kind,
+    /// The block state that the container had.
+    pub(crate) state: u32,
+    /// Its block entity.
+    pub(crate) nbt: Option<Vec<u8>>,
+    /// What it held, which an active furnace or stand has ahead of its block entity.
+    pub(crate) data: ContainerData,
+}
+
 impl State {
-    /// What a broken container held drops where it stood. A shulker box drops as one item with
-    /// its contents, as in vanilla: always in survival, and in creative only if it has
-    /// something to keep. A furnace also drops the experience that it owes.
+    /// Drops what the container at `pos` holds, before its block goes.
     pub(crate) fn empty_container(&mut self, world: &str, pos: Pos, creative: bool) {
         let Some((kind, _)) = self.container_at(world, pos) else {
             return;
         };
-        if kind == Kind::Shulker {
-            if let Some(item) = self.boxed(world, pos, creative) {
-                self.made_flow(&item, crate::kernel::item_flow::Cause::Mined);
-                self.drop_from_block(world, pos, item);
+        if kind.entity().is_none() {
+            return;
+        }
+        // A chest that nobody opened still has only the name of its loot table.
+        if !matches!(kind, Kind::Shulker | Kind::Pot) {
+            self.unpack_loot(world, pos, kind, None);
+        }
+        let data = self.read_container(world, pos);
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        let Some(state) = chunks.state(pos) else {
+            return;
+        };
+        let nbt = chunks.block_entity(pos).map(<[u8]>::to_vec);
+        let emptied = Emptied {
+            kind,
+            state,
+            nbt,
+            data,
+        };
+        self.spill_container(world, pos, emptied, creative);
+    }
+
+    /// What a broken container held drops where it stood. A shulker box drops as one item with
+    /// its contents, as in vanilla: always in survival, and in creative only if it has
+    /// something to keep. A furnace also drops the experience that it owes.
+    pub(crate) fn spill_container(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        emptied: Emptied,
+        creative: bool,
+    ) {
+        match emptied.kind {
+            Kind::Shulker => {
+                if let Some(item) = self.boxed(world, &emptied, creative) {
+                    self.made_flow(&item, crate::kernel::item_flow::Cause::Mined);
+                    self.drop_from_block(world, pos, item);
+                }
             }
-        } else if kind == Kind::Pot {
-            self.empty_pot(world, pos, creative);
-        } else if kind.entity().is_some() {
-            // A chest that nobody opened still has only the name of its loot table.
-            self.unpack_loot(world, pos, kind);
-            let data = self.read_container(world, pos);
-            for (_, stack) in data.items {
-                self.drop_from_block(world, pos, stack);
-            }
-            if matches!(kind, Kind::Furnace(_)) {
-                let points = self.owed_points(pos, data.recipes_used);
-                self.drop_experience(world, pos, points);
+            Kind::Pot => self.empty_pot(world, pos, emptied, creative),
+            kind => {
+                for (_, stack) in emptied.data.items {
+                    self.drop_from_block(world, pos, stack);
+                }
+                if matches!(kind, Kind::Furnace(_)) {
+                    let points = self.owed_points(pos, emptied.data.recipes_used);
+                    self.drop_experience(world, pos, points);
+                }
             }
         }
     }
 
-    /// The shulker box at `pos` as an item, with what it holds.
-    fn boxed(&self, world: &str, pos: Pos, creative: bool) -> Option<ItemStack> {
+    /// A broken shulker box as an item, with what it holds.
+    fn boxed(&self, world: &str, emptied: &Emptied, creative: bool) -> Option<ItemStack> {
         let data = &self.inventories.data;
         let format = data.format.as_ref()?;
-        let chunks = self.chunks.get(world)?;
-        let components = chunks
-            .block_entity(pos)
+        let components = emptied
+            .nbt
+            .as_deref()
             .map(|nbt| format.to_item(&data.table, nbt))
             .unwrap_or_default();
-        let name = chunks.registry()?.block_name(chunks.state(pos)?)?;
+        let registry = self.chunks.get(world)?.registry()?;
+        let name = registry.block_name(emptied.state)?;
         let mut item = ItemStack::new(data.table.get(name)?, 1)?;
         if creative && components.is_empty() {
             return None;

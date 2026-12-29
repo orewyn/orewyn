@@ -3,7 +3,7 @@
 //! (`--dimension nether`) `reference/the_nether/<set>/<seed>/`.
 //!
 //! For each set and seed it runs the vanilla server twice on a fresh world,
-//! with `generate-structures=false` (`true` for the `structures` set): once loading the chunks in order, once in
+//! with `generate-structures=false`: once loading the chunks in order, once in
 //! the reverse order. The first run is kept as a world folder. Chunks that
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. `--preset` records an
@@ -14,7 +14,6 @@ mod animals;
 mod dimension;
 mod entities;
 mod entity_commands;
-mod landmarks;
 pub mod pack;
 mod plan;
 mod preset;
@@ -122,9 +121,7 @@ fn selection(args: &[String]) -> Result<(Vec<Set>, Vec<i64>)> {
             Set::ALL
                 .into_iter()
                 .find(|s| s.name() == name)
-                .with_context(|| {
-                    format!("unknown set {name:?}: terrain, features, structures or light")
-                })?,
+                .with_context(|| format!("unknown set {name:?}: terrain, features or light"))?,
         ],
     };
     let seeds: Vec<i64> = match flag_value(args, "--seed") {
@@ -147,10 +144,7 @@ fn record_one(
         forward.seed
     );
     let spawn = run::probe_spawn(forward)?;
-    let mut batches = plan::batches(forward.seed, spawn, quick);
-    if forward.set == Set::Structures && !quick && forward.preset.is_none() {
-        batches.extend(landmarks::batches(forward.dimension.id, forward.seed));
-    }
+    let batches = plan::batches(forward.seed, spawn, quick);
     let reversed: Vec<_> = batches.iter().rev().copied().collect();
     eprintln!("{} {}: forward run", forward.set.name(), forward.seed);
     let a = run::generate(forward, &batches)?;

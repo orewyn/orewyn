@@ -15,7 +15,7 @@ instance = ["dep:time"]
 harness = ["instance"]
 
 [dependencies]
-orewyn-shared = { path = "../orewyn-shared" }
+orewyn-shared = { path = "../orewyn-shared", features = ["serde"] }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 imbl = { workspace = true }
 png = { workspace = true }
@@ -33,6 +33,10 @@ uuid = { workspace = true, features = ["serde"] }
 proptest = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[build-dependencies]
+anyhow = { workspace = true, features = ["std"] }
+orewyn-codegen = { path = "../orewyn-codegen" }
 
 [lints]
 workspace = true

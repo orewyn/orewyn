@@ -1,6 +1,7 @@
 //! The mind of a skeleton. It stands, and the item in the first player's hand says what it
 //! does: a carrot, hit the player; a potato, hit a cow; a stick of bamboo, shoot the player;
 //! a feather, spit at the player;
+//! a spider eye, shoot the player with an arrow that poisons and hits harder;
 //! wheat, go for nobody. With an empty hand it hits back at whoever hurt it.
 
 use alloc::string::ToString;
@@ -8,14 +9,15 @@ use alloc::vec::Vec;
 
 use orewyn::chunks::StatusEffect;
 use orewyn::chunks::mobs::{
-    MobAction, MobAttack, MobHit, MobMind, MobPlayer, MobProjectile, MobSenses, MobShot,
-    MobTarget, MobWorld,
+    MobAction, MobAttack, MobHit, MobMind, MobPlayer, MobProjectile, MobSenses, MobShot, MobTarget,
+    MobWorld,
 };
 
 /// The ticks between two attacks.
 const BETWEEN: u32 = 30;
 /// How near a hit must be, squared.
 const REACH: f64 = 2.5 * 2.5;
+const SPIDER_EYE: &str = "minecraft:spider_eye";
 
 #[derive(Debug, Default)]
 pub struct Hunter {
@@ -33,9 +35,10 @@ impl MobMind for Hunter {
             far <= REACH
         };
         let (target, at) = match (held, player) {
-            (Some("minecraft:carrot" | "minecraft:bamboo" | "minecraft:feather"), Some(p)) => {
-                (MobTarget::Entity(p.id), Some(p.feet))
-            }
+            (
+                Some("minecraft:carrot" | "minecraft:bamboo" | "minecraft:feather" | SPIDER_EYE),
+                Some(p),
+            ) => (MobTarget::Entity(p.id), Some(p.feet)),
             (Some("minecraft:potato"), _) => {
                 let cow = senses.near.iter().find(|m| m.kind == "cow");
                 cow.map_or((MobTarget::Keep, None), |c| {
@@ -51,6 +54,7 @@ impl MobMind for Hunter {
         self.wait = self.wait.saturating_sub(1);
         let attack = at.filter(|_| self.wait == 0).and_then(|at| match held {
             Some("minecraft:bamboo") => player.map(|p| shot(p, MobProjectile::Arrow)),
+            Some(SPIDER_EYE) => player.map(poisoned),
             Some("minecraft:feather") => player.map(|p| shot(p, MobProjectile::LlamaSpit)),
             _ => near(at).then(hit),
         });
@@ -73,17 +77,31 @@ fn shot(player: &MobPlayer, projectile: MobProjectile) -> MobAttack {
         at: [x, player.eye_y - 0.4, z],
         speed: 1.6,
         spread: 0.0,
+        damage: 0.0,
+        effects: Vec::new(),
     })
 }
 
-fn hit() -> MobAttack {
-    let poison = StatusEffect {
+/// An arrow with a poison and 3 more damage for each block a tick.
+fn poisoned(player: &MobPlayer) -> MobAttack {
+    let mut attack = shot(player, MobProjectile::Arrow);
+    if let MobAttack::Shoot(shot) = &mut attack {
+        (shot.damage, shot.effects) = (3.0, Vec::from([poison()]));
+    }
+    attack
+}
+
+fn poison() -> StatusEffect {
+    StatusEffect {
         name: "poison".to_string(),
         amplifier: 0,
         duration: 100,
-    };
+    }
+}
+
+fn hit() -> MobAttack {
     MobAttack::Hit(MobHit {
         damage: 3.0,
-        effects: Vec::from([poison]),
+        effects: Vec::from([poison()]),
     })
 }
