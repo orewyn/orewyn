@@ -64,6 +64,7 @@ let sheep = MobType {
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound, which can be empty | Set `lays` |
+| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), and what repairs them | |
 | `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
 - A baby takes its looks from a parent of its type. Food makes it grow faster.
@@ -105,6 +106,23 @@ let wolf = MobType {
         ..MobRules::default()
     },
     ..MobType::default()
+};
+```
+
+## Armour of a tamed mob
+
+Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`. A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
+
+```rust,ignore
+use orewyn::chunks::mobs::{BodyArmor, Repair};
+
+let armor = BodyArmor {
+    items: vec!["minecraft:wolf_armor".into()],
+    repairs: vec![Repair {
+        item: "minecraft:armadillo_scute".into(),
+        durability: 8,
+        sound: "item.wolf_armor.repair".into(),
+    }],
 };
 ```
 
@@ -227,6 +245,23 @@ Your mind decides when the mob gives in:
 `senses.tamed` says whether the mob has an owner. A horse and its kin (also donkeys, mules, llamas and camels) are not told to sit. A baby gets the owner of a tamed parent. Set `wild_young` in the `MobRules` of the baby's type to have it born wild, as vanilla's foals are.
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
+
+## Speed and sounds
+
+`senses.velocity` is what the mob moves with, after the physics of the last tick and anything that pushed it since, such as a hit. To change it, answer `jet: Some(Jet::Push(velocity))`, in blocks a tick, for any type. The physics of the tick starts from that velocity, and the drive adds to it.
+
+`level_event` plays a vanilla level event at the block of the mob. Those near see or hear it.
+
+A drive alone does not reach the speed of vanilla's bat. Steer its velocity instead, leave `flight` at `None` so that gravity pulls it as in vanilla, and play 1025 when it takes off:
+
+```rust,ignore
+let [x, y, z] = senses.velocity;
+let y = y * 0.6;
+// East and up: each axis closes a tenth of the gap to its speed.
+action.jet = Some(Jet::Push([x + (0.5 - x) * 0.1, y + (0.7 - y) * 0.1, z - z * 0.1]));
+action.drive = Drive { ahead: 0.5, ..Drive::default() };
+action.level_event = took_off.then_some(1025);
+```
 
 ## Dolphins
 

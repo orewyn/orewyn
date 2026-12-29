@@ -1,6 +1,7 @@
 use std::sync::{Arc, Barrier};
 
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::{Compound, Tag};
 use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
 use uuid::Uuid;
 
@@ -63,19 +64,19 @@ fn worlds() -> (Worlds, Handle) {
 }
 
 fn entry(value: i32) -> Vec<u8> {
-    binary::write(&Compound::from([("v".into(), Tag::Int(value))]))
+    nbt::write_unnamed(&Compound::from([("v".into(), Tag::Int(value))]))
 }
 
 fn shared(value: i32) -> Vec<u8> {
     let fields = [("v".into(), Tag::Int(value)), ("s".into(), Tag::Byte(1))];
-    binary::write(&Compound::from(fields))
+    nbt::write_unnamed(&Compound::from(fields))
 }
 
 fn value(held: &[u8], key: &str) -> Option<i32> {
     if held.is_empty() {
         return None;
     }
-    let held = binary::read(held).unwrap();
+    let held = nbt::read_unnamed(held).unwrap();
     match held.get(key) {
         Some(Tag::Compound(e)) => match e.get("v") {
             Some(Tag::Int(v)) => Some(*v),

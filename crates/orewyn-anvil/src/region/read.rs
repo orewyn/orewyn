@@ -7,7 +7,7 @@ use std::io::{Read, Seek, SeekFrom};
 use crate::wire::NbtCompound;
 
 use super::{EXTERNAL, REGION_CHUNKS, RegionFile, SECTOR_BYTES, parse_name, slot};
-use crate::compression::{Compression, MAX_DECOMPRESSED};
+use crate::compression::{Compression, MAX_DECOMPRESSED, PackedChunk};
 use crate::error::AnvilError;
 
 /// Reads a chunk's `.mcc` file. A file larger than a chunk may decompress to
@@ -58,6 +58,18 @@ impl RegionFile {
     ///
     /// Fails if the chunk's entry, data or compression is invalid.
     pub fn read_chunk(&mut self, x: i32, z: i32) -> Result<Option<Vec<u8>>, AnvilError> {
+        let Some(packed) = self.read_packed(x, z)? else {
+            return Ok(None);
+        };
+        packed.unpack(&self.chunk_name(x, z)).map(Some)
+    }
+
+    /// Reads the chunk at `(x, z)` as the file holds it.
+    pub(crate) fn read_packed(
+        &mut self,
+        x: i32,
+        z: i32,
+    ) -> Result<Option<PackedChunk>, AnvilError> {
         let i = slot(x, z)?;
         if self.locations.get(i).is_none_or(|l| *l == 0) {
             return Ok(None);
@@ -94,7 +106,10 @@ impl RegionFile {
             self.read_at(offset * SECTOR_BYTES + 5, &mut data)?;
             data
         };
-        compression.decompress(&payload, &what).map(Some)
+        Ok(Some(PackedChunk {
+            compression,
+            data: payload,
+        }))
     }
 
     /// Reads the chunk at `(x, z)` as NBT.

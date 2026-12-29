@@ -4,7 +4,7 @@
 
 use alloc::vec::Vec;
 
-use orewyn_shared::world::tag::binary;
+use orewyn_shared::nbt;
 
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -221,7 +221,7 @@ impl Ctx {
         data: Option<&Compound>,
     ) -> Result<(), Error> {
         let Vec3 { x, y, z } = position.into();
-        let data = data.map(binary::write).unwrap_or_default();
+        let data = data.map(nbt::write_unnamed).unwrap_or_default();
         Ok(write::summon(world.to_wit(), kind, x, y, z, yaw, &data)?)
     }
 }

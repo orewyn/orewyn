@@ -166,6 +166,7 @@ pub fn pipeline(
     events: &orewyn::config::EventSettings,
 ) -> PipelineSettings<'_> {
     PipelineSettings {
+        registry_data: orewyn::plugin::host::RegistryData::default(),
         services: std::sync::Arc::default(),
         events,
         regions: orewyn::config::RegionSettings::default(),

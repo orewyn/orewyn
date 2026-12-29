@@ -1,9 +1,9 @@
 //! What a claim does to move blocks over ticks, as a piston does
 //! ([ADR-0785](../../../../docs/adr/ADR-0785-plugins-move-blocks-over-ticks.md)).
 
+use orewyn_shared::nbt;
 use orewyn_shared::world::behaviour::{Moving, Pos};
 use orewyn_shared::world::packed;
-use orewyn_shared::world::tag::binary;
 
 use super::level::Level;
 use crate::kernel::blocks::pistons::Push;
@@ -128,7 +128,7 @@ impl Level {
         let pos = packed::block_at(at);
         Ok(self.chunks.moving(pos).map(|moving| Travelling {
             moving,
-            block_entity: self.chunks.carried(pos).map(|c| binary::write(&c)),
+            block_entity: self.chunks.carried(pos).map(|c| nbt::write_unnamed(&c)),
         }))
     }
 
@@ -153,14 +153,14 @@ impl Level {
         self.count()?;
         // What travels already is not written again.
         let held = self.chunks.carried(pos);
-        let same = held.as_ref().map(binary::write) == travelling.block_entity;
+        let same = held.as_ref().map(nbt::write_unnamed) == travelling.block_entity;
         let carried = travelling
             .block_entity
             .as_deref()
             .filter(|_| !same)
             .map(|nbt| {
                 let checked = self.checked_entity(nbt)?;
-                let compound = binary::read(&checked).map_err(|e| e.to_string())?;
+                let compound = nbt::read_unnamed(&checked).map_err(|e| e.to_string())?;
                 Ok::<_, String>(compound)
             });
         let carried = if same { held } else { carried.transpose()? };
@@ -177,7 +177,7 @@ impl Level {
         self.check(world)?;
         let pos = packed::block_at(at);
         let carried = self.chunks.carried(pos);
-        let freed = carried.map_or(0, |c| binary::write(&c).len());
+        let freed = carried.map_or(0, |c| nbt::write_unnamed(&c).len());
         self.freed_bytes = self.freed_bytes.saturating_add(freed);
         self.chunks.remove_moving(pos);
         Ok(())

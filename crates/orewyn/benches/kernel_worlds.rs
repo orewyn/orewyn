@@ -27,7 +27,7 @@ use orewyn::model::{PlayerCommand, WorldInfo, WorldSet};
 
 /// A query, so that the kernel calls the plugin also in a tick with no events.
 const CALLED: &str = "[permissions]\nrequest = [\"host:players/read\"]\n\
-    [queries.players]\nread = [\"host:player/profile\"]\n";
+    [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n";
 
 /// Worlds `t:w0` to `t:w{n-1}`; players join the first.
 fn worlds(n: usize) -> WorldSet {

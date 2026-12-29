@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::Preset;
 
-use super::Open;
+use super::{Open, lock};
 use crate::read_only::writable;
 
 impl Open {
@@ -16,6 +16,7 @@ impl Open {
         data_version: i32,
     ) -> Result<(), String> {
         writable(self.lock.as_ref(), world)?;
+        let _level = lock(&self.level);
         let info = self.folder.read_level_info().map_err(|e| e.to_string())?;
         // A world that already has a seed is not changed, also when it came from vanilla.
         if info.seed.is_some() {
@@ -48,6 +49,7 @@ impl Open {
         data_version: i32,
     ) -> Result<(), String> {
         writable(self.lock.as_ref(), world)?;
+        let _level = lock(&self.level);
         self.folder
             .write_spawn(&self.dimension, spawn, rotation, data_version)
             .map_err(|e| e.to_string())
