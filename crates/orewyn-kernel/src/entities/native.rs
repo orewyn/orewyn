@@ -34,6 +34,7 @@ mod choose;
 mod fuse;
 mod looks;
 mod music;
+mod peers;
 mod remote;
 mod threats;
 
