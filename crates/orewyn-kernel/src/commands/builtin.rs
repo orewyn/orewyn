@@ -150,7 +150,7 @@ builtins! {
         "<name:word> <targets:players>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
-    "version" [] 2 info::version, "Shows the versions that the instance runs", [""];
+    "version" [] 0 info::version, "Shows the versions that the instance runs", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [
         "set <marker:day|noon|night|midnight>",
         "set <ticks:int(0..2147483647)>",
