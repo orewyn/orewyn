@@ -37,6 +37,7 @@
         { "title": "Elytra and creative flight", "status": "built" },
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
+        { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" }
       ]
