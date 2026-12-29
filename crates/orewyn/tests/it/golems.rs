@@ -19,12 +19,12 @@ pub(crate) async fn creative() -> (Instance, TestClient) {
     (instance, ann)
 }
 
-fn set(instance: &Instance, [x, y, z]: [i32; 3], block: &str) {
+pub(crate) fn set(instance: &Instance, [x, y, z]: [i32; 3], block: &str) {
     instance.command(&format!("setblock {x} {y} {z} {block}"));
 }
 
 /// The kinds of the entities that appear in the next second and a half.
-async fn appeared(ann: &mut TestClient) -> Vec<i32> {
+pub(crate) async fn appeared(ann: &mut TestClient) -> Vec<i32> {
     let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
     got.iter()
         .filter_map(|o| match o {

@@ -1421,7 +1421,7 @@ The base of a mob is what a plugin set, or else what the mob has of its own, suc
 
 ### What a mob heeds
 
-The server moves and hurts a mob by these attributes: `max_health`, `movement_speed`, `jump_strength`, `step_height`, `gravity`, `safe_fall_distance` and `fall_damage_multiplier`. It keeps and reads back the others.
+The server moves and hurts a mob by these attributes: `max_health`, `movement_speed`, `jump_strength`, `step_height`, `gravity`, `safe_fall_distance` and `fall_damage_multiplier`. A hit reads its `attack_damage`, `armor`, `armor_toughness` and `knockback_resistance` too. It keeps and reads back the others.
 
 - A mob's `movement_speed` changes the pace that its mind chooses by the same part: twice the base is twice as fast.
 - `movement_speed` and `jump_strength` count up to 2.

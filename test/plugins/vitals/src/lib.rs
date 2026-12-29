@@ -186,6 +186,7 @@ impl Body {
             "report" => return report(ctx, player),
             "values" => return values(ctx, player),
             "strong" => ctx.set_attribute(player, "attack_damage", 3.0)?,
+            "armored" => ctx.set_attribute(player, "armor", 20.0)?,
             "refused" => return Ok(refused(ctx, player)),
             "modifiers" => return modifiers(ctx, player),
             "modify" => modify(ctx, player)?,

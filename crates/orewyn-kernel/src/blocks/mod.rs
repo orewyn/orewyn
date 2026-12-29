@@ -45,7 +45,7 @@ pub(crate) mod pistons;
 pub(crate) mod place;
 mod place_cart;
 mod player_destroy;
-mod protect;
+pub(crate) mod protect;
 mod put;
 mod sign;
 pub(crate) use place::side;
