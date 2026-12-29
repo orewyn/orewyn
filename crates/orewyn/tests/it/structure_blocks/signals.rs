@@ -176,6 +176,9 @@ fn painting() -> Structure {
 #[tokio::test]
 async fn an_entity_without_a_uuid_is_placed_anew_each_time_and_saved_across_chunks() {
     let (instance, mut ann, folder) = placed("structure-painting").await;
+    // Both blocks of the painting need one behind them, or it drops at its turn.
+    instance.command("fill 15 65 1 16 65 1 stone");
+    seen(&mut ann, 600).await;
     write_structure(&file(&folder, "painting"), &painting(), 1).unwrap();
     // The last block of a chunk: the middle of the painting is in the next one.
     let mut load = screen(StructureMode::Load, "acme:painting", [1, 1, 1]);

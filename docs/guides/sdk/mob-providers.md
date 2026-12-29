@@ -12,6 +12,8 @@ physics = "vanilla:physics"
 mobs = "test:herd"
 ```
 
+Only a world of the config can name a provider. A [temporary world](../worlds.md#templates-and-copies) has none, so its mobs stand still.
+
 The manifest provides the contract and asks for the blocks and paths that the minds need:
 
 ```toml manifest

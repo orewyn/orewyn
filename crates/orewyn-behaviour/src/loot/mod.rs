@@ -14,6 +14,7 @@ mod data;
 mod edit;
 mod enchanting;
 mod entry;
+mod environment;
 mod error;
 mod experience;
 mod fill;

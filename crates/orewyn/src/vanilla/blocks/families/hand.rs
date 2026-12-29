@@ -3,7 +3,7 @@
 use orewyn_shared::world::behaviour::{BlockUse, Held, Used};
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::{beehive, cake, campfire, cauldron, composter, egg, pots, statue};
+use super::{beehive, cake, campfire, cauldron, composter, egg, pots, pumpkin, statue};
 use crate::vanilla::blocks::level::World;
 
 /// What a click does to the block at `used.pos`, if one of them answers.
@@ -19,13 +19,14 @@ pub(crate) fn use_block(
     } else {
         |_: &World<'_>, _: &BlockUse<'_>| Used::NotMine
     };
-    let answers: [fn(&World<'_>, &BlockUse<'_>) -> Used; 6] = [
+    let answers: [fn(&World<'_>, &BlockUse<'_>) -> Used; 7] = [
         cauldron::use_block,
         pots::use_block,
         cake::use_block,
         campfire::use_block,
         honey,
         statue::use_block,
+        pumpkin::use_block,
     ];
     let mut answer = composter::use_block(w, used, random);
     for ask in answers {

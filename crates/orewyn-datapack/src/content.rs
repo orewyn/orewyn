@@ -38,6 +38,9 @@ pub struct Content {
     pub loot: Loot,
     /// What the packs change of the advancements, which their reader takes from vanilla itself.
     pub advancements: Changes,
+    /// The files of the biomes that packs and plugins add, by ID, which whoever adds them
+    /// fills in: their environment attributes are read where they are.
+    pub added_biomes: BTreeMap<String, Value>,
 }
 
 /// The `.json` files under `dir`, each named `prefix/<path>`, in name order.
@@ -157,6 +160,7 @@ impl Reading {
             recipes: self.recipes,
             loot: self.loot,
             advancements: self.advancements,
+            added_biomes: BTreeMap::new(),
         }
     }
 

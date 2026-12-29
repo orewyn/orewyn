@@ -1,24 +1,17 @@
 //! What a written book is filled in from: the entities and blocks of the running world.
 
-use std::borrow::Cow;
-use std::collections::BTreeMap;
-
 use super::Source;
-use crate::kernel::nbt_data::Storages;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::ArgKind;
 use crate::model::item::ContainerFormat;
-use crate::model::{DataSource, Reader, Shown, empty_compound, storage_id};
+use crate::model::{DataSource, Reader, Shown, storage_id};
 
 pub(super) struct BookReader<'a> {
     pub state: &'a State,
     /// Who the book is filled in for.
     pub by: &'a Source,
     pub format: &'a dyn ContainerFormat,
-    /// The command storage namespaces that the book has read, so that a saved one is read
-    /// from disk once for the whole book.
-    pub storages: BTreeMap<String, Cow<'a, Storages>>,
 }
 
 impl Reader for BookReader<'_> {
@@ -59,14 +52,9 @@ impl BookReader<'_> {
     }
 
     /// The compound of a command storage, empty where nothing was stored, as in vanilla.
-    fn storage(&mut self, id: &str) -> Result<Vec<u8>, String> {
+    fn storage(&self, id: &str) -> Result<Vec<u8>, String> {
         let (namespace, path) = storage_id(id).ok_or("Invalid storage ID")?;
-        if !self.storages.contains_key(namespace) {
-            let read = self.state.command_storages(namespace)?;
-            self.storages.insert(namespace.to_owned(), read);
-        }
-        let held = self.storages.get(namespace).and_then(|all| all.get(path));
-        Ok(held.map_or_else(empty_compound, Clone::clone))
+        self.state.worlds.command_storage(namespace, path)
     }
 
     /// The block entity at these coordinates, if it is loaded.
