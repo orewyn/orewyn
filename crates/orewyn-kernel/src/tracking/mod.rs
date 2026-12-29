@@ -108,6 +108,19 @@ impl Tracking {
         self.boats.get(&(world.to_owned(), number)).copied()
     }
 
+    /// What clients know the block in the air `number` of `world` as.
+    pub(crate) fn fall_id(&self, world: &str, number: u64) -> Option<EntityId> {
+        self.falls.get(&(world.to_owned(), number)).copied()
+    }
+
+    /// The number of the block in the air of `world` that clients know as `target`.
+    pub(crate) fn fall_number(&self, world: &str, target: u64) -> Option<u64> {
+        let mut of_world = self.falls.iter().filter(|((w, _), _)| w == world);
+        of_world
+            .find(|(_, id)| id.0 == target)
+            .map(|(&(_, number), _)| number)
+    }
+
     /// The number of the boat of `world` that clients know as `target`.
     pub(crate) fn boat_number(&self, world: &str, target: u64) -> Option<u64> {
         let mut of_world = self.boats.iter().filter(|((w, _), _)| w == world);

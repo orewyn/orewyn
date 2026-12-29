@@ -15,21 +15,25 @@ mod data_packs;
 mod difficulty;
 mod gzip;
 mod preset;
+mod spawn;
 
 pub(crate) use gzip::encode_gzip_nbt;
 pub(crate) use gzip::write_gzip_nbt;
 
 /// The `version` int of `level.dat`, the version of the level storage format.
 const LEVEL_STORAGE_VERSION: i32 = 19_133;
+const OVERWORLD: &str = "minecraft:overworld";
 const WORLD_GEN_SETTINGS: &str = "data/minecraft/world_gen_settings.dat";
 
 /// What Orewyn keeps in a world's files.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LevelInfo {
     /// The seed, if the world has one.
     pub seed: Option<i64>,
     /// The spawn point, if the world has one.
     pub spawn: Option<(i32, i32, i32)>,
+    /// The yaw and pitch of the spawn point, else zeros.
+    pub spawn_rotation: [f32; 2],
     /// The `DataVersion` of the files, if the world has them.
     pub data_version: Option<i32>,
 }
@@ -48,6 +52,7 @@ impl WorldFolder {
         let mut info = LevelInfo {
             seed: None,
             spawn: None,
+            spawn_rotation: [0.0; 2],
             data_version: None,
         };
         if self.level_dat().exists() {
@@ -56,14 +61,10 @@ impl WorldFolder {
                 if let Some(Nbt::Int(v)) = d.get("DataVersion") {
                     info.data_version = Some(*v);
                 }
-                let pos = d
-                    .get("spawn")
-                    .and_then(Nbt::as_compound)
-                    .and_then(|s| s.get("pos"));
-                if let Some(Nbt::IntArray(p)) = pos
-                    && let [x, y, z] = p.as_slice()
-                {
-                    info.spawn = Some((*x, *y, *z));
+                let spawn = d.get("spawn").and_then(Nbt::as_compound);
+                if let Some((pos, rotation)) = spawn.and_then(spawn::parse) {
+                    info.spawn = Some(pos);
+                    info.spawn_rotation = rotation;
                 }
             }
         }
@@ -120,7 +121,10 @@ impl WorldFolder {
             new_level(name, data_version)
         };
         let mut d = data(&level).cloned().unwrap_or_default();
-        d.insert("spawn", Nbt::Compound(spawn_nbt(spawn)));
+        d.insert(
+            "spawn",
+            Nbt::Compound(spawn::nbt(spawn, [0.0; 2], OVERWORLD)),
+        );
         level.insert("Data", Nbt::Compound(d));
         write_gzip_nbt(&self.level_dat(), &level)?;
         let path = self.root().join(WORLD_GEN_SETTINGS);
@@ -138,14 +142,6 @@ impl WorldFolder {
         settings.insert("data", Nbt::Compound(d));
         write_gzip_nbt(&path, &settings)
     }
-}
-
-fn spawn_nbt((x, y, z): (i32, i32, i32)) -> NbtCompound {
-    NbtCompound::new()
-        .with("pos", Nbt::IntArray(vec![x, y, z]))
-        .with("pitch", Nbt::Float(0.0))
-        .with("yaw", Nbt::Float(0.0))
-        .with("dimension", Nbt::String("minecraft:overworld".into()))
 }
 
 fn strings(items: &[&str]) -> Nbt {

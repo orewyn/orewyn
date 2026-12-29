@@ -1,13 +1,10 @@
 //! A mount that its rider rides off a cliff is hurt by the fall, and so is the rider.
 
-use std::time::Duration;
-
-use orewyn::tools::testclient::{Fought, Other};
+use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use super::{appears, saddle_and_mount, until_seen, world};
-use crate::common::clock::InGame;
 use crate::common::mobs::health_of;
-use crate::common::worlds::{entity_kind, join, others_until};
+use crate::common::worlds::{entity_kind, join, others_until, until};
 
 #[tokio::test]
 async fn a_horse_ridden_off_a_cliff_is_hurt_and_so_is_its_rider() {
@@ -40,7 +37,9 @@ async fn a_horse_ridden_off_a_cliff_is_hurt_and_so_is_its_rider() {
 
     // 10 blocks less the 3 that are safe, of the horse's 10 and the player's 20.
     until_seen(&mut bob, |got| health_of(got, horse) == Some(3.0)).await;
-    let got = ann.fought_in(Duration::from_millis(600)).await.unwrap();
-    assert!(got.contains(&Fought::Health(13.0)), "{got:?}");
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    let hurt = Fought::Health(13.0);
+    let got = until(&mut ann, read, |got| got.contains(&hurt)).await;
+    assert!(got.contains(&hurt), "{got:?}");
     instance.shutdown().await;
 }

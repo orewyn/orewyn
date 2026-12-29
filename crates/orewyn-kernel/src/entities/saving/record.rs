@@ -134,6 +134,7 @@ impl State {
             content,
             age: loose.age,
             delay: loose.delay,
+            health: crate::kernel::drops::HEALTH,
         })
     }
 }

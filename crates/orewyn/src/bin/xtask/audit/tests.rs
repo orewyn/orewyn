@@ -14,14 +14,31 @@ fn report(name: &str) -> serde_json::Value {
 
 /// The names that `entries` stands for, without `minecraft:`.
 fn names(entries: &Entries) -> Vec<String> {
-    let (report, pointer) = match entries {
-        Entries::Registry(name) => (report("registries.json"), format!("/{name}/entries")),
-        Entries::Commands => (report("commands.json"), "/children".to_owned()),
+    let keys = |report: serde_json::Value, pointer: &str| {
+        let object = report.pointer(pointer).unwrap().as_object().unwrap();
+        object
+            .keys()
+            .map(|k| k.strip_prefix("minecraft:").unwrap_or(k).to_owned())
+            .collect()
     };
-    let object = report.pointer(&pointer).unwrap().as_object().unwrap();
-    object
-        .keys()
-        .map(|k| k.strip_prefix("minecraft:").unwrap_or(k).to_owned())
+    match entries {
+        Entries::Registry(name) => keys(report("registries.json"), &format!("/{name}/entries")),
+        Entries::Commands => keys(report("commands.json"), "/children"),
+        Entries::Mobs => mobs(),
+    }
+}
+
+/// The living entities that have no mind.
+const NOT_MOBS: [&str; 2] = ["armor_stand", "mannequin"];
+
+/// The living entities that have a mind.
+fn mobs() -> Vec<String> {
+    let report = report("spawn.json");
+    let types = report["types"].as_array().unwrap().iter();
+    types
+        .map(|t| t["name"].as_str().unwrap().trim_start_matches("minecraft:"))
+        .filter(|name| !NOT_MOBS.contains(name))
+        .map(str::to_owned)
         .collect()
 }
 

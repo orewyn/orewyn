@@ -11,8 +11,9 @@ use crate::kernel::tick::State;
 use crate::model::Deed;
 
 impl State {
-    /// Does what the head `head` builds at `pos`; see `Builds::build`. Returns whether it
-    /// did anything. No wither is built in a peaceful world, and `player` builds nothing out
+    /// Does what the head `head` builds at `pos`; see `Builds::build`. A plugin that claims
+    /// `build` of the head is asked first and may take its place. Returns whether either did
+    /// anything. No wither is built in a peaceful world, and `player` builds nothing out
     /// of blocks that they may not change.
     pub(crate) fn build_with_head(
         &mut self,
@@ -21,6 +22,9 @@ impl State {
         head: u32,
         player: Option<EntityId>,
     ) -> bool {
+        if self.build_claimed(world, pos, head, player) {
+            return true;
+        }
         let peaceful = self.difficulty_of(world) == Difficulty::Peaceful;
         let Some(chunks) = self.chunks.get(world) else {
             return false;

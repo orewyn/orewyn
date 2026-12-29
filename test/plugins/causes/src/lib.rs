@@ -1,13 +1,17 @@
 //! `/setup` puts the blocks, `/cause` causes one of everything that `host:blocks/write`
 //! causes, and `/look` tells what became of the blocks and which events came. `/repeat`
 //! puts a repeater with a tick on its way, `/copy` copies both, and `/repeaters` tells the
-//! ticks that wait and the two states.
+//! ticks that wait and the two states. `/blink` changes one block on two ticks in a row, and
+//! `/carry` writes what a moving block holds.
 #![no_std]
 
-use orewyn::blocks::{Explosion, ScheduledTick};
+use orewyn::blocks::{BlockEntity, Explosion, ScheduledTick};
 use orewyn::prelude::*;
 
 const WORLD: &str = "orewyn:world";
+
+/// The block that `/blink` changes.
+const BLINKS: [i32; 3] = [2, 64, 2];
 
 /// The repeater and where `/copy` puts its copy.
 const REPEATERS: [[i32; 3]; 2] = [[2, 64, 12], [2, 64, 14]];
@@ -28,6 +32,25 @@ const LOOKED: [[i32; 3]; 6] = [
     // A block that no tree grows from.
     [40, 63, 8],
 ];
+
+/// The network NBT of the block entity of a stone that a piston moves east.
+fn moving_stone() -> Vec<u8> {
+    // A tag is its type, the length of its name, the name and the value.
+    let mut nbt = vec![10];
+    let mut tag = |kind: u8, name: &str, value: &[u8]| {
+        let length = u8::try_from(name.len()).unwrap_or(0);
+        nbt.extend([kind, 0, length]);
+        nbt.extend(name.bytes());
+        nbt.extend(value);
+    };
+    tag(8, "id", b"\x00\x10minecraft:piston");
+    tag(10, "blockState", b"\x08\x00\x04Name\x00\x0fminecraft:stone\x00");
+    tag(3, "facing", &5_i32.to_be_bytes());
+    tag(1, "extending", &[1]);
+    tag(1, "source", &[0]);
+    nbt.push(0);
+    nbt
+}
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -89,10 +112,35 @@ impl Causes {
         ctx.tell(cmd.player()?, &text)
     }
 
-    /// An eye of ender shatters outside any block hook.
-    #[orewyn::timer]
-    fn shatter(&mut self, ctx: &mut Ctx, _name: &str) -> Result<(), Error> {
+    /// Writes the block entity of the moving block at the place of `/blink`. It tells the
+    /// clients, which the core does not while it moves a block.
+    #[orewyn::command("carry")]
+    fn carry(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
         let world = ctx.world(WORLD)?;
+        let moving = BlockEntity {
+            at: BLINKS.into(),
+            nbt: moving_stone(),
+        };
+        ctx.set_block_entities(world, &[moving])
+    }
+
+    /// Gold now, and diamond on the tick after it.
+    #[orewyn::command("blink")]
+    fn blink(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        let gold = ctx.block_state("minecraft:gold_block")?;
+        ctx.set_blocks(world, &[(BLINKS, gold)], false)?;
+        ctx.after("blink", 1)
+    }
+
+    /// The second half of `/blink`, and an eye of ender that shatters outside any block hook.
+    #[orewyn::timer]
+    fn shatter(&mut self, ctx: &mut Ctx, name: &str) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        if name == "blink" {
+            let diamond = ctx.block_state("minecraft:diamond_block")?;
+            return ctx.set_blocks(world, &[(BLINKS, diamond)], false);
+        }
         ctx.play_level_event(world, [2, 63, 4], 2003, 0)
     }
 
