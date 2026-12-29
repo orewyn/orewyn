@@ -27,6 +27,11 @@ const NUMBERS: &[(&str, &[&str], std::ops::RangeInclusive<i64>)] = &[
         &["entity-broadcast-range-percentage"],
         10..=1000,
     ),
+    (
+        "function-permission-level",
+        &["function-permission-level"],
+        0..=4,
+    ),
     ("max-players", &["max-players"], COUNT),
     ("op-permission-level", &["op-permission-level"], 0..=4),
     ("player-idle-timeout", &["player-idle-timeout"], COUNT),
@@ -61,10 +66,6 @@ const WITHOUT: &[(&str, &str)] = &[
     (
         "enable-legacy-status",
         "pings of clients before 1.7 are not answered",
-    ),
-    (
-        "function-permission-level",
-        "functions of data packs run at operator level 2, or at the higher level of who calls them",
     ),
     (
         "initial-disabled-packs",

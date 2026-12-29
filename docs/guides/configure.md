@@ -124,7 +124,7 @@ Each persistent world is a table `[worlds."namespace:name"]`, and `worlds.defaul
 
 ## Commands
 
-`commands.disabled` turns built-in commands off. `commands.permissions` sets the operator level that a plugin's named permission needs ([commands](commands.md#turn-commands-off-and-change-levels)).
+`function-permission-level` sets [the operator level of data pack functions](commands.md#the-operator-level-of-functions). `commands.disabled` turns built-in commands off. `commands.permissions` sets the operator level that a plugin's named permission needs ([commands](commands.md#turn-commands-off-and-change-levels)).
 
 ## Plugins
 
