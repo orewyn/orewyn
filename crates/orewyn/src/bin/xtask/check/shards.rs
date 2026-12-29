@@ -20,18 +20,32 @@ use times::Times;
 mod plan;
 pub(crate) mod times;
 
-const USAGE: &str = "usage: cargo xtask shards [--changed] [--plugins-elsewhere] --out <folder>";
+const USAGE: &str = "usage: cargo xtask shards [--changed] [--plugins-elsewhere] --out <folder>
+       cargo xtask shards --cargo-tests";
 
 /// It calls the compiler, so it has a job of its own.
-const ELSEWHERE: &str = "binary(compile_fail)";
+const COMPILE_FAIL: &str = "binary(compile_fail)";
+
+/// The tests that run cargo. They share a job that starts from what main built
+/// for them, instead of compiling it in each shard
+/// ([ADR-2715](../../docs/adr/ADR-2715-the-tests-that-run-cargo-have-a-job-of-their-own.md)).
+const CARGO_TESTS: &str = "(binary_id(orewyn::it) & test(/^cargo_orewyn::/)) | \
+    (binary_id(orewyn-shared::it) & test(/^world::guest_build::/))";
 
 /// `cargo xtask shards [--changed] [--plugins-elsewhere] --out <folder>`: writes
 /// `matrix`, the numbers of the shards as JSON, and for each a file with its
 /// filter. A few quick tests run here instead, and the matrix is empty. With
 /// `--plugins-elsewhere` another job builds the plugins for the shards
 /// ([ADR-2793](../../docs/adr/ADR-2793-the-test-plugins-build-in-a-job-of-their-own.md)).
+/// `--cargo-tests` instead runs the tests that no shard runs because they run
+/// cargo.
 pub(crate) fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
+    if args.iter().any(|a| a == "--cargo-tests") {
+        let workspace = ["--workspace".to_owned()];
+        let run = nextest(&["run"], &workspace, &["-E", CARGO_TESTS]);
+        return cargo(&root, "tests that run cargo", &run);
+    }
     let out = PathBuf::from(flag_value(args, "--out").context(USAGE)?);
     fs::create_dir_all(&out)?;
     let (scope, planned) = if args.iter().any(|a| a == "--changed") {
@@ -66,7 +80,7 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
 fn selected(scope: &Selection) -> Option<(Vec<String>, String)> {
     let Some(tests) = &scope.tests else {
         let everything = vec!["--workspace".to_owned()];
-        return Some((everything, format!("not {ELSEWHERE}")));
+        return Some((everything, format!("not ({})", elsewhere())));
     };
     let filters: Vec<&str> = tests.filters.iter().map(String::as_str).collect();
     (!filters.is_empty()).then(|| {
@@ -75,8 +89,14 @@ fn selected(scope: &Selection) -> Option<(Vec<String>, String)> {
             .iter()
             .map(|name| format!("--package={name}"));
         let targets = packages.chain(tests.targets.iter().cloned()).collect();
-        (targets, format!("({}) - {ELSEWHERE}", filters.join(" | ")))
+        let filter = format!("({}) - ({})", filters.join(" | "), elsewhere());
+        (targets, filter)
     })
+}
+
+/// The tests that have a job of their own, so no shard runs them.
+fn elsewhere() -> String {
+    format!("{COMPILE_FAIL} | {CARGO_TESTS}")
 }
 
 /// Builds the tests, and beside them the plugins that they load.
@@ -186,6 +206,12 @@ mod tests {
         let tests = tests(&list, &Times::default()).unwrap();
         let names: Vec<&str> = tests.iter().map(|test| test.name.as_str()).collect();
         assert_eq!(names, ["a::runs"]);
+    }
+
+    #[test]
+    fn no_shard_runs_a_test_that_has_a_job_of_its_own() {
+        let (_, filter) = selected(&Selection::full()).unwrap();
+        assert_eq!(filter, format!("not ({COMPILE_FAIL} | {CARGO_TESTS})"));
     }
 
     #[test]
