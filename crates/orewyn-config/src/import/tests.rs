@@ -91,6 +91,27 @@ fn what_cannot_be_carried_is_named() {
 }
 
 #[test]
+fn the_reasons_say_what_orewyn_does() {
+    let imported = import(Path::new("/srv/vanilla"), FRESH).unwrap();
+    for (name, says) in [
+        ("function-permission-level", "level 2"),
+        ("initial-enabled-packs", "`level.dat`"),
+        ("chat-spam-threshold-seconds", "10 seconds"),
+        ("command-spam-threshold-seconds", "10 seconds"),
+        ("max-chained-neighbor-updates", "1000000"),
+        ("region-file-compression", "`deflate`"),
+    ] {
+        let why = imported.not_carried.iter().find(|(n, _)| n == name);
+        assert!(
+            why.is_some_and(|(_, w)| w.contains(says)),
+            "{name}: {why:?}"
+        );
+    }
+    let (_, not_carried) = config("initial-disabled-packs=file/extra\n");
+    assert_eq!(not_carried, ["initial-disabled-packs"]);
+}
+
+#[test]
 fn the_management_protocol_is_not_opened_beyond_this_machine() {
     for (host, noted) in [
         ("0.0.0.0", true),
