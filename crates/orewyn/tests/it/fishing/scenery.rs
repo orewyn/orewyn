@@ -19,7 +19,12 @@ use crate::enchanted_tools::{ann, equip};
 use crate::saved_entities::{comes_back, config, create, doubles, write};
 
 /// Casts with `look`, and returns the bobber once it hangs on `entity`.
-async fn cast_at(ann: &mut Player, bob: &mut TestClient, look: (f32, f32), entity: i32) -> i32 {
+pub(super) async fn cast_at(
+    ann: &mut Player,
+    bob: &mut TestClient,
+    look: (f32, f32),
+    entity: i32,
+) -> i32 {
     use_rod(ann, look, 1).await;
     let got = others_until(bob, |o| hangs_on(o, entity)).await;
     assert!(hangs_on(&got, entity), "{got:?}");
@@ -27,7 +32,7 @@ async fn cast_at(ann: &mut Player, bob: &mut TestClient, look: (f32, f32), entit
 }
 
 /// Reels in and returns what `bob` saw until `done`.
-async fn reel(
+pub(super) async fn reel(
     ann: &mut Player,
     bob: &mut TestClient,
     look: (f32, f32),
