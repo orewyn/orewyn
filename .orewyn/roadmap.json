@@ -105,7 +105,8 @@
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "Removing a signed chat message", "status": "open" },
-        { "title": "Signatures of /msg and its kin", "status": "open" }
+        { "title": "Signatures of /msg and its kin", "status": "open" },
+        { "title": "Every argument form of the built-in commands", "status": "open" }
       ]
     },
     {
