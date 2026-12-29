@@ -343,6 +343,18 @@ What a format can save, on the same files (median of seven, one thread; "tree" i
 
 All of it is 16 ms of reading and 91 ms of parsing when each file is parsed once. The rest of the start is parsing a file again and building the tables. The start is to listen within 100 ms, with the tables in a prepared file ([ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
 
+### The reports that the start reads
+
+`blocks.json` (7.8 MB) and `reports/behaviour.json` (1.9 MB) were each parsed into a tree of the whole file, the second one twice. They are now read into typed values as they go, one block or one state at a time, and the keys that no reader needs are skipped ([ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
+
+One void world, no plugin, release build of 30b6cfc without link-time optimisation, 4-core x86-64 Linux, `MALLOC_ARENA_MAX=2`. The heap is the peak of the bytes asked of the allocator, from one `heaptrack` run. Resident memory is from `/proc/<pid>/status` 8 s after the start, the median of five starts.
+
+| What | Before | After |
+|---|---|---|
+| Heap, peak | 86 MB | 63 MB |
+| Resident | 141 MB | 122 MB |
+| Resident, anonymous (`RssAnon`) | 95 MB | 76 MB |
+
 ### Memory
 
 What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) changed. Release build, system allocator, 4 cores, the default vanilla world with seed 1, view distance 8. "Resident" is the peak resident size of the process; "in use" is what the allocator has handed out (`malloc_stats`).

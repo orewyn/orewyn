@@ -24,12 +24,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::instance::vanilla::json;
+use crate::instance::vanilla::{extracted, json};
 use crate::model::item::{ContainerFormat, ItemData, Pick};
 use crate::storage::anvil::VanillaContainers;
 use crate::version::VERSION_NAME;
 use anyhow::Context as _;
 use orewyn_datapack::Content;
+use serde::Deserialize;
 use serde_json::Value;
 
 /// The tags of one registry.
@@ -118,31 +119,36 @@ pub(crate) fn load(
     }))
 }
 
+/// What `picks` reads of the behaviour report: every other key is skipped, not kept
+/// ([ADR-0186](../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
+#[derive(Deserialize)]
+struct PickReport {
+    picks: Option<BTreeMap<String, Vec<String>>>,
+}
+
 /// The `picks` of the behaviour report: `"block": [item, property...]`.
 fn picks(version: &Path) -> anyhow::Result<BTreeMap<String, Pick>> {
     let path = version.join("reports/behaviour.json");
-    let report = json(&path)?;
-    let rows = report.get("picks").and_then(Value::as_object);
-    let rows = rows.with_context(|| {
+    let report: PickReport =
+        serde_json::from_str(&extracted(&path)?).with_context(|| path.display().to_string())?;
+    let rows = report.picks.with_context(|| {
         format!(
             "{} has no `picks`: run `cargo xtask extract-data`",
             path.display()
         )
     })?;
-    rows.iter()
+    rows.into_iter()
         .map(|(block, row)| {
-            let row = row.as_array().context("a pick is no list")?;
-            let mut names = row.iter().map(|n| n.as_str().map(str::to_owned));
-            let item = names.next().flatten().context("a pick has no item")?;
+            let mut names = row.into_iter();
+            let item = names.next().context("a pick has no item")?;
             let keeps = names
                 .map(|n| {
-                    let (property, value) =
-                        n?.split_once('=').map(|(p, v)| (p.into(), v.into()))?;
-                    Some((property, value))
+                    n.split_once('=')
+                        .map(|(property, value)| (property.into(), value.into()))
                 })
                 .collect::<Option<_>>();
             let keeps = keeps.context("a property has no value")?;
-            Ok((block.clone(), Pick { item, keeps }))
+            Ok((block, Pick { item, keeps }))
         })
         .collect()
 }
