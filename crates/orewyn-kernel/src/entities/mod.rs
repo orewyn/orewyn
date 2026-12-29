@@ -37,6 +37,7 @@ mod igniting;
 mod laying;
 pub(crate) mod leash;
 mod living;
+mod mannequin;
 mod mounting;
 mod naming;
 mod native;

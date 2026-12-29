@@ -21,13 +21,17 @@ impl State {
     /// Opens the screen of the block at `pos`, if it has one, after the plugins that watch
     /// `container-open`.
     pub(crate) fn open_container(&mut self, player: EntityId, pos: Pos) -> bool {
-        let Some(world) = self.members.get(&player) else {
+        let Some(world) = self.members.get(&player).cloned() else {
             return false;
         };
-        let kind = self.container_at(world, pos).map(|c| c.0);
-        if kind.is_none_or(|k| !k.has_screen() || k == Kind::Lectern && !self.has_book(world, pos))
+        let kind = self.container_at(&world, pos).map(|c| c.0);
+        if kind.is_none_or(|k| !k.has_screen() || k == Kind::Lectern && !self.has_book(&world, pos))
         {
             return false;
+        }
+        // A blocked container still takes the click, so nothing is placed against it.
+        if self.is_blocked(&world, pos) {
+            return true;
         }
         if !self.raise_screen(player, ClientAction::ContainerOpen(pos)) {
             self.open_now(player, pos);
@@ -48,8 +52,8 @@ impl State {
         let Some((kind, at)) = self.container_at(&world, pos) else {
             return;
         };
-        // A plugin may have held the screen back until the book was gone.
-        if kind == Kind::Lectern && !self.has_book(&world, pos) {
+        // A plugin may have held the screen back until the book was gone or the lid blocked.
+        if kind == Kind::Lectern && !self.has_book(&world, pos) || self.is_blocked(&world, pos) {
             return;
         }
         self.close_screen(player, false);

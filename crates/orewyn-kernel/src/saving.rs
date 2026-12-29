@@ -184,8 +184,9 @@ impl State {
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
         self.entities.tags.load(entity, &saved.tags);
+        self.restore_attributes(entity, &saved.attributes);
         self.restore_effects(entity, &saved.effects, saved.absorption);
-        // After the effects, which may raise the maximum.
+        // After the attributes and the effects, which may raise the maximum.
         self.restore_health(entity, saved.health);
         self.rest
             .restore_point(entity, saved.respawn.as_deref().cloned());

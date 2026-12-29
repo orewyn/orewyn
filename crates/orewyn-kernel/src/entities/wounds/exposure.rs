@@ -8,7 +8,7 @@
 //! path: the `Fire`, `Air` (see [`super::breath`]) and `fall_distance` tags, the panic goal of 26.4.1, and the
 //! player code of [`crate::kernel::environment`] for any body.
 
-use crate::kernel::entities::Role;
+use crate::kernel::entities::{Entity, Role};
 use orewyn_contracts::BlockHook;
 
 use super::{
@@ -159,8 +159,13 @@ impl State {
         let Some(mob) = self.mob_at(id) else {
             return;
         };
-        let counted = fallen * landing.shorter + landing.extra;
-        let mut damage = fall_damage(&mob.living, counted, landing.softer);
+        let (safer, worse) = self
+            .entities
+            .all
+            .get(&id)
+            .map_or((0.0, 1.0), Entity::heeded_fall);
+        let counted = fallen * landing.shorter + landing.extra - safer;
+        let mut damage = fall_damage(&mob.living, counted, landing.softer * worse);
         if kind == Some("goat") {
             damage -= goats::FALL_REDUCTION;
         }

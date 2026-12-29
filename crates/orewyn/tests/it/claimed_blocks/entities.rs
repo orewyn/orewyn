@@ -20,7 +20,8 @@ use common::worlds::seen;
 /// The chest above the claimed hopper, which stands on a furnace of the core.
 const SOURCE: [i32; 3] = [2, 65, 0];
 const FURNACE: [i32; 3] = [2, 63, 0];
-/// The claimed crafter stands on a chest; a comparator reads that chest.
+/// The claimed crafter stands on a barrel, which opens under it as a chest would not; a
+/// comparator reads that barrel.
 const CRAFTER: [i32; 3] = [2, 64, 3];
 const OUTPUT: [i32; 3] = [2, 63, 3];
 const COMPARATOR: [i32; 3] = [3, 63, 3];
@@ -77,7 +78,7 @@ impl WorldGenerator for Machines {
                 "crafter",
                 Some(entity("crafter", &[(4, "oak_log", 1)])),
             ),
-            (OUTPUT, "chest", Some(entity("chest", &[]))),
+            (OUTPUT, "barrel", Some(entity("barrel", &[]))),
             (COMPARATOR, "comparator[facing=west]", None),
         ];
         for ([x, y, z], name, nbt) in blocks {

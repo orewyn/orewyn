@@ -1,12 +1,17 @@
 //! What a proxy's edge needs to know about a game instance
 //! ([ADR-0293](../../../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
+use std::sync::Arc;
+
+use orewyn_model::wire::Encode as _;
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Spawns, Tag, WorldInfo, WorldSet};
+use super::ToProxy;
+use crate::model::{RegistrySync, Spawns, Tag, WorldInfo, WorldSet};
 
 /// A game instance as its proxy's edge shows it. The registries, blocks and items
-/// are not here: the proxy reads them from its own copy of the vanilla data. The
+/// are not here: the proxy reads them from its own copy of the vanilla data, and
+/// gets the added entries in [`ToProxy::Added`]. The
 /// tags are, because the data packs of the game instance's world change them
 /// ([ADR-0826](../../../../../../docs/adr/ADR-0826-a-game-instance-sends-its-tags-to-the-proxy.md)).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,6 +55,26 @@ pub(crate) struct ViewSource {
     pub(crate) view_distance: u32,
     pub(crate) simulation_distance: u32,
     pub(crate) tags: Vec<(String, Vec<Tag>)>,
+    /// The added entries, which are sent once on each link.
+    pub(crate) added: Arc<[ToProxy]>,
+}
+
+/// One [`ToProxy::Added`] for each registry of `sync` that has added entries.
+pub(crate) fn added_entries(sync: &RegistrySync) -> Arc<[ToProxy]> {
+    let registries = sync.registries.iter().filter_map(|(registry, names)| {
+        let entries: Vec<(String, Vec<u8>)> = names
+            .iter()
+            .filter_map(|id| {
+                let data = sync.data.get(&(registry.clone(), id.clone()))?;
+                let mut bytes = Vec::new();
+                data.encode(&mut bytes);
+                Some((id.clone(), bytes))
+            })
+            .collect();
+        let registry = registry.clone();
+        (!entries.is_empty()).then_some(ToProxy::Added { registry, entries })
+    });
+    registries.collect()
 }
 
 impl ViewSource {

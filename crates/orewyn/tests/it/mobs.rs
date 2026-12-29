@@ -7,6 +7,7 @@ mod cubes;
 mod curl;
 mod fly;
 mod gear;
+mod mannequins;
 mod no_ai;
 mod trading;
 mod zombies;

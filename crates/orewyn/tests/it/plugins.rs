@@ -1,6 +1,6 @@
 //! What plugins do through the host, one module for each topic.
 mod advancements;
-mod any_entity;
+pub(crate) mod any_entity;
 pub(crate) mod any_mount;
 mod approvals;
 mod arrival;
@@ -55,6 +55,7 @@ mod islands;
 mod item_events;
 mod item_flow;
 mod item_slots;
+mod kept_attributes;
 mod life;
 mod limits;
 mod links;
@@ -88,6 +89,7 @@ mod screenless;
 mod sent;
 mod server_list;
 mod settings_json;
+mod settings_yaml;
 mod sounds;
 mod status;
 mod tab_list;

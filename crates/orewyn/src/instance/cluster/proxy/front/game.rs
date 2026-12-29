@@ -1,13 +1,14 @@
 //! The edge of the link to one game instance.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::Context as _;
 use tokio::sync::watch;
 use uuid::Uuid;
 
 use super::Front;
+use super::added::Added;
 use crate::edge::Member;
 use crate::instance::cluster::protocol::{GameView, PlayerCard};
 use crate::instance::running::Parts;
@@ -22,6 +23,8 @@ pub(in crate::instance::cluster::proxy) struct GameEdge {
     pub(super) linked: watch::Sender<BTreeSet<String>>,
     pub(super) name: String,
     pub(super) spawns: OnceLock<Spawns>,
+    /// The added entries of the game instance, until the edge is made.
+    pub(super) added: Mutex<Added>,
 }
 
 impl GameEdge {
@@ -63,6 +66,7 @@ impl GameEdge {
             hardcore: BTreeSet::new(),
         };
         let mut registries = self.front.registries.clone();
+        self.lock_added().add_to(&mut registries);
         if !view.tags.is_empty() {
             registries.tags = view.tags;
         }

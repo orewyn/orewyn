@@ -38,6 +38,7 @@
         { "title": "Elytra and creative flight", "status": "built" },
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
+        { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" }
       ]
@@ -51,6 +52,7 @@
         { "title": "Light updates", "status": "built" },
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
+        { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava", "status": "built" },
         { "title": "238 of 271 block classes behave as in vanilla", "status": "built" },
         { "title": "One behaviour each of the other 33 block classes", "status": "open" }
@@ -62,6 +64,7 @@
       "items": [
         { "title": "Every click type", "status": "built" },
         { "title": "Chests, barrels and shulker boxes", "status": "built" },
+        { "title": "Blocked chests and shulker boxes stay shut", "status": "built" },
         { "title": "The crafting grid", "status": "built" },
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
@@ -78,6 +81,7 @@
         { "title": "Finding what is near without reading every entity", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },
         { "title": "Display entities", "status": "built" },
+        { "title": "Mannequins", "status": "built" },
         { "title": "Paths for mobs", "status": "built" },
         { "title": "Paths over lava", "status": "built" },
         { "title": "The spawn cycle and its caps", "status": "built" },
@@ -94,6 +98,7 @@
         { "title": "Damage from the environment", "status": "built" },
         { "title": "Death and respawn", "status": "built" },
         { "title": "Projectiles", "status": "built" },
+        { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }
       ]
@@ -106,6 +111,7 @@
         { "title": "The command tree", "status": "built" },
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
+        { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Removing a signed chat message", "status": "open" },
@@ -139,7 +145,7 @@
         { "title": "Many plugins compile at the same time", "status": "open" },
         { "title": "Compiling plugins before a start", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
-        { "title": "Plugin settings in YAML", "status": "open" },
+        { "title": "Plugin settings in YAML", "status": "built" },
         { "title": "Plugins write JSON settings", "status": "open" },
         { "title": "The time of each tick step", "status": "built" }
       ]
