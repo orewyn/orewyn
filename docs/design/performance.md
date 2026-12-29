@@ -355,7 +355,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 ### The tick under load
 
-`cargo bench -p orewyn --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network and no recording. It prints the median tick, and the mean time that a tick spends in the plugin: packing its input, the call, and reading its output. Players stand 1,024 blocks apart. Measured on 4 shared cores, the median and the range of three runs, release build without link-time optimisation. "Before" is `b51fd49`; "after" has the changes of issues [338](https://github.com/orewyn/orewyn/issues/338), [339](https://github.com/orewyn/orewyn/issues/339) and [343](https://github.com/orewyn/orewyn/issues/343).
+`cargo bench -p orewyn --features metrics --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network and no recording. It prints the [time of each step](../guides/benchmarks.md#the-steps-of-a-tick) and the median tick, and the mean time that a tick spends in the plugin: packing its input, the call, and reading its output. Players stand 1,024 blocks apart. Measured on 4 shared cores, the median and the range of three runs, release build without link-time optimisation. "Before" is `b51fd49`; "after" has the changes of issues [338](https://github.com/orewyn/orewyn/issues/338), [339](https://github.com/orewyn/orewyn/issues/339) and [343](https://github.com/orewyn/orewyn/issues/343).
 
 | Load | Players | In the plugin, before | In the plugin, after |
 |---|---|---|---|
@@ -378,7 +378,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 ### Entities that plugins read
 
-After each tick the kernel publishes what plugins read in the next: their own entities, the values of every entity and the boxes that rays hit. Each is a map that stays, and a tick writes only what changed ([ADR-0576](../adr/ADR-0576-publish-what-changed.md)). `cargo bench -p orewyn --bench load` owns armour stands with `test:horde`, which also traces a ray and reads an entity by UUID, so all three maps are published. Measured on 4 shared cores, one run, release build without link-time optimisation; "before" is `f73291d`:
+After each tick the kernel publishes what plugins read in the next: their own entities, the values of every entity and the boxes that rays hit. Each is a map that stays, and a tick writes only what changed ([ADR-0576](../adr/ADR-0576-publish-what-changed.md)). `cargo bench -p orewyn --features metrics --bench load` owns armour stands with `test:horde`, which also traces a ray and reads an entity by UUID, so all three maps are published. Measured on 4 shared cores, one run, release build without link-time optimisation; "before" is `f73291d`:
 
 | Entities | That move each tick | Publishing before | Publishing after | Tick before | Tick after |
 |---|---|---|---|---|---|
