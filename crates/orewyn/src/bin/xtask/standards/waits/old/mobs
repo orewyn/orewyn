@@ -1,7 +1,7 @@
 crates/orewyn/tests/it/golems.rs 9
 crates/orewyn/tests/it/hostile/log_flood.rs 1
 crates/orewyn/tests/it/living.rs 2
-crates/orewyn/tests/it/local_difficulty.rs 1
+crates/orewyn/tests/it/local_difficulty.rs 3
 crates/orewyn/tests/it/mobs.rs 2
 crates/orewyn/tests/it/mobs/creepers.rs 2
 crates/orewyn/tests/it/mobs/cubes.rs 4

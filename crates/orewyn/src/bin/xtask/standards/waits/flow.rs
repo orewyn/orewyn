@@ -169,10 +169,20 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             // Only the bare wait of an argument is known by its place in the macro.
             arguments.iter().for_each(|e| self.visit_expr(e));
         }
-        if name.is_some_and(|n| n == "panic" || n.starts_with("assert")) {
+        if name.is_some_and(|n| n.starts_with("assert")) {
             self.refused.extend(self.waits.iter().skip(before));
             self.assertion(&words(&m.tokens));
         }
+    }
+
+    /// A `match` with an arm that panics asserts that another arm matches. A `panic!` anywhere
+    /// else only reports, also after a last look at what is there.
+    fn visit_expr_match(&mut self, e: &'ast syn::ExprMatch) {
+        self.visit_expr(&e.expr);
+        if e.arms.iter().any(|arm| words(&arm.body).contains("panic")) {
+            self.assertion(&words(&e.expr));
+        }
+        e.arms.iter().for_each(|arm| self.visit_arm(arm));
     }
 
     fn visit_expr_while(&mut self, e: &'ast syn::ExprWhile) {

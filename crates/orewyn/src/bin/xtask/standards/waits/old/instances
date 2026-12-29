@@ -27,4 +27,4 @@ crates/orewyn/tests/it/save_failures.rs 1
 crates/orewyn/tests/it/shutdown.rs 1
 crates/orewyn/tests/it/storage/anvil_crash.rs 1
 crates/orewyn/tests/it/storage/convert_resume.rs 1
-crates/orewyn/tests/it/watchdog.rs 2
+crates/orewyn/tests/it/watchdog.rs 1

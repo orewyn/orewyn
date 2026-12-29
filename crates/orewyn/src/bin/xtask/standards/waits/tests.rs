@@ -13,6 +13,7 @@ fn a_fixed_wait_before_an_assertion_is_refused() {
         "tokio::time::sleep(LONG).await;\nassert!(file.exists());",
         "assert!(seen(&mut ann, 500).await.contains(&x));",
         "let [x] = ann.seen_for(LONG).await.unwrap()[..] else { panic!(\"none\") };",
+        "match seen(&mut ann, 500).await[..] {\n[x] => x,\n_ => panic!(\"none\"),\n}",
         "let id = seen(&mut ann, 9).await.iter().find_map(id).unwrap();",
         "for x in all {\nseen(&mut ann, 500).await;\nassert!(ann.has(x));\n}",
     ];
@@ -41,6 +42,7 @@ fn a_poll_and_a_wait_before_another_wait_pass() {
         "seen(&mut ann, 500).await;\nann.until(done).await;\nassert!(done());",
         "seen(&mut ann, 500).await;\ninstance.shutdown().await;",
         "nothing_for(&mut ann, 500, wrong).await;\nassert!(done());",
+        "if late {\nlet left = seen(&mut ann, 500).await;\npanic!(\"{left:?}\", left);\n}",
         "child.wait().unwrap();\nassert!(done());",
     ];
     for body in passing {
