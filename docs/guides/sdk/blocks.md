@@ -125,10 +125,11 @@ A plugin can move blocks over several ticks, as a piston does ([ADR-0785](../../
 A move has these steps.
 
 1. Call `level.event(at, id, param)`. `#[orewyn::block_event]` runs with the other block events of the tick.
-2. In the block event, call `level.show_event(at, state, id, param)` before you change blocks. Clients then animate the arm of the piston.
-3. Set each destination to `minecraft:moving_piston` with `level.set_flagged`, then `level.set_moving(at, &moving)`. Clients draw the block of `moving.state` as it slides.
-4. In `#[orewyn::moving_tick]`, read `level.moving(at)`, add to `progress` and write it back. `level.push_entities(at, &moving, progress)` pushes what is in the way.
-5. When the block arrives, call `level.remove_moving(at)` and set the block.
+2. In the block event, call `level.can_move(at, id, param, to)` before you change blocks. `to` is the farthest block along the facing that the move fills or takes a block from. On `false`, return and change nothing ([protection](#protection-from-a-claimed-piston)).
+3. Call `level.show_event(at, state, id, param)`. Clients then animate the arm of the piston.
+4. Set each destination to `minecraft:moving_piston` with `level.set_flagged`, then `level.set_moving(at, &moving)`. Clients draw the block of `moving.state` as it slides.
+5. In `#[orewyn::moving_tick]`, read `level.moving(at)`, add to `progress` and write it back. `level.push_entities(at, &moving, progress)` pushes what is in the way.
+6. When the block arrives, call `level.remove_moving(at)` and set the block.
 
 The plugin decides what moves, how fast, and what happens on arrival. Orewyn keeps the moving blocks, saves them with the world, sends them to clients and pushes entities.
 
@@ -145,7 +146,18 @@ level.set_flagged(from, air, 82)?;
 
 A hook also has `level.update_neighbours`, `level.notify`, `level.shape_update`, `level.shaped` and `level.drop_resources`, for the updates that a move sends itself.
 
-Orewyn pushes mobs, loose items and experience orbs, and clients move their own players. A slime block throws what it pushes and a honey block carries what stands on it. Carts, boats, falling blocks and other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
+Orewyn pushes mobs, loose items and experience orbs, and clients move their own players. A slime block throws what it pushes and a honey block carries what stands on it. Carts, boats, falling blocks and other entities stay where they are.
+
+### Protection from a claimed piston
+
+`level.can_move` is how a claimed piston raises `orewyn:block/piston` ([ADR-2548](../../adr/ADR-2548-a-claimed-piston-asks-before-it-moves.md)). If no plugin watches the event, it returns `true`. If a plugin watches, the first call raises the event and returns `false`. If no plugin cancels, the block event runs again one tick later, and the same call returns `true`. A cancelled move runs no more.
+
+```rust,ignore
+if !level.can_move(at, id, param, to)? {
+    return Ok(());
+}
+level.show_event(at, state, id, param)?;
+```
 
 ## Steps and falls
 

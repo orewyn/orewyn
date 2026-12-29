@@ -8,10 +8,12 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
-use crate::common::building::{dig, joined, passes, registry_id, start_plugins, world};
+use crate::common::building::{dig, joined, passes, registry_id, start_plugins, state_of, world};
+use crate::common::clients::only_in;
 use crate::common::inventory::{Player, some};
 use crate::common::logs;
-use crate::common::plugins::{Dir, stage};
+use crate::common::plugins::{Dir, packages_of, stage};
+use crate::common::worlds::seen;
 use crate::redstone::item_at;
 
 async fn start() -> (Dir, Instance, Player) {
@@ -86,6 +88,31 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     ann.client.select_slot(8).await.unwrap();
     ann.use_on([4, 63, 0]).await;
     assert_eq!(ann.screen().at(0), some("diamond", 3));
+    instance.shutdown().await;
+}
+
+/// `test:hands` cancels `orewyn:block/piston` for a move that reaches west of x = 0.
+#[tokio::test]
+async fn a_cancelled_piston_event_stops_a_claimed_piston() {
+    logs::capture();
+    let dir = only_in(
+        packages_of(&["orewyn_test_pistons", "orewyn_test_clients"]),
+        "test:hands",
+    );
+    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    // Both push a stone east, the western one as far as x = -3.
+    for x in [-5, 2] {
+        instance.command(&format!("setblock {x} 63 0 piston[facing=east]"));
+        instance.command(&format!("setblock {} 63 0 stone", x + 1));
+        instance.command(&format!("setblock {} 63 0 redstone_block", x - 1));
+    }
+    passes(&mut ann, [4, 63, 0], "stone").await;
+    seen(&mut ann, 2_000).await;
+    for (x, block) in [(-5, "piston[facing=east]"), (-4, "stone"), (-3, "air")] {
+        let got = ann.block_at(x, 63, 0);
+        assert_eq!(got, state_of(block), "at {x}: {:#?}", logs::lines());
+    }
     instance.shutdown().await;
 }
 

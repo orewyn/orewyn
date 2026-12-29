@@ -1,7 +1,7 @@
 # The test plugin of moving blocks: a piston that moves one block east.
 [[plugin]]
 id = "test:pistons"
-version = "0.0.1"
+version = "0.0.2"
 roles = ["game"]
 
 [plugin.permissions]
