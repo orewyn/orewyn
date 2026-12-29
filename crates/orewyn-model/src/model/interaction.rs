@@ -16,6 +16,36 @@ pub enum Hand {
     Off,
 }
 
+/// How an arm moves in a swing, as the `swing_animation` of an item names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SwingKind {
+    /// The arm does not move.
+    None,
+    /// The swing of a hit.
+    Whack,
+    /// The thrust of a spear.
+    Stab,
+}
+
+/// A swing of an arm. The default is that of an item that names none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct SwingAnimation {
+    /// How the arm moves.
+    pub kind: SwingKind,
+    /// How long it takes, in ticks.
+    pub ticks: u32,
+}
+
+impl Default for SwingAnimation {
+    fn default() -> Self {
+        Self {
+            kind: SwingKind::Whack,
+            ticks: 6,
+        }
+    }
+}
+
 impl Hand {
     /// The place on the body where this hand holds its item.
     #[must_use]

@@ -1,4 +1,4 @@
-//! The area effect cloud of a lingering potion, as vanilla's `AreaEffectCloud`.
+//! The area effect cloud of a lingering potion or a dragon fireball, as vanilla's `AreaEffectCloud`.
 //! It is saved with its chunk (module `airborne`).
 
 use std::collections::BTreeMap;
@@ -12,12 +12,12 @@ use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{EffectInstance, MetadataValue};
+use crate::model::{EffectInstance, Metadata, MetadataValue};
 
 /// The metadata indices of the radius, of whether it still waits, and of its particle.
-pub(super) const RADIUS: u8 = 8;
-pub(super) const WAITING: u8 = 9;
-pub(super) const PARTICLE: u8 = 10;
+const RADIUS: u8 = 8;
+const WAITING: u8 = 9;
+const PARTICLE: u8 = 10;
 /// The numbers of a cloud of a lingering potion.
 const START_RADIUS: f32 = 3.0;
 const DURATION: i32 = 600;
@@ -44,6 +44,8 @@ pub(crate) struct Cloud {
     /// The effects, with their durations already scaled.
     pub(super) effects: Vec<EffectInstance>,
     pub(super) color: u32,
+    /// It shows the breath of a dragon instead of its colour.
+    pub(super) breath: bool,
     pub(super) age: u32,
     pub(super) wait: u32,
     /// Ticks that it lasts after the wait, where -1 never ends.
@@ -56,6 +58,22 @@ pub(crate) struct Cloud {
     pub(super) victims: BTreeMap<EntityId, u32>,
 }
 
+impl Cloud {
+    /// What clients are told of it.
+    pub(super) fn told(&self) -> Vec<Metadata> {
+        let particle = if self.breath {
+            MetadataValue::DragonBreath
+        } else {
+            MetadataValue::Tint(self.color | OPAQUE)
+        };
+        vec![
+            (RADIUS, MetadataValue::Float(self.radius)),
+            (WAITING, MetadataValue::Bool(self.age < self.wait)),
+            (PARTICLE, particle),
+        ]
+    }
+}
+
 impl State {
     pub(super) fn leave_cloud(
         &mut self,
@@ -65,26 +83,12 @@ impl State {
         thrower: Option<Uuid>,
         potion: &Potion,
     ) {
-        let Some(kind) = EntityKind::by_name("area_effect_cloud") else {
-            return;
-        };
-        self.projectiles.made += 1;
-        let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let uuid = Uuid::from_u64_pair(hash, self.projectiles.made);
-        let mut entity = Entity::new(world.to_owned(), uuid, kind, at);
-        entity.metadata = vec![
-            (RADIUS, MetadataValue::Float(START_RADIUS)),
-            (WAITING, MetadataValue::Bool(true)),
-            (PARTICLE, MetadataValue::Tint(potion.color | OPAQUE)),
-        ];
-        let id = self.staged.spawn(&mut self.store, world);
-        self.entities.add(id, entity);
-        self.raise_entity(SPAWNED, id);
         let cloud = Cloud {
             owner,
             thrower,
             effects: potion.scaled_effects(),
             color: potion.color,
+            breath: false,
             age: 0,
             wait: WAIT,
             duration: DURATION,
@@ -94,6 +98,22 @@ impl State {
             radius_on_use: RADIUS_ON_USE,
             victims: BTreeMap::new(),
         };
+        self.add_cloud(world, at, cloud);
+    }
+
+    /// Puts a new cloud at `at`.
+    pub(super) fn add_cloud(&mut self, world: &str, at: [f64; 3], cloud: Cloud) {
+        let Some(kind) = EntityKind::by_name("area_effect_cloud") else {
+            return;
+        };
+        self.projectiles.made += 1;
+        let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
+        let uuid = Uuid::from_u64_pair(hash, self.projectiles.made);
+        let mut entity = Entity::new(world.to_owned(), uuid, kind, at);
+        entity.metadata = cloud.told();
+        let id = self.staged.spawn(&mut self.store, world);
+        self.entities.add(id, entity);
+        self.raise_entity(SPAWNED, id);
         self.projectiles.clouds.insert(id, cloud);
     }
 

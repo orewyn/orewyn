@@ -6,7 +6,7 @@ use crate::edge::states::position::position;
 use crate::model::Steering;
 use crate::model::{BlockPlace, Text, WorldInfo};
 use crate::protocol::generated::play::clientbound::{
-    CustomPayload, GameEvent, Login, MoveVehicle, Ping, PlayerPosition, Respawn,
+    CustomPayload, GameEvent, Login, MoveVehicle, Ping, PlayerPosition, PostEffects, Respawn,
     SetDefaultSpawnPosition, SystemChat, TabList,
 };
 use crate::protocol::generated::types::{
@@ -208,6 +208,16 @@ pub(crate) async fn payload(
         data: RestBytes::new(data).map_err(|e| setup(&e))?,
     })
     .await
+}
+
+/// Every post effect on the client's screen. What is no ID, from a file or NBT, is left out.
+pub(crate) async fn post_effects(
+    io: &mut Io<marker::Play>,
+    effects: &[String],
+) -> Result<(), EdgeError> {
+    let effects: Vec<_> = effects.iter().filter_map(|e| identifier(e).ok()).collect();
+    let effects = PrefixedVec::new(effects).map_err(|e| setup(&e))?;
+    io.send(&PostEffects { effects }).await
 }
 
 /// A system message, not chat.

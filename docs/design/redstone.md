@@ -78,7 +78,8 @@ any mob that wears a helmet or armour, takes from a dispenser only when its `Can
 set. A chest on a mule holds nothing yet, and donkeys, mules and llamas cannot be hurt yet, so
 none drops it ([issue 1298](https://github.com/orewyn/orewyn/issues/1298)).
 A shorn sheep grows its wool back when it [eats grass](ai.md#grazing). A shorn bogged stays
-shorn, and the flower of a copper golem and the block of a sulfur cube are not cut.
+shorn. Shears take the poppy of a copper golem and the block of a sulfur cube, by hand or from a
+dispenser. A player with an empty bucket takes a sulfur cube up with its block.
 A mob that the spawn cycle knows despawns like any other; the rest stay. A peaceful world keeps
 the egg of a monster.
 

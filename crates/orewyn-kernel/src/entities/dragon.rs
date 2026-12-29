@@ -67,11 +67,10 @@ impl State {
         &self,
         attacker: EntityId,
         (target, head): (EntityId, bool),
-        at: [f64; 3],
-        (width, height): (f64, f64),
+        body: Aabb,
     ) -> bool {
         let Some(parts) = self.entities.all.get(&target).and_then(parts) else {
-            return self.attack_reaches(attacker, Aabb::of_entity(at, width, height));
+            return self.attack_reaches(attacker, body);
         };
         let (bare, scaled) = parts.split_at(BARE);
         let met = if head { bare } else { scaled };

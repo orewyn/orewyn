@@ -16,6 +16,7 @@ impl Others {
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         change: Tracked,
+        own: i32,
     ) -> Result<(), EdgeError> {
         match change {
             Tracked::Equipment { id, slots } => {
@@ -23,9 +24,13 @@ impl Others {
                     gestures::equip(io, ctx, id, &slots).await?;
                 }
             }
-            Tracked::Swing { id, hand } => {
-                if let Some(id) = self.shown_id(id) {
-                    gestures::swing(io, id, hand).await?;
+            Tracked::Swing {
+                id,
+                hand,
+                animation,
+            } => {
+                if let Some(id) = id.map_or(Some(own), |id| self.shown_id(id)) {
+                    gestures::swing(io, id, hand, animation).await?;
                 }
             }
             Tracked::Attributes(id, states) => {
