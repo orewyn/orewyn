@@ -210,6 +210,7 @@ impl State {
             arrow: launch.arrow,
             rocket: launch.rocket,
             potion: launch.potion,
+            seek: None,
         };
         let id = self.add_shot(&world, (SALT, made), new);
 
