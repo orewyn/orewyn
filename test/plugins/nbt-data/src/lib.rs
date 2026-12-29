@@ -3,6 +3,7 @@
 //! `<path>: <matches>`.
 //!
 //! `/tag-new` holds a compound, and the other `/tag-` commands use paths on it at once.
+//! `/tag-deep` reads, writes, clones, compares and drops values of the full depth.
 #![no_std]
 
 extern crate alloc;
@@ -13,6 +14,7 @@ use alloc::vec::Vec;
 
 use orewyn::cmd::Entity;
 use orewyn::cmd::Later;
+use orewyn::nbt;
 use orewyn::nbt_data::{Compound, DataTarget, Edited, Tag, TagEdit};
 use orewyn::prelude::*;
 use orewyn::{Answer, Ticket, Uuid};
@@ -55,6 +57,24 @@ impl Data {
         self.asked.push((ticket, cmd.later(ctx), path.into()));
         Ok(())
     }
+}
+
+/// Reads, writes, clones, compares and drops a value of 512 levels, all compounds or all
+/// lists but the root, on the plugin's stack.
+fn deep(list: bool) -> Result<bool, Error> {
+    let mut value = Tag::Compound(Compound::new());
+    for _ in 2..512 {
+        value = if list {
+            Tag::List(alloc::vec![value])
+        } else {
+            Tag::Compound(Compound::from([(String::new(), value)]))
+        };
+    }
+    let root = Compound::from([(String::from("v"), value)]);
+    let bytes = nbt::write_unnamed(&root);
+    let read = nbt::read_unnamed(&bytes).map_err(|why| Error::new(format!("{why}")))?;
+    let copy = read.clone();
+    Ok(copy == root && nbt::write_unnamed(&copy) == bytes)
 }
 
 /// The UUID of the one entity that a selector named.
@@ -131,6 +151,13 @@ impl Data {
     #[orewyn::command("nbt-box-remove <path:string>")]
     fn box_remove(&mut self, ctx: &mut Ctx, _cmd: &Command, path: &str) -> Result<(), Error> {
         ctx.remove_data(DataTarget::Storage("test:box"), path)
+    }
+
+    #[orewyn::command("tag-deep")]
+    fn tag_deep(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let said = format!("{} {}", deep(false)?, deep(true)?);
+        cmd.reply(ctx, said);
+        Ok(())
     }
 
     #[orewyn::command("tag-new <value:text>")]

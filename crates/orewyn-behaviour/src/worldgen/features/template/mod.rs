@@ -11,6 +11,7 @@ mod shapes;
 use crate::vanilla::worldgen::math::java;
 use std::sync::Arc;
 
+use orewyn_shared::world::tag::from_json;
 use orewyn_shared::world::{Compound, Tag};
 use serde_json::Value;
 
@@ -69,7 +70,7 @@ fn blocks(lib: &Library, json: &Value, palette: &Value) -> Result<Vec<Block>, Da
             .copied()
             .ok_or_else(|| bad("template state"))?;
         let nbt = match entry.get("nbt") {
-            Some(nbt) => match Tag::from_json(nbt) {
+            Some(nbt) => match from_json(nbt) {
                 Some(Tag::Compound(c)) => Some(Arc::new(c)),
                 _ => return Err(bad("template block data")),
             },

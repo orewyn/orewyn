@@ -5,40 +5,37 @@ use serde_json::Value;
 use super::{Compound, Tag};
 use crate::world::prelude::{ToOwned, Vec};
 
-impl Tag {
-    /// The value of typed JSON, or `None` when it is malformed or a number does not fit its
-    /// type.
-    #[must_use]
-    pub fn from_json(json: &Value) -> Option<Self> {
-        let object = json.as_object().filter(|o| o.len() == 1)?;
-        let (kind, value) = object.iter().next()?;
-        Some(match kind.as_str() {
-            "byte" => Self::Byte(integer(value)?),
-            "short" => Self::Short(integer(value)?),
-            "int" => Self::Int(integer(value)?),
-            "long" => Self::Long(value.as_i64()?),
-            #[allow(
-                clippy::cast_possible_truncation,
-                reason = "the writer widened an f32, so narrowing gives it back"
-            )]
-            "float" => Self::Float(value.as_f64()? as f32),
-            "double" => Self::Double(value.as_f64()?),
-            "string" => Self::String(value.as_str()?.to_owned()),
-            "byte_array" => Self::ByteArray(array(value, integer)?),
-            "int_array" => Self::IntArray(array(value, integer)?),
-            "long_array" => Self::LongArray(array(value, Value::as_i64)?),
-            "list" => Self::List(array(value, Self::from_json)?),
-            "compound" => Self::Compound(compound(value)?),
-            _ => return None,
-        })
-    }
+/// The value of typed JSON, or `None` when it is malformed or a number does not fit its type.
+#[must_use]
+pub fn from_json(json: &Value) -> Option<Tag> {
+    let object = json.as_object().filter(|o| o.len() == 1)?;
+    let (kind, value) = object.iter().next()?;
+    Some(match kind.as_str() {
+        "byte" => Tag::Byte(integer(value)?),
+        "short" => Tag::Short(integer(value)?),
+        "int" => Tag::Int(integer(value)?),
+        "long" => Tag::Long(value.as_i64()?),
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "the writer widened an f32, so narrowing gives it back"
+        )]
+        "float" => Tag::Float(value.as_f64()? as f32),
+        "double" => Tag::Double(value.as_f64()?),
+        "string" => Tag::String(value.as_str()?.to_owned()),
+        "byte_array" => Tag::ByteArray(array(value, integer)?),
+        "int_array" => Tag::IntArray(array(value, integer)?),
+        "long_array" => Tag::LongArray(array(value, Value::as_i64)?),
+        "list" => Tag::List(array(value, from_json)?),
+        "compound" => Tag::Compound(compound(value)?),
+        _ => return None,
+    })
 }
 
 /// The entries of a JSON object whose values are typed JSON.
 fn compound(json: &Value) -> Option<Compound> {
     json.as_object()?
         .iter()
-        .map(|(name, value)| Some((name.clone(), Tag::from_json(value)?)))
+        .map(|(name, value)| Some((name.clone(), from_json(value)?)))
         .collect()
 }
 
@@ -64,7 +61,7 @@ mod tests {
             "h": {"byte_array": [1]}, "i": {"int_array": [2]}, "j": {"long_array": [3]},
             "k": {"list": [{"int": 1}]}
         }});
-        let Some(Tag::Compound(c)) = Tag::from_json(&text) else {
+        let Some(Tag::Compound(c)) = from_json(&text) else {
             panic!("not a compound");
         };
         assert_eq!(c.len(), 11);
@@ -75,7 +72,7 @@ mod tests {
 
     #[test]
     fn a_number_that_does_not_fit_is_refused() {
-        assert_eq!(Tag::from_json(&json!({"byte": 200})), None);
-        assert_eq!(Tag::from_json(&json!(1)), None);
+        assert_eq!(from_json(&json!({"byte": 200})), None);
+        assert_eq!(from_json(&json!(1)), None);
     }
 }

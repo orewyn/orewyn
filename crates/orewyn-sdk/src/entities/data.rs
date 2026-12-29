@@ -2,7 +2,8 @@
 
 use alloc::vec::Vec;
 
-use orewyn_shared::world::tag::{Compound, Tag, binary};
+use orewyn_shared::nbt;
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::blocks::BlockState;
 use crate::ctx::Ctx;
@@ -175,7 +176,7 @@ impl EntityData {
 
     /// The bytes that `host:entities/write.describe` takes.
     fn to_bytes(&self) -> Result<Vec<u8>, Error> {
-        Ok(binary::write(&self.compound()?))
+        Ok(nbt::write_unnamed(&self.compound()?))
     }
 }
 
