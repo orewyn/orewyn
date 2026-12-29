@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::model::{BlockPlace, CombatCommand, ConnectionInfo, PlayerCommand, Travel};
+use crate::model::{BlockPlace, CombatCommand, ConnectionInfo, PlayerCommand};
 
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
@@ -23,9 +23,11 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world;
 
+mod batch;
 mod limits;
 mod wake;
 
+use self::batch::Batch;
 use self::limits::{disconnect, keep_alive, part, within_idle_limit};
 use self::wake::Inbound;
 
@@ -82,6 +84,7 @@ pub(crate) async fn run(
         meter: ctx.link.meter(profile.id),
         burst: health::Burst::default(),
     };
+    let mut batch = Batch::new(ctx);
     loop {
         tokio::select! {
             () = &mut shutdown => {
@@ -92,21 +95,27 @@ pub(crate) async fn run(
                 disconnect(io, "multiplayer.disconnect.duplicate_login").await;
                 return Err(EdgeError::Refused("logged in from another connection".into()));
             }
-            command = commands.recv(), if !moves.lost() => match command {
-                Some(PlayerCommand::Travel(Travel::Switch { instance })) => {
-                    moves.ask(io, ctx, &instance, (profile, connection)).await?;
-                }
-                Some(c) => control.run(io, ctx, profile.id, c).await?,
-                // On a proxy, a player whose game instance is lost moves to another one.
-                None => moves.dropped(io, ctx).await?,
-            },
+            command = commands.recv(), if !moves.lost() => {
+                let with = (&mut control, &mut moves);
+                let who = (profile, &*connection);
+                batch.commands(io, ctx, with, who, (command, &mut commands)).await?;
+            }
+            () = batch.tick_over(), if batch.waits() => io.flush().await?,
             event = moves.wait() => {
                 if let Some(next) = moves.handle(event, io, ctx, &mut control, (profile, connection)).await? {
                     return Ok(next);
                 }
             }
-            Ok(()) = sessions.changed() => control.others.tell_sessions(io, ctx).await?,
-            Ok(()) = listed_elsewhere.changed() => control.others.merge(io, ctx, profile.id).await?,
+            Ok(()) = sessions.changed() => {
+                io.hold();
+                control.others.tell_sessions(io, ctx).await?;
+                batch.written(io).await?;
+            }
+            Ok(()) = listed_elsewhere.changed() => {
+                io.hold();
+                control.others.merge(io, ctx, profile.id).await?;
+                batch.written(io).await?;
+            }
             _ = chunk_tick.tick(), if !moves.lost() && control.chunks.is_due() => control.chunks.pump(io, ctx).await?,
             _ = ticker.tick() => keep_alive(io, ctx, (start, heard), (&mut inbound.pending, &inbound.meter)).await?,
             _ = inbound.idle.check.tick() => within_idle_limit(io, ctx, &inbound.idle).await?,

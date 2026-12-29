@@ -150,5 +150,7 @@ impl State {
                 let _ = client.try_send(PlayerCommand::TickEnd(self.tick));
             }
         }
+        // After the mark, which leaves with what the tick sent.
+        self.events.tick_ended();
     }
 }

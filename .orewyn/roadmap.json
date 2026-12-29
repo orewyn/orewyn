@@ -10,7 +10,8 @@
         { "title": "Online and offline mode", "status": "built" },
         { "title": "Every packet encoded and decoded", "status": "built" },
         { "title": "Resource packs and forms", "status": "built" },
-        { "title": "Answering a ping during play", "status": "open" }
+        { "title": "Answering a ping during play", "status": "open" },
+        { "title": "One write a tick to each client", "status": "built" }
       ]
     },
     {
