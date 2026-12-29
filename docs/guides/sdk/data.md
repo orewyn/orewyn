@@ -949,6 +949,19 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
 
+`spawn_minecart_from(world, &item, position)` puts down the minecart that the item is, with the item's custom name and `entity_data`, as vanilla places one. As in vanilla, the `entity_data` counts only when its `id` is the type of the cart, and then its `CustomName` wins over the name of the item. Players see the name, and it is saved with the cart.
+
+```rust
+use orewyn::nbt_data::Tag;
+use orewyn::prelude::*;
+
+fn post(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let name = Tag::String("Post".into());
+    let cart = Item::new("chest_minecart").component("minecraft:custom_name", name);
+    ctx.spawn_minecart_from(world, &cart, [0.5, 64.0, 0.5])
+}
+```
+
 `summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The call counts with the 256 changes above.
 
 ```rust
