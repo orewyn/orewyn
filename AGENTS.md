@@ -16,6 +16,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn-storage` | What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data |
 | `crates/orewyn-random` | The random sources of Java and of the vanilla game, bit for bit: `java.util.Random`, Xoroshiro128++ and their positional factories; `orewyn::vanilla::worldgen::random` |
 | `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
+| `crates/orewyn-database` | The shared database of the plugins: SQLite, MySQL and PostgreSQL; `orewyn::plugin::host::db` |
 | `crates/orewyn-registry` | The registry entries that data packs add to what clients get: their checks and limits |
 | `crates/orewyn-polar` | The Polar world format |
 | `crates/orewyn-schematic` | A box of a stored world as a Sponge schematic |

@@ -1933,6 +1933,7 @@ dependencies = [
  "orewyn-behaviour",
  "orewyn-config",
  "orewyn-contracts",
+ "orewyn-database",
  "orewyn-datapack",
  "orewyn-edge",
  "orewyn-kernel",
@@ -1958,9 +1959,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sha2 0.11.3",
  "sqlx",
- "sqlx-core",
  "tempfile",
  "thiserror",
  "time",
@@ -2055,6 +2054,26 @@ dependencies = [
  "toml",
  "tracing",
  "wasmparser",
+]
+
+[[package]]
+name = "orewyn-database"
+version = "0.0.1"
+dependencies = [
+ "futures-util",
+ "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+ "orewyn-telemetry",
+ "sha2 0.11.3",
+ "sqlx",
+ "sqlx-core",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

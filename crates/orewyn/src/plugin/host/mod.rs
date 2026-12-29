@@ -22,7 +22,7 @@ mod copy;
 mod copy_calls;
 mod copy_state;
 mod ctx;
-pub mod db;
+pub use orewyn_database as db;
 mod deadline;
 mod discover;
 mod dispense_cost;

@@ -1,0 +1,39 @@
+[package]
+name = "orewyn-database"
+description = "The shared database of the plugins: SQLite, MySQL and PostgreSQL, a namespace and a queue for each plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.standards.unnamed-dependencies]
+tracing-subscriber = "the log capture that tests/it takes from orewyn"
+
+[dependencies]
+orewyn-config = { path = "../orewyn-config" }
+orewyn-contracts = { path = "../orewyn-contracts", features = ["instance"] }
+orewyn-model = { path = "../orewyn-model", features = ["instance"] }
+orewyn-shared = { path = "../orewyn-shared" }
+orewyn-storage = { path = "../orewyn-storage" }
+orewyn-telemetry = { path = "../orewyn-telemetry" }
+futures-util = { workspace = true, features = ["std"] }
+sha2 = { workspace = true }
+sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "mysql", "postgres"] }
+sqlx-core = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true, features = ["default"] }
+tokio = { workspace = true, features = ["io-util", "net", "rt-multi-thread", "sync", "time"] }
+tracing = { workspace = true }
+
+[dev-dependencies]
+# Tests name the crate itself, to use its public API.
+orewyn-database = { path = "." }
+rcgen = { workspace = true, features = ["crypto", "pem", "aws_lc_rs"] }
+tokio = { workspace = true, features = ["macros"] }
+tokio-rustls = { workspace = true, features = ["aws_lc_rs"] }
+tracing-subscriber = { workspace = true }
+
+[lints]
+workspace = true
