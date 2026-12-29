@@ -160,7 +160,7 @@ impl State {
         };
         self.out_of_water(id, &mut at);
         self.shield_cube(id, &mut at);
-        let age = self.tick;
+        let gills = self.never_drowns(id, at.water);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
@@ -170,8 +170,8 @@ impl State {
         }
         let has = |effect| e.wounds.effects.get(effect).is_some();
         at.water_breathing |= has(Effect::WaterBreathing) || has(Effect::ConduitPower);
-        at.water_breathing |= e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
-        let harms = e.wounds.exposure.tick_as(&at, age, FIRE_IMMUNE);
+        at.water_breathing |= gills;
+        let harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
         show_exposure(e);
         for (kind, amount) in harms {
             self.hurt_mob(data, id, kind, amount);
