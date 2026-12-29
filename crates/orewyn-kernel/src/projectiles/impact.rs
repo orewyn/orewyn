@@ -27,6 +27,8 @@ pub(crate) struct Wait {
     pub(super) head: bool,
     /// Those that it flies through because they refused the hit.
     pub(super) passed: Vec<EntityId>,
+    /// The mob that threw it back last, which it cannot hit, as vanilla's `lastDeflectedBy`.
+    pub(super) thrown_back: Option<EntityId>,
 }
 
 /// A hit that is about to happen.
@@ -51,6 +53,32 @@ fn face_of(struck: Struck, velocity: [f64; 3]) -> u8 {
 }
 
 impl State {
+    /// What a shot does where it meets `met`: a mob may throw it back, else it hits.
+    pub(super) fn meet(
+        &mut self,
+        id: EntityId,
+        world: &str,
+        shot: Box<Shot>,
+        met: Met,
+        before: [f64; 3],
+    ) {
+        if let Met::Entity(target) = met
+            && self.throws_back(target, self.shot_type(id)).is_some()
+        {
+            return self.throw_back(id, shot, target);
+        }
+        let impacted = Impacted::Shot {
+            id,
+            world: world.to_owned(),
+            shot,
+            met,
+            before,
+        };
+        if let Some(impacted) = self.ask_impact(impacted) {
+            self.do_impact(impacted);
+        }
+    }
+
     /// Asks about a hit. Returns it where it happens now.
     pub(super) fn ask_impact(&mut self, impacted: Impacted) -> Option<Impacted> {
         if !self.watched(PROJECTILE_HIT) {
@@ -179,6 +207,9 @@ impl State {
             }
             (false, _) if shot.kind == Thrown::DragonFireball => {
                 return self.dragon_fireball_hit(id, &shot);
+            }
+            (false, _) if shot.kind == Thrown::ShulkerBullet => {
+                return self.bullet_hit(id, &shot, hit, target);
             }
             (false, _) if shot.kind.explodes() => return self.hurting_hit(id, &shot, target),
             (false, _) if shot.kind == Thrown::ExperienceBottle => {

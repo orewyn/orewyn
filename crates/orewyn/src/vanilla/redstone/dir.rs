@@ -34,6 +34,7 @@ impl Direction {
     /// The horizontal directions, in the order of vanilla's horizontal plane.
     pub const HORIZONTAL: [Self; 4] = [Self::North, Self::East, Self::South, Self::West];
     /// The order in which vanilla notifies the neighbours of a position. A host must use it.
+    // test surface: a host owes this order, and the tests' host follows it.
     pub const UPDATE_ORDER: [Self; 6] = [
         Self::West,
         Self::East,

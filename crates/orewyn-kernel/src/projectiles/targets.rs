@@ -27,6 +27,15 @@ impl State {
             .then(|| Aabb::of_entity(at, PLAYER, height))
     }
 
+    /// The box of the player or mob `id` of `world` that a thing can hit.
+    pub(super) fn body_box(&self, world: &str, id: EntityId) -> Option<Aabb> {
+        let mob = || {
+            let e = self.entities.all.get(&id).filter(|e| e.world() == world);
+            e.and_then(mob_box)
+        };
+        self.player_box(world, id).or_else(mob)
+    }
+
     /// The boats that a thing can hit, with their boxes.
     pub(super) fn boat_boxes(&self, world: &str) -> impl Iterator<Item = (EntityId, Aabb)> {
         let boats = self.known_boats(world).into_iter();
@@ -35,10 +44,7 @@ impl State {
 
     /// Whether the thrower is still in the way that the thing is about to fly.
     pub(super) fn near_owner(&self, world: &str, shot: &Shot) -> bool {
-        let owner = shot.owner.and_then(|o| {
-            let mob = || self.entities.all.get(&o).and_then(mob_box);
-            self.player_box(world, o).or_else(mob)
-        });
+        let owner = shot.owner.and_then(|o| self.body_box(world, o));
         let way = shot
             .flight
             .body()

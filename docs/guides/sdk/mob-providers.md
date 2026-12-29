@@ -174,7 +174,7 @@ let action = MobAction {
 - The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
 - A baby that turns into a type with no babies is grown.
 - The mob's own type, and a name that is not a mob, change nothing.
-- A mob that rides something is asked too. Of its answer, only `looks`, `becomes` and [`turns_away`](#turn-projectiles-away) count.
+- A mob that rides something is asked too. Of its answer, only `looks`, `becomes`, [`turns_away`](#turn-projectiles-away) and [`throws_back`](#throw-projectiles-back) count.
 
 ## Mounts
 
@@ -376,9 +376,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, breeze wind charge, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, breeze wind charge, llama spit or trident from the eyes of the mob to the point `at`, or a shulker bullet at whom the mob goes for. At most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. A `BreezeWindCharge` does 1 damage to whom it hits and bursts further than the charge of a player, and a fall after it is not spared. A player who hits it sends it the way they look. A breeze of vanilla shoots at 0.7 blocks a tick, with a spread of 5 less 4 for each step of difficulty above peaceful. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A `ShulkerBullet` leaves the middle of the body and follows the target of the mob, one axis at a time. It takes no account of `at`, `speed` or `spread`, but `speed` must be over 0. A mob without a target shoots none. It does 4 damage and gives Levitation for 10 seconds, and a player's hit takes it down. Arrows and explosions pass it by, it is not saved with the world, and there is none in peaceful. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. A `BreezeWindCharge` does 1 damage to whom it hits and bursts further than the charge of a player, and a fall after it is not spared. A player who hits it sends it the way they look. A breeze of vanilla shoots at 0.7 blocks a tick, with a spread of 5 less 4 for each step of difficulty above peaceful. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 
@@ -416,6 +416,30 @@ let shot = MobAttack::Shoot(MobShot {
 | `sees_target` | Whether the mob sees them |
 
 `hurt_by` is about the mob itself. For a pet that fights what attacks its owner, listen to [`orewyn:player/damage`](events.md), whose `attacker_mob` names the mob that hurt a player, and give the ID to the mind of the pet as its target.
+
+## Throw projectiles back
+
+Set `throws_back` to have the mob send projectiles of these types back, as a breeze does. One flies back at half its speed from where it meets the mob, with its look turned by 170 to 190 degrees. The mob is not hit, and no `orewyn:world/projectile-hit` or `orewyn:world/entity-damage` is raised.
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, ThrowBack};
+
+// A breeze: every projectile that you list, but no wind charge.
+let types = ["arrow", "spectral_arrow", "trident", "snowball", "egg"];
+let action = MobAction {
+    throws_back: Some(ThrowBack {
+        projectiles: types.map(Into::into).into(),
+        sound: "entity.breeze.deflect".into(),
+    }),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- A projectile that you leave out hits as usual.
+- `sound` plays where it is thrown back. It is empty for no sound.
+- It keeps its owner, so it can hurt the player who shot it.
+- A type that is also in [`turns_away`](#turn-projectiles-away) is thrown back.
+- The names, the limits and how long the list holds are those of `turns_away`. A sound over 256 bytes is refused too.
 
 ## Turn projectiles away
 

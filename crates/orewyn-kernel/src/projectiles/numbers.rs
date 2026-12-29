@@ -79,6 +79,14 @@ const WIND: Numbers = Numbers {
     sunk: 0.15,
     ..THROWN
 };
+/// A shulker bullet goes as it is steered.
+const BULLET: Numbers = Numbers {
+    size: 0.3125,
+    gravity: 0.0,
+    water: 1.0,
+    air: 1.0,
+    ..THROWN
+};
 /// A small fireball speeds up as it goes, until the drag takes as much as it gains.
 const FIREBALL: Numbers = Numbers {
     size: 0.3125,
@@ -163,6 +171,12 @@ impl Flight {
     #[must_use]
     pub const fn blue_wither_skull(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, BLUE_SKULL)
+    }
+
+    /// The bullet that a shulker just shot.
+    #[must_use]
+    pub const fn bullet(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, BULLET)
     }
 
     /// The spit that a llama just spat.

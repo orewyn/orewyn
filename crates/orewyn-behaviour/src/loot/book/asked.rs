@@ -1,11 +1,14 @@
 //! The context that a plugin gives with its facts, and the roll that it asks for in it.
 
-use orewyn_shared::world::loot::{AskedBlock, AskedLoot, AskedMob, LootStack, Refused};
+use std::sync::Arc;
+
+use orewyn_shared::world::loot::{AskedBlock, AskedLoot, AskedMob, Explore, LootStack, Refused};
+use serde_json::json;
 
 use super::State;
 use super::rolls::{WRITTEN_SEQUENCE, asked, found, neutral, player, tool, written};
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
-use crate::vanilla::loot::item::{Id, id};
+use crate::vanilla::loot::item::{Components, Id, id};
 use crate::vanilla::loot::random::LootRandom;
 use crate::vanilla::loot::tables::LootTables;
 use crate::vanilla::worldgen::random::LegacyRandom;
@@ -14,6 +17,7 @@ use crate::vanilla::worldgen::random::LegacyRandom;
 pub(super) struct Surroundings<'a> {
     pub(super) biome: Option<&'a str>,
     pub(super) blocks: &'a [AskedBlock<'a>],
+    pub(super) explorer: Option<&'a dyn Explore>,
 }
 
 impl LootWorld for Surroundings<'_> {
@@ -27,6 +31,25 @@ impl LootWorld for Surroundings<'_> {
             block: found.block,
             properties: &found.properties,
         })
+    }
+
+    // ponytail: `skip_existing_chunks` is not read and no biome preview is drawn. Upgrade
+    // path: skip the starts of generated chunks, and draw the preview when the map is made.
+    fn exploration_map(
+        &self,
+        destination: &str,
+        decoration: &str,
+        zoom: i32,
+        _skip_existing: bool,
+    ) -> Option<Components> {
+        let found = self.explorer?.map(destination, zoom)?;
+        let [x, z] = found.at.map(f64::from);
+        let marker =
+            json!({ "type": id(decoration).to_string(), "x": x, "z": z, "rotation": 180.0 });
+        Some(Components::from([
+            (id("map_id"), Arc::new(json!(found.map))),
+            (id("map_decorations"), Arc::new(json!({ "+": marker }))),
+        ]))
     }
 }
 
@@ -109,6 +132,7 @@ impl State {
         let around = Surroundings {
             biome: loot.biome,
             blocks: loot.around,
+            explorer: None,
         };
         let context = LootContext {
             luck: loot.luck,

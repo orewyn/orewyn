@@ -172,6 +172,7 @@ pub fn pipeline(
         regions: orewyn::config::RegionSettings::default(),
         reload,
         config_path: None,
+        server_properties: None,
         recording: None,
         chunk_worlds: BTreeMap::new(),
         templates: orewyn::kernel::TemplateWorlds::default(),

@@ -4,6 +4,7 @@
 
 use orewyn_anvil::ChunkCodec;
 use orewyn_model::wire::{Nbt, NbtCompound};
+use std::sync::Arc;
 
 use super::chunk::{chunk_nbt, decode, list};
 use super::cursor::Cursor;
@@ -50,7 +51,7 @@ pub(super) fn read(
         let mut nbt = read_chunk(codec, &mut chunks, x, z)?;
         lists.put(x, z, &mut nbt)?;
         let chunk = decode(slime, codec, nbt, data_version)?;
-        image.chunks.insert(chunk.pos, chunk);
+        image.chunks.insert(chunk.pos, Arc::new(chunk));
     }
     chunks.finish()?;
     Ok(image)

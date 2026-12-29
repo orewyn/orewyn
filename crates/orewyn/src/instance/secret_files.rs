@@ -59,7 +59,9 @@ fn paths(config: &Config) -> Vec<PathBuf> {
     let management = config.management.as_ref();
     let secret = management.and_then(|m| m.secret_file.clone());
     let key = management.and_then(|m| m.tls.as_ref().map(|tls| tls.key.clone()));
-    let mut paths: Vec<_> = [own, forwarding, secret, key]
+    let properties = config.server_properties.as_ref();
+    let properties = properties.filter(|p| p.secret).map(|p| p.path.clone());
+    let mut paths: Vec<_> = [own, properties, forwarding, secret, key]
         .into_iter()
         .flatten()
         .collect();

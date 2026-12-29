@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 
-use super::impact::{Impacted, Met};
+use super::impact::Met;
 use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
@@ -108,6 +108,9 @@ impl State {
         if shot.flight.stuck {
             return self.step_stuck(id, &world, shot);
         }
+        if !self.steer_bullet(id, &world, &mut shot) {
+            return;
+        }
         let Some(chunks) = self.chunks.get(&world) else {
             return;
         };
@@ -136,25 +139,21 @@ impl State {
                 Hit::Block(struck) => Some(Met::Block(struck)),
             };
             if let Some(met) = met {
-                let impacted = Impacted::Shot {
-                    id,
-                    world: world.clone(),
-                    shot,
-                    met,
-                    before,
-                };
-                if let Some(impacted) = self.ask_impact(impacted) {
-                    self.do_impact(impacted);
-                }
-                return;
+                return self.meet(id, &world, shot, met, before);
             }
         }
+        self.turn_bullet(id, &world, &mut shot);
         self.douse(id, &world, &mut shot, before);
-        if gone || doused {
+        self.keep_or_end(id, shot, gone || doused);
+    }
+
+    /// Keeps a shot that flies on, and takes one away that ended without a hit.
+    fn keep_or_end(&mut self, id: EntityId, shot: Box<Shot>, ended: bool) {
+        if ended {
             self.remove_entity(id);
-            return;
+        } else {
+            self.keep_shot(id, shot);
         }
-        self.keep_shot(id, shot);
     }
 
     /// Whether the box that a shot met is the head or the neck of an ender dragon.

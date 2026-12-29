@@ -30,6 +30,8 @@ pub(crate) enum Thrown {
     DragonFireball,
     /// Only a mob shoots one.
     BreezeWindCharge,
+    /// Only a mob shoots one, at whom it goes for.
+    ShulkerBullet,
 }
 
 impl Thrown {
@@ -68,6 +70,7 @@ impl Thrown {
             Self::LargeFireball => "fireball",
             Self::WitherSkull | Self::BlueWitherSkull => "wither_skull",
             Self::DragonFireball => "dragon_fireball",
+            Self::ShulkerBullet => "shulker_bullet",
         }
     }
 
@@ -96,6 +99,7 @@ impl Thrown {
             }
             Self::WitherSkull => Flight::wither_skull(position, velocity),
             Self::BlueWitherSkull => Flight::blue_wither_skull(position, velocity),
+            Self::ShulkerBullet => Flight::bullet(position, velocity),
             Self::Snowball | Self::IceBall | Self::Egg | Self::EnderPearl => {
                 Flight::thrown(position, velocity)
             }
@@ -122,7 +126,8 @@ impl Thrown {
             | Self::WitherSkull
             | Self::BlueWitherSkull
             | Self::DragonFireball
-            | Self::BreezeWindCharge => 0,
+            | Self::BreezeWindCharge
+            | Self::ShulkerBullet => 0,
         }
     }
 
@@ -152,7 +157,10 @@ impl Thrown {
     pub(super) const fn driven(self) -> bool {
         self.explodes()
             || self.gusts()
-            || matches!(self, Self::SmallFireball | Self::DragonFireball)
+            || matches!(
+                self,
+                Self::SmallFireball | Self::DragonFireball | Self::ShulkerBullet
+            )
     }
 
     pub(super) const fn throw_sound(self) -> &'static str {
@@ -174,6 +182,7 @@ impl Thrown {
             Self::LargeFireball => "entity.ghast.shoot",
             Self::WitherSkull | Self::BlueWitherSkull => "entity.wither.shoot",
             Self::DragonFireball => "entity.ender_dragon.shoot",
+            Self::ShulkerBullet => "entity.shulker.shoot",
         }
     }
 }

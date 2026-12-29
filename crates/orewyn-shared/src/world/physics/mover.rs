@@ -1,8 +1,10 @@
 //! A body that moves by itself from tick to tick: what the client of a player
 //! keeps between two moves.
 
+mod aloft;
 mod effects;
 mod keys;
+pub use aloft::Aloft;
 
 pub use effects::MoveEffects;
 pub use keys::Keys;
@@ -156,8 +158,8 @@ pub struct Mover {
     pub drifts: bool,
     /// Lava holds it up and it walks on it as on land, as vanilla's striders do.
     pub strides: bool,
-    /// It flies through blocks and fluids, which never stop it, as vanilla's ender dragon.
-    pub ghost: bool,
+    /// How it moves through the air.
+    pub aloft: Aloft,
     /// For a mob that climbs walls, as vanilla's spiders do: whether its last move ran into
     /// one, which lets it climb in this tick. Cobwebs do not hold it. `None` for every other body.
     pub clings: Option<bool>,
@@ -209,7 +211,7 @@ impl Mover {
             swim: None,
             drifts: false,
             strides: false,
-            ghost: false,
+            aloft: Aloft::Plain,
             clings: None,
             jump_delay: 0,
             fall: 0.0,

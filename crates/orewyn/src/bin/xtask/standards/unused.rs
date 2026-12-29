@@ -14,6 +14,12 @@ use toml::{Table, Value};
 
 use super::deps;
 use super::sources::Source;
+use surface::Marks;
+
+mod surface;
+mod test_code;
+
+pub(super) use test_code::{Shipped, outside};
 
 const KINDS: [&str; 7] = ["const", "enum", "fn", "static", "struct", "trait", "type"];
 
@@ -33,33 +39,56 @@ pub(super) fn words<'a>(sources: impl IntoIterator<Item = &'a Source>) -> Words<
     words
 }
 
-/// Reports each `pub` item of the member in `dir` whose name `words` holds once.
+/// Counts the words of the lines that stand outside tests.
+pub(super) fn words_outside_tests<'a>(shipped: &[Shipped<'a>]) -> Words<'a> {
+    let mut words = Words::new();
+    for word in shipped
+        .iter()
+        .flat_map(|file| &file.lines)
+        .flat_map(|(_, line)| split(line))
+    {
+        *words.entry(word).or_default() += 1;
+    }
+    words
+}
+
+/// Reports each `pub` item of the member in `dir` whose name `words` holds
+/// once, or `outside_tests` holds once and no mark says that it is for tests.
 pub(super) fn items(
-    sources: &[Source],
+    shipped: &[Shipped<'_>],
     dir: &str,
     manifest: &Table,
     words: &Words<'_>,
+    outside_tests: &Words<'_>,
     problems: &mut Vec<String>,
 ) {
     if setting(manifest, "public-api").and_then(Value::as_bool) == Some(true) {
         return;
     }
+    let test_crate = setting(manifest, "test-surface").is_some();
     let src = format!("{dir}src/");
-    for source in sources
+    for file in shipped
         .iter()
-        .filter(|s| s.path.starts_with(&src) && s.is_hand_written() && !s.is_test())
+        .filter(|f| f.source.path.starts_with(&src) && f.source.is_hand_written())
     {
-        for (number, line) in code(&source.text) {
+        let path = &file.source.path;
+        let mut marks = Marks::of(file.source);
+        for (number, line) in &file.lines {
             let Some(name) = public_item(line) else {
                 continue;
             };
-            if words.get(name) == Some(&1) {
-                problems.push(format!(
-                    "{}:{number}: nothing uses `{name}`: remove it",
-                    source.path
-                ));
-            }
+            let why = if words.get(name) == Some(&1) {
+                "nothing uses"
+            } else if outside_tests.get(name) != Some(&1) || marks.excuses(*number) || test_crate {
+                continue;
+            } else {
+                "only tests name"
+            };
+            problems.push(format!("{path}:{number}: {why} `{name}`: remove it"));
         }
+        problems.extend(marks.idle().map(|number| {
+            format!("{path}:{number}: no item here is for tests alone: remove the mark")
+        }));
     }
 }
 
@@ -130,69 +159,4 @@ fn public_item(line: &str) -> Option<&str> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn source(path: &str, text: &str) -> Source {
-        Source {
-            path: path.to_owned(),
-            text: text.to_owned(),
-        }
-    }
-
-    fn unused_items(sources: &[Source], manifest: &str) -> Vec<String> {
-        let mut problems = Vec::new();
-        let manifest = toml::from_str(manifest).unwrap();
-        items(sources, "a/", &manifest, &words(sources), &mut problems);
-        problems
-    }
-
-    #[test]
-    fn an_item_is_named_after_its_kind() {
-        assert_eq!(public_item("    pub fn a(b: C) -> D {"), Some("a"));
-        assert_eq!(public_item("pub(crate) const fn a() {}"), Some("a"));
-        assert_eq!(public_item("pub(in crate::x) struct A;"), Some("A"));
-        assert_eq!(public_item("pub const A: u8 = 1;"), Some("A"));
-        assert_eq!(public_item("fn a() {}"), None);
-        assert_eq!(public_item("pub mod a;"), None);
-        assert_eq!(public_item("public fn"), None);
-    }
-
-    #[test]
-    fn a_public_item_that_nothing_names_is_a_problem() {
-        let lib = source(
-            "a/src/lib.rs",
-            "pub fn used() {}\n// lonely()\npub fn lonely() {}\n",
-        );
-        let user = source("b/src/lib.rs", "a::used();");
-        assert_eq!(
-            unused_items(&[lib, user], ""),
-            ["a/src/lib.rs:3: nothing uses `lonely`: remove it"]
-        );
-    }
-
-    #[test]
-    fn a_public_crate_has_users_elsewhere() {
-        let lib = source("a/src/lib.rs", "pub fn lonely() {}");
-        let public = "[package.metadata.standards]\npublic-api = true";
-        assert!(unused_items(&[lib], public).is_empty());
-    }
-
-    #[test]
-    fn a_dependency_that_the_code_never_names_is_a_problem() {
-        let lib = source(
-            "a/src/lib.rs",
-            "use serde_json::Value;\nuse md5::Md5;\nwebpki::x();",
-        );
-        let manifest = "[package.metadata.standards.unnamed-dependencies]\nmacros = \"why\"\n\
-             [dependencies]\nserde_json = \"1\"\nmd-5 = \"1\"\nrustls-webpki = \"1\"\n\
-             macros = \"1\"\nleft-over = \"1\"\n[dev-dependencies]\na = \"1\"";
-        let mut problems = Vec::new();
-        let manifest = toml::from_str(manifest).unwrap();
-        dependencies(&[lib], "a", "a/", &manifest, &mut problems);
-        assert_eq!(
-            problems,
-            ["a: nothing uses the dependency left-over: remove it"]
-        );
-    }
-}
+mod tests;

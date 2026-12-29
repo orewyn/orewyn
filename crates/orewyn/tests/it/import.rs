@@ -1,5 +1,7 @@
 //! `orewyn import`: the config of a vanilla server folder starts an instance.
 
+mod server_properties;
+
 use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::process::Command;

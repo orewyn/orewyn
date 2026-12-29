@@ -20,16 +20,19 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
         // A long save after a stop is no hung tick.
         shared.liveness.stopping();
     }
-    // The state may be inconsistent after a panic, so the save may panic too.
+    // The state may be inconsistent after a panic, so what follows may panic too. The
+    // goodbyes have a guard of their own, so that they never cost the save.
+    let farewell = catch_unwind(AssertUnwindSafe(|| {
+        state.stow_all();
+        state.say_goodbyes();
+    }));
     let saved = catch_unwind(AssertUnwindSafe(|| {
         // No tick takes in another chunk, and the save has the cores for itself.
         state.pool.stop_beside();
-        state.stow_all();
-        state.count_leaves();
         let failed = state.save_all();
         state.report_unsaved(failed);
     }));
-    if saved.is_err() {
+    if farewell.is_err() || saved.is_err() {
         shared.liveness.panicked();
     }
     shared.liveness.ended();

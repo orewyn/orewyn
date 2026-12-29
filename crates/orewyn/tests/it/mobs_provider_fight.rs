@@ -4,6 +4,7 @@
 
 mod breeze;
 mod hurting;
+mod shulker;
 
 use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};

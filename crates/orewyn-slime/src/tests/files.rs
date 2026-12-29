@@ -87,6 +87,7 @@ fn version_12_keeps_block_light_first_and_no_flags() {
     let format = slime();
     let mut before = image();
     for c in before.chunks.values_mut() {
+        let c = Arc::make_mut(c);
         c.opaque.clear();
         c.ticks = orewyn_shared::world::ticks::ChunkTicks::default();
     }
