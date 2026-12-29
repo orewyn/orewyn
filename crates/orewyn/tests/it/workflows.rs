@@ -80,7 +80,7 @@ fn a_pull_request_runs_its_tests_and_the_full_sweep_every_test() {
         let file = workflow(file);
         let (_, result) = file.split_once("\n  result:\n    name: Result\n").unwrap();
         assert!(result.starts_with("    if: ${{ always() && "));
-        assert!(result.contains("needs: [gate, lint, build, plugins, test, examples]\n"));
+        assert!(result.contains("needs: [gate, lint, build, plugins, test, cargo, examples]\n"));
         assert!(result.contains("needs: ${{ toJSON(needs) }}\n"));
     }
     let result = action("result");
@@ -89,6 +89,7 @@ fn a_pull_request_runs_its_tests_and_the_full_sweep_every_test() {
         "$needs.lint == \"false\" or .lint == \"success\"",
         "$needs.tests == \"false\" or (.build == \"success\" and .plugins == \"success\"",
         ".test == \"success\" or $shards == \"[]\"",
+        "and .cargo == \"success\"",
         "$needs.examples == \"false\" or .examples == \"success\"",
     ] {
         assert!(result.contains(rule), "{rule}");
@@ -109,6 +110,18 @@ fn the_plugins_build_in_a_job_of_their_own() {
         let file = workflow(file);
         assert!(file.contains("uses: $/.github/actions/build-plugins\n"));
         assert!(file.contains("needs: [gate, build, plugins]\n"));
+    }
+}
+
+/// No shard runs the tests that run cargo, so both workflows run them in a job,
+/// and main compiles for them what that job starts from.
+#[test]
+fn the_tests_that_run_cargo_run_in_a_job_of_their_own() {
+    let command = "run: cargo xtask shards --cargo-tests\n";
+    assert!(action("run-cargo-tests").contains(command));
+    assert!(workflow("main").contains(command));
+    for file in ["ci", "full-sweep"] {
+        assert!(workflow(file).contains("uses: $/.github/actions/run-cargo-tests\n"));
     }
 }
 
