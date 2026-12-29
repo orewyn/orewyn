@@ -169,7 +169,7 @@ let action = MobAction {
 - The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
 - A baby that turns into a type with no babies is grown.
 - The mob's own type, and a name that is not a mob, change nothing.
-- A mob that rides something is asked too. Of its answer, only `looks` and `becomes` count.
+- A mob that rides something is asked too. Of its answer, only `looks`, `becomes` and [`turns_away`](#turn-projectiles-away) count.
 
 ## Mounts
 
@@ -372,6 +372,32 @@ let shot = MobAttack::Shoot(MobShot {
 | `sees_target` | Whether the mob sees them |
 
 `hurt_by` is about the mob itself. For a pet that fights what attacks its owner, listen to [`orewyn:player/damage`](events.md), whose `attacker_mob` names the mob that hurt a player, and give the ID to the mind of the pet as its target.
+
+## Turn projectiles away
+
+Set `turns_away` to have projectiles of these types do no harm to the mob, as a shut shulker does with arrows in vanilla. An arrow bounces off it. A snowball or a fireball ends on it, and the fireball still explodes. The mob is not hurt, does not flash, and no `orewyn:world/entity-damage` is raised.
+
+```rust,ignore
+use orewyn::chunks::mobs::MobAction;
+
+// Shut, it turns arrows and tridents away.
+let types = if self.shut {
+    vec!["arrow".into(), "spectral_arrow".into(), "trident".into()]
+} else {
+    Vec::new()
+};
+let action = MobAction {
+    turns_away: Some(types),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- A name is the entity type of a projectile, with or without `minecraft:`. An arrow with an effect of a tip is an `arrow`; a `spectral_arrow` is its own type.
+- The list holds until you set another. An empty list is none, and `None` changes nothing.
+- A mob that rides something or has `NoAI` keeps it too.
+- A change counts from the hits after your answer.
+- A list with a name that is no projectile, or with more than 64 names, is refused and logged. The rest of your answer applies.
+- The list is not saved, so say it again for a mob that loads.
 
 ## Items and clicks
 

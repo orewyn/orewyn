@@ -160,6 +160,7 @@ impl Wire for MobAnswer {
         u8::from(a.duplicate).put(out);
         u8::from(a.keep).put(out);
         a.level_event.put(out);
+        a.turns_away.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -221,6 +222,7 @@ impl Wire for MobAnswer {
             duplicate: u8::take(input)? != 0,
             keep: u8::take(input)? != 0,
             level_event: Wire::take(input)?,
+            turns_away: Wire::take(input)?,
         };
         Some(Self { number, action })
     }
