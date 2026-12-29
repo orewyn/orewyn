@@ -77,7 +77,9 @@ async fn run(
             name,
             properties: Vec::new(),
         },
-        Auth::Online(service) => online::run(&mut io, name, service, ctx).await?,
+        Auth::Online(service) => {
+            online::run(&mut io, name, service, ctx, connection.remote_ip).await?
+        }
         Auth::Forwarded(secret) => {
             let player = forwarded::run(&mut io, secret, ctx).await?;
             forwarded_ip = Some(player.address);
