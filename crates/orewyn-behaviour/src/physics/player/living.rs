@@ -38,8 +38,13 @@ impl Step<'_> {
         self.body.keys.jump = drive.jump;
         self.body.flight = drive.flight;
         self.body.in_powder_snow = false;
-        if let Aloft::Ghosts { speed, drag } = self.body.aloft {
-            return self.ghost(speed, drag, [drive.side, drive.ahead]);
+        if let Aloft::Ghosts {
+            speed,
+            drag,
+            drag_y,
+        } = self.body.aloft
+        {
+            return self.ghost(speed, [drag, drag_y, drag], [drive.side, drive.ahead]);
         }
         self.soak();
         self.damp();

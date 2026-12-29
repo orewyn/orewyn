@@ -10,6 +10,7 @@ use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
+use crate::compression::Compression;
 use crate::container::RegionFormat;
 use crate::convert::ChunkCodec;
 use crate::lock::SessionLock;
@@ -57,6 +58,7 @@ pub struct AnvilStorage {
     codec: ChunkCodec,
     upgrade: Option<Upgrade>,
     format: RegionFormat,
+    compression: Compression,
     worlds: Mutex<BTreeMap<String, Arc<Open>>>,
     /// One session lock for each folder: the dimensions of one save share it
     /// ([ADR-0107](../../../docs/adr/ADR-0107-worlds-share-a-vanilla-save-folder.md)).
@@ -78,6 +80,7 @@ impl AnvilStorage {
             codec,
             upgrade: None,
             format: RegionFile::FORMAT,
+            compression: Compression::Zlib,
             worlds: Mutex::new(BTreeMap::new()),
             locks: Mutex::new(BTreeMap::new()),
             allowed_links: Vec::new(),

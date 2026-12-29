@@ -137,6 +137,7 @@ pub(super) fn encode(
         .chunks
         .values()
         .filter(|c| c.status == Status::Full)
+        .map(|c| &**c)
         .collect();
     let mut content = vec![byte(lowest)?, byte(highest)?];
     write_len(&mut content, image.user.len());

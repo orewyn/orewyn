@@ -4,6 +4,7 @@
 use crate::common;
 use crate::common::clock::count_ticks;
 
+mod compression;
 mod linked_folders;
 
 use std::path::Path;

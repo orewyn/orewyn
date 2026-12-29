@@ -1,4 +1,6 @@
 //! The builder that a test writes, and the run that it starts.
+//!
+//! test surface: what a plugin author writes in a test.
 
 use std::path::PathBuf;
 

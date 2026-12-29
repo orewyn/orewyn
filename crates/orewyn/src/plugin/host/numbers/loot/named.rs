@@ -26,6 +26,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "test" => import.answer(
             |call, (world, name, context, seed): (Id, String, Context, i64)| {
                 let (worlds, by) = call.by();
+                let name = written("the predicate", &name).map_err(failed)?;
                 let asked = Asked {
                     plugin: by.plugin,
                     table: &name,

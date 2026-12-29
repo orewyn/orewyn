@@ -15,6 +15,28 @@ const DIMENSIONS: [&str; 3] = [
     "orewyn:world_the_end",
 ];
 
+/// The properties of the world, which only an import reads.
+const WORLD: [&str; 7] = [
+    "difficulty",
+    "generate-structures",
+    "generator-settings",
+    "hardcore",
+    "level-name",
+    "level-seed",
+    "level-type",
+];
+
+/// Names each property of the world that a start leaves out.
+pub(super) fn skip(draft: &mut Draft) {
+    for name in WORLD {
+        if draft.take(name).is_some() {
+            let why = "a start takes no world from the file; run `orewyn import` or write a \
+                       world table";
+            draft.note(name, why);
+        }
+    }
+}
+
 /// Writes the three worlds, which share the save of the vanilla server.
 pub(super) fn apply(draft: &mut Draft, server: &Path) {
     let level = draft
@@ -45,12 +67,12 @@ pub(super) fn apply(draft: &mut Draft, server: &Path) {
             shared.insert(key.to_owned(), flag.into());
         }
     }
-    draft.set(&["worlds", "default"], DIMENSIONS[0]);
+    draft.set("level-name", &["worlds", "default"], DIMENSIONS[0]);
     for (id, dimension) in DIMENSIONS.into_iter().zip(DIMENSION_TYPES) {
         let mut table = shared.clone();
         table.insert("type".to_owned(), dimension.into());
         table.insert("generator".to_owned(), FALLOW_GENERATOR.into());
-        draft.set(&["worlds", id], table);
+        draft.set("level-name", &["worlds", id], table);
     }
     preset(draft);
 }
@@ -66,11 +88,14 @@ fn preset(draft: &mut Draft) {
         let why = "Orewyn does not make this world type; the overworld is `normal`";
         draft.note("level-type", why);
     } else if name != "normal" {
-        draft.set(&["worlds", DIMENSIONS[0], "preset"], name);
+        draft.set("level-type", &["worlds", DIMENSIONS[0], "preset"], name);
     }
     let Some(settings) = settings else { return };
     match (name, flat(&settings)) {
-        ("flat", Some(table)) => draft.set(&["worlds", DIMENSIONS[0], "flat"], table),
+        ("flat", Some(table)) => {
+            let key = ["worlds", DIMENSIONS[0], "flat"];
+            draft.set("generator-settings", &key, table);
+        }
         _ => draft.note(
             "generator-settings",
             "only the layers, biome, features, lakes and structure sets of a flat world \
