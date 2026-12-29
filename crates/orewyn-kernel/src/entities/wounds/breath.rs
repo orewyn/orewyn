@@ -1,10 +1,9 @@
 //! The breath of mobs that swim: who holds it where, who takes it anew, and the flopping of a
 //! fish on land.
 
-use orewyn_model::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::ticks::TickRandom;
 
-use crate::kernel::combat::{DROWNS_AT, Exposure, MAX_AIR, Surroundings};
+use crate::kernel::combat::{Exposure, MAX_AIR, Surroundings};
 use crate::kernel::entities::walkers::{AMPHIBIANS, DIVERS, WADERS};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -19,32 +18,6 @@ pub(super) fn max_air(kind: &str) -> i32 {
         DIVER_AIR
     } else {
         MAX_AIR
-    }
-}
-
-/// Writes the air of a diver into `nbt`, which is saved with it, as vanilla's `Air`.
-///
-/// `ponytail:` only a diver's: the other mobs are saved without their air, and vanilla loads
-/// them with all of it. Upgrade path: the most air of every type in [`max_air`], such as the
-/// 6,000 of an axolotl.
-pub(crate) fn write_air(kind: &str, exposure: &Exposure, nbt: &mut Vec<u8>) {
-    if !DIVERS.contains(&kind) {
-        return;
-    }
-    let mut entity = NbtCompound::decode_stored(&mut nbt.as_slice()).unwrap_or_default();
-    let air = i16::try_from(exposure.air).unwrap_or(i16::MAX);
-    entity.insert("Air", Nbt::Short(air));
-    *nbt = encode_to_vec(&entity);
-}
-
-/// Takes up the `Air` of the saved `nbt` of a diver.
-pub(crate) fn read_air(kind: &str, mut nbt: &[u8], exposure: &mut Exposure) {
-    if !DIVERS.contains(&kind) {
-        return;
-    }
-    let entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
-    if let Some(Nbt::Short(air)) = entity.get("Air") {
-        exposure.air = i32::from(*air).clamp(DROWNS_AT, exposure.max_air);
     }
 }
 
