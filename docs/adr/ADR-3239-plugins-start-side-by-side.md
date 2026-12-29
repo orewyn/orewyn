@@ -1,4 +1,4 @@
-# ADR-2783. Plugins start side by side
+# ADR-3239. Plugins start side by side
 
 ## Context
 

@@ -70,7 +70,7 @@ type Started = Result<(PluginSlot, Option<Provider>), String>;
 
 /// Starts every enabled plugin. Plugins that can reach a common plugin start one after
 /// another, in plugin-ID order, and the others at the same time
-/// ([ADR-2783](../../../../../docs/adr/ADR-2783-plugins-start-side-by-side.md)). What they
+/// ([ADR-3239](../../../../../docs/adr/ADR-3239-plugins-start-side-by-side.md)). What they
 /// log comes out in plugin-ID order. A plugin that fails to start is logged and dropped,
 /// with every plugin that needs it.
 pub fn load(
