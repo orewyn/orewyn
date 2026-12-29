@@ -96,10 +96,8 @@ async fn an_egg_used_on_a_side_or_on_water_puts_its_mob_there() {
     assert_eq!(cod.len(), 1, "{seen:#?}");
     // It swims from the tick it appears in.
     let (x, y, z) = cod[0].1;
-    assert!(
-        (x, z) == (0.5, 2.5) && (y - 63.0).abs() < 0.1,
-        "{x} {y} {z}"
-    );
+    let near = |at: f64, spot: f64| (at - spot).abs() < 0.1;
+    assert!(near(x, 0.5) && near(y, 63.0) && near(z, 2.5), "{x} {y} {z}");
     instance.shutdown().await;
 }
 

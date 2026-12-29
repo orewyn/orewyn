@@ -12,7 +12,6 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::bows::shoot;
 use crate::mobs_hurt::{config, next, ranch, spawned};
-use crate::mobs_shot::{lane, line_up};
 use crate::potions::{hold, hold_with, potion_of, throw};
 use common::building::{HOTBAR, joined, registry_id, start};
 
@@ -146,27 +145,22 @@ async fn a_lingering_potion_gives_its_effect_to_a_cow() {
 
 #[tokio::test]
 async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
-    let (instance, mut ann, cow) = ranch(&config(None)).await;
-    instance.command("clear Ann");
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann bow");
-    let slowness = potion_of("slowness");
-    lane(&instance);
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    // `NoAI` holds the cow in the line of fire. One that wanders up to Ann lets the arrow
+    // pass over its back.
+    instance.command("summon cow 3.5 63 0.5 {NoAI:1b}");
+    let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+    let cow = spawned(&seen, "cow")[0];
     // The draw is timed here but counted in ticks there, so a release that arrives late is a
     // full draw, whose critical hit can kill a cow. A dead cow shows no effect.
     instance.command("effect give @e[type=cow] resistance infinite 3 true");
-    // The cow wanders and can get out of the way of an arrow, so she shoots until one hits.
-    let mut seen = Vec::new();
-    for _ in 0..5 {
-        if particles(&seen, cow) == Some(1) {
-            break;
-        }
-        let arrow = slowness.clone();
-        hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", arrow).await;
-        line_up(&instance);
-        shoot(&mut ann, (-90.0, 12.0), 600).await;
-        seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
-    }
+    let arrow = potion_of("slowness");
+    hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", arrow).await;
+    shoot(&mut ann, (-90.0, 12.0), 600).await;
+    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     instance.shutdown().await;

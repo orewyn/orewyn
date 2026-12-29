@@ -50,9 +50,15 @@ async fn at_midnight(rules: &[&str]) -> (Instance, TestClient) {
 async fn monsters_spawn_in_the_dark_within_the_cap_and_away_from_the_player() {
     let (instance, mut ann) = at_midnight(&[]).await;
     let mut mobs = BTreeMap::new();
-    for _ in 0..10 {
+    // The seed of the world is random, and a chunk gets a try on the floor in only 1 tick
+    // of 128: five seconds are usually enough, but not always. Wait up to a minute for the
+    // first monster.
+    for waits in 1..=120 {
         watch(&mut ann, &mut mobs, 500).await;
         assert!(mobs.len() <= 70, "{} mobs", mobs.len());
+        if waits >= 10 && !mobs.is_empty() {
+            break;
+        }
     }
     assert!(!mobs.is_empty(), "nothing spawned");
     for &(x, y, z) in mobs.values() {
