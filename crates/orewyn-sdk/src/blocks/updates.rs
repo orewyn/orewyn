@@ -104,4 +104,15 @@ impl Level<'_> {
         let world = self.world.to_wit();
         Ok(host::can_move(world, word(at), id, param, word(to))?)
     }
+
+    /// Whether the player of the call can change the block at `at`, which the world border
+    /// and spawn protection decide. True for a dispenser. Ask it for each block of a
+    /// pattern in `#[orewyn::built]` before you change any.
+    ///
+    /// # Errors
+    ///
+    /// Outside `#[orewyn::built]`.
+    pub fn can_change(&self, at: BlockPos) -> Result<bool, Error> {
+        Ok(host::can_change(self.world.to_wit(), word(at))?)
+    }
 }

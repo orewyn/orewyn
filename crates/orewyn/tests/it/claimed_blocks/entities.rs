@@ -29,7 +29,7 @@ const COMPARATOR: [i32; 3] = [3, 63, 3];
 
 const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
      [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:inventory/read\",\n\
-     \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\"]\n\
+     \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\", \"host:entities/write\"]\n\
      [blocks]\n\"minecraft:hopper\" = [\"block-entity-tick\"]\n\
      \"minecraft:crafter\" = [\"block-entity-tick\"]\n";
 
@@ -193,8 +193,8 @@ async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
     })
     .await;
     // The disc of a jukebox that the call broke brings no jukebox back.
-    seen(&mut ann.client, 500).await;
-    assert_eq!(ann.client.block_at(-8, 63, 0), state("air"));
+    let gone = |p: &Player| p.client.block_at(-8, 63, 0) == state("air");
+    ann.stays(500, gone).await;
     // The beef cooks and pops off the fire, to where Ann stands.
     instance.command("tp Ann -5.5 63.5 0.5");
     ann.until(|ann| {
