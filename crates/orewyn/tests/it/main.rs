@@ -238,7 +238,6 @@ mod turned_tests;
 mod upgrade_world;
 mod vanilla;
 mod vehicles;
-mod version_command;
 mod watchdog;
 mod weather;
 mod wind_and_fireworks;

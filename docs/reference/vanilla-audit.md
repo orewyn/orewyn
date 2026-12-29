@@ -117,7 +117,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `transfer` | Orewyn | done | `crates/orewyn/tests/it/plugins/travel.rs` |
 | `trigger` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/scoreboard.rs` |
 | `pardon-ip` | Orewyn | done | `crates/orewyn/tests/it/management/lists.rs` |
-| `version` | Orewyn | done | `crates/orewyn/tests/it/version_command.rs` |
+| `version` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/version.rs` |
 
 ## Entity types: bodies
 
