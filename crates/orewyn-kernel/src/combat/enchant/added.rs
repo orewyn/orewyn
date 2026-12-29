@@ -199,7 +199,10 @@ fn canonical(key: &str, value: &Value) -> Value {
         }
         Value::Array(items) => items.iter().map(|i| canonical(key, i)).collect(),
         Value::Object(map) => {
-            let fields = map.iter().map(|(k, v)| (k.clone(), canonical(k, v)));
+            let fields = map.iter().map(|(k, v)| {
+                let plain = k.strip_prefix("minecraft:").unwrap_or(k);
+                (k.clone(), canonical(plain, v))
+            });
             Value::Object(fields.collect())
         }
         other => other.clone(),

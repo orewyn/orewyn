@@ -25,7 +25,7 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
             }
         }
     }
-    let smitten = &first("minecraft:damage")["requirements"]["predicate"]["entity_type"];
+    let smitten = &first("minecraft:damage")["requirements"]["predicate"]["minecraft:entity_type"];
     entry.against = match smitten.as_str() {
         Some("#minecraft:sensitive_to_smite") => Some(Target::Undead),
         Some("#minecraft:sensitive_to_bane_of_arthropods") => Some(Target::Arthropod),
