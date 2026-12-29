@@ -6,7 +6,7 @@ use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
@@ -28,10 +28,14 @@ async fn flat(game_mode: &str) -> (plugins::Dir, Instance) {
     (dir, instance.expect("instance starts"))
 }
 
-/// Whether a bolt appears for `client` in the next moments.
-async fn bolt_appears(client: &mut TestClient) -> bool {
-    let got = client.others_in(Duration::from_millis(1_000)).await;
-    spawned(&got.unwrap(), "lightning_bolt") > 0
+/// The bolts that appear for `client` in the next moments, with where each one is.
+async fn bolts(client: &mut TestClient) -> Vec<Other> {
+    let mut got = client
+        .others_in(Duration::from_millis(1_000))
+        .await
+        .unwrap();
+    got.retain(|o| spawned(std::slice::from_ref(o), "lightning_bolt") > 0);
+    got
 }
 
 #[tokio::test]
@@ -40,7 +44,7 @@ async fn a_cancelled_strike_leaves_no_bolt() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("summon lightning_bolt 0.5 63 0.5");
     assert!(
-        !bolt_appears(&mut ann).await,
+        bolts(&mut ann).await.is_empty(),
         "cancelled: {:#?}",
         common::logs::lines()
             .iter()
@@ -48,7 +52,7 @@ async fn a_cancelled_strike_leaves_no_bolt() {
             .collect::<Vec<_>>()
     );
     instance.command("summon lightning_bolt 5.5 63 0.5");
-    assert!(bolt_appears(&mut ann).await, "let through");
+    assert!(!bolts(&mut ann).await.is_empty(), "let through");
     instance.shutdown().await;
 }
 
@@ -64,7 +68,8 @@ async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
     instance.command("weather thunder 1000s");
     ann.wait(7_000).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    assert!(!bolt_appears(&mut bob).await);
+    let seen = bolts(&mut bob).await;
+    assert!(seen.is_empty(), "{seen:?}");
     let got = ann.client.seen_in(Duration::from_millis(500)).await;
     let thunder = got.unwrap().iter().any(
         |s| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder"),
