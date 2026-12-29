@@ -19,14 +19,14 @@ These rules apply to every change. The milestone prompt [protocol and status](..
 
 ## All cores
 
-Work that grows with players, mobs, worlds or plugins runs on all cores. A step of the tick that cannot has a note at its code that says why. `core:cores` measures how far each step is ([guide](../guides/benchmarks.md#speedup-per-core)).
+Work that grows with players, mobs, worlds or plugins runs on all cores. A step of the tick that cannot has a note at its code that says why. The metrics give the time of each step ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)).
 
 ## Standalone
 
-orewyn is complete on its own; plugins and the SDK are additions to it ([ADR-0553](../adr/ADR-0553-orewyn-is-standalone.md)).
+Orewyn is complete on its own; plugins and the SDK are additions to it ([ADR-0553](../adr/ADR-0553-orewyn-is-standalone.md)).
 
 - An instance runs and is fully tested with no plugin installed beyond the fixtures of its own tests.
-- Nothing here depends on or knows about a particular plugin or product built on orewyn: not in code, tests, config or docs.
+- Nothing here depends on or knows about a particular plugin or product built on Orewyn: not in code, tests, config or docs.
 - What a plugin needs becomes a generic host capability, described by what it does, never by who asked for it.
 
 ## Idiomatic Rust

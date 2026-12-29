@@ -88,7 +88,7 @@ interface write {
 
   /// Places saved entities, such as those of a schematic, as new ones with the
   /// block `x y z` as their origin, at the end of the tick, after the blocks of
-  /// earlier calls. They are placed as vanilla would load them: what orewyn keeps
+  /// earlier calls. They are placed as vanilla would load them: what Orewyn keeps
   /// beside vanilla's data, such as the plugin that spawned one, its components
   /// and stored values, is not restored, and they are not this plugin's to move
   /// or remove by number; `restore-tagged` places ones it can take away. One in a chunk that is not loaded, one that cannot be

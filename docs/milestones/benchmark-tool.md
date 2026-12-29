@@ -6,7 +6,7 @@ Status: approved. The owner approved the crate layout and delegated the open que
 
 ---
 
-You are a senior Rust engineer. You build the benchmark tool milestone of orewyn, on top of the event pipeline milestone. Read `AGENTS.md`, `docs/design/` (above all [performance](../design/performance.md) and [testing](../design/testing.md)) and the earlier milestone prompts first. Their rules, checks and principles still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the benchmark tool milestone of Orewyn, on top of the event pipeline milestone. Read `AGENTS.md`, `docs/design/` (above all [performance](../design/performance.md) and [testing](../design/testing.md)) and the earlier milestone prompts first. Their rules, checks and principles still apply. This prompt adds to them and does not repeat them.
 
 Goal: a developer runs one command and learns how the cost of each stressor grows with its size. A swarm of simulated players drives a real instance over the real protocol. A commit that makes a growth curve worse, or raises a unit cost past its margin, fails `cargo xtask check`. A failed integration test saves a replay, and the replay gives the same result each time it runs.
 
@@ -35,7 +35,7 @@ Out of scope:
 - CPU-core scaling scenarios (the parallel regions milestone adds them with parallel ticks).
 - Proxy measurements (the proxy milestone).
 - A metrics endpoint, dashboards or a time-series store (the operations milestone).
-- Comparison runs against Paper or vanilla. The tool can connect to any address, but the gate and the reports cover orewyn only.
+- Comparison runs against Paper or vanilla. The tool can connect to any address, but the gate and the reports cover Orewyn only.
 - Online-mode logins in swarms. Simulated players log in offline.
 - Bedrock and other Java versions.
 - GitHub CI. The gate runs on the developer's machine.
@@ -166,7 +166,7 @@ Metrics for each run:
 - `orewyn --metrics-out <file>` writes one JSON line each second: tick durations since the last line, counters, and the tick number. `ponytail:` a file, not an endpoint; the operations milestone adds the metrics endpoint and this flag reads from it.
 - Tick timing is always on; it costs one clock read for each tick. Counters and the counting allocator compile in only with the `metrics` cargo feature. They use counters local to each task or thread, flushed once a second, not shared atomics on hot paths.
 - Measure only the window after `warmup-ticks`. Stop the instance gracefully at the end, and check it exits cleanly.
-- Choose crates for process CPU and memory (for example `sysinfo`) and for the counting allocator (for example `stats_alloc`) with the dependency rules of [ADR-0008](../adr/ADR-0008-dependencies.md). No `unsafe` in orewyn code: the allocator crate holds it.
+- Choose crates for process CPU and memory (for example `sysinfo`) and for the counting allocator (for example `stats_alloc`) with the dependency rules of [ADR-0008](../adr/ADR-0008-dependencies.md). No `unsafe` in Orewyn code: the allocator crate holds it.
 
 ## Growth curves
 
@@ -208,8 +208,8 @@ Recording:
 - The kernel records, for each tick, every input it drains, in order: joins with the profile, leaves, events from the edge with their neutral inputs, and serverbound inputs that reach the kernel.
 - It records the result of every host import whose result does not follow from the inputs (wall-clock reads, if any remain). The design already requires this for immediate contract calls; record those too when they exist.
 - Each tick ends with a digest of the kernel's outputs to the edge (status answers, messages to players). Use a stable hash with a fixed algorithm, not `std`'s `DefaultHasher`.
-- The header holds the orewyn version, the protocol version, a digest of the config and a digest of each plugin package.
-- File format: a small format of orewyn's own, versioned (`OREWRPL1`), like the capture format of [ADR-0020](../adr/ADR-0020-capture-vanilla-server-traffic.md). Write it in a bounded buffer; a full buffer drops the recording with a log line, never a tick.
+- The header holds the Orewyn version, the protocol version, a digest of the config and a digest of each plugin package.
+- File format: a small format of Orewyn's own, versioned (`OREWRPL1`), like the capture format of [ADR-0020](../adr/ADR-0020-capture-vanilla-server-traffic.md). Write it in a bounded buffer; a full buffer drops the recording with a log line, never a tick.
 - Recording is off by default. `[replay] record = true` in the config, or `--record <file>`, turns it on.
 
 Replay:

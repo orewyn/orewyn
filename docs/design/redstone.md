@@ -317,12 +317,12 @@ trapdoor schedules.
 ## Performance
 
 `cargo bench -p orewyn --bench redstone`, on 4 shared cores, against the same circuits on
-a full vanilla 26.4.1 server (measured once, with a program that is not committed). The orewyn
+a full vanilla 26.4.1 server (measured once, with a program that is not committed). The Orewyn
 figures include the test host and no kernel.
 
 Lines of 15 dust with a lever and a lamp, switched on and off:
 
-| Active components | orewyn | Vanilla | Ratio |
+| Active components | Orewyn | Vanilla | Ratio |
 |---|---|---|---|
 | 100 | 0.40 ms | 2.97 ms | 7.4x |
 | 1,000 | 5.5 ms | 27.9 ms | 5.1x |
@@ -331,7 +331,7 @@ Lines of 15 dust with a lever and a lamp, switched on and off:
 
 Comparator clocks, two ticks:
 
-| Active components | orewyn | Vanilla | Ratio |
+| Active components | Orewyn | Vanilla | Ratio |
 |---|---|---|---|
 | 100 | 0.75 ms | 2.1 ms | 2.8x |
 | 1,000 | 9.3 ms | 24 ms | 2.6x |

@@ -1,4 +1,4 @@
-//! `scoreboard.dat`: the objectives, scores, display slots and teams. What orewyn does not
+//! `scoreboard.dat`: the objectives, scores, display slots and teams. What Orewyn does not
 //! use of an objective, a score or a team stays as it is
 //! ([ADR-0740](../../../../docs/adr/ADR-0740-the-scoreboard-is-saved-in-vanilla-s-file.md),
 //! [ADR-0748](../../../../docs/adr/ADR-0748-the-teams-are-saved-with-the-scoreboard.md)).
@@ -39,7 +39,7 @@ fn text<'a>(c: &'a NbtCompound, key: &str) -> Option<&'a str> {
     c.get(key).and_then(Nbt::as_str)
 }
 
-/// The saved component under `key`, or `None` where orewyn cannot read one.
+/// The saved component under `key`, or `None` where Orewyn cannot read one.
 fn component(saved: &NbtCompound, key: &str) -> Option<Text> {
     let read = saved
         .get(key)
@@ -186,7 +186,7 @@ impl ScoreboardStore for AnvilScoreboard {
                 saved.insert("Name", Nbt::String(holder.clone()));
                 saved.insert("Objective", Nbt::String(name.clone()));
                 saved.insert("Score", Nbt::Int(score.value));
-                // Only the lock of a trigger means something to orewyn.
+                // Only the lock of a trigger means something to Orewyn.
                 if now.trigger {
                     saved.insert("Locked", byte(!score.enabled));
                 } else if saved.get("Locked").is_none() {

@@ -1,10 +1,10 @@
 ---
 name: orewyn-plugin-start
-description: Use when starting an orewyn plugin or deciding what it does: game logic, engine contracts or both, one plugin ID or several, which template, and the first keys of orewyn.toml.
+description: Use when starting an Orewyn plugin or deciding what it does: game logic, engine contracts or both, one plugin ID or several, which template, and the first keys of orewyn.toml.
 ---
 Preview: this API can still change.
 
-# Start an orewyn plugin
+# Start an Orewyn plugin
 
 Use this skill first. It picks the template, then hands over to the skill that fits.
 
