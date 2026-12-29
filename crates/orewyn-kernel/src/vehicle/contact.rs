@@ -1,4 +1,4 @@
-//! The blocks that hurt a vehicle whose box reaches into them.
+//! The blocks that hurt a vehicle or a loose entity whose box reaches into them.
 
 use orewyn_shared::world::behaviour::BlockView as _;
 
@@ -8,7 +8,7 @@ use crate::kernel::chunks::WorldChunks;
 /// What a box is inside of by less than this, it only touches.
 const TOUCH: f64 = 1.0e-5;
 
-/// What hurts in the blocks around a vehicle: the damage of each, or zero.
+/// What hurts in the blocks around a box: the damage of each, or zero.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Hazards {
     pub fire: f32,
@@ -16,7 +16,7 @@ pub(crate) struct Hazards {
     pub cactus: bool,
 }
 
-/// The hazards that the box of a vehicle at `position` reaches into.
+/// The hazards that the box with its feet at `position` reaches into.
 pub(crate) fn hazards(
     chunks: &WorldChunks,
     [x, y, z]: [f64; 3],
@@ -35,7 +35,7 @@ pub(crate) fn hazards(
                 match name {
                     Some("minecraft:fire") => found.fire = found.fire.max(1.0),
                     Some("minecraft:soul_fire") => found.fire = found.fire.max(2.0),
-                    Some("minecraft:lava") => found.lava = true,
+                    Some("minecraft:lava" | "minecraft:lava_cauldron") => found.lava = true,
                     Some("minecraft:cactus") => found.cactus = true,
                     _ => {}
                 }

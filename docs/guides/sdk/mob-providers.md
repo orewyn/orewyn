@@ -202,6 +202,8 @@ let horse = MobType {
 | `wears` | The items of its body slot, such as horse armour or a carpet. See [Gear and chests](#gear-and-chests) |
 | `chest` | The columns of 3 slots of its chest, 0 to 5. 0 takes no chest |
 
+A mount that falls is hurt, and then so are its riders. It falls as safely as its `safe_fall_distance` and `fall_damage_multiplier` say, which you set with `set_attribute_any`. A horse of vanilla has 6 and 0.5. A mount with a `flight` has no falls.
+
 - A player saddles a grown one with the saddle item, and gets on with an empty hand or with the `steer` item.
 - The client of the rider who steers moves the mount. The instance checks each move against the blocks, the speed, the jump and the flight, and puts the client back.
 - The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
