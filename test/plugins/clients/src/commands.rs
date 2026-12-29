@@ -271,6 +271,12 @@ impl Commands {
     }
 
     /// Says who runs it and where.
+    /// Takes the place of the built-in `version`.
+    #[orewyn::command("version")]
+    fn version(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> String {
+        "a plugin's version".to_owned()
+    }
+
     #[orewyn::command("whoami")]
     fn whoami(&mut self, _ctx: &mut Ctx, cmd: &Command) -> String {
         names::whoami(cmd)

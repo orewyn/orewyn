@@ -3,7 +3,7 @@
 use orewyn_shared::world::loot::{AskedBlock, AskedLoot, AskedMob, LootStack, Refused};
 
 use super::State;
-use super::rolls::{asked, found, neutral, player, tool};
+use super::rolls::{WRITTEN_SEQUENCE, asked, found, neutral, player, tool, written};
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::random::LootRandom;
@@ -33,13 +33,21 @@ impl LootWorld for Surroundings<'_> {
 impl State {
     /// [`LootBook::roll_with`](orewyn_shared::world::loot::LootBook::roll_with).
     pub(super) fn roll_with(&mut self, loot: AskedLoot<'_>) -> Result<Vec<LootStack>, Refused> {
-        let name = id(loot.table);
-        let sequence = found(&self.tables, &name)?
+        let written = written(&self.tables, loot.table)?;
+        let name = match &written {
+            Some(_) => id(WRITTEN_SEQUENCE),
+            None => id(loot.table),
+        };
+        let table = match &written {
+            Some(table) => table,
+            None => found(&self.tables, &name)?,
+        };
+        let sequence = table
             .random_sequence()
             .map_or_else(|| Id::clone(&name), Id::clone);
         let mut out = Vec::new();
         self.in_context(&loot, &sequence, |tables, context, random| {
-            if let Some(table) = tables.get(&name) {
+            if let Some(table) = written.as_ref().or_else(|| tables.get(&name)) {
                 tables.roller().roll(table, context, random, &mut out);
             }
         });
