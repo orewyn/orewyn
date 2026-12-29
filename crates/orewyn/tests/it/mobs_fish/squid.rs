@@ -23,6 +23,8 @@ const STROKE: i8 = 19;
 async fn pool(kind: &str, extra: &str, x: f64) -> (Instance, TestClient, i32) {
     let instance = start(&format!("{}{extra}", config(None)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
+    // The floor ends at y = 62, so the top layer of the pool needs a wall of its own.
+    instance.command("fill 1 63 -9 27 63 9 stone");
     instance.command("fill 2 58 -8 26 63 8 water");
     instance.command(&format!("summon {kind} {x} 60 0.5"));
     let seen = next(&mut ann, |s| !spawned(s, kind).is_empty()).await;

@@ -1,0 +1,107 @@
+//! The entities near a place, by section, so that a box query does not read the whole world
+//! ([ADR-1639](../../../../../docs/adr/ADR-1639-entities-indexed-by-section.md)).
+
+use std::collections::BTreeSet;
+
+use orewyn_shared::world::physics::Aabb;
+
+use super::{Entity, Table};
+use crate::kernel::entities::wounds::mob_size;
+use crate::kernel::grid::SpatialGrid;
+use crate::kernel::store::EntityId;
+
+/// The width and height that every entity is taken to have at least: a player's, which is
+/// what an explosion takes what it does not know for. Items and orbs are smaller.
+const LEAST: (f64, f64) = (0.6, 1.8);
+/// How far a box in the grid may reach from its position, sideways and up. A query looks
+/// this much further.
+const HALF_WIDTH: f64 = 2.0;
+const HEIGHT: f64 = 4.0;
+
+/// Where the entities of a table are.
+#[derive(Debug, Default)]
+pub(super) struct Sections {
+    grid: SpatialGrid,
+    /// Those too large for the margins above, which every query looks at.
+    ///
+    /// `ponytail:` dragons, giants and large slimes are few. Upgrade path: a cell for each
+    /// section that a box overlaps.
+    large: BTreeSet<EntityId>,
+}
+
+impl Sections {
+    /// Notes where `entity` is now; `None` for one that is gone.
+    pub(super) fn set(&mut self, id: EntityId, entity: Option<&Entity>) {
+        let large = entity.is_some_and(|e| {
+            let (half, height) = reach(e);
+            half > HALF_WIDTH || height > HEIGHT
+        });
+        if large {
+            self.large.insert(id);
+        } else {
+            self.large.remove(&id);
+        }
+        match entity {
+            Some(e) if !large => self.grid.set(id, e.position),
+            _ => {
+                self.grid.remove(id);
+            }
+        }
+    }
+
+    /// Those that may touch `area`, and more, in the order of their IDs.
+    fn around(&self, area: &Aabb) -> Vec<EntityId> {
+        let [x, y, z] = area.min;
+        let min = [x - HALF_WIDTH, y - HEIGHT, z - HALF_WIDTH];
+        let [x, y, z] = area.max;
+        let max = [x + HALF_WIDTH, y, z + HALF_WIDTH];
+        let mut ids: Vec<EntityId> = self.large.iter().copied().collect();
+        self.grid.visit_box(min, max, |id, _| ids.push(id));
+        ids.sort_unstable();
+        ids
+    }
+}
+
+/// Half the width and the height of the largest box that any step takes `entity` to have.
+fn reach(entity: &Entity) -> (f64, f64) {
+    let walker = entity.living.as_ref().map(|m| {
+        let [height, ..] = m.build.heights;
+        (f64::from(m.build.width), f64::from(height))
+    });
+    let (width, height) = [walker, mob_size(entity)]
+        .into_iter()
+        .flatten()
+        .fold(LEAST, |a, b| (a.0.max(b.0), a.1.max(b.1)));
+    (width / 2.0, height)
+}
+
+/// Whether the box of `entity` touches `area`, edges included.
+fn touches(entity: &Entity, area: &Aabb) -> bool {
+    let (half, height) = reach(entity);
+    let [x, y, z] = entity.position;
+    let min = [x - half, y, z - half];
+    let max = [x + half, y + height, z + half];
+    (0..3).all(|a| min[a] <= area.max[a] && max[a] >= area.min[a])
+}
+
+impl Table {
+    /// The entities that may touch `area`, in the order of their IDs: every one whose box
+    /// does, and no more than boxes of the size that [`reach`] gives. The caller tests
+    /// the box that it means.
+    pub(crate) fn near(&mut self, area: &Aabb) -> Vec<EntityId> {
+        self.refresh();
+        let mut ids = self.sections.around(area);
+        ids.retain(|id| self.rows.get(id).is_some_and(|e| touches(e, area)));
+        debug_assert!(
+            ids == self.read_near(area),
+            "the sections are behind the entities"
+        );
+        ids
+    }
+
+    /// The answer of [`Table::near`] from a read of every entity.
+    pub(super) fn read_near(&self, area: &Aabb) -> Vec<EntityId> {
+        let near = self.rows.iter().filter(|(_, e)| touches(e, area));
+        near.map(|(&id, _)| id).collect()
+    }
+}
