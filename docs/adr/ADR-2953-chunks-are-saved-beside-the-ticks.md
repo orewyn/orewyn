@@ -14,7 +14,7 @@ Where a world already does work beside its ticks, the periodic save and the save
 - A save that is asked for (`save-all`, `save-world` of a plugin, a backup, an unload of a world, the stop) waits for every write and then writes the rest before it returns.
 - A format that rewrites whole files is never written by the tick while the writer writes.
 
-When a write is done depends on the clock, so a recording counts the batches that each tick took back, and a replay waits for that many.
+When a write is done depends on the clock, so a recording counts the batches that each tick took back, and a replay waits for that many. A recording without the count would replay with no write ever done, so the magic of the replay file is `OREWRPL4`.
 
 ## Consequences
 
