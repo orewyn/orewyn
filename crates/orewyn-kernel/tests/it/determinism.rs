@@ -19,7 +19,7 @@ type Log = Arc<Mutex<Vec<String>>>;
 fn logger(log: &Log) -> PluginSlot {
     let m = manifest(
         "t:rd",
-        "[permissions]\nrequest = [\"host:players/read\"]\n[queries.players]\nread = [\"host:player/profile\"]\n",
+        "[permissions]\nrequest = [\"host:players/read\"]\n[queries.players]\nread = [\"host:player/profile\"]\n[events.\"orewyn:instance/tick\"]\n",
     );
     let log = Arc::clone(log);
     let handler = native(Arc::new(AtomicU32::new(0)), move |i| {

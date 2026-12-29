@@ -14,7 +14,7 @@ use crate::plugin::host::required::UNAPPROVED;
 
 /// The contracts of the host, and the contracts that the plugins define in
 /// their own WIT: those have one provider.
-struct Catalog(BTreeSet<String>);
+pub(crate) struct Catalog(BTreeSet<String>);
 
 impl ContractCatalog for Catalog {
     fn exclusive(&self, contract: &str) -> Option<bool> {
@@ -41,14 +41,36 @@ pub fn initial_off(
     manifests: &[Manifest],
     settings: &PluginSettings,
 ) -> Result<BTreeMap<PluginId, String>, BootError> {
-    let toggles = Toggles::new(settings.toggles.iter().map(|(k, v)| (k.as_str(), *v)))
-        .map_err(BootError::Config)?;
     if settings.approve_all {
         tracing::warn!(
             "plugins.approve-all-permissions is on: every plugin gets the permissions it asks for; \
              set it to false in the config to approve them one by one"
         );
     }
+    let off = off_by_config(manifests, settings)?;
+    for m in manifests {
+        if off
+            .get(&m.id)
+            .is_some_and(|why| why.starts_with(UNAPPROVED))
+        {
+            tracing::warn!(
+                plugin.id = %m.id,
+                "a plugin asks for permissions that the config does not approve; it stays \
+                 off, and the lines that approve it are on standard error"
+            );
+            print_approval(m, settings);
+        }
+    }
+    Ok(off)
+}
+
+/// As [`initial_off`], without a word about it.
+pub(crate) fn off_by_config(
+    manifests: &[Manifest],
+    settings: &PluginSettings,
+) -> Result<BTreeMap<PluginId, String>, BootError> {
+    let toggles = Toggles::new(settings.toggles.iter().map(|(k, v)| (k.as_str(), *v)))
+        .map_err(BootError::Config)?;
     let role = match settings.mode {
         InstanceMode::Proxy => Role::Proxy,
         InstanceMode::Service => Role::Service,
@@ -64,12 +86,6 @@ pub fn initial_off(
             let missing = unapproved(m, settings)?;
             if !missing.is_empty() {
                 let list = missing.join(", ");
-                tracing::warn!(
-                    plugin.id = %m.id,
-                    "a plugin asks for permissions that the config does not approve; it stays \
-                     off, and the lines that approve it are on standard error"
-                );
-                print_approval(m, settings);
                 off.insert(m.id.clone(), format!("{UNAPPROVED}: {list}"));
             }
         }
@@ -164,7 +180,7 @@ pub fn plan(
 /// The catalogue with the contracts that the manifests provide or list as optional
 /// and the host does not know. An optional contract that nobody provides is not an
 /// error: the calls fail and the consumer falls back.
-fn defined(manifests: &[Manifest]) -> Catalog {
+pub(crate) fn defined(manifests: &[Manifest]) -> Catalog {
     Catalog(
         manifests
             .iter()

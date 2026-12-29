@@ -109,7 +109,8 @@ async fn no_tick_is_missed_during_a_reload_with_a_megabyte_of_state() {
     // A slow tick can come from a busy machine, not from the reload, and on a busy machine a
     // reload can pass its budget: the kernel then rolls it back to keep the tick, which is
     // not a reload to judge. A reload that stalls the tick stalls every time, so the best
-    // applied reload of up to twelve tries is judged.
+    // applied reload of up to twelve tries is judged. Beside other tests all twelve can go
+    // over the budget, so `.config/nextest.toml` gives this test the machine to itself.
     let mut best = u64::MAX;
     let mut live = 1;
     for _ in 0..12 {

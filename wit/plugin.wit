@@ -1,4 +1,4 @@
-package orewyn:plugin@0.5.0;
+package orewyn:plugin@0.6.0;
 
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
@@ -286,6 +286,9 @@ interface types {
     events: list<world-event>,
     /// The messages of the host since the last tick.
     messages: list<message>,
+    /// `orewyn:instance/tick`, when this call carries it: how many ticks the event stands
+    /// for. `tick` is its number. It is 1, or more for a plugin that was behind.
+    ticked: option<u32>,
   }
 
   /// What only the end of a call can say. All else goes out through `send` when the
@@ -300,8 +303,8 @@ interface types {
   record requirements {
     reads: list<string>,
     contracts: list<string>,
-    /// Whether the plugin has a tick system. Such a plugin is called every
-    /// tick, with or without queries.
+    /// Whether the plugin has a tick system. That subscribes it to
+    /// `orewyn:instance/tick`, as the event in the manifest does.
     ticks: bool,
   }
 }
