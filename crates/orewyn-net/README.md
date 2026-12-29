@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-net
 
-Purpose: move frames of bytes between orewyn and a client. TCP listener with connection limits, VarInt length framing, zlib compression above a threshold, and AES/CFB8 encryption.
+Purpose: move frames of bytes between Orewyn and a client. TCP listener with connection limits, VarInt length framing, zlib compression above a threshold, and AES/CFB8 encryption.
 
 `orewyn` re-exports the crate as `orewyn::net`. The link between instances has its [own README](src/link/README.md).
 
@@ -30,12 +30,14 @@ Purpose: the datagrams of the vanilla Query protocol and its challenge tokens ([
 
 ## `auth`
 
-Purpose: authenticate a Java Edition player. Holds the login key exchange of 26.4 ([ADR-0017](../../docs/adr/ADR-0017-login-key-exchange.md)) and the Mojang session check, and returns a neutral profile.
+Purpose: authenticate a Java Edition player. Holds the login key exchange of 26.4 ([ADR-0017](../../docs/adr/ADR-0017-login-key-exchange.md)), the Mojang session check, which returns a neutral profile, and the checks of signed chat ([ADR-2622](../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
 
 Public API:
 
 - `exchange::KeyPair::generate()` and `agree(side, own_name, peer, common)`: the X25519 exchange. The `Session` it returns gives `integrity_digest()`, `verify_integrity()`, `server_id()` and `stream_keys(side)`.
 - `session::SessionService::new(discovery_url, timeout)` and `has_joined(name, server_id)`: `Ok(Some(Profile))` for a verified player, `Ok(None)` for a refused one, `Err` when the services are down. An answer is read up to 256 KiB, a discovery document read over `https` cannot name an `http` endpoint, no redirect is followed, and a bad discovery answer is not kept ([security standards](../../docs/design/security.md)).
+- `session::ServiceKeys`: Mojang's public keys, from `SessionService::public_keys()`; `refresh(service)` keeps them current.
+- `chat`: `signed_data`, `LastSeen` and `SignatureCache` for what a client saw and keeps; with the feature `instance`, `session_key_is_signed` and `Chain` check the signatures.
 - `offline_uuid(name)`: the UUID vanilla uses in offline mode.
 
 Tests check the exchange against vectors from vanilla's own classes.

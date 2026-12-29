@@ -159,7 +159,7 @@ impl State {
     }
 
     /// The arrow part of a saved shot, with what clients are told of it. `ours` says that
-    /// orewyn wrote it.
+    /// Orewyn wrote it.
     fn revive_arrow(
         &self,
         kind: Thrown,
@@ -204,6 +204,7 @@ impl State {
             spent: a.spent,
             crossbow: a.crossbow,
             enchanted,
+            killed: Vec::new(),
         };
         (arrow, told)
     }

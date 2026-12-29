@@ -7,8 +7,13 @@
 set -eu
 
 # Cargo never deletes what no build needs any more. Past this size, in MB, the
-# build starts from nothing.
-if [ "$(du -cm target test/plugins/target 2>/dev/null | tail -n 1 | cut -f 1)0" -gt 160000 ]; then
+# build starts from nothing. It says the size, so that a limit that a fresh build
+# of main already passes shows in the log: such a limit deletes every build.
+size=$(du -cm target test/plugins/target 2>/dev/null | tail -n 1 | cut -f 1)
+echo "the build from the cache is $size MB"
+df -h . | tail -n 1
+if [ "$size" -gt 10000 ]; then
+    echo "which is too large, so this build starts from nothing"
     rm -rf target test/plugins/target
 fi
 

@@ -1,6 +1,6 @@
 //! Preview: this API can still change.
 //!
-//! The attribute macros of the orewyn SDK. Use them through the `orewyn` crate:
+//! The attribute macros of the Orewyn SDK. Use them through the `orewyn` crate:
 //!
 //! - `#[orewyn::plugin]` on a struct makes it a plugin of `orewyn.toml`.
 //! - `#[orewyn::handlers]` on an impl block finds the handler methods and the commands.
@@ -98,6 +98,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::placed]` | when the block was set | `old: BlockState` |
 /// | `#[orewyn::removed]` | when the block is gone | `old: BlockState` |
 /// | `#[orewyn::block_event]` | when a block event is due | `id: u8, param: u8` |
+/// | `#[orewyn::bone_meal]` | when bone meal reaches the block | none `-> bool` |
 /// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
 /// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
 /// | `#[orewyn::smelt]` | to ask what one input becomes | `input: &Item` `-> Option<Smelted>` |

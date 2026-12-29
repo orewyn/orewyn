@@ -1,15 +1,15 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # xtask
 
 Purpose: developer tasks, run with `cargo xtask <task>`.
 
-- `check`, `merge`, `main`, `commit-msg`, `install-hooks`: the checks and merges, shared through the copier template ([ADR-0226](../../../../../docs/adr/ADR-0226-follow-the-orewyn-template.md)).
+- `check`, `merge`, `main`, `commit-msg`: the checks and merges, shared through the copier template ([ADR-0226](../../../../../docs/adr/ADR-0226-follow-the-orewyn-template.md)).
 - `codegen`: check `schema/java/` against the vanilla packets report. The build generates the codecs.
-- `extract-data`: download the vanilla server jar, run the data generator, and copy what orewyn needs into `data/vanilla/<version>/`, with a `NOTICE` in `data/vanilla/`.
+- `extract-data`: download the vanilla server jar, run the data generator, and copy what Orewyn needs into `data/vanilla/<version>/`, with a `NOTICE` in `data/vanilla/`.
 - `reference-upgrades --accept-eula`: record worlds of old vanilla versions and vanilla's upgrade of them ([guide](../../../../../docs/guides/reference-chunks.md#reference-upgrades)).
 - `docs [--check]`: generate `docs/reference/`.
 

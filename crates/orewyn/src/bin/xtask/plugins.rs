@@ -13,7 +13,7 @@ use std::thread;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use crate::cargo_orewyn::{self, deny_warnings};
+use crate::cargo_orewyn::{self, deny_warnings, with_bindings};
 use crate::workspace_root;
 
 /// Builds every plugin of `test/plugins/` and writes the packages.
@@ -115,7 +115,7 @@ fn missing_target_message(rustup: bool) -> String {
         )
     } else {
         format!(
-            "the {TARGET} target is not installed and rustup was not found; orewyn needs rustup \
+            "the {TARGET} target is not installed and rustup was not found; Orewyn needs rustup \
              (a Rust from a package manager such as Homebrew cannot add targets). Install it from \
              https://rustup.rs or with `brew install rustup`, then run `rustup target add {TARGET}`"
         )
@@ -158,13 +158,12 @@ fn build(root: &Path, names: &[String]) -> Result<()> {
 }
 
 /// A plugin with its own WIT needs generated bindings: `cargo orewyn build` makes them
-/// and the package. It gets a target folder of its own: the bindings are an input of the SDK,
-/// so in a shared folder cargo would compile the SDK and every plugin again on each run.
+/// and the package.
 fn build_with_wit(dir: &Path, root: &Path, name: &str, out: &Path) -> Result<()> {
     eprintln!("plugin: {name}");
     let cargo_orewyn = cargo_orewyn::path(&workspace_root());
     let target = root.join("target/with-wit").join(name);
-    let status = deny_warnings(&mut Command::new(cargo_orewyn))
+    let status = with_bindings(&workspace_root(), &mut Command::new(cargo_orewyn), name)
         .current_dir(dir)
         .env("CARGO_TARGET_DIR", &target)
         .args(["orewyn", "build", "--release"])

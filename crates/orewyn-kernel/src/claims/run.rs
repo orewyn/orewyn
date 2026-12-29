@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use orewyn_contracts::logs::{self, Quote};
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::packed;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::level::{Level, Stock};
@@ -191,14 +193,14 @@ impl State {
     ) -> bool {
         let found = self.members.get(&player).and_then(|world| {
             let chunks = self.chunks.get(world)?;
-            let state = orewyn_shared::world::behaviour::BlockView::state(chunks, used.block)?;
+            let state = BlockView::state(chunks, used.block)?;
             let owner = chunks.ticks.claimed.owner(state, BlockHook::Use)?;
             Some((world.clone(), owner))
         });
         let Some((world, owner)) = found else {
             return false;
         };
-        let at = orewyn_shared::world::packed::block(used.block);
+        let at = packed::block(used.block);
         let hand = (side(used.face) as u8, used.hand == Hand::Off);
         let item = held.map_or("", |h| h.kind.name.as_str());
         let player = self.handles.ensure(player);
@@ -210,7 +212,7 @@ impl State {
         };
         let taken = self.lend(&world, owner, ask);
         self.run_claimed();
-        matches!(taken, Some(Done::Use(true)))
+        matches!(taken, Some(Done::Taken(true)))
     }
 
     /// A use with the off hand, which reaches only the plugin that claims the block.

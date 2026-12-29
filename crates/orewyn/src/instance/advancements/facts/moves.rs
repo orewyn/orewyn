@@ -35,6 +35,11 @@ pub(super) fn events(
         Deed::SlidDown(state) => {
             vec![event(Trigger::SlideDownBlock).with("block", block(state))]
         }
+        Deed::Levitated { start, ticks } => vec![
+            event(Trigger::Levitation)
+                .with("distance", distance(*start, doer.at.position))
+                .with("duration", Fact::Number((*ticks).into())),
+        ],
         _ => Vec::new(),
     }
 }

@@ -55,7 +55,7 @@ pub(super) fn write_items(root: &mut NbtCompound, items: &SavedItems) {
         .cloned()
         .unwrap_or_default();
     let mut equipment = NbtCompound::new();
-    // Keys that orewyn does not own, such as `body`, stay.
+    // Keys that Orewyn does not own, such as `body`, stay.
     for (key, value) in std::mem::take(&mut worn).iter() {
         if !EQUIPMENT.iter().any(|e| e.0 == key) {
             equipment.insert(key, value.clone());

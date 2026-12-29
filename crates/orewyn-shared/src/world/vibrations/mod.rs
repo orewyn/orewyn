@@ -2,6 +2,7 @@
 //! forms. A vibration is what vanilla's sculk sensor, shrieker, warden and allay listen
 //! for.
 
+use crate::world::Vec3;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -127,7 +128,7 @@ pub struct Heard {
     /// What made it.
     pub vibration: Vibration,
     /// Where it was made.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// How far that is from the listener, in blocks. It travelled one block each tick.
     pub distance: f64,
     /// Who caused it, when someone did. A projectile's is whoever shot it.
@@ -155,7 +156,7 @@ mod tests {
         let heard = Vec::from(Vibration::ALL.map(|vibration| Heard {
             listener: 3,
             vibration,
-            position: [0.5, -64.0, 2.0],
+            position: Vec3::new(0.5, -64.0, 2.0),
             distance: 4.5,
             cause: Some(Cause {
                 uuid: 1 << 100,

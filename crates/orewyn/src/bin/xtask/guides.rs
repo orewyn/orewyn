@@ -1,6 +1,6 @@
 //! `cargo xtask check` for the SDK guides in `docs/guides/sdk/`: every guide
 //! starts with the preview line, and every `rust,ignore` block quotes a file of
-//! a template or of a skill's example word for word. The other Rust blocks are compiled as doctests of
+//! a template or of a test plugin word for word. The other Rust blocks are compiled as doctests of
 //! `orewyn-sdk`, so they cannot go stale.
 
 use std::fs;
@@ -11,7 +11,7 @@ use anyhow::{Result, bail};
 use crate::workspace_root;
 
 const PREVIEW: &str = "Preview: this API can still change.";
-const GUIDES: [&str; 12] = [
+const GUIDES: [&str; 11] = [
     "getting-started",
     "concepts",
     "events",
@@ -22,7 +22,6 @@ const GUIDES: [&str; 12] = [
     "testing",
     "limits",
     "generators",
-    "skills",
     "telemetry",
 ];
 
@@ -58,7 +57,7 @@ fn quoted_blocks(root: &Path, name: &str, text: &str, problems: &mut Vec<String>
         let block: Vec<&str> = lines.by_ref().take_while(|l| *l != "```").collect();
         let Some(path) = block.first().and_then(|l| l.strip_prefix("// ")) else {
             problems.push(format!(
-                "{name}.md: a rust,ignore block must start with `// <file of a template or example>`"
+                "{name}.md: a rust,ignore block must start with `// <file of a template or test plugin>`"
             ));
             continue;
         };

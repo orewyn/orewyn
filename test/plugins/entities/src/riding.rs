@@ -16,7 +16,7 @@ pub fn tell(ctx: &mut Ctx, who: &[Entity]) -> Result<(), Error> {
             Some(player) => ctx.player_name(player)?,
             None => one.kind.trim_start_matches("minecraft:").into(),
         };
-        labels.push((one.uuid.parse::<Uuid>()?, label));
+        labels.push((one.uuid, label));
     }
     let label = |uuid: &Uuid| {
         let found = labels.iter().find(|(known, _)| known == uuid);

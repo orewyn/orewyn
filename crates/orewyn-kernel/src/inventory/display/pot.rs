@@ -5,6 +5,7 @@ use orewyn_shared::world::game_rules::PROJECTILES_CAN_BREAK_BLOCKS;
 
 use super::{Kind, set, stack_in};
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::inventory::Emptied;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -48,18 +49,15 @@ impl State {
 
     /// What a broken pot drops: what it held, and itself with its sherds. A cracked one falls
     /// into its four sherds and bricks instead.
-    pub(crate) fn empty_pot(&mut self, world: &str, pos: Pos, creative: bool) {
-        let cracked = self.property(world, pos, "cracked") == Some("true");
-        let mut drops: Vec<ItemStack> = self
-            .read_container(world, pos)
-            .items
-            .into_iter()
-            .map(|i| i.1)
-            .collect();
+    pub(crate) fn empty_pot(&mut self, world: &str, pos: Pos, emptied: Emptied, creative: bool) {
+        let registry = self.chunks.get(world).and_then(|c| c.registry());
+        let state = registry.and_then(|r| r.state(emptied.state));
+        let cracked = state.is_some_and(|s| s.pairs().any(|p| p == ("cracked", "true")));
+        let mut drops: Vec<ItemStack> = emptied.data.items.into_iter().map(|i| i.1).collect();
         // The pot or its sherds, which were the block.
         let mut made = Vec::new();
         let data = &self.inventories.data;
-        let nbt = self.chunks.get(world).and_then(|c| c.block_entity(pos));
+        let nbt = emptied.nbt.as_deref();
         let one = |name: &str| ItemStack::new(data.table.get(name)?, 1);
         if let (Some(format), Some(nbt)) = (&data.format, nbt) {
             if cracked {

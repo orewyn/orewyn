@@ -1,0 +1,14 @@
+# A plugin that puts parrots on shoulders and takes them off (issue #2508).
+[[plugin]]
+id = "test:shoulders"
+version = "0.0.2"
+
+[plugin.permissions]
+# A build without LTO, as the test job makes, also imports the display.
+request = [
+    "host:display/write",
+    "host:entities/write",
+    "host:players/message",
+    "host:players/state",
+    "host:worlds/read",
+]

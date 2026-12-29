@@ -48,8 +48,8 @@ impl SyncPackets {
     }
 
     /// Builds the packets for connections that compress from `threshold`
-    /// bytes on. The entries are sent without data: the client takes it from
-    /// the vanilla core pack it knows.
+    /// bytes on. Vanilla's entries are sent without data: the client takes it from
+    /// the vanilla core pack it knows. Added entries are sent with theirs.
     pub(crate) fn build(sync: &RegistrySync, threshold: Option<usize>) -> Result<Self, EdgeError> {
         let registries: Vec<RegistryData> = sync
             .registries
@@ -58,9 +58,10 @@ impl SyncPackets {
                 let entries = entries
                     .iter()
                     .map(|e| {
+                        let data = sync.data.get(&(name.clone(), e.clone()));
                         Ok(RegistryEntry {
                             id: id(e)?,
-                            data: None,
+                            data: data.cloned(),
                         })
                     })
                     .collect::<Result<Vec<_>, EdgeError>>()?;

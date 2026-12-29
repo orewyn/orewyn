@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn_shared::world
@@ -17,9 +17,10 @@ Public API:
 - `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../../../docs/design/database.md)).
 - `provider`: the typed trait `WorldGenerator` that native generators implement, and `OldChunks`, which a generator blends with.
 - `Tag` and `Compound`: typed data with the types of NBT, which a generator writes without an NBT codec (the data of a block entity); `Tag::from_json` reads the typed JSON of extracted data.
+- `Food`, `Range` (of a command argument or a selector option), `Score` and `ListedAdvancement`: one type each for the SDK and the instance. The feature `serde` adds the serde derives of those that the instance stores or sends.
 - `seed_from_text`: the seed of a config text, as vanilla reads it.
 - `ticks`: the scheduled ticks of a chunk (`ChunkTicks`, `SavedTick`, `TickPriority`), the random source of a tick (`TickRandom`) and what a tick does (`Reaction`).
 
-Must not depend on: `orewyn::protocol`, Wasmtime, or any other orewyn crate.
+Must not depend on: `orewyn::protocol`, Wasmtime, or any other Orewyn crate.
 
 Decisions: [ADR-0084](../../../../docs/adr/ADR-0084-the-chunk-model-and-its-crate.md) (the model), [ADR-0085](../../../../docs/adr/ADR-0085-the-neutral-block-state-id.md) (block state IDs), [ADR-0086](../../../../docs/adr/ADR-0086-the-world-engine-contracts.md) (the contracts and their bytes).

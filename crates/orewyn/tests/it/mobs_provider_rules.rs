@@ -1,7 +1,8 @@
 //! The rules of a plugin's mobs (`test:herd`): a client sees a sheep give what the plugin's
-//! shearing rule names, and a wolf tamed by the first bone. Without a plugin, a sheep gives
-//! its wool. The mobs of `#fall_damage_immune` land unhurt.
+//! shearing rule names, and a wolf tamed by the first bone and healed by beef. Without a plugin,
+//! a sheep gives its wool. The mobs of `#fall_damage_immune` land unhurt.
 
+mod healing;
 mod trust;
 
 use std::time::Duration;

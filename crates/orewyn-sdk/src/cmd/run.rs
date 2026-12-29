@@ -89,8 +89,11 @@ impl Ctx {
 /// The UUIDs of the sender and the executor, empty for none.
 #[cfg(orewyn_worlds)]
 pub(super) fn uuids(source: &CommandSource) -> [alloc::string::String; 2] {
-    [&source.sender, &source.executor]
-        .map(|e| e.as_ref().map_or_else(Default::default, |e| e.uuid.clone()))
+    [&source.sender, &source.executor].map(|e| {
+        e.as_ref().map_or_else(Default::default, |e| {
+            alloc::string::ToString::to_string(&e.uuid)
+        })
+    })
 }
 
 /// `x`, `y`, `z`, yaw and pitch of the source, as the host reads them.

@@ -32,6 +32,13 @@ macro_rules! __export_blocks {
                     $crate::rt::blocks::batch(target, seed, hook, &starts)
                 }
             )*
+            fn bone_meal(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::bone_meal(target, seed, at)
+            }
             fn step_ons(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,
@@ -85,7 +92,7 @@ macro_rules! __require_blocks {
 macro_rules! __require_blocks {
     () => {
         ::core::compile_error!(
-            "a block hook such as #[orewyn::random_tick] needs the `block-plugin` world: in Cargo.toml set `features = [\"block-plugin\"]` on orewyn"
+            "a block hook such as #[orewyn::random_tick] needs the `block-plugin` world: in Cargo.toml set `features = [\"block-plugin\"]` on `orewyn`"
         );
     };
 }

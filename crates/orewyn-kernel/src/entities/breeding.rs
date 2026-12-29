@@ -1,6 +1,4 @@
-//! Feeding animals, their age and their babies. What an animal eats is the mob's
-//! ([`orewyn_shared::world::mobs::NativeMobs`]), and how it ages and loves is
-//! [`Life`].
+//! The age of animals and their babies. How they age and love is [`Life`].
 //!
 //! `ponytail:` a baby is half the box of its type, and takes the values of one parent, so a
 //! lamb gets no mix of the dyes of both. Upgrade path: the baby dimensions with the report of the
@@ -16,7 +14,7 @@ use super::offspring::{baby_kind, inherited};
 use super::{Entity, SPAWNED};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Deed, GameMode, Hand, MetadataValue};
+use crate::model::{Deed, Hand, MetadataValue};
 
 /// The first metadata index after those of `Entity`, such as its name, which are its own.
 pub(super) const OWN: u8 = 8;
@@ -25,7 +23,7 @@ pub(super) const BABY: u8 = 16;
 /// That of a piglin, whose first index says whether it stays a piglin.
 const PIGLIN_BABY: u8 = 17;
 /// The entity event that shows hearts.
-const HEARTS: i8 = 18;
+pub(super) const HEARTS: i8 = 18;
 const SALT: u64 = 0x0062_7265_6564;
 
 impl Entity {
@@ -70,47 +68,6 @@ impl State {
         {
             self.use_cart(player, target, hand, queued);
         }
-    }
-
-    /// Returns whether `target` is an animal that took the food in the hand.
-    fn feed(&mut self, player: EntityId, target: EntityId, hand: Hand, queued: Option<u8>) -> bool {
-        let Some(used) = self.used_on_mob(player, target, hand, queued) else {
-            return false;
-        };
-        let mobs = self
-            .chunks
-            .get(&used.world)
-            .and_then(|c| c.providers.mobs.as_ref());
-        let held = used
-            .held
-            .filter(|(_, i)| mobs.is_some_and(|m| m.eats(used.kind, i)));
-        let Some((slot, item)) = held else {
-            return false;
-        };
-        let mode = self.mode_of(player);
-        let rules = self.mob_rules(&used.world, used.kind);
-        let love = rules.breeding.map(|b| b.love);
-        // What tames a wild one is not food to it yet.
-        let tames = rules.taming.is_some_and(|t| t.items.contains(&item));
-        let Some(e) = self.entities.all.get_mut(&target) else {
-            return false;
-        };
-        let mut life = e.life;
-        // A rolled up armadillo eats nothing.
-        if e.is_curled() || (tames && e.tame.is_none()) || !life.feed(love) {
-            return false;
-        }
-        e.life = life;
-        if !life.is_baby() {
-            e.lover = Some(player);
-            let world = e.world().clone();
-            self.tracking.status(world, target, HEARTS);
-        }
-        self.goat_eats(target);
-        if mode != GameMode::Creative {
-            self.use_up(player, slot, &item);
-        }
-        true
     }
 
     /// One tick of the age and love of every animal that is simulated.

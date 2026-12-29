@@ -1,12 +1,14 @@
 # Milestone: agent skills
 
-This is the prompt for the agent skills milestone. It follows the roadmap entry "Agent skills for building plugins". A gardener's almanac says what to plant, when and how, and a new edition comes out every year: the skills say how to build an orewyn plugin, and they change with every release of the SDK.
+The skills that this milestone built have since left this repository ([ADR-2674](../adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)).
+
+This is the prompt for the agent skills milestone. It follows the roadmap entry "Agent skills for building plugins". A gardener's almanac says what to plant, when and how, and a new edition comes out every year: the skills say how to build an Orewyn plugin, and they change with every release of the SDK.
 
 ---
 
-You are a senior Rust engineer. You build the agent skills milestone of orewyn, on top of the Rust SDK milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the agent skills milestone of Orewyn, on top of the Rust SDK milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
-Goal: an agent that helps a developer build an orewyn plugin gets it right the first time. It picks the right kind of plugin, starts from the right template, writes handlers, contracts, scope-safe state and tests that pass, and it never uses an API, manifest key or command that does not exist. The skills that teach it this cannot fall behind the SDK: a check fails the commit when they do.
+Goal: an agent that helps a developer build an Orewyn plugin gets it right the first time. It picks the right kind of plugin, starts from the right template, writes handlers, contracts, scope-safe state and tests that pass, and it never uses an API, manifest key or command that does not exist. The skills that teach it this cannot fall behind the SDK: a check fails the commit when they do.
 
 Project context:
 
@@ -28,7 +30,7 @@ In scope:
 
 Out of scope:
 
-- Skills for work on orewyn itself (the edge, the kernel, codegen). Only plugin building. A skill for maintaining the skills is the one exception (see Skills).
+- Skills for work on Orewyn itself (the edge, the kernel, codegen). Only plugin building. A skill for maintaining the skills is the one exception (see Skills).
 - New events, host contracts or host services. The skills teach what the earlier milestones built. The only host change is the plugin kind (see Foundation and extension in one plugin).
 - Real engine contracts. The first one (world generation) comes in the overworld milestone. This milestone uses test engine contracts.
 - Publishing skills to a marketplace or plugin registry. Ask the owner first: it cannot be taken back.
@@ -113,12 +115,12 @@ This is a manifest and host change. The owner asked for it and confirmed the des
 
 ## Skills for plugin authors
 
-Most plugins live in their own repositories, not in orewyn's. A skill that only exists in orewyn's repository helps nobody there.
+Most plugins live in their own repositories, not in Orewyn's. A skill that only exists in Orewyn's repository helps nobody there.
 
-- `cargo orewyn new` copies the skills into the new crate: `skills/<name>/` for each skill, and the same symlinks in `.claude/skills/` and `.agent/skills/`. It skips `orewyn-skills-maintain`, which is for work on orewyn. `--no-skills` leaves them out.
-- The copy is pinned to the same orewyn `rev` as the crate's SDK dependency. `skills/.orewyn-rev` records it.
-- Relative links to orewyn's docs are rewritten on copy to `https://github.com/orewyn/orewyn/blob/<rev>/docs/...`, so they resolve outside the repository and match the SDK version.
-- `cargo orewyn skills` updates the copied skills to the `rev` of the crate's current SDK dependency. It replaces only the skill folders it installed (the names in orewyn's `skills/` folder) and never touches a skill the developer added. It prints which skills changed.
+- `cargo orewyn new` copies the skills into the new crate: `skills/<name>/` for each skill, and the same symlinks in `.claude/skills/` and `.agent/skills/`. It skips `orewyn-skills-maintain`, which is for work on Orewyn. `--no-skills` leaves them out.
+- The copy is pinned to the same Orewyn `rev` as the crate's SDK dependency. `skills/.orewyn-rev` records it.
+- Relative links to Orewyn's docs are rewritten on copy to `https://github.com/orewyn/orewyn/blob/<rev>/docs/...`, so they resolve outside the repository and match the SDK version.
+- `cargo orewyn skills` updates the copied skills to the `rev` of the crate's current SDK dependency. It replaces only the skill folders it installed (the names in Orewyn's `skills/` folder) and never touches a skill the developer added. It prints which skills changed.
 - `cargo orewyn build` warns, and does not fail, when `skills/.orewyn-rev` differs from the SDK's `rev`. The warning names `cargo orewyn skills` as the fix.
 - No network access beyond what cargo already does: the skills come from the SDK's git checkout in cargo's cache. `ponytail:` the skills ship inside the `cargo-orewyn` crate's source. Upgrade path: when the SDK is published (after the API freeze), they ship in the published crate.
 
