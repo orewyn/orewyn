@@ -361,6 +361,7 @@ world world-plugin {
   include logging-plugin;
   import host:worlds/read@0.5.0;
   import host:worlds/manage@0.5.0;
+  import host:players/read@0.3.0;
   import host:players/message@0.3.0;
   import host:players/state@0.3.0;
   import host:players/change@0.3.0;

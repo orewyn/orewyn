@@ -36,6 +36,7 @@
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
         { "title": "Movement checks", "status": "built" },
+        { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" }
       ]
     },

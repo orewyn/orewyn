@@ -67,6 +67,33 @@ ctx.step_ticks(5)?;
 
 Each change applies during the tick and shows in `ctx.ticking()` from the next one. None is saved: a restarted instance ticks 20 times a second ([ADR-0646](../../adr/ADR-0646-plugins-control-the-ticks.md)).
 
+## Who is online
+
+`ctx.players()` lists every player who is online, in any world, ordered by name. Each entry has the `handle`, `name`, `uuid`, `world`, `position`, `yaw` and `pitch`, as the last tick left them. It needs `host:players/read` and a `world-plugin` or `stateful-world-plugin` crate. No query in the manifest is needed.
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &mut Ctx, arena: WorldHandle) -> Result<(), Error> {
+if let Some(player) = ctx.player_named("Alex")? {
+    ctx.send_nearby_message(player.world, player.position, 30.0, "Alex is here")?;
+}
+ctx.send_world_message(arena, "The match starts")?;
+ctx.send_message_for_all("A new match is open")?;
+# Ok(())
+# }
+```
+
+| Call | What it does |
+|---|---|
+| `ctx.player_named(name)` | The player with this name, whatever its capitals |
+| `ctx.player_by_uuid(uuid)` | The player with this UUID |
+| `ctx.players_near(world, point, radius)` | The players of a world at most `radius` blocks from a point |
+| `ctx.send_message_for_all(text)` | A system message to everyone |
+| `ctx.send_world_message(world, text)` | A system message to the players of a world |
+| `ctx.send_nearby_message(world, point, radius, text)` | A system message to the players near a point |
+
+The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-0508](../../adr/ADR-0508-plugins-list-the-players-who-are-online.md)).
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
