@@ -35,6 +35,7 @@ mod parrot;
 mod porter;
 
 use alloc::boxed::Box;
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
@@ -46,7 +47,7 @@ use orewyn::chunks::mobs::{
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
 use orewyn::mob_provider::{Minds, spawns, types};
-use orewyn::prelude::Ctx;
+use orewyn::prelude::{Ctx, Decisions, PlayerDamage};
 use orewyn::world::host::types::handles::WorldHandle;
 
 use axolotl::Axolotl;
@@ -212,7 +213,16 @@ struct Herd {
 }
 
 #[orewyn::handlers]
-impl Herd {}
+impl Herd {
+    /// Says which mob hurts a player, so that the test can name it in a command.
+    #[orewyn::on("orewyn:player/damage")]
+    fn hurt(&mut self, ctx: &mut Ctx, e: &PlayerDamage) -> Decisions<PlayerDamage> {
+        if let Some(mob) = &e.attacker_mob {
+            ctx.info(format!("hurt by {} {} {:032x}", mob.kind, e.kind, mob.uuid));
+        }
+        Decisions::new()
+    }
+}
 
 #[orewyn::provides("orewyn:mobs/api@0.1")]
 impl Herd {

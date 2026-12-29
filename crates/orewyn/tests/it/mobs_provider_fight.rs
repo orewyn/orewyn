@@ -12,6 +12,7 @@ use crate::common;
 use crate::mobs_anger::fight;
 use crate::mobs_hurt::{next, spawned};
 use crate::mobs_taming;
+use common::logs;
 use common::mobs::byte;
 use common::plugins;
 use common::worlds::join;
@@ -80,6 +81,40 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
     instance.shutdown().await;
 }
 
+/// The UUID of the skeleton that the plugin was told hurt a player by `damage`.
+async fn told_of(damage: &str) -> String {
+    let start = format!("hurt by skeleton {damage} ");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        let lines = logs::lines();
+        let found = lines.iter().find_map(|l| l.split_once(&start));
+        if let Some((_, after)) = found {
+            return after.chars().take(32).collect();
+        }
+        assert!(Instant::now() < deadline, "{lines:#?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+#[tokio::test]
+async fn the_plugin_is_told_which_mob_hit_a_player() {
+    logs::capture();
+    let (instance, _ann, _) = hunted().await;
+    instance.command("give Ann carrot");
+    let uuid = told_of("minecraft:mob_attack").await;
+
+    // The ID names the skeleton, to a command as to a mind.
+    instance.command("clear Ann");
+    instance.command(&format!("tp {uuid} 3.5 63 3.5"));
+    let named = "Teleported Skeleton to 3.5";
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !logs::has_line(&[named]) {
+        assert!(Instant::now() < deadline, "{:#?}", logs::lines());
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn it_is_told_of_a_cow_near_it_and_hits_it() {
     let (instance, mut ann, skeleton) = hunted().await;
@@ -104,6 +139,7 @@ async fn it_hits_back_at_whoever_hurt_it() {
 
 #[tokio::test]
 async fn its_arrows_kill_and_the_death_names_it() {
+    logs::capture();
     let (instance, mut ann, _) = hunted().await;
     instance.command("tp Ann 6.5 63 0.5");
     instance.command("give Ann bamboo");
@@ -111,6 +147,8 @@ async fn its_arrows_kill_and_the_death_names_it() {
     let seen = fight(&mut ann, |s| s.iter().any(|f| matches!(f, Fought::Died(_)))).await;
     let died = Fought::Died("death.attack.arrow(Ann,Skeleton)".to_owned());
     assert!(seen.contains(&died), "{seen:#?}");
+    // The plugin was told who shot, too.
+    told_of("minecraft:arrow").await;
     instance.shutdown().await;
 }
 
