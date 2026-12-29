@@ -132,9 +132,12 @@ async fn a_helmet_keeps_the_sun_off() {
     instance.shutdown().await;
 }
 
-#[tokio::test]
-async fn a_door_breaker_of_a_hard_world_breaks_the_door_to_the_player() {
+/// Ann behind a wall with a door, and a door breaker of a hard world on the other side.
+async fn besieged(rules: &[&str]) -> (Instance, TestClient) {
     let (instance, mut ann) = night("hard", "").await;
+    for rule in rules {
+        instance.command(&format!("gamerule {rule}"));
+    }
     // A wall with a window at the eyes, too low to pass, and a door.
     instance.command("fill -8 63 3 8 63 3 stone");
     instance.command("fill -8 65 3 8 66 3 stone");
@@ -144,8 +147,29 @@ async fn a_door_breaker_of_a_hard_world_breaks_the_door_to_the_player() {
     instance.command("fill 8 63 4 8 66 8 stone");
     instance.command("fill -8 63 9 8 66 9 stone");
     zombie(&instance, &mut ann, "0.5 63 6.5", "{CanBreakDoors:1b}").await;
+    (instance, ann)
+}
+
+#[tokio::test]
+async fn a_door_breaker_of_a_hard_world_breaks_the_door_to_the_player() {
+    let (instance, mut ann) = besieged(&[]).await;
 
     // It gets to her only through the door.
+    health_reaches(&mut ann, 15.5).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_door_stays_whole_while_mobs_may_not_grief() {
+    let (instance, mut ann) = besieged(&["mob_griefing false"]).await;
+
+    // Longer than the walk to the door and the 12 seconds that it takes to break.
+    let seen = ann.others_in(Duration::from_secs(20)).await.unwrap();
+    let cracked = seen.iter().any(|o| matches!(o, Other::Cracked { .. }));
+    assert!(!cracked, "{seen:#?}");
+
+    // It waited at the door all along: with the rule back on it comes through.
+    instance.command("gamerule mob_griefing true");
     health_reaches(&mut ann, 15.5).await;
     instance.shutdown().await;
 }
