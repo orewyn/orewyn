@@ -3,11 +3,13 @@
 //! checked as strictly as the client reads it, because a client that cannot read one
 //! disconnects.
 
+mod dialog;
 mod form;
 mod forms;
 mod load;
 mod path;
 
+pub use dialog::{ItemCheck, check_dialog};
 pub use load::{Added, Candidate, Refused, load};
 pub use path::{File, parse_path};
 

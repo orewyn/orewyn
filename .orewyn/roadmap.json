@@ -194,7 +194,9 @@
       "summary": "What plugin code is told, and when.",
       "items": [
         { "title": "The tick as an event a plugin subscribes to", "status": "built" },
-        { "title": "Tick handlers that never hold the tick", "status": "open" }
+        { "title": "Tick handlers that never hold the tick", "status": "open" },
+        { "title": "Loot tables, item modifiers and dialogs written out by a plugin", "status": "built" },
+        { "title": "Predicates written out by a plugin", "status": "open" }
       ]
     }
   ]

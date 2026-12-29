@@ -16,7 +16,7 @@ use crate::vanilla::loot::number::{Float, Int};
 pub(crate) struct Parser<'a> {
     pub(crate) predicates: Predicates<'a>,
     /// Every table's position, for references.
-    pub(crate) tables: BTreeMap<Id, usize>,
+    pub(crate) tables: &'a BTreeMap<Id, usize>,
     /// Whether the table that is read is of a pack, which counts against the budget.
     pub(crate) charged: bool,
 }

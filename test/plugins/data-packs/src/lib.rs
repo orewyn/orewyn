@@ -3,7 +3,8 @@
 //! `/pack-test <predicate>`, `/pack-modify <modifier>` and `/pack-dialog <dialog>` use one.
 //! `/pack-packs` lists the packs, `/pack-reload` reads them again, `/pack-only <id>` switches on
 //! that pack alone, `/pack-none` switches all off, `/pack-recipe` adds a recipe of its own, and
-//! `/pack-loot` and `/pack-grant` roll a loot table and grant an advancement.
+//! `/pack-loot`, `/pack-loot-with` and `/pack-grant` roll a loot table and grant an advancement.
+//! A table, modifier and dialog are each an ID or written out.
 //! `/pack-saved <structure>` tells the size of a structure that a structure block saved.
 //! `/pack-game <line>` runs, resets, clears or stops a game test, and tells how a run ended.
 #![no_std]
@@ -107,6 +108,20 @@ impl Packs {
         ctx.tell(player, &told)
     }
 
+    #[orewyn::command("pack-loot-with <table:text>")]
+    fn loot_with(&mut self, ctx: &mut Ctx, cmd: &Command, table: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let world = ctx.world_of(player)?;
+        let told = match ctx.roll_loot_with(world, table, &LootContext::default()) {
+            Ok(items) => {
+                let items: Vec<&str> = items.iter().map(Item::id).collect();
+                format!("loot {}", items.join(","))
+            }
+            Err(e) => e.message().into(),
+        };
+        ctx.tell(player, &told)
+    }
+
     #[orewyn::command("pack-grant <advancement:text>")]
     fn grant(&mut self, ctx: &mut Ctx, cmd: &Command, id: &str) -> Result<(), Error> {
         let player = cmd.player()?;
@@ -182,11 +197,11 @@ impl Packs {
         let player = cmd.player()?;
         let world = ctx.world_of(player)?;
         let item = Item::new("stick");
-        let changed = ctx.modify_item(world, modifier, &item, &LootContext::default())?;
-        let told = changed.map_or_else(
-            || "nothing".into(),
-            |item| format!("{} x{}", item.id(), item.amount()),
-        );
+        let told = match ctx.modify_item(world, modifier, &item, &LootContext::default()) {
+            Ok(Some(item)) => format!("{} x{}", item.id(), item.amount()),
+            Ok(None) => "nothing".into(),
+            Err(e) => e.message().into(),
+        };
         ctx.tell(player, &told)
     }
 
