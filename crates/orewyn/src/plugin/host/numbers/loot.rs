@@ -15,6 +15,7 @@ use crate::model::item::ItemData;
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
+use crate::plugin::host::written::written;
 use context::{Asked, Context, in_world};
 
 /// `host:loot/tables.roll-fishing` and `roll-with`.
@@ -33,6 +34,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 f64,
             )| {
                 let (worlds, by) = call.by();
+                let table = written("the loot table", &table).map_err(failed)?;
                 let catch = Catch {
                     plugin: by.plugin,
                     table: &table,
@@ -47,6 +49,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "roll-with" => import.answer(
             |call, (world, table, context, seed): (Id, String, Context, i64)| {
                 let (worlds, by) = call.by();
+                let table = written("the loot table", &table).map_err(failed)?;
                 let asked = Asked {
                     plugin: by.plugin,
                     table: &table,

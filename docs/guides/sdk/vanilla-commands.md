@@ -29,7 +29,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs::packs` and `ctx.reload_data_packs` ([switch and reload packs](data.md#switch-and-reload-packs)) | |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
-| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla; `close_dialog` for the first kind | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
+| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla and for one that is [written out](data.md#written-out-values); `close_dialog` for the first kind | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: `fetch_data` |
@@ -42,10 +42,10 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
 | `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |
-| `item` | entities: `ctx.fetch_item_slots`, `set_item_slot` ([every item slot](data.md#every-item-slot)); blocks: `set_container`, `container` | `item modify` with `ctx.modify_item` |
+| `item` | entities: `ctx.fetch_item_slots`, `set_item_slot` ([every item slot](data.md#every-item-slot)); blocks: `set_container`, `container` | `item modify` with `ctx.modify_item`, which takes a [written out](data.md#written-out-values) modifier |
 | `kill` | `ctx.kill_any` | |
 | `locate` | `ctx.locate_structure`, `ctx.locate_biome`, `ctx.locate_point` | |
-| `loot` | `ctx.roll_loot_with`, `roll_fishing`, `give_items`, `set_slot`, `spawn_item` | |
+| `loot` | `ctx.roll_loot_with`, `roll_fishing`, which take a [written out](data.md#written-out-values) table, `give_items`, `set_slot`, `spawn_item` | |
 | `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [Fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities`. `structures::saved` reads what a structure block saved | |

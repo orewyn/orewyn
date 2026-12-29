@@ -1,7 +1,6 @@
 //! `host:loot/tables.test` and `modify`: the predicates and item modifiers that a plugin
 //! names.
 
-use orewyn_model::wire::nbt::{Nbt, snbt};
 use orewyn_shared::world::loot::{AskedLoot, AskedScores, LootBook, LootStack, Named, Refused};
 
 use super::context::{Asked, Context, in_world};
@@ -10,7 +9,7 @@ use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
 use crate::plugin::host::numbers::{Id, Import, handle};
-use orewyn_storage::json::to_json;
+use crate::plugin::host::written::written;
 
 /// The arguments of `modify`: the world, the item modifier, the stacks, the context and
 /// the seed.
@@ -36,6 +35,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         ),
         "modify" => import.answer(|call, (world, name, stacks, context, seed): Modify| {
             let (worlds, by) = call.by();
+            let name = written("the item modifier", &name).map_err(failed)?;
             let asked = Asked {
                 plugin: by.plugin,
                 table: &name,
@@ -46,7 +46,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "integer" => import.answer(|call, (world, text, context, holder, seed): Compute| {
             let (worlds, by) = call.by();
-            let text = written(&text);
+            let text = written("the number provider", &text).map_err(failed)?;
             let asked = Asked {
                 plugin: by.plugin,
                 table: &text,
@@ -65,7 +65,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "float" => import.answer(|call, (world, text, context, holder, seed): Compute| {
             let (worlds, by) = call.by();
-            let text = written(&text);
+            let text = written("the number provider", &text).map_err(failed)?;
             let asked = Asked {
                 plugin: by.plugin,
                 table: &text,
@@ -84,13 +84,6 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         _ => return None,
     })
-}
-
-/// A written provider as JSON: SNBT is turned into it. A name stays as it is.
-fn written(text: &str) -> String {
-    let snbt = snbt::parse(text).ok();
-    let json = snbt.map(|c| to_json(&Nbt::Compound(c)).to_string());
-    json.unwrap_or_else(|| text.to_owned())
 }
 
 fn compute<T>(

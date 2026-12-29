@@ -5,6 +5,7 @@ use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::written::written;
 
 /// Answers one call.
 pub(crate) fn call(
@@ -23,7 +24,9 @@ pub(crate) fn call(
         ("add-pool", [Value::Str(table), Value::Str(name), Value::Str(json)]) => {
             done(book.add_pool(by.plugin, table, name, json))
         }
-        ("roll", [Value::Str(table), Value::S64(seed)]) => book.roll(table, *seed).map(Value::Str),
+        ("roll", [Value::Str(table), Value::S64(seed)]) => written("the loot table", table)
+            .and_then(|table| book.roll(&table, *seed))
+            .map(Value::Str),
         _ => return Err(bad(function)),
     }
     .map_err(failed)
