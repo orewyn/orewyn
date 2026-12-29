@@ -78,6 +78,7 @@
         { "title": "Finding what is near without reading every entity", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },
         { "title": "Display entities", "status": "built" },
+        { "title": "Mannequins", "status": "built" },
         { "title": "Paths for mobs", "status": "built" },
         { "title": "Paths over lava", "status": "built" },
         { "title": "The spawn cycle and its caps", "status": "built" },
