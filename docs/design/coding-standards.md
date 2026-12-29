@@ -58,7 +58,7 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 | Commit messages | `cargo xtask commit-msg`, on the title of a pull request in [GitHub Actions](../guides/github-actions.md) | Conventional commits; a `fix:` changes a test |
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
 | Test scope | `cargo xtask check` | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)) |
-| Merges | The ruleset of main, `cargo xtask merge` | A squash merge through the merge queue, after `Result` passed on the pull request and again on top of main and those ahead of it ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)) |
+| Merges | The ruleset of main, `cargo xtask merge` | A squash merge after `Result` passed on the pull request; every test then runs on main ([ADR-3057](../adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md)) |
 
 ## Lint exceptions
 
