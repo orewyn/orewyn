@@ -60,6 +60,7 @@
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
+        { "title": "Water and lava carry primed TNT", "status": "built" },
         { "title": "Water and lava", "status": "built" },
         { "title": "232 of 271 block classes behave as in vanilla", "status": "built" },
         { "title": "Missing behaviour of the other 39 block classes", "status": "open" }
@@ -76,6 +77,7 @@
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
+        { "title": "Water carries dropped items and experience orbs", "status": "built" },
         { "title": "Extending maps", "status": "open" },
         { "title": "Armour trims", "status": "open" }
       ]
