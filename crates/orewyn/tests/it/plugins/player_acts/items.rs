@@ -70,7 +70,6 @@ async fn a_book_is_written_and_signed_as_the_answer_says() {
 
 #[tokio::test]
 async fn a_lectern_keeps_its_book_when_a_plugin_refuses() {
-    hurry();
     for (id, books) in [(SEE, 1), (STOP, 0)] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         instance.command(concat!(

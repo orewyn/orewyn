@@ -116,7 +116,6 @@ async fn a_stopped_frame_is_not_hung() {
 
 #[tokio::test]
 async fn a_kept_frame_keeps_its_item_and_stays() {
-    hurry();
     let (instance, mut ann, mut bob, _dir) = wall("test:entity-acts-keep").await;
     let id = hung(&mut ann, &mut bob).await;
     // Empty, it may be hit, but not broken.

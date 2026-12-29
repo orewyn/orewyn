@@ -1,6 +1,5 @@
 //! A claimed cartography table: which maps it takes, and what becomes of them.
 
-use crate::common::clock::hurry;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -125,7 +124,6 @@ async fn a_map_without_saved_data_is_not_copied() {
 
 #[tokio::test]
 async fn a_cartography_table_scales_and_locks_a_saved_map() {
-    hurry();
     let dir = tempfile::tempdir().unwrap();
     saved_map(dir.path(), 0);
     let plugins = stations();

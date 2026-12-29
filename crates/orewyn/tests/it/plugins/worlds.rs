@@ -1,7 +1,6 @@
 //! Worlds, the one copy of each plugin and what a client sees of them.
 
 use crate::common;
-use crate::common::clock::hurry;
 
 use common::plugins::{self, stage, world};
 
@@ -50,7 +49,6 @@ async fn a_plugin_moves_a_player_and_the_client_sees_the_respawn() {
 /// join the lobby; the second moves to the arena.
 #[tokio::test]
 async fn a_plugin_that_keeps_state_for_two_worlds_keeps_each_worlds_own() {
-    hurry();
     let dir = stage(&[(
         "orewyn_test_worlds",
         &[
@@ -115,7 +113,6 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
 
 #[tokio::test]
 async fn a_match_maker_puts_two_players_in_a_temporary_world_that_unloads_when_both_leave() {
-    hurry();
     common::logs::capture();
     let dir = stage(&[(
         "orewyn_test_worlds",

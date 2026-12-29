@@ -2,7 +2,7 @@
 //! and gets its rewards.
 
 use crate::common;
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 
 use common::building::providers;
 
@@ -62,7 +62,6 @@ pub(super) async fn heard(client: &mut TestClient, ms: u64) -> Told {
 
 #[tokio::test]
 async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
-    hurry();
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_advancements");
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
@@ -116,7 +115,6 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
 /// With vanilla's advancements off, the plugin's `minecraft:mine` is taken and earned.
 #[tokio::test]
 async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
-    hurry();
     let mut dir = plugins::package_of("orewyn_test_advancements");
     dir.toggles.push(("vanilla:advancements".to_owned(), false));
     let running = reload::start_on(dir, WORLD, "stone").await;

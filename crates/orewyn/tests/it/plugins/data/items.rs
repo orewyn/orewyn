@@ -1,7 +1,6 @@
 //! Values through what happens to their owner: an item that is dropped, picked up, split and
 //! stacked, a block that a piston moves, and a read of the wrong kind (ADR-0424).
 
-use crate::common::clock::hurry;
 use orewyn::tools::testclient::protocol::generated::play::Clientbound;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -28,7 +27,6 @@ async fn left_click(ann: &mut Player, slot: i16) {
 
 #[tokio::test]
 async fn an_item_keeps_every_value_when_dropped_picked_up_split_and_stacked() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
     let held = |counts: &[u8]| {

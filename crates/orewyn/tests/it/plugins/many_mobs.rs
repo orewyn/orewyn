@@ -1,8 +1,8 @@
 //! One plugin runs many mobs: the admin's limit, one call that reads them all, and spawn
 //! rules with conditions, several for a type, on biomes and structures (ADR-0559).
 
+use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
-use crate::common::clock::{InGame, hurry};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -134,7 +134,6 @@ fn kinds<const N: usize>(names: [&str; N]) -> [i32; N] {
 
 #[tokio::test]
 async fn rules_of_any_type_spawn_where_all_their_conditions_hold() {
-    hurry();
     // Vanilla's cycle never spawns villagers or armour stands.
     let wanted = kinds(["villager", "armor_stand"]);
     let seen = natural(None, &wanted).await;

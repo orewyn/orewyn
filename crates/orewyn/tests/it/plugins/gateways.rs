@@ -62,7 +62,6 @@ async fn a_player_waits_for_the_exit_that_a_plugin_sets_and_the_gateway_keeps_it
 
 #[tokio::test]
 async fn a_player_who_walked_far_away_still_goes_through() {
-    hurry();
     let (_dir, instance, mut ann) = gateway("3 63 0").await;
     ann.move_to(3.5, 63.0, 0.5).await.unwrap();
     told(&mut ann, "a player in a gateway").await;
@@ -77,7 +76,6 @@ async fn a_player_who_walked_far_away_still_goes_through() {
 
 #[tokio::test]
 async fn an_entity_waits_for_the_exit_that_a_plugin_sets() {
-    hurry();
     let (_dir, instance, mut ann) = gateway("3 63 0").await;
     instance.command("summon armor_stand 3.5 63 0.5");
     told(&mut ann, "armor_stand in a gateway").await;

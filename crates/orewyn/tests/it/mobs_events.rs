@@ -1,7 +1,7 @@
 //! `orewyn:world/entity-damage` and `entity-death`: a plugin hears of the blows that animals
 //! take and of their deaths, and changes or cancels them.
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -99,7 +99,6 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
 
 #[tokio::test]
 async fn a_plugin_cancels_a_death() {
-    hurry();
     let (_dir, instance, mut ann) = ranch().await;
     let sheep = summon(&instance, &mut ann, "sheep", "").await;
     hit(&instance, &mut ann, "sheep", sheep).await;
@@ -135,7 +134,6 @@ async fn a_plugin_turns_a_villager_that_a_zombie_killed() {
 
 #[tokio::test]
 async fn a_cancelled_arrow_gives_an_animal_no_effects() {
-    hurry();
     let (_dir, instance, mut ann) = ranch().await;
     // Cows take the arrow, pigs do not: the plugin cancels their damage.
     // The plugin lowers `/kill` to one point too, so the cow stays: each has its own line.

@@ -1,6 +1,6 @@
 //! Mobs and players push each other apart, and too many in one block are hurt.
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
@@ -40,7 +40,6 @@ async fn llamas_after(commands: &[&str]) -> f64 {
 
 #[tokio::test]
 async fn two_animals_in_one_block_move_apart() {
-    hurry();
     let apart = llamas_after(&[]).await;
     assert!(apart > 0.5, "{apart}");
 }
@@ -57,7 +56,6 @@ async fn animals_on_a_ladder_do_not_push_each_other() {
 
 #[tokio::test]
 async fn a_player_pushes_the_animal_beside_it_away() {
-    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // She stands at x 0.5.
@@ -94,14 +92,12 @@ fn hurt(cows: &[i32], seen: &[Other]) -> bool {
 /// The default of 24 counts the others, so it takes 25, as in vanilla.
 #[tokio::test]
 async fn twenty_five_cows_in_a_hole_are_crammed() {
-    hurry();
     let (cows, seen) = cows_in_a_hole(25, &[]).await;
     assert!(hurt(&cows, &seen), "{seen:#?}");
 }
 
 #[tokio::test]
 async fn the_game_rule_sets_how_many_cram() {
-    hurry();
     let (cows, seen) = cows_in_a_hole(3, &["gamerule max_entity_cramming 2"]).await;
     assert!(hurt(&cows, &seen), "{seen:#?}");
     let (cows, seen) = cows_in_a_hole(3, &["gamerule max_entity_cramming 0"]).await;

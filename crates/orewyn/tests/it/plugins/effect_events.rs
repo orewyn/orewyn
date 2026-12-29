@@ -1,7 +1,7 @@
 //! `orewyn:player/effect-change`: plugins hear a change of a player's status effects, refuse
 //! it and change it (issue #961).
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -48,7 +48,6 @@ fn started(got: &[Effected], id: i32) -> Option<(i32, i32)> {
 
 #[tokio::test]
 async fn a_refused_effect_is_not_given_or_taken() {
-    hurry();
     let (instance, mut ann, _dir) = ann_with("test:effects-stop").await;
     instance.command("effect give Ann speed 30");
     let got = watch(&mut ann, 700).await;
@@ -78,7 +77,6 @@ async fn a_changed_effect_has_the_level_and_time_that_the_plugin_chose() {
 /// Food and the command raise it, and a removal tells what the player had.
 #[tokio::test]
 async fn a_plugin_hears_of_effects_that_come_and_go() {
-    hurry();
     let (instance, client, _dir) = ann_with("test:effects-see").await;
     let mut ann = Player::new(client);
     instance.command("effect give Ann speed infinite 1");
@@ -106,7 +104,6 @@ async fn a_plugin_hears_of_effects_that_come_and_go() {
 /// What waits for the plugins counts as if it had happened.
 #[tokio::test]
 async fn a_watched_change_is_not_lost_to_another_that_waits() {
-    hurry();
     let (instance, mut ann, _dir) = ann_with("test:effects-see").await;
     instance.command("effect give Ann poison 30");
     instance.command("effect clear Ann");

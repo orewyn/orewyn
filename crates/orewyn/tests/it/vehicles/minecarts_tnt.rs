@@ -48,7 +48,6 @@ async fn a_powered_activator_rail_lights_it_and_its_explosion_leaves_the_rail() 
 
 #[tokio::test]
 async fn lava_lights_it_with_a_short_fuse() {
-    hurry();
     let (instance, mut ann, id) = cart("tnt_minecart").await;
     instance.command("setblock 2 63 2 lava");
     let got = others(&mut ann, 3000).await;
@@ -94,7 +93,6 @@ async fn a_lit_cart_burns_on_after_a_restart() {
 
 #[tokio::test]
 async fn a_burning_arrow_sets_it_off_at_once() {
-    hurry();
     let (instance, id, got) = shot_cart("tnt_minecart", (FLAME, 1)).await;
     // The speed of the arrow adds to the power.
     assert!(radius(&got).is_some_and(|r| r > 4.0), "{got:?}");
@@ -104,7 +102,6 @@ async fn a_burning_arrow_sets_it_off_at_once() {
 
 #[tokio::test]
 async fn a_hit_takes_an_unlit_cart_as_any_other() {
-    hurry();
     let (instance, mut ann, id) = cart("tnt_minecart").await;
     ann.attack(id).await.unwrap();
     let got = others(&mut ann, 1500).await;

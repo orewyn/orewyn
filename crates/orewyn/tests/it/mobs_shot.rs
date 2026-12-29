@@ -64,7 +64,6 @@ async fn a_snowball_hurts_a_cow() {
 
 #[tokio::test]
 async fn a_thrown_trident_hurts_a_cow() {
-    hurry();
     let (instance, mut ann, cow) = range("trident").await;
     shoot(&mut ann, AT_THE_COW, 700).await;
     next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await;
@@ -73,7 +72,6 @@ async fn a_thrown_trident_hurts_a_cow() {
 
 #[tokio::test]
 async fn an_explosion_kills_a_cow_that_stands_by_it() {
-    hurry();
     let (instance, mut ann, cow) = range("stick").await;
     // Out of reach of the blast, and near enough to watch it.
     instance.command("tp Ann 12.5 63 0.5");

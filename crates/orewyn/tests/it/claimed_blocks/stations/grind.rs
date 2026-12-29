@@ -2,7 +2,6 @@
 //! answer
 //! ([ADR-0717](../../../../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
 
-use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
@@ -49,7 +48,6 @@ async fn put_from(ann: &mut Player, from: i16) {
 
 #[tokio::test]
 async fn a_claimed_grindstone_makes_and_pays_what_its_plugin_says() {
-    hurry();
     let off = "[plugins.\"vanilla:crafting\"]\nenabled = false\n";
     let (_dir, instance, mut ann) = at_a_grindstone(&["iron_sword"], off).await;
     put_from(&mut ann, 31).await;
@@ -67,7 +65,6 @@ async fn a_claimed_grindstone_makes_and_pays_what_its_plugin_says() {
 
 #[tokio::test]
 async fn a_claimed_grindstone_takes_only_what_was_answered_and_uses_no_vanilla_rule() {
-    hurry();
     let swords = ["iron_sword", "iron_sword"];
     let (_dir, instance, mut ann) = at_a_grindstone(&swords, "").await;
     put_from(&mut ann, 31).await;
@@ -95,7 +92,6 @@ async fn a_claimed_grindstone_takes_only_what_was_answered_and_uses_no_vanilla_r
 
 #[tokio::test]
 async fn a_claimed_grindstone_shows_nothing_when_the_call_fails() {
-    hurry();
     let (_dir, instance, mut ann) = at_a_grindstone(&["golden_sword"], "").await;
     put_from(&mut ann, 31).await;
     assert_eq!(ann.screen().at(0), some("golden_sword", 1));

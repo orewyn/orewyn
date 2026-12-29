@@ -1,6 +1,6 @@
 //! `shoot` and `projectile-hit`.
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -56,7 +56,6 @@ async fn pushed(bob: &mut Player) -> bool {
 
 #[tokio::test]
 async fn a_throw_and_its_hit_are_heard() {
-    hurry();
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-see", "snowball 2", 1.5).await;
     throw(&mut ann).await;
     assert!(pushed(&mut bob).await);
@@ -66,7 +65,6 @@ async fn a_throw_and_its_hit_are_heard() {
 
 #[tokio::test]
 async fn a_bow_is_heard_with_its_speed() {
-    hurry();
     let (instance, mut ann, _bob, _dir) = pair("test:entity-acts-see", "bow", 6.0).await;
     shoot(&mut ann.client, (EAST, 80.0), 1300).await;
     told(&mut ann, &["shoot arrow 3000", "hit block"]).await;
@@ -75,7 +73,6 @@ async fn a_bow_is_heard_with_its_speed() {
 
 #[tokio::test]
 async fn a_stopped_shot_keeps_the_arrow() {
-    hurry();
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-stop", "bow", 6.0).await;
     shoot(&mut ann.client, (EAST, -2.0), 1300).await;
     let got = bob.client.others_in(Duration::from_secs(1)).await.unwrap();
@@ -89,7 +86,6 @@ async fn a_stopped_shot_keeps_the_arrow() {
 
 #[tokio::test]
 async fn a_plugin_slows_a_shot() {
-    hurry();
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-change", "bow", 6.0).await;
     shoot(&mut ann.client, (EAST, -2.0), 1300).await;
     let got = bob.client.others_in(Duration::from_secs(2)).await.unwrap();
@@ -103,7 +99,6 @@ async fn a_plugin_slows_a_shot() {
 
 #[tokio::test]
 async fn a_stopped_hit_passes_a_player_by() {
-    hurry();
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-keep", "snowball 2", 1.5).await;
     throw(&mut ann).await;
     assert!(!pushed(&mut bob).await);

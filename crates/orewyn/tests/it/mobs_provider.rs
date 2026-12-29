@@ -95,7 +95,6 @@ async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps
 
 #[tokio::test]
 async fn only_the_mobs_that_the_plugin_lists_spawn_by_themselves() {
-    hurry();
     // Mobs appear more than 24 blocks away, so the client looks farther.
     let world = WORLD.replace("view-distance = 2", "view-distance = 5");
     let (instance, mut ann) = herd_in(&world).await;

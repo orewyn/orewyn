@@ -1,7 +1,6 @@
 //! The values on entities of plugins (ADR-0447).
 
 use super::{ALL, say, start};
-use crate::common::clock::hurry;
 
 fn stored_on_entity(open: i64) -> String {
     format!("entity [{ALL}] open Some({open})")
@@ -9,7 +8,6 @@ fn stored_on_entity(open: i64) -> String {
 
 #[tokio::test]
 async fn values_of_an_entity_move_with_it_over_a_restart_and_go_with_it() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let world = save.path().join("world");
     let (instance, mut ann, _dir) = start(&world).await;
@@ -36,7 +34,6 @@ async fn values_of_an_entity_move_with_it_over_a_restart_and_go_with_it() {
 
 #[tokio::test]
 async fn an_entity_keeps_its_values_from_other_plugins_and_has_a_limit() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
     say(&mut ann, "espawn").await;

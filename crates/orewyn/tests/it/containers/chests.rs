@@ -95,7 +95,6 @@ async fn two_chests_side_by_side_are_one_large_chest() {
 
 #[tokio::test]
 async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
-    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     instance.command("give Ann oak_log 2");

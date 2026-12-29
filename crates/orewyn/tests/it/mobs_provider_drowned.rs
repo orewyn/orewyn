@@ -1,7 +1,7 @@
 //! Drowned run by the plugin of a world's mobs (`test:herd`): a client sees them swim, walk on
 //! land and on the floor of water, and throw a trident that hurts and kills in their name.
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -106,7 +106,6 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
 
 #[tokio::test]
 async fn its_trident_flies_and_kills_and_the_death_names_it() {
-    hurry();
     let (instance, mut ann) = started("survival").await;
     instance.command("summon drowned 1.5 63 0.5");
     let seen = next(&mut ann, |s| !spawned(s, "drowned").is_empty()).await;

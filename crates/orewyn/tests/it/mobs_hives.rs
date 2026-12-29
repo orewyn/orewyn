@@ -120,7 +120,6 @@ async fn a_broken_hive_lets_its_bees_out() {
 
 #[tokio::test]
 async fn a_hive_mined_with_silk_touch_keeps_its_bees() {
-    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = enchanted_tools::ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();

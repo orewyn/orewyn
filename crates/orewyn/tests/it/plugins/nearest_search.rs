@@ -1,7 +1,6 @@
 //! `locate-biome` and `locate-point` of `host:blocks/read`: a plugin finds what `/locate`
 //! finds, also a bell in a chunk that is not loaded.
 
-use crate::common::clock::hurry;
 use std::path::Path;
 
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -43,7 +42,6 @@ async fn expect(client: &mut TestClient, line: &str, say: &str) {
 
 #[tokio::test]
 async fn a_plugin_finds_the_locate_biome_and_bell() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let dir = plugins::packages_of(&["orewyn_test_portals", "orewyn_test_landmarks"]);
     let config = plugins::config(&dir, &worlds(save.path(), "orewyn:world"));

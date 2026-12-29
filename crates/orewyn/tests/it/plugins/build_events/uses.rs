@@ -1,6 +1,5 @@
 //! `orewyn:player/use-bucket` and `ignite`: plugins hear them and refuse them (issue #849).
 
-use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 
@@ -98,7 +97,6 @@ async fn a_cancelled_use_keeps_the_blocks_and_the_item() {
 
 #[tokio::test]
 async fn a_plugin_hears_each_use_and_lets_it_happen() {
-    hurry();
     let (instance, mut ann, _dir) = ann_with("test:build-see").await;
     for (sequence, (there, name, leaves, left, heard)) in (1..).zip(USES) {
         let told = use_it(&instance, &mut ann, there, name, sequence).await;

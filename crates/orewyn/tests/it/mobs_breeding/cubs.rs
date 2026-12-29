@@ -1,6 +1,5 @@
 //! The cub of two tamed wolves: a client tells it to sit, so it has its parents' owner.
 
-use crate::common::clock::hurry;
 use std::fmt::Write as _;
 
 use orewyn::net::auth::offline_uuid;
@@ -49,7 +48,6 @@ fn wolves_in_love(owner: [u8; 16]) -> String {
 
 #[tokio::test]
 async fn the_cub_of_tamed_wolves_takes_orders_from_their_owner() {
-    hurry();
     let hex = wolves_in_love(offline_uuid("Ann").into_bytes());
     let dir = plugins::package_of("orewyn_test_templates")
         .settings("test:templates", &format!("paste = \"{hex}\""));

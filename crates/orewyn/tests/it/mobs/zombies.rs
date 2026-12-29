@@ -78,7 +78,6 @@ async fn a_zombie_goes_for_a_player_and_hits_with_the_damage_of_the_difficulty()
 
 #[tokio::test]
 async fn a_hurt_zombie_calls_one_that_did_not_see_the_player() {
-    hurry();
     let (instance, mut ann) = night("normal", "").await;
     // A cell around the hidden one: behind a mere wall it strolls out and sees Ann.
     instance.command("fill -1 63 7 1 65 9 stone");
@@ -124,7 +123,6 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
 
 #[tokio::test]
 async fn a_helmet_keeps_the_sun_off() {
-    hurry();
     let (instance, mut ann) = night("normal", "").await;
     instance.command("gamemode creative Ann");
     let data = "{IsBaby:0b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1}}}";
@@ -205,7 +203,6 @@ async fn kill(instance: &Instance, ann: &mut TestClient, data: &str) -> (i32, Ve
 
 #[tokio::test]
 async fn a_killed_baby_shows_as_one_and_leaves_experience() {
-    hurry();
     let (instance, mut ann) = night("normal", "").await;
     instance.command("give Ann netherite_sword");
     let (id, seen) = kill(&instance, &mut ann, "{IsBaby:1b}").await;
@@ -217,7 +214,6 @@ async fn a_killed_baby_shows_as_one_and_leaves_experience() {
 
 #[tokio::test]
 async fn killed_zombies_leave_their_loot() {
-    hurry();
     let (instance, mut ann) = night("normal", "").await;
     instance.command("give Ann netherite_sword");
     // One in three leaves no rotten flesh, so kill until one does.
@@ -235,7 +231,6 @@ async fn killed_zombies_leave_their_loot() {
 
 #[tokio::test]
 async fn a_zombie_that_is_turned_off_goes_for_nobody() {
-    hurry();
     let off = "\n[plugins]\n\"vanilla:mobs/zombie\" = false\n";
     let (instance, mut ann) = night("normal", off).await;
     let id = zombie(&instance, &mut ann, "2.5 63 0.5", "{IsBaby:0b}").await;

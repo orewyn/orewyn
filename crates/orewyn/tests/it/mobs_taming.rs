@@ -124,7 +124,6 @@ pub(crate) async fn tame(instance: &Instance, ann: &mut TestClient, data: &str) 
 
 #[tokio::test]
 async fn a_tamed_wolf_sits_until_told_and_then_follows_its_owner() {
-    hurry();
     let (instance, mut ann, wolf) = tamed(&config(None)).await;
     instance.command("tp Ann 0.5 63 0.5");
     ann.others_in(Duration::from_secs(1)).await.unwrap();

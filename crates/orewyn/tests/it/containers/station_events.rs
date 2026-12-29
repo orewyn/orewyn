@@ -30,7 +30,6 @@ async fn chest_at(ann: &mut Player, [x, y, z]: [i32; 3]) {
 
 #[tokio::test]
 async fn a_plugin_keeps_a_chest_shut() {
-    hurry();
     // `test:hands` cancels openings west of x = -10.
     let (instance, mut ann, _dir) = hands("creative", -11.5, &["chest"]).await;
     chest_at(&mut ann, [-12, 63, 2]).await;

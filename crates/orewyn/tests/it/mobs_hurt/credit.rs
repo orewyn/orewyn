@@ -1,6 +1,6 @@
 //! Which deaths count as a player's, for the drops that only those give (issue #2123).
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -34,7 +34,6 @@ async fn with_ann() -> (Instance, TestClient) {
 
 #[tokio::test]
 async fn a_mob_that_no_player_hurt_drops_nothing_meant_for_a_player() {
-    hurry();
     let (instance, mut ann) = with_ann().await;
     for n in 0..RABBITS {
         let (x, z) = (n % 10, 4 + n / 10);
@@ -78,7 +77,6 @@ const SHOTS: u8 = 20;
 
 #[tokio::test]
 async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
-    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = enchanted_tools::ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();

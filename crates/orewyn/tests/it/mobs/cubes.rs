@@ -76,7 +76,6 @@ async fn a_slime_jumps_at_a_player_and_hurts_by_its_size() {
 
 #[tokio::test]
 async fn a_magma_cube_of_the_smallest_size_hurts() {
-    hurry();
     let (instance, mut ann) = pit("").await;
     summon(&instance, &mut ann, "magma_cube", "3.5 63 0.5", "{Size:0}").await;
     health_reaches(&mut ann, 17.0).await;
@@ -98,7 +97,6 @@ async fn the_smallest_slime_touches_without_harm() {
 
 #[tokio::test]
 async fn a_dead_slime_splits_into_slimes_of_half_its_size() {
-    hurry();
     let (instance, mut ann) = pit("").await;
     instance.command("gamemode creative Ann");
     let (seen, big) = summon(
@@ -126,7 +124,6 @@ async fn a_dead_slime_splits_into_slimes_of_half_its_size() {
 
 #[tokio::test]
 async fn the_smallest_slimes_leave_slime_balls_and_do_not_split() {
-    hurry();
     let (instance, mut ann) = pit("").await;
     instance.command("gamemode creative Ann");
     // One in three leaves no ball, so kill until one does.
@@ -165,7 +162,6 @@ async fn a_new_slime_has_one_of_the_three_sizes() {
 
 #[tokio::test]
 async fn a_slime_that_is_turned_off_hurts_nobody() {
-    hurry();
     let off = "\n[plugins]\n\"vanilla:mobs/slime\" = false\n";
     let (instance, mut ann) = pit(off).await;
     summon(&instance, &mut ann, "slime", "3.5 63 0.5", "{Size:3}").await;

@@ -1,7 +1,6 @@
 //! `orewyn:world/item-flow`: a plugin hears where items come from and where they go, and what it
 //! adds up is what there is (issue #1197).
 
-use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Stack;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
@@ -150,7 +149,6 @@ async fn mine_box(ann: &mut Player) {
 
 #[tokio::test]
 async fn what_a_machine_makes_has_a_source_and_what_is_inside_an_item_is_counted() {
-    hurry();
     let dir = plugins::package_of("orewyn_test_flow");
     common::logs::capture();
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;

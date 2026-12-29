@@ -2,7 +2,6 @@
 //! a title, a boss bar, the sidebar, teams and numbers beside names.
 
 use crate::common;
-use crate::common::clock::hurry;
 
 use common::clients::only;
 use common::plugins;
@@ -91,7 +90,6 @@ fn team_named_red(s: Seen) -> Seen {
 
 #[tokio::test]
 async fn a_plugin_shows_changes_and_removes_a_sidebar_and_a_team() {
-    hurry();
     let team = |members: &[&str]| Seen::Team {
         name: String::new(),
         prefix: "[red][Red] ".into(),
@@ -163,7 +161,6 @@ async fn a_member_moved_to_another_team_does_not_leave_the_old_one() {
 
 #[tokio::test]
 async fn one_viewer_sees_scores_team_rules_and_score_texts_and_another_sees_nothing() {
-    hurry();
     let score = |place, name: &str, n| Seen::Score(place, name.to_owned(), n);
     let instance = plugins::start(&only("test:scores"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;

@@ -156,7 +156,6 @@ pub(crate) async fn set_down(ann: &mut TestClient, kind: &str) -> i32 {
 
 #[tokio::test]
 async fn a_chest_cart_opens_keeps_what_is_put_in_and_drops_it_when_broken() {
-    hurry();
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let id = set_down(&mut ann, "chest_minecart").await;
@@ -185,7 +184,6 @@ async fn a_chest_cart_opens_keeps_what_is_put_in_and_drops_it_when_broken() {
 
 #[tokio::test]
 async fn a_furnace_cart_that_takes_coal_drives_away_from_the_player() {
-    hurry();
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     for (sequence, x) in (10..).zip(3..7) {
@@ -203,7 +201,6 @@ async fn a_furnace_cart_that_takes_coal_drives_away_from_the_player() {
 
 #[tokio::test]
 async fn a_chest_cart_keeps_its_items_over_a_restart() {
-    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;

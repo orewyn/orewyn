@@ -2,7 +2,6 @@
 //! translations, key bindings, insertions, fonts and shadow colours.
 
 use crate::common;
-use crate::common::clock::hurry;
 
 use common::clients::only;
 use common::plugins;
@@ -11,7 +10,6 @@ use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
 #[tokio::test]
 async fn every_part_of_a_text_reaches_the_client() {
-    hurry();
     let instance = plugins::start(&only("test:richtext"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let found = seen(&mut ann, 1500).await;
@@ -43,7 +41,6 @@ async fn every_part_of_a_text_reaches_the_client() {
 
 #[tokio::test]
 async fn the_texts_of_events_keep_their_parts() {
-    hurry();
     let instance = plugins::start(&only("test:richevents"), TWO_WORLDS).await;
     let mut pinger = TestClient::connect(instance.local_addr()).await.unwrap();
     let status = pinger.status().await.unwrap();

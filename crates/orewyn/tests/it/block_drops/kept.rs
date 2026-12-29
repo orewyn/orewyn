@@ -51,21 +51,18 @@ async fn a_banner_keeps_its_patterns_and_name() {
 
 #[tokio::test]
 async fn a_chest_keeps_its_name() {
-    hurry();
     let kept = broken(CHEST, "chest").await;
     assert!(kept.contains("Loot"), "{kept}");
 }
 
 #[tokio::test]
 async fn a_head_keeps_its_profile() {
-    hurry();
     let kept = broken(HEAD, "player_head").await;
     assert!(kept.contains("Notch"), "{kept}");
 }
 
 #[tokio::test]
 async fn a_banner_whose_support_goes_keeps_its_patterns() {
-    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "netherite_axe").await;
     instance.command("setblock 2 63 0 dirt");

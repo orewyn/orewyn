@@ -2,7 +2,6 @@
 //! chest, and edits during clicks without duplicating an item.
 
 use crate::common;
-use crate::common::clock::hurry;
 
 use common::building::{item, start_plugins};
 use common::inventory::{Player, some};
@@ -46,7 +45,6 @@ async fn say(ann: &mut Player, word: &str) -> String {
 
 #[tokio::test]
 async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
-    hurry();
     let (instance, _dir) = start("test:kit").await;
     let (client, _) = join(&instance, "Ann").await;
     let mut ann = Player::new(client);
@@ -86,7 +84,6 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
 
 #[tokio::test]
 async fn a_plugin_fills_a_chest_that_players_see() {
-    hurry();
     let (instance, _dir) = start("test:kit").await;
     let (client, _) = join(&instance, "Ann").await;
     let mut ann = Player::new(client);

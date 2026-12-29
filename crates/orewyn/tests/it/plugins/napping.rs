@@ -84,7 +84,6 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
 
 #[tokio::test]
 async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
-    hurry();
     let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:sleep"]).await;
     instance.command("summon zombie 3.5 63 0.5 {NoAI:1b}");
     seen(&mut ann, 300).await;

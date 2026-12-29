@@ -1,7 +1,7 @@
 //! Bundles: filling one by clicks, scrolling in it, emptying it by use and what a destroyed
 //! one leaves (#1335).
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -60,7 +60,6 @@ async fn dropped(ann: &mut Player, ms: u64) -> Vec<Stack> {
 
 #[tokio::test]
 async fn a_bundle_fills_by_weight_and_gives_back_the_stack_that_was_scrolled_to() {
-    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = with_items(
         &instance,
@@ -113,7 +112,6 @@ async fn a_bundle_in_a_bundle_weighs_a_sixteenth_and_what_it_holds() {
 
 #[tokio::test]
 async fn using_a_bundle_throws_out_one_stack_and_holding_on_empties_it() {
-    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = with_items(&instance, &["bundle", "stone 10", "egg 5"]).await;
     fill(&mut ann, &[37, 38]).await;
@@ -142,7 +140,6 @@ async fn using_a_bundle_throws_out_one_stack_and_holding_on_empties_it() {
 
 #[tokio::test]
 async fn a_struck_bundle_leaves_what_it_held() {
-    hurry();
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = with_items(&instance, &["bundle", "stone 10"]).await;
     fill(&mut ann, &[37]).await;

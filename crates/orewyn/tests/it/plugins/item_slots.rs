@@ -1,8 +1,8 @@
 //! `host:inventory`: a plugin reads and sets every slot that `/item` names, of a player, a
 //! mob, an item entity, a minecart, a stand and a frame (ADR-0758).
 
+use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
-use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -41,7 +41,6 @@ async fn run(ann: &mut TestClient, lines: &[&str]) {
 
 #[tokio::test]
 async fn a_plugin_reads_and_sets_every_item_slot() {
-    hurry();
     let dir = plugins::package_of("orewyn_test_slots");
     // The test makes an operator, and the default file would land in the checkout.
     let ops = dir.path.join("ops.json").display().to_string();

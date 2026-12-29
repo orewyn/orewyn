@@ -2,7 +2,6 @@
 //! its command.
 
 use crate::common;
-use crate::common::clock::hurry;
 
 use common::inventory::Player;
 use common::lists::Lists;
@@ -17,7 +16,6 @@ async fn run(player: &mut Player, line: &str) -> String {
 
 #[tokio::test]
 async fn a_plugin_runs_a_level_3_command_only_for_a_sender_who_may() {
-    hurry();
     let lists = Lists::new("values-levels");
     let op = |who: &str, level: u8| {
         let id = offline_uuid(who);

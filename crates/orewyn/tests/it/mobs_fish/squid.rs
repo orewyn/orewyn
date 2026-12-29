@@ -84,7 +84,6 @@ async fn a_hit_squid_squirts_ink_and_flees() {
 
 #[tokio::test]
 async fn a_hit_glow_squid_goes_dark() {
-    hurry();
     let (instance, mut ann, squid) = pool("glow_squid", "", 2.5).await;
     instance.command("tp @e[type=glow_squid] 2.5 63 0.5");
 
@@ -123,7 +122,6 @@ async fn squids_on_land_suffocate_and_drop_their_ink() {
 
 #[tokio::test]
 async fn a_squid_that_is_turned_off_does_not_swim() {
-    hurry();
     let off = "\n[plugins]\n\"vanilla:mobs/squid\" = false\n";
     let (instance, mut ann, squid) = pool("squid", off, 14.5).await;
 

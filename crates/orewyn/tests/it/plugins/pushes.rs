@@ -44,7 +44,6 @@ async fn standing(instance: &Instance) -> TestClient {
 
 #[tokio::test]
 async fn knockback_of_a_hit_replaces_the_velocity() {
-    hurry();
     let mut d = duel("test:changes-see").await;
     said(&mut d.bob, 500).await;
     d.ann.attack(d.bob_seen).await.unwrap();
@@ -75,7 +74,6 @@ async fn a_wind_burst_adds_to_the_velocity() {
 
 #[tokio::test]
 async fn the_pull_of_a_fishing_rod_adds_to_the_velocity() {
-    hurry();
     let dir = only("test:changes-see");
     let instance = started(&dir, "survival").await;
     let (instance, mut ann, mut bob) = pool_on(instance).await;

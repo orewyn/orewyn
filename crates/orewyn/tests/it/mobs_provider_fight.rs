@@ -48,7 +48,6 @@ fn hurt_by(seen: &[Fought], who: i32) -> Option<i32> {
 
 #[tokio::test]
 async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_them() {
-    hurry();
     let (instance, mut ann, skeleton) = hunted().await;
     instance.command("give Ann carrot");
 

@@ -120,7 +120,6 @@ async fn a_hidden_player_is_lost_to_one_viewer_also_after_it_reconnects() {
 
 #[tokio::test]
 async fn a_player_hidden_from_all_is_not_seen_by_those_who_join_later() {
-    hurry();
     let instance = plugins::start(&only("test:hide"), TWO_WORLDS).await;
     let ([mut ann, mut bob, _carl], _) = three(&instance).await;
     let a = offline_uuid("Ann");
@@ -200,7 +199,6 @@ async fn an_unlisted_player_is_not_named_to_the_viewer() {
 
 #[tokio::test]
 async fn npcs_and_entities_are_hidden_from_chosen_viewers() {
-    hurry();
     let instance = plugins::start(&only("test:hide"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;

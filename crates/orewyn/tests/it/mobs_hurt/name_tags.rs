@@ -62,7 +62,6 @@ async fn hand(ann: &mut TestClient, entity: i32) {
 
 #[tokio::test]
 async fn a_named_cow_shows_its_name_uses_the_tag_up_and_keeps_it_over_a_restart() {
-    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
@@ -104,7 +103,6 @@ async fn hatch(instance: &Instance, ann: &mut TestClient, x: i32) -> i32 {
 
 #[tokio::test]
 async fn a_named_monster_never_despawns() {
-    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // Zombies burn by day, and only those of the eggs are wanted.

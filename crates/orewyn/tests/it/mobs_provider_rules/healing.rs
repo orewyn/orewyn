@@ -102,7 +102,6 @@ async fn beef_heals_a_hurt_tamed_wolf_and_then_has_it_fall_in_love() {
 
 #[tokio::test]
 async fn a_wild_wolf_whose_food_is_for_tamed_ones_takes_none() {
-    hurry();
     let (instance, mut ann) = herd_world().await;
     instance.command("give Ann diamond_sword");
     instance.command("give Ann beef");

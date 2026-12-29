@@ -1,7 +1,7 @@
 //! `host:entities/any`: a plugin acts on a mob that it did not spawn and on a player,
 //! named by a selector, and another client sees each act (ADR-0642).
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -158,7 +158,6 @@ async fn told(
 
 #[tokio::test]
 async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
-    hurry();
     let dir = plugins::package_of("orewyn_test_entities");
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -188,7 +187,6 @@ async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_eye_height_of_a_player_in_each_pose_and_of_a_mob() {
-    hurry();
     let dir = plugins::package_of("orewyn_test_entities");
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -208,7 +206,6 @@ async fn a_plugin_reads_the_eye_height_of_a_player_in_each_pose_and_of_a_mob() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_attributes_of_a_mob_and_a_player() {
-    hurry();
     let dir = plugins::package_of("orewyn_test_entities");
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;

@@ -1,7 +1,6 @@
 //! `orewyn:player/sleep`, `wake` and `respawn-point`: plugins hear them and refuse them
 //! (issue #737).
 
-use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
@@ -40,7 +39,6 @@ async fn a_refused_player_neither_lies_down_nor_gets_a_respawn_point() {
 
 #[tokio::test]
 async fn a_plugin_hears_of_rest_and_keeps_a_sleeper_who_asks_to_get_up() {
-    hurry();
     let dir = only("test:rest-keep");
     let (instance, mut ann) = at_night(&dir).await;
     ann.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();

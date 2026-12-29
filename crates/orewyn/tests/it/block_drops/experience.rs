@@ -46,7 +46,6 @@ fn total(ann: &Player) -> i32 {
 
 #[tokio::test]
 async fn a_mined_diamond_ore_drops_orbs_that_the_player_collects() {
-    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "netherite_pickaxe").await;
     mine(&instance, &mut ann, 1, "diamond_ore").await;
@@ -107,7 +106,6 @@ async fn the_break_event_starts_at_what_coal_ore_gives() {
 
 #[tokio::test]
 async fn an_ore_that_a_command_or_a_players_tnt_destroys_drops_orbs() {
-    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "stick").await;
     instance.command("setblock 2 63 0 diamond_ore");

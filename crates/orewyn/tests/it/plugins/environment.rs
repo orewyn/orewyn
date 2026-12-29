@@ -2,7 +2,7 @@
 //! border, and takes them back (ADR-0366).
 
 use crate::common;
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -49,7 +49,6 @@ const YOUNG: i64 = 3000;
 
 #[tokio::test]
 async fn two_players_see_their_own_time_weather_and_border_until_a_reset() {
-    hurry();
     let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
@@ -82,7 +81,6 @@ async fn two_players_see_their_own_time_weather_and_border_until_a_reset() {
 
 #[tokio::test]
 async fn what_a_player_sees_stays_in_another_world() {
-    hurry();
     let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     weather(&mut ann, 300).await;
@@ -105,7 +103,6 @@ async fn what_a_player_sees_stays_in_another_world() {
 
 #[tokio::test]
 async fn a_players_weather_holds_while_the_worlds_changes_and_a_reset_shows_it() {
-    hurry();
     // Only a world with a generator has a sky for weather.
     let packages = packages_of(&["orewyn_test_clients", "orewyn_test_flat"]);
     let config = TWO_WORLDS.replace(

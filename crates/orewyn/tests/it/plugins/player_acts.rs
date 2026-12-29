@@ -171,7 +171,6 @@ async fn a_refused_switch_puts_the_client_back_on_the_old_slot() {
 
 #[tokio::test]
 async fn others_see_no_swing_that_a_plugin_refuses() {
-    hurry();
     for (id, swings) in [(SEE, true), (STOP, false)] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = joined(&instance, "Bob").await;

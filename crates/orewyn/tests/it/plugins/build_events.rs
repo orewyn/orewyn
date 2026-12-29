@@ -1,7 +1,6 @@
 //! `orewyn:player/break-block` and `place-block`: plugins hear them, refuse them and change
 //! what a block drops (issue #511).
 
-use crate::common::clock::hurry;
 mod uses;
 
 use orewyn::instance::Instance;
@@ -52,7 +51,6 @@ async fn give(instance: &Instance, ann: &mut Player, name: &str) {
 
 #[tokio::test]
 async fn a_cancelled_break_and_place_keep_the_block_for_both_clients() {
-    hurry();
     let (instance, mut ann, _dir) = ann_with("test:build-stop", "survival").await;
     let mut bob = standing(&instance, "Bob", 500).await;
     instance.command("setblock 2 63 0 torch");

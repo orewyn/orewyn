@@ -1,6 +1,5 @@
 //! The strider of `test:herd`, as a client sees it cross lava, show cold and take water.
 
-use crate::common::clock::hurry;
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -22,7 +21,6 @@ fn harmed(seen: &[Other], strider: i32) -> bool {
 
 #[tokio::test]
 async fn a_strider_walks_over_lava_and_land_shows_cold_and_only_water_hurts_it() {
-    hurry();
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
     instance.command("summon strider 4.5 63 0.5");

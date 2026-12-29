@@ -3,7 +3,6 @@
 //! ADR-0447, ADR-0471).
 
 use crate::common;
-use crate::common::clock::hurry;
 
 mod any_entity;
 mod entities;
@@ -61,7 +60,6 @@ fn stored(open: i64) -> String {
 
 #[tokio::test]
 async fn values_of_every_kind_stay_on_their_chunk_and_block_over_a_restart() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let world = save.path().join("world");
     let (instance, mut ann, _dir) = start(&world).await;
@@ -99,7 +97,6 @@ async fn another_plugin_changes_only_what_is_shared() {
 
 #[tokio::test]
 async fn a_block_that_changes_loses_its_values_and_limits_hold() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
     say(&mut ann, "set").await;
@@ -156,7 +153,6 @@ async fn values_of_a_world_stay_over_a_restart() {
 
 #[tokio::test]
 async fn a_world_keeps_its_values_from_other_plugins_and_has_a_limit() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
     say(&mut ann, "world").await;
@@ -175,7 +171,6 @@ async fn a_world_keeps_its_values_from_other_plugins_and_has_a_limit() {
 
 #[tokio::test]
 async fn values_on_a_player_are_read_and_written_while_it_is_away() {
-    hurry();
     let save = tempfile::tempdir().unwrap();
     let world = save.path().join("world");
     let ann_id = offline_uuid("Ann");

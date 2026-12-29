@@ -69,7 +69,6 @@ async fn light(
 
 #[tokio::test]
 async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
-    hurry();
     let (instance, mut ann, creeper) = beside("", &[]).await;
     let (seen, fought) = light(&instance, &mut ann, creeper).await;
 
@@ -89,7 +88,6 @@ async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
 
 #[tokio::test]
 async fn a_charged_creeper_explodes_twice_as_far() {
-    hurry();
     let (instance, mut ann, creeper) = beside("{powered:1b}", &[]).await;
     let (_, fought) = light(&instance, &mut ann, creeper).await;
 

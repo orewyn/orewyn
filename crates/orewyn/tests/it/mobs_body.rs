@@ -154,7 +154,6 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
 
 #[tokio::test]
 async fn a_lead_holds_it_and_a_player_rides_it_unless_the_plugin_says_no() {
-    hurry();
     logs::capture();
     let dir = plugins::package_of("orewyn_test_mob_body");
     let (instance, mut ann) = start(&dir, &config(None)).await;

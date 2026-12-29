@@ -1,7 +1,6 @@
 //! `orewyn:player/connection`: a plugin reads the figures of a client that sends
 //! normally, in bursts and with packets that are refused.
 
-use crate::common::clock::hurry;
 use std::collections::BTreeMap;
 
 use crate::common;
@@ -44,7 +43,6 @@ async fn figures(client: &mut TestClient) -> BTreeMap<String, u64> {
 
 #[tokio::test]
 async fn a_plugin_reads_the_figures_of_a_client_that_sends_and_bursts() {
-    hurry();
     let instance = plugins::start(&health(), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     // What the join sent is not what this test counts.

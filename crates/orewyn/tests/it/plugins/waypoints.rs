@@ -1,7 +1,6 @@
 //! `host:players` waypoints: a plugin lists what is on the locator bar and changes how a
 //! player's waypoint is drawn (issue 1737).
 
-use crate::common::clock::hurry;
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -61,7 +60,6 @@ async fn loaded(client: &mut TestClient) {
 
 #[tokio::test]
 async fn a_client_sees_the_waypoint_that_a_plugin_changed() {
-    hurry();
     let dir = plugins::package_of("orewyn_test_vitals");
     let instance = plugins::start(&dir, WORLD).await;
     let (mut ann, _) = join(&instance, "Ann").await;

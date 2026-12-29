@@ -2,7 +2,7 @@
 //! or for everyone, without a reconnect (ADR-0381).
 
 use crate::common;
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -38,7 +38,6 @@ async fn sent(client: &mut TestClient, ms: u64) -> Vec<Links> {
 
 #[tokio::test]
 async fn each_player_gets_their_own_links_and_they_win_over_everyones() {
-    hurry();
     let config = format!("{CONFIG}\n{TWO_WORLDS}");
     let instance = plugins::start(&only("test:links"), &config).await;
     let (mut ann, _) = join(&instance, "Ann").await;

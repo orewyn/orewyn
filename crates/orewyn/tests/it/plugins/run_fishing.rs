@@ -1,7 +1,6 @@
 //! A plugin runs fishing with `vanilla:fishing` off: it watches the bobber, puts a bite on the
 //! line, rolls a catch and the player reels it in (issue #1605).
 
-use crate::common::clock::hurry;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -57,7 +56,6 @@ fn biting(seen: &[Other]) -> bool {
 
 #[tokio::test]
 async fn a_plugin_runs_fishing() {
-    hurry();
     let (instance, mut ann, mut bob, _dir, _lists) = pool().await;
     told(&mut ann, "line", &["line none", "cast 0 removed 0"]).await;
     use_rod(&mut ann, EAST, 1).await;

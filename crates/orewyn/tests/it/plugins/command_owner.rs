@@ -1,6 +1,5 @@
 //! Only the plugin of a command that waits adds to its answer and sets its result.
 
-use crate::common::clock::hurry;
 use std::time::Duration;
 
 use crate::common;
@@ -14,7 +13,6 @@ const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n"
 
 #[tokio::test]
 async fn another_plugin_cannot_answer_a_waiting_rcon_command() {
-    hurry();
     let packages = plugins::packages_of(&["orewyn_test_clients", "orewyn_test_command_values"]);
     let instance = plugins::start(&only_in(packages, "test:commands"), RCON).await;
     let (mut ann, _) = join(&instance, "Ann").await;

@@ -102,7 +102,6 @@ async fn a_plugin_hears_each_change_once() {
 
 #[tokio::test]
 async fn a_plugin_teleport_and_game_mode_are_heard_with_their_cause() {
-    hurry();
     let dir = only("test:changes-see")
         .toggle("test:setback", true)
         .toggle("test:creative", true);

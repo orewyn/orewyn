@@ -2,7 +2,7 @@
 //! removes it and hears of it (ADR-0265).
 
 use crate::common;
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use crate::structure_blocks::{press, screen};
 
 use std::time::Duration;
@@ -21,7 +21,6 @@ fn package() -> Dir {
 
 #[tokio::test]
 async fn a_plugin_spawns_reads_marks_moves_and_removes_an_entity() {
-    hurry();
     let instance = plugins::start(&package(), TWO_WORLDS).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (mut ann, _) = join(&instance, "Ann").await;
@@ -145,7 +144,6 @@ async fn a_structure_copies_an_entity_of_a_plugin_under_a_new_number() {
 
 #[tokio::test]
 async fn a_removed_plugin_takes_its_entities_along() {
-    hurry();
     let dir = package();
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut watcher, _) = join(&instance, "Bob").await;

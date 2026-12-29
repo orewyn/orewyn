@@ -2,7 +2,6 @@
 //! a roll gives. It also drops what it rolls with a tool and for a mob.
 
 use crate::common;
-use crate::common::clock::hurry;
 
 use common::building::{joined, start_plugins, world};
 use common::plugins;
@@ -40,7 +39,6 @@ const VANILLA: [&str; 3] = [
 
 #[tokio::test]
 async fn a_plugin_changes_tables_and_its_removal_undoes_them() {
-    hurry();
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_loot");
     let extra = format!(

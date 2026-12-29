@@ -51,7 +51,6 @@ async fn a_cod_swims_about_and_stays_in_its_pool() {
 
 #[tokio::test]
 async fn a_cod_keeps_away_from_a_player() {
-    hurry();
     let (instance, mut ann, cod) = pool("", 4.5).await;
 
     // It began 4 blocks from her, inside the 8 that it keeps. A busy machine ticks
