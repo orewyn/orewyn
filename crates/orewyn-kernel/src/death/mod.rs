@@ -110,13 +110,7 @@ impl Deaths {
 impl State {
     /// Kills a player whose health is gone: what it drops, what everyone is told and its
     /// death screen.
-    fn kill(
-        &mut self,
-        player: EntityId,
-        last: Source,
-        killer: Option<Slayer>,
-        keep: Option<bool>,
-    ) {
+    fn kill(&mut self, player: EntityId, last: Source, killer: Option<Slayer>, keep: Option<bool>) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
