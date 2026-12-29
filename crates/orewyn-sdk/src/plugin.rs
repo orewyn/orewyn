@@ -126,6 +126,8 @@ pub trait Handlers: BlockHandlers {
     /// A claim of a point of interest that this copy asked for was answered
     /// (`#[orewyn::point_claimed]`).
     fn point_claimed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<bool>) {}
+    /// A generator answered with biomes (`#[orewyn::fetched_biomes]`).
+    fn fetched_biomes(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<u32>>) {}
     /// A search for the nearest biome or point of interest ended (`#[orewyn::located_nearest]`).
     fn located_nearest(
         &mut self,

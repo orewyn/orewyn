@@ -528,6 +528,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-preview"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-profiles"
 version = "0.0.2"
 dependencies = [

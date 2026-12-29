@@ -212,6 +212,8 @@ pub enum EdgeEvent {
     Located(Box<crate::model::reply::HostReply>),
     /// A search of a plugin for the nearest biome or point of interest ended.
     Nearest(Box<crate::model::reply::HostReply>),
+    /// The biomes that a generator puts at positions.
+    Biomes(Box<crate::model::reply::HostReply>),
     /// A picture of a plugin was drawn.
     Rendered(Box<crate::model::reply::HostReply>),
     /// A job of a plugin ended.

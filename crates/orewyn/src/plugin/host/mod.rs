@@ -36,6 +36,7 @@ pub(crate) mod folders;
 mod giving_call;
 mod host_advancements;
 mod host_api;
+mod host_biomes;
 mod host_blocks;
 mod host_cache;
 mod host_causes;

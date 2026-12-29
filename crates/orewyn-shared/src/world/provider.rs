@@ -6,6 +6,7 @@
 //!
 //! `ponytail:` owned chunks. Upgrade path: borrowed sections when benchmarks ask for them.
 
+use crate::world::BlockPos;
 use crate::world::behaviour::{BlockView, Built, Snapshot};
 use crate::world::chunk::Chunk;
 use crate::world::dimension::DimensionType;
@@ -15,10 +16,12 @@ use crate::world::preset::Preset;
 use crate::world::status::{Status, StatusPlan, Step};
 use alloc::sync::Arc;
 
+mod dimension;
 mod old;
 mod search;
 mod tile;
 
+pub use dimension::check_dimension;
 pub use old::{OldChunk, OldChunks};
 pub use search::{Found, Sought};
 pub use tile::one_by_one;
@@ -156,6 +159,16 @@ pub trait WorldGenerator: Send + Sync {
         Err("the generator of this world cannot be searched".into())
     }
 
+    /// The biome at each position, as generation would put it there: its ID in the biome
+    /// registry. Like [`Self::find`] it reads nothing of the world.
+    ///
+    /// # Errors
+    ///
+    /// The generator gives no biomes, which is the default, or cannot answer.
+    fn biomes(&self, _world: &WorldCtx, _positions: &[BlockPos]) -> Result<Vec<u32>, String> {
+        Err("the generator of this world gives no biomes".into())
+    }
+
     /// The blocks of a start of `structure` (`namespace:name`) in the chunk of `at`, placed into
     /// the running world, whatever its biome is, as `/place structure` does. `None` is where the
     /// structure does not start there.
@@ -219,28 +232,6 @@ pub trait WorldGenerator: Send + Sync {
     fn dimension_types(&self, _world: &WorldCtx) -> Result<Vec<String>, String> {
         Ok(vec![DimensionType::OVERWORLD.to_owned()])
     }
-}
-
-/// Checks that `generator` fills the dimension type of a world.
-///
-/// # Errors
-///
-/// Names the world, the generator and the types that it supports.
-pub fn check_dimension(
-    generator: &dyn WorldGenerator,
-    id: &str,
-    world: &WorldCtx,
-    dimension_type: &str,
-) -> Result<(), String> {
-    let types = generator.dimension_types(world)?;
-    if types.iter().any(|t| t == dimension_type) {
-        return Ok(());
-    }
-    Err(format!(
-        "world `{}` has `type = \"{dimension_type}\"`, but its generator `{id}` supports only {}",
-        world.world,
-        types.join(", ")
-    ))
 }
 
 /// The key of a chunk's entities in the opaque part of a chunk: the `Entities` list of an

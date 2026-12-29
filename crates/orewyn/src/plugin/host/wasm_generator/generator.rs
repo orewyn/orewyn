@@ -1,6 +1,7 @@
 //! The [`WorldGenerator`] that a bound plugin generator is.
 
 use crate::plugin::logs::{self, Quote};
+use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::{BlockView, Built, Snapshot};
 use orewyn_shared::world::codec::{
     Neighbour, decode_chunk, decode_chunks, decode_spawn, encode_chunk, encode_chunks,
@@ -144,6 +145,10 @@ impl WorldGenerator for WasmGenerator {
         from: [i32; 3],
     ) -> Result<Option<Found>, String> {
         self.find_one(world, sought, from)
+    }
+
+    fn biomes(&self, world: &WorldCtx, positions: &[BlockPos]) -> Result<Vec<u32>, String> {
+        self.biomes_at(world, positions)
     }
 
     fn locate_structure(

@@ -7,7 +7,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use crate::kernel::{PointSearch, Searchable};
 use crate::model::{EdgeLink, HostReply};
 use crate::plugin::host::later;
-use orewyn_shared::world::codec::encode_nearest;
+use orewyn_shared::world::BlockPos;
+use orewyn_shared::world::codec::{encode_biomes_answer, encode_nearest};
 use orewyn_shared::world::provider::Sought;
 use orewyn_shared::world::structures::encode_located;
 
@@ -25,6 +26,10 @@ pub(crate) enum Work {
         from: [i32; 3],
     },
     Point(PointSearch),
+    BiomesAt {
+        world: Searchable,
+        positions: Vec<BlockPos>,
+    },
 }
 
 /// One search, with the reply that waits for its answer.
@@ -89,6 +94,11 @@ fn run(waiting: &Receiver<Search>, link: &EdgeLink) {
             Work::Point(search) => {
                 reply.bytes = encode_nearest(&search());
                 later::deliver(reply, |reply| link.nearest(reply));
+            }
+            Work::BiomesAt { world, positions } => {
+                let found = world.generator.biomes(&world.ctx, &positions);
+                reply.bytes = encode_biomes_answer(&found);
+                later::deliver(reply, |reply| link.biomes(reply));
             }
         }
     }

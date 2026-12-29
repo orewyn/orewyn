@@ -1,9 +1,11 @@
-//! The calls of `orewyn:world-gen/structures`, which a generator may provide.
+//! The calls of `orewyn:world-gen/structures` and `biomes`, which a generator may provide.
 
+use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{Built, Snapshot};
 use orewyn_shared::world::codec::{
-    decode_area, decode_built, decode_found, decode_spawn, encode_chunks, encode_world,
+    decode_area, decode_biome_ids, decode_built, decode_found, decode_spawn,
+    encode_block_positions, encode_chunks, encode_world,
 };
 use orewyn_shared::world::provider::{Found, Sought, WorldCtx};
 
@@ -43,6 +45,23 @@ impl WasmGenerator {
         });
         let bytes = answer.ok_or("The generator of this world cannot be searched")??;
         decode_found(&bytes).map_err(|e| e.to_string())
+    }
+
+    /// Calls `orewyn:world-gen/biomes`.
+    pub(super) fn biomes_at(
+        &self,
+        world: &WorldCtx,
+        positions: &[BlockPos],
+    ) -> Result<Vec<u32>, String> {
+        let biomes = self.bound.get().and_then(|b| b.biomes.clone());
+        let biomes = biomes.ok_or("the generator of this world gives no biomes")?;
+        let (about, at) = (encode_world(world), encode_block_positions(positions));
+        let bytes = self.call(world, |_, handle| {
+            biomes.at(handle, about.clone(), at.clone())
+        })?;
+        decode_biome_ids(&bytes)
+            .filter(|ids| ids.len() == positions.len())
+            .ok_or_else(|| "the generator did not answer a biome for each position".into())
     }
 
     pub(super) fn locate_one(

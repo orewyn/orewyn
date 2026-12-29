@@ -124,6 +124,12 @@ Raised with a world: no.
 
 No field: handlers react to it.
 
+## `orewyn:loot/map`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/attack`
 
 Raised with a world: yes.

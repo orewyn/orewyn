@@ -128,7 +128,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
     if contract == "host:blocks/read"
         && matches!(
             function,
-            "fetch" | "find-points" | "locate-biome" | "locate-point"
+            "fetch" | "find-points" | "locate-biome" | "locate-point" | "fetch-biomes"
         )
     {
         return false;

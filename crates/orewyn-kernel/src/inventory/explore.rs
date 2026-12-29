@@ -8,7 +8,7 @@ use orewyn_shared::world::loot::{Explore, Explored};
 use orewyn_shared::world::provider::{Sought, WorldCtx, WorldGenerator};
 
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::maps::MapShelf;
+use crate::kernel::maps::{LootMade, MapShelf};
 use crate::model::map::{MAX_SCALE, MapData};
 
 /// What one container makes its maps with.
@@ -67,6 +67,12 @@ impl Explore for Explorer {
         let mut data = MapData::fresh(&self.ctx.world, at, scale);
         data.unlimited = true;
         let map = self.maps.create(data)?;
+        self.maps.of_loot.push(LootMade {
+            world: self.ctx.world.clone(),
+            map,
+            at,
+            destination: tag.trim_start_matches('#').to_owned(),
+        });
         Some(Explored { map, at })
     }
 }

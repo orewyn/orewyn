@@ -49,6 +49,7 @@ mod cause;
 mod fetch;
 mod ticks;
 pub use ticks::ScheduledTick;
+mod biomes;
 #[cfg(orewyn_blocks)]
 pub mod level;
 #[cfg(orewyn_blocks)]
@@ -61,6 +62,7 @@ mod station;
 #[cfg(orewyn_blocks)]
 mod updates;
 use crate::Vec3;
+pub(crate) use biomes::{BIOMES, biomes};
 #[cfg(orewyn_blocks)]
 pub use cause::Cause;
 #[cfg(orewyn_worlds)]
