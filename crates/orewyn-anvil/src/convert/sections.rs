@@ -34,11 +34,14 @@ pub fn read(
         let c = item
             .as_compound()
             .ok_or_else(|| bad(what, "a chunk section is not a compound"))?;
-        let Some(Nbt::Byte(y)) = c.get("Y") else {
-            return Err(bad(what, "a chunk section has no Y"));
+        // A Byte, but `--forceUpgrade` writes some as an Int; vanilla reads any number.
+        let y = match c.get("Y") {
+            Some(Nbt::Byte(y)) => i32::from(*y),
+            Some(Nbt::Int(y)) => *y,
+            _ => return Err(bad(what, "a chunk section has no Y")),
         };
         // Light has one chunk section below and one above the build height.
-        let Ok(slot) = usize::try_from(i32::from(*y) - min + 1) else {
+        let Ok(slot) = usize::try_from(y.saturating_sub(min - 1)) else {
             return Err(bad(
                 what,
                 format!("chunk section Y={y} is below the dimension"),
