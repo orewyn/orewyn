@@ -4,7 +4,7 @@
 allay | Fallow | fallow#264 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
 armadillo | Fallow | done | Fallow `plugins/fallow-mobs/src/behaviour/curl.rs`, Fallow `plugins/fallow-mobs/src/behaviour/tests/curl.rs`
 axolotl | Fallow | fallow#269 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-bat | Fallow | orewyn#2889 | Hangs and flies (Fallow `plugins/fallow-mobs/src/behaviour/flit.rs`); the sound and the speed need the core
+bat | Fallow | fallow#558 | Hangs and flies (Fallow `plugins/fallow-mobs/src/behaviour/flit.rs`), slower than in vanilla and with no sound as it takes off
 bee | Fallow | fallow#276 | Pollinates and uses hives; never stings and grows no crops; dispensers: fallow#410
 blaze | Fallow | fallow#254 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
 skeleton stray bogged parched | Fallow | fallow#285 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
