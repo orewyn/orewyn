@@ -130,12 +130,12 @@ async fn an_explosion_reaches(drops: bool) {
 
 #[tokio::test]
 async fn what_loses_its_support_drops() {
-    support_goes(true).await;
+    Box::pin(support_goes(true)).await;
 }
 
 #[tokio::test]
 async fn what_loses_its_support_without_entity_drops_leaves_nothing() {
-    support_goes(false).await;
+    Box::pin(support_goes(false)).await;
 }
 
 #[tokio::test]
