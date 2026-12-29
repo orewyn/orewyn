@@ -1,6 +1,6 @@
 //! Saving to a storage that rewrites one file for all chunks: the tick hands it the changed
 //! chunks, which it keeps in memory, and the file is written once for each save interval, beside
-//! the ticks ([ADR-0324](../../../../docs/adr/ADR-0324-a-whole-file-world-is-written-from-a-snapshot.md)).
+//! the ticks ([ADR-3229](../../../../docs/adr/ADR-3229-a-whole-file-world-is-written-from-a-snapshot.md)).
 
 use std::sync::Arc;
 

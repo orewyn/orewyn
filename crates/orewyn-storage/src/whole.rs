@@ -2,7 +2,7 @@
 //! the world opens and written whole. A format implements [`WorldFile`]; [`WholeWorld`] makes a
 //! [`WorldStorage`] of it. The chunks are shared with the running world, and a write of the file
 //! works on a snapshot, so that no load or [`WorldStorage::keep`] waits for it
-//! ([ADR-0324](../../../docs/adr/ADR-0324-a-whole-file-world-is-written-from-a-snapshot.md)).
+//! ([ADR-3229](../../../docs/adr/ADR-3229-a-whole-file-world-is-written-from-a-snapshot.md)).
 
 use crate::model::saving::Saving;
 use crate::model::world_storage::{WorldMeta, WorldStorage};
