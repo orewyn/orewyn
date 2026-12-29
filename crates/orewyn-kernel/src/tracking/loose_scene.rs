@@ -34,6 +34,8 @@ impl State {
     pub(super) fn add_boats(&mut self, scenes: &mut BTreeMap<String, Scene>) {
         let mut kept = BTreeMap::new();
         let mut seen = BTreeMap::new();
+        let format = self.player_settings.items.format.as_deref();
+        let format = format.map(|f| -> &dyn AppearanceFormat { f });
         for (world, chunks) in &mut self.chunks {
             for (&number, b) in &mut chunks.boats.all {
                 seen.insert((world.clone(), number), (b.kind, b.position));
@@ -52,7 +54,8 @@ impl State {
                 if std::mem::take(&mut b.bubble_changed) || b.wobble.changed || paddled {
                     i.flags = i.flags | Flags::METADATA;
                 }
-                let source = Source::Vehicle(Boats::uuid(world, number), b.kind.id(), b.metadata());
+                let source =
+                    Source::Vehicle(Boats::uuid(world, number), b.kind.id(), b.metadata(format));
                 scenes.entry(world.clone()).or_default().add(i, source);
             }
         }
