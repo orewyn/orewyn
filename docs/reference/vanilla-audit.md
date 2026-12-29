@@ -6,7 +6,7 @@ Each entry of vanilla, who owns it by [the line](../design/core.md#the-line), an
 
 ## Game rules
 
-The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anybody in Fallow, 6 open in Fallow, 24 done in Orewyn.
+The registry `minecraft:game_rule`. Rows: 12 done in Fallow, 1 not built by anybody in Fallow, 5 open in Fallow, 24 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -20,7 +20,7 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 | `elytra_movement_check` | Orewyn | done | `crates/orewyn/tests/it/game_rules.rs` |
 | `ender_pearls_vanish_on_death`, `reduced_debug_info` | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs` |
 | `entity_drops` | Orewyn | done | `crates/orewyn/tests/it/hanging_drops.rs` |
-| `fire_spread_radius_around_player` | Fallow | open: [fallow#486](https://github.com/orewyn/fallow/issues/486) | Only 0 is applied |
+| `fire_spread_radius_around_player` | Fallow | done | Fallow `plugins/fallow-fire` |
 | `forgive_dead_players`, `universal_anger` | Fallow | open: [fallow#487](https://github.com/orewyn/fallow/issues/487) |  |
 | `global_sound_events`, `limited_crafting` | Orewyn | done | `crates/orewyn/tests/it/game_rules_built.rs` |
 | `immediate_respawn`, `keep_inventory`, `show_death_messages` | Orewyn | done | `crates/orewyn/tests/it/death.rs` |
@@ -121,7 +121,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 17 done in Orewyn, 50 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 20 done in Orewyn, 47 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -136,9 +136,9 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 | `bee`, `cat`, `creaking`, `warden` | Orewyn | open: [orewyn#2888](https://github.com/orewyn/orewyn/issues/2888) | Looks that a mind cannot set: an angry or stung bee, a lying cat, an active or crumbling creaking, the anger of a warden (`crates/orewyn-model/src/model/appearance/table.rs`). The events of a warden also need orewyn#2791 |
 | `ghast`, `happy_ghast`, `phantom`, `vex`, `blaze`, `breeze`, `wither` | Orewyn | open: [orewyn#2880](https://github.com/orewyn/orewyn/issues/2880) | Not in `crates/orewyn-kernel/src/entities/walkers.rs`: a mind cannot fly or walk it. A ridden happy ghast flies (`crates/orewyn/tests/it/mobs_provider_mounts.rs`). Wither: also the targets of its side heads and its invulnerable start are not shown |
 | `block_display`, `item_display`, `text_display`, `interaction` | Orewyn | done | `crates/orewyn/tests/it/loaded_displays.rs` |
-| `skeleton`, `stray`, `bogged`, `parched`, `zombie`, `husk`, `drowned`, `zombie_villager`, `zombified_piglin`, `wither_skeleton`, `piglin`, `piglin_brute`, `pillager`, `vindicator`, `evoker`, `illusioner`, `witch` | Orewyn | open: [orewyn#2885](https://github.com/orewyn/orewyn/issues/2885) | No look for raised arms, a drawn bow or crossbow, a spell, a dance or a drink (`crates/orewyn-model/src/model/appearance/table.rs`). The rest of the body walks: `crates/orewyn-kernel/src/entities/walkers.rs` |
+| `skeleton`, `stray`, `bogged`, `parched`, `zombie`, `husk`, `drowned`, `zombie_villager`, `zombified_piglin`, `wither_skeleton`, `piglin`, `piglin_brute`, `pillager`, `vindicator`, `evoker`, `illusioner`, `witch` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_looks/combat.rs`, and the body walks: `crates/orewyn-kernel/src/entities/walkers.rs` |
 | `breeze_wind_charge` | Orewyn | open: [orewyn#2879](https://github.com/orewyn/orewyn/issues/2879) | No mob can shoot one and nothing bursts it (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
-| `camel`, `camel_husk` | Orewyn | open: [orewyn#2874](https://github.com/orewyn/orewyn/issues/2874) | No sitting and no dash (and no fall damage from a ride, orewyn#2872). Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. |
+| `camel`, `camel_husk` | Orewyn | open: [orewyn#2874](https://github.com/orewyn/orewyn/issues/2874) | No sitting and no dash. Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. |
 | `spider`, `cave_spider` | Orewyn | open: [orewyn#2887](https://github.com/orewyn/orewyn/issues/2887) | Does not climb walls, and no climbing look (`crates/orewyn-kernel/src/entities/walkers.rs`) |
 | `chest_minecart`, `hopper_minecart`, `furnace_minecart`, `tnt_minecart` | Fallow | open: [fallow#543](https://github.com/orewyn/fallow/issues/543) | Water, lava, cobweb and slime do not act on a cart, and it waits at the edge of the loaded chunks. Built in the core: `crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/minecarts_tnt.rs`. The move to Fallow is fallow#13 |
 | `chicken` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Lays and takes no fall damage: `crates/orewyn/tests/it/mobs_surroundings.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
@@ -149,7 +149,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 | `creeper` | Fallow | open: [fallow#556](https://github.com/orewyn/fallow/issues/556) | A charged one knocks no head off what it kills (`crates/orewyn-kernel/src/entities/native/fuse.rs`) |
 | `cushion` | Fallow | open: [fallow#466](https://github.com/orewyn/fallow/issues/466) | The core keeps and shows one that a world or plugin has; no item places it and nobody sits on it |
 | `dolphin` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Saves its air: `crates/orewyn/tests/it/mobs_provider_looks/dolphin.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
-| `horse`, `donkey`, `mule`, `skeleton_horse`, `zombie_horse`, `pig` | Orewyn | open: [orewyn#2872](https://github.com/orewyn/orewyn/issues/2872) | A mount takes no fall damage from a ride. Ridden, dressed and saved: `crates/orewyn/tests/it/mobs_provider_mounts.rs` |
+| `horse`, `donkey`, `mule`, `skeleton_horse`, `zombie_horse`, `pig` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_mounts/falls.rs` and `crates/orewyn/tests/it/mobs_provider_mounts.rs` |
 | `dragon_fireball` | Orewyn | open: [orewyn#2877](https://github.com/orewyn/orewyn/issues/2877) | No mob can shoot one and it leaves no cloud (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
 | `egg` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/hit.rs` hatches the chicks |
 | `guardian`, `elder_guardian`, `turtle`, `frog`, `tadpole`, `nautilus`, `zombie_nautilus` | Orewyn | open: [orewyn#2881](https://github.com/orewyn/orewyn/issues/2881) | Not in `crates/orewyn-kernel/src/entities/walkers.rs`: a mind cannot swim or walk it |
@@ -173,7 +173,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 | `hoglin`, `zoglin`, `ravager` | Orewyn | open: [orewyn#2791](https://github.com/orewyn/orewyn/issues/2791) | A mob plugin cannot send the entity events of their attacks, or of the roar and stun of a ravager. Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. |
 | `snowball`, `ice_ball` | Orewyn | done | `crates/orewyn/tests/it/projectiles/thrown_damage.rs` |
 | `iron_golem` | Orewyn | open: [orewyn#2791](https://github.com/orewyn/orewyn/issues/2791) | No arm swing and no offered poppy. Built from blocks: `crates/orewyn/tests/it/golems.rs` |
-| `item` | Orewyn | open: [orewyn#2863](https://github.com/orewyn/orewyn/issues/2863) | Lava burns and explosions break netherite too, and fire and cactus do nothing to items (`crates/orewyn-kernel/src/drops/step.rs`, `crates/orewyn-kernel/src/explosion/entities.rs`). Merging and pickup are built: `crates/orewyn/tests/it/drops.rs` |
+| `item` | Orewyn | done | `crates/orewyn/tests/it/drops.rs` and `crates/orewyn/tests/it/drops/harm.rs` |
 | `leash_knot` | Orewyn | done | `crates/orewyn/tests/it/mobs_leash.rs` |
 | `lightning_bolt` | Orewyn | done | `crates/orewyn/tests/it/lightning.rs`, `crates/orewyn/tests/it/storms.rs` |
 | `splash_potion`, `lingering_potion` | Orewyn | done | `crates/orewyn/tests/it/potions.rs` |
@@ -205,13 +205,13 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 
 
 ## Mobs: minds
 
-The living entities of `reports/spawn.json` that have a mind. Rows: 3 done in Fallow, 1 not built by anybody in Fallow, 59 open in Fallow.
+The living entities of `reports/spawn.json` that have a mind. Rows: 4 done in Fallow, 1 not built by anybody in Fallow, 58 open in Fallow.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
 | `allay` | Fallow | open: [fallow#264](https://github.com/orewyn/fallow/issues/264) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
 | `armadillo` | Fallow | done | Fallow `plugins/fallow-mobs/src/behaviour/curl.rs`, Fallow `plugins/fallow-mobs/src/behaviour/tests/curl.rs` |
-| `axolotl` | Fallow | open: [fallow#269](https://github.com/orewyn/fallow/issues/269) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
+| `axolotl` | Fallow | done | Fallow `plugins/fallow-mobs/src/kinds.rs` and `crates/orewyn/tests/it/mobs_provider_looks/axolotl.rs` |
 | `bat` | Fallow | open: [fallow#558](https://github.com/orewyn/fallow/issues/558) | Hangs and flies (Fallow `plugins/fallow-mobs/src/behaviour/flit.rs`), slower than in vanilla and with no sound as it takes off |
 | `bee` | Fallow | open: [fallow#276](https://github.com/orewyn/fallow/issues/276) | Pollinates and uses hives; never stings and grows no crops; dispensers: fallow#410 |
 | `blaze` | Fallow | open: [fallow#254](https://github.com/orewyn/fallow/issues/254) | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs` |
@@ -275,7 +275,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 3 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 open in Fallow, 57 done in Orewyn, 7 open in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 47 done in Fallow, 23 open in Fallow, 57 done in Orewyn, 7 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -283,7 +283,7 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `AmethystBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` |
 | `BuddingAmethystBlock`, `AmethystClusterBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/minerals.rs` and `crates/orewyn/tests/vanilla/blocks/cases/facing.json` |
 | `AnvilBlock` | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs`, and the use in Fallow `plugins/fallow-crafting` |
-| `AttachedStemBlock` | Fallow | open: [fallow#547](https://github.com/orewyn/fallow/issues/547) | Stays attached when its fruit is gone, so it grows no other |
+| `AttachedStemBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs` |
 | `SaplingBlock`, `MangrovePropaguleBlock`, `AzaleaBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/tree.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal` and `crates/orewyn/tests/it/vanilla/blocks/growth/trees.rs` |
 | `SugarCaneBlock`, `BambooStalkBlock`, `BambooSaplingBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs` and Fallow `plugins/fallow-growth/src/rules/bamboo.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
 | `BannerBlock`, `WallBannerBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs`; marking one on a map is item behaviour |
@@ -344,10 +344,10 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `FarmlandBlock` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Grows moist and is trampled by players, not by mobs |
 | `FenceBlock`, `IronBarsBlock`, `StainedGlassPaneBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/fences_and_panes.json` |
 | `FenceGateBlock`, `TrapDoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/gates_and_trapdoors.json` and `crates/orewyn/tests/vanilla/blocks/cases/openings.json`; by hand. Signals are in the circuit cases |
-| `FireBlock` | Fallow | open: [fallow#486](https://github.com/orewyn/fallow/issues/486) | Spreads by Fallow `plugins/fallow-fire`; only the radius 0 of the game rule holds |
+| `FireBlock` | Fallow | done | Fallow `plugins/fallow-fire` |
 | `FlowerPotBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/pots.json` and `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json` |
 | `SnifferEggBlock`, `FrogspawnBlock` | Fallow | open: [fallow#235](https://github.com/orewyn/fallow/issues/235) |  |
-| `GrassBlock` | Fallow | open: [fallow#549](https://github.com/orewyn/fallow/issues/549) | Spreads; bone meal grows no flowers of the biome on it |
+| `GrassBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `GrindstoneBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/grind.rs` |
 | `HayBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/pillars.json` and `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` |
 | `HoneyBlock`, `SlimeBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/redstone/cases/piston_honey.json` and `crates/orewyn/tests/vanilla/redstone/cases/piston_slime_loops.json` and `crates/orewyn/tests/it/advancements/falls.rs` |
@@ -398,7 +398,7 @@ The block classes of `reports/block_classes.json`. Rows: 43 done in Fallow, 27 o
 | `StairBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/stairs.json` |
 | `StemBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs` |
 | `StructureBlock` | Orewyn | done | `crates/orewyn/tests/it/structure_blocks.rs` |
-| `TallFlowerBlock` | Fallow | open: [fallow#549](https://github.com/orewyn/fallow/issues/549) | Bone meal drops no flower |
+| `TallFlowerBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `TripWireBlock`, `TripWireHookBlock`, `TargetBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/tripwire.json` and `crates/orewyn/tests/vanilla/redstone/cases/target.json` |
 | `TestBlock`, `TestInstanceBlock` | Orewyn | done | `crates/orewyn/tests/it/block_based_tests.rs` and `crates/orewyn/tests/it/game_tests.rs` |
 | `TntBlock` | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/explosions.rs` |

@@ -10,7 +10,7 @@ drowning_damage fall_damage fire_damage freeze_damage | Orewyn | done | `crates/
 elytra_movement_check | Orewyn | done | `crates/orewyn/tests/it/game_rules.rs`
 ender_pearls_vanish_on_death reduced_debug_info | Orewyn | done | `crates/orewyn/tests/it/game_rules_player.rs`
 entity_drops | Orewyn | done | `crates/orewyn/tests/it/hanging_drops.rs`
-fire_spread_radius_around_player | Fallow | fallow#486 | Only 0 is applied
+fire_spread_radius_around_player | Fallow | done | Fallow `plugins/fallow-fire`
 forgive_dead_players universal_anger | Fallow | fallow#487 |
 global_sound_events limited_crafting | Orewyn | done | `crates/orewyn/tests/it/game_rules_built.rs`
 immediate_respawn keep_inventory show_death_messages | Orewyn | done | `crates/orewyn/tests/it/death.rs`

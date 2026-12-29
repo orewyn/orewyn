@@ -13,9 +13,9 @@ bat | Orewyn | orewyn#2861 | Is hurt, drops and is saved: `crates/orewyn-kernel/
 bee cat creaking warden | Orewyn | orewyn#2888 | Looks that a mind cannot set: an angry or stung bee, a lying cat, an active or crumbling creaking, the anger of a warden (`crates/orewyn-model/src/model/appearance/table.rs`). The events of a warden also need orewyn#2791
 ghast happy_ghast phantom vex blaze breeze wither | Orewyn | orewyn#2880 | Not in `crates/orewyn-kernel/src/entities/walkers.rs`: a mind cannot fly or walk it. A ridden happy ghast flies (`crates/orewyn/tests/it/mobs_provider_mounts.rs`). Wither: also the targets of its side heads and its invulnerable start are not shown
 block_display item_display text_display interaction | Orewyn | done | `crates/orewyn/tests/it/loaded_displays.rs`
-skeleton stray bogged parched zombie husk drowned zombie_villager zombified_piglin wither_skeleton piglin piglin_brute pillager vindicator evoker illusioner witch | Orewyn | orewyn#2885 | No look for raised arms, a drawn bow or crossbow, a spell, a dance or a drink (`crates/orewyn-model/src/model/appearance/table.rs`). The rest of the body walks: `crates/orewyn-kernel/src/entities/walkers.rs`
+skeleton stray bogged parched zombie husk drowned zombie_villager zombified_piglin wither_skeleton piglin piglin_brute pillager vindicator evoker illusioner witch | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_looks/combat.rs`, and the body walks: `crates/orewyn-kernel/src/entities/walkers.rs`
 breeze_wind_charge | Orewyn | orewyn#2879 | No mob can shoot one and nothing bursts it (`crates/orewyn-shared/src/world/mobs/combat.rs`)
-camel camel_husk | Orewyn | orewyn#2874 | No sitting and no dash (and no fall damage from a ride, orewyn#2872). Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`.
+camel camel_husk | Orewyn | orewyn#2874 | No sitting and no dash. Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`.
 spider cave_spider | Orewyn | orewyn#2887 | Does not climb walls, and no climbing look (`crates/orewyn-kernel/src/entities/walkers.rs`)
 chest_minecart hopper_minecart furnace_minecart tnt_minecart | Fallow | fallow#543 | Water, lava, cobweb and slime do not act on a cart, and it waits at the edge of the loaded chunks. Built in the core: `crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/minecarts_tnt.rs`. The move to Fallow is fallow#13
 chicken | Orewyn | orewyn#2861 | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Lays and takes no fall damage: `crates/orewyn/tests/it/mobs_surroundings.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall
@@ -26,7 +26,7 @@ cow | Orewyn | orewyn#2861 | Walks, is hurt, drops and is saved: `crates/orewyn-
 creeper | Fallow | fallow#556 | A charged one knocks no head off what it kills (`crates/orewyn-kernel/src/entities/native/fuse.rs`)
 cushion | Fallow | fallow#466 | The core keeps and shows one that a world or plugin has; no item places it and nobody sits on it
 dolphin | Orewyn | orewyn#2861 | Is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Saves its air: `crates/orewyn/tests/it/mobs_provider_looks/dolphin.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall
-horse donkey mule skeleton_horse zombie_horse pig | Orewyn | orewyn#2872 | A mount takes no fall damage from a ride. Ridden, dressed and saved: `crates/orewyn/tests/it/mobs_provider_mounts.rs`
+horse donkey mule skeleton_horse zombie_horse pig | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_mounts/falls.rs` and `crates/orewyn/tests/it/mobs_provider_mounts.rs`
 dragon_fireball | Orewyn | orewyn#2877 | No mob can shoot one and it leaves no cloud (`crates/orewyn-shared/src/world/mobs/combat.rs`)
 egg | Orewyn | done | `crates/orewyn-kernel/src/projectiles/hit.rs` hatches the chicks
 guardian elder_guardian turtle frog tadpole nautilus zombie_nautilus | Orewyn | orewyn#2881 | Not in `crates/orewyn-kernel/src/entities/walkers.rs`: a mind cannot swim or walk it
@@ -50,7 +50,7 @@ goat | Orewyn | orewyn#2861 | Walks, is hurt, drops and is saved: `crates/orewyn
 hoglin zoglin ravager | Orewyn | orewyn#2791 | A mob plugin cannot send the entity events of their attacks, or of the roar and stun of a ravager. Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`.
 snowball ice_ball | Orewyn | done | `crates/orewyn/tests/it/projectiles/thrown_damage.rs`
 iron_golem | Orewyn | orewyn#2791 | No arm swing and no offered poppy. Built from blocks: `crates/orewyn/tests/it/golems.rs`
-item | Orewyn | orewyn#2863 | Lava burns and explosions break netherite too, and fire and cactus do nothing to items (`crates/orewyn-kernel/src/drops/step.rs`, `crates/orewyn-kernel/src/explosion/entities.rs`). Merging and pickup are built: `crates/orewyn/tests/it/drops.rs`
+item | Orewyn | done | `crates/orewyn/tests/it/drops.rs` and `crates/orewyn/tests/it/drops/harm.rs`
 leash_knot | Orewyn | done | `crates/orewyn/tests/it/mobs_leash.rs`
 lightning_bolt | Orewyn | done | `crates/orewyn/tests/it/lightning.rs`, `crates/orewyn/tests/it/storms.rs`
 splash_potion lingering_potion | Orewyn | done | `crates/orewyn/tests/it/potions.rs`

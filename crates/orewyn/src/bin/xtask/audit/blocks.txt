@@ -5,7 +5,7 @@ AirBlock Block BarrierBlock TransparentBlock HalfTransparentBlock StainedGlassBl
 AmethystBlock | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs`
 BuddingAmethystBlock AmethystClusterBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/minerals.rs` and `crates/orewyn/tests/vanilla/blocks/cases/facing.json`
 AnvilBlock | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs`, and the use in Fallow `plugins/fallow-crafting`
-AttachedStemBlock | Fallow | fallow#547 | Stays attached when its fruit is gone, so it grows no other
+AttachedStemBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs`
 SaplingBlock MangrovePropaguleBlock AzaleaBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/tree.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal` and `crates/orewyn/tests/it/vanilla/blocks/growth/trees.rs`
 SugarCaneBlock BambooStalkBlock BambooSaplingBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs` and Fallow `plugins/fallow-growth/src/rules/bamboo.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs`
 BannerBlock WallBannerBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs`; marking one on a map is item behaviour
@@ -66,10 +66,10 @@ EyeblossomBlock | Fallow | done | `crates/orewyn/tests/it/eyeblossoms.rs` and `c
 FarmlandBlock | Fallow | fallow#548 | Grows moist and is trampled by players, not by mobs
 FenceBlock IronBarsBlock StainedGlassPaneBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/fences_and_panes.json`
 FenceGateBlock TrapDoorBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/gates_and_trapdoors.json` and `crates/orewyn/tests/vanilla/blocks/cases/openings.json`; by hand. Signals are in the circuit cases
-FireBlock | Fallow | fallow#486 | Spreads by Fallow `plugins/fallow-fire`; only the radius 0 of the game rule holds
+FireBlock | Fallow | done | Fallow `plugins/fallow-fire`
 FlowerPotBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/pots.json` and `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json`
 SnifferEggBlock FrogspawnBlock | Fallow | fallow#235 |
-GrassBlock | Fallow | fallow#549 | Spreads; bone meal grows no flowers of the biome on it
+GrassBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal`
 GrindstoneBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/grind.rs`
 HayBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/pillars.json` and `crates/orewyn/tests/vanilla/blocks/cases/campfires.json`
 HoneyBlock SlimeBlock | Orewyn | done | `crates/orewyn/tests/vanilla/redstone/cases/piston_honey.json` and `crates/orewyn/tests/vanilla/redstone/cases/piston_slime_loops.json` and `crates/orewyn/tests/it/advancements/falls.rs`
@@ -120,7 +120,7 @@ SpongeBlock WetSpongeBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks
 StairBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/stairs.json`
 StemBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs`
 StructureBlock | Orewyn | done | `crates/orewyn/tests/it/structure_blocks.rs`
-TallFlowerBlock | Fallow | fallow#549 | Bone meal drops no flower
+TallFlowerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal`
 TripWireBlock TripWireHookBlock TargetBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/tripwire.json` and `crates/orewyn/tests/vanilla/redstone/cases/target.json`
 TestBlock TestInstanceBlock | Orewyn | done | `crates/orewyn/tests/it/block_based_tests.rs` and `crates/orewyn/tests/it/game_tests.rs`
 TntBlock | Orewyn | done | `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/explosions.rs`
