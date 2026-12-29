@@ -1026,8 +1026,8 @@ A player without a chat session, for example in offline mode, sends unsigned mes
 
 Write a method, get a command. Put `#[orewyn::command("...")]` on a method of the handlers block:
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
 #[orewyn::plugin]
 struct Warps;
 
@@ -1058,6 +1058,7 @@ impl Warps {
         Ok(text!("Sent {} players", who.len()))
     }
 }
+# fn main() {}
 ```
 
 That is all. Nothing is declared in `orewyn.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `stateful-world-plugin`) on `orewyn`.
@@ -1120,23 +1121,37 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 **Optional arguments** are written `[name:kind]`, after all others, and take an `Option`:
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Warps;
+# #[orewyn::handlers]
+# impl Warps {
     #[orewyn::command("back [spot:position]")]
     fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<Vec3>) -> Text {
         text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
     }
+# }
+# fn main() {}
 ```
 
 **Completions of your own.** A second method completes one argument with words that you know only when asked, such as the warps that players have made. The instance shows those that start with what is typed, at most 100. It needs `host:display/write`.
 
-```rust,ignore
-// skills/orewyn-commands/examples/warps/src/lib.rs
+```rust
+# use orewyn::prelude::*;
+# #[orewyn::plugin]
+# struct Warps;
+# #[orewyn::handlers]
+# impl Warps {
+#     #[orewyn::command("home <name:word>")]
+#     fn home(&mut self, _ctx: &mut Ctx, _cmd: &Command, _name: &str) {}
     #[orewyn::suggests("home <name:word>", "name")]
     fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
         // A real plugin lists the homes of `at.player`.
         Vec::from([String::from("base")])
     }
+# }
+# fn main() {}
 ```
 
 `at.line` is the line so far, so the words can depend on the arguments before.

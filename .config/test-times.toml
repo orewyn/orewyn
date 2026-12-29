@@ -229,9 +229,6 @@
 
 [tests]
 "orewyn tools::harness::determinism::a_vanilla_mob_walks_the_same_way_on_a_busy_machine" = 39372
-"orewyn::bin/xtask skills::code::tests::a_build_of_another_work_folder_does_not_hide_an_error" = 126725
-"orewyn::bin/xtask skills::tests::a_manifest_block_with_an_unknown_key_fails" = 149229
-"orewyn::bin/xtask skills::tests::an_orewyn_path_that_does_not_exist_fails" = 164160
 "orewyn::it arrow_effects::a_tipped_arrow_that_stuck_for_long_is_a_plain_one" = 45525
 "orewyn::it block_drops::experience::no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron" = 28154
 "orewyn::it cargo_orewyn::own_wit_warnings::a_plugin_with_generated_bindings_builds_without_warnings" = 92279
