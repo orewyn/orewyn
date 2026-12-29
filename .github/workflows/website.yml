@@ -1,0 +1,27 @@
+# Starts a build of the website when the roadmap changes on main. The website reads
+# .orewyn/roadmap.json when it is built, and a push here does not start its build.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: [.orewyn/roadmap.json]
+
+permissions: {}
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  website:
+    name: Rebuild the website
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Call the deploy hook of Cloudflare Pages
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_PAGES_DEPLOYMENT_HOOK }}
+        run: curl --fail --silent --show-error --retry 3 --data "" "$HOOK"
