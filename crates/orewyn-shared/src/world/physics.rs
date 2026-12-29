@@ -6,7 +6,7 @@ mod mover;
 use crate::world::behaviour::Side;
 use crate::world::rays::{BlockHit, Blocks};
 
-pub use mover::{BUOYANCY, Build, Drive, Keys, MoveEffects, Mover, Pose};
+pub use mover::{BUOYANCY, Build, Drive, Keys, MoveEffects, Mover, Pose, Swim};
 
 /// An axis-aligned box in world coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]

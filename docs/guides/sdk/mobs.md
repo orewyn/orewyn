@@ -14,7 +14,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | Movement | `ctx.drive_mobs` | `host:entities/write` |
 | What it chooses | `orewyn::mobs::goals` or `orewyn::mobs::brain` | none: they run in the plugin |
 
-A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the allay, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl and the drowned, which swim and walk, the strider, which also walks on lava, and the dolphin, which swims and leaps. Other types that fly or swim stay where they are put.
+A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the allay, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl and the drowned, which swim and walk, the strider, which also walks on lava, the dolphin, which swims and leaps, and the guardians, turtles, frogs, tadpoles and nautiluses, which [swim](mob-providers.md#guardians-turtles-frogs-tadpoles-and-nautiluses). Other types that fly or swim stay where they are put.
 
 ## A body
 

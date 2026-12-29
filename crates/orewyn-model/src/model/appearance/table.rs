@@ -166,7 +166,11 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("pufferfish", "puff_state") => int(17, Form::Int(0, 2)),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
-        ("bogged", "sheared") | ("ghast", "charged") | ("allay", "dancing") => boolean(16),
+        ("bogged", "sheared")
+        | ("ghast", "charged")
+        | ("allay", "dancing")
+        // A guardian that moves draws its spikes in and beats its tail.
+        | ("guardian" | "elder_guardian", "moving") => boolean(16),
         ("panda", _) => return panda(key),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
         ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {

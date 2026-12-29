@@ -1,14 +1,41 @@
 //! What the provider of a world's mobs sets on how one looks
 //! ([ADR-0726](../../../../../docs/adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)).
 
-use orewyn_shared::world::mobs::MobLooks;
+use orewyn_shared::world::mobs::{MobLooks, MobTarget};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::appearance::mob_looks;
+use crate::model::{Hooked, MetadataValue};
 use orewyn_contracts::logs::{self, Quote};
 
+/// The indices of vanilla 26.4.1 that name whom a guardian's beam and a frog's tongue reach.
+const BEAM: u8 = 17;
+const TONGUE: u8 = 19;
+
 impl State {
+    /// Points the beam of a guardian or the tongue of a frog at whom `target` names; a
+    /// target that is not there is none.
+    pub(super) fn point_at(&mut self, id: EntityId, target: MobTarget) {
+        let named = match target {
+            MobTarget::Keep => return,
+            MobTarget::Nobody => None,
+            MobTarget::Entity(named) => self.named_target(named),
+        };
+        let at = named.map(|t| self.uuid_of(t).map_or(Hooked::Object(t.0), Hooked::Player));
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let value = match e.kind.info().map(|k| k.name) {
+            Some("guardian" | "elder_guardian") => (BEAM, MetadataValue::Beam(at)),
+            Some("frog") => (TONGUE, MetadataValue::Tongue(at)),
+            _ => return,
+        };
+        if !e.metadata.contains(&value) {
+            e.describe(vec![value]);
+        }
+    }
+
     /// Shows `looks` on the mob `id`. Clients get what changes, and it is saved with the mob.
     pub(super) fn dress(&mut self, id: EntityId, looks: &MobLooks) {
         let Some(e) = self.entities.all.get_mut(&id) else {

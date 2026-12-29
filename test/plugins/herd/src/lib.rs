@@ -14,7 +14,8 @@
 //! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
 //! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
-//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`].
+//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. Guardians, turtles,
+//! frogs, tadpoles and nautiluses swim: see [`Swimmer`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -37,6 +38,7 @@ mod pack;
 mod parrot;
 mod porter;
 mod strider;
+mod swimmer;
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -69,6 +71,7 @@ use pack::Pack;
 use parrot::Parrot;
 use porter::Porter;
 use strider::Strider;
+use swimmer::Swimmer;
 
 #[derive(Debug)]
 struct Walker {
@@ -303,6 +306,13 @@ impl Herd {
             "evoker",
             "witch",
             "piglin",
+            "guardian",
+            "elder_guardian",
+            "turtle",
+            "frog",
+            "tadpole",
+            "nautilus",
+            "zombie_nautilus",
         ];
         // With health, the fire immune types of vanilla can be hurt.
         let fire_immune = [
@@ -355,6 +365,9 @@ impl Herd {
                     return Some(Box::new(Flapper::new(dresser)));
                 }
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
+            }
+            if let Some(swimmer) = Swimmer::new(kind) {
+                return Some(Box::new(swimmer) as Box<dyn MobMind>);
             }
             Some(match kind {
                 "allay" => Box::new(Fetcher::default()),

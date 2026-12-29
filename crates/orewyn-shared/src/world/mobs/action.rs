@@ -96,6 +96,10 @@ pub struct MobAction {
     /// know the sound or particles by number, such as 1025 for a bat that takes off. Only a
     /// plugin's mind sets it.
     pub level_event: Option<i32>,
+    /// Whom the beam of a guardian or the tongue of a frog reaches from now on: a player or a
+    /// mob by ID. An elder guardian has a beam too. Clients draw it there. It does not hurt,
+    /// and it is not saved. Nothing for another type. Only a plugin's mind sets it.
+    pub aims: MobTarget,
 }
 
 impl MobAction {
@@ -133,6 +137,7 @@ impl MobAction {
             tames: false,
             attributes: None,
             level_event: None,
+            aims: MobTarget::Keep,
         }
     }
 }

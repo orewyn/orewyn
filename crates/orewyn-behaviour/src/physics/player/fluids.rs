@@ -177,8 +177,9 @@ impl Step<'_> {
     /// Looks at the fluids and lets their currents push.
     pub(super) fn soak(&mut self) {
         self.wet = self.survey();
-        // No current pushes a fish or a squid.
-        if self.body.flying || self.body.swims || self.body.drifts {
+        // No current pushes a squid, or most swimmers.
+        let held = self.body.swim.is_some_and(|s| !s.drifted);
+        if self.body.flying || held || self.body.drifts {
             return;
         }
         let mut push = [0.0; 3];

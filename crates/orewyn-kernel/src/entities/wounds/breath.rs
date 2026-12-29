@@ -1,11 +1,11 @@
 //! The breath of mobs that swim: who holds it where, who takes it anew, and the flopping of a
-//! fish on land.
+//! fish or a guardian on land.
 
 use orewyn_model::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::combat::{DROWNS_AT, Exposure, MAX_AIR, Surroundings};
-use crate::kernel::entities::walkers::{AMPHIBIANS, DIVERS, WADERS};
+use crate::kernel::entities::walkers::{AMPHIBIANS, DIVERS, GUARDIANS, WADERS, WATER_WALKERS};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
@@ -56,43 +56,58 @@ fn dive(exposure: &mut Exposure, at: &Surroundings) {
 }
 
 impl State {
-    /// A fish or a squid holds its breath out of water, not in it, and a fish flops about on the
-    /// floor.
+    /// A fish or a squid holds its breath out of water, not in it, and a fish or a guardian
+    /// flops about on the floor.
     pub(super) fn out_of_water(&mut self, id: EntityId, at: &mut Surroundings) {
-        let tick = self.tick;
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
-        let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swims, b.drifts)) else {
+        let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swim.is_some(), b.drifts)) else {
             return;
         };
-        let is = |types: &[&str]| e.kind.info().is_some_and(|k| types.contains(&k.name));
+        let Some(kind) = e.kind.info().map(|k| k.name) else {
+            return;
+        };
+        let is = |types: &[&str]| types.contains(&kind);
         if is(DIVERS) {
             return dive(&mut e.wounds.exposure, at);
         }
         if is(AMPHIBIANS) || is(WADERS) || !(swims || drifts) {
             return;
         }
-        at.eyes_in_water = !at.water;
+        if !is(GUARDIANS) {
+            at.eyes_in_water = !at.water;
+        }
         if at.water {
             e.wounds.exposure.air = MAX_AIR;
             return;
         }
-        if !swims || !e.on_ground || e.no_ai || e.wounds.is_dying() {
-            return;
+        if swims && !is(WATER_WALKERS) && e.on_ground && !e.no_ai && !e.wounds.is_dying() {
+            self.flop(id, kind);
         }
+    }
+
+    /// Throws a mob that lies on land up and aside, as a fish does, or harder as a guardian.
+    fn flop(&mut self, id: EntityId, kind: &str) {
+        let tick = self.tick;
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
         let (high, low) = e.uuid.as_u64_pair();
         let mut random = TickRandom::new(&[high, low, tick]);
-        let mut side = || f64::from(random.next_between(-50, 50)) / 1000.0;
+        let guardian = GUARDIANS.contains(&kind);
+        let (up, aside) = if guardian { (0.5, 400) } else { (0.4, 50) };
+        let mut side = || f64::from(random.next_between(-aside, aside)) / 1000.0;
         e.velocity = [
             e.velocity[0] + side(),
-            e.velocity[1] + 0.4,
+            e.velocity[1] + up,
             e.velocity[2] + side(),
         ];
         (e.on_ground, e.pushed) = (false, true);
-        let Some(kind) = e.kind.info().map(|k| k.name) else {
+        // The client of a guardian plays its flop by itself.
+        if guardian {
             return;
-        };
+        }
         // The one sound whose name is not the type's.
         let kind = if kind == "pufferfish" {
             "puffer_fish"

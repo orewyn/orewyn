@@ -57,6 +57,7 @@ fn an_answer_round_trips() {
             wants: Some(Vec::from([String::from("minecraft:emerald")])),
             duplicate: true,
             level_event: Some(1025),
+            aims: MobTarget::Entity(7),
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));

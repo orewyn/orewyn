@@ -70,6 +70,7 @@ impl State {
             self.cue_at_mob(id, event);
         }
         self.choose_target(id, action.target);
+        self.point_at(id, action.aims);
         self.act_with_items(id, &mut action);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
@@ -126,6 +127,7 @@ impl State {
         {
             return;
         }
+        self.point_at(id, action.aims);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }

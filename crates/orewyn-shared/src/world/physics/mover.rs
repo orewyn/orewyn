@@ -3,6 +3,8 @@
 
 mod keys;
 pub use keys::Keys;
+mod swim;
+pub use swim::Swim;
 
 /// What a fish whose eyes are under water adds upwards in each tick.
 pub const BUOYANCY: f32 = 0.005;
@@ -164,8 +166,8 @@ pub struct Mover {
     /// For a mob that flies, its vertical input (`yya`): no gravity pulls it. For a
     /// swimmer, what it adds to its speed upwards while in water.
     pub flight: Option<f32>,
-    /// It moves in water as vanilla's fish do, and falls like anything else out of it.
-    pub swims: bool,
+    /// How it swims in water. `None` for a body that does not.
+    pub swim: Option<Swim>,
     /// It keeps the velocity that its mind gives it in water, as vanilla's squids do, and
     /// sinks out of it.
     pub drifts: bool,
@@ -216,7 +218,7 @@ impl Mover {
             no_gravity: false,
             gravity: None,
             flight: None,
-            swims: false,
+            swim: None,
             drifts: false,
             strides: false,
             jump_delay: 0,

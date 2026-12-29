@@ -60,7 +60,10 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
-        let gasps = !in_water && e.living.as_ref().is_some_and(|b| b.swims || b.drifts);
+        let gasps = !in_water
+            && e.living
+                .as_ref()
+                .is_some_and(|b| b.swim.is_some() || b.drifts);
         let tagged = |name| self.kind_in(name)("minecraft:can_breathe_under_water");
         !gasps && e.kind.info().is_some_and(|k| tagged(k.name))
     }

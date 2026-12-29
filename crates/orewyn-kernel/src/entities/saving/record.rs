@@ -7,7 +7,7 @@ use crate::kernel::entities::wounds::write_air;
 use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::Metadata;
+use crate::model::{Metadata, MetadataValue};
 
 /// Whether an entity of this type is a mob that despawns unless it is persistent.
 pub(crate) fn is_mob(kind: &str) -> bool {
@@ -74,6 +74,8 @@ impl State {
             .metadata
             .iter()
             .filter(|(index, _)| e.loose.is_none() || *index != CONTENT)
+            // Whom a beam or a tongue reaches is named by an ID of this run.
+            .filter(|(_, v)| !matches!(v, MetadataValue::Beam(_) | MetadataValue::Tongue(_)))
             .collect();
         let synced = if shown.is_empty() {
             Vec::new()
