@@ -42,6 +42,8 @@ pub(crate) struct Body {
     pub stance: Stance,
     /// What the last move packet said.
     pub on_ground: bool,
+    /// The client holds the forward key.
+    pub pushing: bool,
 }
 
 /// What tracking keeps between ticks.
@@ -219,6 +221,11 @@ impl Tracking {
     /// Tells those who see the mount `id` of `world`, at the next pass, how fast it is now.
     pub(crate) fn attributes(&mut self, world: String, id: EntityId) {
         self.builds.push((world, id));
+    }
+
+    /// Tells those who see an entity, at the next pass, this data of it.
+    pub(crate) fn redescribe(&mut self, id: EntityId, data: Vec<crate::model::Metadata>) {
+        self.bodies.redescribed.push(id, data);
     }
 
     /// Shows the others, at the next pass, that an entity was hurt.

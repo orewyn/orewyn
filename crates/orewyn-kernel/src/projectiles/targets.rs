@@ -4,7 +4,7 @@ use orewyn_shared::world::physics::Aabb;
 
 use super::Shot;
 use crate::kernel::boat;
-use crate::kernel::entities::{Entity, living_size};
+use crate::kernel::entities::{Entity, dragon, living_size};
 use crate::kernel::minecart::{HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -47,7 +47,7 @@ impl State {
         owner.is_some_and(|owner| way.intersects(&owner))
     }
 
-    /// The players, mobs, carts, boats, end crystals, frames and paintings that a thing can hit, with their boxes.
+    /// The players, mobs, carts, boats, end crystals, stands, frames and paintings that a thing can hit, with their boxes.
     pub(super) fn in_the_way(&mut self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
         let near = self.entities.all.near(world, &shot.flight.way());
         // As in vanilla, arrows and tridents fly past whom their owner may not hurt.
@@ -62,10 +62,15 @@ impl State {
             }
             Some((p, self.player_box(world, p)?))
         });
-        let mobs = near.into_iter().filter_map(|id| {
-            let body = mob_box(self.entities.all.get(&id)?)?;
+        let mobs = near.into_iter().flat_map(|id| {
             let own = shot.owner == Some(id) && !shot.left_owner;
-            (!own && !shot.has_passed(id)).then_some((id, body))
+            let e = self.entities.all.get(&id);
+            let e = e.filter(|_| !own && !shot.has_passed(id));
+            // A dragon is met by its parts, never by the box of its type.
+            let parts = e.filter(|e| !e.wounds.is_dying()).and_then(dragon::parts);
+            let body = e.filter(|e| !dragon::is_dragon(e)).and_then(mob_box);
+            let boxes = parts.into_iter().flatten().chain(body);
+            boxes.map(move |body| (id, body))
         });
         let carts = self
             .known_carts(world)

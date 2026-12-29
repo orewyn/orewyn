@@ -92,7 +92,7 @@ impl State {
             return self.end_or_pierce(id, shot, pierces);
         }
         if self.hit_crystal(&world, target, shot.owner)
-            || self.hit_hanging(&world, target, shot.owner)
+            || self.hit_hanging(&world, target, shot.owner, true)
         {
             return self.end_or_pierce(id, shot, pierces);
         }
@@ -128,6 +128,7 @@ impl State {
     /// What the arrow `id` does to what it hits, besides its damage.
     fn arrow_on_hit(&self, id: EntityId, shot: &Shot, enchanted: &Enchanted) -> OnHit {
         OnHit {
+            head: shot.wait.head,
             effects: self.arrow_effects(id, shot),
             from: shot.flight.position,
             ignite: if enchanted.burning {

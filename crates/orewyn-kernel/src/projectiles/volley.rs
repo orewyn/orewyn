@@ -28,6 +28,7 @@ const fn volume(kind: Thrown) -> f32 {
     match kind {
         Thrown::LargeFireball | Thrown::DragonFireball => 10.0,
         Thrown::WitherSkull | Thrown::BlueWitherSkull => 2.0,
+        Thrown::BreezeWindCharge => 1.5,
         _ => 1.0,
     }
 }
@@ -72,6 +73,7 @@ impl State {
             MobProjectile::WitherSkull => Thrown::WitherSkull,
             MobProjectile::BlueWitherSkull => Thrown::BlueWitherSkull,
             MobProjectile::DragonFireball => Thrown::DragonFireball,
+            MobProjectile::BreezeWindCharge => Thrown::BreezeWindCharge,
         };
         let Some(entity) = EntityKind::by_name(kind.entity()) else {
             return;

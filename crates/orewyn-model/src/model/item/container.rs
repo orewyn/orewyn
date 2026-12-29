@@ -110,6 +110,9 @@ pub trait ContainerFormat:
     /// The four sherds and bricks of the block entity of a decorated pot, by item name.
     fn sherds(&self, nbt: &[u8]) -> Vec<String>;
 
+    /// How often the command of a command block or cart succeeded, which comparators read.
+    fn success_count(&self, nbt: &[u8]) -> u8;
+
     /// The output that the block entity of a comparator stores; 0 without one.
     fn comparator_output(&self, nbt: &[u8]) -> u8;
 

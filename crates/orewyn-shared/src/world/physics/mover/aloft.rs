@@ -11,8 +11,13 @@ pub enum Aloft {
     /// of the ghasts and phantoms. The number is what a full input adds to the speed in one
     /// tick.
     Soars(f32),
-    /// No gravity pulls it and no block stops it, as the vex.
-    Ghosts,
+    /// No gravity pulls it, and no block or fluid stops it, as the vex and the ender dragon.
+    Ghosts {
+        /// What a full input adds to the speed in one tick.
+        speed: f32,
+        /// What the air leaves of the speed on each axis.
+        drag: [f64; 3],
+    },
     /// It loses two fifths of its speed up and down in each tick, as the Wither.
     Damps,
 }

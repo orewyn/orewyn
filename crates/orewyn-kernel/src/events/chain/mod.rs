@@ -5,7 +5,7 @@
 mod apply;
 mod group;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_contracts::EventDef;
 
@@ -197,6 +197,15 @@ impl<D: Driver> Chain<'_, D> {
             self.run_group((number, &def), events, next);
         }
     }
+}
+
+/// The fields of plugins that gave no decisions for `item`.
+pub(crate) fn unanswered(faults: &[Fault], item: usize) -> BTreeSet<String> {
+    faults
+        .iter()
+        .filter(|f| f.kind == FaultKind::TimedOut && f.items.contains(&item))
+        .flat_map(|f| f.fields.iter().cloned())
+        .collect()
 }
 
 /// Fail-closed fields of a plugin that timed out, as Cancels in its band.

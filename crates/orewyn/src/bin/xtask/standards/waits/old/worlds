@@ -3,7 +3,7 @@ crates/orewyn/tests/it/end_world/gateways.rs 9
 crates/orewyn/tests/it/environment.rs 6
 crates/orewyn/tests/it/lightning/advancements.rs 1
 crates/orewyn/tests/it/lightning/mobs.rs 5
-crates/orewyn/tests/it/lightning/plugins.rs 5
+crates/orewyn/tests/it/lightning/plugins.rs 4
 crates/orewyn/tests/it/lightning/rides.rs 7
 crates/orewyn/tests/it/nether_world.rs 1
 crates/orewyn/tests/it/portals.rs 2

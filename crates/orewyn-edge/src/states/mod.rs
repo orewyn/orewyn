@@ -15,6 +15,7 @@ pub(crate) mod chunks;
 mod clicks;
 pub(crate) mod client_info;
 mod combat;
+mod command_screen;
 pub(crate) mod commands;
 pub(crate) mod conduct;
 pub(crate) mod configuration;

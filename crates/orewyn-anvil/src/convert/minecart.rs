@@ -22,7 +22,7 @@ pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedCart>> {
     entity_list::take(chunk, cart)
 }
 
-pub(super) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
+pub(crate) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
     let entity = Entity::decode(nbt);
     let kind = CartKind::of(entity.id.as_deref()?)?;
     if !entity.passengers.is_empty() {
@@ -57,7 +57,7 @@ pub(super) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
             speed: float(EXPLOSION_SPEED, 1.0),
             fall: entity.base.fall_distance.unwrap_or_default(),
         },
-        other @ (CartKind::Plain | CartKind::Chest) => other,
+        other @ (CartKind::Plain | CartKind::Chest | CartKind::Command) => other,
     };
     Some(SavedCart {
         kind,
@@ -93,7 +93,7 @@ pub(super) fn write(
     entity_list::append(carts, out, what, |cart| compound(cart, what))
 }
 
-pub(super) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
+pub(crate) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut entity = entity_list::loaded(&cart.nbt, what, "a minecart")?;
     entity.id = Some(cart.kind.id().to_owned());
     entity.base.pos = Some(cart.position);
@@ -115,7 +115,7 @@ pub(super) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, Anvi
             entity.extra.insert(FUSE, Nbt::Int(i32::from(fuse)));
             entity.base.fall_distance = Some(fall);
         }
-        CartKind::Plain | CartKind::Chest => {}
+        CartKind::Plain | CartKind::Chest | CartKind::Command => {}
     }
     Ok(entity.encode())
 }

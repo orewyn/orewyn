@@ -1,7 +1,7 @@
 //! The tick of a living entity that is no player, and how one starts
 //! ([ADR-0274](../../../../../docs/adr/ADR-0274-living-entities-on-physics.md)).
 
-use orewyn_shared::world::physics::{BlockReader, Drive, Mover};
+use orewyn_shared::world::physics::{Aloft, BlockReader, Drive, Mover};
 
 use super::Step;
 use super::effects::Cold;
@@ -35,6 +35,9 @@ impl Step<'_> {
         self.body.keys.jump = drive.jump;
         self.body.flight = drive.flight;
         self.body.in_powder_snow = false;
+        if let Aloft::Ghosts { speed, drag } = self.body.aloft {
+            return self.ghost(speed, drag, [drive.side, drive.ahead]);
+        }
         self.soak();
         self.damp();
         self.advance(self.body.keys);

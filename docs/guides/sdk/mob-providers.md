@@ -66,7 +66,7 @@ let sheep = MobType {
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound, which can be empty | Set `lays` |
-| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), and what repairs them | |
+| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), what repairs them, and whether shears take it off | |
 | `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
 - A baby takes its looks from a parent of its type. Food makes it grow faster.
@@ -113,7 +113,11 @@ let wolf = MobType {
 
 ## Armour of a tamed mob
 
-Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`. A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
+Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`.
+
+Set `shears_off` to let the owner take the armour off with shears. It drops as it is, the shears wear by one, and the sound of `shears_off` plays. As in vanilla, nothing happens while the owner sneaks, and armour with the curse of binding comes off only in creative mode. Plugins that watch [`orewyn:player/shear-entity`](events.md) are asked first, with the armour as the drop. Without `shears_off`, the armour comes off only when it wears out or the mob dies.
+
+A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
 
 ```rust,ignore
 use orewyn::chunks::mobs::{BodyArmor, Repair};
@@ -125,6 +129,7 @@ let armor = BodyArmor {
         durability: 8,
         sound: "item.wolf_armor.repair".into(),
     }],
+    shears_off: Some("item.armor.unequip_wolf".into()),
 };
 ```
 
@@ -169,7 +174,7 @@ let action = MobAction {
 - The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
 - A baby that turns into a type with no babies is grown.
 - The mob's own type, and a name that is not a mob, change nothing.
-- A mob that rides something is asked too. Of its answer, only `looks` and `becomes` count.
+- A mob that rides something is asked too. Of its answer, only `looks`, `becomes` and [`turns_away`](#turn-projectiles-away) count.
 
 ## Mounts
 
@@ -203,6 +208,9 @@ let horse = MobType {
 | `breaks_in` | It is [tamed by riding](#taming-by-riding) |
 | `wears` | The items of its body slot, such as horse armour or a carpet. See [Gear and chests](#gear-and-chests) |
 | `chest` | The columns of 3 slots of its chest, 0 to 5. 0 takes no chest |
+| `dashes` | The jump key [dashes](#camels), as for a camel |
+
+A mount that falls is hurt, and then so are its riders. It falls as safely as its `safe_fall_distance` and `fall_damage_multiplier` say, which you set with `set_attribute_any`. A horse of vanilla has 6 and 0.5. A mount with a `flight` has no falls.
 
 A mount that falls is hurt, and then so are its riders. It falls as safely as its `safe_fall_distance` and `fall_damage_multiplier` say, which you set with `set_attribute_any`. A horse of vanilla has 6 and 0.5. A mount with a `flight` has no falls.
 
@@ -211,6 +219,25 @@ A mount that falls is hurt, and then so are its riders. It falls as safely as it
 - The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
 - Your mind gets the players who ride the mob in `senses.riders`, the one who steers first. Set `throws` to throw them all off.
 - A speed, jump or flight that is not from 0 to 2, seats that are not from 1 to 4, more than 5 columns, more than 64 items in `wears` or a name of over 256 bytes stops the instance at start.
+
+### Camels
+
+Set `dashes` for a `camel` or a `camel_husk`. The client of the rider who steers then dashes when they let go of the jump key. The instance takes that move, once in 55 ticks, and shows and sounds the dash. Without `dashes` it puts the client back.
+
+A camel sits down and gets up when your mind sets `sitting` in its looks:
+
+```rust,ignore
+let riders = !senses.riders.is_empty();
+let looks = if senses.sitting && riders && senses.pushed {
+    MobLooks::default().flag("sitting", false)
+} else {
+    MobLooks::default()
+};
+```
+
+- `senses.sitting` says that it sits. `senses.pushed` says that the rider who steers holds the forward key.
+- A sitting camel does not move. Vanilla's camel gets up when its rider pushes it on: do that, as the client starts to walk.
+- A sitting camel keeps the hitbox of a standing one.
 
 ### Gear and chests
 
@@ -332,9 +359,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small or large fireball, dragon fireball, wither skull, breeze wind charge, llama spit or trident from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. `LargeFireball`, `WitherSkull` and `BlueWitherSkull` speed up as they fly and explode where they end; they break blocks only while `mob_griefing` is on. A player who hits a large fireball sends it the way they look. A skull does 8 damage, gives Wither II on normal and hard, and heals its mob by 5 when it kills. A blue skull is slower and breaks obsidian. A ghast of vanilla shoots its fireball at 0.1 blocks a tick. A `DragonFireball` speeds up too and does no damage itself: where it ends it leaves a cloud of dragon breath, 3 blocks wide at first and 7 after 30 seconds, which does 6 magic damage once a second to whoever stands in it. A `BreezeWindCharge` does 1 damage to whom it hits and bursts further than the charge of a player, and a fall after it is not spared. A player who hits it sends it the way they look. A breeze of vanilla shoots at 0.7 blocks a tick, with a spread of 5 less 4 for each step of difficulty above peaceful. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance. A trident flies and hurts as one that a player throws, and nobody can pick it up. A drowned of vanilla throws at 1.6 blocks a tick, at a third of the height of its target plus a fifth of the flat distance, with a spread of 14 less 4 for each step of difficulty.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 
@@ -372,6 +399,32 @@ let shot = MobAttack::Shoot(MobShot {
 | `sees_target` | Whether the mob sees them |
 
 `hurt_by` is about the mob itself. For a pet that fights what attacks its owner, listen to [`orewyn:player/damage`](events.md), whose `attacker_mob` names the mob that hurt a player, and give the ID to the mind of the pet as its target.
+
+## Turn projectiles away
+
+Set `turns_away` to have projectiles of these types do no harm to the mob, as a shut shulker does with arrows in vanilla. An arrow bounces off it. A snowball or a fireball ends on it, and the fireball still explodes. The mob is not hurt, does not flash, and no `orewyn:world/entity-damage` is raised.
+
+```rust,ignore
+use orewyn::chunks::mobs::MobAction;
+
+// Shut, it turns arrows and tridents away.
+let types = if self.shut {
+    vec!["arrow".into(), "spectral_arrow".into(), "trident".into()]
+} else {
+    Vec::new()
+};
+let action = MobAction {
+    turns_away: Some(types),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- A name is the entity type of a projectile, with or without `minecraft:`. An arrow with an effect of a tip is an `arrow`; a `spectral_arrow` is its own type.
+- The list holds until you set another. An empty list is none, and `None` changes nothing.
+- A mob that rides something or has `NoAI` keeps it too.
+- A change counts from the hits after your answer.
+- A list with a name that is no projectile, or with more than 64 names, is refused and logged. The rest of your answer applies.
+- The list is not saved, so say it again for a mob that loads.
 
 ## Items and clicks
 

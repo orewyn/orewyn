@@ -3,25 +3,33 @@
 //!
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
-//! where they are: the ender dragon, those that swim but the fish, the squids, the axolotl, the
-//! dolphin and the drowned, and the armour stand. Upgrade path: the movement of each, with its
-//! mob.
+//! where they are: those that swim but the fish, the squids, the axolotl, the dolphin and the
+//! drowned, and the armour stand. Upgrade path: the movement of each, with its mob.
 
 use orewyn_shared::world::physics::Aloft;
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
 /// ignore,
 /// [`Drive::flight`](orewyn_shared::world::physics::Drive::flight).
-pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "parrot", "wither"];
+pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "ender_dragon", "parrot", "wither"];
 
 /// How a mob of this type goes through the air, as in 26.4.1.
 pub(super) fn aloft(name: &str) -> Aloft {
     match name {
+        // As `aiStep` of the dragon.
+        "ender_dragon" => Aloft::Ghosts {
+            speed: 0.06,
+            drag: [0.91; 3],
+        },
         "ghast" => Aloft::Soars(0.02),
         // Five thirds of its flying speed attribute of 0.05.
         "happy_ghast" => Aloft::Soars(0.05 * 5.0 / 3.0),
         "phantom" => Aloft::Soars(0.2),
-        "vex" => Aloft::Ghosts,
+        // What its move control adds to its speed, and the drag of the air without gravity.
+        "vex" => Aloft::Ghosts {
+            speed: 0.05,
+            drag: [0.91, 0.98, 0.91],
+        },
         "wither" => Aloft::Damps,
         _ => Aloft::Plain,
     }
@@ -29,7 +37,7 @@ pub(super) fn aloft(name: &str) -> Aloft {
 
 /// The flyers that stay where they are until a mind drives them: gravity would take them
 /// out of the air.
-pub(super) const HOVERERS: [&str; 2] = ["allay", "bat"];
+pub(super) const HOVERERS: [&str; 3] = ["allay", "bat", "ender_dragon"];
 
 /// The walkers that swim as a fish does and walk on land, as the axolotl of 26.4.1: they breathe
 /// in water, never flop and no current pushes them.
@@ -85,6 +93,8 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("dolphin", 0.6),
     ("donkey", 1.0),
     ("drowned", 0.6),
+    // Flies through everything, and is hit in parts.
+    ("ender_dragon", 0.6),
     ("enderman", 1.0),
     ("endermite", 0.6),
     ("evoker", 0.6),

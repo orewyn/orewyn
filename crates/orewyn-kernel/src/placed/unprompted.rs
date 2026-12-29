@@ -1,10 +1,10 @@
-//! A frame or a painting that breaks with no online player behind it, which plugins may
+//! A frame, a painting or an armour stand that breaks with no online player behind it, which plugins may
 //! refuse: `orewyn:world/break-entity`
 //! ([ADR-3136](../../../../docs/adr/ADR-3136-plugins-keep-hanging-entities-that-no-player-breaks.md)).
 
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
-use super::Change;
+use super::{Change, breakable};
 use crate::kernel::entity_acts::{Asking, Intent};
 use crate::kernel::events::wire::{BREAK_ENTITY, BreakCause, BreakLoss, EntityAct};
 use crate::kernel::tick::State;
@@ -13,7 +13,7 @@ use crate::kernel::tick::State;
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Unprompted {
     pub uuid: [u8; 16],
-    /// [`Change::Knock`] or [`Change::Destroy`].
+    /// [`Change::Knock`], [`Change::Shot`] or [`Change::Destroy`].
     pub change: Change,
     pub cause: BreakCause,
     /// A mob does it.
@@ -39,6 +39,7 @@ impl State {
                 Change::Knock => BreakLoss::Item,
                 _ => BreakLoss::All,
             },
+            player: None,
         };
         Some(Asking {
             player: None,
@@ -59,7 +60,9 @@ impl State {
         let spared = match by.cause {
             BreakCause::Support => self.still_hangs(world, &placed),
             BreakCause::Explosion | BreakCause::Projectile => {
-                !self.may_harm_hanging(world, &placed, None, by.mob)
+                let gone =
+                    matches!(&placed.body, PlacedBody::Stand(s) if !breakable(&placed, s, false));
+                gone || !self.may_harm_hanging(world, &placed, None, by.mob)
             }
         };
         if spared {
@@ -80,6 +83,12 @@ impl State {
                 self.knock_out(world, placed, frame, false)
             }
             (Change::Knock, _) => Err("it changed"),
+            (change, PlacedBody::Stand(_)) => {
+                // A shot leaves the stand itself, and a blast only what it wore.
+                let itself = matches!(change, Change::Shot);
+                self.break_stand(world, &placed, Some(itself));
+                Ok(())
+            }
             _ => {
                 self.break_hanging(world, &placed, false);
                 Ok(())

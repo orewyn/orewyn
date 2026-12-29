@@ -1,5 +1,6 @@
 //! What harms a cart and when that breaks it: hits, projectiles, explosions, fire and lava.
 
+use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::game_rules::ENTITY_DROPS;
 
@@ -92,7 +93,11 @@ impl State {
         let (at, chunk, id) = (
             block_of(cart.position),
             chunk_at(cart.position),
-            cart.kind.id(),
+            // Vanilla gives no command block with a broken command block minecart.
+            match cart.kind {
+                CartKind::Command => "minecraft:minecart",
+                kind => kind.id(),
+            },
         );
         let name = CustomName::of_entity(&cart.nbt);
         let drops = chunks.game_rules().bool(ENTITY_DROPS);

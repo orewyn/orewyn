@@ -8,7 +8,7 @@ use crate::error::Error;
 use crate::events::CommandSource;
 
 /// The answer of a command line that a plugin ran with a tag, for `#[orewyn::command_ran]`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ran {
     /// The number that the plugin gave the line.
     pub tag: u32,
@@ -17,6 +17,10 @@ pub struct Ran {
     pub result: i32,
     /// The waiting command that the line was part of. `ctx.command_result` sets its result.
     pub console: Option<u32>,
+    /// The last thing that the command told its source, as plain text, even where the source
+    /// hears nothing. It is empty when the command said nothing, and what a command block
+    /// keeps as its last output.
+    pub output: alloc::string::String,
 }
 
 impl Ran {
@@ -28,7 +32,8 @@ impl Ran {
 
     /// Reads the bytes of the host's message.
     pub(crate) fn read(payload: &[u8]) -> Option<Self> {
-        let (&[tag, result, console], []) = payload.as_chunks::<4>() else {
+        let (words, output) = payload.split_first_chunk::<12>()?;
+        let (&[tag, result, console], []) = words.as_chunks::<4>() else {
             return None;
         };
         let console = u32::from_le_bytes(console);
@@ -36,6 +41,7 @@ impl Ran {
             tag: u32::from_le_bytes(tag),
             result: i32::from_le_bytes(result),
             console: (console != 0).then_some(console),
+            output: alloc::string::String::from_utf8_lossy(output).into_owned(),
         })
     }
 }

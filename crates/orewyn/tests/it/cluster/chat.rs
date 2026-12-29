@@ -18,7 +18,7 @@ use crate::common;
 use crate::common::ports::reserved;
 use common::clients::only;
 use common::lists::Lists;
-use common::plugins::{Dir, config_text};
+use common::plugins::{Dir, HARD_DEADLINE, config_text};
 use common::worlds::seen;
 
 /// Game instance `n` with the plugins of `plugins`, linked to the service at
@@ -37,7 +37,9 @@ async fn server(dir: &Path, n: u8, plugins: &Dir, service: &str) -> (Instance, P
         lists.toml(),
         outbox.display()
     );
-    let config = Config::from_toml(&config_text(plugins, &extra)).unwrap();
+    let mut config = Config::from_toml(&config_text(plugins, &extra)).unwrap();
+    // The 20 ms of an instance would fail a chat call on a busy machine.
+    config.plugin_limits.hard_deadline = HARD_DEADLINE;
     let game = common::flat::start(&config).await;
     let proxy = proxy_before(dir, &front, &name, game.local_addr()).await;
     linked_to_service(&game, true).await;
@@ -93,14 +95,18 @@ async fn chat_reaches_the_players_of_every_game_instance() {
     assert_eq!(hears(&mut ann, "<Bob> yes").await, ["<Bob> yes"]);
     assert_eq!(hears(&mut bob, "<Bob> yes").await, ["<Bob> yes"]);
 
-    // `mumble` makes the plugin pick who reads it, so it stays; the next line
-    // passes it.
+    // `mumble` makes the plugin pick who reads it, so it stays. So does `crash`:
+    // the plugin fails, so nobody knows whom it would have picked. The next line
+    // passes both.
     let mut dan = arrive(&proxy_1, "Dan", "[gold][Dan]").await;
     ann.say("mumble").await.unwrap();
     hears(&mut dan, "<Ann> mumble").await;
+    ann.say("crash").await.unwrap();
+    hears(&mut dan, "<Ann> crash").await;
     ann.say("after").await.unwrap();
     let heard = hears(&mut bob, "[gold][Ann] after").await;
-    assert!(!heard.iter().any(|l| l.ends_with("mumble")), "{heard:?}");
+    let stayed = |l: &String| l.ends_with("mumble") || l.ends_with("crash");
+    assert!(!heard.iter().any(stayed), "{heard:?}");
 
     // Without the service, chat goes on within each instance and is not sent later.
     service.shutdown().await;

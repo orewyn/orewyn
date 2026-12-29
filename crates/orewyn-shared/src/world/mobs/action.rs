@@ -88,6 +88,13 @@ pub struct MobAction {
     /// [`MAX_TYPE_ITEMS`]. An empty list is none. `None` changes nothing. They are not saved.
     /// Only a plugin's mind sets it, as the one below.
     pub wants: Option<Vec<String>>,
+    /// The projectiles that the mob turns away from now on, by their entity types, such as
+    /// `arrow`, with or without `minecraft:`. One bounces off or ends on the mob and does no
+    /// harm. An empty list is none. `None` changes nothing.
+    ///
+    /// A list with a name that is no projectile, or with more than [`MAX_TYPE_ITEMS`]
+    /// names, is refused. It is not saved. Only a plugin's mind sets it.
+    pub turns_away: Option<Vec<String>>,
     /// It makes another mob of its type where it stands, without a second parent. The
     /// type needs a [`breeding`](super::MobRules::breeding) rule, whose `rest` both then
     /// take: a baby or a resting mob makes none.
@@ -130,6 +137,7 @@ impl MobAction {
             keep: false,
             answer: None,
             wants: None,
+            turns_away: None,
             duplicate: false,
             becomes: None,
             throws: false,

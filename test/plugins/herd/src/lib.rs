@@ -15,8 +15,9 @@
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
 //! hand and shows that it weathered: see [`Golem`]. An iron golem swings and offers a poppy: see
 //! [`Ironclad`]. A parrot flies: see [`Parrot`]. A strider walks over lava: see [`Strider`]. A
-//! dolphin swims and leaps: see [`Dolphin`]. Spiders and cave spiders run south, into any wall in
-//! the way: see [`Climber`]. Ghasts, phantoms, vexes, blazes, breezes and the Wither fly: see
+//! dolphin swims and leaps: see [`Dolphin`]. A camel sits and stands: see [`Camel`]. Spiders and
+//! cave spiders run south, into any wall in the way: see [`Climber`]. An ender dragon hovers and
+//! flies: see [`Dragon`]. Ghasts, phantoms, vexes, blazes, breezes and the Wither fly: see
 //! [`Aviator`].
 
 #![no_std]
@@ -27,10 +28,12 @@ extern crate alloc;
 mod aviator;
 mod axolotl;
 mod bronco;
+mod camel;
 mod changeling;
 mod climber;
 mod cross;
 mod dolphin;
+mod dragon;
 mod dresser;
 mod drowned;
 mod fetcher;
@@ -63,10 +66,12 @@ use orewyn::world::host::types::handles::WorldHandle;
 use aviator::Aviator;
 use axolotl::Axolotl;
 use bronco::Bronco;
+use camel::Camel;
 use changeling::Changeling;
 use climber::Climber;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
+use dragon::Dragon;
 use dresser::Dresser;
 use drowned::Drowned;
 use fetcher::Fetcher;
@@ -170,6 +175,7 @@ fn rules(kind: &str) -> MobRules {
                 durability: 8,
                 sound: "item.wolf_armor.repair".to_string(),
             }]),
+            shears_off: Some("item.armor.unequip_wolf".to_string()),
         }),
         ..MobRules::default()
     }
@@ -202,6 +208,12 @@ fn mount(kind: &str) -> Option<Mount> {
             wears: Vec::from(["minecraft:red_carpet".to_string()]),
             chest: 5,
             ..Mount::default()
+        }),
+        "camel" => Some(Mount {
+            speed: 0.09,
+            jump: 0.42,
+            dashes: true,
+            ..ridden(2, "minecraft:saddle")
         }),
         "donkey" => Some(Mount {
             chest: 5,
@@ -284,6 +296,7 @@ impl Herd {
         let kinds = [
             "allay",
             "axolotl",
+            "camel",
             "cow",
             "dolphin",
             "sheep",
@@ -384,8 +397,10 @@ impl Herd {
             }
             Some(match kind {
                 "allay" => Box::new(Fetcher::default()),
+                "camel" => Box::new(Camel),
                 "axolotl" => Box::new(Axolotl),
                 "dolphin" => Box::new(Dolphin),
+                "ender_dragon" => Box::new(Dragon),
                 "drowned" => Box::new(Drowned::default()),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,

@@ -1,0 +1,19 @@
+# Runs command blocks and command block minecarts, for the integration test of
+# `orewyn:player/set-command`: a command runs once, when it is set.
+[[plugin]]
+id = "test:command-blocks"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:blocks/read",
+    "host:blocks/write",
+    "host:commands/run",
+    "host:nbt/read",
+    "host:nbt/write",
+    "host:players/message",
+    "host:worlds/read",
+]
+
+[plugin.events."orewyn:player/set-command"]
+react = true

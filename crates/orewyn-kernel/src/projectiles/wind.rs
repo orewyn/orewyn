@@ -1,10 +1,12 @@
-//! A wind charge that meets something: it bursts, as vanilla's `WindCharge`.
+//! A wind charge that meets something: it bursts, as vanilla's `WindCharge` and
+//! `BreezeWindCharge`.
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::step::Blocks;
 use super::{Hit, Shot, Struck, Thrown};
+use crate::kernel::explosion::BREEZE_CHARGE;
 use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -12,16 +14,20 @@ use crate::kernel::vehicle::Harm;
 
 /// How far above the top of the world a charge bursts by itself.
 const ABOVE_WORLD: i32 = 30;
-/// The reach of the burst and how much harder than an explosion it pushes.
-const RADIUS: f32 = 1.2;
-const PUSH: f64 = 1.22_f32 as f64;
 const DAMAGE: f32 = 1.0;
-/// What the burst of a wind charge is told as.
-const CAUSE: &str = "minecraft:wind_charge";
 /// How far from the face of a block the burst is.
 const OFF_FACE: f64 = 0.25;
 /// How far to each side of the point the face is looked for.
 const NUDGE: f64 = 1.0e-4;
+
+/// The reach of the burst of a charge of `kind`, how much harder than an explosion it
+/// pushes, and what it is told as.
+fn gust(kind: Thrown) -> (f32, f64, &'static str) {
+    match kind {
+        Thrown::BreezeWindCharge => (3.0, 1.0, BREEZE_CHARGE),
+        _ => (1.2, f64::from(1.22_f32), "minecraft:wind_charge"),
+    }
+}
 
 /// The way out of the face of a block that a flight with `velocity` met at `struck`: the axis
 /// along which a step back is free.
@@ -58,8 +64,9 @@ impl State {
             return false;
         }
         self.remove_entity(id);
-        if high && shot.kind == Thrown::WindCharge {
-            self.wind_burst(world, at, RADIUS, PUSH, shot.owner, CAUSE);
+        if high && shot.kind.gusts() {
+            let (radius, push, cause) = gust(shot.kind);
+            self.wind_burst(world, at, radius, push, shot.owner, cause);
         }
         if high && shot.kind.explodes() {
             self.hurting_explodes(world, at, shot);
@@ -92,7 +99,7 @@ impl State {
             self.projectile_hit(target, &blow);
             self.harm_vehicle(&world, target, Harm::hit(DAMAGE, shot.owner));
             self.hit_crystal(&world, target, shot.owner);
-            self.hit_hanging(&world, target, shot.owner);
+            self.hit_hanging(&world, target, shot.owner, true);
         }
         if let Hit::Block(struck) = hit
             && let Some(chunks) = self.chunks.get(&world)
@@ -102,6 +109,7 @@ impl State {
             at = std::array::from_fn(|a| struck.point[a] + out[a] * OFF_FACE);
         }
         self.remove_entity(id);
-        self.wind_burst(&world, at, RADIUS, PUSH, shot.owner, CAUSE);
+        let (radius, push, cause) = gust(shot.kind);
+        self.wind_burst(&world, at, radius, push, shot.owner, cause);
     }
 }

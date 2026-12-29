@@ -46,7 +46,7 @@ behaviour is not built:
 | Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
 | Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
-| Armour stand | Stands in front, turned as the dispenser faces, with the name and `entity_data` of the item | Stays |
+| Armour stand | Stands in front, turned as the dispenser faces, with the name and `entity_data` of the item, and falls | Stays |
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
 | Carved pumpkin | Where the air in front completes a snow, iron or copper golem, the blocks go and the golem appears ([golems](#golems-and-the-wither)). Else it is put on as armour | Stays |
 | Wither skeleton skull | Is set on the soul sand or soil of a wither's body in front, and as the third skull makes the wither. Else it is put on as armour. A peaceful world builds none | Stays |
@@ -54,8 +54,7 @@ behaviour is not built:
 | Chest | Goes onto the tamed donkey, mule or llama in front that has none | Thrown out |
 | Boat or raft, with or without chest | Appears on the water in front, or in the air over water, turned as the dispenser faces | Thrown out |
 | Spawn egg | Its mob appears in front, with the name, type and looks that the item gives. A named mob never despawns | Stays |
-| Minecart: plain, chest, furnace, hopper, TNT | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
-| Command block minecart | Thrown out: not built ([#1363](https://github.com/orewyn/orewyn/issues/1363)) | Thrown out |
+| Minecart: plain, chest, furnace, hopper, TNT, command block | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
 | Splash and lingering potions, bottle o' enchanting | Flies out and bursts as a thrown one | Always flies |

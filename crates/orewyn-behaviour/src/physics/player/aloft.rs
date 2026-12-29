@@ -5,9 +5,6 @@ use orewyn_shared::world::physics::Aloft;
 use super::Step;
 use super::math::{add, times};
 
-/// What a vex's move control adds to its speed in one tick.
-const GHOST_SPEED: f32 = 0.05;
-
 impl Step<'_> {
     /// `aiStep` of the Wither, before it moves.
     pub(super) fn damp(&mut self) {
@@ -24,8 +21,8 @@ impl Step<'_> {
         }
         match self.body.aloft {
             Aloft::Soars(speed) => self.soar(speed, input),
-            Aloft::Ghosts => self.ghost(input),
-            Aloft::Plain | Aloft::Damps => return false,
+            // A ghost has its own tick.
+            Aloft::Plain | Aloft::Damps | Aloft::Ghosts { .. } => return false,
         }
         self.body.fall = 0.0;
         true
@@ -45,13 +42,13 @@ impl Step<'_> {
         self.body.velocity = self.body.velocity.map(|v| v * drag);
     }
 
-    /// The move of a vex, which has no physics: it goes on through whatever is there.
-    fn ghost(&mut self, input: [f32; 2]) {
-        self.push(GHOST_SPEED, input);
+    /// The tick of a body with no physics, as the vex and as `aiStep` of the ender dragon.
+    pub(super) fn ghost(&mut self, speed: f32, drag: [f64; 3], input: [f32; 2]) {
+        self.push(speed, input);
         self.body.pos = add(self.body.pos, self.body.velocity);
+        self.body.velocity = times(self.body.velocity, drag);
         (self.body.on_ground, self.body.wall) = (false, false);
         self.body.support = None;
-        let drag = [0.91_f32, 0.98, 0.91].map(f64::from);
-        self.body.velocity = times(self.body.velocity, drag);
+        self.body.fall = 0.0;
     }
 }

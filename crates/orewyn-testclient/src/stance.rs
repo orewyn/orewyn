@@ -26,6 +26,38 @@ impl TestClient {
         self.send_packet(&PlayerInput { input }).await
     }
 
+    /// Holds or releases the forward key.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn push_forward(&mut self, on: bool) -> Result<(), ClientError> {
+        let input = PlayerInputFlags {
+            forward: on,
+            backward: false,
+            left: false,
+            right: false,
+            jump: false,
+            shift: false,
+            sprint: false,
+        };
+        self.send_packet(&PlayerInput { input }).await
+    }
+
+    /// Lets go of the jump key on a mount, having charged the bar this far, of 100.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn ride_jump(&mut self, charge: i32) -> Result<(), ClientError> {
+        self.send_packet(&PlayerCommand {
+            entity: VarInt(0),
+            action: PlayerCommandKind::StartRidingJump,
+            data: VarInt(charge),
+        })
+        .await
+    }
+
     /// Lets go of the item in use.
     ///
     /// # Errors
