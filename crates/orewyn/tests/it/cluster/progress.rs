@@ -27,8 +27,11 @@ async fn moves(ann: &mut TestClient, to: &str, check: bool) {
     'moving: loop {
         ann.command(&command).await.unwrap();
         while let Some(seen) = ann.next_seen(RESEND).await.unwrap() {
-            if seen == Seen::Reconfigure {
-                break 'moving;
+            match seen {
+                Seen::Reconfigure => break 'moving,
+                // Otherwise only the closed connection shows, at the next read.
+                Seen::Disconnected(why) => panic!("kicked during `{command}`: {why}"),
+                _ => {}
             }
         }
         assert!(started.elapsed() < WAIT, "nothing came of `{command}`");

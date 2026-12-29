@@ -61,6 +61,7 @@
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
+        { "title": "Water and lava carry primed TNT", "status": "built" },
         { "title": "Water and lava", "status": "built" },
         { "title": "232 of 271 block classes behave as in vanilla", "status": "built" },
         { "title": "Missing behaviour of the other 39 block classes", "status": "open" }
@@ -77,6 +78,7 @@
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
+        { "title": "Water carries dropped items and experience orbs", "status": "built" },
         { "title": "Extending maps", "status": "open" },
         { "title": "Armour trims", "status": "open" }
       ]
@@ -93,6 +95,8 @@
         { "title": "Mannequins", "status": "built" },
         { "title": "Paths for mobs", "status": "built" },
         { "title": "Paths over lava", "status": "built" },
+        { "title": "Spiders climbing walls", "status": "built" },
+        { "title": "Spiders passing through cobwebs", "status": "built" },
         { "title": "The spawn cycle and its caps", "status": "built" },
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
@@ -164,7 +168,7 @@
         { "title": "Crash reports", "status": "built" },
         { "title": "A large plugin compiles on all cores", "status": "built" },
         { "title": "Many plugins compile at the same time", "status": "built" },
-        { "title": "Compiling plugins before a start", "status": "open" },
+        { "title": "Compiling plugins before a start", "status": "built" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },
         { "title": "Plugins write JSON settings", "status": "open" },
