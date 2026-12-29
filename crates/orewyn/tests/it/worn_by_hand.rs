@@ -70,14 +70,17 @@ async fn let_out(farm: &mut Farm) -> (i32, Option<i32>) {
     let got = others_until(&mut farm.ann, |got| got.iter().any(|o| new(o).is_some())).await;
     let id = got.iter().find_map(new).unwrap();
     let mut all = got;
-    all.extend(farm.ann.others_in(Duration::from_millis(500)).await.unwrap());
+    all.extend(
+        farm.ann
+            .others_in(Duration::from_millis(500))
+            .await
+            .unwrap(),
+    );
     let size = all.iter().find_map(|o| match o {
-        Other::Described { id: of, values } if *of == id => {
-            values.iter().find_map(|v| match v {
-                (SIZE, EntityDataValue::Int { value }) => Some(value.0),
-                _ => None,
-            })
-        }
+        Other::Described { id: of, values } if *of == id => values.iter().find_map(|v| match v {
+            (SIZE, EntityDataValue::Int { value }) => Some(value.0),
+            _ => None,
+        }),
         _ => None,
     });
     (id, size)
