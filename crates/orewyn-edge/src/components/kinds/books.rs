@@ -64,6 +64,6 @@ impl Form<[TextComponent; 4]> for Lines {
 record!(SignText {
     messages: Req(Lines),
     filtered_messages: Opt(Lines),
-    color: Always(DyeColor::Black, Std),
-    has_glowing_text: Always(false, Std),
+    color: Always(Or(DyeColor::Black, Std)),
+    has_glowing_text: Always(Or(false, Std)),
 });
