@@ -256,7 +256,7 @@ A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fl
 
 ## Striders
 
-A strider walks on land and on the surface of lava, by the same drive. In lava it rises to the surface. Nothing that burns hurts it, and water and rain do. `looks.flag("cold", true)` shows it shaking and purple. When it is cold, how much it slows and what it follows are yours. A path does not lead over lava, so drive it there yourself.
+A strider walks on land and on the surface of lava, by the same drive. In lava it rises to the surface. Nothing that burns hurts it, and water and rain do. `looks.flag("cold", true)` shows it shaking and purple. When it is cold, how much it slows and what it follows are yours. For a path over lava, set `can_walk_on_lava` on the `PathQuery`: lava then costs nothing, and a strider in lava starts at its surface. The other costs of vanilla's strider are yours to set: `("fire", 0.0)`, `("fire_in_neighbor", 0.0)` and `("water", -1.0)`. As in vanilla, no path leads from a lake two or more blocks deep up onto a shore level with its surface, so drive the last step yourself.
 
 ## Axolotls
 

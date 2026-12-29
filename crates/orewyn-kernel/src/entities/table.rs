@@ -93,6 +93,8 @@ pub(crate) struct Table {
     all_dirty: bool,
     /// Those that came, went or were handed out since [`Table::take_changed`].
     changed: Vec<EntityId>,
+    /// Where each is, for [`Table::near`].
+    sections: near::Sections,
 }
 
 #[expect(
@@ -191,7 +193,9 @@ impl Table {
     }
 
     fn reindex(&mut self, id: EntityId) {
-        let now = self.rows.get(&id).map_or(0, roles_of);
+        let entity = self.rows.get(&id);
+        self.sections.set(id, entity);
+        let now = entity.map_or(0, roles_of);
         let before = self.indexed.get(&id).copied().unwrap_or(0);
         if now == before {
             return;
@@ -231,8 +235,11 @@ impl<'a> IntoIterator for &'a mut Table {
 }
 
 mod entity;
+mod measured;
+mod near;
 mod worlds;
 pub(crate) use entity::Entity;
+pub use measured::MeasuredEntities;
 pub(crate) use worlds::Tables;
 
 #[cfg(test)]

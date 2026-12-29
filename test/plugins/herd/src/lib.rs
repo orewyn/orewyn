@@ -361,7 +361,7 @@ impl Herd {
                 "zombie" => Box::new(Changeling),
                 "copper_golem" => Box::new(Golem),
                 "parrot" => Box::new(Parrot::default()),
-                "strider" => Box::new(Strider),
+                "strider" => Box::<Strider>::default(),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",
