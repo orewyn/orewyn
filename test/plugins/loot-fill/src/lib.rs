@@ -25,7 +25,12 @@ impl LootFill {
     ) -> Option<ContainerLoot> {
         let asked = &fill.asked;
         (asked.table != "minecraft:chests/desert_pyramid").then(|| ContainerLoot {
-            table: IGLOO.into(),
+            // A map chest keeps its table, so that its map shows.
+            table: if asked.table.ends_with("_map") {
+                asked.table.clone()
+            } else {
+                IGLOO.into()
+            },
             ..asked.clone()
         })
     }

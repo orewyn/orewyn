@@ -2,15 +2,13 @@
 
 use crate::model::item::MapTarget;
 use crate::wire::{Nbt, NbtCompound};
+use orewyn_storage::json::to_json;
 
 const DECORATIONS: &str = "minecraft:map_decorations";
 
+/// Any number tag, as vanilla's codec reads it: a component from JSON has the narrowest.
 fn float(value: Option<&Nbt>) -> Option<f64> {
-    match value? {
-        Nbt::Double(v) => Some(*v),
-        Nbt::Float(v) => Some(f64::from(*v)),
-        _ => None,
-    }
+    to_json(value?).as_f64()
 }
 
 pub(super) fn of(components: &NbtCompound) -> Vec<MapTarget> {
