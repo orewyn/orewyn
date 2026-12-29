@@ -107,7 +107,7 @@ const WITHOUT: &[(&str, &str)] = &[
 fn chat_signing(draft: &mut Draft) {
     if let Some(required) = draft.flag("enforce-secure-profile") {
         let signing = if required { "require" } else { "relay" };
-        draft.set(&["chat-signing"], signing);
+        draft.set("enforce-secure-profile", &["chat-signing"], signing);
     }
 }
 
@@ -116,22 +116,22 @@ fn chat_signing(draft: &mut Draft) {
 pub(super) fn apply(draft: &mut Draft) {
     for (name, path) in FLAGS {
         if let Some(flag) = draft.flag(name) {
-            draft.set(path, flag);
+            draft.set(name, path, flag);
         }
     }
     for (name, path, range) in NUMBERS {
         if let Some(n) = draft.number(name, range.clone()) {
-            draft.set(path, n);
+            draft.set(name, path, n);
         }
     }
     if let Some(motd) = draft.take("motd") {
-        draft.set(&["motd"], motd);
+        draft.set("motd", &["motd"], motd);
     }
     if let Some(ip) = draft.take("server-ip") {
-        draft.set(&["bind"], ip);
+        draft.set("server-ip", &["bind"], ip);
     }
     if let Some(mode) = draft.take("gamemode") {
-        draft.set(&["gamemode"], mode);
+        draft.set("gamemode", &["gamemode"], mode);
     }
     chat_signing(draft);
     // Vanilla turns both off with a negative number; Orewyn with 0.
@@ -140,17 +140,21 @@ pub(super) fn apply(draft: &mut Draft) {
         ("pause-when-empty-seconds", "pause-when-empty-seconds"),
     ] {
         if let Some(n) = draft.number(name, ANY) {
-            draft.set(&[key], n.clamp(0, i64::from(u32::MAX)));
+            draft.set(name, &[key], n.clamp(0, i64::from(u32::MAX)));
         }
     }
     if let Some(n) = draft.number("network-compression-threshold", -1..=i64::from(i32::MAX)) {
-        draft.set(&["compression-threshold"], n);
+        draft.set(
+            "network-compression-threshold",
+            &["compression-threshold"],
+            n,
+        );
     }
     // 0 is no limit in vanilla, and Orewyn always has one.
     if let Some(n) = draft.number("rate-limit", COUNT)
         && n > 0
     {
-        draft.set(&["max-packets-per-second"], n);
+        draft.set("rate-limit", &["max-packets-per-second"], n);
     }
     for (name, why) in WITHOUT {
         if draft.take(name).is_some() {
