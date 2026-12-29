@@ -6,7 +6,7 @@ Status: in progress. Planned on 2026-12-21, before the milestones under it were 
 
 ---
 
-You are a senior Rust engineer. You build the proxy milestone of orewyn, on top of the performance pass milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the proxy milestone of Orewyn, on top of the performance pass milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: a proxy instance holds the client connections and routes players to one or more game instances that run no Minecraft protocol code.
 
@@ -71,7 +71,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/operations.md`, `docs/design/architecture.md`, a cluster guide, `docs/glossary.md`.
-- Skills: `orewyn-plugin-start` (roles).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -81,7 +80,7 @@ Integration tests assert what a client observes.
 - [ ] One proxy and two game instances serve vanilla clients.
 - [ ] Standalone behaves as before.
 - [ ] Added latency and cost are published.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

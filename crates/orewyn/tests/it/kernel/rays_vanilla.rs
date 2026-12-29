@@ -85,18 +85,17 @@ fn a_ray_hits_the_blocks_that_vanilla_hits() {
                 None => vanilla.is_null(),
                 Some(hit) => {
                     !vanilla.is_null()
-                        && hit.pos == [0, 1, 2].map(|i| int(&vanilla["pos"][i]))
+                        && <[i32; 3]>::from(hit.pos) == [0, 1, 2].map(|i| int(&vanilla["pos"][i]))
                         && hit.face == side(&vanilla["face"])
                         && hit.state == u32::try_from(int(&vanilla["state"])).unwrap()
-                        && hit
-                            .point
+                        && <[f64; 3]>::from(hit.point)
                             .iter()
                             .zip(point(&vanilla["point"]))
                             .all(|(a, b)| (a - b).abs() < 1.0e-5)
                 }
             };
             if !same {
-                wrong.push(format!("{}: {ray} but orewyn {hit:?}", case["name"]));
+                wrong.push(format!("{}: {ray} but Orewyn {hit:?}", case["name"]));
             }
         }
     }

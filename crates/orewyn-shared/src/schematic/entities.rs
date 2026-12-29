@@ -1,5 +1,6 @@
 //! The `Entities` list of a schematic.
 
+use crate::world::Vec3;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -11,7 +12,7 @@ use crate::nbt::{self, Tag};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entity {
     /// Where it is, from the schematic's origin.
-    pub pos: [f64; 3],
+    pub pos: Vec3,
     /// Its type, such as `minecraft:item_frame`.
     pub id: String,
     /// Its data without `id` and `Pos`, as network NBT: a compound tag with no name. The
@@ -22,7 +23,10 @@ pub struct Entity {
 /// One entry of a version 3 file.
 pub(super) fn write(e: &Entity) -> Result<Tag, Error> {
     Ok(compound([
-        ("Pos", Tag::List(e.pos.map(Tag::Double).into())),
+        (
+            "Pos",
+            Tag::List(<[f64; 3]>::from(e.pos).map(Tag::Double).into()),
+        ),
         ("Id", Tag::String(e.id.clone())),
         ("Data", nbt::read_unnamed(&e.data)?),
     ]))
@@ -58,7 +62,7 @@ fn one(item: &Tag) -> Result<Entity, Error> {
     let mut bytes = alloc::vec![10];
     nbt::write_payload(&data, &mut bytes);
     Ok(Entity {
-        pos: [*x, *y, *z],
+        pos: Vec3::new(*x, *y, *z),
         id: id.clone(),
         data: bytes,
     })

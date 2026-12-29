@@ -14,6 +14,7 @@ mod attribute;
 pub mod backup;
 pub mod board;
 mod body;
+mod chat;
 mod chunk_bytes;
 mod chunk_change;
 mod client;
@@ -114,10 +115,11 @@ mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts,
 };
 pub use attribute::{ATTRIBUTES, AttributeKind, AttributesRead};
 pub use body::{BodyChange, MAX_VELOCITY, Modifiers, Vitals};
+pub use chat::{ChatForm, ChatLine, ChatMessage, ChatSender, SignedChat};
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo, Steering};
@@ -175,6 +177,7 @@ pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
 pub use player_data::{
     BlockPlace, PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
+    Shoulders,
 };
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};

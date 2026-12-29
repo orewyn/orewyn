@@ -22,29 +22,30 @@ fn target_strength(point: [f64; 3]) -> u8 {
 impl Redstone {
     /// A big dripleaf tilts all the way. On a target, a hit nearer to the middle of a face gives
     /// more, for longer from an arrow, and a target that still shows an earlier hit ignores it.
-    /// False for a block that is no target.
+    /// The signal of the hit for a target, `None` for another block.
     pub fn projectile_hit<H: Host>(
         &self,
         h: &mut H,
         pos: BlockPos,
         point: [f64; 3],
         arrow: bool,
-    ) -> bool {
+    ) -> Option<u8> {
         let state = h.state(pos);
         let i = self.table.info(state);
         if i.kind != Kind::Target {
             if i.kind == Kind::BigDripleaf {
                 self.dripleaf_hit(h, pos, state);
             }
-            return false;
+            return None;
         }
+        let strength = target_strength(point);
         if !h.has_scheduled_tick(pos, i.block) {
-            let new = self.table.with_power(state, target_strength(point));
+            let new = self.table.with_power(state, strength);
             h.set_state(pos, new, Flags::ALL);
             let ticks = if arrow { 20 } else { 8 };
             h.schedule_tick(pos, i.block, ticks, TickPriority::Normal);
         }
-        true
+        Some(strength)
     }
 
     /// A power that no scheduled tick will end goes at once.

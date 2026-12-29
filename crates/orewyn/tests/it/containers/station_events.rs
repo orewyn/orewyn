@@ -2,7 +2,7 @@
 
 use crate::common;
 
-use common::building::{give_ann, joined, start_plugins, world};
+use common::building::{give_ann, item, joined, start_plugins, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
@@ -80,6 +80,43 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
         (None, None, None)
     );
     assert_eq!(ann.own.cursor, some("stone", 6));
+    instance.shutdown().await;
+}
+
+/// The drop key over a result takes and throws it, and plugins hear the craft and the drop.
+/// `test:hands` cancels crafts of buttons.
+#[tokio::test]
+async fn the_drop_key_crafts_and_throws_a_result() {
+    common::logs::capture();
+    let dir = only("test:hands").toggle("test:items-see", true);
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    give_ann(&instance, &mut ann, &["oak_log 2"]).await;
+    ann.pick(36).await;
+    ann.pick(1).await;
+    ann.until(|p| p.own.at(0) == some("oak_planks", 4)).await;
+    // With control, as long as the grid makes planks.
+    ann.click(0, 0, 1, ContainerInput::Throw).await;
+    let messages = ann.wait(1_500).await;
+    assert!(
+        messages.iter().any(|m| m == "drop minecraft:oak_planks 4"),
+        "{messages:?}"
+    );
+    assert_eq!((ann.own.at(0), ann.own.at(1)), (None, None));
+    assert_eq!(ann.own.total(item("oak_planks")), 0);
+
+    // A cancelled craft throws nothing.
+    give_ann(&instance, &mut ann, &["oak_planks"]).await;
+    ann.pick(36).await;
+    ann.pick(1).await;
+    ann.until(|p| p.own.at(0) == some("oak_button", 1)).await;
+    ann.click(0, 0, 0, ContainerInput::Throw).await;
+    let messages = ann.wait(1_500).await;
+    assert!(
+        !messages.iter().any(|m| m.starts_with("drop ")),
+        "{messages:?}"
+    );
+    assert_eq!(ann.own.at(1), some("oak_planks", 1));
     instance.shutdown().await;
 }
 

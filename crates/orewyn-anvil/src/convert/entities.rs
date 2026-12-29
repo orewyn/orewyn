@@ -13,11 +13,11 @@ mod shot;
 mod state;
 mod tame;
 
-/// The key of what only orewyn keeps of an entity. Vanilla leaves it out when it saves.
+/// The key of what only Orewyn keeps of an entity. Vanilla leaves it out when it saves.
 const MARK: &str = "orewyn";
 
-/// The types that are chunk data of another kind, unless orewyn marked the entity.
-const ELSEWHERE: [&str; 7] = [
+/// The types that are chunk data of another kind, unless Orewyn marked the entity.
+const ELSEWHERE: [&str; 8] = [
     "falling_block",
     "tnt",
     "armor_stand",
@@ -25,6 +25,7 @@ const ELSEWHERE: [&str; 7] = [
     "glow_item_frame",
     "painting",
     "end_crystal",
+    "cushion",
 ];
 
 fn elsewhere(nbt: &NbtCompound) -> bool {

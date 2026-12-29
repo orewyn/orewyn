@@ -1,6 +1,6 @@
 # Telemetry
 
-orewyn describes what it does with logs, metrics and traces in the [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) model. This file says which one to use, what to name things, what they may cost, and which check holds each rule. It is for whoever changes orewyn; the [telemetry guide](../guides/telemetry.md) is for whoever runs it. The reasons are in [ADR-0541](../adr/ADR-0541-opentelemetry-for-logs-metrics-and-traces.md).
+Orewyn describes what it does with logs, metrics and traces in the [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) model. This file says which one to use, what to name things, what they may cost, and which check holds each rule. It is for whoever changes Orewyn; the [telemetry guide](../guides/telemetry.md) is for whoever runs it. The reasons are in [ADR-0541](../adr/ADR-0541-opentelemetry-for-logs-metrics-and-traces.md).
 
 | Part | State |
 |---|---|
@@ -29,7 +29,7 @@ Start from the question that somebody will ask.
 
 ## Names
 
-The rules of the [OpenTelemetry naming guidelines](https://opentelemetry.io/docs/specs/semconv/general/naming/), as orewyn uses them:
+The rules of the [OpenTelemetry naming guidelines](https://opentelemetry.io/docs/specs/semconv/general/naming/), as Orewyn uses them:
 
 1. **Look in the [semantic conventions](https://opentelemetry.io/docs/specs/semconv/) first.** If they have the attribute, metric or span, use its exact name, unit and meaning.
 2. **Otherwise extend, under `minecraft.` for the game and its server, `player.` for what players and their clients do, `plugin.` for plugins and `cluster.` for the link between instances.** Another Minecraft server has worlds, ticks and plugins too, so their names do not carry ours. What lies inside something is named inside it: `minecraft.world.region.id`. A test refuses names under `orewyn.`: a name says what a thing is, not whose code it is. Who a player is stays in the standard `user.*`; `client.*` is taken by the conventions. Never write a bare name such as `world`.
@@ -87,7 +87,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
   | Level | Means | Example |
   |---|---|---|
   | `error` | Something is lost or broken and an admin must act | A save failed; a plugin was paused |
-  | `warn` | orewyn went on, but not as asked | A tick was slow; a config key was ignored |
+  | `warn` | Orewyn went on, but not as asked | A tick was slow; a config key was ignored |
   | `info` | A change of state that an admin wants in the history | Started, joined, left, reloaded |
   | `debug` | What a developer needs for a fault report | A connection ended; a region opened |
   | `trace` | Every step | One packet |
@@ -145,7 +145,7 @@ A plugin records through `host:telemetry` ([SDK guide](../guides/sdk/telemetry.m
 - Names and UUIDs of players are personal data. They are on logs and spans, never on metrics.
 - Every string of an exported span or log record passes the redaction module, as the console does. `log.player-addresses` holds for OTLP too.
 - URLs are exported without credentials and query values.
-- Telemetry goes where the admin sends it and nowhere else. orewyn never reports to its authors.
+- Telemetry goes where the admin sends it and nowhere else. Orewyn never reports to its authors.
 
 ## Before you add telemetry
 

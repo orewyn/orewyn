@@ -1,8 +1,8 @@
 # Connection limits, permissions approved one by one and no hot reload.
-config-version = 2
+config-version = 3
 bind = "0.0.0.0"
 online-mode = true
-motd = "A public orewyn instance"
+motd = "A public Orewyn instance"
 max-players = 50
 max-connections = 256
 max-connections-per-address = 3

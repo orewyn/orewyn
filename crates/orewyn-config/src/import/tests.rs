@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use super::{import, properties};
-use crate::config::Config;
+use crate::config::{ChatSigning, Config};
 
 const FRESH: &str = include_str!("../../tests/fixtures/vanilla-server/server.properties");
 
@@ -29,8 +29,21 @@ fn a_fresh_server_makes_three_worlds() {
     assert_eq!(config.motd, "A Minecraft Server");
     assert!(config.white_list);
     assert!(config.management.is_none() && config.rcon.is_none());
-    assert!(not_carried.contains(&"enforce-secure-profile".to_owned()));
+    assert_eq!(config.chat_signing, ChatSigning::Require);
+    assert!(!not_carried.contains(&"enforce-secure-profile".to_owned()));
     assert!(!not_carried.iter().any(|n| n.starts_with("resource-pack")));
+}
+
+#[test]
+fn enforce_secure_profile_becomes_chat_signing() {
+    for (profile, signing) in [
+        ("true", ChatSigning::Require),
+        ("false", ChatSigning::Relay),
+    ] {
+        let (config, not_carried) = config(&format!("enforce-secure-profile={profile}\n"));
+        assert_eq!(config.chat_signing, signing);
+        assert!(not_carried.is_empty(), "{not_carried:?}");
+    }
 }
 
 #[test]

@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-fuzz
@@ -24,7 +24,7 @@ The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `
 
 `link_reader` fuzzes what a link reads from a peer: `orewyn::net::link`'s frames, handshake and token parser. `link_messages` fuzzes the messages between a proxy and a game instance.
 
-`replay_file` fuzzes the reader of replay files (any bytes are an error or a file, never a panic) and `scenario_parse` fuzzes the scenario and behaviour parsers of `orewyn-bench`. `snbt` fuzzes the reader of NBT written as text, which `setblock` and `fill` take from their sender. `stored_nbt` fuzzes the reader of NBT from world and data files and checks that nothing decodes past its memory budget.
+`replay_file` fuzzes the reader of replay files (any bytes are an error or a file, never a panic). `snbt` fuzzes the reader of NBT written as text, which `setblock` and `fill` take from their sender. `stored_nbt` fuzzes the reader of NBT from world and data files and checks that nothing decodes past its memory budget.
 
 `slime_world` fuzzes the reader of Slime worlds, both as a file and behind the compression.
 `linear_region` fuzzes the Linear reader, both layouts behind their signatures.

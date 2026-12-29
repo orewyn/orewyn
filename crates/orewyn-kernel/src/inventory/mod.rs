@@ -63,6 +63,7 @@ pub(crate) use brewing::{Stand, Stands};
 pub(crate) use container::{Kind, resolve};
 pub use crafter::craft_grid;
 pub(crate) use furnace::{Active, Furnaces};
+pub(crate) use held::Emptied;
 pub(crate) use layout::Open;
 pub(crate) use loot::unpack_loot;
 pub(crate) use outside::Before;
@@ -112,6 +113,8 @@ pub(crate) struct Inventory {
     pub modifiers: crate::model::Modifiers,
     /// Where the boots last did something.
     pub(crate) footing: enchantments::Footing,
+    /// What sits on the shoulders, which the player takes with it and is saved with.
+    pub shoulders: crate::model::Shoulders,
 }
 
 impl Default for Inventory {
@@ -136,6 +139,7 @@ impl Default for Inventory {
             bases: BTreeMap::new(),
             modifiers: crate::model::Modifiers::default(),
             footing: enchantments::Footing::default(),
+            shoulders: Default::default(),
         }
     }
 }

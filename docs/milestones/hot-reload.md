@@ -4,7 +4,7 @@ This is the prompt for the hot reload milestone. It follows the roadmap entry "H
 
 ---
 
-You are a senior Rust engineer. You build the hot reload milestone of orewyn, on top of the parallel regions milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts in `docs/milestones/` first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the hot reload milestone of Orewyn, on top of the parallel regions milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts in `docs/milestones/` first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: an admin replaces a WebAssembly plugin file while the instance runs. Between two ticks the instance swaps in the new code. Plugin memory state carries over through save and restore hooks, components carry over with no plugin code, and component layouts that change are migrated. Connected players notice nothing, and no tick is missed. A reload that cannot succeed changes nothing. Plugins compile once and start from a precompiled cache.
 
@@ -165,7 +165,7 @@ The checks of the instance plugins and event pipeline milestones run again for t
 
 - The host compiles each package once and caches the machine code in `plugins.cache-dir`. Start and reload use the cache when the package bytes, the Wasmtime version and the engine config match.
 - Compilation runs off the tick thread, so a slow compile never delays a tick.
-- Use Wasmtime's own compilation cache if it supports components in the pinned version. orewyn keeps `#![forbid(unsafe_code)]`. Wasmtime's `Component::deserialize` is `unsafe`; if the built-in cache does not meet the tests below, stop and ask the owner. Options are a small, audited module that allows `unsafe` with a reason, or no cache.
+- Use Wasmtime's own compilation cache if it supports components in the pinned version. Orewyn keeps `#![forbid(unsafe_code)]`. Wasmtime's `Component::deserialize` is `unsafe`; if the built-in cache does not meet the tests below, stop and ask the owner. Options are a small, audited module that allows `unsafe` with a reason, or no cache.
 - A corrupt, stale or unreadable cache entry is ignored: the host compiles again, logs it, and continues.
 - An unwritable cache directory logs a warning, and the instance runs without the cache.
 - The guide states that the cache directory holds native code and must be writable only by the instance's user.
@@ -260,7 +260,7 @@ This milestone is done when all of these are true. Status after the implementati
 - [x] A reload that breaks a contract, a component reader, the graph, an event field rule or a permission is refused. A failed reload rolls back. Either way, the instance is exactly as before.
 - [x] Native foundations do not reload, and the log says so.
 - [~] No tick is missed during a reload at the benchmark sizes. Tested with 1 MiB of state; a state near 16 MiB pauses 29 ms, over the default `budget-ms`, so it is rolled back.
-- [x] The precompiled cache speeds up start, never runs stale code, and survives a corrupt or unwritable cache. orewyn has no `unsafe` code, or the owner approved an exception.
+- [x] The precompiled cache speeds up start, never runs stale code, and survives a corrupt or unwritable cache. Orewyn has no `unsafe` code, or the owner approved an exception.
 - [x] A replay that includes a reload gives the same world.
 - [x] Docs, guides, reference and ADRs are updated as listed.
 - [~] Benchmark numbers are recorded in the report and in [performance](../design/performance.md). The new curves are not in the growth gate yet.

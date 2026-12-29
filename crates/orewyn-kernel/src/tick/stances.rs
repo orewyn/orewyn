@@ -25,6 +25,7 @@ impl State {
             } else {
                 row.uuid
             };
+            let shoulders = self.saved_shoulders(entity);
             if row.uuid != uuid
                 || row.stance != stance
                 || row.rotation.map(f32::to_bits) != rotation.map(f32::to_bits)
@@ -32,6 +33,7 @@ impl State {
                 || row.ride != ride
                 || row.respawn.as_ref() != respawn
                 || row.waypoint != waypoint
+                || row.shoulders != shoulders
             {
                 self.worlds.set_client(entity, |row| {
                     row.uuid = uuid;
@@ -41,6 +43,7 @@ impl State {
                     row.ride.clone_from(&ride);
                     row.respawn = respawn.cloned();
                     row.waypoint = waypoint;
+                    row.shoulders.clone_from(&shoulders);
                 });
             }
         }
