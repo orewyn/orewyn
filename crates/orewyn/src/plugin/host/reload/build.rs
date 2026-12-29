@@ -13,6 +13,7 @@ use super::checks::Candidate;
 use super::kinds::{Kind, hash_of, kinds, manifest_of, package_of, record_of};
 use super::live::Built;
 use super::{Context, Live};
+use crate::plugin::host::compile_threads::Urgency;
 use crate::plugin::host::start::{self, Env, Provider};
 use crate::plugin::host::{events, folders, load};
 
@@ -106,7 +107,10 @@ fn compile_set(
                     return Err(format!("{id} has no package"));
                 };
                 if !compiled.contains_key(&pkg.file) {
-                    compiled.insert(pkg.file.clone(), load::compile(&ctx.engine, pkg)?);
+                    compiled.insert(
+                        pkg.file.clone(),
+                        load::compile(&ctx.engine, pkg, Urgency::Reload)?,
+                    );
                 }
                 let Some(component) = compiled.get(&pkg.file) else {
                     continue;
@@ -170,6 +174,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
             .collect(),
         graph: c.graph.clone(),
         providers,
+        registry_data: live.registry_data.clone(),
     };
     let (registry, worlds) = (Arc::clone(&ctx.registry), Arc::clone(&ctx.worlds));
     let (commit_registry, commit_worlds) = (Arc::clone(&registry), Arc::clone(&worlds));

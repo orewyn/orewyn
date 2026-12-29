@@ -20,18 +20,42 @@ use anyhow::{Context as _, Result, bail, ensure};
 pub struct Table {
     /// Its heading.
     pub title: &'static str,
-    /// The registry that it covers, as `reports/registries.json` names it.
-    pub registry: &'static str,
+    /// What it has a row for.
+    pub entries: Entries,
     /// The committed rows.
     pub text: &'static str,
 }
 
+/// The entries of vanilla that a table covers, as the extracted data names them.
+pub enum Entries {
+    /// A registry of `reports/registries.json`.
+    Registry(&'static str),
+    /// The commands of `reports/commands.json`, aliases included.
+    Commands,
+}
+
+impl Entries {
+    fn describe(&self) -> String {
+        match self {
+            Self::Registry(name) => format!("The registry `{name}`"),
+            Self::Commands => "The commands of `reports/commands.json`, aliases included".into(),
+        }
+    }
+}
+
 /// Every table of the page. A new one is a file here and a line in this list.
-pub const TABLES: &[Table] = &[Table {
-    title: "Game rules",
-    registry: "minecraft:game_rule",
-    text: include_str!("game-rules.txt"),
-}];
+pub const TABLES: &[Table] = &[
+    Table {
+        title: "Game rules",
+        entries: Entries::Registry("minecraft:game_rule"),
+        text: include_str!("game-rules.txt"),
+    },
+    Table {
+        title: "Commands",
+        entries: Entries::Commands,
+        text: include_str!("commands.txt"),
+    },
+];
 
 /// Where an entry stands.
 enum State<'a> {
@@ -114,9 +138,9 @@ fn section(out: &mut String, table: &Table, root: &Path) -> Result<()> {
         .collect();
     let _ = write!(
         out,
-        "\n## {}\n\nThe registry `{}`. Rows: {}.\n\n| Entry | Owner | State | Evidence or reason |\n|---|---|---|---|\n",
+        "\n## {}\n\n{}. Rows: {}.\n\n| Entry | Owner | State | Evidence or reason |\n|---|---|---|---|\n",
         table.title,
-        table.registry,
+        table.entries.describe(),
         counts.join(", ")
     );
     for row in rows {

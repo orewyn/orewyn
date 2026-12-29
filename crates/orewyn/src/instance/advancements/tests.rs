@@ -6,6 +6,7 @@ use orewyn_shared::world::BiomeRegistry;
 use serde_json::{Value, json};
 
 use super::facts::events;
+use crate::model::item::ItemData;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::predicate::NoExternal;
 use crate::vanilla::progress::{Catalogue, Id, Progress, Tags, Timestamp};
@@ -23,6 +24,7 @@ fn stack(name: &str) -> DeedItem {
     DeedItem {
         name: format!("minecraft:{name}"),
         count: 1,
+        ..DeedItem::default()
     }
 }
 
@@ -43,11 +45,13 @@ fn earns(trigger: &str, conditions: &Value, deed: &Deed) -> bool {
         equipment,
         stepping_on: None,
     };
-    events(&biomes, &doer, deed).iter().any(|event| {
-        let at = Timestamp::utc(0);
-        let outcome = progress.handle(&catalogue, event, at, &NoExternal);
-        !outcome.completed.is_empty()
-    })
+    events(&biomes, &ItemData::default(), &doer, deed)
+        .iter()
+        .any(|event| {
+            let at = Timestamp::utc(0);
+            let outcome = progress.handle(&catalogue, event, at, &NoExternal);
+            !outcome.completed.is_empty()
+        })
 }
 
 fn placed(how: BlockDeed) -> Deed {

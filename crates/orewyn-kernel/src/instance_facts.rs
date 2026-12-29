@@ -41,6 +41,7 @@ impl State {
     /// Applies a waiting reload, then sets what plugins read in this tick and
     /// records the measured part.
     pub(crate) fn begin_tick(&mut self) {
+        self.events.tick_began();
         self.apply_waiting_reload();
         let average = self.tick_times.average();
         let max_players = self.max_players();

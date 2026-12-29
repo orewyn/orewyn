@@ -28,7 +28,7 @@ impl Motd {
         Decisions::new().set_motd(text!("Ping {}, {} visits so far", self.pings, seen).color("gold"))
     }
 
-    /// A system: it runs each tick that has no events to decide.
+    /// A system: it runs on the tick event, once a tick.
     #[orewyn::tick]
     fn count_visits(&mut self, ctx: &mut Ctx) {
         // New players start at 1, players that have the component go up by 1.
