@@ -161,7 +161,7 @@
         { "title": "Crash reports", "status": "built" },
         { "title": "A large plugin compiles on all cores", "status": "built" },
         { "title": "Many plugins compile at the same time", "status": "built" },
-        { "title": "Compiling plugins before a start", "status": "open" },
+        { "title": "Compiling plugins before a start", "status": "built" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },
         { "title": "Plugins write JSON settings", "status": "open" },
