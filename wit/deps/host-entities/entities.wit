@@ -112,6 +112,12 @@ interface write {
   /// that are not loaded stay.
   remove-restored: func(target: world-handle, tag: u32) -> result<_, string>;
 
+  /// Takes away, without drops, the armour stand, item frame, painting, end crystal or
+  /// cushion with `uuid` in a world, at the end of the tick. Its riders get off. Nothing
+  /// happens when it is gone, when its chunk is not loaded or when `uuid` names something
+  /// else, such as a cart or a boat.
+  remove-placed: func(target: world-handle, uuid: string) -> result<_, string>;
+
   /// Turns the armour stand with `uuid` in a world to `yaw` and `pitch`. Like the two below it
   /// applies at the end of the tick and does nothing when the stand is gone or `uuid` names
   /// something else by then. `uuid` is one that `read.placed` answered.
@@ -186,6 +192,17 @@ interface write {
   /// the list without those let out before it. It comes back with the data it went in
   /// with and a new UUID; with `delivered`, without its nectar. Honey is the caller's to add.
   release-from-hive: func(target: world-handle, x: s32, y: s32, z: s32, index: u32, to-x: f64, to-y: f64, to-z: f64, delivered: bool) -> result<_, string>;
+
+  /// Puts the parrot with `uuid` onto the left or the right shoulder of a player in the
+  /// same world, at the end of the tick. It is saved with the player with all its data and
+  /// is gone from the world; clients see it on the shoulder. Nothing happens to another
+  /// type, to a parrot that rides or carries, or where the shoulder is taken.
+  move-to-shoulder: func(target: world-handle, uuid: string, player: player-handle, left: bool) -> result<_, string>;
+
+  /// Brings what sits on a shoulder of a player back into the player's world at `x y z`, at
+  /// the end of the tick: the same entity, with its UUID and data. Nothing happens where
+  /// the shoulder is empty or the player is not in `target`.
+  take-off-shoulder: func(target: world-handle, player: player-handle, left: bool, x: f64, y: f64, z: f64) -> result<_, string>;
 
   /// Puts the entity at `x`, `y`, `z`, looking to `yaw` and `pitch`.
   teleport: func(target: world-handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;

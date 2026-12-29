@@ -28,8 +28,8 @@ pub use card::PlayerCard;
 pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
 pub(crate) use versions::{
-    CALLS, CHATTING, CLAIMS, DRAINING, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST, SHARING, TAKEOVER,
-    WHISPERS, WRITES, has_command,
+    CALLS, CHATTING, CLAIMS, DRAINING, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST, SHARING,
+    SIGNED_CHAT, TAKEOVER, WHISPERS, WRITES, has_command,
 };
 pub use versions::{OLDEST, VERSION};
 pub(crate) use view::ViewSource;

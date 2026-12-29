@@ -80,7 +80,7 @@ impl State {
                 heard: Heard {
                     listener: near.key.1,
                     vibration: kind,
-                    position,
+                    position: position.into(),
                     distance,
                     cause,
                 },

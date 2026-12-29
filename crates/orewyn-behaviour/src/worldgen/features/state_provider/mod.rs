@@ -86,7 +86,7 @@ fn states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
 fn block_states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
     let names: Vec<&str> = match v {
         Value::String(s) => match s.strip_prefix('#') {
-            Some(tag) => lib.shared.blocks.ordered(tag),
+            Some(tag) => lib.shared.blocks.members(tag),
             None => vec![s],
         },
         _ => v

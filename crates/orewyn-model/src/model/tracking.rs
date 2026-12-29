@@ -10,7 +10,9 @@ use super::combat::Hurt;
 use super::waypoint::WaypointChange;
 use super::{AttributeState, LeashHolder};
 
-use crate::model::entity::{EntitySpawn, EntityUpdate, Metadata, MetadataValue, Pose};
+mod stance;
+
+use crate::model::entity::{EntitySpawn, EntityUpdate};
 use crate::model::interaction::Hand;
 use crate::model::item::ItemStack;
 
@@ -44,6 +46,9 @@ pub struct Stance {
     /// Spins along, as with a Riptide trident.
     #[serde(default)]
     pub spinning: bool,
+    /// The variants of the parrots on the left and the right shoulder.
+    #[serde(default)]
+    pub shoulders: [Option<u32>; 2],
 }
 
 /// What others see of the status effects of an entity.
@@ -59,59 +64,6 @@ pub struct EffectLook {
     pub invisible: bool,
     /// Glowing.
     pub glowing: bool,
-}
-
-/// The index of a living entity's flags in its data, and the flag of a spin.
-const LIVING_FLAGS: u8 = 8;
-const SPINNING: i8 = 4;
-const HAND_ACTIVE: i8 = 1;
-const OFF_HAND_ACTIVE: i8 = 2;
-/// The index of a living entity's sleeping position in its data.
-const SLEEPING_POS: u8 = 14;
-
-impl Stance {
-    /// The entity data that shows the stance: the shared flags and the pose.
-    #[must_use]
-    pub fn metadata(self) -> Vec<Metadata> {
-        let flags = i8::from(self.burning)
-            | i8::from(self.sneaking) << 1
-            | i8::from(self.sprinting) << 3
-            | i8::from(self.swimming) << 4
-            | i8::from(self.effects.invisible) << 5
-            | i8::from(self.effects.glowing) << 6
-            | if self.gliding { i8::MIN } else { 0 };
-        let pose = if self.sleeping.is_some() {
-            Pose::Sleeping
-        } else if self.gliding {
-            Pose::FallFlying
-        } else if self.swimming {
-            Pose::Swimming
-        } else if self.sneaking {
-            Pose::Crouching
-        } else {
-            Pose::Standing
-        };
-        let hand = match self.hand {
-            Some(Hand::Main) => HAND_ACTIVE,
-            Some(Hand::Off) => HAND_ACTIVE | OFF_HAND_ACTIVE,
-            None => 0,
-        };
-        let spin = if self.spinning { SPINNING } else { 0 };
-        vec![
-            (0, MetadataValue::Byte(flags)),
-            (6, MetadataValue::Pose(pose)),
-            (LIVING_FLAGS, MetadataValue::Byte(hand | spin)),
-            (
-                10,
-                MetadataValue::EffectParticles {
-                    shown: self.effects.particles,
-                    faint: self.effects.faint,
-                },
-            ),
-            (11, MetadataValue::Bool(self.effects.ambient)),
-            (SLEEPING_POS, MetadataValue::OptionalPos(self.sleeping)),
-        ]
-    }
 }
 
 /// A place on a body that others see.

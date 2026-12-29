@@ -5,7 +5,10 @@ version = "0.0.1"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:blocks/behaviour", "host:blocks/read", "host:log/write", "host:players/state"]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:blocks/write", "host:log/write", "host:players/state"]
+
+[plugin.events."orewyn:block/grow"]
+sets = ["cancel"]
 
 [plugin.blocks]
 "minecraft:wheat" = ["random-tick"]

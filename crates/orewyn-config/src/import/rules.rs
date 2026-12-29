@@ -62,10 +62,6 @@ const WITHOUT: &[(&str, &str)] = &[
         "enable-legacy-status",
         "pings of clients before 1.7 are not answered",
     ),
-    (
-        "enforce-secure-profile",
-        "Orewyn cannot require signed chat",
-    ),
     ("function-permission-level", "Orewyn does not run functions"),
     ("initial-disabled-packs", "Orewyn does not load data packs"),
     ("initial-enabled-packs", "Orewyn does not load data packs"),
@@ -99,6 +95,13 @@ const WITHOUT: &[(&str, &str)] = &[
     ),
 ];
 
+fn chat_signing(draft: &mut Draft) {
+    if let Some(required) = draft.flag("enforce-secure-profile") {
+        let signing = if required { "require" } else { "relay" };
+        draft.set(&["chat-signing"], signing);
+    }
+}
+
 /// Carries the plain properties, and names every property that is left.
 // complexity: 21, from before the limit (#1446)
 pub(super) fn apply(draft: &mut Draft) {
@@ -121,6 +124,7 @@ pub(super) fn apply(draft: &mut Draft) {
     if let Some(mode) = draft.take("gamemode") {
         draft.set(&["gamemode"], mode);
     }
+    chat_signing(draft);
     // Vanilla turns both off with a negative number; Orewyn with 0.
     for (name, key) in [
         ("max-tick-time", "max-tick-time-ms"),

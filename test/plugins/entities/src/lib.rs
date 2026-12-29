@@ -174,7 +174,7 @@ impl Stand {
             return Ok(());
         };
         who.iter()
-            .try_for_each(|one| ctx.mount_any(&one.uuid, &vehicle.uuid))
+            .try_for_each(|one| ctx.mount_any(one.uuid, vehicle.uuid))
     }
 
     #[orewyn::command("cart")]
@@ -215,7 +215,7 @@ impl Stand {
     ) -> Result<(), Error> {
         let at = [x, 63.0, 0.5];
         who.iter()
-            .try_for_each(|one| ctx.damage_any_at(&one.uuid, "mob_attack", amount as f32, at))
+            .try_for_each(|one| ctx.damage_any_at(one.uuid, "mob_attack", amount as f32, at))
     }
 
     #[orewyn::command("hit-by <who:entities> <amount:decimal> <by:entities> <cause:entities>")]
@@ -232,8 +232,8 @@ impl Stand {
             return Ok(());
         };
         who.iter().try_for_each(|one| {
-            let (by, cause) = (&by.uuid, Some(cause.uuid.as_str()));
-            ctx.damage_any_by(&one.uuid, "mob_attack", amount as f32, by, cause)
+            let (by, cause) = (by.uuid, Some(cause.uuid));
+            ctx.damage_any_by(one.uuid, "mob_attack", amount as f32, by, cause)
         })
     }
 
@@ -255,6 +255,26 @@ impl Stand {
     #[orewyn::command("stand strip")]
     fn strip(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         placed::strip(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("cushion place")]
+    fn cushion(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        placed::cushion(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("cushion <what:string>")]
+    fn cushions(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<(), Error> {
+        placed::cushions(ctx, cmd.player()?, what)
+    }
+
+    #[orewyn::react("orewyn:player/attack")]
+    fn attacked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAttack>) {
+        placed::reached(ctx, r.event.player, "attack", &r.event.target);
+    }
+
+    #[orewyn::react("orewyn:player/interact-entity")]
+    fn used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerInteractEntity>) {
+        placed::reached(ctx, r.event.player, "use", &r.event.target);
     }
 
     #[orewyn::command("made build")]

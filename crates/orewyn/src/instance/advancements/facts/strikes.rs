@@ -1,32 +1,80 @@
 //! The facts of blows, kills, built creatures and bolts.
 
+use std::collections::BTreeSet;
+
 use super::{distance, id};
-use crate::model::{Deed, Doer};
+use crate::model::{Deed, DeedBlow, Doer};
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
+
+fn entity(kind: &str) -> Fact {
+    Fact::record([("type", id(kind))])
+}
+
+/// The blow as a condition on its type or on its killing blow reads it.
+fn damage_source(blow: &DeedBlow) -> Fact {
+    let behind = |kind: &Option<String>| kind.as_deref().map_or(Fact::Absent, entity);
+    Fact::record([
+        ("id", id(&blow.kind)),
+        ("source_entity", behind(&blow.source)),
+        ("direct_entity", behind(&blow.direct)),
+    ])
+}
 
 /// A blow between players, for the one who struck it or the one who was hit.
 fn hit(
     event: impl Fn(Trigger) -> TriggerEvent,
     struck: bool,
-    dealt: f32,
-    taken: f32,
+    (dealt, taken): (f32, f32),
+    blow: &DeedBlow,
 ) -> TriggerEvent {
+    let source = damage_source(blow);
+    let by = source.get("source_entity").cloned();
     let damage = Fact::record([
         ("dealt", Fact::Number(dealt.into())),
         ("taken", Fact::Number(taken.into())),
+        ("source_entity", by.unwrap_or(Fact::Absent)),
+        ("type", source),
     ]);
     if struck {
-        let entity = Fact::record([("type", id("minecraft:player"))]);
         event(Trigger::PlayerHurtEntity)
             .with("damage", damage)
-            .with("entity", entity)
+            .with("entity", entity("minecraft:player"))
     } else {
         event(Trigger::EntityHurtPlayer).with("damage", damage)
     }
 }
 
-fn entity(kind: &str) -> Fact {
-    Fact::record([("type", id(kind))])
+/// A kill by arrows, with the kinds of the victims counted.
+fn arrow_kill(event: TriggerEvent, victims: &[String], crossbow: bool) -> TriggerEvent {
+    let weapon = if crossbow {
+        "minecraft:crossbow"
+    } else {
+        "minecraft:bow"
+    };
+    let kinds: BTreeSet<&String> = victims.iter().collect();
+    let weapon = Fact::record([("id", id(weapon)), ("count", Fact::Number(1.0))]);
+    let count = u32::try_from(kinds.len()).unwrap_or(u32::MAX);
+    event
+        .with(
+            "victims",
+            Fact::List(victims.iter().map(|v| entity(v)).collect()),
+        )
+        .with("unique_entity_types", Fact::Number(count.into()))
+        .with("fired_from_weapon", weapon)
+}
+
+/// A projectile that hit a target block.
+fn target(
+    event: TriggerEvent,
+    doer: &Doer,
+    strength: u8,
+    projectile: &str,
+    at: [f64; 3],
+) -> TriggerEvent {
+    let projectile = entity(projectile).with("distance", distance(doer.at.position, at));
+    event
+        .with("signal_strength", Fact::Number(strength.into()))
+        .with("projectile", projectile)
 }
 
 /// One event for each bystander, as a condition on `bystander` holds when any one meets it,
@@ -62,13 +110,29 @@ pub(super) fn events(
             struck,
             dealt,
             taken,
-        } => vec![hit(event, *struck, *dealt, *taken)],
-        Deed::Killed(kind) => {
-            vec![event(Trigger::PlayerKilledEntity).with("entity", entity(kind))]
+            blow,
+        } => vec![hit(event, *struck, (*dealt, *taken), blow)],
+        Deed::Killed { kind, blow } => vec![
+            event(Trigger::PlayerKilledEntity)
+                .with("entity", entity(kind))
+                .with("killing_blow", damage_source(blow)),
+        ],
+        Deed::KilledByPlayer(blow) => vec![
+            event(Trigger::EntityKilledPlayer)
+                .with("entity", entity("minecraft:player"))
+                .with("killing_blow", damage_source(blow)),
+        ],
+        Deed::KilledByArrow { victims, crossbow } => {
+            let event = event(Trigger::KilledByArrow);
+            vec![arrow_kill(event, victims, *crossbow)]
         }
-        Deed::KilledByPlayer => {
-            let killer = entity("minecraft:player");
-            vec![event(Trigger::EntityKilledPlayer).with("entity", killer)]
+        Deed::HitTarget {
+            strength,
+            projectile,
+            at,
+        } => {
+            let event = event(Trigger::TargetHit);
+            vec![target(event, doer, *strength, projectile, *at)]
         }
         Deed::Summoned(kind) => {
             vec![event(Trigger::SummonedEntity).with("entity", entity(kind))]

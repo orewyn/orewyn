@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use crate::model::Text;
 use crate::model::selector::Range;
 
+pub use orewyn_shared::world::Score;
 pub use slot::Slot;
 pub use store::ScoreboardStore;
 pub use teams::{MAX_TEAM_MEMBERS, MAX_TEAMS, Team, TeamChange, TeamUpdate, Teams, team_name};
@@ -38,15 +39,6 @@ pub struct Objective {
     pub hearts: bool,
     /// Whether players set their own scores, once for each time it is enabled.
     pub trigger: bool,
-}
-
-/// One score.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Score {
-    /// The number.
-    pub value: i32,
-    /// Whether the holder can use the trigger.
-    pub enabled: bool,
 }
 
 /// One change of the scoreboard that a plugin asks for.

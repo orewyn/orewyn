@@ -54,12 +54,12 @@ fn summon_data(bytes: &[u8]) -> Result<Option<Box<SummonData>>, ContractError> {
 
 /// The entity of the player who is to blame.
 fn blamed(call: &Call<'_>, by: Option<Id>) -> Result<Option<EntityId>, ContractError> {
-    let (worlds, _) = call.by();
-    by.map(|player| {
-        let entity = worlds.handles().resolve(handle(player));
-        entity.ok_or_else(|| failed("not a live player handle"))
-    })
-    .transpose()
+    by.map(|player| the_player(call, player)).transpose()
+}
+
+pub(super) fn the_player(call: &Call<'_>, player: Id) -> Result<EntityId, ContractError> {
+    let entity = call.by().0.handles().resolve(handle(player));
+    entity.ok_or_else(|| failed("not a live player handle"))
 }
 
 /// Those of one kind within `radius` of a point.

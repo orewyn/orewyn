@@ -9,7 +9,7 @@ use orewyn::instance::Instance;
 
 const CONFIGS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/configs");
 /// Configs as written for earlier schemas, by its version. Never edit one.
-const EARLIER: [(u32, &str); 2] = [
+const EARLIER: [(u32, &str); 3] = [
     (
         0,
         concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v0"),
@@ -17,6 +17,10 @@ const EARLIER: [(u32, &str); 2] = [
     (
         1,
         concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v1"),
+    ),
+    (
+        2,
+        concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v2"),
     ),
 ];
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
@@ -103,5 +107,5 @@ fn a_config_of_a_newer_schema_stops_the_binary() {
     let said = [out.stdout, out.stderr].concat();
     let said = String::from_utf8_lossy(&said);
     assert!(!out.status.success(), "{said}");
-    assert!(said.contains("the newest is 2"), "{said}");
+    assert!(said.contains("the newest is 3"), "{said}");
 }

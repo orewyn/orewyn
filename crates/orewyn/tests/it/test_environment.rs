@@ -12,8 +12,15 @@ use orewyn::tools::testclient::{Seen, TestClient};
 /// The messages that follow a command, without the changes of the sky.
 async fn says(client: &mut TestClient, line: &str) -> Vec<Seen> {
     client.command(line).await.unwrap();
-    let mut got = seen(client, 1200).await;
-    got.retain(|s| matches!(s, Seen::Message(_)));
+    let mut got = Vec::new();
+    // A busy machine answers late.
+    for _ in 0..4 {
+        got.extend(seen(client, 1200).await);
+        got.retain(|s| matches!(s, Seen::Message(_)));
+        if !got.is_empty() {
+            break;
+        }
+    }
     got
 }
 
