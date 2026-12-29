@@ -65,7 +65,7 @@ pub use crate::loot::{LootContext, LootMob};
 pub use crate::menus::{Menu, MenuItem, Screen, Station, Trade, TradeMenu};
 pub use crate::npcs::{Npc, NpcAnimation};
 #[cfg(orewyn_worlds)]
-pub use crate::players::{RespawnPoint, StatusEffect, Vitals};
+pub use crate::players::{OnlinePlayer, RespawnPoint, StatusEffect, Vitals};
 pub use crate::plugin::{Handlers, Plugin};
 pub use crate::progress::{Advancement, Frame, StatKind};
 pub use crate::random::Random;

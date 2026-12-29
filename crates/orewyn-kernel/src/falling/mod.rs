@@ -199,11 +199,16 @@ impl Fallers {
 
     /// Writes the falling blocks of a chunk into the copy that is saved.
     pub(crate) fn save(&self, pos: ChunkPos, chunk: &mut Chunk) {
-        let Some(ids) = self.chunks.get(&pos) else {
-            return;
-        };
+        if let Some(saved) = self.saved(pos) {
+            chunk.falling = Some(saved);
+        }
+    }
+
+    /// The falling blocks of a chunk as chunk data holds them; `None` leaves the chunk's.
+    pub(crate) fn saved(&self, pos: ChunkPos) -> Option<Vec<SavedFall>> {
+        let ids = self.chunks.get(&pos)?;
         let saved = ids.iter().filter_map(|id| self.all.get(id));
-        chunk.falling = Some(saved.map(Faller::saved).collect());
+        Some(saved.map(Faller::saved).collect())
     }
 
     /// Drops the falling blocks of a chunk that left memory.

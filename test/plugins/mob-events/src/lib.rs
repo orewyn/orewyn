@@ -45,7 +45,9 @@ impl MobEvents {
         let (kind, by) = (&e.entity.kind, e.killer.is_some());
         ctx.info(format!("death {kind} {} {by}", drops.join(",")));
         if let Some(mob) = &e.killer_mob {
-            ctx.info(format!("slain {kind} by {} {:032x}", mob.kind, mob.uuid.0));
+            let charged = if e.killer_charged { " charged" } else { "" };
+            let by = format!("{} {:032x}{charged}", mob.kind, mob.uuid.0);
+            ctx.info(format!("slain {kind} by {by}"));
         }
         if turn::turns(e) {
             self.keep(&e.entity);
