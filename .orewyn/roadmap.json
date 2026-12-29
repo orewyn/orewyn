@@ -40,6 +40,7 @@
         { "title": "Saved player data", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Saved clouds and firework rockets", "status": "built" },
+        { "title": "Combat by the attributes that plugins set", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" }
