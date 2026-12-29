@@ -1,12 +1,13 @@
-//! The living entities that walk as in vanilla 26.4.1, with their step height
+//! The living entities that walk or swim as in vanilla 26.4.1, with their step height
 //! attribute. Their sizes are in [`super::sizes`].
 //!
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
 //! where they are: those that fly but the allay, the bat, the bee, the ender dragon and the
-//! parrot, those that swim but the fish, the squids, the axolotl, the dolphin and the drowned,
-//! those that walk on lava
+//! parrot
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
+
+use orewyn_shared::world::physics::Swim;
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
 /// ignore,
@@ -17,9 +18,43 @@ pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "ender_dragon", "par
 /// out of the air.
 pub(super) const HOVERERS: [&str; 3] = ["allay", "bat", "ender_dragon"];
 
-/// The walkers that swim as a fish does and walk on land, as the axolotl of 26.4.1: they breathe
-/// in water, never flop and no current pushes them.
-pub(super) const AMPHIBIANS: &[&str] = &["axolotl"];
+/// The walkers that swim and walk on land and breathe in both, as the axolotl of 26.4.1: they
+/// never flop and no current pushes them.
+pub(super) const AMPHIBIANS: &[&str] = &["axolotl", "frog", "turtle", "zombie_nautilus"];
+
+/// The walkers that swim and walk on land but suffocate there, as the nautilus of 26.4.1. They
+/// never flop and no current pushes them.
+pub(super) const WATER_WALKERS: &[&str] = &["nautilus"];
+
+/// The walkers that swim, flop on land and never suffocate, as the guardians of 26.4.1. A
+/// current pushes them.
+pub(super) const GUARDIANS: &[&str] = &["elder_guardian", "guardian"];
+
+/// The walkers that swim, as `AbstractFish` of 26.4.1: they flop and suffocate out of water.
+const FISH: [&str; 5] = ["cod", "pufferfish", "salmon", "tadpole", "tropical_fish"];
+
+/// How a mob of this type swims, if it swims at all. A wader swims only as its drive says.
+pub(super) fn swim_of(name: &str) -> Option<Swim> {
+    let of_speed = Swim {
+        push: None,
+        sinks: false,
+        drifted: false,
+    };
+    let strong = |drifted| Swim {
+        push: Some(0.1),
+        sinks: true,
+        drifted,
+    };
+    match name {
+        "frog" | "nautilus" | "zombie_nautilus" => Some(of_speed),
+        "turtle" => Some(strong(false)),
+        _ if GUARDIANS.contains(&name) => Some(strong(true)),
+        _ => [&FISH[..], AMPHIBIANS, DIVERS]
+            .iter()
+            .any(|s| s.contains(&name))
+            .then_some(Swim::FISH),
+    }
+}
 
 /// The walkers that lava holds up, as the strider of 26.4.1: fire and lava do not hurt them,
 /// and water does.
@@ -69,16 +104,19 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("dolphin", 0.6),
     ("donkey", 1.0),
     ("drowned", 0.6),
+    ("elder_guardian", 0.6),
     // Flies through everything, and is hit in parts.
     ("ender_dragon", 0.6),
     ("enderman", 1.0),
     ("endermite", 0.6),
     ("evoker", 0.6),
     ("fox", 0.6),
+    ("frog", 1.0),
     ("frostbite", 0.6),
     ("giant", 0.6),
     ("glow_squid", 0.6),
     ("goat", 0.6),
+    ("guardian", 0.6),
     ("hoglin", 0.6),
     ("horse", 1.0),
     ("husk", 0.6),
@@ -90,6 +128,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("mannequin", 0.6),
     ("mooshroom", 0.6),
     ("mule", 1.0),
+    ("nautilus", 0.6),
     ("ocelot", 0.6),
     ("panda", 0.6),
     ("parched", 0.6),
@@ -118,8 +157,10 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("stray", 0.6),
     ("strider", 0.6),
     ("sulfur_cube", 0.6),
+    ("tadpole", 0.6),
     ("trader_llama", 1.0),
     ("tropical_fish", 0.6),
+    ("turtle", 1.0),
     ("villager", 0.6),
     ("vindicator", 0.6),
     ("wandering_trader", 0.6),
@@ -130,6 +171,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("zoglin", 0.6),
     ("zombie", 0.6),
     ("zombie_horse", 1.0),
+    ("zombie_nautilus", 0.6),
     ("zombie_villager", 0.6),
     ("zombified_piglin", 0.6),
 ];

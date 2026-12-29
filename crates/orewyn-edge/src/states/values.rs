@@ -172,8 +172,9 @@ pub(super) fn value(
         MetadataValue::OptionalPos(at) => EntityDataValue::OptionalBlockPos {
             value: at.and_then(|[x, y, z]| crate::protocol::Position::new(x, y, z).ok()),
         },
-        MetadataValue::Hooked(hooked) => EntityDataValue::Int {
-            value: VarInt(hooked_id(ctx, hooked)),
+        MetadataValue::Beam(at) | MetadataValue::Hooked(at) => entity(ctx, value, at),
+        MetadataValue::Tongue(at) => EntityDataValue::OptionalUnsignedInt {
+            value: VarInt(hooked_id(ctx, at)),
         },
         MetadataValue::OptionalNumber(number) => optional(number.and_then(|n| n.try_into().ok())),
         MetadataValue::AttachedTo(uuid) => optional(ctx.roster.get(uuid).map(|m| m.entity_id)),
@@ -212,6 +213,17 @@ fn optional(number: Option<i32>) -> EntityDataValue {
     EntityDataValue::OptionalUnsignedInt {
         value: VarInt(number.map_or(0, |n| n.saturating_add(1))),
     }
+}
+
+/// The entity that a beam reaches or a bobber hangs on. A beam takes its ID itself, a bobber
+/// the ID plus 1, and both 0 for none.
+fn entity(ctx: &EdgeContext, value: &MetadataValue, at: Option<Hooked>) -> EntityDataValue {
+    let plus_one = hooked_id(ctx, at);
+    let id = match value {
+        MetadataValue::Beam(_) => plus_one.saturating_sub(1).max(0),
+        _ => plus_one,
+    };
+    EntityDataValue::Int { value: VarInt(id) }
 }
 
 /// 0 is nothing, else the entity ID plus 1.

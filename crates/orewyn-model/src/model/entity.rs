@@ -145,6 +145,10 @@ pub enum MetadataValue {
     },
     /// The entity that a fishing bobber hangs on, or none.
     Hooked(Option<Hooked>),
+    /// The entity that the beam of a guardian reaches, or none.
+    Beam(Option<Hooked>),
+    /// The entity that the tongue of a frog reaches, or none.
+    Tongue(Option<Hooked>),
     /// The number of what a sniffer does, from 0 (idling) to 6 (rising).
     SnifferState(u8),
     /// The profile whose skin a mannequin wears, as network NBT of the compound that a

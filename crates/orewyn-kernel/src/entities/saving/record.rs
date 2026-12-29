@@ -84,8 +84,12 @@ impl State {
             .iter()
             .filter(|(index, _)| e.loose.is_none() || *index != CONTENT)
             .filter(|(index, _)| !camel::is_passing(e, *index))
-            // A rocket is lit on a glider only until it is saved, as in vanilla.
-            .filter(|(_, value)| !matches!(value, MetadataValue::AttachedTo(_)))
+            // A rocket is lit on a glider only until it is saved, as in vanilla. Whom a beam or
+            // a tongue reaches is named by an ID of this run.
+            .filter(|(_, value)| {
+                use MetadataValue::{AttachedTo, Beam, Tongue};
+                !matches!(value, AttachedTo(_) | Beam(_) | Tongue(_))
+            })
             .collect();
         let synced = if shown.is_empty() {
             Vec::new()

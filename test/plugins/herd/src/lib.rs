@@ -16,8 +16,9 @@
 //! hand and shows that it weathered: see [`Golem`]. An iron golem swings and offers a poppy: see
 //! [`Ironclad`]. A parrot flies: see [`Parrot`]. A strider walks over lava: see [`Strider`]. A
 //! dolphin swims and leaps: see [`Dolphin`]. A camel sits and stands: see [`Camel`]. Spiders and
-//! cave spiders run south, into any wall in the way: see [`Climber`]. An ender dragon hovers and
-//! flies: see [`Dragon`].
+//! cave spiders run south, into any wall in the way: see [`Climber`]. Guardians, turtles, frogs,
+//! tadpoles and nautiluses swim: see [`Swimmer`]. An ender dragon hovers and flies: see
+//! [`Dragon`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -44,6 +45,7 @@ mod pack;
 mod parrot;
 mod porter;
 mod strider;
+mod swimmer;
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -80,6 +82,7 @@ use pack::Pack;
 use parrot::Parrot;
 use porter::Porter;
 use strider::Strider;
+use swimmer::Swimmer;
 
 #[derive(Debug)]
 struct Walker {
@@ -328,6 +331,13 @@ impl Herd {
             "piglin",
             "spider",
             "cave_spider",
+            "guardian",
+            "elder_guardian",
+            "turtle",
+            "frog",
+            "tadpole",
+            "nautilus",
+            "zombie_nautilus",
         ];
         // With health, the fire immune types of vanilla can be hurt.
         let fire_immune = [
@@ -385,6 +395,9 @@ impl Herd {
                     return Some(Box::new(Flapper::new(dresser)));
                 }
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
+            }
+            if let Some(swimmer) = Swimmer::new(kind) {
+                return Some(Box::new(swimmer) as Box<dyn MobMind>);
             }
             Some(match kind {
                 "allay" => Box::new(Fetcher::default()),

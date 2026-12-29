@@ -321,6 +321,23 @@ if senses.variant.is_none() {
 
 A drowned walks, on land and on the floor of water, when its drive has `flight: None`. It swims while its drive has a `flight`: follow a `PathMode::Swim` path with `walk.swim` and stay with `Drive::AFLOAT`, as for a fish. Out of water it walks either way. Vanilla's drowned swims with an `ahead` of 0.345, 1.5 times its speed of 0.23; with less than about 0.3, it hardly moves in water. The instance never drowns it. The trident in its hand is [spawn gear](#spawn-gear), and a throw is a [shot](#fight) of `MobProjectile::Trident`.
 
+## Guardians, turtles, frogs, tadpoles and nautiluses
+
+These swim while they are in water, as a fish does (follow a `PathMode::Swim` path with `walk.swim`, or drive them yourself), and fall or walk out of it. They differ as in vanilla:
+
+| Type | In water | On land | Out of water |
+|---|---|---|---|
+| Guardian, elder guardian | Sinks; a current pushes it | Flops | Never suffocates |
+| Turtle | Sinks | Walks | Breathes |
+| Frog | Holds its height | Walks, takes 5 less from a fall | Breathes |
+| Tadpole | Sinks | Flops | Suffocates |
+| Nautilus | Holds its height | Walks | Suffocates |
+| Zombie nautilus | Holds its height | Walks | Breathes |
+
+Hold one that sinks with `Drive::AFLOAT`, and one that holds its height with `Drive::HOVER`. A guardian and a turtle push ten times as hard as a fish for the same input, and a frog and a nautilus push by the `speed` of their drive.
+
+`looks.flag("moving", true)` draws the spikes of a guardian in and beats its tail. `aims` in its `MobAction` points the beam of a guardian, or the tongue of a frog, at a player or a mob: `MobTarget::Entity(id)`, `Nobody` to end it, or `Keep`. It only shows: the damage of a beam and what a frog eats are yours. It is not saved. A frog shows its tongue only in the pose `using_tongue`.
+
 ## Attributes of one mob
 
 A `MobType` and its `Mount` give values to a whole type. To give one mob its own, set `attributes` in its `MobAction`:
