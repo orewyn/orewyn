@@ -3,7 +3,7 @@
 
 use super::advancements::{Told, WORLD, heard};
 use crate::common;
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use crate::mobs_hurt::{next, spawned};
 
 use common::building::{item, with_mobs};
@@ -23,6 +23,7 @@ async fn pick(client: &mut TestClient, slot: i16) -> Told {
 
 #[tokio::test]
 async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_progress");
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
@@ -93,6 +94,7 @@ async fn trade(client: &mut TestClient, entity: i32, hand: InteractionHand) -> T
 
 #[tokio::test]
 async fn a_trade_that_a_plugin_tells_of_counts_for_villager_trade_criteria() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_progress");
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &with_mobs(&extra), "stone").await;
@@ -119,6 +121,7 @@ async fn a_trade_that_a_plugin_tells_of_counts_for_villager_trade_criteria() {
 
 #[tokio::test]
 async fn a_plugin_gives_and_takes_the_recipes_of_the_recipe_book() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_progress");
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;

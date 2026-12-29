@@ -1,7 +1,7 @@
 //! Armadillos: a client sees one roll up near a sprinting player and unroll when it is
 //! calm, and hits it while it is rolled up.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -38,6 +38,7 @@ async fn armadillo_and(ann: &mut TestClient, instance: &orewyn::instance::Instan
 
 #[tokio::test]
 async fn an_armadillo_rolls_up_near_a_sprinter_and_unrolls_when_it_is_calm() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let armadillo = armadillo_and(&mut ann, &instance).await;
@@ -52,6 +53,7 @@ async fn an_armadillo_rolls_up_near_a_sprinter_and_unrolls_when_it_is_calm() {
 
 #[tokio::test]
 async fn a_rolled_up_armadillo_takes_less_damage() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");

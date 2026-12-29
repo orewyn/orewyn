@@ -1,7 +1,7 @@
 //! `NoAI`: a mob with it neither thinks nor moves by itself, as in vanilla, also after a
 //! restart. A lit creeper with it still explodes (issue #2367).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
@@ -45,6 +45,7 @@ async fn above(
 
 #[tokio::test]
 async fn a_mob_with_no_ai_hangs_where_it_is_also_after_a_hit_and_a_restart() {
+    hurry();
     let save = tempfile::tempdir().unwrap();
     let config = config(Some(save.path()));
     let instance = start(&config, "stone").await;
@@ -81,6 +82,7 @@ async fn a_lit_creeper_with_no_ai_still_explodes() {
 
 #[tokio::test]
 async fn the_halves_of_a_slime_with_no_ai_have_it_too() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("gamerule spawn_mobs false");

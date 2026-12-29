@@ -2,6 +2,7 @@
 //! composter, a campfire, a jukebox, a decorated pot, a chiseled bookshelf and a shelf.
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use common::building::{start_plugins, state_of};
 use common::inventory::Player;
@@ -34,6 +35,7 @@ fn block(ann: &Player, z: i32) -> Option<u32> {
 
 #[tokio::test]
 async fn a_plugin_moves_items_into_blocks_without_a_screen() {
+    hurry();
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_inventory")
         .toggle("test:kit", true)

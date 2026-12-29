@@ -2,6 +2,7 @@
 //! (milestone 0.2.2).
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use super::{FLOOR, PLACED, survivor};
 use super::{collect, place_and_open};
@@ -94,6 +95,7 @@ async fn two_chests_side_by_side_are_one_large_chest() {
 
 #[tokio::test]
 async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     instance.command("give Ann oak_log 2");
@@ -140,6 +142,7 @@ async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
 
 #[tokio::test]
 async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;

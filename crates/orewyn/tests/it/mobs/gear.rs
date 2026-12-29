@@ -1,7 +1,7 @@
 //! The gear of mobs: a client sees it, it protects, drops on death, is saved, and a mob that
 //! may pick up items takes better gear from the ground.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
@@ -63,6 +63,7 @@ async fn a_summoned_mob_wears_and_holds_what_its_data_says() {
 
 #[tokio::test]
 async fn armour_lowers_the_damage_that_a_mob_takes() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");

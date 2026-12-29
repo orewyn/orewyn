@@ -2,7 +2,7 @@
 //! and an interaction entity that a plugin spawns (ADR-0261).
 
 use crate::common;
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 
 use std::time::Duration;
 
@@ -43,6 +43,7 @@ fn value(values: &[(u8, Value)], index: u8) -> &Value {
 
 #[tokio::test]
 async fn a_client_sees_the_display_and_interaction_entities_of_a_plugin() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_entities");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut watcher, _) = join(&instance, "Bob").await;

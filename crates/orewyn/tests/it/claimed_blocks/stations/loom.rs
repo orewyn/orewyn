@@ -1,5 +1,6 @@
 //! A claimed loom: the client chooses a pattern, and `test:stations` says what is woven.
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
@@ -10,6 +11,7 @@ use crate::common::worlds::seen;
 
 #[tokio::test]
 async fn a_claimed_loom_weaves_the_chosen_pattern_and_that_of_a_pattern_item() {
+    hurry();
     let dir = stations();
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let items = ["white_banner 2", "red_dye 2", "creeper_banner_pattern"];

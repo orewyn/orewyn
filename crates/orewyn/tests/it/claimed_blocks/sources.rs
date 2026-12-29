@@ -2,7 +2,7 @@
 //! and not what vanilla would
 //! ([ADR-0669](../../../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -52,6 +52,7 @@ async fn given(ann: &mut TestClient, name: &str, never: &[&str]) -> (i32, i32) {
 
 #[tokio::test]
 async fn a_claimed_beacon_gives_what_its_plugin_says() {
+    hurry();
     let (instance, mut ann) = start().await;
     // One layer of iron under the beacon.
     instance.command("fill 1 62 -1 3 62 1 iron_block");

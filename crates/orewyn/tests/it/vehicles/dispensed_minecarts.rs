@@ -1,5 +1,6 @@
 //! A dispenser puts a minecart on a rail, and a second player sees it (issue #1085).
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::Other;
 
 use crate::common::building::{joined, start, world};
@@ -8,6 +9,7 @@ use crate::minecarts::others;
 
 #[tokio::test]
 async fn a_dispenser_puts_each_kind_of_cart_on_a_rail_and_else_throws_it_out() {
+    hurry();
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let _ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;

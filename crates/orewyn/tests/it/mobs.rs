@@ -11,8 +11,8 @@ mod no_ai;
 mod trading;
 mod zombies;
 
-use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::clock::{InGame, hurry};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -114,6 +114,7 @@ async fn start(biome: Option<u32>) -> (Instance, plugins::Dir) {
 
 #[tokio::test]
 async fn a_plugin_mob_walks_around_a_wall_to_a_player_and_keeps_out_of_lava() {
+    hurry();
     let (instance, _dir) = start(None).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
@@ -206,6 +207,7 @@ async fn watch(client: &mut TestClient, mobs: &mut BTreeSet<i32>, ms: u64) -> us
 
 #[tokio::test]
 async fn a_plugin_mob_spawns_in_its_biome_within_its_cap_and_despawns() {
+    hurry();
     let (instance, _dir) = start(Some(biome_id("desert"))).await;
     let (mut ann, _) = join(&instance, "Ann").await;
 

@@ -1,7 +1,7 @@
 //! Outlining players, NPCs and entities for chosen viewers (ADR-0383).
 
 use crate::common;
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 
 use std::time::Duration;
 
@@ -55,6 +55,7 @@ fn spawned_at(got: &[Other], x: f64) -> Option<(i32, String)> {
 
 #[tokio::test]
 async fn one_viewer_gets_the_outline_and_colour_and_the_team_is_kept() {
+    hurry();
     let instance = plugins::start(&only("test:hide"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
@@ -111,6 +112,7 @@ async fn one_viewer_gets_the_outline_and_colour_and_the_team_is_kept() {
 
 #[tokio::test]
 async fn npcs_and_entities_are_outlined_also_for_those_who_join_later() {
+    hurry();
     let instance = plugins::start(&only("test:hide"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     others(&mut ann).await;

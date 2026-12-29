@@ -1,7 +1,7 @@
 //! The vanilla animals: a client sees one follow its food, walk about on its own, and stay
 //! where it is when `[plugins]` turns it off. A bee does so in the air.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -91,6 +91,7 @@ async fn a_sheep_comes_for_wheat() {
 
 #[tokio::test]
 async fn a_pig_comes_for_a_carrot_on_a_stick() {
+    hurry();
     comes_for("pig", "carrot_on_a_stick", 1.2).await;
 }
 
@@ -101,6 +102,7 @@ async fn a_goat_comes_for_wheat() {
 
 #[tokio::test]
 async fn a_bee_comes_for_a_flower() {
+    hurry();
     // It glides on in the air after it stops flying, so it comes closer.
     comes_for("bee", "poppy", 0.3).await;
 }
@@ -172,6 +174,7 @@ async fn a_cow_turns_its_head_to_a_player_near_it() {
 
 #[tokio::test]
 async fn a_cow_walks_about_on_its_own() {
+    hurry();
     let (instance, mut ann, cow) = cow_and_player("").await;
 
     let left = |(x, _, z): (f64, f64, f64)| (x - 8.5).hypot(z - 0.5) > 1.0;

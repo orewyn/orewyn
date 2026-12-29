@@ -2,7 +2,7 @@
 //! one hits twice as far, griefing keeps or
 //! takes the blocks, and a cat drives one off.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -69,6 +69,7 @@ async fn light(
 
 #[tokio::test]
 async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
+    hurry();
     let (instance, mut ann, creeper) = beside("", &[]).await;
     let (seen, fought) = light(&instance, &mut ann, creeper).await;
 
@@ -88,6 +89,7 @@ async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
 
 #[tokio::test]
 async fn a_charged_creeper_explodes_twice_as_far() {
+    hurry();
     let (instance, mut ann, creeper) = beside("{powered:1b}", &[]).await;
     let (_, fought) = light(&instance, &mut ann, creeper).await;
 
@@ -109,6 +111,7 @@ async fn dirt_stays(rules: &[&str]) -> bool {
 
 #[tokio::test]
 async fn a_creeper_takes_blocks_unless_mobs_may_not_grief() {
+    hurry();
     assert!(!dirt_stays(&[]).await);
     assert!(dirt_stays(&["mob_griefing false"]).await);
 }

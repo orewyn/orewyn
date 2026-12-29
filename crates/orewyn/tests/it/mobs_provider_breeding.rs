@@ -1,7 +1,7 @@
 //! Babies of two types: a client feeds the horse and the donkey of `test:herd` and sees a
 //! mule born. A horse and a cow, which the plugin names as mates with no baby, have none.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -76,6 +76,7 @@ async fn a_horse_and_a_donkey_of_a_plugin_have_a_mule() {
 
 #[tokio::test]
 async fn a_pair_with_no_baby_of_the_plugin_has_none() {
+    hurry();
     let (instance, mut ann) = world().await;
     let mut seen = fed(&instance, &mut ann, "cow").await;
     seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());

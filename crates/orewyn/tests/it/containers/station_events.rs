@@ -1,6 +1,7 @@
 //! Plugins and screens: opening, crafting and dragging can be cancelled, and closing is heard.
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use common::building::{give_ann, item, joined, start_plugins, world};
 use common::clients::only;
@@ -29,6 +30,7 @@ async fn chest_at(ann: &mut Player, [x, y, z]: [i32; 3]) {
 
 #[tokio::test]
 async fn a_plugin_keeps_a_chest_shut() {
+    hurry();
     // `test:hands` cancels openings west of x = -10.
     let (instance, mut ann, _dir) = hands("creative", -11.5, &["chest"]).await;
     chest_at(&mut ann, [-12, 63, 2]).await;
@@ -87,6 +89,7 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
 /// `test:hands` cancels crafts of buttons.
 #[tokio::test]
 async fn the_drop_key_crafts_and_throws_a_result() {
+    hurry();
     common::logs::capture();
     let dir = only("test:hands").toggle("test:items-see", true);
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;

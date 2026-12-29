@@ -1,5 +1,6 @@
 //! Broken blocks drop what vanilla's loot tables give (milestone 0.5.0).
 
+use crate::common::clock::hurry;
 mod buckets;
 mod experience;
 mod kept;
@@ -48,6 +49,7 @@ async fn mine(ann: &mut TestClient) -> Vec<i32> {
 
 #[tokio::test]
 async fn stone_drops_cobblestone_only_for_a_pickaxe() {
+    hurry();
     for (held, want) in [
         (Some("netherite_pickaxe"), vec![item("cobblestone")]),
         (None, Vec::new()),
@@ -62,6 +64,7 @@ async fn stone_drops_cobblestone_only_for_a_pickaxe() {
 
 #[tokio::test]
 async fn a_torch_drops_when_the_block_under_it_goes() {
+    hurry();
     let (instance, mut ann) = with("survival", None).await;
     instance.command("setblock 2 63 0 dirt");
     instance.command("setblock 2 64 0 torch");
@@ -76,6 +79,7 @@ async fn a_torch_drops_when_the_block_under_it_goes() {
 
 #[tokio::test]
 async fn nothing_drops_in_creative_or_with_the_rule_off() {
+    hurry();
     let (instance, mut ann) = with("creative", None).await;
     instance.command("setblock 2 63 0 dirt");
     seen(&mut ann, 300).await;
@@ -126,6 +130,7 @@ async fn setblock_and_fill_destroy_spill_a_container() {
 
 #[tokio::test]
 async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
+    hurry();
     for (fluid, want) in [("water", vec![item("torch")]), ("lava", Vec::new())] {
         let (instance, mut ann) = with("survival", None).await;
         instance.command("setblock 3 63 0 torch");

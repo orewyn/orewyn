@@ -1,6 +1,6 @@
 //! `host:views` (ADR-0578): the view of the instance that a plugin reads.
 
-use crate::common::clock::count_ticks;
+use crate::common::clock::{count_ticks, hurry};
 use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -35,6 +35,7 @@ fn read(line: &str) -> (String, u64) {
 
 #[tokio::test]
 async fn a_plugin_reads_one_view_waits_for_its_write_and_keeps_a_view() {
+    hurry();
     logs::capture();
     let dir = plugins::package_of("orewyn_test_views");
     let world = "[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";

@@ -2,6 +2,7 @@
 //! client (milestone 0.0.12).
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use std::time::Duration;
 
@@ -56,6 +57,7 @@ async fn a_pong_is_an_event_that_is_ordered_after_earlier_moves() {
 
 #[tokio::test]
 async fn a_plugin_sends_a_payload_and_is_told_why_one_is_refused() {
+    hurry();
     let instance = plugins::start(&only("test:payloads"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let got = seen(&mut ann, 1000).await;

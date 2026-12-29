@@ -2,6 +2,7 @@
 //! falling blocks and minecarts that the core runs, and finds, takes and pushes them. It
 //! also summons a mob with NBT.
 
+use crate::common::clock::hurry;
 use std::time::{Duration, Instant};
 
 use crate::common;
@@ -42,6 +43,7 @@ fn shows(client: &TestClient, name: &str) -> bool {
 
 #[tokio::test]
 async fn a_plugin_makes_finds_takes_and_pushes_what_the_core_runs() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_entities");
     let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -84,6 +86,7 @@ async fn a_plugin_makes_finds_takes_and_pushes_what_the_core_runs() {
 
 #[tokio::test]
 async fn a_player_picks_up_the_experience_that_a_plugin_drops() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_entities");
     let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;

@@ -1,7 +1,7 @@
 //! `orewyn:player/exertion` and `damage`: a plugin hears what a player spent, sets its food
 //! and starves it (issue #1544).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Fought, TestClient};
@@ -20,6 +20,7 @@ async fn watch(client: &mut TestClient) -> Vec<Fought> {
 
 #[tokio::test]
 async fn a_plugin_hears_what_a_player_spends_and_decides_its_food_and_starving() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_hunger");
     let instance = plugins::start(&dir, SURVIVAL).await;
     let (mut ann, _) = join(&instance, "Ann").await;

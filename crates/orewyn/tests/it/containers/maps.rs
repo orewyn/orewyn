@@ -1,6 +1,6 @@
 //! Filled maps: what a client sees of the maps that it and others hold and hang.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::path::Path;
 use std::time::Duration;
 
@@ -122,6 +122,7 @@ pub(super) fn saved_colors(save: &Path) -> Vec<u8> {
 
 #[tokio::test]
 async fn a_plugin_makes_the_new_map_of_a_used_empty_map() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let plugin = plugins::package_of("orewyn_test_maps");
     let config = world("survival", 0.5, Some(dir.path()));

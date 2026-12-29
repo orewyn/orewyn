@@ -1,8 +1,8 @@
 //! A plugin runs a hive with `vanilla:hives` off: it takes a bee in and lets it out with the
 //! data it went in with (issue #2361).
 
-use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -43,6 +43,7 @@ async fn taken(instance: &Instance, ann: &mut TestClient, command: &str, of: i32
 
 #[tokio::test]
 async fn a_plugin_keeps_a_bee_and_lets_it_out_with_its_data() {
+    hurry();
     logs::capture();
     let dir = plugins::package_of("orewyn_test_hives").toggle("vanilla:hives", false);
     let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";

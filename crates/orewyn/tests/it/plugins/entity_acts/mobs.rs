@@ -1,5 +1,6 @@
 //! `leash-entity`, `unleash-entity` and `shear-entity`.
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::Other;
 
 use super::instance_with;
@@ -26,6 +27,7 @@ fn tied(of: &[Other]) -> bool {
 
 #[tokio::test]
 async fn a_lead_is_tied_and_taken_off_and_heard() {
+    hurry();
     let (mut farm, _dir) = farm("test:entity-acts-see", "cow", "", "lead").await;
     let used = farm.click().await;
     assert!(tied(&used.got), "{used:?}");
@@ -50,6 +52,7 @@ async fn a_stopped_lead_stays_in_hand() {
 
 #[tokio::test]
 async fn a_kept_lead_is_not_taken_off() {
+    hurry();
     let (mut farm, _dir) = farm("test:entity-acts-keep", "cow", "", "lead").await;
     let used = farm.click().await;
     assert!(tied(&used.got), "{used:?}");
@@ -62,6 +65,7 @@ async fn a_kept_lead_is_not_taken_off() {
 
 #[tokio::test]
 async fn shearing_is_heard_with_its_drops() {
+    hurry();
     let (mut farm, _dir) = farm("test:entity-acts-see", "sheep", "{}", "shears").await;
     let used = farm.click().await;
     let wool = dropped(&used.got);

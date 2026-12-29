@@ -1,8 +1,8 @@
 //! A plugin puts players to bed, sets their respawn points and reads the day clock, with
 //! `vanilla:sleep` and `vanilla:daylight` on or off (ADR-0589).
 
-use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::clock::{InGame, hurry};
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -53,6 +53,7 @@ async fn nap(ann: &mut TestClient, what: &str) -> String {
 
 #[tokio::test]
 async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
+    hurry();
     let (instance, _dir, mut ann, mut bob) = at_night(&["vanilla:sleep"]).await;
     // A bed does nothing by itself.
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
@@ -83,6 +84,7 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
 
 #[tokio::test]
 async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
+    hurry();
     let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:sleep"]).await;
     instance.command("summon zombie 3.5 63 0.5 {NoAI:1b}");
     seen(&mut ann, 300).await;
@@ -110,6 +112,7 @@ async fn beds_work_while_the_day_stands_still() {
 
 #[tokio::test]
 async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
+    hurry();
     let (instance, _dir, mut ann, _bob) = at_night(&[]).await;
     assert_eq!(nap(&mut ann, "point").await, "point none");
     nap(&mut ann, "set").await;
@@ -156,6 +159,7 @@ async fn die_and_look(ann: &mut TestClient) -> Option<(f32, f32)> {
 #[tokio::test]
 async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point_over_a_restart() {
     const POINT: &str = "point orewyn:world 4 63 2 yaw 135 pitch 20 forced true";
+    hurry();
     let saved = tempfile::tempdir().unwrap();
     let path = saved.path().join("world");
     let (instance, _dir, mut ann, bob) = at_night_in(&[], Some(&path)).await;

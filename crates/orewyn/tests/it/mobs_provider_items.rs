@@ -4,7 +4,7 @@
 mod allay;
 mod golem;
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -95,6 +95,7 @@ async fn a_goat_summoned_without_data_wears_the_gear_of_its_rules() {
 
 #[tokio::test]
 async fn a_goat_takes_an_emerald_holds_it_and_throws_it() {
+    hurry();
     let (instance, mut ann) = world().await;
     instance.command("give Ann emerald");
     window(&mut ann, |s| holds(s, "emerald", 1)).await;

@@ -4,7 +4,7 @@
 mod interact;
 mod items;
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::path::Path;
 use std::time::Duration;
 
@@ -94,6 +94,7 @@ async fn trample(instance: &Instance, ann: &mut Player) -> Vec<String> {
 
 #[tokio::test]
 async fn farmland_is_trampled_unless_a_plugin_refuses() {
+    hurry();
     for (id, left) in [(SEE, "dirt"), (STOP, "farmland")] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         let got = trample(&instance, &mut ann).await;
@@ -109,6 +110,7 @@ async fn farmland_is_trampled_unless_a_plugin_refuses() {
 
 #[tokio::test]
 async fn a_sign_takes_the_text_that_the_answer_leaves() {
+    hurry();
     for (id, want) in [(SEE, "typed"), (CHANGE, "ours"), (STOP, "")] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = Player::new(joined(&instance, "Bob").await);
@@ -169,6 +171,7 @@ async fn a_refused_switch_puts_the_client_back_on_the_old_slot() {
 
 #[tokio::test]
 async fn others_see_no_swing_that_a_plugin_refuses() {
+    hurry();
     for (id, swings) in [(SEE, true), (STOP, false)] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = joined(&instance, "Bob").await;

@@ -1,6 +1,6 @@
 //! Arrows, tridents, snowballs and explosions on farm animals (issue #1181).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -38,6 +38,7 @@ pub(crate) fn lane(instance: &Instance) {
 
 #[tokio::test]
 async fn arrows_kill_a_cow_which_drops_what_it_has() {
+    hurry();
     let (instance, mut ann, cow) = range("bow").await;
     lane(&instance);
     instance.command("give Ann arrow 8");
@@ -75,6 +76,7 @@ async fn a_snowball_hurts_a_cow() {
 
 #[tokio::test]
 async fn a_thrown_trident_hurts_a_cow() {
+    hurry();
     let (instance, mut ann, cow) = range("trident").await;
     lane(&instance);
     line_up(&instance);
@@ -85,6 +87,7 @@ async fn a_thrown_trident_hurts_a_cow() {
 
 #[tokio::test]
 async fn an_explosion_kills_a_cow_that_stands_by_it() {
+    hurry();
     let (instance, mut ann, cow) = range("stick").await;
     // Out of reach of the blast, and near enough to watch it.
     instance.command("tp Ann 12.5 63 0.5");

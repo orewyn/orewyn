@@ -3,6 +3,7 @@
 //! and reads its own settings (milestone 0.0.10).
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use std::time::Duration;
 
@@ -106,6 +107,7 @@ async fn a_plugin_reads_the_client_information_and_the_latency() {
 /// bounded length, so a client cannot make the instance hold megabytes.
 #[tokio::test]
 async fn a_plugin_sees_only_valid_channels_of_a_bounded_length() {
+    hurry();
     let instance = plugins::start(&only("test:info"), TWO_WORLDS).await;
     let mut ann = orewyn::tools::testclient::TestClient::connect(instance.local_addr())
         .await

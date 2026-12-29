@@ -1,6 +1,7 @@
 //! Fish, and squids in [`squid`]: a client sees one swim in its pool, keep away from a player, flop and suffocate on
 //! land, and stay as it is when `[plugins]` turns it off.
 
+use crate::common::clock::hurry;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -50,6 +51,7 @@ async fn a_cod_swims_about_and_stays_in_its_pool() {
 
 #[tokio::test]
 async fn a_cod_keeps_away_from_a_player() {
+    hurry();
     let (instance, mut ann, cod) = pool("", 4.5).await;
 
     // It began 4 blocks from her, inside the 8 that it keeps. A busy machine ticks
@@ -64,6 +66,7 @@ async fn a_cod_keeps_away_from_a_player() {
 
 #[tokio::test]
 async fn a_cod_on_land_flops_suffocates_and_drops_itself() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("summon cod 10.5 63 0.5");

@@ -1,5 +1,6 @@
 //! A broken block gives an item that keeps what its block entity held (issue #1087).
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 use super::experience::ann_in;
@@ -41,6 +42,7 @@ async fn broken(block: &str, name: &str) -> String {
 
 #[tokio::test]
 async fn a_banner_keeps_its_patterns_and_name() {
+    hurry();
     let kept = broken(BANNER, "white_banner").await;
     for want in ["BannerPatterns", "CustomName", "Flag"] {
         assert!(kept.contains(want), "{want}: {kept}");
@@ -49,18 +51,21 @@ async fn a_banner_keeps_its_patterns_and_name() {
 
 #[tokio::test]
 async fn a_chest_keeps_its_name() {
+    hurry();
     let kept = broken(CHEST, "chest").await;
     assert!(kept.contains("Loot"), "{kept}");
 }
 
 #[tokio::test]
 async fn a_head_keeps_its_profile() {
+    hurry();
     let kept = broken(HEAD, "player_head").await;
     assert!(kept.contains("Notch"), "{kept}");
 }
 
 #[tokio::test]
 async fn a_banner_whose_support_goes_keeps_its_patterns() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "netherite_axe").await;
     instance.command("setblock 2 63 0 dirt");

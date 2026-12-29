@@ -1,6 +1,7 @@
 //! `test:landmarks`: what a plugin generator does beyond making terrain
 //! ([ADR-0558](../../../../../docs/adr/ADR-0558-plugin-generators-answer-searches.md)).
 
+use crate::common::clock::hurry;
 use std::time::Duration;
 
 use orewyn::model::world_storage::WorldStorage;
@@ -29,6 +30,7 @@ async fn answer(client: &mut TestClient, line: &str) -> String {
 
 #[tokio::test]
 async fn a_plugin_generator_is_searched_places_its_structure_and_fills_its_chunks() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_landmarks");
     // `op` writes its file, which must not be the one in the crate.
     let files = tempfile::tempdir().unwrap();
@@ -71,6 +73,7 @@ async fn a_plugin_generator_is_searched_places_its_structure_and_fills_its_chunk
 /// The test generator puts its floor as low as the old terrain to its west starts.
 #[tokio::test]
 async fn a_plugin_generator_reads_the_old_chunk_beside_a_new_one() {
+    hurry();
     let dir = plugins::package_of("orewyn_test_landmarks");
     let saved = tempfile::tempdir().unwrap();
     let path = saved.path().to_str().unwrap();

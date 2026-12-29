@@ -1,5 +1,6 @@
 //! A mob summoned with an owner or in love has both at once, without a save between.
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::auth::offline_uuid;
 
@@ -29,6 +30,7 @@ async fn a_wolf_summoned_with_an_owner_takes_their_orders() {
 
 #[tokio::test]
 async fn two_cows_summoned_in_love_have_a_calf() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("summon cow 2.5 63 0.5 {InLove:600}");

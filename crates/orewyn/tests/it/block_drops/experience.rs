@@ -1,5 +1,6 @@
 //! Breaking an ore gives experience orbs, as vanilla (issue #848).
 
+use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
@@ -45,6 +46,7 @@ fn total(ann: &Player) -> i32 {
 
 #[tokio::test]
 async fn a_mined_diamond_ore_drops_orbs_that_the_player_collects() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "netherite_pickaxe").await;
     mine(&instance, &mut ann, 1, "diamond_ore").await;
@@ -57,6 +59,7 @@ async fn a_mined_diamond_ore_drops_orbs_that_the_player_collects() {
 
 #[tokio::test]
 async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
+    hurry();
     for (mode, silk, rule, block) in [
         ("survival", true, true, "diamond_ore"),
         ("creative", false, true, "diamond_ore"),
@@ -84,6 +87,7 @@ async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
 
 #[tokio::test]
 async fn the_break_event_starts_at_what_coal_ore_gives() {
+    hurry();
     let dir = only("test:build-see");
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = ann_in(&instance, "netherite_pickaxe").await;
@@ -103,6 +107,7 @@ async fn the_break_event_starts_at_what_coal_ore_gives() {
 
 #[tokio::test]
 async fn an_ore_that_a_command_or_a_players_tnt_destroys_drops_orbs() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "stick").await;
     instance.command("setblock 2 63 0 diamond_ore");

@@ -2,6 +2,7 @@
 //! client, whether the client adds it or takes it instead of its own (issue #1097). A launch by
 //! a plugin is in [`super::body`].
 
+use crate::common::clock::hurry;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -43,6 +44,7 @@ async fn standing(instance: &Instance) -> TestClient {
 
 #[tokio::test]
 async fn knockback_of_a_hit_replaces_the_velocity() {
+    hurry();
     let mut d = duel("test:changes-see").await;
     said(&mut d.bob, 500).await;
     d.ann.attack(d.bob_seen).await.unwrap();
@@ -53,6 +55,7 @@ async fn knockback_of_a_hit_replaces_the_velocity() {
 
 #[tokio::test]
 async fn a_wind_burst_adds_to_the_velocity() {
+    hurry();
     // The directory lives as long as the instance, which reloads what changes in it.
     let dir = only("test:changes-see");
     let instance = started(&dir, "survival").await;
@@ -72,6 +75,7 @@ async fn a_wind_burst_adds_to_the_velocity() {
 
 #[tokio::test]
 async fn the_pull_of_a_fishing_rod_adds_to_the_velocity() {
+    hurry();
     let dir = only("test:changes-see");
     let instance = started(&dir, "survival").await;
     let (instance, mut ann, mut bob) = pool_on(instance).await;

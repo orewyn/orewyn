@@ -5,7 +5,7 @@ mod credit;
 mod crowding;
 mod name_tags;
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -103,6 +103,7 @@ pub(crate) async fn hunt(
 
 #[tokio::test]
 async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
+    hurry();
     let (instance, mut ann, cow) = ranch(&config(None)).await;
     let start_at = {
         let mut seen = hit(&instance, &mut ann, cow).await;
@@ -126,6 +127,7 @@ async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
 
 #[tokio::test]
 async fn a_cow_drops_nothing_while_mob_drops_are_off() {
+    hurry();
     let (instance, mut ann, cow) = ranch(&config(None)).await;
     instance.command("gamerule mob_drops false");
     hit(&instance, &mut ann, cow).await;
@@ -138,6 +140,7 @@ async fn a_cow_drops_nothing_while_mob_drops_are_off() {
 
 #[tokio::test]
 async fn a_hurt_cow_is_still_hurt_after_a_restart() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
     let (instance, mut ann, cow) = ranch(&config).await;
@@ -156,6 +159,7 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
 
 #[tokio::test]
 async fn a_dead_goat_leaves_experience_and_no_items() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
@@ -174,6 +178,7 @@ async fn a_dead_goat_leaves_experience_and_no_items() {
 
 #[tokio::test]
 async fn a_dead_chicken_drops_what_it_has() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
@@ -190,6 +195,7 @@ async fn a_dead_chicken_drops_what_it_has() {
 
 #[tokio::test]
 async fn a_bee_dies_of_two_swings_of_a_sword() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");

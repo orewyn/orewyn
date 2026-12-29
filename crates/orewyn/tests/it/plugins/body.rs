@@ -2,7 +2,7 @@
 //! player's health, food, experience, effects, attributes and velocity
 //! (ADR-0340).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -57,6 +57,7 @@ fn count(got: &[Effected], wanted: impl Fn(&Effected) -> bool) -> usize {
 
 #[tokio::test]
 async fn a_plugin_sets_health_food_and_experience() {
+    hurry();
     let (instance, _dir, mut ann) = start().await;
     // An operator is not kicked for spam: the spam count decays in real time, and these
     // commands come faster than that on the tests' clock.
@@ -125,6 +126,7 @@ async fn a_plugin_sets_health_food_and_experience() {
 
 #[tokio::test]
 async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
+    hurry();
     let (_instance, _dir, mut ann) = start().await;
 
     let got = body(&mut ann, "boost").await;
@@ -173,6 +175,7 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
 
 #[tokio::test]
 async fn a_plugin_adds_reads_and_removes_attribute_modifiers() {
+    hurry();
     let (_instance, _dir, mut ann) = start().await;
 
     let got = body(&mut ann, "modify").await;
@@ -199,6 +202,7 @@ async fn a_plugin_adds_reads_and_removes_attribute_modifiers() {
 
 #[tokio::test]
 async fn a_launch_is_heard_as_a_push_before_the_next_move() {
+    hurry();
     let (_instance, _dir, mut ann) = start().await;
     let said = async |ann: &mut TestClient| -> Vec<String> {
         let got = seen(ann, 700).await.into_iter();
@@ -217,6 +221,7 @@ async fn a_launch_is_heard_as_a_push_before_the_next_move() {
 
 #[tokio::test]
 async fn a_launch_is_not_set_back() {
+    hurry();
     let (_instance, _dir, mut ann) = start().await;
 
     ann.command("body launch").await.unwrap();

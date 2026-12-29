@@ -1,8 +1,8 @@
 //! `orewyn:player/death` and `respawn`: a plugin keeps a player alive, keeps what the dead
 //! carry, holds them on the death screen or brings them back in another world (issue #960).
 
-use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -65,6 +65,7 @@ fn respawned(got: &[Seen]) -> Option<(&str, (f64, f64, f64))> {
 
 #[tokio::test]
 async fn a_cancelled_death_leaves_the_player_alive_with_full_health() {
+    hurry();
     let (instance, mut ann, _dir) = ann_with("test:death-stop").await;
     instance.command(KILL);
     let got = fought(&mut ann).await;
@@ -76,6 +77,7 @@ async fn a_cancelled_death_leaves_the_player_alive_with_full_health() {
 
 #[tokio::test]
 async fn a_plugin_keeps_the_inventory_of_the_dead() {
+    hurry();
     let (instance, mut ann, _dir) = ann_with("test:death-keep").await;
     instance.command(KILL);
     let got = seen(&mut ann, 1_500).await;
@@ -90,6 +92,7 @@ async fn a_plugin_keeps_the_inventory_of_the_dead() {
 
 #[tokio::test]
 async fn a_cancelled_respawn_shows_the_death_screen_again() {
+    hurry();
     let (instance, mut ann, _dir) = ann_with("test:respawn-stop").await;
     instance.command(KILL);
     assert!(died(&fought(&mut ann).await));
@@ -104,6 +107,7 @@ async fn a_cancelled_respawn_shows_the_death_screen_again() {
 
 #[tokio::test]
 async fn a_plugin_brings_the_dead_back_in_another_world() {
+    hurry();
     let save = tempfile::tempdir().unwrap();
     let dir = only("test:respawn-send");
     let worlds = portals::worlds(&save.path().join("world"), "survival");

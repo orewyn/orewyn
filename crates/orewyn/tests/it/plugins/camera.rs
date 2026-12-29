@@ -1,6 +1,7 @@
 //! A plugin gives a spectator the view through an entity, and takes it away
 //! (`host:clients/manage`).
 
+use crate::common::clock::hurry;
 use std::time::Duration;
 
 use orewyn::tools::testclient::TestClient;
@@ -29,6 +30,7 @@ async fn views(admin: &mut Rcon, ann: &mut TestClient, line: &str, wanted: &[i32
 
 #[tokio::test]
 async fn a_spectator_views_through_the_entity_that_a_plugin_names() {
+    hurry();
     let settings = format!("{}{RCON}", config(None));
     // Held to the end: the instance reloads without its plugins when the folder goes.
     let dir = only("test:commands");

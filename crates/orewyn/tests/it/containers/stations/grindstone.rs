@@ -1,5 +1,6 @@
 //! The grindstone by hand: what it strips and repairs, what it pays and how it sounds.
 
+use crate::common::clock::hurry;
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
@@ -16,6 +17,7 @@ const GROUND: i32 = 1042;
 
 #[tokio::test]
 async fn a_grindstone_repairs_two_swords_strips_them_and_pays() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_with(&instance, &["grindstone"]).await;
     equip(&instance, &mut ann, 37, "diamond_sword", SHARPNESS, 1000).await;
@@ -56,6 +58,7 @@ async fn a_grindstone_repairs_two_swords_strips_them_and_pays() {
 
 #[tokio::test]
 async fn a_grindstone_takes_only_what_wears_or_is_enchanted() {
+    hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_with(&instance, &["grindstone", "stone 4", "iron_pickaxe"]).await;
     place_and_open(&mut ann).await;
@@ -75,6 +78,7 @@ async fn a_grindstone_takes_only_what_wears_or_is_enchanted() {
 
 #[tokio::test]
 async fn an_unclaimed_grindstone_without_vanilla_crafting_takes_items_and_makes_nothing() {
+    hurry();
     let off = "[plugins.\"vanilla:crafting\"]\nenabled = false\n";
     let instance = start(&(world("survival", 0.5, None) + off), "stone").await;
     let mut ann = ann_with(&instance, &["grindstone", "stone 4", "iron_pickaxe"]).await;

@@ -2,6 +2,7 @@
 //! plugin reads what they typed; an answer to a dialog that was not shown is
 //! dropped.
 
+use crate::common::clock::hurry;
 mod types;
 
 use crate::common;
@@ -101,6 +102,7 @@ async fn a_plugin_closes_its_dialog_and_a_click_on_it_is_dropped() {
 
 #[tokio::test]
 async fn an_operator_shows_and_closes_a_vanilla_dialog() {
+    hurry();
     let lists = Lists::new("dialog");
     let instance = common::start(&offline(&lists, TWO_WORLDS)).await;
     let (mut ann, _) = join(&instance, "Ann").await;

@@ -2,6 +2,7 @@
 //! hovers, and a cod along a swimming one and stays, at the positions that the native code
 //! gives for the same path. A cow ignores the flight.
 
+use crate::common::clock::hurry;
 use orewyn_shared::world::BlockPos;
 use std::time::Duration;
 
@@ -148,6 +149,7 @@ async fn runs_as_native(case: Case) {
 
 #[tokio::test]
 async fn a_plugin_flies_a_bee_along_a_path_as_the_native_code_does_and_it_hovers() {
+    hurry();
     runs_as_native(Case {
         command: "fly 0 68 6",
         pool: false,

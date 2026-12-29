@@ -1,7 +1,7 @@
 //! Squids: a client sees them swim in pulses, squirt ink and flee when hit, a glow squid go
 //! dark, both suffocate on land and drop their ink, and `[plugins]` turns one off alone.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -82,6 +82,7 @@ async fn a_hit_squid_squirts_ink_and_flees() {
 
 #[tokio::test]
 async fn a_hit_glow_squid_goes_dark() {
+    hurry();
     let (instance, mut ann, squid) = pool("glow_squid", "", 2.5).await;
     instance.command("tp @e[type=glow_squid] 2.5 63 0.5");
 
@@ -100,6 +101,7 @@ async fn a_hit_glow_squid_goes_dark() {
 
 #[tokio::test]
 async fn squids_on_land_suffocate_and_drop_their_ink() {
+    hurry();
     for (kind, ink) in [("squid", "ink_sac"), ("glow_squid", "glow_ink_sac")] {
         let instance = start(&config(None), "stone").await;
         let mut ann = joined(&instance, "Ann").await;
@@ -119,6 +121,7 @@ async fn squids_on_land_suffocate_and_drop_their_ink() {
 
 #[tokio::test]
 async fn a_squid_that_is_turned_off_does_not_swim() {
+    hurry();
     let off = "\n[plugins]\n\"vanilla:mobs/squid\" = false\n";
     let (instance, mut ann, squid) = pool("squid", off, 14.5).await;
 

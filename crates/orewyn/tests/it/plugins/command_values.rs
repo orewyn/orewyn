@@ -1,6 +1,7 @@
 //! A plugin turns the text of its command arguments into values.
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use common::building::item;
 use common::inventory::{Player, some};
@@ -25,6 +26,7 @@ async fn run(ann: &mut Player, line: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn a_plugin_reads_components_items_predicates_and_particles() {
+    hurry();
     // An operator is not kicked for spam: the spam count decays in real time, and these
     // commands come faster than that.
     let lists = Lists::new("values-read");
@@ -99,6 +101,7 @@ async fn a_plugin_reads_components_items_predicates_and_particles() {
 
 #[tokio::test]
 async fn a_plugin_resolves_words_of_its_own_for_a_source_that_it_changed() {
+    hurry();
     let lists = Lists::new("values-resolve");
     let id = offline_uuid("Ann");
     let ops = format!(r#"[{{"uuid":"{id}","name":"Ann","level":2}}]"#);

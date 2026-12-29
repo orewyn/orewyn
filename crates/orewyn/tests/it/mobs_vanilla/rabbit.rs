@@ -1,7 +1,7 @@
 //! Rabbits: a client sees one hop after its food, run from a player in survival mode, and
 //! leave a hide and meat when it dies.
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::{Duration, Instant};
 
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -18,6 +18,7 @@ const COAT: u8 = 18;
 
 #[tokio::test]
 async fn a_rabbit_hops_to_a_player_with_a_carrot() {
+    hurry();
     let config = with_mobs(&world("creative", 0.5, None));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
@@ -56,6 +57,7 @@ async fn a_rabbit_runs_from_a_player_in_survival_mode() {
 
 #[tokio::test]
 async fn a_dead_rabbit_drops_what_it_has() {
+    hurry();
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");

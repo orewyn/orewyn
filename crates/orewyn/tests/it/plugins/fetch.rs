@@ -1,7 +1,7 @@
 //! `host:http/send`: a plugin sends requests to the hosts that the config lists for it
 //! (`cargo xtask plugins` builds the plugin).
 
-use crate::common::clock::count_ticks;
+use crate::common::clock::{count_ticks, hurry};
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -156,6 +156,7 @@ async fn a_plugin_reaches_only_the_hosts_it_may_and_a_replay_sends_nothing() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_plugin_has_at_most_eight_requests_open() {
+    hurry();
     let (address, service) = service().await;
     let dir = common::packages::package_of("orewyn_test_fetch");
     let mut config = config(&dir, "");
