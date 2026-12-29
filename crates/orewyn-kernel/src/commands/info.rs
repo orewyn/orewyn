@@ -1,6 +1,10 @@
-//! `help`, `list` and `seed`.
+//! `help`, `list`, `seed` and `version`.
 
 use crate::model::command::{ArgKind, Invocation, Part, usage};
+use orewyn_model::version::{
+    BUILD_TIME, DATA_PACK_FORMAT, DATA_VERSION, PROTOCOL_VERSION, RESOURCE_PACK_FORMAT,
+    VERSION_NAME, VERSION_SERIES,
+};
 
 use super::Source;
 use crate::kernel::tick::State;
@@ -70,4 +74,27 @@ pub(super) fn seed(st: &mut State, by: &Source, _: &Invocation) {
         |seed| format!("Seed: [{seed}]"),
     );
     st.answer(by, &message);
+}
+
+/// Vanilla's lines. The instance serves one release, whose ID is its name and which is
+/// stable. No feedback rule hides them, as vanilla's are system messages.
+pub(super) fn version(st: &mut State, by: &Source, _: &Invocation) {
+    let (data, data_minor) = DATA_PACK_FORMAT;
+    let (resource, resource_minor) = RESOURCE_PACK_FORMAT;
+    let lines = [
+        "Server version info:".to_owned(),
+        format!("id = {VERSION_NAME}"),
+        format!("name = {VERSION_NAME}"),
+        format!("data = {DATA_VERSION}"),
+        format!("series = {VERSION_SERIES}"),
+        format!("protocol = {PROTOCOL_VERSION} (0x{PROTOCOL_VERSION:x})"),
+        format!("build_time = {BUILD_TIME}"),
+        format!("pack_resource = {resource}.{resource_minor}"),
+        format!("pack_data = {data}.{data_minor}"),
+        "stable = yes".to_owned(),
+    ];
+    st.functions.outcome.get_or_insert(1);
+    for line in lines {
+        st.say_to(by, &line);
+    }
 }

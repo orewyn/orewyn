@@ -55,7 +55,7 @@ The registry `minecraft:game_rule`. Rows: 12 done in Fallow, 1 not built by anyb
 
 ## Commands
 
-The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 32 open in Fallow, 9 done in Orewyn, 4 not built by anybody in Orewyn, 1 open in Orewyn.
+The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 32 open in Fallow, 10 done in Orewyn, 4 not built by anybody in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -117,7 +117,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `transfer` | Orewyn | done | `crates/orewyn/tests/it/plugins/travel.rs` |
 | `trigger` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/scoreboard.rs` |
 | `pardon-ip` | Orewyn | done | `crates/orewyn/tests/it/management/lists.rs` |
-| `version` | Orewyn | open: [orewyn#2853](https://github.com/orewyn/orewyn/issues/2853) | No command |
+| `version` | Orewyn | done | `crates/orewyn/tests/it/version_command.rs` |
 
 ## Entity types: bodies
 

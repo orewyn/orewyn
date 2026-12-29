@@ -128,6 +128,7 @@
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
+        { "title": "The game version of an instance, from /version", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
