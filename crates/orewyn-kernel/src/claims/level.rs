@@ -13,6 +13,7 @@ use super::spawns::Wild;
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::{Furnaces, Stands};
+use crate::model::item::{ContainerData, ItemStack};
 use orewyn_contracts::contracts::Handle;
 
 /// The most blocks that a plugin sets in one call, as for `host:blocks/write` in a tick.
@@ -31,6 +32,9 @@ pub(crate) struct Held {
     sections: BTreeMap<u64, Copy>,
 }
 
+/// The campfires with food on them.
+pub(crate) type Campfires = BTreeMap<(String, Pos), ContainerData>;
+
 /// What the containers of a world need beside its chunks, lent for the call.
 pub(crate) struct Stock {
     pub(crate) world: String,
@@ -45,6 +49,11 @@ pub(crate) struct Stock {
     pub(crate) written: BTreeSet<Pos>,
     /// What the call spawns and counts with.
     pub(crate) wild: Wild,
+    pub(crate) campfires: Campfires,
+    /// The jukeboxes whose disc the call changed.
+    pub(crate) discs: BTreeSet<Pos>,
+    /// The item that each composter of the call takes.
+    pub(crate) fed: BTreeMap<Pos, ItemStack>,
 }
 
 /// The blocks of one world while a plugin is called.

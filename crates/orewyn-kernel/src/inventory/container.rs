@@ -136,6 +136,11 @@ impl State {
         match kind {
             Kind::Furnace(_) => self.wake_furnace(world, pos, data),
             Kind::Brewing => self.wake_stand(world, pos, data),
+            Kind::Campfire => self.start_campfire(world, pos, data),
+            Kind::Shelf => {
+                self.write_container(world, pos, kind, data);
+                self.show_block_entity(world, pos);
+            }
             _ => self.write_container(world, pos, kind, data),
         }
     }

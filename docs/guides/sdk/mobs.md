@@ -14,7 +14,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | Movement | `ctx.drive_mobs` | `host:entities/write` |
 | What it chooses | `orewyn::mobs::goals` or `orewyn::mobs::brain` | none: they run in the plugin |
 
-A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl, which swims and walks, and the dolphin, which swims and leaps. Other types that fly or swim stay where they are put.
+A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the allay, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl, which swims and walks, and the dolphin, which swims and leaps. Other types that fly or swim stay where they are put.
 
 ## A body
 
@@ -78,7 +78,7 @@ goals.add(1, Chase);
 
 ## Fly and swim
 
-A bee or a parrot flies when its drive has a `flight`: the vertical input, with no gravity. `Drive::HOVER` keeps it where it is; a drive with `flight: None`, such as `Drive::default()`, lets it fall. Ask for a path with `PathMode::Fly` and follow it with `walk.fly(position, width, speed)`, which moves it as the vanilla bee moves: up or down to the next node, and never jumping. The speed of a bee is 0.6 in the air and 0.3 on the ground, and that of a parrot 0.4 and 0.2. A type that neither flies nor swims ignores `flight` and walks.
+A bee, an allay or a parrot flies when its drive has a `flight`: the vertical input, with no gravity. `Drive::HOVER` keeps it where it is; a drive with `flight: None`, such as `Drive::default()`, lets it fall. An allay that nothing drives stays where it is. Ask for a path with `PathMode::Fly` and follow it with `walk.fly(position, width, speed)`, which moves it as the vanilla bee moves: up or down to the next node, and never jumping. The speed of a bee is 0.6 in the air and 0.3 on the ground, and that of a parrot 0.4 and 0.2. A type that neither flies nor swims ignores `flight` and walks.
 
 A fish, an axolotl or a dolphin swims the same way. Its `flight` is what it adds to its speed upwards while it is in water: ask for a path with `PathMode::Swim` (set `in_water` on the query), follow it with `walk.swim(position, width, speed)`, and stay with `Drive::AFLOAT`, which holds it up against its own sinking. Vanilla's fish swim at 0.7 and ease to it by an eighth each tick. Out of water a fish falls, and suffocates.
 

@@ -168,12 +168,10 @@ mod tests {
     }
 
     #[test]
-    fn the_workflow_runs_as_many_tests_at_once_as_planned() {
-        let path = crate::workspace_root().join(".github/workflows/check.yml");
-        let workflow = std::fs::read_to_string(path).unwrap();
-        let set = workflow.matches("NEXTEST_TEST_THREADS:").count();
-        let planned = format!("NEXTEST_TEST_THREADS: \"{WORKERS}\"");
-        assert_eq!((set, workflow.matches(&planned).count()), (2, 2));
+    fn a_runner_runs_as_many_tests_at_once_as_planned() {
+        let path = crate::workspace_root().join(".github/scripts/build-env.sh");
+        let script = std::fs::read_to_string(path).unwrap();
+        assert!(script.contains(&format!("echo NEXTEST_TEST_THREADS={WORKERS}\n")));
     }
 
     #[test]

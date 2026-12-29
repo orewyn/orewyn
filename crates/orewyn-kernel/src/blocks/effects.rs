@@ -124,6 +124,7 @@ impl State {
                 (w == world).then_some((*e, [p.x, p.y, p.z]))
             })
             .collect();
+        self.notes_played(world, &cues);
         let global = self.rules_of(world).bool(GLOBAL_SOUND_EVENTS);
         for (nth, mut cue) in (0_u64..).zip(cues) {
             self.sound_out(&mut cue, nth, &here);

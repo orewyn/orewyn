@@ -4,7 +4,8 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # The second holds the actions of this repository, which use others.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
     cooldown:

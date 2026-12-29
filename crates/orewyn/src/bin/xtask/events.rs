@@ -2,43 +2,18 @@
 //! ([ADR-0035](../../docs/adr/ADR-0035-the-sidecar-event-file.md)).
 
 use std::fmt::Write as _;
-use std::fs;
 
 use anyhow::{Result, bail};
 use orewyn::plugin::{MergeRule, SIDECARS, Timeout, parse_sidecar};
 
-use crate::{files, workspace_root};
-
-/// Every `events.toml` under `wit/` parses, follows the rules of the format
-/// and is compiled into the host; no compiled-in file is missing on disk.
+/// Every `events.toml` under `wit/` parses and follows the rules of the format. The build of
+/// `orewyn-contracts` lists them.
 pub fn check() -> Result<()> {
     eprintln!("check: event sidecar files");
-    let root = workspace_root();
-    let mut found = Vec::new();
-    for path in files::walk(&root.join("wit"), &[])? {
-        if path.file_name().is_some_and(|n| n == "events.toml") {
-            found.push(
-                path.strip_prefix(&root)?
-                    .to_string_lossy()
-                    .replace('\\', "/"),
-            );
-        }
-    }
-    let mut problems = Vec::new();
-    for path in &found {
-        let text = fs::read_to_string(root.join(path))?;
-        if let Err(e) = parse_sidecar(&text) {
-            problems.push(format!("{path}: {e}"));
-        }
-        if !SIDECARS.iter().any(|(p, _)| p == path) {
-            problems.push(format!("{path}: not listed in SIDECARS of orewyn-plugin"));
-        }
-    }
-    for (path, _) in SIDECARS {
-        if !found.iter().any(|f| f == path) {
-            problems.push(format!("{path}: listed in SIDECARS but missing in wit/"));
-        }
-    }
+    let problems: Vec<String> = SIDECARS
+        .iter()
+        .filter_map(|(path, text)| parse_sidecar(text).err().map(|e| format!("{path}: {e}")))
+        .collect();
     if !problems.is_empty() {
         bail!("event sidecar problems:\n  {}", problems.join("\n  "));
     }

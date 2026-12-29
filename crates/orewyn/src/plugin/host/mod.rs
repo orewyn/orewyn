@@ -97,6 +97,7 @@ mod provider;
 mod reload;
 mod render;
 mod required;
+mod send;
 mod services;
 mod setup;
 mod shared;

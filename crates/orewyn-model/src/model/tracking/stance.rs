@@ -1,8 +1,60 @@
-//! The entity data that shows a player's stance.
+//! What a player does with its body, and how others see it.
 
-use super::Stance;
 use crate::model::entity::{Metadata, MetadataValue, Pose};
 use crate::model::interaction::Hand;
+
+/// What a player is doing with its body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent bits of the client's state"
+)]
+pub struct Stance {
+    /// Holds the sneak key.
+    pub sneaking: bool,
+    /// Sprints.
+    pub sprinting: bool,
+    /// Sprints in water.
+    pub swimming: bool,
+    /// Glides with an elytra.
+    pub gliding: bool,
+    /// The hand that uses an item: eats, drinks, draws, blocks and the like.
+    #[serde(default)]
+    pub hand: Option<Hand>,
+    /// Shows flames.
+    #[serde(default)]
+    pub burning: bool,
+    /// The head of the bed that the player lies in.
+    #[serde(default)]
+    pub sleeping: Option<[i32; 3]>,
+    /// What status effects show on it.
+    #[serde(default)]
+    pub effects: EffectLook,
+    /// Spins along, as with a Riptide trident.
+    #[serde(default)]
+    pub spinning: bool,
+    /// Lies flat under blocks too low to sneak under.
+    #[serde(default)]
+    pub crawling: bool,
+    /// The variants of the parrots on the left and the right shoulder.
+    #[serde(default)]
+    pub shoulders: [Option<u32>; 2],
+}
+
+/// What others see of the status effects of an entity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct EffectLook {
+    /// The effects that show particles, as [`crate::model::Effect::bit`]s.
+    pub particles: u64,
+    /// Those of them that are ambient, whose particles are fainter.
+    pub faint: u64,
+    /// Every active effect is ambient.
+    pub ambient: bool,
+    /// Invisibility.
+    pub invisible: bool,
+    /// Glowing.
+    pub glowing: bool,
+}
 
 /// The index of a living entity's flags in its data, and the flag of a spin.
 const LIVING_FLAGS: u8 = 8;
@@ -15,6 +67,12 @@ const SLEEPING_POS: u8 = 14;
 const SHOULDERS: [u8; 2] = [19, 20];
 
 impl Stance {
+    /// Whether the body is the low one, 0.6 high: gliding, swimming, spinning or crawling.
+    #[must_use]
+    pub fn is_flat(self) -> bool {
+        self.gliding || self.swimming || self.spinning || self.crawling
+    }
+
     /// The entity data that shows the stance: the shared flags and the pose.
     #[must_use]
     pub fn metadata(self) -> Vec<Metadata> {
@@ -30,6 +88,11 @@ impl Stance {
         } else if self.gliding {
             Pose::FallFlying
         } else if self.swimming {
+            Pose::Swimming
+        } else if self.spinning {
+            Pose::SpinAttack
+        } else if self.crawling {
+            // Vanilla shows a crawl as swimming out of water.
             Pose::Swimming
         } else if self.sneaking {
             Pose::Crouching

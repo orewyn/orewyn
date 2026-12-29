@@ -23,6 +23,7 @@ pub(super) enum Limit {
     Maps,
     MapChanges,
     Tests,
+    WorldSounds,
 }
 
 /// The uses of this tick.

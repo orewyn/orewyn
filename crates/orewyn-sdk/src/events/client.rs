@@ -181,6 +181,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
             player: p.player.map(PlayerHandle::from_wit),
         }),
         pe::CommandValue::Absent => Arg::Absent,
+        pe::CommandValue::Holders(names) => Arg::Holders(names),
     };
     let source = call.source;
     let (x, y, z) = source.position;

@@ -115,6 +115,13 @@ interface level {
   /// themselves, such as the arm of a piston. Call it before the blocks change.
   show-event: func(target: world-handle, at: u64, state: u32, id: u8, param: u8) -> result<_, string>;
 
+  /// Whether the piston at `at` may move as far as `to`, the farthest block along its facing
+  /// that the move fills or takes a block from, for its block event `id`. Ask before any
+  /// change: while a plugin watches `orewyn:block/piston`, the first ask raises it and answers
+  /// `false`. A move that nothing cancels raises the block event again, and the same ask then
+  /// answers `true`.
+  can-move: func(target: world-handle, at: u64, id: u8, param: u8, to: u64) -> result<bool, string>;
+
   /// The moving block at `at`.
   get-moving: func(target: world-handle, at: u64) -> result<option<moving>, string>;
 
@@ -139,7 +146,8 @@ interface level {
   /// and a slot that the container does not have is left out. It applies at once, in the
   /// order of the other writes, and comparators hear of it. Needs the permission
   /// `host:inventory/write` too. It counts as a block that is set, and a question of a
-  /// station may not call it.
+  /// station may not call it. An item for a composter is composted after the call. Fails for
+  /// a stack that the block cannot hold.
   set-container: func(target: world-handle, at: u64, items: list<u8>) -> result<_, string>;
 
   /// Spawns a mob of the instance as a monster spawner does, if it may appear there

@@ -7,6 +7,7 @@ use orewyn_shared::world::tag::binary;
 
 use super::level::Level;
 use crate::kernel::blocks::pistons::Push;
+use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
 
 /// The largest block entity that a plugin writes, and the most bytes of them in one call.
@@ -89,6 +90,32 @@ impl Level {
         format
             .ok_or("this instance keeps no block entities")?
             .check(nbt)
+    }
+
+    /// Whether the piston at `at` may move as far as `to` for its block event `id`. While a
+    /// plugin watches `orewyn:block/piston`, a first ask raises it and says no; a move that
+    /// nothing cancels raises the block event again, and the same ask then says yes.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, a block whose block event no plugin claims, or too many
+    /// asks.
+    pub fn can_move(
+        &mut self,
+        world: Handle,
+        at: u64,
+        (id, param): (u8, u8),
+        to: u64,
+    ) -> Result<bool, String> {
+        let (pos, state) = self.at(world, at)?;
+        let claimed = &self.chunks.ticks.claimed;
+        if claimed.owner(state, BlockHook::BlockEvent).is_none() {
+            return Err("the block has no claimed block event".to_owned());
+        }
+        self.count()?;
+        let event = (pos, self.chunks.block_of(state), id, param);
+        let to = packed::block_at(to);
+        Ok(self.chunks.claimed_can_move(event, state, to))
     }
 
     /// The moving block at `at`.

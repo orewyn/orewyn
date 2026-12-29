@@ -84,4 +84,24 @@ impl Level<'_> {
         host::show_event(self.world.to_wit(), word(at), state.0, id, param)?;
         Ok(())
     }
+
+    /// Asks whether the piston at `at` can move for its block event `id`. `to` is the farthest
+    /// block along its facing that the move fills or takes a block from. Ask in
+    /// `#[orewyn::block_event]` before any change, and change nothing on `false`. Then a plugin
+    /// watches `orewyn:block/piston` and has not decided. If nothing cancels the move, the
+    /// block event runs again one tick later.
+    ///
+    /// # Errors
+    ///
+    /// A block whose block event no plugin claims, or more than 32,768 writes in one call.
+    pub fn can_move(
+        &mut self,
+        at: BlockPos,
+        id: u8,
+        param: u8,
+        to: BlockPos,
+    ) -> Result<bool, Error> {
+        let world = self.world.to_wit();
+        Ok(host::can_move(world, word(at), id, param, word(to))?)
+    }
 }

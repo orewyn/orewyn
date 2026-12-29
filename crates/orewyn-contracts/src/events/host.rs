@@ -5,41 +5,8 @@ use std::sync::OnceLock;
 use super::def::EventDef;
 use super::parse::{Sidecar, parse_sidecar};
 
-/// The sidecar files, compiled in. `cargo xtask check` parses each one.
-pub const SIDECARS: &[(&str, &str)] = &[
-    (
-        "wit/orewyn/status/events.toml",
-        include_str!("../../../../wit/orewyn/status/events.toml"),
-    ),
-    (
-        "wit/orewyn/world/events.toml",
-        include_str!("../../../../wit/orewyn/world/events.toml"),
-    ),
-    (
-        "wit/orewyn/block/events.toml",
-        include_str!("../../../../wit/orewyn/block/events.toml"),
-    ),
-    (
-        "wit/orewyn/player/events.toml",
-        include_str!("../../../../wit/orewyn/player/events.toml"),
-    ),
-    (
-        "wit/orewyn/advancement/events.toml",
-        include_str!("../../../../wit/orewyn/advancement/events.toml"),
-    ),
-    (
-        "wit/orewyn/loot/events.toml",
-        include_str!("../../../../wit/orewyn/loot/events.toml"),
-    ),
-    (
-        "wit/orewyn/recipe/events.toml",
-        include_str!("../../../../wit/orewyn/recipe/events.toml"),
-    ),
-    (
-        "wit/test/greeter/events.toml",
-        include_str!("../../../../wit/test/greeter/events.toml"),
-    ),
-];
+/// Every `events.toml` under `wit/`, as `(path, text)`, listed when the crate is built.
+pub const SIDECARS: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/sidecars.rs"));
 
 fn all() -> &'static Sidecar {
     static ALL: OnceLock<Sidecar> = OnceLock::new();

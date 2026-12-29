@@ -1208,7 +1208,7 @@ fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
 |---|---|
 | A standing player | 1.62 |
 | A sneaking player who does not fly | 1.27 |
-| A swimming or gliding player | 0.4 |
+| A swimming, gliding, spinning or crawling player | 0.4 |
 | A sleeping player | 0.2 |
 | A mob | That of its type and size, such as 1.3 for a cow |
 

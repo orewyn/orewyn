@@ -26,11 +26,13 @@ A plugin hears what a player does with entities and projectiles and can cancel e
 
 An action of a client raises its events when it arrives: between two ticks, or between two steps of a running tick. So do joins, leaves, client changes and console lines, in order with the actions. What a step raises is posted when the step ends. The changes that plugins ask for in those events apply then too. Such an event carries the number of the tick that last began. Logins, status requests, exertion events and plugin console commands wait for the next tick ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md), [ADR-0683](../adr/ADR-0683-player-events-apply-when-they-arrive.md)).
 
+A plugin's writes, raised events and log lines leave it when its handler makes them, through `orewyn:plugin/send` ([ADR-1989](../adr/ADR-1989-plugins-send-changes-when-made.md)). The kernel takes what waits at the start of a tick, between two steps, before it sends its packets and between two ticks. An event that a handler raises while the tick no longer waits for it runs in the next tick.
+
 ## Event pipeline
 
 Handlers do not change events. Each handler returns decisions, and the host merges them. The result does not depend on handler order.
 
-1. Decide: all handlers get the same read-only snapshot. A call that writes, raises an event or calls a contract function that is not read-only gets an error or has its effects dropped ([ADR-0041](../adr/ADR-0041-read-only-calls-in-decide.md)).
+1. Decide: all handlers get the same read-only snapshot. A call that writes, raises an event or calls a contract function that is not read-only gets an error at that call ([ADR-0041](../adr/ADR-0041-read-only-calls-in-decide.md)).
 2. Resolve: the host merges the decisions with the merge rule of each field. The sort key is kind, band, `events.rank`, plugin ID ([ADR-0036](../adr/ADR-0036-the-merge-sort-key.md)).
 3. Apply: the host applies the result once.
 4. React: handlers see the result and do side effects. They can queue new actions.
