@@ -11,7 +11,12 @@
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
 
-use super::{kinds::fire_immune, mob_size, shown::{show_exposure, show_swimming}, strider};
+use super::{
+    kinds::fire_immune,
+    mob_size,
+    shown::{show_exposure, show_swimming},
+    strider,
+};
 use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
 use crate::kernel::entities::goats;
 use crate::kernel::entities::sizes::living_size;

@@ -4,9 +4,9 @@
 
 mod actions;
 mod calls;
-mod composter;
 mod change;
 mod choice;
+mod composter;
 mod container;
 mod dispense;
 mod entity_tick;

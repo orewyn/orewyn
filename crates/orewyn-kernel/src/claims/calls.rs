@@ -67,6 +67,10 @@ pub trait ClaimedBlocks {
     ) -> Result<Option<Held>, PluginFault>;
 
     /// Bone meal reaches a claimed block; whether the block took it.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
     fn bone_meal(&mut self, level: &Lent, seed: u64, at: u64) -> Result<bool, PluginFault>;
 
     /// A player right-clicks a block of a `held-use` claim; the ticks that the plugin holds
