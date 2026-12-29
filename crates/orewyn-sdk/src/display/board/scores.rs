@@ -30,12 +30,12 @@ impl Ctx {
     pub fn below_name(
         &mut self,
         player: PlayerHandle,
-        title: &Text,
+        title: impl Into<Text>,
         scores: &[(&str, i32)],
     ) -> Result<(), Error> {
         Ok(write::below_name(
             player.to_wit(),
-            &title.to_wire(),
+            &title.into().to_wire(),
             &numbers(scores),
         )?)
     }
