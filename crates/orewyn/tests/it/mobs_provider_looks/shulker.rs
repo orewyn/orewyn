@@ -1,7 +1,6 @@
 //! A shulker that the plugin of a world's mobs (`test:herd`) puts on a wall and opens.
 
 use std::path::Path;
-use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, EntityDataValue};
@@ -9,7 +8,6 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{WORLD, started, value};
 use crate::bows::shoot;
-use crate::common::clock::InGame;
 use crate::common::worlds::join;
 use crate::common::{logs, plugins};
 use crate::mobs_hurt::{next, spawned};
@@ -69,8 +67,16 @@ async fn a_client_sees_a_shulker_on_a_wall_open_and_shut() {
 /// Towards positive x and down at the shulker, three blocks away.
 const AT_THE_SHULKER: (f32, f32) = (-90.0, 18.0);
 
-/// Ann, and a shulker of health on the floor east of her, which `test:mob-events` watches.
-async fn range(world: &Path) -> (Instance, TestClient, i32) {
+/// A shulker of health on the floor, which `test:mob-events` watches. Ann stands west of it
+/// with a bow, and Bob holds what its mind is shown.
+struct Range {
+    instance: Instance,
+    ann: TestClient,
+    _bob: TestClient,
+    mob: i32,
+}
+
+async fn range(world: &Path) -> Range {
     let dir = plugins::packages_of(&[
         "orewyn_test_flat",
         "orewyn_test_herd",
@@ -80,66 +86,81 @@ async fn range(world: &Path) -> (Instance, TestClient, i32) {
     let instance = plugins::start(&dir, &config).await;
     logs::capture();
     let (mut ann, _) = join(&instance, "Ann").await;
+    let (bob, _) = join(&instance, "Bob").await;
+    // Out of the way of the arrows.
+    instance.command("tp Bob 0.5 63 4.5");
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    instance.command("give Ann bow");
+    instance.command("give Ann arrow 8");
     instance.command("summon shulker 3.5 63 0.5");
     let seen = next(&mut ann, |s| !spawned(s, "shulker").is_empty()).await;
     let mob = spawned(&seen, "shulker")[0];
-    (instance, ann, mob)
+    Range {
+        instance,
+        ann,
+        _bob: bob,
+        mob,
+    }
 }
 
-/// Has Ann hold `item` until the shulker peeks `peeks`, so that its mind has seen it.
-async fn hold(instance: &Instance, ann: &mut TestClient, mob: i32, item: &str, peeks: i8) {
-    instance.command(&format!("give Ann {item}"));
-    next(ann, |s| {
-        matches!(value(s, mob, PEEK), Some(EntityDataValue::Byte { value }) if *value == peeks)
-    })
-    .await;
-    instance.command("clear Ann");
-    ann.others_in(Duration::from_millis(300)).await.unwrap();
+impl Range {
+    /// Has Bob hold `item` until the shulker peeks `peeks`, so that its mind has seen it.
+    async fn show(&mut self, item: &str, peeks: i8) {
+        let mob = self.mob;
+        self.instance.command(&format!("give Bob {item}"));
+        next(&mut self.ann, |s| {
+            matches!(value(s, mob, PEEK), Some(EntityDataValue::Byte { value }) if *value == peeks)
+        })
+        .await;
+        self.instance.command("clear Bob");
+    }
+
+    /// Ann shoots an arrow at the shulker. What she sees until `done`.
+    async fn shoot_until(&mut self, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+        shoot(&mut self.ann, AT_THE_SHULKER, 1100).await;
+        next(&mut self.ann, done).await
+    }
 }
 
-/// Ann shoots one arrow at the shulker, and what she sees of it.
-async fn arrow_at_it(instance: &Instance, ann: &mut TestClient) -> Vec<Other> {
-    instance.command("give Ann bow");
-    instance.command("give Ann arrow");
-    let mut seen = ann.others_in(Duration::from_millis(600)).await.unwrap();
-    shoot(ann, AT_THE_SHULKER, 1100).await;
-    seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
-    instance.command("clear Ann");
-    seen
+/// Whether the arrow of `seen` lies on the floor.
+fn landed(seen: &[Other]) -> Option<(f64, f64, f64)> {
+    let arrow = *spawned(seen, "arrow").first()?;
+    super::at(seen, arrow).filter(|at| at.1 < 63.1)
 }
 
 #[tokio::test]
 async fn an_arrow_bounces_off_a_mob_that_turns_arrows_away_until_it_no_longer_does() {
     let dir = tempfile::tempdir().unwrap();
-    let (instance, mut ann, mob) = range(&dir.path().join("world")).await;
-    hold(&instance, &mut ann, mob, "feather", 100).await;
-    hold(&instance, &mut ann, mob, "bone", 0).await;
+    let mut range = range(&dir.path().join("world")).await;
+    range.show("feather", 100).await;
+    range.show("bone", 0).await;
 
-    let seen = arrow_at_it(&instance, &mut ann).await;
-    assert!(!seen.contains(&Other::Damaged(mob)), "{seen:#?}");
-    let arrow = spawned(&seen, "arrow")[0];
+    let seen = range.shoot_until(|s| landed(s).is_some()).await;
+    assert!(!seen.contains(&Other::Damaged(range.mob)), "{seen:#?}");
     // One that missed lies far behind the shulker.
-    let landed = super::at(&seen, arrow).unwrap();
-    assert!(landed.0 < 3.0, "{seen:#?}");
+    assert!(landed(&seen).unwrap().0 < 3.0, "{seen:#?}");
     assert!(!logs::has_line(&["hit ", "shulker"]));
 
-    hold(&instance, &mut ann, mob, "feather", 100).await;
-    let seen = arrow_at_it(&instance, &mut ann).await;
-    assert!(seen.contains(&Other::Damaged(mob)), "{seen:#?}");
+    range.show("feather", 100).await;
+    let mob = range.mob;
+    range
+        .shoot_until(|s| s.contains(&Other::Damaged(mob)))
+        .await;
     assert!(logs::has_line(&["hit ", "shulker"]));
-    instance.shutdown().await;
+    range.instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_list_with_what_is_no_projectile_is_refused_and_the_rest_applies() {
     let dir = tempfile::tempdir().unwrap();
-    let (instance, mut ann, mob) = range(&dir.path().join("world")).await;
-    hold(&instance, &mut ann, mob, "feather", 100).await;
+    let mut range = range(&dir.path().join("world")).await;
+    range.show("feather", 100).await;
     // It shuts, so the rest of the answer applies.
-    hold(&instance, &mut ann, mob, "clock", 0).await;
+    range.show("clock", 0).await;
     assert!(logs::has_line(&["what a mob turns away refused"]));
-    let seen = arrow_at_it(&instance, &mut ann).await;
-    assert!(seen.contains(&Other::Damaged(mob)), "{seen:#?}");
-    instance.shutdown().await;
+    let mob = range.mob;
+    range
+        .shoot_until(|s| s.contains(&Other::Damaged(mob)))
+        .await;
+    range.instance.shutdown().await;
 }

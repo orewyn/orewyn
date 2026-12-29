@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use super::{
     ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MAX_TYPE_ITEMS, MobAttack, MobAttributes,
-    MobLooks, MobTarget,
+    MobGesture, MobLooks, MobTarget,
 };
 use crate::world::physics::Drive;
 
@@ -88,11 +88,12 @@ pub struct MobAction {
     /// [`MAX_TYPE_ITEMS`]. An empty list is none. `None` changes nothing. They are not saved.
     /// Only a plugin's mind sets it, as the one below.
     pub wants: Option<Vec<String>>,
-    /// The projectiles that the mob turns away from now on, by their entity types with or
-    /// without `minecraft:`, such as `arrow`: one bounces off or ends on it and does no
-    /// harm. An empty list is none. `None` changes nothing. A list with a name that is no
-    /// projectile, or with more than [`MAX_TYPE_ITEMS`] names, is refused. They are not
-    /// saved. Only a plugin's mind sets it.
+    /// The projectiles that the mob turns away from now on, by their entity types, such as
+    /// `arrow`, with or without `minecraft:`. One bounces off or ends on the mob and does no
+    /// harm. An empty list is none. `None` changes nothing.
+    ///
+    /// A list with a name that is no projectile, or with more than [`MAX_TYPE_ITEMS`]
+    /// names, is refused. It is not saved. Only a plugin's mind sets it.
     pub turns_away: Option<Vec<String>>,
     /// It makes another mob of its type where it stands, without a second parent. The
     /// type needs a [`breeding`](super::MobRules::breeding) rule, whose `rest` both then
@@ -102,6 +103,9 @@ pub struct MobAction {
     /// know the sound or particles by number, such as 1025 for a bat that takes off. Only a
     /// plugin's mind sets it.
     pub level_event: Option<i32>,
+    /// What its clients play once now, such as the swing of an attack. Set it in the tick
+    /// of the event only. Only a plugin's mind sets it.
+    pub gesture: Option<MobGesture>,
 }
 
 impl MobAction {
@@ -140,6 +144,7 @@ impl MobAction {
             tames: false,
             attributes: None,
             level_event: None,
+            gesture: None,
         }
     }
 }
