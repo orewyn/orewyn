@@ -202,6 +202,10 @@ Your mind decides when the mob gives in:
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
 
+## Dolphins
+
+A dolphin swims as a fish does: follow a `PathMode::Swim` path with `walk.swim`, or drive it yourself. To leap out of the water, answer `jet: Some(Jet::Push(velocity))`, in blocks a tick, for one tick: gravity brings it back. The instance never lets it flop. It breathes air: it holds its breath under water for 4,800 ticks, then drowns, so bring it up in time. Drying out on land is yours: use `ctx.damage_any` with `minecraft:dry_out`, which needs `host:entities/any`.
+
 ## Parrots
 
 A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly`, or drive it up and down yourself. Vanilla's flying speed is 0.4. With no `flight` it sinks slowly, and no fall hurts it. Sitting, following and dancing are yours.

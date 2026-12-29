@@ -12,7 +12,8 @@
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
 //! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
 //! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
-//! weathered: see [`Golem`]. A parrot flies: see [`Parrot`].
+//! weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A dolphin swims and leaps: see
+//! [`Dolphin`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -23,6 +24,7 @@ mod axolotl;
 mod bronco;
 mod changeling;
 mod cross;
+mod dolphin;
 mod dresser;
 mod fox;
 mod golem;
@@ -49,6 +51,7 @@ use axolotl::Axolotl;
 use bronco::Bronco;
 use changeling::Changeling;
 use cross::{Mare, eats};
+use dolphin::Dolphin;
 use dresser::Dresser;
 use fox::Fox;
 use golem::Golem;
@@ -228,6 +231,7 @@ impl Herd {
         let kinds = [
             "axolotl",
             "cow",
+            "dolphin",
             "sheep",
             "skeleton",
             "wolf",
@@ -287,6 +291,7 @@ impl Herd {
             }
             Some(match kind {
                 "axolotl" => Box::new(Axolotl),
+                "dolphin" => Box::new(Dolphin),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
                     still: true,
