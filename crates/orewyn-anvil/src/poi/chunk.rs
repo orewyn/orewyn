@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::BlockPos;
 
-use crate::compression::Compression;
 use crate::error::{AnvilError, same_version};
 use crate::world::Regions;
 
@@ -91,7 +90,7 @@ impl PoiChunk {
     ) -> Result<(), AnvilError> {
         let mut bytes = Vec::new();
         self.encode().encode_named("", &mut bytes);
-        regions.write_chunk(x, z, &bytes, Compression::Zlib, timestamp)
+        regions.write_chunk(x, z, &bytes, regions.compression(), timestamp)
     }
 
     /// Reads the NBT of a POI chunk. `what` names it in errors.

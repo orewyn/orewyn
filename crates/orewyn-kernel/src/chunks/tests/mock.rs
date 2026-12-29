@@ -1,9 +1,10 @@
 use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::model::lighting::Lighting;
+use crate::model::saving::Saving;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{NeighbourRef, OldChunks, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
@@ -73,6 +74,11 @@ pub struct Memory {
     pub fail_saves: AtomicUsize,
     /// Locked by a test, it keeps every save waiting.
     pub gate: Mutex<()>,
+    /// Stands in for a format that keeps a world in one file.
+    pub whole: AtomicBool,
+    /// Writes of the file of a whole world.
+    pub commits: AtomicUsize,
+    unwritten: AtomicBool,
 }
 
 impl OldChunks for Memory {}
@@ -96,6 +102,31 @@ impl WorldStorage for Memory {
         for c in chunks {
             all.insert(c.pos, c.clone());
         }
+        Ok(())
+    }
+    fn saves_whole(&self) -> bool {
+        self.whole.load(Ordering::Relaxed)
+    }
+    fn keep(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
+        if !self.saves_whole() {
+            return self.save_shared(world, chunks);
+        }
+        let mut all = self.chunks.lock().map_err(|e| e.to_string())?;
+        all.extend(chunks.iter().map(|c| (c.chunk.pos, c.whole())));
+        self.unwritten.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+    fn commit(&self, _: &str) -> Result<(), String> {
+        let _open = self.gate.lock().map_err(|e| e.to_string())?;
+        if !self.unwritten.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        if self.fail_saves.load(Ordering::Relaxed) > 0 {
+            self.fail_saves.fetch_sub(1, Ordering::Relaxed);
+            return Err("disk full".to_owned());
+        }
+        self.unwritten.store(false, Ordering::Relaxed);
+        self.commits.fetch_add(1, Ordering::Relaxed);
         Ok(())
     }
     fn close(&self, _: &str) -> Result<(), String> {

@@ -9,7 +9,9 @@ use crate::config::commands::BroadcastToOps;
 pub use crate::config::error::ConfigError;
 use crate::config::file::ConfigFile;
 use crate::config::limits::{self, PluginLimits};
-use crate::config::network::{compression, positive, refuse_unsupported};
+use crate::config::network::{
+    Compression, ProxyConnections, compression, positive, proxy_connections,
+};
 use crate::config::plugins::{self, PluginSettings};
 use crate::config::templates::{self, TemplateSettings};
 use crate::config::worlds::{self, WorldSettings};
@@ -24,15 +26,6 @@ pub enum Mode {
     Offline,
 }
 
-/// Packet compression.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Compression {
-    /// No compression.
-    Off,
-    /// Compress packets of at least this many bytes.
-    Threshold(u32),
-}
-
 /// The settings, valid by construction.
 #[derive(Debug, Clone, PartialEq)]
 #[allow(
@@ -45,6 +38,7 @@ pub struct Config {
     pub favicon: Option<PathBuf>,
     pub max_players: u32,
     pub mode: Mode,
+    pub proxy_connections: ProxyConnections,
     /// The `mode` key and the `[cluster]` table.
     pub cluster: crate::config::cluster::Cluster,
     /// `cluster.name` as written, in every mode; empty when unset.
@@ -117,6 +111,8 @@ pub struct Config {
     pub holds_secrets: bool,
     /// The file that the config was read from; `None` for text or defaults.
     pub source: Option<PathBuf>,
+    /// The `server.properties` that a start joined with the file.
+    pub server_properties: Option<crate::config::ServerProperties>,
     /// The version of the older file that was read; `None` for a current one,
     /// and for text or defaults.
     pub upgraded_from: Option<u32>,
@@ -148,6 +144,13 @@ fn mode(online: bool) -> Mode {
     if online { Mode::Online } else { Mode::Offline }
 }
 
+fn broadcast_to_ops(f: &ConfigFile) -> BroadcastToOps {
+    BroadcastToOps {
+        console: f.broadcast_console_to_ops,
+        rcon: f.broadcast_rcon_to_ops,
+    }
+}
+
 impl Config {
     /// Checks a parsed file.
     ///
@@ -155,8 +158,8 @@ impl Config {
     ///
     /// Fails on a bad value.
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
+        let broadcast_to_ops = broadcast_to_ops(&f);
         let bind = admin::address("bind", &f.bind, f.port)?;
-        refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
         let sessions = crate::config::sessions::settings(&f)?;
         let play = crate::config::play::settings(&f)?;
@@ -171,6 +174,7 @@ impl Config {
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),
             max_players: f.max_players,
             mode: mode(f.online_mode),
+            proxy_connections: proxy_connections(f.prevent_proxy_connections),
             compression: compression(f.compression_threshold)?,
             allow_transfers: f.allow_transfers,
             join: crate::config::join::settings(&f.join)?,
@@ -203,10 +207,7 @@ impl Config {
             white_list: f.white_list,
             sessions,
             play,
-            broadcast_to_ops: BroadcastToOps {
-                console: f.broadcast_console_to_ops,
-                rcon: f.broadcast_rcon_to_ops,
-            },
+            broadcast_to_ops,
             commands: f.commands,
             function_permission_level: f.function_permission_level,
             log: crate::config::log::settings(f.log)?,
@@ -234,6 +235,7 @@ impl Config {
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,
+            server_properties: None,
             upgraded_from: None,
         })
     }

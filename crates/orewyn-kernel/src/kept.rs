@@ -96,9 +96,7 @@ fn read_saved(world: &str, chunks: &mut WorldChunks, saved: Option<&Arc<dyn Save
         );
         None
     });
-    for ticket in tickets.unwrap_or_default() {
-        chunks.keep(ticket);
-    }
+    chunks.keep_all(tickets.unwrap_or_default());
     (chunks.kept.unsaved, chunks.kept.fresh) = changed;
 }
 
