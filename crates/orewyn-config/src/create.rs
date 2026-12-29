@@ -40,19 +40,63 @@ impl Config {
     ///
     /// Fails if the file cannot be read or written, or has a bad value.
     pub fn load_or_create(path: &Path) -> Result<(Self, bool), ConfigError> {
-        if path.exists() {
-            return Self::load(path).map(|c| (c, false));
-        }
-        let write_error = |source| ConfigError::Write {
-            path: path.to_owned(),
-            source,
-        };
-        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-            std::fs::create_dir_all(dir).map_err(write_error)?;
-        }
-        write_private(path, &default_file_text()).map_err(write_error)?;
-        Self::load(path).map(|c| (c, true))
+        let created = create_missing(path, default_file_text)?;
+        Self::load(path).map(|c| (c, created))
     }
+
+    /// [`Config::load_or_create`] over the `server.properties` at `properties`
+    /// ([`Config::load_beside`]). Where that file is there, the new config file
+    /// sets only `config-version`, so that the properties apply.
+    ///
+    /// # Errors
+    ///
+    /// As [`Config::load_or_create`] and [`Config::load_beside`].
+    pub fn load_or_create_beside(
+        path: &Path,
+        properties: &Path,
+    ) -> Result<(Self, bool), ConfigError> {
+        let created = create_missing(path, || {
+            if properties.is_file() {
+                commented_file_text()
+            } else {
+                default_file_text()
+            }
+        })?;
+        Self::load_beside(path, properties).map(|c| (c, created))
+    }
+}
+
+/// Writes `text` to `path` when there is no file, and says whether it did.
+fn create_missing(path: &Path, text: impl FnOnce() -> String) -> Result<bool, ConfigError> {
+    if path.exists() {
+        return Ok(false);
+    }
+    let write_error = |source| ConfigError::Write {
+        path: path.to_owned(),
+        source,
+    };
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir).map_err(write_error)?;
+    }
+    write_private(path, &text()).map_err(write_error)?;
+    Ok(true)
+}
+
+/// [`default_file_text`] with every key but `config-version` as a comment.
+fn commented_file_text() -> String {
+    let mut out = String::from(
+        "# Orewyn config. A key that is a comment takes its value from\n\
+         # server.properties, else the default shown.\n",
+    );
+    for line in default_file_text().lines().skip(1) {
+        if !line.is_empty() && !line.starts_with(['#', '[']) && !line.starts_with("config-version")
+        {
+            out.push_str("# ");
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
 }
 
 /// The text of a config file with every key at its default, in the order of

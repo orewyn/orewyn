@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+mod level;
+
 use crate::common;
 
 use common::building::{joined, start, state, world};

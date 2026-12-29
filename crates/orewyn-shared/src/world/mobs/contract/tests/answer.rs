@@ -1,7 +1,7 @@
 //! The answer of one mob in its byte form.
 
 use super::*;
-use crate::world::mobs::MobGesture;
+use crate::world::mobs::{MobGesture, ThrowBack};
 
 #[test]
 fn an_answer_round_trips() {
@@ -61,6 +61,10 @@ fn an_answer_round_trips() {
             gesture: Some(MobGesture::Roar),
             turns_away: Some(Vec::from([String::from("arrow")])),
             aims: MobTarget::Entity(7),
+            throws_back: Some(ThrowBack {
+                projectiles: Vec::from([String::from("trident")]),
+                sound: String::from("entity.breeze.deflect"),
+            }),
             heads: [MobTarget::Entity(8), MobTarget::Nobody, MobTarget::Keep],
         },
     };
