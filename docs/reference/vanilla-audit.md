@@ -121,7 +121,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 7 open in Fallow, 15 done in Orewyn, 54 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 9 open in Fallow, 15 done in Orewyn, 52 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -146,7 +146,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 7 open in Fallow, 
 | `command_block_minecart` | Fallow | open: [fallow#230](https://github.com/orewyn/fallow/issues/230) | Needs orewyn#1363 |
 | `sulfur_cube`, `copper_golem` | Orewyn | open: [orewyn#2891](https://github.com/orewyn/orewyn/issues/2891) | A sulfur cube keeps its block and no bucket takes it up; shears do not take the flower of a copper golem (`crates/orewyn-kernel/src/entities/shearing.rs`, `crates/orewyn-kernel/src/entities/bucket.rs`) |
 | `cow` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Milked by hand (`crates/orewyn-kernel/src/entities/handwork.rs`). Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
-| `creeper` | Orewyn | open: [orewyn#2894](https://github.com/orewyn/orewyn/issues/2894) | A charged one knocks no head off what it kills (`crates/orewyn-kernel/src/entities/native/fuse.rs`) |
+| `creeper` | Fallow | open: [fallow#556](https://github.com/orewyn/fallow/issues/556) | A charged one knocks no head off what it kills (`crates/orewyn-kernel/src/entities/native/fuse.rs`) |
 | `cushion` | Fallow | open: [fallow#466](https://github.com/orewyn/fallow/issues/466) | The core keeps and shows one that a world or plugin has; no item places it and nobody sits on it |
 | `dolphin` | Orewyn | open: [orewyn#2892](https://github.com/orewyn/orewyn/issues/2892) | Its air is saved on the scale of a player, so vanilla loads it with less (`crates/orewyn-kernel/src/entities/wounds/breath.rs`) |
 | `horse`, `donkey`, `mule`, `skeleton_horse`, `zombie_horse`, `pig` | Orewyn | open: [orewyn#2872](https://github.com/orewyn/orewyn/issues/2872) | A mount takes no fall damage from a ride. Ridden, dressed and saved: `crates/orewyn/tests/it/mobs_provider_mounts.rs` |
@@ -183,7 +183,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 7 open in Fallow, 
 | `mannequin` | Orewyn | open: [orewyn#2870](https://github.com/orewyn/orewyn/issues/2870) | Only its size and tracking: its skin, name line, pose and description are not shown, and it cannot be hurt (`crates/orewyn-kernel/src/entities/sizes.rs`) |
 | `marker` | Orewyn | done | Kept, saved and never sent to a client: `crates/orewyn-kernel/src/entity_tracking/table.rs`, `crates/orewyn/tests/it/storage/anvil_entity_reference.rs` |
 | `minecart` | Fallow | open: [fallow#299](https://github.com/orewyn/fallow/issues/299) | Rails, pushing, damage and saving are built (`crates/orewyn/tests/it/vehicles/minecarts.rs`); nobody rides one. Cart physics: fallow#543. The move to Fallow is fallow#13 |
-| `mooshroom` | Orewyn | open: [orewyn#2893](https://github.com/orewyn/orewyn/issues/2893) | A brown one takes no flower, so its stew is never suspicious, and no particles show when shears turn it into a cow (`crates/orewyn-kernel/src/entities/handwork.rs`) |
+| `mooshroom` | Fallow | open: [fallow#555](https://github.com/orewyn/fallow/issues/555) | A brown one takes no flower, so its stew is never suspicious, and no particles show when shears turn it into a cow (`crates/orewyn-kernel/src/entities/handwork.rs`) |
 | `ocelot`, `polar_bear` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `ominous_item_spawner` | Fallow | open: [fallow#545](https://github.com/orewyn/fallow/issues/545) | Fallow `plugins/fallow-trials/src/plugin/room/rules.rs` drops the item at once, without the hovering spawner |
 | `panda` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Poses and genes: `crates/orewyn/tests/it/mobs_provider_looks/panda.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |

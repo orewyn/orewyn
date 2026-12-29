@@ -23,7 +23,7 @@ cod pufferfish salmon tropical_fish | Orewyn | orewyn#2861 | Walks, is hurt, dro
 command_block_minecart | Fallow | fallow#230 | Needs orewyn#1363
 sulfur_cube copper_golem | Orewyn | orewyn#2891 | A sulfur cube keeps its block and no bucket takes it up; shears do not take the flower of a copper golem (`crates/orewyn-kernel/src/entities/shearing.rs`, `crates/orewyn-kernel/src/entities/bucket.rs`)
 cow | Orewyn | orewyn#2861 | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Milked by hand (`crates/orewyn-kernel/src/entities/handwork.rs`). Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall
-creeper | Orewyn | orewyn#2894 | A charged one knocks no head off what it kills (`crates/orewyn-kernel/src/entities/native/fuse.rs`)
+creeper | Fallow | fallow#556 | A charged one knocks no head off what it kills (`crates/orewyn-kernel/src/entities/native/fuse.rs`)
 cushion | Fallow | fallow#466 | The core keeps and shows one that a world or plugin has; no item places it and nobody sits on it
 dolphin | Orewyn | orewyn#2892 | Its air is saved on the scale of a player, so vanilla loads it with less (`crates/orewyn-kernel/src/entities/wounds/breath.rs`)
 horse donkey mule skeleton_horse zombie_horse pig | Orewyn | orewyn#2872 | A mount takes no fall damage from a ride. Ridden, dressed and saved: `crates/orewyn/tests/it/mobs_provider_mounts.rs`
@@ -60,7 +60,7 @@ slime magma_cube | Orewyn | orewyn#2861 | Walks, is hurt, drops and is saved: `c
 mannequin | Orewyn | orewyn#2870 | Only its size and tracking: its skin, name line, pose and description are not shown, and it cannot be hurt (`crates/orewyn-kernel/src/entities/sizes.rs`)
 marker | Orewyn | done | Kept, saved and never sent to a client: `crates/orewyn-kernel/src/entity_tracking/table.rs`, `crates/orewyn/tests/it/storage/anvil_entity_reference.rs`
 minecart | Fallow | fallow#299 | Rails, pushing, damage and saving are built (`crates/orewyn/tests/it/vehicles/minecarts.rs`); nobody rides one. Cart physics: fallow#543. The move to Fallow is fallow#13
-mooshroom | Orewyn | orewyn#2893 | A brown one takes no flower, so its stew is never suspicious, and no particles show when shears turn it into a cow (`crates/orewyn-kernel/src/entities/handwork.rs`)
+mooshroom | Fallow | fallow#555 | A brown one takes no flower, so its stew is never suspicious, and no particles show when shears turn it into a cow (`crates/orewyn-kernel/src/entities/handwork.rs`)
 ocelot polar_bear | Orewyn | orewyn#2861 | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall
 ominous_item_spawner | Fallow | fallow#545 | Fallow `plugins/fallow-trials/src/plugin/room/rules.rs` drops the item at once, without the hovering spawner
 panda | Orewyn | orewyn#2861 | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Poses and genes: `crates/orewyn/tests/it/mobs_provider_looks/panda.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall
