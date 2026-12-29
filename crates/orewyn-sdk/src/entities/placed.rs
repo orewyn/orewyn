@@ -15,7 +15,7 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::items::{EquipmentSlot, Item, pack, unpack};
 use crate::world::host::entities::{read, write};
-use crate::{Rotation, Uuid, Vec3};
+use crate::{Rotation, Vec3};
 
 /// One placed entity, as the last tick left it.
 #[derive(Debug, Clone, PartialEq)]
@@ -121,7 +121,7 @@ impl Ctx {
     ///     // Network NBT: a compound with no name that holds the string `color`.
     ///     let red = b"\x0a\x08\x00\x05color\x00\x03red\x00".to_vec();
     ///     let entity = Entity {
-    ///         pos: [0.5, 0.0, 0.5],
+    ///         pos: [0.5, 0.0, 0.5].into(),
     ///         id: "minecraft:cushion".into(),
     ///         data: red,
     ///     };
@@ -138,7 +138,7 @@ impl Ctx {
     ///
     /// When the handle is stale or the permission is missing.
     pub fn remove_placed(&mut self, world: WorldHandle, uuid: Uuid) -> Result<(), Error> {
-        Ok(write::remove_placed(world.to_wit(), &hex(uuid.0))?)
+        Ok(write::remove_placed(world.to_wit(), &uuid.to_string())?)
     }
 
     /// Turns an armour stand to `rotation` at the end of the tick. Nothing happens when
