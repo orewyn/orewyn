@@ -8,7 +8,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
 use common::plugins::{self, Dir};
-use common::worlds::{join, seen, until};
+use common::worlds::{join, nothing_for, until};
 
 /// An instance that keeps its players in `world`.
 async fn start(world: &Path) -> (Dir, Instance) {
@@ -49,16 +49,29 @@ async fn after(client: &mut TestClient, what: &str) -> Vec<String> {
     first.unwrap_or_else(|| panic!("no post effects after {what}: {got:?}"))
 }
 
-/// The reply to `/body what`, and whether the client was told a list with it.
-async fn reply(client: &mut TestClient, what: &str) -> (String, bool) {
+/// Runs `/body what` and returns what the client sees until the reply that `is_reply` takes,
+/// and that reply.
+async fn reply(
+    client: &mut TestClient,
+    what: &str,
+    is_reply: impl Fn(&str) -> bool,
+) -> (String, Vec<Seen>) {
     client.command(&format!("body {what}")).await.unwrap();
-    let got = seen(client, 700).await;
-    let said = got.iter().rev().find_map(|s| match s {
-        Seen::Message(m) if !m.starts_with("done ") || m.ends_with(what) => Some(m.clone()),
-        _ => None,
-    });
-    let said = said.unwrap_or_else(|| panic!("no reply to {what}: {got:?}"));
-    (said, !lists(&got).is_empty())
+    let found = |got: &[Seen]| {
+        got.iter().find_map(|s| match s {
+            Seen::Message(m) if is_reply(m) => Some(m.clone()),
+            _ => None,
+        })
+    };
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(client, read, |got| found(got).is_some()).await;
+    let said = found(&got).unwrap_or_else(|| panic!("no reply to {what}: {got:?}"));
+    (said, got)
+}
+
+/// Whether it is a list of post effects, which must not come when nothing changed.
+fn is_list(seen: &Seen) -> bool {
+    matches!(seen, Seen::PostEffects(_))
 }
 
 #[tokio::test]
@@ -68,26 +81,24 @@ async fn a_client_gets_the_post_effects_after_each_change_and_keeps_them() {
     let (_dir, instance) = start(&world).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     // The join's empty list changes nothing on the screen.
-    let got = seen(&mut ann, 700).await;
-    assert!(lists(&got).is_empty(), "{got:?}");
+    nothing_for(&mut ann, 700, is_list).await;
 
     assert_eq!(after(&mut ann, "blur").await, ["minecraft:blur"]);
     let both = ["minecraft:blur", "minecraft:creeper"];
     assert_eq!(after(&mut ann, "creeper").await, both);
     // One that is on the screen changes nothing.
-    assert_eq!(
-        reply(&mut ann, "blur").await,
-        ("done blur".to_owned(), false)
-    );
-    let listed = "effects minecraft:blur minecraft:creeper".to_owned();
-    assert_eq!(reply(&mut ann, "effects").await.0, listed);
-    let (refused, sent) = reply(&mut ann, "unnamed").await;
-    assert!(refused.contains("namespace:path") && !sent, "{refused}");
+    let (_, got) = reply(&mut ann, "blur", |m| m == "done blur").await;
+    assert!(lists(&got).is_empty(), "{got:?}");
+    nothing_for(&mut ann, 700, is_list).await;
+    let (listed, _) = reply(&mut ann, "effects", |m| m.starts_with("effects ")).await;
+    assert_eq!(listed, "effects minecraft:blur minecraft:creeper");
+    let (_, got) = reply(&mut ann, "unnamed", |m| m.contains("namespace:path")).await;
+    assert!(lists(&got).is_empty(), "{got:?}");
+    nothing_for(&mut ann, 700, is_list).await;
     assert_eq!(after(&mut ann, "unblur").await, ["minecraft:creeper"]);
 
     // They stay over a death.
-    ann.command("body kill").await.unwrap();
-    seen(&mut ann, 700).await;
+    reply(&mut ann, "kill", |m| m == "done kill").await;
     ann.respawn().await.unwrap();
     let got = told(&mut ann).await;
     assert_eq!(lists(&got), [["minecraft:creeper"]], "{got:?}");
