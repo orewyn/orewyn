@@ -16,7 +16,7 @@ use crate::enchanted_tools::{ann, equip};
 use crate::saved_entities::{comes_back, config, create, doubles, write};
 
 /// Casts with `look`, and returns the bobber once it hangs on `entity`.
-async fn cast_at(
+pub(super) async fn cast_at(
     ann: &mut crate::common::inventory::Player,
     bob: &mut TestClient,
     look: (f32, f32),
@@ -29,7 +29,7 @@ async fn cast_at(
 }
 
 /// Reels in and returns what `bob` saw until `done`.
-async fn reel(
+pub(super) async fn reel(
     ann: &mut crate::common::inventory::Player,
     bob: &mut TestClient,
     look: (f32, f32),
