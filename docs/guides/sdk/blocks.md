@@ -76,6 +76,7 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
+| `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
 
@@ -365,6 +366,35 @@ fn pull(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
 All the ticks of one world come in one call, with one deadline and one limit of 32,768 writes. Keep the work of each block small. A trap keeps the writes that were made before it, and a paused plugin leaves its blocks still.
 
 Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. A minecart or boat with a chest is no block: reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
+
+## Dispensers
+
+A block with the claim `dispense` says what a dispenser that faces it does with an item ([ADR-2748](../../adr/ADR-2748-plugins-say-what-a-dispenser-does-to-a-block.md)). The hook runs for every item that the dispenser gives out, before the dispenser's own behaviour. A dropper does not call it.
+
+`facing` is the way the dispenser faces: down, up, north, south, west or east. The dispenser is one block from `at` the other way. Return `None` to let the dispenser do what it does for any block. Return a cost when you used the item:
+
+| `DispenseCost` | What the dispenser loses |
+|---|---|
+| `Keep` | Nothing |
+| `UseOne` | One item |
+| `Damage(n)` | `n` durability of the tool, which breaks when it has none left |
+| `Becomes(id)` | One item, and it gets the item `id`, such as `minecraft:honey_bottle`. An ID of no item costs nothing |
+
+Players hear the click of the dispenser and see its smoke. Do not write the slots of the dispenser in this hook: the cost says what changes. A failed call or a paused plugin counts as `None`.
+
+```rust
+use orewyn::blocks::{DispenseCost, Level};
+use orewyn::prelude::*;
+
+/// Shears carve a claimed pumpkin.
+fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) -> Option<DispenseCost> {
+    if item != "minecraft:shears" {
+        return None;
+    }
+    level.set(at, carved).ok()?;
+    Some(DispenseCost::Damage(1))
+}
+```
 
 ## Beds, job blocks and bells
 

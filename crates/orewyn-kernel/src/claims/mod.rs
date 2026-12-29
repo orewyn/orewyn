@@ -5,6 +5,7 @@
 mod actions;
 mod calls;
 mod container;
+mod dispense;
 mod entity_tick;
 mod lent;
 mod level;

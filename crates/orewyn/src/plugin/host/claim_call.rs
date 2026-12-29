@@ -1,6 +1,7 @@
 //! The call of `orewyn:block/behaviour`: the level of one world goes into the store of the
 //! copy and comes back after the call, whatever the call did.
 
+use orewyn_shared::world::behaviour::Held;
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
 use crate::kernel::{Footstep, Lent, PluginFault};
@@ -11,6 +12,7 @@ use crate::plugin::host::cell::Cell;
 use crate::plugin::host::convert::client::footstep::WitStep;
 use crate::plugin::host::copy::Copy;
 use crate::plugin::host::deadline::arm;
+use crate::plugin::host::dispense_cost::WitCost;
 use crate::plugin::host::host_level::WitWorld;
 
 /// The interface that a plugin with claims exports.
@@ -33,6 +35,8 @@ type Steps<'a> = (WitWorld, u64, &'a [WitStep]);
 type Done = (Result<(), String>,);
 type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, bool, &'a str);
 type Taken = (Result<bool, String>,);
+type Dispense<'a> = (WitWorld, u64, u64, u8, &'a str);
+type Cost = (Result<Option<WitCost>, String>,);
 
 impl Copy {
     /// Calls the function `name`; the level is in the store while the call runs.
@@ -143,6 +147,23 @@ impl Cell {
                 |world| -> Use<'_> { (world, seed, at, player.into(), face, off_hand, item) };
             copy.with_level::<_, Taken>(level, BEHAVIOURS, BlockHook::Use.export(), params)
                 .map(|(r,)| r)
+        })
+    }
+
+    /// Calls `dispense`; what the dispenser pays, if the plugin used the item.
+    pub(crate) fn block_dispense(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        facing: u8,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        self.claim_call(|copy| {
+            let params = |world| -> Dispense<'_> { (world, seed, at, facing, item) };
+            let export = BlockHook::Dispense.export();
+            copy.with_level::<_, Cost>(level, BEHAVIOURS, export, params)
+                .map(|(r,)| r.map(|cost| cost.map(Held::from)))
         })
     }
 }

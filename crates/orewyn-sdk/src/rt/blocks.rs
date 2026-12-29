@@ -10,12 +10,14 @@ use orewyn_shared::world::packed;
 
 use super::{SLOT, Slot};
 use crate::blocks::level::{Level, Sections};
-use crate::blocks::{BlockState, BlockUse};
+use crate::blocks::{BlockState, BlockUse, DispenseCost};
 use crate::commands::Level as LogLevel;
 use crate::events::{Hand, hit_target};
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::rt::instance::Instance;
-use crate::world::exports::orewyn::block::behaviour::Footstep as WitStep;
+use crate::world::exports::orewyn::block::behaviour::{
+    DispenseCost as WitCost, Footstep as WitStep,
+};
 use crate::world::host::log::log;
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::world::orewyn::plugin::types as t;
@@ -150,6 +152,29 @@ pub fn use_block(
     let used = BlockUse { player, face, hand };
     with_level(world, seed, |inst, ctx, level| {
         inst.use_block(ctx, level, pos(at), used, item)
+    })
+}
+
+/// `dispense` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn dispense(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    facing: u8,
+    item: &str,
+) -> Result<Option<WitCost>, String> {
+    with_level(world, seed, |inst, ctx, level| {
+        let cost = inst.dispensed(ctx, level, pos(at), facing, item);
+        cost.map(|cost| match cost {
+            DispenseCost::Keep => WitCost::Keep,
+            DispenseCost::UseOne => WitCost::UseOne,
+            DispenseCost::Damage(by) => WitCost::Damage(by),
+            DispenseCost::Becomes(item) => WitCost::Becomes(item),
+        })
     })
 }
 

@@ -72,6 +72,8 @@ hooks! {
     FallOn = "fall-on" => "fall-ons",
     /// The tick of the block entity of the block, in every game tick.
     BlockEntityTick = "block-entity-tick" => "block-entity-ticks",
+    /// A dispenser that faces the block gives out an item.
+    Dispense = "dispense" => "dispense",
     /// A furnace, blast furnace or smoker needs to know what its input becomes.
     Smelt = "smelt" => "smelt",
     /// A brewing stand needs to know what its bottles become.

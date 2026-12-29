@@ -91,6 +91,9 @@ fn claimed(
         } => plugin
             .block_use(level, seed, at, player, hand, &item)
             .map(Done::Use),
+        Ask::Dispense { at, facing, item } => plugin
+            .block_dispense(level, seed, at, facing, &item)
+            .map(Done::Dispense),
         Ask::Station { at, question } => plugin
             .station(level, seed, at, &question)
             .map(Done::Station),

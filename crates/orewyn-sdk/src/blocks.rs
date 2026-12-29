@@ -85,6 +85,21 @@ pub struct BlockUse {
     pub hand: crate::events::Hand,
 }
 
+/// What a dispenser's use of an item on a claimed block costs it
+/// (`#[orewyn::dispensed]`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DispenseCost {
+    /// Nothing.
+    Keep,
+    /// One item is used up.
+    UseOne,
+    /// A tool loses this much durability, and breaks when it has none left.
+    Damage(u32),
+    /// One item turns into the item of this ID, such as `minecraft:honey_bottle`.
+    Becomes(crate::__private::String),
+}
+
 /// Who the host says woke a copy that asked for it with `host:blocks/write.wake`.
 pub(crate) const WRITER: &str = "host:blocks/write";
 

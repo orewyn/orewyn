@@ -21,6 +21,18 @@ interface behaviour {
     fallen: f64,
   }
 
+  /// What a dispenser's use of an item on a claimed block costs it.
+  variant dispense-cost {
+    /// Nothing.
+    keep,
+    /// One item is used up.
+    use-one,
+    /// A tool loses this much durability.
+    damage(u32),
+    /// One item turns into the item of this ID, such as `minecraft:honey_bottle`.
+    becomes(string),
+  }
+
   /// The random ticks of one world in this tick that picked a claimed block, as packed
   /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
   /// since it was picked: read it before acting. `seed` is for random draws, and differs for
@@ -54,4 +66,9 @@ interface behaviour {
   /// `face` (down, up, north, south, west, east), with the off hand if `off-hand`. True if
   /// the plugin took the use; else it goes on as for any block.
   use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, off-hand: bool, item: string) -> result<bool, string>;
+
+  /// A dispenser that faces the claimed block gives out `item`. `facing` is the way it faces
+  /// (down, up, north, south, west, east), so it is one block from `at` the other way. The cost
+  /// if the plugin used the item; none to let the dispenser go on as for any block.
+  dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<dispense-cost>, string>;
 }

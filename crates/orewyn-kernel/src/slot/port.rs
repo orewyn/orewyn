@@ -8,6 +8,7 @@ use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::{ContractError, Handle};
+use orewyn_shared::world::behaviour::Held;
 
 /// A call to a plugin.
 pub enum PluginCall {
@@ -120,6 +121,15 @@ pub enum Ask {
         /// The item in the hand.
         item: String,
     },
+    /// A dispenser uses an item on a claimed block.
+    Dispense {
+        /// Where the block is.
+        at: u64,
+        /// The way the dispenser faces.
+        facing: u8,
+        /// The item that it gives out.
+        item: String,
+    },
     /// A question of a station.
     Station {
         /// Where the block is.
@@ -135,6 +145,8 @@ pub enum Done {
     Hook,
     /// Whether the plugin took the use.
     Use(bool),
+    /// What the dispenser pays, if the plugin used the item.
+    Dispense(Option<Held>),
     /// The answer of the station.
     Station(StationAnswer),
 }
