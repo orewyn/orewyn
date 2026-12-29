@@ -63,6 +63,7 @@
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
+        { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava carry primed TNT", "status": "built" },
         { "title": "Water and lava", "status": "built" },

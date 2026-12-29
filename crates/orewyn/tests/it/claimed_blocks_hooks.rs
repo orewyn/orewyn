@@ -2,6 +2,7 @@
 //! the claimed one, which a client sees
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
+mod growth;
 mod held;
 
 use orewyn::instance::Instance;
@@ -139,38 +140,6 @@ async fn a_change_with_a_cause_raises_its_event_which_cancels_it() {
     let log = format!("{:?}", logs::lines());
     assert!(log.contains("sea_lantern at once: false"), "{log}");
     assert!(log.contains("bricks at once: true"), "{log}");
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn bone_meal_of_a_hand_reaches_the_plugin_that_claims_it() {
-    let (_dir, instance, mut ann) = start("sponge", "\"bone-meal\"").await;
-    set(&instance, AT, "sponge");
-    passes(&mut ann, AT, "sponge").await;
-    place(&mut ann, "bone_meal", AT, 1).await;
-    passes(&mut ann, ABOVE, "waxed_copper_block").await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn bone_meal_of_a_dispenser_reaches_the_plugin_that_claims_it() {
-    let (_dir, instance, mut ann) = start("sponge", "\"bone-meal\"").await;
-    set(&instance, AT, "sponge");
-    instance.command(
-        "setblock 1 63 3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:1}]}",
-    );
-    set(&instance, [0, 63, 3], "redstone_block");
-    passes(&mut ann, ABOVE, "waxed_copper_block").await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn bone_meal_of_a_plugin_reaches_the_plugin_that_claims_it() {
-    let (_dir, instance, mut ann) = start("sponge", "\"use\", \"bone-meal\"").await;
-    set(&instance, AT, "sponge");
-    passes(&mut ann, AT, "sponge").await;
-    place(&mut ann, "emerald", AT, 1).await;
-    passes(&mut ann, ABOVE, "waxed_copper_block").await;
     instance.shutdown().await;
 }
 
