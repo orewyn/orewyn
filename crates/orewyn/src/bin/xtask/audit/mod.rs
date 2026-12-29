@@ -34,6 +34,8 @@ pub enum Entries {
     Commands,
     /// The mobs: the living entities of `reports/spawn.json` that have a mind.
     Mobs,
+    /// The block classes: the first class of each block in `reports/block_classes.json`.
+    BlockClasses,
 }
 
 impl Entries {
@@ -42,6 +44,7 @@ impl Entries {
             Self::Registry(name) => format!("The registry `{name}`"),
             Self::Commands => "The commands of `reports/commands.json`, aliases included".into(),
             Self::Mobs => "The living entities of `reports/spawn.json` that have a mind".into(),
+            Self::BlockClasses => "The block classes of `reports/block_classes.json`".into(),
         }
     }
 }
@@ -67,6 +70,11 @@ pub const TABLES: &[Table] = &[
         title: "Mobs: minds",
         entries: Entries::Mobs,
         text: include_str!("mob-minds.txt"),
+    },
+    Table {
+        title: "Blocks",
+        entries: Entries::BlockClasses,
+        text: include_str!("blocks.txt"),
     },
 ];
 

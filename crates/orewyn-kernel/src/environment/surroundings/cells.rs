@@ -36,15 +36,19 @@ impl Cells<'_> {
         found.map(|(_, v)| &**v)
     }
 
+    /// The `level` of a state, of a fluid or of a cauldron.
+    pub(in crate::environment) fn level(&self, state: u32) -> Option<u8> {
+        self.property(state, "level").and_then(|l| l.parse().ok())
+    }
+
     /// How high a fluid stands in its block: full under more of itself.
     fn height(&self, [x, y, z]: Pos, state: u32) -> f64 {
         let above = self.name([x, y + 1, z]).map(|(_, name)| name);
         if above == self.registry.block_name(state) {
             return 1.0;
         }
-        let level = self.property(state, "level").and_then(|l| l.parse().ok());
         // 0 is a source, 1 to 7 flow, 8 and up fall.
-        let eighths: u8 = match level.unwrap_or(0_u8) {
+        let eighths: u8 = match self.level(state).unwrap_or(0) {
             flowing @ 1..=7 => 8 - flowing,
             _ => 8,
         };
@@ -99,6 +103,14 @@ impl Cells<'_> {
                 }
                 "minecraft:cactus" => at.cactus = true,
                 "minecraft:powder_snow" => at.powder_snow = true,
+                "minecraft:wither_rose" => at.wither_rose = true,
+                "minecraft:water_cauldron" | "minecraft:powder_snow_cauldron" => {
+                    // The content stands at 6 pixels, and 3 more for each level.
+                    let pixels = 6 + 3 * self.level(state).unwrap_or(1);
+                    if body.min[1] < f64::from(pos[1]) + f64::from(pixels) / 16.0 {
+                        at.cauldron = Some(pos);
+                    }
+                }
                 _ => at.water |= self.wet(pos, body.min[1]),
             }
         }
