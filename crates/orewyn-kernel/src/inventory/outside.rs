@@ -9,7 +9,7 @@ use crate::model::PlayerCommand;
 use crate::model::item::{InventoryOp, ItemStack, SlotWrite};
 use orewyn_shared::world::behaviour::Pos;
 
-use super::{Inventory, Kind, OFF_HAND, WORN, plugin_menu};
+use super::{Inventory, Kind, OFF_HAND, WORN, Wanted, plugin_menu};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -74,10 +74,10 @@ impl State {
                 }
             }
             InventoryOp::Take { item, count } => {
-                self.take_items(player, Some(item), count);
+                self.take_items(player, &Wanted::Item(item), count);
             }
             InventoryOp::Clear => {
-                self.take_items(player, None, u32::MAX);
+                self.take_items(player, &Wanted::Any, u32::MAX);
                 self.inventory(player).table.fill(None);
             }
             InventoryOp::Select(slot) => {
