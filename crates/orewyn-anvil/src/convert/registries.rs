@@ -37,13 +37,6 @@ impl Registries {
             .id(name)
             .ok_or_else(|| bad(what, format!("unknown biome {name}")))
     }
-
-    pub(super) fn biome_nbt(&self, id: u32) -> Result<Nbt, AnvilError> {
-        self.biomes
-            .name(id)
-            .map(|n| Nbt::String(n.to_owned()))
-            .ok_or_else(|| bad("a palette", format!("biome {id} is not in the registry")))
-    }
 }
 
 /// The ID of a palette entry. 26.4.1 writes a bare name for a state with no

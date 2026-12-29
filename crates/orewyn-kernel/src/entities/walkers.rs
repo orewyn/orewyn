@@ -68,6 +68,8 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("endermite", 0.6),
     ("evoker", 0.6),
     ("fox", 0.6),
+    ("frostbite", 0.6),
+    ("giant", 0.6),
     ("glow_squid", 0.6),
     ("goat", 0.6),
     ("hoglin", 0.6),

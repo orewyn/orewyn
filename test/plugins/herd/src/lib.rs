@@ -302,6 +302,8 @@ impl Herd {
             "zombie",
             "copper_golem",
             "drowned",
+            "giant",
+            "frostbite",
             "spider",
             "cave_spider",
         ];

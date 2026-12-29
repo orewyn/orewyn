@@ -46,8 +46,9 @@ pub trait AppearanceFormat {
     /// type `kind`, without `minecraft:`, says about its looks and name.
     fn appearance(&self, kind: &str, nbt: &[u8]) -> Vec<Metadata>;
 
-    /// The new armour stand `stand` with what `data`, entity NBT from an item, says of it.
-    /// `None` if the two make no stand.
+    /// The placed entity `stand`, such as a new armour stand, with what `data` says of it,
+    /// such as the entity NBT from an item. Its saved data is then whole. `None` if the two
+    /// make no placed entity.
     fn stand_with(&self, stand: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced>;
 
     /// The new minecart `cart` with what `data`, entity NBT from an item, says of it. `None`
