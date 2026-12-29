@@ -1,7 +1,7 @@
 //! Players of two proxies of one game instance see each other
 //! ([ADR-0402](../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -53,6 +53,7 @@ async fn watch(client: &mut TestClient) -> Vec<Other> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn players_of_two_proxies_of_a_game_instance_see_each_other() {
+    hurry();
     let dir = tempfile::tempdir().unwrap();
     let (mut games, first) = cluster_of(dir.path(), &[""]).await;
     let name: InstanceName = "proxy-2".parse().unwrap();

@@ -1,6 +1,6 @@
 //! Arrows, tridents, snowballs and explosions on farm animals (issue #1181).
 
-use crate::common::clock::InGame;
+use crate::common::clock::{InGame, hurry};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -31,6 +31,7 @@ async fn range(held: &str) -> (Instance, TestClient, i32) {
 
 #[tokio::test]
 async fn arrows_kill_a_cow_which_drops_what_it_has() {
+    hurry();
     let (instance, mut ann, cow) = range("bow").await;
     instance.command("give Ann arrow 8");
     let mut seen = Vec::new();

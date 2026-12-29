@@ -4,10 +4,12 @@
 
 use super::{BLOCK, open, place, put, start_in, stations, stations_and};
 use crate::common::building::{item, joined};
+use crate::common::clock::hurry;
 use crate::common::inventory::{Player, some};
 
 #[tokio::test]
 async fn a_claimed_campfire_takes_and_drops_what_its_plugin_says() {
+    hurry();
     for block in ["campfire", "soul_campfire"] {
         let dir = stations();
         let save = tempfile::tempdir().unwrap();
@@ -34,6 +36,7 @@ async fn a_claimed_campfire_takes_and_drops_what_its_plugin_says() {
 
 #[tokio::test]
 async fn a_claimant_cooks_what_other_plugins_add() {
+    hurry();
     let manifest = "id = \"test:recipes\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:recipes/write\"]\n\
          [events.\"orewyn:recipe/load\"]\n";
