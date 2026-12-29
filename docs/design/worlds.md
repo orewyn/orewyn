@@ -142,7 +142,9 @@ The kernel has one explosion service ([ADR-0271](../adr/ADR-0271-explosions.md))
 
 TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. The [TNT minecart](redstone.md#minecarts) explodes through the same service. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
 
-Not built: flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
+Dropped items and experience orbs have 5 health, as in vanilla. An explosion takes its damage from it, lava 4 each tick (a filled lava cauldron too), fire 1, soul fire 2 and a cactus 1. An item is spared what its `damage_resistant` component names: netherite and ancient debris survive fire and lava but not an explosion or a cactus, and a nether star survives explosions. What survives lava floats in it. The component of a stack itself counts over that of its item; a data pack's own damage type tags do not, an item that leaves a fire does not stay alight, and a saved item loads with full health.
+
+Not built: flaming arrows, priming `unstable` TNT by breaking it, destroying armour stands and item frames, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ### End crystals
 
