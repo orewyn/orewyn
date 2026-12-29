@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -25,6 +26,7 @@ fn names(entries: &Entries) -> Vec<String> {
         Entries::Registry(name) => keys(report("registries.json"), &format!("/{name}/entries")),
         Entries::Commands => keys(report("commands.json"), "/children"),
         Entries::Mobs => mobs(),
+        Entries::BlockClasses => block_classes(),
     }
 }
 
@@ -40,6 +42,17 @@ fn mobs() -> Vec<String> {
         .filter(|name| !NOT_MOBS.contains(name))
         .map(str::to_owned)
         .collect()
+}
+
+/// The class of each block, once.
+fn block_classes() -> Vec<String> {
+    let classes: BTreeSet<String> = report("block_classes.json")
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|chain| chain[0].as_str().unwrap().to_owned())
+        .collect();
+    classes.into_iter().collect()
 }
 
 /// Whether `name` is what `pattern` says, `*` standing for any text.

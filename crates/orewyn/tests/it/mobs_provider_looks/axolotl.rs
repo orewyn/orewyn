@@ -41,6 +41,9 @@ pub(super) async fn started(mode: &str, world: &Path) -> (Instance, TestClient) 
 
 /// Fills a pool in the ground east of the spawn, and waits until the client has its water.
 pub(super) async fn pool(instance: &Instance, client: &mut TestClient) {
+    // `fill` is refused while a chunk of its box is not loaded, and it is asked for only once.
+    let loaded = client.wait_for_chunks(25, Duration::from_secs(30)).await;
+    assert!(loaded.unwrap(), "the chunks were not loaded");
     instance.command("fill 3 60 -2 7 62 14 water");
     let deadline = Instant::now() + Duration::from_secs(30);
     while client.block_at(5, 61, 0) != state("water") {
@@ -88,7 +91,6 @@ async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
     instance.command("summon axolotl -2.5 63 0.5");
     let mut seen = next(&mut ann, |s| spawned(s, "axolotl").len() == 1).await;
     let walker = spawned(&seen, "axolotl")[0];
-    // The mob shows that the chunks are there to be filled.
     pool(&instance, &mut ann).await;
     instance.command("summon axolotl 5.5 61 0.5");
     let before = seen.clone();

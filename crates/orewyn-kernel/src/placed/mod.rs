@@ -1,11 +1,13 @@
 //! What a player does by hand with an armour stand, an item frame or a painting: put an item on it,
-//! turn it or take it, and break what hangs.
+//! turn it or take it, and break what hangs; and what a shot or a blast breaks of it
+//! ([ADR-2869](../../../../docs/adr/ADR-2869-hanging-entities-break-as-in-vanilla.md)).
 //!
 //! `ponytail:` a stand gives up its pieces from the head down, not by the height of the
 //! click, does not swap a piece for another, and is not broken. Upgrade path: the place of
 //! the click from the interact packet, and the health of a stand.
 
 mod apply;
+mod broken;
 mod change;
 mod plugins;
 
@@ -82,11 +84,12 @@ impl State {
         };
         if let Some(change) = change {
             let change = PlacedChange {
+                world,
                 uuid: placed.uuid,
                 change,
                 held: self.held_as(player, hand, hotbar),
             };
-            self.change_placed(player, &world, &change);
+            self.change_placed(player, &change);
         }
         true
     }
@@ -125,11 +128,12 @@ impl State {
             _ => return false,
         };
         let change = PlacedChange {
+            world,
             uuid: placed.uuid,
             change,
             held: self.held_as(player, Hand::Main, 0),
         };
-        self.change_placed(player, &world, &change);
+        self.change_placed(player, &change);
         true
     }
 }

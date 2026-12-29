@@ -27,6 +27,7 @@ mod jobs;
 mod kept;
 mod leaving;
 mod load;
+mod offtick;
 mod placed;
 mod plan;
 mod points;
@@ -55,6 +56,7 @@ mod tickets;
 mod tiles;
 mod weather;
 mod world;
+mod writer;
 mod writes;
 
 pub use export::{ExportFormat, ExportJob, Exporter, Region};
