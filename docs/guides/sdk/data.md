@@ -1497,6 +1497,7 @@ fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `size` | slime, magma cube, sulfur cube, phantom |
 | `charged`, `pumpkin` | creeper, snow golem |
 | `standing` | polar bear |
+| `aggressive`, `charging_crossbow`, `spell`, `celebrating`, `dancing`, `drinking`, `charging` | monsters ([which](mob-providers.md#looks)) |
 | `resting` | bat |
 | `eating`, `rolling`, `sneezing`, `on_back` | panda |
 | `small`, `arms`, `no_base_plate` | armor stand |
