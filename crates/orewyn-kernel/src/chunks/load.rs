@@ -55,7 +55,7 @@ impl WorldChunks {
         let read = match self.loads.replayed() {
             Some(asked) => {
                 let source = self.source();
-                source.map_or_else(Vec::new, |s| s.read_all(pool, &asked))
+                source.map_or_else(Vec::new, |s| s.read_batches(pool, &asked))
             }
             None => self.loads.finished(),
         };
@@ -78,7 +78,7 @@ impl WorldChunks {
     }
 
     fn read_now(&mut self, pool: &Pool, source: &Source, pending: &[ChunkPos]) {
-        let read = source.read_all(pool, &batches(pending));
+        let read = source.read_batches(pool, &batches(pending));
         self.apply_read(read);
     }
 

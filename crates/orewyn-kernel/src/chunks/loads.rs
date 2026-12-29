@@ -31,7 +31,7 @@ impl Source {
     }
 
     /// Reads these batches on the pool and waits for them.
-    pub(super) fn read_all(
+    pub(super) fn read_batches(
         &self,
         pool: &Pool,
         batches: &[Vec<ChunkPos>],
