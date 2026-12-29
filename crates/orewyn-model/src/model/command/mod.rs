@@ -25,7 +25,7 @@ pub use tree::{Node, NodeKind, Redirect, restrict, tree};
 /// The names of the commands that operate an instance, which no plugin may take. A
 /// plugin that takes the name of a command that changes a game replaces the built-in one
 /// ([ADR-0566](../../../../docs/adr/ADR-0566-a-plugin-takes-a-vanilla-name.md)).
-pub const RESERVED: [&str; 22] = [
+pub const RESERVED: [&str; 21] = [
     "backup",
     "ban",
     "ban-ip",
@@ -46,7 +46,6 @@ pub const RESERVED: [&str; 22] = [
     "setidletimeout",
     "stop",
     "transfer",
-    "version",
     "whitelist",
 ];
 

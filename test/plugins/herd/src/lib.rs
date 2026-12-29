@@ -13,10 +13,11 @@
 //! breeds on buckets of tropical fish: see [`Axolotl`]. An allay fetches for a player, dances and
 //! makes another: see [`Fetcher`]. A drowned swims, wades and throws a trident: see [`Drowned`]. A
 //! zombie turns into a drowned: see [`Changeling`]. A copper golem keeps what the plugin puts in its
-//! hand and shows that it weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A strider
-//! walks over lava: see [`Strider`]. A dolphin swims and leaps: see [`Dolphin`]. Spiders and cave
-//! spiders run south, into any wall in the way: see [`Climber`]. Ghasts, phantoms, vexes, blazes,
-//! breezes and the Wither fly: see [`Aviator`].
+//! hand and shows that it weathered: see [`Golem`]. An iron golem swings and offers a poppy: see
+//! [`Ironclad`]. A parrot flies: see [`Parrot`]. A strider walks over lava: see [`Strider`]. A
+//! dolphin swims and leaps: see [`Dolphin`]. Spiders and cave spiders run south, into any wall in
+//! the way: see [`Climber`]. Ghasts, phantoms, vexes, blazes, breezes and the Wither fly: see
+//! [`Aviator`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -37,6 +38,7 @@ mod flapper;
 mod fox;
 mod golem;
 mod hunter;
+mod ironclad;
 mod pack;
 mod parrot;
 mod porter;
@@ -72,6 +74,7 @@ use flapper::Flapper;
 use fox::Fox;
 use golem::Golem;
 use hunter::Hunter;
+use ironclad::Ironclad;
 use pack::Pack;
 use parrot::Parrot;
 use porter::Porter;
@@ -307,6 +310,7 @@ impl Herd {
             "pufferfish",
             "zombie",
             "copper_golem",
+            "iron_golem",
             "drowned",
             "giant",
             "frostbite",
@@ -394,6 +398,7 @@ impl Herd {
                 "llama" => Box::new(Pack),
                 "zombie" => Box::new(Changeling),
                 "copper_golem" => Box::new(Golem),
+                "iron_golem" => Box::<Ironclad>::default(),
                 "parrot" => Box::new(Parrot::default()),
                 "strider" => Box::<Strider>::default(),
                 "spider" | "cave_spider" => Box::new(Climber),

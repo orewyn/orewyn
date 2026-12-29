@@ -3,10 +3,9 @@
 //! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)). The
 //! world border hurts only players, as vanilla does.
 //!
-//! `ponytail:` fire, falls and, but for a diver, air are not saved with the mob, a burning mob neither looks
-//! for water nor melts powder snow, and sweet berry bushes scratch only players. Upgrade
-//! path: the `Fire`, `Air` (see [`super::breath`]) and `fall_distance` tags, the panic goal of 26.4.1, and the
-//! player code of [`crate::kernel::environment`] for any body.
+//! `ponytail:` a burning mob neither looks for water nor melts powder snow, and sweet berry
+//! bushes scratch only players. Upgrade path: the panic goal of 26.4.1, and the player code of
+//! [`crate::kernel::environment`] for any body.
 
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;

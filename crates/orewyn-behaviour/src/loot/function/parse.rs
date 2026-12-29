@@ -42,7 +42,7 @@ impl Predicates<'_> {
         }))
     }
 
-    fn function(&self, value: &Value, at: &str) -> Result<Function, LootError> {
+    pub(crate) fn function(&self, value: &Value, at: &str) -> Result<Function, LootError> {
         if let Some(name) = value.as_str() {
             return self.modifier(&id(name), at);
         }

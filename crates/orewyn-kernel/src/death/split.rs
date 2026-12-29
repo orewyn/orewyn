@@ -12,6 +12,7 @@ impl Split for Deaths {
             out,
             dying,
             returning,
+            lingering,
             last,
         } = self;
         Self {
@@ -21,6 +22,7 @@ impl Split for Deaths {
             out: out.split(part),
             dying: dying.split(part),
             returning: returning.split(part),
+            lingering: lingering.split(part),
             last: last.split(part),
         }
     }
@@ -33,6 +35,7 @@ impl Split for Deaths {
             out,
             dying,
             returning,
+            lingering,
             last,
         } = other;
         self.dead.join(dead);
@@ -41,6 +44,7 @@ impl Split for Deaths {
         self.out.join(out);
         self.dying.join(dying);
         self.returning.join(returning);
+        self.lingering.join(lingering);
         self.last.join(last);
     }
 }

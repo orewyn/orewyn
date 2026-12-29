@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{Map, Value};
 
-use crate::{Known, full, valid_id};
+use crate::{ItemCheck, Known, full, valid_id};
 
 /// One key of an object.
 #[derive(Debug)]
@@ -70,6 +70,8 @@ pub(crate) struct Check<'a> {
     pub(crate) known: &'a dyn Known,
     /// What the conditions of the effect that is checked may look at.
     pub(crate) params: &'static [&'static str],
+    /// Set while a dialog is checked: what checks the items that it shows.
+    pub(crate) item: Option<ItemCheck<'a>>,
 }
 
 fn wrong(expected: &str, found: &Value) -> String {
@@ -80,7 +82,11 @@ fn wrong(expected: &str, found: &Value) -> String {
 
 impl<'a> Check<'a> {
     pub(crate) fn new(known: &'a dyn Known) -> Self {
-        Self { known, params: &[] }
+        Self {
+            known,
+            params: &[],
+            item: None,
+        }
     }
 
     pub(crate) fn value(&mut self, form: &Form, value: &Value) -> Result<(), String> {
