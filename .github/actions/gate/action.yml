@@ -46,8 +46,8 @@ runs:
     - name: Decide which jobs the change needs
       id: needs
       shell: bash
-      # The checked out commit is the pull request merged into main, its squash
-      # commit in the merge queue, or the one on main.
+      # The checked out commit is the pull request merged into main, or the
+      # one on main.
       run: |
         git diff --name-only --no-renames HEAD^1 HEAD |
           .github/scripts/needed-jobs.sh "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"

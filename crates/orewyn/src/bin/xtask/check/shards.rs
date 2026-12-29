@@ -1,7 +1,7 @@
 //! `cargo xtask shards`: the tests of a change, built once and split over
 //! runners. It writes the built tests and one test filter for each runner into a
-//! folder, for the jobs of a pull request, the merge queue and the nightly run
-//! ([ADR-2654](../../docs/adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md)).
+//! folder, for the jobs of a pull request and of the full sweep
+//! ([ADR-3057](../../docs/adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md)).
 
 use std::fs;
 use std::path::{Path, PathBuf};
