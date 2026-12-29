@@ -12,7 +12,7 @@ use crate::model::Meter;
 use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, SCRIPT_BARRIER};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
-use crate::protocol::generated::play::clientbound::SystemChat;
+use crate::protocol::generated::play::clientbound::{PongResponse, SystemChat};
 use crate::protocol::generated::types::MoveFlags;
 use crate::protocol::{Nbt, NbtCompound, TextComponent, marker};
 
@@ -77,6 +77,10 @@ pub(super) async fn answer(
     }
     if let Serverbound::RenameItem(r) = packet {
         typed(io, ctx, profile, control, r).await?;
+    }
+    // The client's ping chart: the same time goes back, as in vanilla.
+    if let Serverbound::PingRequest(p) = packet {
+        io.send(&PongResponse { time: p.time }).await?;
     }
     Ok(None)
 }

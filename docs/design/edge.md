@@ -52,6 +52,8 @@ Rules:
 
 Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla), the first one 15 seconds after the client enters play ([ADR-0192](../adr/ADR-0192-the-first-keep-alive-waits-an-interval.md)). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.
 
+Latency ping: in play, a `ping_request` is answered at once with a `pong_response` that holds the same `time`, as in vanilla. The vanilla client sends it while its network charts are open. It counts against the packet budget like any other packet.
+
 ## Signed chat
 
 The edge relays signed chat ([ADR-2622](../adr/ADR-2622-signed-chat-is-relayed.md)). The checks are in `orewyn::net::auth::chat`; the packets are in `states/relay`.

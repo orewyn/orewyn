@@ -1,5 +1,8 @@
-//! The server list ping.
+//! The server list ping, and the latency ping of the play state.
 
+use std::time::Duration;
+
+use crate::protocol::generated::play;
 use crate::protocol::generated::status::Clientbound;
 use crate::protocol::generated::status::serverbound::{PingRequest, StatusRequest};
 use crate::protocol::generated::types::Intent;
@@ -41,5 +44,23 @@ impl TestClient {
                 Err(ClientError::Unexpected(other.name().to_owned()))
             }
         }
+    }
+
+    /// Sends a ping in the play state and returns the time echoed back, or `None`
+    /// if no pong arrives. Answers keep-alives and drops other packets.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection or a bad packet.
+    pub async fn ping_in_play(&mut self, time: i64) -> Result<Option<i64>, ClientError> {
+        let ping = play::serverbound::PingRequest { time };
+        self.send_packet(&ping).await?;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        while let Some(packet) = self.next_play_by(deadline).await? {
+            if let play::Clientbound::PongResponse(p) = packet {
+                return Ok(Some(p.time));
+            }
+        }
+        Ok(None)
     }
 }
