@@ -125,6 +125,56 @@ Dialogs of packs may lead back to each other, such as a menu and a submenu with 
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
+## Add registry entries
+
+A plugin adds enchantments, biomes and the like as JSON files, in the form and at the paths of a data pack. No code adds an entry: the instance reads the files before any plugin runs, and each client gets the entries when it joins ([ADR-2615](../../adr/ADR-2615-plugins-add-registry-entries-as-data.md)). The registries are `banner_pattern`, `damage_type`, `enchantment`, `instrument`, `jukebox_song`, `painting_variant`, `trim_material`, `trim_pattern` and `worldgen/biome`.
+
+This gives the plugin `acme:arena` the enchantment `acme:zap`.
+
+1. Ask for the permission in `orewyn.toml`:
+
+   ```toml
+   [plugin.permissions]
+   request = ["host:registry/write"]
+   ```
+
+2. Write the entry to `data/acme/enchantment/zap.json`, beside `Cargo.toml`. An entry is in the namespace of the plugin's ID, here `acme`.
+
+   ```json
+   {
+     "description": {"text": "Zap"},
+     "supported_items": "#minecraft:swords",
+     "weight": 1,
+     "max_level": 3,
+     "min_cost": {"base": 1, "per_level_above_first": 8},
+     "max_cost": {"base": 20, "per_level_above_first": 8},
+     "anvil_cost": 2,
+     "slots": ["mainhand"],
+     "effects": {
+       "minecraft:damage": [{"effect": {"type": "minecraft:add", "value": 2.0}}]
+     }
+   }
+   ```
+
+3. To offer it at the enchanting table, add it to vanilla's tag in `data/minecraft/tags/enchantment/in_enchanting_table.json`. A tag file adds to a tag and cannot replace one.
+
+   ```json
+   {"values": ["acme:zap"]}
+   ```
+
+4. Build with `cargo orewyn build`. It puts the `data` folder into the package and refuses a file that an instance would refuse. It checks against the vanilla data of the Orewyn checkout, or of `OREWYN_DATA_DIR`.
+5. Restart the instance with the package and approve the permission. This command gives a sword with the enchantment, from the console or from the plugin with `ctx.run_command`:
+
+   ```text
+   give Ann minecraft:diamond_sword[enchantments={"acme:zap":1}]
+   ```
+
+A plugin with a wrong file does not load, and the log names the file and the reason. Two plugins that add the same entry stop the start. A data pack with an entry of the same ID wins over the plugin's.
+
+The entries hold until the instance stops, also when you turn the plugin off. A reload of new code with the same files works; a reload that changes an entry or a tag is refused, and needs a restart. The section of the files is at most 1 MiB and 1024 files.
+
+A native plugin returns the same files from `NativePlugin::data`.
+
 ### Switch and reload packs
 
 With the permission `host:data-packs/manage` (a `world-plugin` or `stateful-world-plugin` crate), a plugin does what vanilla's `/datapack` and `/reload` do ([ADR-2267](../../adr/ADR-2267-plugins-reload-the-data-packs.md)):
@@ -490,6 +540,20 @@ ctx.set_score_display(&DisplaySlot::Sidebar, "kills")?;
 A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` finds the players. As in vanilla, the scores and the team membership of an entity that is no player end when it dies or is removed; an unload keeps them. A change applies after this tick's calls, so a read in the same call does not see it. One that cannot apply, such as for an objective that is not there, is logged and dropped.
 
 A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
+
+An objective has a criterion, and can have a number format and display auto-update. A score can have a display name and a number format of its own, which wins over the objective's:
+
+```rust,ignore
+// test/plugins/scoreboard/src/lib.rs
+ctx.set_objective_criterion("kills", "playerKillCount")?;
+ctx.set_objective_format("kills", Some(&NumberFormat::Blank))?;
+ctx.set_objective_auto_update("kills", true)?;
+ctx.set_score_name("Ann", "kills", Some(&Text::from("Queen Ann")))?;
+let fixed = NumberFormat::Fixed(Text::from("many").color("gold"));
+ctx.set_score_format("Ann", "kills", Some(&fixed))?;
+```
+
+Players see the formats and names, and the saved scoreboard keeps them. `ctx.objective` and `ctx.score_looks` read them. The instance counts no criterion: a plugin adds to the scores of a `deathCount` objective when a player dies. It also sets no name for display auto-update: the plugin that changes such a score sets its display name. `set_objective` keeps the number format, the auto-update and the criterion, except that `.trigger()` sets the criterion to `trigger`.
 
 `ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is saved in `data/minecraft/scoreboard.dat` of the default world, as vanilla's is. A restart keeps it, so add a score only when the event happens, not at each start. A read-only default world keeps no change, and one without a folder keeps nothing.
 

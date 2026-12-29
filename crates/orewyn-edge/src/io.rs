@@ -60,22 +60,13 @@ pub struct Io<S> {
     payload: Vec<u8>,
     /// The bytes of the last packet read with [`Io::next`] or [`Io::buffered`].
     read: usize,
+    /// Whether [`Io::flush`] leaves the packets queued: see [`Io::hold`].
+    held: bool,
     state: PhantomData<S>,
 }
 
-/// The longest frame a client may send in each state
-/// ([ADR-0116](../../../docs/adr/ADR-0116-security-standards-and-their-guard-rails.md)).
-/// A frame's length is the client's claim, and the connection makes room
-/// for it, so a state whose packets are short accepts only short frames.
-pub(crate) mod frame_limit {
-    /// Handshake, status and login: the longest packet that the edge reads
-    /// is a stored cookie of 5,120 bytes.
-    pub(crate) const BEFORE_CONFIGURATION: usize = 8 * 1024;
-    /// Configuration: the longest is a custom payload of 32,767 bytes.
-    pub(crate) const CONFIGURATION: usize = 64 * 1024;
-    /// Play: the limit of the protocol.
-    pub(crate) const PLAY: usize = crate::net::MAX_FRAME;
-}
+pub(crate) mod frame_limit;
+mod hold;
 
 impl Io<crate::protocol::marker::Handshake> {
     /// Wraps a connection that was just accepted.
@@ -98,6 +89,7 @@ impl<S> Io<S> {
             conn,
             payload: Vec::new(),
             read: 0,
+            held: false,
             state: PhantomData,
         }
     }
@@ -130,20 +122,13 @@ impl<S> Io<S> {
         self.conn.queue_encoded(frame);
     }
 
-    /// Writes the queued packets.
-    pub(crate) async fn flush(&mut self) -> Result<(), EdgeError> {
-        self.conn.flush().await?;
-        Ok(())
-    }
-
     /// Sends packets that were framed once, in one write. They must be framed
     /// with the compression threshold of this connection.
     pub(crate) async fn send_framed(&mut self, packets: &[Framed<S>]) -> Result<(), EdgeError> {
         for packet in packets {
             self.conn.queue_encoded(&packet.frame);
         }
-        self.conn.flush().await?;
-        Ok(())
+        self.flush().await
     }
 
     /// Waits up to `timeout` for the next packet and decodes it with

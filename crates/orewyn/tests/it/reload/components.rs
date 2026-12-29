@@ -24,7 +24,7 @@ fn v1() -> String {
         ID,
         &format!(
             "{REQUESTS}[components.\"test:score\"]\nsize = 4\n\
-             [queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:score\"]\n"
+             [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\nwrite = [\"test:score\"]\n"
         ),
     )
 }
@@ -34,7 +34,7 @@ fn v2(component: &str) -> String {
     manifest(
         ID,
         &format!(
-            "{REQUESTS}{component}[queries.scored]\nread = [\"test:score\"]\n\
+            "{REQUESTS}{component}[events.\"orewyn:instance/tick\"]\n[queries.scored]\nread = [\"test:score\"]\n\
              read-versions = {{ \"test:score\" = 2 }}\n"
         ),
     )
@@ -48,7 +48,7 @@ fn reader(version: u32) -> String {
         "test:reader",
         &format!(
             "[permissions]\nrequest = [\"host:log/write\"]\n\
-             [queries.s]\nread = [\"test:score\"]\nread-versions = {{ \"test:score\" = {version} }}\n"
+             [events.\"orewyn:instance/tick\"]\n[queries.s]\nread = [\"test:score\"]\nread-versions = {{ \"test:score\" = {version} }}\n"
         ),
     )
 }

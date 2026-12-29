@@ -18,6 +18,8 @@ pub struct Snapshot {
     pub packets_out: u64,
     /// Bytes written to sockets.
     pub bytes_out: u64,
+    /// Writes of queued packets to clients in play.
+    pub writes_out: u64,
 }
 
 #[derive(Default)]
@@ -26,6 +28,7 @@ struct Local {
     bytes_in: AtomicU64,
     packets_out: AtomicU64,
     bytes_out: AtomicU64,
+    writes_out: AtomicU64,
 }
 
 static ALL: Mutex<Vec<Arc<Local>>> = Mutex::new(Vec::new());
@@ -61,6 +64,11 @@ pub(crate) fn written(bytes: usize) {
     add(|l| &l.bytes_out, bytes as u64);
 }
 
+/// Counts a write of queued packets to a client.
+pub fn write_out() {
+    add(|l| &l.writes_out, 1);
+}
+
 /// The counters, summed over all threads.
 #[must_use]
 pub fn snapshot() -> Snapshot {
@@ -71,6 +79,7 @@ pub fn snapshot() -> Snapshot {
             s.bytes_in += l.bytes_in.load(Relaxed);
             s.packets_out += l.packets_out.load(Relaxed);
             s.bytes_out += l.bytes_out.load(Relaxed);
+            s.writes_out += l.writes_out.load(Relaxed);
         }
     }
     s

@@ -37,6 +37,7 @@ instance = [
     "dep:opentelemetry_sdk",
     "dep:png",
     "dep:prometheus",
+    "dep:rayon",
     "dep:rcgen",
     "dep:reqwest",
     "dep:rustls",
@@ -68,10 +69,11 @@ fuzz = ["instance", "orewyn-behaviour/fuzz", "orewyn-net/fuzz"]
 harness = ["instance", "testclient", "orewyn-model/harness"]
 # The contract generator.
 witgen = ["dep:orewyn-witgen"]
-cargo-orewyn = ["witgen"]
+# It checks the registry files of a package as an instance does.
+cargo-orewyn = ["witgen", "instance"]
 xtask = ["witgen", "dep:orewyn-codegen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR-0055).
-metrics = ["instance", "dep:stats_alloc"]
+metrics = ["instance", "dep:stats_alloc", "orewyn-kernel/metrics"]
 # `Arbitrary` packets, for the codec round trips.
 proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
@@ -110,6 +112,7 @@ opentelemetry-prometheus = { workspace = true, optional = true }
 opentelemetry_sdk = { workspace = true, features = ["internal-logs", "logs", "metrics", "trace"], optional = true }
 prometheus = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
+rayon = { workspace = true, optional = true }
 rustix = { workspace = true, features = ["fs", "param", "process"] }
 rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
@@ -155,7 +158,7 @@ tokio-util = { workspace = true, features = ["rt"], optional = true }
 tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
-wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache"], optional = true }
+wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache", "parallel-compilation"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
 # The console reads the terminal.
@@ -249,6 +252,7 @@ harness = false
 [[bench]]
 name = "load"
 harness = false
+required-features = ["metrics"]
 
 [[bench]]
 name = "path"
