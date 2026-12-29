@@ -1,4 +1,3 @@
-crates/orewyn/tests/it/admin_commands.rs 1
 crates/orewyn/tests/it/advancements.rs 2
 crates/orewyn/tests/it/animals_world.rs 2
 crates/orewyn/tests/it/arenas.rs 3
@@ -35,7 +34,9 @@ crates/orewyn/tests/it/cluster/proxy_stop.rs 2
 crates/orewyn/tests/it/cluster/service.rs 1
 crates/orewyn/tests/it/cluster/storage.rs 1
 crates/orewyn/tests/it/cluster/switch.rs 4
+crates/orewyn/tests/it/commands/replies.rs 3
 crates/orewyn/tests/it/commands_tag.rs 4
+crates/orewyn/tests/it/common/answers.rs 2
 crates/orewyn/tests/it/common/building.rs 2
 crates/orewyn/tests/it/common/clock.rs 2
 crates/orewyn/tests/it/common/inventory.rs 6
@@ -56,6 +57,7 @@ crates/orewyn/tests/it/drops.rs 2
 crates/orewyn/tests/it/environment/inside.rs 2
 crates/orewyn/tests/it/eyeblossoms.rs 2
 crates/orewyn/tests/it/forceload.rs 1
+crates/orewyn/tests/it/game_rules.rs 2
 crates/orewyn/tests/it/hostile.rs 1
 crates/orewyn/tests/it/hostile/log_flood.rs 1
 crates/orewyn/tests/it/hunger.rs 1
@@ -99,6 +101,7 @@ crates/orewyn/tests/it/mobs_vanilla/rabbit.rs 2
 crates/orewyn/tests/it/movement.rs 3
 crates/orewyn/tests/it/nbt_data.rs 2
 crates/orewyn/tests/it/operations.rs 1
+crates/orewyn/tests/it/pack_content.rs 2
 crates/orewyn/tests/it/placed_entities.rs 2
 crates/orewyn/tests/it/play.rs 1
 crates/orewyn/tests/it/plugin_world_settings.rs 10
@@ -162,6 +165,7 @@ crates/orewyn/tests/it/replay/mobs_workers/scene.rs 6
 crates/orewyn/tests/it/saved_entities/unloaded.rs 3
 crates/orewyn/tests/it/saved_worlds.rs 2
 crates/orewyn/tests/it/schematic_entities.rs 5
+crates/orewyn/tests/it/scoreboard.rs 2
 crates/orewyn/tests/it/session_rules.rs 4
 crates/orewyn/tests/it/shutdown.rs 4
 crates/orewyn/tests/it/spawning/phantoms.rs 3

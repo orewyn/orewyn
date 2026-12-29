@@ -19,6 +19,7 @@ mod locks;
 mod modules;
 mod naming;
 mod orphans;
+mod ratchets;
 mod releases;
 mod rustdoc;
 mod sdk;
@@ -49,7 +50,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
          complexity, copied code, twin functions, twin types, unused code, repeated allows, unreached files, long \
          forms, test layout, fixed waits in tests, direct clock reads, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
-         the oldest link version, conflict markers)"
+         the oldest link version, conflict markers, ratchets)"
     );
     let mut problems = Vec::new();
     let sources = sources::read(root)?;
@@ -101,6 +102,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     waits::check(root, &sources, &mut problems)?;
     clock::check(root, &sources, &mut problems)?;
     naming::check(root, &mut problems)?;
+    ratchets::check(root, &sources, &mut problems)?;
     independence::check(root, &mut problems)?;
     releases::check(root, full, &mut problems)?;
     let found = crate::markers::find(root)?;

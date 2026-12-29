@@ -3,10 +3,11 @@
 
 use crate::common;
 
+use common::answers::answered;
 use common::building::{assert_blocks, joined, start, state, world};
 use common::inventory::{Player, some};
 use common::lists::Lists;
-use common::worlds::{message, seen};
+use common::worlds::message;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 const CHEST: &str = r#"chest{Items:[{Slot:0b,id:"minecraft:diamond",count:3}]}"#;
@@ -16,14 +17,17 @@ async fn operator_world(name: &str) -> (Lists, orewyn::instance::Instance, Playe
     let lists = Lists::new(name);
     let config = format!("{}{}", lists.toml(), world("creative", 0.5, None));
     let instance = start(&config, "stone").await;
-    let ann = Player::new(joined(&instance, "Ann").await);
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    // Past what the join sends.
+    answered(&mut ann.client, "no-such-command").await;
     (lists, instance, ann)
 }
 
 /// Runs a command as the player and returns what the instance says.
 async fn run(ann: &mut Player, command: &str) -> Vec<Seen> {
-    ann.client.command(command).await.unwrap();
-    ann.wait(600).await.iter().map(|m| message(m)).collect()
+    let mut got = answered(&mut ann.client, command).await;
+    got.retain(|s| matches!(s, Seen::Message(_)));
+    got
 }
 
 /// The front text of the sign that the client was told of.
@@ -42,7 +46,6 @@ fn text_of_front(client: &TestClient, [x, y, z]: [i32; 3]) -> String {
 #[tokio::test]
 async fn setblock_and_fill_write_the_data_of_block_entities() {
     let (_lists, instance, mut ann) = operator_world("block-data").await;
-    ann.wait(400).await;
     let place = format!("setblock 2 63 0 {CHEST}");
     assert_eq!(
         run(&mut ann, &place).await,
@@ -55,7 +58,7 @@ async fn setblock_and_fill_write_the_data_of_block_entities() {
     );
     ann.client.select_slot(8).await.unwrap();
     ann.use_on([2, 63, 0]).await;
-    assert_eq!(ann.screen().at(0), some("diamond", 3));
+    ann.until_shows(&[(0, some("diamond", 3))]).await;
     ann.close().await;
 
     run(
@@ -63,6 +66,11 @@ async fn setblock_and_fill_write_the_data_of_block_entities() {
         r#"fill 4 63 4 6 63 4 oak_sign{front_text:{messages:["Hello there","","",""]}}"#,
     )
     .await;
+    let written = |p: &Player, x| {
+        let sign = p.client.block_entity_at(x, 63, 4);
+        format!("{sign:?}").contains("Hello there")
+    };
+    ann.until(|p| (4..=6).all(|x| written(p, x))).await;
     for x in 4..=6 {
         assert!(text_of(&ann, [x, 63, 4]).contains("Hello there"));
     }
@@ -78,7 +86,8 @@ async fn setblock_and_fill_write_the_data_of_block_entities() {
     )
     .await;
     assert_eq!(said, [message("Successfully filled 1 block(s)")]);
-    seen(&mut ann.client, 300).await;
+    ann.until(|p| p.client.block_at(5, 63, 4) == state("stone"))
+        .await;
     assert_blocks(
         &ann.client,
         &[
@@ -92,7 +101,6 @@ async fn setblock_and_fill_write_the_data_of_block_entities() {
 #[tokio::test]
 async fn data_over_a_limit_changes_nothing() {
     let (_lists, instance, mut ann) = operator_world("block-data-limits").await;
-    ann.wait(400).await;
     let deep = format!("chest{{a:{}{}}}", "[".repeat(600), "]".repeat(600));
     let said = run(&mut ann, &format!("setblock 2 63 0 {deep}")).await;
     assert_eq!(
@@ -106,6 +114,9 @@ async fn data_over_a_limit_changes_nothing() {
     let said = run(&mut ann, &format!("fill 0 63 0 31 94 31 {big}")).await;
     let said = format!("{said:?}");
     assert!(said.contains("Too much block data"), "{said}");
+    let air = |p: &Player| p.client.block_at(2, 63, 0) == state("air");
+    ann.until(air).await;
+    ann.stays(600, air).await;
     assert_blocks(&ann.client, &[([2, 63, 0], state("air"))]);
     instance.shutdown().await;
 }
@@ -113,7 +124,6 @@ async fn data_over_a_limit_changes_nothing() {
 #[tokio::test]
 async fn a_block_has_its_block_entity_from_the_moment_it_is_set() {
     let (_lists, instance, mut ann) = operator_world("block-born").await;
-    ann.wait(400).await;
     run(&mut ann, "setblock 2 63 0 chest").await;
     run(&mut ann, "setblock 3 63 0 oak_sign").await;
     let said = run(
