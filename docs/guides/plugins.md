@@ -141,7 +141,7 @@ plugins/
 
 The instance creates the folder of each plugin that runs and writes the default files that the plugin ships, when they are not there. It never overwrites a file. A file you add yourself is read too, so a plugin can take any number of files.
 
-`config.toml` holds the plugin's settings:
+`config.toml` or `config.json` holds the plugin's settings. This is TOML:
 
 ```toml
 max-speed = 0.7
@@ -149,11 +149,25 @@ alerts = true
 exempt-worlds = ["orewyn:lobby", "orewyn:arena"]
 ```
 
+The same settings in `config.json`:
+
+```json
+{
+  "max-speed": 0.7,
+  "alerts": true,
+  "exempt-worlds": ["orewyn:lobby", "orewyn:arena"]
+}
+```
+
+A folder has one of the two. With both, the instance does not start, and names them. To use the other format than the one that a plugin ships, write your file and delete the default; the instance does not write the default again.
+
+In JSON, the file is an object, `null` means that a key is not set, a key that is there twice is refused, and objects and arrays nest at most 64 deep. A plugin reads any other `.json` file of its folder the same way ([ADR-2814](../adr/ADR-2814-plugin-settings-can-be-json.md)).
+
 Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A plugin reads nested tables and lists as a tree, with the line of each value, so its messages can point into your file. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR-0219](../adr/ADR-0219-a-folder-for-each-plugin.md)).
 
 Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning.
 
-The instance reads the folders again every second. A change reaches the plugin without a restart; a `config.toml` that is not valid TOML is logged and the plugin keeps what it had. A plugin with `host:settings/write` can add keys that are not there, such as those of a new version, and never changes or removes yours, comments included ([ADR-0373](../adr/ADR-0373-nested-settings-and-changes.md)).
+The instance reads the folders again every second. A change reaches the plugin without a restart; a settings file that does not parse, or a second one, is logged and the plugin keeps what it had. A plugin with `host:settings/write` can add keys that are not there, such as those of a new version, to TOML files only, and never changes or removes yours, comments included ([ADR-0373](../adr/ADR-0373-nested-settings-and-changes.md)).
 
 ## Limits
 

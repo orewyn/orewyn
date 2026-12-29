@@ -19,7 +19,12 @@ fn told(ctx: &mut Ctx, hit: Option<&RayHit>) -> String {
         Some(RayHit::Block(hit)) => {
             let name = ctx.block_state_name(orewyn::blocks::BlockState(hit.state));
             let name = name.unwrap_or_else(|e| e.message().to_owned());
-            format!("{name} {:?} {:?} {:.2}", <[i32; 3]>::from(hit.pos), hit.face, hit.point.x)
+            format!(
+                "{name} {:?} {:?} {:.2}",
+                <[i32; 3]>::from(hit.pos),
+                hit.face,
+                hit.point.x
+            )
         }
         Some(RayHit::Entity(hit)) => {
             let number = hit.number.map(|n| format!(" #{n}")).unwrap_or_default();

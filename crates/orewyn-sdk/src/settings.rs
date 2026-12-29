@@ -1,9 +1,9 @@
 //! The plugin's own folder, `plugins/<namespace>.<name>/`
 //! (`host:settings/read`, which you can call in decide). `ctx.setting` reads its
-//! `config.toml`: values are text, a list arrives with its items separated by
-//! commas, and a child ID also reads its parents' values. `ctx.config_file`
-//! reads any file of the folder, and `ctx.config_tree` reads a TOML file with
-//! its nested tables, lists and the line of each value. Put the default files
+//! `config.toml` or `config.json`: values are text, a list arrives with its
+//! items separated by commas, and a child ID also reads its parents' values.
+//! `ctx.config_file` reads any file of the folder, and `ctx.config_tree` reads a
+//! TOML or JSON file with its nested tables, lists and the line of each value. Put the default files
 //! in `[plugin.files]` of the manifest. With `host:settings/write`,
 //! `ctx.add_setting` adds a key that an update of the plugin brought, and keeps
 //! what the admin wrote. When a file changes, on disk or by a parent's folder,
@@ -55,7 +55,7 @@ mod calls {
     use crate::world::host::settings::{read, write};
 
     impl Ctx {
-        /// A setting as text, or `None` when `config.toml` does not set it.
+        /// A setting as text, or `None` when the settings file does not set it.
         #[must_use]
         pub fn setting(&self, key: &str) -> Option<String> {
             read::get(key).ok()
@@ -67,7 +67,7 @@ mod calls {
             self.setting(key)?.parse().ok()
         }
 
-        /// The keys that `config.toml` sets, in order.
+        /// The keys that the settings file sets, in order.
         #[must_use]
         pub fn setting_keys(&self) -> Vec<String> {
             read::keys()
@@ -89,8 +89,9 @@ mod calls {
             read::file(path).ok()
         }
 
-        /// A TOML file of the folder, such as `config.toml`, with its tables
-        /// and lists and the line of each value.
+        /// A TOML or JSON file of the folder, such as `config.toml` or
+        /// `kits/pvp.json`, with its tables and lists and the line of each
+        /// value. A `null` of JSON is not set.
         ///
         /// ```ignore
         /// let kits = ctx.config_tree("config.toml")?;
@@ -101,7 +102,7 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When there is no such file, it is not TOML or the permission is
+        /// When there is no such file, it does not parse or the permission is
         /// missing.
         pub fn config_tree(&self, path: &str) -> Result<ConfigNode, Error> {
             let bytes = read::tree(path)?;
@@ -121,7 +122,9 @@ mod calls {
         /// # Errors
         ///
         /// When the key, the value or the file is not valid TOML, or a part of the
-        /// key is not a table. Also when the folder is full or the permission is missing.
+        /// key is not a table. Also when the folder is full or the permission is missing,
+        /// and for a key of `config.toml` that is not set while the admin has
+        /// `config.json`.
         pub fn add_setting(
             &mut self,
             path: &str,

@@ -126,7 +126,10 @@
         { "title": "Query and management protocols", "status": "built" },
         { "title": "Backups", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
-        { "title": "Crash reports", "status": "built" }
+        { "title": "Crash reports", "status": "built" },
+        { "title": "Plugin settings in TOML or JSON", "status": "built" },
+        { "title": "Plugin settings in YAML", "status": "open" },
+        { "title": "Plugins write JSON settings", "status": "open" }
       ]
     }
   ]

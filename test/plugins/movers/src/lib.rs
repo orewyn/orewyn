@@ -47,7 +47,11 @@ fn hop(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     let from = level.container(above)?;
     let fault = from.slots.iter().any(|(_, item)| item.is("bedrock"));
     assert!(!fault, "bedrock in the source is a fault");
-    let Some((slot, item)) = from.slots.iter().find(|(_, item)| MOVED.iter().any(|name| item.is(name))) else {
+    let Some((slot, item)) = from
+        .slots
+        .iter()
+        .find(|(_, item)| MOVED.iter().any(|name| item.is(name)))
+    else {
         return Ok(());
     };
     let Some((to, stack)) = room(&level.container(below)?, item) else {

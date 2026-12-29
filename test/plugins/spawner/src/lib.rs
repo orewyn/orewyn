@@ -62,9 +62,8 @@ fn spawn(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     if level.count_entities(kind, low, high)? >= most {
         return Ok(());
     }
-    let light = compound(data, "custom_spawn_rules").map(|rules| {
-        ["block_light_limit", "sky_light_limit"].map(|name| limit(rules, name))
-    });
+    let light = compound(data, "custom_spawn_rules")
+        .map(|rules| ["block_light_limit", "sky_light_limit"].map(|name| limit(rules, name)));
     let data = (entity.len() > 1).then_some(entity);
     // The first of the places to the east that has room.
     for east in 1..=4 {
