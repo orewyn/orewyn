@@ -126,7 +126,10 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
     // Four chunks of view: 200 blocks away is out of it.
     bob.move_to(200.0, 64.0, 0.5).await.unwrap();
     let gone = Other::Removed(vec![bob_id]);
-    assert_eq!(news(&mut ann, here, &gone).await, std::slice::from_ref(&gone));
+    assert_eq!(
+        news(&mut ann, here, &gone).await,
+        std::slice::from_ref(&gone)
+    );
     bob.move_to(5.0, 64.0, 0.5).await.unwrap();
     let got = others_until(&mut ann, |got| got.iter().any(spawns)).await;
     assert_eq!(spawned(&got).0, bob_id);
