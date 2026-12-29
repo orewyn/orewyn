@@ -36,11 +36,17 @@ const BLACK: i8 = 15;
 /// height between the bottom and the ground, so a thin world has a herd in its first cycle.
 struct Land {
     ground: u32,
+    stone: u32,
     biome: u32,
 }
 
 /// The height that mobs and players stand at.
 const FEET: i32 = -63;
+
+/// The ground reaches this far from the spawn point, and stone lies beyond. A client with a
+/// view distance of 4 is told of entities up to 64 blocks away, so no animal can spawn out of
+/// its sight and fill the cap.
+const MEADOW: i32 = 60;
 
 impl WorldGenerator for Land {
     fn plan(&self, _: &WorldCtx) -> StatusPlan {
@@ -57,7 +63,9 @@ impl WorldGenerator for Land {
         let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
         for z in z0..z0 + 16 {
             for x in x0..x0 + 16 {
-                chunk.set_block(x, FEET - 1, z, self.ground);
+                let near = x * x + z * z <= MEADOW * MEADOW;
+                let block = if near { self.ground } else { self.stone };
+                chunk.set_block(x, FEET - 1, z, block);
             }
         }
         for section in &mut chunk.sections {
@@ -92,6 +100,7 @@ async fn land(biome: &str, ground: &str, storage: Option<&Path>) -> Instance {
     let config = plain(&with_mobs(&worlds));
     let generator = Land {
         ground: state(ground).unwrap(),
+        stone: state("stone").unwrap(),
         biome: biomes().id(&format!("minecraft:{biome}")).expect("a biome"),
     };
     let providers = WorldProviders::default().generator("test:flat", Arc::new(generator));
