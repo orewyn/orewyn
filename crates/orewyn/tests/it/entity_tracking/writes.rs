@@ -1,4 +1,4 @@
-//! What one tick sends a client leaves the instance in one write (ADR-0325).
+//! What one tick sends a client leaves the instance in one write (ADR-2909).
 
 use crate::common;
 
@@ -51,7 +51,7 @@ async fn the_moves_of_many_entities_reach_a_client_in_one_write_for_each_tick() 
         }
         let last = 2.5 + f64::from(round) * 0.25;
         let arrived = |got: &[Other]| {
-            let at = |o: &&Other| matches!(o, Other::Moved { position, .. } if position.0 == last);
+            let at = |o: &&Other| matches!(o, Other::Moved { position, .. } if position.0.to_bits() == last.to_bits());
             got.iter().filter(at).count() >= MOVERS as usize
         };
         let got = others_until(&mut ann, arrived).await;

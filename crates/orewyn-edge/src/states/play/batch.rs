@@ -1,5 +1,5 @@
 //! What one tick sends a client leaves in one write
-//! ([ADR-0325](../../../../../docs/adr/ADR-0325-a-tick-s-packets-leave-in-one-write.md)).
+//! ([ADR-2909](../../../../../docs/adr/ADR-2909-a-tick-s-packets-leave-in-one-write.md)).
 
 use tokio::sync::{mpsc, watch};
 

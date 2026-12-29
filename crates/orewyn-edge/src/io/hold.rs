@@ -1,5 +1,5 @@
 //! Holding back what is sent, so that many packets leave in one write
-//! ([ADR-0325](../../../../docs/adr/ADR-0325-a-tick-s-packets-leave-in-one-write.md)).
+//! ([ADR-2909](../../../../docs/adr/ADR-2909-a-tick-s-packets-leave-in-one-write.md)).
 
 use super::Io;
 use crate::edge::error::EdgeError;
