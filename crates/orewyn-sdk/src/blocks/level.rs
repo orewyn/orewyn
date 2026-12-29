@@ -167,7 +167,8 @@ impl<'a> Level<'a> {
         }
     }
 
-    /// Breaks the block at `at`, which drops its loot and tells the neighbours.
+    /// Breaks the block at `at`, which drops its loot and what it held and tells the
+    /// neighbours.
     ///
     /// # Errors
     ///
