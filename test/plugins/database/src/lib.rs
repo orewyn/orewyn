@@ -60,6 +60,16 @@ impl Visits {
         };
         let _ = ctx.tell(player, &text);
     }
+
+    /// A query that takes many ticks, for the test of a slow answer.
+    #[orewyn::command("count-far", needs_player)]
+    fn count_far(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let far = "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c \
+                   WHERE n < 3000000) SELECT COUNT(*) FROM c";
+        let ticket = ctx.transaction(vec![Statement::new(far, &[])])?;
+        self.waiting.push((ticket, cmd.player()?));
+        Ok(())
+    }
 }
 
 fn count() -> Statement {

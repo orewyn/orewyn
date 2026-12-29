@@ -1,15 +1,17 @@
-//! `orewyn import`: a config and the four lists from a vanilla server folder,
-//! which is only read.
+//! `orewyn import`: a config, the four lists and `eula.txt` from a vanilla server
+//! folder, which is only read.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, bail};
 
-const LISTS: [&str; 4] = [
+/// The files that are copied next to the config as they are.
+const COPIED: [&str; 5] = [
     "ops.json",
     "whitelist.json",
     "banned-players.json",
     "banned-ips.json",
+    "eula.txt",
 ];
 
 const USAGE: &str = "usage: orewyn import <vanilla server folder> [--config <file>]";
@@ -34,14 +36,14 @@ pub(crate) fn run(mut words: impl Iterator<Item = String>) -> anyhow::Result<()>
         bail!("write the config outside the vanilla server folder, which stays as it is");
     }
     let imported = orewyn::config::import(&server, &text)?;
-    let lists = copies(&server, &dir);
+    let files = copies(&server, &dir);
     // Nothing is written when any file is in the way.
-    for path in lists.iter().map(|(_, to)| to).chain([&target]) {
+    for path in files.iter().map(|(_, to)| to).chain([&target]) {
         if path.exists() {
             bail!("{} exists already; nothing was written", path.display());
         }
     }
-    for (from, to) in &lists {
+    for (from, to) in &files {
         std::fs::copy(from, to).with_context(|| format!("copying {}", from.display()))?;
     }
     orewyn::config::write_private(&target, &imported.config)
@@ -50,9 +52,9 @@ pub(crate) fn run(mut words: impl Iterator<Item = String>) -> anyhow::Result<()>
     Ok(())
 }
 
-/// The lists that the server has, each with where its copy goes.
+/// The files to copy that the server has, each with where its copy goes.
 fn copies(server: &Path, dir: &Path) -> Vec<(PathBuf, PathBuf)> {
-    LISTS
+    COPIED
         .iter()
         .map(|name| (server.join(name), dir.join(name)))
         .filter(|(from, _)| from.is_file())
