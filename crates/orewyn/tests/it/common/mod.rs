@@ -57,6 +57,7 @@ pub mod natives;
 pub mod packages;
 pub mod plugins;
 pub mod portals;
+pub mod ports;
 pub mod provider;
 pub mod rcon;
 pub mod recordings;

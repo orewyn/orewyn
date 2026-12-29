@@ -4,11 +4,12 @@
 use orewyn::tools::testclient::TestClient;
 
 use super::failover::moved;
-use super::messages::{WAIT, start_game, start_game_on};
+use super::messages::{WAIT, start_game_on};
 use super::play::join;
 use super::players::{carries, certificates, proxy_of, start_linked};
 use super::service::service_at;
 use crate::common::lists::{Lists, offline, run};
+use crate::common::ports::reserved;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stopping_instance_moves_its_players_with_their_data() {
@@ -49,8 +50,8 @@ async fn with_no_other_instance_the_player_waits_for_the_restart() {
     let ops = Lists::new("drain-restart");
     certificates(dir.path());
     let extra = offline(&ops, "");
-    let only = start_game(dir.path(), "game-1", &extra, "", "").await;
-    let address = only.local_addr().to_string();
+    let address = reserved().to_string();
+    let only = start_game_on(&address, dir.path(), "game-1", &extra, "", "").await;
     let proxy = proxy_of(dir.path(), &[("game-1", &only)]).await;
 
     let mut ann = join(proxy.local_addr(), "Ann").await;
