@@ -14,6 +14,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `favicon` | `""` | Path to a 64x64 PNG for the server list. Empty for none. |
 | `max-players` | `20` | Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it. The management method `serversettings/max_players/set` changes it until the instance stops. |
 | `online-mode` | `true` | Check players with the Mojang session server. `false` is for development only. |
+| `prevent-proxy-connections` | `false` | Refuse a login from another IP address than the one the player joined Mojang from, as vanilla's property of this name does: it shuts out many players behind a VPN or proxy. It has no effect with `online-mode = false` or with `forwarding.mode = "velocity"`. Behind a load balancer set `proxy-protocol-trusted`, so that the player's own address is compared. Read at start. |
 | `compression-threshold` | `256` | Compress packets of at least this many bytes. `-1` turns compression off. |
 | `allow-transfers` | `false` | Accept clients that arrive by a transfer from another server. The management method `serversettings/accept_transfers/set` changes it until the instance stops. |
 | `max-connections` | `1024` | Most open connections in total. |
