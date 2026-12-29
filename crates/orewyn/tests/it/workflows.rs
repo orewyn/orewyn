@@ -202,6 +202,8 @@ fn a_build_is_restored_with_the_paths_it_was_saved_with() {
                     .collect::<Vec<_>>()
                     .join("\n")
             })
+            // The other lists, such as that of the compiler, are not the build's.
+            .filter(|list| list.contains("target"))
             .collect()
     };
     let restored = paths(&action("prepare"));
