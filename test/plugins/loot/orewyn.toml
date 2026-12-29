@@ -14,6 +14,8 @@ request = [
   "host:worlds/read",
   "host:entities/read",
   "host:entities/write",
+  "host:nbt/write",
+  "host:registry/read",
 ]
 
 [plugin.events."orewyn:loot/load"]
@@ -32,6 +34,8 @@ request = [
   "host:worlds/read",
   "host:entities/read",
   "host:entities/write",
+  "host:nbt/write",
+  "host:registry/read",
 ]
 
 [plugin.events."orewyn:world/player-entered"]

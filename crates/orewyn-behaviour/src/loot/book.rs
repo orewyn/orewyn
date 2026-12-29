@@ -6,11 +6,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use orewyn_datapack::Content;
 use orewyn_shared::world::loot::{
-    AskedLoot, AskedScores, BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot,
+    AskedLoot, AskedReads, BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot,
     LootBook, LootStack, Named, NumberBook, Refused,
 };
 use serde_json::Value;
 
+use crate::vanilla::loot::environment::Environment;
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::random::RandomSequences;
 use crate::vanilla::loot::tables::LootTables;
@@ -53,6 +54,9 @@ pub struct Book {
 #[derive(Debug)]
 struct State {
     tables: LootTables,
+    /// What environment attributes come from. A reload keeps it, as vanilla does the
+    /// registries.
+    environment: Arc<Environment>,
     /// By table, then plugin. The order of the plugin IDs is the order of the
     /// pools, and the last plugin's whole table wins.
     // ponytail: plugin ID order; follow `events.rank` when two plugins need another one.
@@ -85,16 +89,21 @@ impl Book {
     fn with<T>(&self, call: impl FnOnce(&mut State) -> Result<T, Refused>) -> Result<T, Refused> {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         if state.is_none() {
-            let tables = match &self.content {
-                Some(content) => LootTables::load_with(&self.dir, content),
-                None => LootTables::load(&self.dir),
-            };
-            let tables = tables.map_err(|e| e.to_string())?;
-            *state = Some(State::new(tables));
+            *state = Some(match &self.content {
+                Some(content) => self.open(content)?,
+                None => self.open(&Content::vanilla(&self.dir).map_err(|e| e.to_string())?)?,
+            });
         }
         state
             .as_mut()
             .map_or_else(|| Err("the loot tables are not loaded".to_owned()), call)
+    }
+
+    /// The state of a book that has read nothing yet.
+    fn open(&self, content: &Content) -> Result<State, Refused> {
+        let tables = LootTables::load_with(&self.dir, content).map_err(|e| e.to_string())?;
+        let environment = Environment::load(&self.dir, content).map_err(|e| e.to_string())?;
+        Ok(State::new(tables, Arc::new(environment)))
     }
 
     /// Changes one plugin's edit of a table and rebuilds it. Nothing changes on
@@ -136,12 +145,12 @@ impl Book {
 }
 
 impl NumberBook for Book {
-    fn int(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<i32, Refused> {
-        self.with(|state| state.number(&loot, scores))
+    fn int(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<i32, Refused> {
+        self.with(|state| state.number(&loot, reads))
     }
 
-    fn float(&self, loot: AskedLoot<'_>, scores: AskedScores<'_>) -> Result<f32, Refused> {
-        let value: f32 = self.with(|state| state.number(&loot, scores))?;
+    fn float(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<f32, Refused> {
+        let value: f32 = self.with(|state| state.number(&loot, reads))?;
         let invalid = || format!("Invalid value: {value}");
         value.is_finite().then_some(value).ok_or_else(invalid)
     }
