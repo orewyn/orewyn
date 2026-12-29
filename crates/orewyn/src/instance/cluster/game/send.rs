@@ -23,6 +23,11 @@ pub(super) async fn send_commands(
             PlayerCommand::Chat(chat) if sender.version() < protocol::SIGNED_CHAT => {
                 PlayerCommand::Message(chat.line)
             }
+            PlayerCommand::Chat(mut chat) if sender.version() < protocol::COMMAND_CHAT => {
+                // Without its author, the line shows as it reads.
+                chat.by = chat.by.filter(|_| chat.command.is_none());
+                PlayerCommand::Chat(chat)
+            }
             command => command,
         };
         if !protocol::has_command(sender.version(), &command) {
