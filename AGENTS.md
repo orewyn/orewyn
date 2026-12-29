@@ -87,7 +87,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 
 ## Rules
 
-Most rules are enforced by `cargo xtask check`, which GitHub Actions runs ([ADR-2674](docs/adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines and a complexity of 20 per function), no copied block of 12 lines, no `pub` item or dependency that nothing uses, the same lints in every crate, dependencies stated only in the workspace, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
+Most rules are enforced by `cargo xtask check`, which GitHub Actions runs ([ADR-2674](docs/adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines and a complexity of 20 per function), no copied block of 12 lines, no `pub` item or dependency that nothing uses, the same lints in every crate, dependencies stated only in the workspace, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, a test in every `fix:` commit, and counts that only fall ([ratchets](docs/design/coding-standards.md#ratchets)).
 
 
 - A log line has a constant message and attributes from the registry; read [docs/design/telemetry.md](docs/design/telemetry.md) before you add a log line, a metric or a span.
