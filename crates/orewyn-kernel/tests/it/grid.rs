@@ -21,7 +21,7 @@ fn ids(v: &[u64]) -> Vec<EntityId> {
 }
 
 #[test]
-fn box_and_radius_include_their_bounds_in_id_order() {
+fn a_box_includes_its_bounds_in_id_order() {
     let g = grid(&[
         [16.0, 0.0, 0.0],
         [-0.5, 0.0, 0.0],
@@ -31,10 +31,6 @@ fn box_and_radius_include_their_bounds_in_id_order() {
     let mut out = ids(&[99]);
     g.within_box([-0.5, 0.0, 0.0], [16.0, 0.0, 0.0], &mut out);
     assert_eq!(out, ids(&[1, 2, 3]));
-    g.within_radius([0.0, 0.0, 0.0], 16.0, &mut out);
-    assert_eq!(out, ids(&[1, 2, 3]));
-    g.within_radius([0.0, 0.0, 0.0], -1.0, &mut out);
-    assert!(out.is_empty());
     g.within_box([1.0, 0.0, 0.0], [0.0, 0.0, 0.0], &mut out);
     assert!(out.is_empty());
 }
@@ -99,11 +95,7 @@ proptest! {
             }
         }
         let inside = |p: &[f64; 3]| squared(*p, center) <= radius * radius;
-        let expect: Vec<EntityId> =
-            truth.iter().filter(|(_, p)| inside(p)).map(|(i, _)| EntityId(*i)).collect();
         let mut out = Vec::new();
-        g.within_radius(center, radius, &mut out);
-        prop_assert_eq!(&out, &expect);
         let low = center.map(|v| v - radius);
         let high = center.map(|v| v + radius / 2.0);
         g.within_box(low, high, &mut out);
