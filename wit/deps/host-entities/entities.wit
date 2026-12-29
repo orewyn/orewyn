@@ -282,7 +282,7 @@ interface write {
 /// applies after the plugin calls of this tick, in the order asked, and does
 /// nothing when no entity has the UUID by then. NPCs are not found this way.
 /// Minecarts, boats and placed entities take `teleport`, `turn`, `remove`, `kill`,
-/// `push`, `equip`, `mount`, `dismount` and the tags as each says; the other calls
+/// `push`, `equip`, `swing`, `mount`, `dismount` and the tags as each says; the other calls
 /// do nothing to them.
 ///
 /// orewyn:contract host
@@ -379,6 +379,12 @@ interface any {
   /// different worlds, when `vehicle` is the rider or rides it, or when one of
   /// them is dead or a spectator.
   mount: func(uuid: string, vehicle: string) -> result<_, string>;
+
+  /// Swings an arm of a player or a living entity, an armour stand too, as `/swing`
+  /// does: the main hand, or with `off-hand` the other. `animation` is `none`, `whack`
+  /// or `stab`, and `duration` is at least 1 tick. Everyone who sees it gets the swing,
+  /// and so does a player of their own.
+  swing: func(uuid: string, off-hand: bool, animation: string, duration: u32) -> result<_, string>;
 
   /// Takes the player or entity off what it rides. Nothing happens when it rides
   /// nothing.

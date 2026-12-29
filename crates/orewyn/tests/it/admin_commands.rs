@@ -2,6 +2,7 @@
 //! management protocol and clients see them.
 
 mod argument_forms;
+mod version;
 
 use std::path::Path;
 use std::time::Duration;

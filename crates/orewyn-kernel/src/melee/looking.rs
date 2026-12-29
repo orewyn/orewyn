@@ -97,7 +97,8 @@ fn shape(entity: &Entity) -> Option<(Aabb, f64)> {
     let eyes = living_size(kind).map_or(height * EYES, |(.., eyes)| {
         f64::from(eyes) * f64::from(entity.scale())
     });
-    Some((Aabb::of_entity(entity.position, width, height), eyes))
+    let body = entity.opened(Aabb::of_entity(entity.position, width, height));
+    Some((body, eyes))
 }
 
 /// The first of `all` on the way from `from` to `to`, and where its eyes are.

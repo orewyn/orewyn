@@ -15,7 +15,7 @@ use super::waypoint::WaypointChange;
 use super::{AttributeState, LeashHolder};
 
 use crate::model::entity::{EntitySpawn, EntityUpdate};
-use crate::model::interaction::Hand;
+use crate::model::interaction::{Hand, SwingAnimation};
 use crate::model::item::ItemStack;
 
 /// A place on a body that others see.
@@ -114,12 +114,14 @@ pub enum Tracked {
         /// Degrees.
         pitch: f32,
     },
-    /// An entity in view swings an arm.
+    /// An entity in view, or the client's own player, swings an arm.
     Swing {
-        /// The entity.
-        id: u64,
+        /// The entity; `None` for the client's own player.
+        id: Option<u64>,
         /// Which arm.
         hand: Hand,
+        /// How it moves.
+        animation: SwingAnimation,
     },
     /// How far an entity in view has mined a block.
     Cracks {
