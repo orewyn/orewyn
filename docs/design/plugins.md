@@ -123,7 +123,7 @@ The kernel simulates the active sections of each world. A plugin does not see th
 - Format: `namespace:name`. A name can nest with `/`.
 - A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
-- A package will add entries to the registries of the client, such as enchantments and damage types, as data that is read at the start; a change needs a restart (decided, not built: [ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
+- A package adds entries to the registries of the client, such as enchantments and damage types, as data that is read at the start; a change needs a restart ([Registry entries](#registry-entries), [ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 - A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)). The provider also gives the spawn lists ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
 - One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 
@@ -158,6 +158,14 @@ cluster-services = ["acme:bank/api"]
 - roles: game, proxy, service, or more than one. They decide where the plugin loads ([ADR-0295](../adr/ADR-0295-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster needs none of them ([ADR-0473](../adr/ADR-0473-chat-goes-through-the-service-instance.md)). The role `service` is for a plugin that provides a cluster-scope contract ([ADR-0455](../adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)).
 - permissions: the admin approves each one at install. A plugin with a permission that is not approved stays off, and the start prints the lines that approve it. For local test builds, `plugins.approve-all-permissions = true` approves them all; it is off by default ([ADR-0307](../adr/ADR-0307-approve-plugin-permissions-one-by-one.md)).
 - A plugin repository and signing come after the stable release.
+
+## Registry entries
+
+A package may hold the `orewyn:data` section beside the manifest: one JSON object that maps each path of a data pack, such as `data/acme/enchantment/zap.json`, to the file's content. It holds entries and tags of the registries of [ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md). A native plugin returns the same files.
+
+The instance reads the section of each plugin that may start before it reads the registries, and checks it with the loader of the data packs (`orewyn-registry`). A plugin with a wrong file is left out, with its dependents, and the registries are built again without it. A reload is measured against the files of the start: any difference refuses the set. `cargo orewyn build` writes the section from the crate's `data` folder and runs the same checks.
+
+A proxy is not sent added entries yet, so a game instance leaves them out.
 
 ## Plugin folders
 

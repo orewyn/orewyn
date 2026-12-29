@@ -8,11 +8,11 @@ use std::process::Command;
 use anyhow::{Context, Result, bail, ensure};
 use orewyn::plugin::{
     Manifest, SEPARATOR, documents_from_orewyn_toml, import_problems, manifests_from_wasm,
-    wasm_with_manifests,
+    wasm_with_data, wasm_with_manifests,
 };
 
 use crate::project::{self, Crate};
-use crate::{bindings, run};
+use crate::{bindings, registry_files, run};
 
 const TARGET: &str = "wasm32-wasip2";
 
@@ -60,8 +60,12 @@ fn build(krate: &Crate, release: bool) -> Result<PathBuf> {
     fs::create_dir_all(&dir)?;
     let package = dir.join(format!("{}.wasm", krate.name));
     let bytes = wasm_with_manifests(&wasm, &documents);
+    let bytes = wasm_with_data(&bytes, &registry_files::read(&krate.dir)?)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", krate.dir.join("data").display()))?;
     // Reads the package as an instance will, so that a wrong command fails here.
-    manifests_from_wasm(&bytes).map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
+    let packaged =
+        manifests_from_wasm(&bytes).map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
+    registry_files::check(&packaged)?;
     fs::write(&package, bytes)?;
     eprintln!("package: {}", package.display());
     Ok(package)

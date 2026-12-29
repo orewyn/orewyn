@@ -69,7 +69,8 @@ fuzz = ["instance", "orewyn-behaviour/fuzz", "orewyn-net/fuzz"]
 harness = ["instance", "testclient", "orewyn-model/harness"]
 # The contract generator.
 witgen = ["dep:orewyn-witgen"]
-cargo-orewyn = ["witgen"]
+# It checks the registry files of a package as an instance does.
+cargo-orewyn = ["witgen", "instance"]
 xtask = ["witgen", "dep:orewyn-codegen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR-0055).
 metrics = ["instance", "dep:stats_alloc"]
