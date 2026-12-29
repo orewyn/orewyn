@@ -5,7 +5,7 @@
 use orewyn::instance::Instance;
 
 use crate::common;
-use common::building::{assert_blocks, item, joined, providers, state_of, world};
+use common::building::{item, joined, providers, state_of, world};
 use common::inventory::Player;
 use common::plugins::{Dir, config, stage};
 use common::worlds::seen;
@@ -46,13 +46,16 @@ async fn a_plugin_says_what_a_dispenser_does_to_the_block_it_claims() {
     for i in 0..cases.len() {
         instance.command(&format!("setblock {} 63 2 redstone_block", x(i)));
     }
-    seen(&mut ann.client, 1_000).await;
     let wanted: Vec<_> = cases
         .iter()
         .enumerate()
         .map(|(i, case)| ([x(i), 63, 0], state_of(case.2)))
         .collect();
-    assert_blocks(&ann.client, &wanted);
+    let turned = |p: &Player| {
+        let shows = |&([x, y, z], state): &([i32; 3], _)| p.client.block_at(x, y, z) == state;
+        wanted.iter().all(shows)
+    };
+    ann.until(turned).await;
 
     let held = [
         [Some((item("shears"), 1)), None],
@@ -65,8 +68,11 @@ async fn a_plugin_says_what_a_dispenser_does_to_the_block_it_claims() {
     ];
     for (i, slots) in held.iter().enumerate() {
         ann.use_on([x(i), 63, 1]).await;
-        let found = [0, 1].map(|slot| ann.screen().at(slot).map(|s| (s.item, s.count)));
-        assert_eq!(&found, slots, "{}", cases[i].0);
+        let found = |p: &Player| {
+            let screen = p.open.as_ref()?;
+            Some([0, 1].map(|slot| screen.at(slot).map(|s| (s.item, s.count))))
+        };
+        ann.until(|p| found(p).as_ref() == Some(slots)).await;
         ann.close().await;
     }
     instance.shutdown().await;
