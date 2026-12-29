@@ -14,4 +14,4 @@ A plugin that provides the ender dragon had no projectile for its fireball ([#28
 ## Consequences
 
 - The numbers come from the bytecode of the vanilla jar, not from a recording.
-- A glass bottle does not collect the breath yet. The radius shrinking as it is collected comes with that.
+- Collecting the breath with a glass bottle is fallow's ([fallow#581](https://github.com/orewyn/fallow/issues/581)). A plugin cannot yet shrink a cloud, which it needs for that.
