@@ -42,6 +42,7 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
 const OPTIMISED: &str = "profile.dev.package.orewyn.opt-level=2";
 
 fn every_test(root: &Path, full: bool) -> Result<()> {
+    test_vectors(root)?;
     // nextest runs every test binary at once; it does not run doc tests.
     let args = [
         "nextest",
@@ -60,6 +61,16 @@ fn every_test(root: &Path, full: bool) -> Result<()> {
         "doc tests",
         &[&docs[..], &["--config", OPTIMISED]].concat(),
     )
+}
+
+/// Fetches the published vectors that tests of the cryptography read
+/// ([testing](../../../../../../docs/design/testing.md#published-test-vectors)).
+fn test_vectors(root: &Path) -> Result<()> {
+    let status = Command::new("bash")
+        .arg(root.join(".github/scripts/test-vectors.sh"))
+        .status()?;
+    ensure!(status.success(), "fetching the test vectors failed");
+    Ok(())
 }
 
 /// The tests of the change. Only their crates and targets are built. The plugins

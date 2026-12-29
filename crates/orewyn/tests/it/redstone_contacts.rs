@@ -8,22 +8,23 @@ use crate::bows::shoot;
 use crate::common;
 use crate::sounds::{heard, sound, start_three};
 
-use common::building::{HOTBAR, assert_blocks, dig, item, joined, start, state_of, world};
+use common::building::{HOTBAR, assert_blocks, dig, item, joined, passes, start, state_of, world};
 use common::inventory::Player;
-use common::worlds::seen;
+use common::movement::PATIENCE;
+use common::worlds::{seen, seen_for_ticks, stays};
+use std::time::Instant;
+
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 use orewyn::tools::testclient::{Seen, TestClient};
 
-/// Waits until the client sees `want` at `at`, for at most five seconds.
+/// Waits until the client sees `want` at `at`, and returns the sounds it heard by then.
 async fn becomes(client: &mut TestClient, at: [i32; 3], want: &str) -> Vec<Seen> {
     let want = state_of(want);
     let [x, y, z] = at;
     let mut got = Vec::new();
-    for _ in 0..50 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
+    let deadline = Instant::now() + PATIENCE;
+    while client.block_at(x, y, z) != want && Instant::now() < deadline {
         got.extend(seen(client, 100).await);
     }
     assert_blocks(client, &[(at, want)]);
@@ -89,18 +90,22 @@ async fn an_item_presses_a_wooden_plate_and_not_a_stone_one() {
             "setblock 3 63 4 stone_pressure_plate",
         ],
     );
-    for (z, sequence) in [(2.5, 1), (4.5, 2)] {
+    for (z, sequence, plate) in [(2, 1, "oak"), (4, 2, "stone")] {
         // Ann throws the item while standing in the plate and leaves before she can pick it up.
-        ann.move_to(3.5, 63.0, z).await.unwrap();
+        let middle = f64::from(z) + 0.5;
+        ann.move_to(3.5, 63.0, middle).await.unwrap();
         ann.set_creative_slot(HOTBAR, item("stone")).await.unwrap();
         ann.select_slot(HOTBAR - 36).await.unwrap();
         ann.look(0.0, 90.0).await.unwrap();
         dig(&mut ann, PlayerActionKind::DropItem, [0, 0, 0], sequence).await;
-        seen(&mut ann, 500).await;
+        let down = format!("{plate}_pressure_plate[powered=true]");
+        passes(&mut bob, [3, 63, z], &down).await;
         ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     }
-    // Long enough for a plate that only the player pressed to come up again.
-    seen(&mut bob, 2000).await;
+    // The plate that only the player pressed comes up. The other one, which Ann left first,
+    // is looked at again within 20 ticks of that.
+    becomes(&mut bob, [3, 63, 4], "stone_pressure_plate").await;
+    seen_for_ticks(&instance, &mut bob, 20).await;
     assert_blocks(
         &bob,
         &[
@@ -175,7 +180,7 @@ async fn a_comparator_reads_both_halves_of_a_large_chest() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann chest 2");
-    ann.wait(300).await;
+    ann.until(|p| p.own.total(item("chest")) == 2).await;
     ann.use_on([2, 62, 2]).await;
     ann.use_on([3, 62, 2]).await;
     commands(
@@ -186,13 +191,13 @@ async fn a_comparator_reads_both_halves_of_a_large_chest() {
             "give Ann stone 64",
         ],
     );
-    ann.wait(300).await;
+    ann.until(|p| p.own.total(item("stone")) == 64).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on([3, 63, 2]).await;
     // The stack fills the right half; the comparator is next to the left one.
     ann.click(ann.window(), 81, 0, ContainerInput::QuickMove)
         .await;
-    ann.wait(1000).await;
+    passes(&mut ann.client, [2, 63, 4], "redstone_lamp[lit=true]").await;
     assert_blocks(
         &ann.client,
         &[([2, 63, 4], state_of("redstone_lamp[lit=true]"))],
@@ -227,7 +232,7 @@ async fn an_arrow_hits_a_target_and_holds_a_wooden_button_down() {
     let down = "oak_button[face=floor,powered=true]";
     becomes(&mut ann, [0, 63, 3], down).await;
     // Longer than a press without an arrow lasts.
-    seen(&mut ann, 2500).await;
-    assert_blocks(&ann, &[([0, 63, 3], state_of(down))]);
+    let held = |c: &TestClient| c.block_at(0, 63, 3) == state_of(down);
+    stays(&mut ann, 2500, held).await;
     instance.shutdown().await;
 }
