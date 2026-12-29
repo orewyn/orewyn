@@ -72,7 +72,7 @@ pub struct Chunk {
     /// What plugins store on the chunk (key `None`) and on its blocks: one binary NBT
     /// compound each, saved with the chunk. A block loses its own when it becomes another.
     pub data: BTreeMap<Option<BlockPos>, Vec<u8>>,
-    /// Data that orewyn does not understand (unknown NBT keys, upgrade data),
+    /// Data that Orewyn does not understand (unknown NBT keys, upgrade data),
     /// as an NBT compound that storage writes back unchanged. Empty for none.
     pub opaque: Vec<u8>,
     /// How the containers are stored.

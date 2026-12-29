@@ -35,6 +35,10 @@ interface state {
   /// The head of the bed that the player lies in, as `x`, `y` and `z`, or `none`.
   bed: func(player: player-handle) -> result<option<tuple<s32, s32, s32>>, string>;
 
+  /// What sits on the left or the right shoulder, as the binary NBT compound of the
+  /// entity with its `id` and `UUID`, or `none`.
+  shoulder: func(player: player-handle, left: bool) -> result<option<list<u8>>, string>;
+
   /// How a player's body is. `progress` is of the next level, 0 to below 1,
   /// and `total` is the experience points ever collected.
   record vitals-row {

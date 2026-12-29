@@ -10,7 +10,13 @@ fn a_player_who_fills_the_queue_takes_no_place_of_another() {
     // The sizes of an instance.
     let (link, events) = edge_channel(4096, 256, Duration::from_secs(1));
     let (flooder, other) = (Uuid::from_u128(1), Uuid::from_u128(2));
-    let say = |who| Acted::new(who, ClientAction::Chat("hello".to_owned())).unwrap();
+    let say = |who| {
+        Acted::new(
+            who,
+            ClientAction::Chat(orewyn::model::ChatMessage::plain("hello")),
+        )
+        .unwrap()
+    };
     for _ in 0..20_000 {
         link.acted(say(flooder));
     }

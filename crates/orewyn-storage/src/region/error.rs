@@ -22,7 +22,7 @@ pub enum RegionError {
         /// What is wrong.
         reason: String,
     },
-    /// The chunk uses a compression orewyn does not implement.
+    /// The chunk uses a compression Orewyn does not implement.
     #[error("{what}: unsupported compression type {id}")]
     UnsupportedCompression {
         /// The file or chunk, as text.
@@ -40,7 +40,7 @@ pub enum RegionError {
     },
     /// The chunk was written by another version of the game.
     #[error(
-        "chunk ({x}, {z}) has DataVersion {found}, but this version of orewyn reads {expected}: \
+        "chunk ({x}, {z}) has DataVersion {found}, but this version of Orewyn reads {expected}: \
          upgrading older worlds arrives in milestone 0.1.4"
     )]
     DataVersion {
@@ -50,7 +50,7 @@ pub enum RegionError {
         z: i32,
         /// The `DataVersion` in the chunk.
         found: i32,
-        /// The `DataVersion` that orewyn reads.
+        /// The `DataVersion` that Orewyn reads.
         expected: i32,
     },
     /// The request was out of range.

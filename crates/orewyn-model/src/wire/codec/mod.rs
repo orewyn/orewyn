@@ -10,7 +10,7 @@ pub use varint::{VarInt, VarLong, read_len, read_varint, write_len, write_varint
 
 /// A type that writes itself in the Java wire format.
 ///
-/// Encoding cannot fail: every value of an orewyn protocol type is valid.
+/// Encoding cannot fail: every value of an Orewyn protocol type is valid.
 pub trait Encode {
     /// Appends the wire form of `self` to `out`.
     fn encode(&self, out: &mut Vec<u8>);

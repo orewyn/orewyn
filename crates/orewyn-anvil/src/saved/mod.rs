@@ -5,7 +5,7 @@
 //! In 26.4.1 each is gzip NBT `{data: {...}, DataVersion}` under
 //! `data/minecraft/`, not in `level.dat`. Game rules and weather are one for a
 //! whole save, at its top; the world border is one for each dimension, in the
-//! dimension's own `data/minecraft/`. Keys that orewyn does not know stay as they
+//! dimension's own `data/minecraft/`. Keys that Orewyn does not know stay as they
 //! are.
 
 // ponytail: the DataVersion of an existing file is not checked, as for level.dat.

@@ -5,12 +5,13 @@ use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 
-/// What the types that breed with a horse eat, the horse, and what cats and ocelots eat.
+/// What the types that breed with a horse eat, the horse, and what cats, ocelots and wolves eat.
 pub fn eats(kind: &str) -> Vec<String> {
     match kind {
         "cat" | "ocelot" => ["minecraft:cod", "minecraft:salmon"]
             .map(ToString::to_string)
             .to_vec(),
+        "wolf" => Vec::from(["minecraft:beef".to_string()]),
         "axolotl" => Vec::from(["minecraft:tropical_fish_bucket".to_string()]),
         "horse" | "donkey" | "cow" => Vec::from(["minecraft:golden_carrot".to_string()]),
         _ => Vec::new(),
@@ -21,7 +22,8 @@ pub fn eats(kind: &str) -> Vec<String> {
 /// donkey. A cow it names with no baby, a pair that the core must give none.
 fn cross(senses: &MobSenses<'_>) -> (Option<u128>, Option<String>) {
     let mut loving = senses.near.iter().filter(|m| m.in_love);
-    let Some(other) = loving.find(|m| senses.in_love && matches!(&*m.kind, "donkey" | "cow")) else {
+    let Some(other) = loving.find(|m| senses.in_love && matches!(&*m.kind, "donkey" | "cow"))
+    else {
         return (None, None);
     };
     let baby = (other.kind == "donkey").then(|| "minecraft:mule".to_string());

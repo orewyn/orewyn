@@ -137,6 +137,16 @@ interface events {
   }
 
   /// The held item used on a block: how a client places one.
+  /// The body of `orewyn:player/chat`.
+  record chat-message {
+    /// What the player typed. It is plain text, never markup.
+    text: string,
+    /// Whether the player signed it and the signature holds.
+    signed: bool,
+    /// Names the message.
+    id: string,
+  }
+
   record use-on-block {
     hand: hand,
     block: block-position,
@@ -750,8 +760,8 @@ interface events {
     resource-pack(resource-pack),
     /// `orewyn:player/custom-click`.
     custom-click(custom-click),
-    /// `orewyn:player/chat`: the message as the player typed it.
-    chat(string),
+    /// `orewyn:player/chat`.
+    chat(chat-message),
     /// `orewyn:player/command`.
     command(command-event),
     /// `orewyn:player/command-suggest`.

@@ -127,7 +127,11 @@ impl State {
             }
             Deed::Explode { .. } | Deed::Lightning { .. } => {}
             Deed::Break(pos) => self.break_into_drops(world, pos),
-            Deed::BoneMeal(pos) => self.grow_now(world, pos, Growing::BoneMeal),
+            Deed::BoneMeal(pos) => {
+                if self.meal_claimed(world, pos).is_none() {
+                    self.grow_now(world, pos, Growing::BoneMeal);
+                }
+            }
             Deed::GrowTree(pos) => self.grow_now(world, pos, Growing::Tree),
             Deed::LevelEvent { pos, event, data } => {
                 self.level_event(world, pos, event, data);

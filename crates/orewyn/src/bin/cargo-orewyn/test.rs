@@ -55,7 +55,7 @@ fn replay(file: Option<&String>) -> Result<()> {
         .into_iter()
         .find_map(|c| c.platform_wit)
         .context("this crate does not depend on orewyn-sdk")?;
-    let root = platform.parent().context("the checkout of orewyn")?;
+    let root = platform.parent().context("the checkout of Orewyn")?;
     let config = Path::new(file).with_extension("toml");
     run::cargo(
         root,

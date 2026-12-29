@@ -4,7 +4,7 @@
 
 use super::{SessionError, failed, unavailable};
 
-/// The longest answer orewyn reads. A profile with its signed textures is a
+/// The longest answer Orewyn reads. A profile with its signed textures is a
 /// few KiB, and the discovery document is smaller.
 pub(super) const MAX_BODY: usize = 256 * 1024;
 

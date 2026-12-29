@@ -33,7 +33,7 @@ use alloc::vec::Vec;
 
 use crate::text::Text;
 
-/// The colour of a sign's letters.
+/// A dye colour, such as that of a sign's letters or of a cushion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum DyeColor {
@@ -70,6 +70,32 @@ pub enum DyeColor {
     /// Black, as a new sign writes.
     #[default]
     Black,
+}
+
+#[cfg(orewyn_worlds)]
+impl DyeColor {
+    /// The colour of vanilla's number, 0 (white) to 15 (black).
+    pub(crate) fn from_number(number: u8) -> Option<Self> {
+        const ALL: [DyeColor; 16] = [
+            DyeColor::White,
+            DyeColor::Orange,
+            DyeColor::Magenta,
+            DyeColor::LightBlue,
+            DyeColor::Yellow,
+            DyeColor::Lime,
+            DyeColor::Pink,
+            DyeColor::Gray,
+            DyeColor::LightGray,
+            DyeColor::Cyan,
+            DyeColor::Purple,
+            DyeColor::Blue,
+            DyeColor::Brown,
+            DyeColor::Green,
+            DyeColor::Red,
+            DyeColor::Black,
+        ];
+        ALL.get(usize::from(number)).copied()
+    }
 }
 
 /// One side of a sign: four lines, a colour and whether the letters glow.
