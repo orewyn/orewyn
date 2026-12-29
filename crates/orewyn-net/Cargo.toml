@@ -61,6 +61,7 @@ flate2 = { workspace = true }
 proptest = { workspace = true }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
+time = { workspace = true, features = ["parsing"] }
 
 [lints]
 workspace = true
