@@ -1,7 +1,5 @@
 //! The `orewyn:lifecycle` calls of a copy: save and restore.
 
-use wasmtime::component::WasmList;
-
 use crate::kernel::PluginFault;
 
 use crate::plugin::host::copy::Copy;
@@ -42,7 +40,7 @@ impl Copy {
             .map_err(PluginFault::Failed)?;
         let func = self
             .instance
-            .get_typed_func::<(), (Result<WasmList<u8>, String>,)>(&mut self.store, idx)
+            .get_typed_func::<(), (Result<Vec<u8>, String>,)>(&mut self.store, idx)
             .map_err(|e| PluginFault::Failed(format!("{e:#}")))?;
         let _running = arm(&mut self.store, &self.shared);
         let (result,) = func
@@ -50,16 +48,13 @@ impl Copy {
             .map_err(|e| PluginFault::Trap(format!("save trapped: {}", e.root_cause())))?;
         let state =
             result.map_err(|e| PluginFault::Failed(format!("save returned an error: {e}")))?;
-        // The slice is copied here in one go: to lift a `Vec<u8>` wasmtime goes byte by
-        // byte, which a debug build of this crate takes milliseconds over for each MiB.
-        let state = state.as_le_slice(&self.store);
         let bytes = state.len();
         if bytes > self.shared.state_max {
             return Err(PluginFault::Failed(format!(
                 "save returned {bytes} bytes, over plugin-reload.state-max-mib"
             )));
         }
-        Ok(state.to_vec())
+        Ok(state)
     }
 
     /// Calls `restore` with the state of an earlier save.
