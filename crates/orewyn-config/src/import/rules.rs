@@ -47,14 +47,6 @@ const WITHOUT: &[(&str, &str)] = &[
         "Orewyn has no list of connection IDs",
     ),
     (
-        "chat-spam-threshold-seconds",
-        "the chat spam limit stays at vanilla's default of 10 seconds",
-    ),
-    (
-        "command-spam-threshold-seconds",
-        "the command spam limit stays at vanilla's default of 10 seconds",
-    ),
-    (
         "enable-jmx-monitoring",
         "there is no Java; see the `[metrics]` table",
     ),
@@ -138,6 +130,11 @@ pub(super) fn apply(draft: &mut Draft) {
     for (name, key) in [
         ("max-tick-time", "max-tick-time-ms"),
         ("pause-when-empty-seconds", "pause-when-empty-seconds"),
+        ("chat-spam-threshold-seconds", "chat-spam-threshold-seconds"),
+        (
+            "command-spam-threshold-seconds",
+            "command-spam-threshold-seconds",
+        ),
     ] {
         if let Some(n) = draft.number(name, ANY) {
             draft.set(&[key], n.clamp(0, i64::from(u32::MAX)));

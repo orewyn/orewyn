@@ -59,6 +59,10 @@ pub struct ConfigFile {
     pub max_logins_per_address_per_minute: u32,
     /// Packets a second that a client in play may send on average.
     pub max_packets_per_second: u32,
+    /// Seconds of chat messages that a player may save up; 0 is no limit.
+    pub chat_spam_threshold_seconds: u32,
+    /// The same for commands, which count apart from chat.
+    pub command_spam_threshold_seconds: u32,
     /// URL of the Minecraft services discovery document, which names the
     /// session check endpoint.
     pub services_discovery_url: Secret,
@@ -181,6 +185,8 @@ impl Default for ConfigFile {
             pre_play_timeout_ms: 60_000,
             max_logins_per_address_per_minute: 60,
             max_packets_per_second: 500,
+            chat_spam_threshold_seconds: 10,
+            command_spam_threshold_seconds: 10,
             services_discovery_url: "https://discovery.minecraftservices.com/minecraft/client"
                 .into(),
             session_timeout_ms: 10_000,
