@@ -115,6 +115,24 @@ pub fn bone_meal(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
     })
 }
 
+/// `build` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn build(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    head: u32,
+    player: Option<WitPlayer>,
+) -> Result<bool, String> {
+    let player = player.map(PlayerHandle::from_wit);
+    with_level(world, seed, |inst, ctx, level| {
+        inst.built(ctx, level, pos(at), BlockState(head), player)
+    })
+}
+
 /// `step-ons` of the behaviour export.
 ///
 /// # Errors

@@ -1,6 +1,8 @@
 //! The call of `orewyn:block/behaviour`: the level of one world goes into the store of the
 //! copy and comes back after the call, whatever the call did.
 
+mod build;
+
 use orewyn_shared::world::behaviour::Held;
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
