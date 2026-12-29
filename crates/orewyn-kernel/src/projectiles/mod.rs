@@ -51,6 +51,7 @@ mod strike;
 mod struck;
 mod stuck;
 mod targets;
+mod throwback;
 mod thrown;
 mod trident;
 mod volley;

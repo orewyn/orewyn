@@ -225,7 +225,7 @@ Its minds can also give each mob its own speed, jump strength and health, and ta
 
 The provider also breeds mobs of two types. A mind names a mate of another type and the type of the baby, and without that type the pair has none ([ADR-0744](../adr/ADR-0744-the-mind-that-names-a-mate-chooses-the-type-of-the-baby.md), [guide](../guides/sdk/mob-providers.md#breeding)). A rule can name an item that a breeding drops instead of a baby, as a sniffer drops its egg ([ADR-2597](../adr/ADR-2597-a-breeding-rule-can-drop-an-item.md)).
 
-The provider also turns a mob into one of another type in place, and the mob keeps its name, gear, age, vehicle, riders, lead, tags, plugin values and whether it despawns. Lightning and shears turn mobs through the same code. A mob that rides something is asked too, but only its looks, its new type and what it turns away are applied ([ADR-2112](../adr/ADR-2112-the-mind-of-a-mob-turns-it-into-another-type.md), [guide](../guides/sdk/mob-providers.md#turn-into-another-type)).
+The provider also turns a mob into one of another type in place, and the mob keeps its name, gear, age, vehicle, riders, lead, tags, plugin values and whether it despawns. Lightning and shears turn mobs through the same code. A mob that rides something is asked too, but only its looks, its new type and what it turns away or throws back are applied ([ADR-2112](../adr/ADR-2112-the-mind-of-a-mob-turns-it-into-another-type.md), [guide](../guides/sdk/mob-providers.md#turn-into-another-type)).
 
 The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)). A mind can hand items to and from a player, choose what its own mob looks for, hear note blocks and jukeboxes and duplicate its mob ([ADR-2518](../adr/ADR-2518-the-mind-of-a-mob-runs-allays.md)).
 
@@ -240,6 +240,8 @@ The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/
 The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)). It says what a mount wears and how large its chest is ([ADR-0754](../adr/ADR-0754-the-provider-of-mobs-says-what-a-mount-wears.md)).
 
 A mind also says which projectiles its mob turns away, such as arrows for a shut shulker. One of them does no harm: an arrow bounces off, and no damage event is raised. The core has no such rule of its own for a type ([ADR-3182](../adr/ADR-3182-the-mind-of-a-mob-says-which-projectiles-it-turns-away.md), [guide](../guides/sdk/mob-providers.md#turn-projectiles-away)).
+
+It can also say which projectiles the mob throws back, as a breeze does. One of them flies back before the hit, at half its speed ([ADR-3190](../adr/ADR-3190-a-mob-that-throws-a-projectile-back-is-not-hit.md), [guide](../guides/sdk/mob-providers.md#throw-projectiles-back)).
 
 The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world. It can also shoot llama spit ([ADR-0781](../adr/ADR-0781-the-provider-of-mobs-shoots-llama-spit.md)), ghast fireballs and wither skulls ([ADR-2875](../adr/ADR-2875-ghast-fireballs-and-wither-skulls.md)), and dragon fireballs ([ADR-2877](../adr/ADR-2877-dragon-fireballs.md)).
 

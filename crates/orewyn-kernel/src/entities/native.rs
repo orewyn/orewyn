@@ -140,6 +140,9 @@ impl State {
             if let Some(names) = &action.turns_away {
                 self.set_turns_away(id, names);
             }
+            if let Some(throws) = &action.throws_back {
+                self.set_throws_back(id, throws);
+            }
             if self.entities.all.get(&id).is_some_and(|e| e.no_ai) {
                 self.act_without_ai(id, &action);
             } else {

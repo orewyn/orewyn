@@ -8,7 +8,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::gateway::Passage;
-use super::impact::{Impacted, Met};
+use super::impact::Met;
 use super::launch::unit;
 use super::{Hit, Shot, Thrown, step::Blocks};
 use crate::kernel::blocks::side;
@@ -185,17 +185,7 @@ impl State {
                 None => None,
             };
             if let Some(met) = met {
-                let impacted = Impacted::Shot {
-                    id,
-                    world: world.to_owned(),
-                    shot,
-                    met,
-                    before: [0.0; 3],
-                };
-                if let Some(impacted) = self.ask_impact(impacted) {
-                    self.do_impact(impacted);
-                }
-                return;
+                return self.meet(id, world, shot, met, [0.0; 3]);
             }
         }
         rocket.life = rocket.life.saturating_add(1);
