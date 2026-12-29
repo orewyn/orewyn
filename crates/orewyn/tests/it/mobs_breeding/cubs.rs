@@ -33,7 +33,7 @@ fn wolves_in_love(owner: [u8; 16]) -> String {
     let mut schematic = Schematic::from_fn([1, 1, 1], version, |_, _, _| "minecraft:air").unwrap();
     schematic.entities = [0.5, 2.5]
         .map(|z| Entity {
-            pos: [0.5, 0.0, z],
+            pos: [0.5, 0.0, z].into(),
             id: "minecraft:wolf".to_owned(),
             data: encode_to_vec(&data),
         })

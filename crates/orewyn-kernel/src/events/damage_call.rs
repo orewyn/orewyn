@@ -1,5 +1,6 @@
 //! What a damage event carries.
 
+use super::target_call::TargetEntity;
 pub use crate::kernel::plugin_input::EventEntity;
 use orewyn_contracts::contracts::Handle;
 
@@ -13,6 +14,8 @@ pub struct DamageCall {
     pub mob: Option<EventEntity>,
     /// The player who did it.
     pub attacker: Option<Handle>,
+    /// The mob that hurt a player.
+    pub attacker_mob: Option<TargetEntity>,
     /// The damage type, such as `minecraft:player_attack`.
     pub kind: String,
     /// The number of the blow that waits.
@@ -40,6 +43,8 @@ pub struct MobDeathCall {
     pub entity: EventEntity,
     /// The player who dealt the last blow.
     pub killer: Option<Handle>,
+    /// The mob that did, if no player did.
+    pub killer_mob: Option<EventEntity>,
     /// The damage type, such as `minecraft:fall`.
     pub kind: String,
     /// What it drops: each item and how many.

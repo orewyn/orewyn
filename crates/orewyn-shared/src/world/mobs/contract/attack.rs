@@ -58,6 +58,8 @@ impl Wire for MobAttack {
                 shot.at.put(out);
                 shot.speed.put(out);
                 shot.spread.put(out);
+                shot.damage.put(out);
+                shot.effects.put(out);
             }
         }
     }
@@ -74,6 +76,8 @@ impl Wire for MobAttack {
                 at: Wire::take(input)?,
                 speed: f32::take(input)?,
                 spread: f32::take(input)?,
+                damage: f32::take(input)?,
+                effects: Wire::take(input)?,
             }),
             _ => return None,
         })

@@ -192,6 +192,7 @@ Version 0.1.0; implemented by the host.
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
 - `particle-burst(player: Handle, kind: Vec<u8>, dx: f32, dy: f32, dz: f32, speed: f32, count: u32) -> ()`
 - `sound(player: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
+- `world-sound(target: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
 - `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `stop-sound(player: Handle, sound: String, category: String) -> ()`
@@ -270,12 +271,14 @@ Version 0.1.0; implemented by the host.
 - `restore(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>) -> ()`
 - `restore-tagged(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>, tag: u32) -> ()`
 - `remove-restored(target: Handle, tag: u32) -> ()`
+- `remove-placed(target: Handle, uuid: String) -> ()`
 - `turn-stand(target: Handle, uuid: String, yaw: f32, pitch: f32) -> ()`
 - `dress-stand(target: Handle, uuid: String, items: Vec<u8>) -> ()`
 - `set-frame(target: Handle, uuid: String, item: Vec<u8>, turn: u8) -> ()`
 - `spawn-item(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, delay: u32) -> ()`
 - `spawn-projectile(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: Option<Handle>) -> ()`
 - `spawn-minecart(target: Handle, kind: String, x: f64, y: f64, z: f64) -> ()`
+- `spawn-minecart-from(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64) -> ()`
 - `spawn-experience(target: Handle, points: u32, x: f64, y: f64, z: f64) -> ()`
 - `summon(target: Handle, kind: String, x: f64, y: f64, z: f64, yaw: f32, data: Vec<u8>) -> ()`
 - `take-item(target: Handle, uuid: String, count: u8) -> ()`
@@ -283,6 +286,8 @@ Version 0.1.0; implemented by the host.
 - `push-cart(target: Handle, uuid: String, vx: f64, vy: f64, vz: f64) -> ()`
 - `take-into-hive(target: Handle, x: i32, y: i32, z: i32, uuid: String, min_ticks: u32) -> ()`
 - `release-from-hive(target: Handle, x: i32, y: i32, z: i32, index: u32, to_x: f64, to_y: f64, to_z: f64, delivered: bool) -> ()`
+- `move-to-shoulder(target: Handle, uuid: String, player: Handle, left: bool) -> ()`
+- `take-off-shoulder(target: Handle, player: Handle, left: bool, x: f64, y: f64, z: f64) -> ()`
 - `teleport(target: Handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `teleport-many(target: Handle, moves: Vec<u8>) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
@@ -533,6 +538,7 @@ Version 0.3.0; implemented by the host.
 - `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
+- `shoulder(player: Handle, left: bool) -> Option<Vec<u8>>`
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
@@ -594,6 +600,8 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `snbt(text: String) -> Vec<u8>`
+- `written-item(text: String) -> Vec<u8>`
+- `item-matches(predicate: String, item: Vec<u8>) -> bool`
 - `block(state: u32) -> String`
 - `item(name: String) -> String`
 - `tag(registry: String, tag: String) -> String`

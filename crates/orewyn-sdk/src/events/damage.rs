@@ -4,9 +4,10 @@
 use super::decl::{CANCEL, NUMBER, event, value};
 use alloc::string::String;
 
-use super::EntityDamage;
 use super::decisions::{FieldDef, Hit, Modifier, decide_fn};
+use super::hit::target_entity;
 use super::{Decisions, Raised, Value};
+use super::{EntityDamage, TargetEntity};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -18,6 +19,9 @@ pub struct PlayerDamage {
     pub player: PlayerHandle,
     /// The player who did it, if one did.
     pub attacker: Option<PlayerHandle>,
+    /// The mob that did it, if no player did: it bit, hit or shot the player. Its `uuid` is
+    /// the ID that the mind of a mob knows it by.
+    pub attacker_mob: Option<TargetEntity>,
     /// The damage type, such as `minecraft:player_attack`.
     pub kind: String,
     /// Damage that enters the armour stage.
@@ -135,6 +139,7 @@ pub(super) fn damage(d: pe::DamageRequest) -> Raised {
     Raised::PlayerDamage(PlayerDamage {
         player: PlayerHandle::from_wit(d.player),
         attacker: d.attacker.map(PlayerHandle::from_wit),
+        attacker_mob: d.attacker_mob.map(target_entity),
         kind: d.kind,
         damage: real(d.damage),
         armor: real(d.armor),

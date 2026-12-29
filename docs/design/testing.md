@@ -19,7 +19,7 @@ Rules:
 - Property tests check rules that apply to all inputs. Examples: the order of decisions does not change a merge result; a codec round trip gives the same packet.
 - Tests are deterministic: fixed seed, fixed tick count. A failed test saves a replay.
 - Tier 1 tests are integration tests.
-- The SDK test harness (`orewyn::test`) lets each plugin ship its own integration tests. A scenario holds inputs only and the result is an observation log ([ADR-0072](../adr/ADR-0072-the-observation-log.md)). `.keep_players()` saves the default world of a run, so that a plugin can test what it stores on a player ([ADR-0519](../adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)). The templates are tested by `cargo xtask templates` in the commit checks. Guide: [testing plugins](../guides/sdk/testing.md).
+- The SDK test harness (`orewyn::test`) lets each plugin ship its own integration tests. A scenario holds inputs only and the result is an observation log ([ADR-0072](../adr/ADR-0072-the-observation-log.md)). `.keep_players()` saves the default world of a run, so that a plugin can test what it stores on a player ([ADR-0519](../adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)). The examples are tested by `cargo xtask examples`. Guide: [testing plugins](../guides/sdk/testing.md).
 
 ## Where the tests run
 
@@ -30,6 +30,7 @@ GitHub Actions runs every test that a change can break for each pull request tha
 - **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests it wrote ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). The instances of the `orewyn` tests tick 20 times a second. A test that only waits for timers of the game calls `common::clock::hurry`: its instances tick five times as fast, the ticks of a wait run back to back, and ticks too slow for 20 a second fail it ([ADR-2652](../adr/ADR-2652-a-test-asks-for-the-fast-clock.md)).
 - **Integration tests**: `crates/orewyn/tests/it/`. Each test starts an instance in the same process on a free port and drives it with `orewyn::tools::testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
+- **Time**: the game also runs between the waits of a test, so a test does not expect an exact count of what time alone makes, such as smelted items.
 - **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.
 - **Fuzz tests**: `fuzz/` has one target per state and direction. They must not panic or allocate above the limits.
 - **Swarm tests**: tests with many players use `orewyn::tools::swarm::Swarm` (`crates/orewyn/tests/it/swarm.rs`); a swarm of 64 idle players, churn, the codec check under load and the schedule hash are integration tests. The load test of a running server is [gauge](https://github.com/orewyn/gauge), outside this repository.

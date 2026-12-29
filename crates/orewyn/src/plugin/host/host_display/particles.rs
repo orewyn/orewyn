@@ -2,6 +2,7 @@
 
 use crate::kernel::Worlds;
 use crate::model::PlayerCommand;
+use crate::model::item::{ItemStack, read_items};
 use crate::model::particles::{ParticleBatch, ParticleData, ParticleStyle};
 use crate::plugin::contracts::ContractError;
 
@@ -60,7 +61,8 @@ pub(in crate::plugin::host) fn burst(
     speed: f32,
     count: u32,
 ) -> Result<PlayerCommand, ContractError> {
-    let (position, mut styles) = ParticleBatch::kind_from_wire(kind).map_err(failed)?;
+    let read = |bytes: &[u8]| item(worlds, bytes);
+    let (position, mut styles) = ParticleBatch::kind_from_wire(kind, &read).map_err(failed)?;
     let [dx, dy, dz] = spread.map(f64::from);
     at_most(MAX_BURST, &[dx, dy, dz, f64::from(speed)], count)?;
     if speed < 0.0 {
@@ -77,6 +79,14 @@ pub(in crate::plugin::host) fn burst(
     })
 }
 
+/// The one item of an item particle.
+fn item(worlds: &Worlds, bytes: &[u8]) -> Result<ItemStack, String> {
+    let data = worlds.item_data().unwrap_or_default();
+    let entries = read_items(&data, bytes, None)?;
+    let stack = entries.into_iter().find_map(|(_, stack)| stack);
+    stack.ok_or_else(|| "an item particle needs an item".to_owned())
+}
+
 /// A block state ID past the registry would end the client's connection.
 fn existing(worlds: &Worlds, styles: &[ParticleStyle]) -> Result<(), ContractError> {
     for style in styles {
@@ -89,7 +99,7 @@ fn existing(worlds: &Worlds, styles: &[ParticleStyle]) -> Result<(), ContractErr
 
 /// A batch whose block states exist.
 pub(super) fn batch(worlds: &Worlds, bytes: &[u8]) -> Result<PlayerCommand, ContractError> {
-    let batch = ParticleBatch::from_wire(bytes).map_err(failed)?;
+    let batch = ParticleBatch::from_wire(bytes, &|held| item(worlds, held)).map_err(failed)?;
     existing(worlds, &batch.styles)?;
     Ok(PlayerCommand::Particles(batch))
 }

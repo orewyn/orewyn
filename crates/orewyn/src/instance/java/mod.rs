@@ -20,7 +20,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::config::Config;
-use crate::edge::{Auth, EdgeContext, EdgeSettings};
+use crate::edge::{Auth, ChatSigning, EdgeContext, EdgeSettings};
 use crate::instance::metrics::Metrics;
 use crate::instance::running::{Listening, Parts};
 use crate::net::{ConnectionConfig, Listener};
@@ -29,6 +29,7 @@ use crate::net::{ConnectionConfig, Listener};
 pub(super) struct Java {
     greeting: greeting::Greeting,
     auth: Auth,
+    chat: Option<ChatSigning>,
 }
 
 impl Java {
@@ -36,6 +37,7 @@ impl Java {
         Ok(Self {
             greeting: greeting::load(config)?,
             auth: settings::auth(config, metrics.instruments())?,
+            chat: settings::chat_signing(config, metrics.instruments())?,
         })
     }
 
@@ -57,6 +59,7 @@ impl Java {
             parts.spawns,
             crate::instance::vanilla::edge_ids(&config.data_dir)?,
         );
+        edge.chat.clone_from(&self.chat);
         adjust(&mut edge);
         Ok(Arc::new(EdgeContext::new(
             edge,

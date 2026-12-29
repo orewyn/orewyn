@@ -16,6 +16,17 @@ package host:blocks@0.2.0;
 interface level {
   use host:types/handles@0.2.0.{world-handle};
 
+  /// Why a block changes, which names the `orewyn:block/*` event that the change raises.
+  enum cause {
+    grow,
+    spread,
+    burn,
+    ignite,
+    fade,
+    form,
+    decay,
+  }
+
   /// A copy of a section: its version and its blocks.
   record section-data {
     version: u64,
@@ -30,6 +41,15 @@ interface level {
   /// once, and the blocks of the core around it react before the call returns. The answer is
   /// the packed sections whose copies are stale because of it, beside the block that was set.
   set: func(target: world-handle, at: u64, state: u32, updates: u32) -> result<list<u64>, string>;
+
+  /// Changes blocks for a cause, as one change of the core: it raises the cause's event,
+  /// named for the block at `from` and the first of `blocks`, and a plugin can cancel it.
+  /// Each block is its position and its state. While no plugin watches the event, the blocks
+  /// are set at once and the answer is as for `set`. While one does, the answer is `none`:
+  /// nothing is set yet, and the blocks are set in the next tick unless the change is
+  /// cancelled or the first block has changed. `burn` primes TNT that it burns; `decay`
+  /// takes the blocks away with their drops, whatever state is given.
+  change: func(target: world-handle, %from: u64, why: cause, blocks: list<tuple<u64, u32>>) -> result<option<list<u64>>, string>;
 
   /// Breaks a block, which drops its loot and what it held and tells the neighbours. The answer
   /// is as for `set`, with the section of the block itself.
@@ -95,6 +115,13 @@ interface level {
   /// themselves, such as the arm of a piston. Call it before the blocks change.
   show-event: func(target: world-handle, at: u64, state: u32, id: u8, param: u8) -> result<_, string>;
 
+  /// Whether the piston at `at` may move as far as `to`, the farthest block along its facing
+  /// that the move fills or takes a block from, for its block event `id`. Ask before any
+  /// change: while a plugin watches `orewyn:block/piston`, the first ask raises it and answers
+  /// `false`. A move that nothing cancels raises the block event again, and the same ask then
+  /// answers `true`.
+  can-move: func(target: world-handle, at: u64, id: u8, param: u8, to: u64) -> result<bool, string>;
+
   /// The moving block at `at`.
   get-moving: func(target: world-handle, at: u64) -> result<option<moving>, string>;
 
@@ -119,6 +146,28 @@ interface level {
   /// and a slot that the container does not have is left out. It applies at once, in the
   /// order of the other writes, and comparators hear of it. Needs the permission
   /// `host:inventory/write` too. It counts as a block that is set, and a question of a
-  /// station may not call it.
+  /// station may not call it. An item for a composter is composted after the call. Fails for
+  /// a stack that the block cannot hold.
   set-container: func(target: world-handle, at: u64, items: list<u8>) -> result<_, string>;
+
+  /// Spawns a mob of the instance as a monster spawner does, if it may appear there
+  /// ([ADR-2573](../../../docs/adr/ADR-2573-plugins-spawn-natural-mobs-from-block-hooks.md)).
+  /// It gets the spawn gear of its type, despawns and is saved as other vanilla mobs are,
+  /// and the provider of the world's mobs moves it. It is not this plugin's.
+  ///
+  /// `kind` is a vanilla type that lives. Its feet are at `x`, `y`, `z` and it looks to
+  /// `yaw`. `data` is its NBT as a network NBT compound of at most 64 KiB, or empty for
+  /// none. `light` is the lowest and highest block light and then the lowest and highest
+  /// sky light that it needs, in place of the light rules of its type.
+  ///
+  /// The answer says whether it may appear: not where its rules or the light refuse it,
+  /// where something is in its way, or for a monster on peaceful. It appears when the call
+  /// is over. At most 256 in one call, which a question of a station may not make. Needs
+  /// the permission `host:entities/write` too.
+  spawn-natural: func(target: world-handle, kind: string, x: f64, y: f64, z: f64, yaw: f32, data: list<u8>, light: option<tuple<u8, u8, u8, u8>>) -> result<bool, string>;
+
+  /// How many entities of the type `kind` reach into the box from `min` to `max`, whoever
+  /// spawned them, those that this call spawned included. Needs the permission
+  /// `host:entities/read` too.
+  count-entities: func(target: world-handle, kind: string, min: tuple<f64, f64, f64>, max: tuple<f64, f64, f64>) -> result<u32, string>;
 }

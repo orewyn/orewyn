@@ -56,7 +56,7 @@ impl State {
             _ => return,
         };
         if !key.is_empty() {
-            self.custom(player, &format!("minecraft:{key}"), 1);
+            self.interacted(player, key);
         }
     }
 

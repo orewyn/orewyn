@@ -98,6 +98,10 @@ pub enum ArgKind {
     Particle,
     /// The rest of the line, whose selectors are replaced by the names that they mean.
     Message,
+    /// One score holder: a name that need not be a player, a UUID or a selector.
+    ScoreHolder,
+    /// Score holders: a name that need not be a player, a UUID, `*` or a selector.
+    ScoreHolders,
 }
 
 // The bounds of a decimal are finite, never `NaN`.

@@ -3,10 +3,14 @@
 use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom};
 use orewyn_contracts::contracts::Handle;
 
+use super::share::Limit;
 use super::{ClientOp, Op, Sender, SoundSource, Worlds, lock_err};
 
 /// The most sounds that one plugin plays or stops for one player in one tick.
 pub const MAX_SOUNDS_PER_TICK: u32 = 32;
+
+/// The most sounds that one plugin plays at places of worlds in one tick.
+pub const MAX_WORLD_SOUNDS_PER_TICK: usize = 256;
 
 /// Where a plugin says a sound comes from.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -45,6 +49,30 @@ impl Worlds {
             }
         };
         self.push_sound(by, listener, op)
+    }
+
+    /// Asks to play a sound at a place of a world to every player near enough to hear it.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, or more than [`MAX_WORLD_SOUNDS_PER_TICK`] in this tick.
+    pub fn play_world_sound(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        at: [f64; 3],
+        sound: NamedSound,
+    ) -> Result<(), String> {
+        let world = self.known_world(world)?;
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        if q.share.used(by.plugin, Limit::WorldSounds).0 >= MAX_WORLD_SOUNDS_PER_TICK {
+            return Err(format!(
+                "at most {MAX_WORLD_SOUNDS_PER_TICK} sounds a tick at places of worlds"
+            ));
+        }
+        q.share.record(by.plugin, Limit::WorldSounds, 1, 0);
+        Self::push_locked(&mut q, by, Op::WorldSound { world, at, sound });
+        Ok(())
     }
 
     /// Asks to stop sounds of one player: by name, by category, both or all.

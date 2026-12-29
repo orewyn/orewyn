@@ -14,6 +14,15 @@ interface read {
   /// as `v`. The text is at most 32 KiB.
   snbt: func(text: string) -> result<list<u8>, string>;
 
+  /// One of the item that `text` writes, as `give` takes it, packed as one item of
+  /// `host:inventory`. The text is at most 32 KiB.
+  written-item: func(text: string) -> result<list<u8>, string>;
+
+  /// Whether the item, packed the same way, passes the item predicate that `clear` takes,
+  /// with its default components. No bytes only reads the predicate. The text is at most
+  /// 32 KiB.
+  item-matches: func(predicate: string, item: list<u8>) -> result<bool, string>;
+
   /// The properties of a block state as `key=value` lines: `solid`, `full-cube` (its collision box
   /// is a whole block), `replaceable`, `air`, `liquid` (holds a fluid), `requires-tool` (drops
   /// nothing without the right tool), `hardness` (-1 for unbreakable), `light-emission` and
@@ -25,9 +34,10 @@ interface read {
   /// `food-always-eat`.
   item: func(name: string) -> result<string, string>;
 
-  /// The members of a tag, one on each line, as the world's data packs merged it. `registry`
-  /// is `block`, `item`, `fluid`, `biome`, `enchantment` or `entity_type`, and `tag` is
-  /// written as `minecraft:logs` or `logs`.
+  /// The members of a tag, one on each line, as the world's data packs merged it. They
+  /// are in vanilla's order: that of the tag files, pack after pack, a nested tag in its
+  /// place, each once. `registry` is `block`, `item`, `fluid`, `biome`, `enchantment` or
+  /// `entity_type`, and `tag` is written as `minecraft:logs` or `logs`.
   tag: func(registry: string, tag: string) -> result<string, string>;
 
   /// Whether an entry of a registry, such as a block or a biome, is in a tag. A block may be

@@ -183,6 +183,15 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.block_hook(level, hook, seed, starts)
     }
 
+    fn bone_meal(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+    ) -> Result<bool, PluginFault> {
+        self.locked()?.bone_meal(level, seed, at)
+    }
+
     fn block_steps(
         &mut self,
         level: &crate::kernel::Lent,
@@ -204,6 +213,33 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
     ) -> Result<bool, PluginFault> {
         self.locked()?
             .block_use(level, seed, at, player, hand, item)
+    }
+
+    fn hold_use(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        used: &crate::kernel::HeldCall,
+    ) -> Result<u32, PluginFault> {
+        self.locked()?.hold_use(level, seed, used)
+    }
+
+    fn held_steps(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<Vec<u32>, PluginFault> {
+        self.locked()?.held_steps(level, seed, uses)
+    }
+
+    fn held_ends(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        uses: &[crate::kernel::HeldCall],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.held_ends(level, seed, uses)
     }
 
     fn station(

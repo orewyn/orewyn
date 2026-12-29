@@ -65,8 +65,6 @@ impl Guest for Scores {
         );
         let decided = ping_batch(&input, |_| PingDecision::motd(&text));
         Ok(TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided,
             verdict: None,
         })

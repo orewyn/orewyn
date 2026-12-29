@@ -1,0 +1,11 @@
+[[plugin]]
+id = "example:greeting-consumer"
+version = "0.1.0"
+
+# `optional`: the plugin loads when the provider is missing or off, and
+# every call then returns an error. Use `requires` when it cannot work without it.
+[plugin.optional]
+"example:greeting/greeter" = "^1"
+
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]

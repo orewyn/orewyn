@@ -26,7 +26,8 @@ fn inside([x, y, z]: [f64; 3]) -> bool {
 
 fn check(q: &PathQuery) -> Result<(), &'static str> {
     let size = |v: f32| v > 0.0 && v <= MAX_SIZE;
-    if !inside(q.feet) || !q.targets.iter().all(|t| inside(t.map(f64::from))) {
+    let target = |t: &BlockPos| <[i32; 3]>::from(*t).map(f64::from);
+    if !inside(q.feet.into()) || !q.targets.iter().all(|t| inside(target(t))) {
         return Err("a position is inside the world border");
     }
     if !size(q.width) || !size(q.height) {
@@ -74,7 +75,7 @@ pub(crate) fn request(q: &PathQuery) -> Result<PathRequest, String> {
         PathMode::Fly => Mode::Fly,
         PathMode::Climb => Mode::Climb,
     };
-    let mut mover = Mover::new(mode, q.feet, q.width, q.height);
+    let mut mover = Mover::new(mode, q.feet.into(), q.width, q.height);
     mover.step_height = q.step_height;
     mover.max_fall = q.max_fall.cast_signed();
     mover.follow_range = q.follow_range;
@@ -96,27 +97,19 @@ pub(crate) fn request(q: &PathQuery) -> Result<PathRequest, String> {
     Ok(PathRequest {
         entity: EntityId(0),
         mover,
-        targets: q.targets.iter().map(|&t| block(t)).collect(),
+        targets: q.targets.clone(),
         reach: q.reach.cast_signed(),
     })
-}
-
-const fn block([x, y, z]: [i32; 3]) -> BlockPos {
-    BlockPos { x, y, z }
-}
-
-const fn array(p: BlockPos) -> [i32; 3] {
-    [p.x, p.y, p.z]
 }
 
 /// A path as a plugin gets it.
 pub(crate) fn found(path: &Path) -> FoundPath {
     FoundPath {
-        nodes: path.nodes.iter().map(|n| array(n.pos)).collect(),
-        target: array(path.target),
+        nodes: path.nodes.iter().map(|n| n.pos).collect(),
+        target: path.target,
         reached: path.reached,
         distance: path.distance,
-        climb_to: path.climb_to.map(array),
+        climb_to: path.climb_to,
     }
 }
 
@@ -132,7 +125,7 @@ mod tests {
     fn a_query_becomes_a_request_and_numbers_that_no_mob_has_are_refused() {
         assert_eq!(request(&walk()).map(|r| r.reach), Ok(1));
         let bad: [fn(&mut PathQuery); 6] = [
-            |q| q.feet[0] = f64::NAN,
+            |q| q.feet.x = f64::NAN,
             |q| q.width = 0.0,
             |q| q.follow_range = 1_000.0,
             |q| q.targets.clear(),

@@ -67,7 +67,7 @@ fn teleport_many(call: &Call<'_>, world: Id, bytes: &[u8]) -> Result<(), Contrac
     // Every move is checked before the first is asked for.
     let moves = list::<EntityMove>(worlds, bytes)?
         .into_iter()
-        .map(|m| Ok((m.number, teleport(m.position, m.rotation)?)))
+        .map(|m| Ok((m.number, teleport(m.position.into(), m.rotation.into())?)))
         .collect::<Result<Vec<_>, ContractError>>()?;
     moves
         .into_iter()
@@ -114,8 +114,8 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let places = many(call, w, &numbers, |v| {
                 v.map(|v| EntityPlace {
                     kind: v.kind.clone(),
-                    position: v.position,
-                    rotation: v.rotation,
+                    position: v.position.into(),
+                    rotation: v.rotation.into(),
                 })
             })?;
             Ok(db::encode(&places))

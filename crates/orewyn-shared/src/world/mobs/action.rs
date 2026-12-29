@@ -1,9 +1,11 @@
 //! What the mind of a mob answers in one tick.
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use super::{
-    ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MobAttack, MobAttributes, MobLooks, MobTarget,
+    ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MAX_TYPE_ITEMS, MobAttack, MobAttributes,
+    MobLooks, MobTarget,
 };
 use crate::world::physics::Drive;
 
@@ -81,6 +83,15 @@ pub struct MobAction {
     pub keep: bool,
     /// What the click of [`MobSenses::clicked`] does.
     pub answer: Option<ClickAnswer>,
+    /// The items that this mob looks for from now on, in place of the
+    /// [`wants`](super::MobType::wants) of its type, as `namespace:name`: at most
+    /// [`MAX_TYPE_ITEMS`]. An empty list is none. `None` changes nothing. They are not saved.
+    /// Only a plugin's mind sets it, as the one below.
+    pub wants: Option<Vec<String>>,
+    /// It makes another mob of its type where it stands, without a second parent. The
+    /// type needs a [`breeding`](super::MobRules::breeding) rule, whose `rest` both then
+    /// take: a baby or a resting mob makes none.
+    pub duplicate: bool,
 }
 
 impl MobAction {
@@ -111,10 +122,19 @@ impl MobAction {
             consumes: false,
             keep: false,
             answer: None,
+            wants: None,
+            duplicate: false,
             becomes: None,
             throws: false,
             tames: false,
             attributes: None,
         }
     }
+}
+
+/// Whether the core takes a list of item names: at most [`MAX_TYPE_ITEMS`], none empty or
+/// over 256 bytes.
+#[must_use]
+pub fn are_item_names(list: &[String]) -> bool {
+    list.len() <= MAX_TYPE_ITEMS && list.iter().all(|n| !n.is_empty() && n.len() <= 256)
 }

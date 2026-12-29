@@ -1,0 +1,12 @@
+# The test plugin of spawners: it runs every monster spawner in place of the instance, one
+# mob at a time.
+[[plugin]]
+id = "test:spawner"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:entities/read", "host:entities/write", "host:log/write"]
+
+[plugin.blocks]
+"minecraft:spawner" = ["block-entity-tick"]
