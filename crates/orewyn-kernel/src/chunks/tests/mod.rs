@@ -2,6 +2,7 @@ mod beside;
 mod beside_light;
 mod finishing;
 mod kept;
+mod loads;
 mod mock;
 mod offtick;
 mod points;
