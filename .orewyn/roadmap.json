@@ -127,6 +127,7 @@
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },
+        { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },

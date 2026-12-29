@@ -3,10 +3,10 @@
 pub(super) use super::entry::Builtin;
 use super::entry::builtins;
 use super::{
-    backup, blocks, dialog, difficulty, effect, execute, fill, forceload, function, game_test,
-    gamerule, info, items, lists, locate, message, moderation, operations, place, players,
-    pregenerate, profiler, recipes, sound, summon, tag, talk, transfer, waypoint, weather, world,
-    worldborder,
+    backup, blocks, dialog, difficulty, effect, execute, experience, fill, forceload, function,
+    game_test, gamerule, info, items, lists, locate, message, moderation, operations, place,
+    players, pregenerate, profiler, recipes, sound, summon, tag, talk, transfer, waypoint, weather,
+    world, worldborder,
 };
 
 builtins! {
@@ -70,6 +70,11 @@ builtins! {
         "clear",
         "clear <targets:entities>",
         "clear <targets:entities> <effect:word>"
+    ];
+    "experience" ["xp"] 2 experience::experience, "Gives, sets and asks experience", [
+        "add <targets:players> <amount:int>", "add <targets:players> <amount:int> <unit:points|levels>",
+        "set <targets:players> <amount:int(0..2147483647)>", "set <targets:players> <amount:int(0..2147483647)> <unit:points|levels>",
+        "query <target:player> <unit:points|levels>"
     ];
     "clear" [] 2 items::clear, "Takes items from players", [
         "",

@@ -23,6 +23,7 @@ mod effect;
 mod entry;
 mod env;
 mod execute;
+mod experience;
 mod feedback;
 mod fill;
 mod forceload;
