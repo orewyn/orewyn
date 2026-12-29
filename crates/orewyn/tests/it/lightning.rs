@@ -81,6 +81,7 @@ pub(crate) fn empty_world(providers: Providers, places: impl Iterator<Item = [i3
         read_only: false,
         lights_portals: true,
         beside_ticks: false,
+        max_chained_neighbor_updates: 1_000_000,
     };
     let area: BTreeSet<ChunkPos> = places.map(|[x, _, z]| ChunkPos::of_block(x, z)).collect();
     let area: Vec<ChunkPos> = area.into_iter().collect();

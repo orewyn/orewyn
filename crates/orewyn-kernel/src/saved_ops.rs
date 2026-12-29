@@ -132,6 +132,7 @@ impl State {
         if self.chunks.get(id).is_some_and(|c| c.backing_up) {
             self.finish_backup();
         }
+        self.finish_loads(id);
         self.settle_entities(id);
         let Some(chunks) = self.chunks.get_mut(id) else {
             return Ok(());

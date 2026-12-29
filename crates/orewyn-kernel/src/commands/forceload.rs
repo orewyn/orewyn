@@ -5,7 +5,7 @@ use orewyn_shared::world::ChunkPos;
 use super::Source;
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
-use crate::model::tickets::{Ticket, TicketKind};
+use crate::model::tickets::TicketKind;
 
 /// The most chunks that one command takes.
 const MOST: u64 = 256;
@@ -74,22 +74,13 @@ fn change(st: &mut State, by: &Source, i: &Invocation, add: bool) -> Result<Stri
         .chunks
         .get_mut(&world)
         .ok_or("This world has no chunks")?;
-    let mut changed = Vec::new();
-    for x in low.x..=high.x {
-        for z in low.z..=high.z {
-            let chunk = ChunkPos { x, z };
-            if add && !chunks.kept.is_forced(chunk) {
-                chunks.keep(Ticket {
-                    kind: TicketKind::Forced,
-                    chunk,
-                    ticks_left: 0,
-                });
-                changed.push(chunk);
-            } else if !add && chunks.release(chunk, TicketKind::Forced) {
-                changed.push(chunk);
-            }
-        }
-    }
+    let area = (low.x..=high.x).flat_map(|x| (low.z..=high.z).map(move |z| ChunkPos { x, z }));
+    let changed: Vec<ChunkPos> = if add {
+        chunks.force(area)
+    } else {
+        area.filter(|&chunk| chunks.release(chunk, TicketKind::Forced))
+            .collect()
+    };
     let (from, to) = (shown(low), shown(high));
     Ok(match (changed.as_slice(), add) {
         ([], true) => return Err("No chunks were marked for force loading".to_owned()),
