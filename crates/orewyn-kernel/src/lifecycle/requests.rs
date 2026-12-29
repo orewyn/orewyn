@@ -14,7 +14,6 @@ impl State {
     pub(crate) fn apply_requests(&mut self) {
         let mut ops = std::mem::take(&mut self.backlog);
         ops.extend(self.worlds.take());
-        self.worlds.drop_fetched();
         self.apply_asked(ops);
     }
 

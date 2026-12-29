@@ -180,7 +180,11 @@ async fn until(
 }
 
 fn says(command: &PlayerCommand, words: &str) -> bool {
-    matches!(command, PlayerCommand::Message(text) if text.to_plain().contains(words))
+    match command {
+        PlayerCommand::Message(text) => text.to_plain().contains(words),
+        PlayerCommand::Chat(chat) => chat.line.to_plain().contains(words),
+        _ => false,
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
