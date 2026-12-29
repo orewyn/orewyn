@@ -1,0 +1,357 @@
+# The items of the vanilla audit. The form is in `mod.rs`.
+# An item that places the block it is named after points at the row of that block: `entries | =class`.
+# entries | owner | state | note
+
+# Items with a use of their own.
+*_boat *_raft | Orewyn | done | Put down on water or land by hand and by dispenser, ridden, led, chest boats open, a custom name stays, burnt as fuel: `crates/orewyn/tests/it/vehicles/boats.rs`, `crates/orewyn/tests/it/vehicles/boats_named.rs`, `crates/orewyn/tests/it/dispensers/gear.rs`, `crates/orewyn-kernel/src/inventory/furnace/burn.rs`
+minecart | Fallow | fallow#299 | Put on rails by hand and dispenser (`crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/dispensed_minecarts.rs`); nobody rides it (`crates/orewyn-kernel/src/minecart/use_cart.rs`). The cart also loses the name and data of its item: fallow#395
+chest_minecart hopper_minecart furnace_minecart tnt_minecart | Fallow | fallow#395 | Put on rails by hand and dispenser and each runs (`crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/minecarts_tnt.rs`); the cart takes no name or data from its item. Cart physics: fallow#543
+command_block_minecart | Fallow | fallow#230 | Nothing places it by hand or dispenser and it runs no command: `crates/orewyn-kernel/src/inventory/transfer/dispense/behaviour.rs`
+*_spawn_egg | Fallow | fallow#553 | Spawns its mob on a block, in a fluid, from a dispenser, makes a baby and sets a spawner (`crates/orewyn/tests/it/spawning/eggs.rs`, `crates/orewyn/tests/it/dispensers.rs`, `crates/orewyn-kernel/src/spawners/egg.rs`); a trial spawner takes no egg
+bucket | Orewyn | orewyn#2891 | Takes up water, lava and powder snow by hand, dispenser and cauldron and milks (`crates/orewyn/src/vanilla/blocks/families/fluid/bucket.rs`, `crates/orewyn/src/vanilla/blocks/families/cauldron.rs`, `crates/orewyn/tests/it/hand_work.rs`); it does not take up a sulfur cube
+sulfur_cube_bucket | Orewyn | orewyn#2891 | Letting the cube out is coded (`crates/orewyn/src/vanilla/blocks/families/fluid/release.rs`), but no bucket takes one up (`crates/orewyn-kernel/src/entities/bucket.rs`)
+water_bucket | Orewyn | done | Pours, waterlogs, boils away in the Nether, fills cauldrons, scoops fish, works from a dispenser: `crates/orewyn/src/vanilla/blocks/families/fluid/bucket.rs`, `crates/orewyn/src/vanilla/blocks/families/cauldron.rs`, `crates/orewyn/tests/it/buckets.rs`, `crates/orewyn/tests/it/dispensers.rs`
+lava_bucket | Orewyn | done | Pours by hand and dispenser, fills a cauldron, burns as fuel and leaves the bucket: `crates/orewyn/src/vanilla/blocks/families/fluid/bucket.rs`, `crates/orewyn/src/vanilla/blocks/families/cauldron.rs`, `crates/orewyn-kernel/src/inventory/furnace/burn.rs`, `crates/orewyn/src/instance/item_data/items.rs`
+powder_snow_bucket | Orewyn | done | Places powder snow by hand and dispenser and fills a cauldron: `crates/orewyn-kernel/src/blocks/place.rs`, `crates/orewyn/src/vanilla/blocks/families/cauldron.rs`, `crates/orewyn/tests/it/dispensers.rs`, `crates/orewyn/tests/it/sounds_items.rs`
+cod_bucket salmon_bucket pufferfish_bucket tropical_fish_bucket axolotl_bucket tadpole_bucket | Orewyn | done | Pours water and lets the same mob out, by hand and dispenser: `crates/orewyn/tests/it/buckets.rs`. Tropical fish feeds axolotls: Fallow `plugins/fallow-mobs/src/animals/axolotl.rs`
+milk_bucket | Orewyn | done | Drunk, it clears effects and leaves the bucket, which a cake recipe also leaves: `crates/orewyn-kernel/src/combat/foods.rs`, `crates/orewyn-kernel/src/inventory/consume.rs`, `crates/orewyn/src/instance/item_data/items.rs`
+armor_stand | Orewyn | orewyn#2868 | Placed by hand and dispenser and dressed (`crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/dispensers.rs`); no hit breaks it, it does not fall or swap, and the data and name of its item are lost
+item_frame glow_item_frame | Fallow | fallow#552 | Hung, filled, turned, emptied and broken, and a map in it is marked (`crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/hanging_drops/breaks.rs`, `crates/orewyn/tests/it/containers/maps.rs`); no comparator reads its rotation
+painting | Orewyn | orewyn#3146 | Hung and broken (`crates/orewyn/tests/it/hanging_drops/breaks.rs`); an item with a `painting/variant` component hangs a random painting instead (`crates/orewyn-kernel/src/blocks/hang/mod.rs`)
+end_crystal | Fallow | fallow#313 | Placed on obsidian or bedrock and explodes (`crates/orewyn/tests/it/end_crystals.rs`); four on the exit portal do not respawn the dragon
+lead | Orewyn | orewyn#3147 | Leads mobs with a mind and boats, ties them to fences (`crates/orewyn/tests/it/mobs_leash.rs`); what a player leads cannot be tied to another entity, and no entity hangs from four leashes (`crates/orewyn-kernel/src/entities/leash/mod.rs`)
+name_tag | Orewyn | orewyn#2868 | A renamed tag names a mob, which then stays (`crates/orewyn/tests/it/mobs_hurt/name_tags.rs`); an armour stand takes no name (`crates/orewyn-kernel/src/entities/naming.rs`)
+saddle | Fallow | fallow#275 | A dispenser saddles (`crates/orewyn-kernel/src/entities/dispensed/rules.rs`) and a plugin's mount is saddled and ridden (`crates/orewyn/tests/it/mobs_provider_mounts.rs`), but no shipped mob plugin makes a mount. Also pigs and striders fallow#272, camels fallow#274, nautilus fallow#265, skeleton horses fallow#540. Shears take no saddle off: orewyn#3148
+*_harness | Fallow | fallow#271 | Dispenser equips it (`crates/orewyn-kernel/src/entities/dispensed/rules.rs`), dye recipes are data, a plugin's ghast flies with one (`crates/orewyn/tests/it/mobs_provider_mounts.rs`); no shipped mob plugin runs a happy ghast mount. Shears take none off: orewyn#3148
+*_horse_armor | Fallow | fallow#275 | Dispenser equips it and a plugin's horse wears it (`crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs`); no shipped mob plugin makes a horse wear it. Zombie horses: fallow#244. Shears take none off: orewyn#3148
+*_nautilus_armor | Fallow | fallow#265 | Dispenser equips it (`crates/orewyn-kernel/src/entities/dispensed/rules.rs`); no shipped mob plugin makes a nautilus wear it by hand. Shears take none off: orewyn#3148
+wolf_armor | Fallow | fallow#277 | The core puts it on, repairs it and lets it take hits where a mob plugin says so (`crates/orewyn/tests/it/mobs_provider_rules/armor.rs`); no shipped plugin says so. Shears do not take it off: orewyn#3028
+elytra | Orewyn | orewyn#3145 | Worn by right click and dispenser, glides, lights rockets, repaired at an anvil (`crates/orewyn/tests/it/players.rs`, `crates/orewyn/tests/it/wind_and_fireworks.rs`, `crates/orewyn-kernel/src/inventory/anvil/rules.rs`); gliding costs it no durability
+firework_rocket | Orewyn | done | Lit on a block and while gliding, shot by crossbow and dispenser, crafted with its stars: `crates/orewyn/tests/it/wind_and_fireworks.rs`, `crates/orewyn/tests/it/dispensers.rs`, `crates/orewyn-anvil/src/crafting/firework.rs`
+firework_star | Orewyn | done | Crafted, faded and put into rockets: `crates/orewyn/tests/it/wind_and_fireworks.rs`, `crates/orewyn-anvil/src/crafting/firework.rs`
+*_cushion | Fallow | fallow#466 | Burns as fuel and is dyed by recipe, but no item places it and nobody sits on it
+arrow spectral_arrow tipped_arrow | Orewyn | done | Shot by bow, crossbow and dispenser, with its effect, and picked up; tipped arrows are crafted: `crates/orewyn/tests/it/arrow_effects.rs` and `crates/orewyn/tests/it/bows.rs`
+bow crossbow | Orewyn | done | Draw, load, shoot arrows and rockets, their enchantments, furnace fuel: `crates/orewyn/tests/it/bows.rs` and `crates/orewyn/tests/it/enchanted_bows.rs` and `crates/orewyn/tests/it/wind_and_fireworks.rs` and `crates/orewyn/src/instance/item_data/items.rs`
+trident | Orewyn | done | Melee, thrown, picked up, loyalty, riptide, channeling: `crates/orewyn/tests/it/bows.rs` and `crates/orewyn/tests/it/enchanted_tridents.rs` and `crates/orewyn-kernel/src/projectiles/channeling.rs`
+egg blue_egg brown_egg | Orewyn | done | Thrown or dispensed, hatches chicks of its variant: `crates/orewyn/tests/it/dispensers/data.rs` and `crates/orewyn-kernel/src/projectiles/hit.rs`
+snowball | Orewyn | done | Thrown or dispensed, knocks back, hurts blazes: `crates/orewyn/tests/it/projectiles.rs` and `crates/orewyn/tests/it/projectiles/thrown_damage.rs`
+ender_pearl | Orewyn | done | Thrown, it teleports and hurts the thrower, with cooldown and endermites: `crates/orewyn/tests/it/projectiles.rs` and `crates/orewyn-kernel/src/projectiles/hit.rs`
+experience_bottle | Orewyn | done | Thrown or dispensed, gives experience: `crates/orewyn/tests/it/experience_bottles.rs` and `crates/orewyn-kernel/src/projectiles/dispensed.rs`
+splash_potion lingering_potion | Orewyn | done | Thrown or dispensed, gives effects, leaves a cloud, water puts out fire: `crates/orewyn/tests/it/potions.rs` and `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn-kernel/src/projectiles/potion.rs`
+wind_charge | Orewyn | orewyn#3107 | Thrown and dispensed, bursts and opens doors: `crates/orewyn/tests/it/wind_and_fireworks.rs`. A player's hit does not turn the charge in flight
+fire_charge flint_and_steel | Orewyn | done | Lights fire, campfires, candles, TNT and creepers; from a dispenser too: `crates/orewyn/tests/it/fire.rs` and `crates/orewyn/tests/it/explosions.rs` and `crates/orewyn/tests/it/mobs/creepers.rs` and `crates/orewyn/tests/it/dispensers/fireballs.rs` and `crates/orewyn/src/vanilla/blocks/families/fire/ignite.rs`
+ender_eye | Fallow | done | Fills end portal frames and flies to a stronghold: Fallow `plugins/fallow-portals/tests/it/throw.rs` and `crates/orewyn/tests/it/portals.rs`
+bone_meal | Fallow | done | Grows plants by hand and dispenser: `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal`
+fishing_rod | Orewyn | done | Casts, hooks entities and flying projectiles, catches by Fallow `plugins/fallow-fishing`, burns as fuel: `crates/orewyn/tests/it/fishing.rs` and `crates/orewyn/tests/it/fishing/edges.rs` and `crates/orewyn/tests/it/fishing/scenery.rs`
+brush | Fallow | fallow#307 | Takes armadillo scutes by hand and dispenser: `crates/orewyn/tests/it/dispensers/shears.rs`. Suspicious sand and gravel cannot be brushed
+shears | Orewyn | orewyn#3148 | Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Missing: taking a saddle off a mob; also pumpkins (orewyn#2897), golem flower and sulfur cube (orewyn#2891), body armour (orewyn#3028), vine tips (fallow#546)
+carrot_on_a_stick warped_fungus_on_a_stick | Fallow | fallow#272 | Steers a saddled pig or strider (`crates/orewyn-kernel/src/riding/mounts.rs`). Using it gives no boost and wears nothing, and no vanilla mob is steered
+shield | Orewyn | done | Blocks, wears, is disabled by axes, takes banner patterns in crafting, dispensed onto wearers: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn-kernel/src/combat/shield.rs` and `crates/orewyn/src/instance/item_data/special.rs`
+totem_of_undying | Orewyn | orewyn#3149 | Saves a player from death: `crates/orewyn/tests/it/totem.rs`. A mob that holds one dies
+goat_horn spyglass | Orewyn | done | Held in use, heard or seen by others, cooldown and advancement: `crates/orewyn/tests/it/bows/held_uses.rs` and `crates/orewyn/tests/it/advancements/spyglass.rs`
+compass recovery_compass | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs`
+clock | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs`
+debug_stick | Orewyn | orewyn#3150 | An operator in creative cycles block states with it. Nothing handles the use; only the upgrade of old data knows the item
+*_sword | Orewyn | orewyn#3151 | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players only, never mobs (`crates/orewyn-kernel/src/melee/attack.rs`)
+mace | Orewyn | orewyn#3151 | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players only (`crates/orewyn-kernel/src/melee/mace.rs`)
+*_spear | Orewyn | orewyn#3152 | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. No charge attack while held up, and the jab meets players only (`crates/orewyn-kernel/src/melee/spear.rs`)
+*_axe | Fallow | fallow#263 | Mines, hits, strips, scrapes and unwaxes blocks: `crates/orewyn/tests/it/tools_by_hand.rs`. A copper golem mob cannot be scraped or unwaxed
+wooden_pickaxe stone_pickaxe copper_pickaxe iron_pickaxe diamond_pickaxe netherite_pickaxe | Orewyn | done | Mines by tier and wears; wooden ones are fuel: `crates/orewyn/tests/it/items.rs` and `crates/orewyn/tests/it/block_drops.rs` and `crates/orewyn/src/instance/item_data/items.rs`
+wooden_shovel stone_shovel copper_shovel iron_shovel diamond_shovel netherite_shovel wooden_hoe stone_hoe copper_hoe iron_hoe diamond_hoe netherite_hoe | Orewyn | done | Mines; a shovel makes paths and puts out campfires, a hoe tills and uproots: `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/src/vanilla/blocks/families/campfire.rs`
+golden_pickaxe golden_shovel golden_hoe golden_helmet golden_chestplate golden_leggings golden_boots | Fallow | fallow#252 | Mines or is worn as other gear: `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/tests/it/dispensers/equipment.rs`. Piglins neither spare who wears gold nor admire golden items
+leather_helmet leather_chestplate leather_leggings leather_boots | Orewyn | done | Worn, protects, keeps out the cold, dyed in crafting and washed in cauldrons, trimmed: `crates/orewyn/tests/it/cauldrons.rs` and `crates/orewyn-kernel/src/combat/exposure/tests.rs` and Fallow `plugins/fallow-crafting/src/smithing.rs`
+chainmail_helmet chainmail_chestplate chainmail_leggings chainmail_boots copper_helmet copper_chestplate copper_leggings copper_boots iron_helmet iron_chestplate iron_leggings iron_boots diamond_helmet diamond_chestplate diamond_leggings diamond_boots netherite_helmet netherite_chestplate netherite_leggings netherite_boots | Orewyn | done | Worn by hand or dispenser, protects, wears, trimmed, upgraded to netherite, smelted: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/dispensers/equipment.rs` and Fallow `plugins/fallow-crafting/src/smithing.rs`
+turtle_helmet | Orewyn | orewyn#3153 | Worn and protects (`crates/orewyn-kernel/src/combat/items.rs`). It gives no Water Breathing
+apple | Fallow | fallow#275 | Eaten (`crates/orewyn-kernel/src/hunger/eat.rs`, `crates/orewyn/tests/it/hunger.rs`), composted, crafted. Missing: feeding and breeding horses
+baked_potato dried_kelp pumpkin_pie | Orewyn | done | Eaten, dried kelp fast, composted, crafted: `crates/orewyn-kernel/src/combat/foods.rs` and `crates/orewyn-kernel/src/hunger/eat.rs` and `crates/orewyn/src/vanilla/blocks/families/composter.rs` and `crates/orewyn/tests/it/composters.rs` and Fallow `plugins/fallow-hunger/src/foods.rs`
+melon_slice | Orewyn | done | Eaten, composted, crafted into seeds, melon and glistering slice: `crates/orewyn-kernel/src/combat/foods.rs` and `crates/orewyn/src/vanilla/blocks/families/composter.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs`
+mushroom_stew beetroot_soup | Orewyn | done | Eaten, leaves the bowl: `crates/orewyn-kernel/src/combat/foods.rs` and `crates/orewyn-kernel/src/inventory/consume.rs`
+spider_eye | Orewyn | done | Eaten with poison, brewed, crafted, feeds armadillos: `crates/orewyn-kernel/src/combat/foods.rs` and Fallow `plugins/fallow-mobs/src/animals.rs` and Fallow `plugins/fallow-crafting/src/brewing.rs`
+honey_bottle | Orewyn | done | Drunk, takes poison away and leaves the bottle, crafted into sugar and honey block: `crates/orewyn-kernel/src/combat/foods.rs` and `crates/orewyn-kernel/src/inventory/consume.rs` and `crates/orewyn/tests/it/claimed_blocks/dispense.rs`
+poisonous_potato | Orewyn | done | Eaten, sometimes poisons: `crates/orewyn-kernel/src/combat/foods.rs`
+beef chicken mutton porkchop rabbit rotten_flesh cooked_beef cooked_chicken cooked_mutton cooked_porkchop cooked_rabbit rabbit_stew | Fallow | fallow#277 | Eaten with vanilla's effects (`crates/orewyn-kernel/src/combat/foods.rs`), cooked and crafted. Missing: healing and breeding tamed wolves; piglins that take porkchop are fallow#252
+cod salmon cooked_cod cooked_salmon tropical_fish pufferfish | Fallow | fallow#277 | Eaten, cooked, pufferfish brewed, raw cod and salmon tame and breed cats and ocelots (Fallow `plugins/fallow-mobs/src/animals/cat.rs`). Missing: healing wolves; also dolphins (fallow#266), nautiluses (fallow#265) and healing tamed cats (the cat-collar key)
+golden_apple | Fallow | fallow#314 | Eaten with effects (`crates/orewyn/tests/it/status_effects.rs`), crafted. Missing: curing zombie villagers and breeding horses (fallow#275)
+enchanted_golden_apple | Fallow | fallow#275 | Eaten with effects (`crates/orewyn-kernel/src/combat/foods.rs`). Missing: breeding horses
+golden_carrot | Fallow | fallow#275 | Eaten, brewed into night vision, breeds rabbits (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: feeding and breeding horses
+carrot | Fallow | fallow#247 | Eaten, planted, composted, breeds pigs and rabbits (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: villagers take and share it; horses (fallow#275)
+potato beetroot | Fallow | fallow#247 | Eaten, planted or crafted, composted, breeds pigs (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: villagers take and share it
+bread | Fallow | fallow#247 | Eaten and composted (`crates/orewyn/tests/it/composters.rs`). Missing: villagers take it, share it and grow willing to breed
+cookie | Fallow | fallow#294 | Eaten and composted. Missing: it poisons a parrot
+glow_berries sweet_berries | Fallow | fallow#279 | Eaten, planted (`crates/orewyn/tests/vanilla/blocks/cases/plants.json`), composted. Missing: feeding and breeding foxes
+chorus_fruit | Orewyn | orewyn#3142 | Eaten and smelted into popped chorus fruit. Missing: the random teleport and the one second cooldown (`crates/orewyn-kernel/src/combat/foods.rs`)
+suspicious_stew | Orewyn | orewyn#3143 | Eaten, leaves the bowl. Missing: the effects of `suspicious_stew_effects` are not given (`crates/orewyn-kernel/src/combat/foods.rs`)
+potion | Fallow | fallow#580 | Drunk, brewed, fills cauldrons, makes mud from a dispenser: `crates/orewyn/tests/it/brewing.rs` and `crates/orewyn/tests/it/dispensers.rs`. Missing: a water bottle used by hand on dirt makes no mud; death effects of some potions are orewyn#2861
+ominous_bottle | Orewyn | orewyn#3144 | Vanilla drinks it for bad omen. Missing: it cannot be drunk, as it is not in `crates/orewyn-kernel/src/combat/foods.rs`; raids are fallow#315
+wheat | Fallow | fallow#275 | Composted, crafted, breeds cows, sheep and goats (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: horses; llamas are fallow#273
+wheat_seeds beetroot_seeds melon_seeds pumpkin_seeds pitcher_pod | Fallow | fallow#294 | Planted (`crates/orewyn/tests/vanilla/blocks/cases/plants.json`), composted, breed chickens (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: taming parrots
+torchflower_seeds | Fallow | fallow#292 | Planted, composted, breeds chickens. Missing: breeding sniffers; parrots are fallow#294
+cocoa_beans | Orewyn | done | Planted on jungle logs, composted, crafted: `crates/orewyn/tests/vanilla/blocks/cases/attached.json` and `crates/orewyn/src/vanilla/blocks/families/composter.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs`
+black_dye blue_dye brown_dye cyan_dye gray_dye green_dye light_blue_dye light_gray_dye lime_dye magenta_dye orange_dye pink_dye purple_dye red_dye white_dye yellow_dye | Fallow | fallow#582 | Dyes signs (`crates/orewyn/tests/it/signs.rs`), crafting and leather (`crates/orewyn/tests/it/containers/stations.rs`), firework stars and looms (Fallow `plugins/fallow-crafting/src/loom.rs`). Missing: cat collars; sheep are fallow#535 and wolf collars fallow#277
+blaze_powder | Fallow | done | Fuel of the brewing stand, brewed and crafted: `crates/orewyn/tests/it/brewing.rs` and Fallow `plugins/fallow-crafting/src/brewing.rs`
+fermented_spider_eye glistering_melon_slice ghast_tear gunpowder glowstone_dust magma_cream phantom_membrane dragon_breath | Fallow | done | Brewed and crafted, phantom membrane also repairs elytra: Fallow `plugins/fallow-crafting/src/brewing.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/src/enchanting/anvil.rs` and `crates/orewyn/src/instance/item_data/special.rs`
+rabbit_foot | Fallow | fallow#244 | Brewed into leaping. Missing: feeding camel husks
+sugar | Fallow | fallow#275 | Brewed and crafted. Missing: feeding and taming horses
+breeze_rod turtle_scute | Fallow | done | Crafted into wind charges, maces, trim copies and turtle helmets, scute repairs the helmet: Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/src/enchanting/anvil.rs`
+redstone | Fallow | done | Placed as wire, trims armour, brewed and crafted: `crates/orewyn/tests/it/redstone.rs` and Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/brewing.rs`
+string | Fallow | done | Placed as tripwire and crafted: Fallow `plugins/fallow-redstone/src/redstone/blocks/tripwire.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs`
+ink_sac glow_ink_sac | Orewyn | done | Takes or gives the glow of a sign and is crafted: `crates/orewyn/tests/it/signs.rs` and `crates/orewyn-kernel/src/blocks/sign/face.rs`
+honeycomb | Fallow | fallow#263 | Waxes blocks and signs by hand and dispenser and is crafted: `crates/orewyn/tests/it/signs.rs` and `crates/orewyn/src/vanilla/blocks/transform.rs`. Missing: waxing a copper golem
+glass_bottle | Fallow | fallow#581 | Fills at water, cauldrons and hives, by hand and dispenser: `crates/orewyn/tests/it/brewing.rs` and `crates/orewyn/tests/it/cauldrons.rs`. Missing: scooping dragon's breath from its cloud; dispensers with a plugin's hives are fallow#410
+*_bundle bundle | Orewyn | done | Holds stacks in the inventory, empties when used, spills when destroyed, dyed by crafting: `crates/orewyn/tests/it/containers/bundles.rs` and `crates/orewyn/src/instance/item_data/special.rs`
+*_pottery_sherd brick | Fallow | done | Crafted into a decorated pot that shows it; brick also into blocks: `crates/orewyn-anvil/src/crafting/copies.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs`
+*_armor_trim_smithing_template netherite_upgrade_smithing_template | Fallow | done | Trims armour or upgrades to netherite at a smithing table, and is copied by crafting: Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/tests/it/rules.rs` and `crates/orewyn/tests/it/containers/stations.rs`
+*_banner_pattern | Fallow | done | Picks its pattern in a loom: `crates/orewyn/tests/it/claimed_blocks/stations/loom.rs` and `crates/orewyn/src/instance/item_data/stations.rs` and Fallow `plugins/fallow-crafting/src/loom.rs`
+music_disc_* | Orewyn | done | Plays in a jukebox, which gives the song's comparator signal: `crates/orewyn/tests/it/jukeboxes.rs` and `crates/orewyn/src/instance/item_data/songs.rs` and `crates/orewyn-kernel/src/inventory/signal.rs`
+coal charcoal | Fallow | done | Furnace fuel and crafting; drives a furnace minecart: `crates/orewyn/src/instance/item_data/items.rs` and `crates/orewyn-kernel/src/minecart/kind.rs` and Fallow `plugins/fallow-crafting/tests/vanilla`
+blaze_rod stick | Fallow | done | Furnace fuel and crafting: `crates/orewyn/src/instance/item_data/items.rs` and Fallow `plugins/fallow-crafting/src/smelting.rs`
+bowl | Fallow | fallow#555 | Fuel, crafting and milking a mooshroom for stew work (`crates/orewyn-kernel/src/entities/handwork.rs`); a brown mooshroom takes no flower, so no suspicious stew
+bone | Fallow | done | Crafted into bone meal and tames a wolf: Fallow `plugins/fallow-mobs/src/animals/wolf.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs`
+book | Fallow | done | Enchanted at a table or anvil, crafted, shelved: Fallow `plugins/fallow-crafting/tests/it/enchanting.rs` and Fallow `plugins/fallow-crafting/tests/it/rules.rs` and `crates/orewyn/tests/it/displays.rs`
+enchanted_book | Fallow | done | Applied at an anvil, stripped at a grindstone, shelved: Fallow `plugins/fallow-crafting/tests/it/rules.rs` and Fallow `plugins/fallow-crafting/tests/it/grind.rs` and `crates/orewyn-kernel/src/inventory/display.rs`
+writable_book written_book | Orewyn | done | Written, signed, read, put on a lectern or shelf, copied by crafting: `crates/orewyn/tests/it/displays/books.rs` and `crates/orewyn/tests/it/displays/lecterns.rs`
+knowledge_book | Fallow | fallow#584 | Using it unlocks the recipes of its component and uses it up; no code in Orewyn or Fallow reads it on use
+abandoned_camp_map buried_*_map desert_*_map jungle_pyramid_map ocean_monument_map plains_village_map savanna_village_map snowy_village_map swamp_hut_map taiga_village_map warm_ocean_ruins_map woodland_mansion_map | Fallow | fallow#317 | An explorer map shows its target, and is copied and locked. Markers and copies work (`crates/orewyn-anvil/src/saved/maps/targets.rs`); no land is drawn and no loot or trade makes one with a target, as `exploration_map` in `crates/orewyn-behaviour/src/loot/context.rs` finds none
+map | Fallow | fallow#317 | Using it gives a filled map (Fallow `plugins/fallow-maps/src/plugin.rs`), which copies by crafting and cartography; the new map stays blank
+filled_map | Orewyn | orewyn#259 | Shown in hand and frames, copied, scaled and locked at a cartography table (`crates/orewyn/tests/it/claimed_blocks/stations/cartography.rs`). Missing: zooming out in the crafting grid (`crates/orewyn/src/instance/item_data/recipes.rs` lists it as later), marking a banner by using the map on it, and the drawn land (fallow#317)
+paper | Orewyn | orewyn#259 | Crafting, rockets and cartography scaling work; paper around a filled map in the crafting grid does not zoom it out (`crates/orewyn/src/instance/item_data/recipes.rs`)
+trial_key ominous_trial_key | Fallow | fallow#289 | Opens a vault; vaults take no key
+armadillo_scute | Fallow | fallow#277 | Crafted into wolf armour; repairs the armour a tamed wolf wears. The core repairs by a rule of the mob (`crates/orewyn-kernel/src/entities/pet_armor.rs`) that no wolf of Fallow gives
+amethyst_shard | Fallow | fallow#264 | Crafting and trims work; does not duplicate a dancing allay
+slime_ball | Fallow | fallow#267 | Crafting works; feeds and breeds frogs (and a small sulfur cube, fallow#245), which have no such use yet
+iron_ingot | Fallow | fallow#280 | Crafting, trims, anvil repair and beacon payment work; does not repair an iron golem
+gold_ingot raw_gold | Fallow | fallow#252 | Crafting, smelting and beacon payment work; piglins neither barter the ingot nor pick up and admire either
+copper_ingot diamond emerald lapis_lazuli netherite_ingot quartz resin_brick | Fallow | done | Crafting, smithing trims and, by item, beacon payment, anvil repair, enchanting fuel, netherite upgrade and villager trade: Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/tests/it/enchanting.rs` and Fallow `plugins/fallow-mobs/src/trade.rs` and `crates/orewyn-kernel/src/inventory/payment.rs`; netherite survives fire: `crates/orewyn/tests/it/drops/harm.rs`
+netherite_scrap nether_star | Fallow | done | Crafted into a netherite ingot or a beacon; the dropped item survives fire or explosions: `crates/orewyn/tests/it/drops/harm.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs`
+ice_ball | Orewyn | done | Thrown by hand or dispenser, and brewed into a potion of freezing: `crates/orewyn/tests/it/projectiles/thrown_damage.rs` and `crates/orewyn/tests/it/dispensers.rs` and Fallow `plugins/fallow-crafting/src/brewing.rs`
+clay_ball copper_nugget disc_fragment_5 echo_shard feather flint gold_nugget heart_of_the_sea iron_nugget leather nautilus_shell nether_brick popped_chorus_fruit prismarine_crystals prismarine_shard rabbit_hide raw_copper raw_iron shulker_shell | Fallow | done | Only an ingredient of crafting, smelting or blasting: Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/src/smelting.rs` and `crates/orewyn/tests/it/plugins/vanilla_recipes.rs`
+*_sign | Orewyn | orewyn#3140 | The item keeps sign text in `sign_text_front` and `sign_text_back`. Missing: a placed sign does not show them (`crates/orewyn-anvil/src/items/placed.rs`). Places `CeilingHangingSignBlock`, `StandingSignBlock`
+chest | Orewyn | done | Also put on a donkey or llama as its chest and filled from its `container` component: `crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs` and `crates/orewyn/tests/it/dispensers/gear.rs`. Places `ChestBlock`
+*shulker_box | Orewyn | orewyn#3141 | Keeps its contents as an item, stays out of bundles, is washed and dyed (`crates/orewyn/tests/it/cauldrons.rs`). Missing: a destroyed dropped box loses its contents instead of spilling them (`crates/orewyn-kernel/src/drops/harm.rs`). Places `ShulkerBoxBlock`
+decorated_pot | Orewyn | orewyn#2897 | Keeps its sherds and its stack as an item and places with them: `crates/orewyn-anvil/src/items/placed.rs` and `crates/orewyn-anvil/src/crafting/copies.rs`. Open in the row of its block. Places `DecoratedPotBlock`
+bee_nest beehive | Fallow | fallow#276 | Keeps its bees and honey level as an item and places with them: `crates/orewyn/tests/it/mobs_hives.rs` and `crates/orewyn-anvil/src/items/placed.rs`. Open in the row of its block. Places `BeehiveBlock`
+white_banner orange_banner magenta_banner light_blue_banner yellow_banner lime_banner pink_banner gray_banner light_gray_banner cyan_banner purple_banner blue_banner brown_banner green_banner red_banner black_banner | Orewyn | orewyn#259 | Patterns go on shields and copies (`crates/orewyn/src/instance/item_data/special.rs`) and wash off (`crates/orewyn/tests/it/cauldrons.rs`). Missing: a map does not mark or unmark a banner that it is used on (`crates/orewyn-kernel/src/maps/markers.rs`). Places `BannerBlock`
+white_carpet orange_carpet magenta_carpet light_blue_carpet yellow_carpet lime_carpet pink_carpet gray_carpet light_gray_carpet cyan_carpet purple_carpet blue_carpet brown_carpet green_carpet red_carpet black_carpet | Orewyn | orewyn#3028 | Put on a llama by hand or dispenser: `crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs` and `crates/orewyn/tests/it/dispensers/gear.rs`. Missing: shears do not take it off again. Places `WoolCarpetBlock`
+netherite_block ancient_debris | Orewyn | done | As a dropped item it survives fire and lava: `crates/orewyn/src/instance/item_data/items.rs` and `crates/orewyn/tests/it/drops/harm.rs`. Places `Block`
+carved_pumpkin | Fallow | fallow#557 | Worn on the head, hides from the locator bar, dispensed onto a wearer or a golem body: `crates/orewyn/tests/it/golems.rs` and `crates/orewyn/tests/it/locator_bar.rs`. Missing: golem building as a plugin's; endermen that a wearer does not anger are fallow#308. Places `CarvedPumpkinBlock`
+creeper_head zombie_head skeleton_skull piglin_head | Fallow | fallow#583 | Worn, halves how far its mob sees the wearer (`crates/orewyn-kernel/src/sensors/rules.rs`). Missing: the hunting mind of Fallow picks players without it (Fallow `plugins/fallow-mobs/src/behaviour/hunt.rs`). Places `SkullBlock`
+player_head | Fallow | fallow#552 | Worn, keeps its profile (`crates/orewyn/tests/it/block_drops/kept.rs`). Missing: a note block does not play its `note_block_sound`. Places `PlayerHeadBlock`
+dragon_head | Fallow | fallow#585 | Worn, also from a dispenser: `crates/orewyn-kernel/src/inventory/transfer/dispense/behaviour.rs`. Open in the row of its block. Places `SkullBlock`
+wither_skeleton_skull | Orewyn | done | Worn, and dispensed or placed to build the wither: `crates/orewyn/tests/it/golems.rs`. Places `WitherSkullBlock`
+
+# Items whose use is to place their block.
+air | =AirBlock
+amethyst_block | =AmethystBlock
+amethyst_cluster large_amethyst_bud medium_amethyst_bud small_amethyst_bud | =AmethystClusterBlock
+anvil chipped_anvil damaged_anvil | =AnvilBlock
+azalea flowering_azalea | =AzaleaBlock
+bamboo | =BambooStalkBlock
+barrel | =BarrelBlock
+barrier | =BarrierBlock
+dead_brain_coral_fan dead_bubble_coral_fan dead_fire_coral_fan dead_horn_coral_fan dead_tube_coral_fan | =BaseCoralFanBlock
+dead_brain_coral dead_bubble_coral dead_fire_coral dead_horn_coral dead_tube_coral | =BaseCoralPlantBlock
+beacon | =BeaconBlock
+black_bed blue_bed brown_bed cyan_bed gray_bed green_bed light_blue_bed light_gray_bed lime_bed magenta_bed orange_bed pink_bed purple_bed red_bed white_bed yellow_bed | =BedBlock
+bell | =BellBlock
+big_dripleaf | =BigDripleafBlock
+blast_furnace | =BlastFurnaceBlock
+acacia_planks andesite bamboo_mosaic bamboo_planks bedrock birch_planks black_concrete black_terracotta black_wool blackstone blue_concrete blue_terracotta blue_wool bookshelf bricks brown_concrete brown_terracotta brown_wool calcite cherry_planks chiseled_cinnabar chiseled_deepslate chiseled_nether_bricks chiseled_packed_ice chiseled_polished_blackstone chiseled_quartz_block chiseled_red_sandstone chiseled_resin_bricks chiseled_sandstone chiseled_soulshale chiseled_stone_bricks chiseled_sulfur chiseled_tuff chiseled_tuff_bricks cinnabar cinnabar_bricks clay coal_block coarse_dirt cobbled_deepslate cobblestone cracked_deepslate_bricks cracked_deepslate_tiles cracked_nether_bricks cracked_polished_blackstone_bricks cracked_stone_bricks crimson_planks cut_red_sandstone cut_sandstone cyan_concrete cyan_terracotta cyan_wool dark_oak_planks dark_prismarine dead_brain_coral_block dead_bubble_coral_block dead_fire_coral_block dead_horn_coral_block dead_tube_coral_block deepslate_bricks deepslate_tiles diamond_block diorite dirt dried_kelp_block dripstone_block emerald_block end_stone end_stone_bricks fletching_table gilded_blackstone glowstone gold_block granite gray_concrete gray_terracotta gray_wool green_concrete green_terracotta green_wool honeycomb_block iron_block jungle_planks lapis_block light_blue_concrete light_blue_terracotta light_blue_wool light_gray_concrete light_gray_terracotta light_gray_wool lime_concrete lime_terracotta lime_wool lodestone magenta_concrete magenta_terracotta magenta_wool mangrove_planks melon mossy_cobblestone mossy_stone_bricks mud_bricks nether_bricks nether_wart_block oak_planks obsidian orange_concrete orange_terracotta orange_wool packed_ice packed_ice_bricks packed_mud pale_oak_planks pink_concrete pink_terracotta pink_wool polished_andesite polished_blackstone polished_blackstone_bricks polished_calcite polished_calcite_bricks polished_cinnabar polished_deepslate polished_diorite polished_granite polished_sulfur polished_tuff poplar_planks prismarine prismarine_bricks purple_concrete purple_terracotta purple_wool purpur_block quartz_block quartz_bricks raw_copper_block raw_gold_block raw_iron_block red_concrete red_nether_bricks red_sandstone red_terracotta red_wool reinforced_deepslate resin_block resin_bricks sandstone sea_lantern shroomlight smooth_basalt smooth_quartz smooth_red_sandstone smooth_sandstone smooth_stone snow_block snow_bricks soul_soil spruce_planks stone stone_bricks sulfur sulfur_bricks terracotta tuff tuff_bricks warped_planks warped_wart_block waxed_chiseled_copper waxed_copper_block waxed_cut_copper waxed_exposed_chiseled_copper waxed_exposed_copper waxed_exposed_cut_copper waxed_oxidized_chiseled_copper waxed_oxidized_copper waxed_oxidized_cut_copper waxed_weathered_chiseled_copper waxed_weathered_copper waxed_weathered_cut_copper white_concrete white_terracotta white_wool yellow_concrete yellow_terracotta yellow_wool | =Block
+moss_block pale_moss_block | =BonemealableFeaturePlacerBlock
+brewing_stand | =BrewingStandBlock
+brittle_ice | =BrittleIceBlock
+suspicious_gravel suspicious_sand | =BrushableBlock
+budding_amethyst | =BuddingAmethystBlock
+bush red_shrub | =BushBlock
+acacia_button bamboo_button birch_button cherry_button crimson_button dark_oak_button jungle_button mangrove_button oak_button pale_oak_button polished_blackstone_button poplar_button spruce_button stone_button warped_button | =ButtonBlock
+cactus | =CactusBlock
+cactus_flower | =CactusFlowerBlock
+cake | =CakeBlock
+calibrated_sculk_sensor | =CalibratedSculkSensorBlock
+campfire soul_campfire | =CampfireBlock
+black_candle blue_candle brown_candle candle cyan_candle gray_candle green_candle light_blue_candle light_gray_candle lime_candle magenta_candle orange_candle pink_candle purple_candle red_candle white_candle yellow_candle | =CandleBlock
+moss_carpet | =CarpetBlock
+cartography_table | =CartographyTableBlock
+jack_o_lantern | =CarvedPumpkinBlock
+cauldron | =CauldronBlock
+iron_chain waxed_copper_chain waxed_exposed_copper_chain waxed_oxidized_copper_chain waxed_weathered_copper_chain | =ChainBlock
+chiseled_bookshelf | =ChiseledBookShelfBlock
+chorus_flower | =ChorusFlowerBlock
+chorus_plant | =ChorusPlantBlock
+gravel | =ColoredFallingBlock
+chain_command_block command_block repeating_command_block | =CommandBlock
+comparator | =ComparatorBlock
+composter | =ComposterBlock
+black_concrete_powder blue_concrete_powder brown_concrete_powder cyan_concrete_powder gray_concrete_powder green_concrete_powder light_blue_concrete_powder light_gray_concrete_powder lime_concrete_powder magenta_concrete_powder orange_concrete_powder pink_concrete_powder purple_concrete_powder red_concrete_powder white_concrete_powder yellow_concrete_powder | =ConcretePowderBlock
+conduit | =ConduitBlock
+waxed_copper_bulb waxed_exposed_copper_bulb waxed_oxidized_copper_bulb waxed_weathered_copper_bulb | =CopperBulbBlock
+waxed_copper_chest waxed_exposed_copper_chest waxed_oxidized_copper_chest waxed_weathered_copper_chest | =CopperChestBlock
+waxed_copper_golem_statue waxed_exposed_copper_golem_statue waxed_oxidized_copper_golem_statue waxed_weathered_copper_golem_statue | =CopperGolemStatueBlock
+brain_coral_block bubble_coral_block fire_coral_block horn_coral_block tube_coral_block | =CoralBlock
+brain_coral_fan bubble_coral_fan fire_coral_fan horn_coral_fan tube_coral_fan | =CoralFanBlock
+brain_coral bubble_coral fire_coral horn_coral tube_coral | =CoralPlantBlock
+crafter | =CrafterBlock
+crafting_table | =CraftingTableBlock
+creaking_heart | =CreakingHeartBlock
+crying_obsidian | =CryingObsidianBlock
+daylight_detector | =DaylightDetectorBlock
+detector_rail | =DetectorRailBlock
+dispenser | =DispenserBlock
+acacia_door bamboo_door birch_door cherry_door crimson_door dark_oak_door iron_door jungle_door mangrove_door oak_door pale_oak_door poplar_door spruce_door warped_door waxed_copper_door waxed_exposed_copper_door waxed_oxidized_copper_door waxed_weathered_copper_door | =DoorBlock
+large_fern pitcher_plant tall_grass | =DoublePlantBlock
+dragon_egg | =DragonEggBlock
+dried_ghast | =DriedGhastBlock
+coal_ore copper_ore deepslate_coal_ore deepslate_copper_ore deepslate_diamond_ore deepslate_emerald_ore deepslate_gold_ore deepslate_iron_ore deepslate_lapis_ore diamond_ore emerald_ore gold_ore iron_ore lapis_ore nether_gold_ore nether_quartz_ore | =DropExperienceBlock
+dropper | =DropperBlock
+dead_bush | =DryVegetationBlock
+enchanting_table | =EnchantingTableBlock
+end_portal_frame | =EndPortalFrameBlock
+end_rod | =EndRodBlock
+ender_chest | =EnderChestBlock
+closed_eyeblossom open_eyeblossom | =EyeblossomBlock
+farmland | =FarmlandBlock
+acacia_fence bamboo_fence birch_fence cherry_fence crimson_fence dark_oak_fence jungle_fence mangrove_fence nether_brick_fence oak_fence pale_oak_fence poplar_fence spruce_fence warped_fence | =FenceBlock
+acacia_fence_gate bamboo_fence_gate birch_fence_gate cherry_fence_gate crimson_fence_gate dark_oak_fence_gate jungle_fence_gate mangrove_fence_gate oak_fence_gate pale_oak_fence_gate poplar_fence_gate spruce_fence_gate warped_fence_gate | =FenceGateBlock
+firefly_bush | =FireflyBushBlock
+pink_petals wildflowers | =FlowerBedBlock
+allium azure_bluet blue_orchid cornflower dandelion golden_dandelion lily_of_the_valley orange_tulip oxeye_daisy pink_tulip poppy red_tulip torchflower white_tulip | =FlowerBlock
+flower_pot | =FlowerPotBlock
+frogspawn | =FrogspawnBlock
+furnace | =FurnaceBlock
+black_glazed_terracotta blue_glazed_terracotta brown_glazed_terracotta cyan_glazed_terracotta gray_glazed_terracotta green_glazed_terracotta light_blue_glazed_terracotta light_gray_glazed_terracotta lime_glazed_terracotta magenta_glazed_terracotta orange_glazed_terracotta pink_glazed_terracotta purple_glazed_terracotta red_glazed_terracotta white_glazed_terracotta yellow_glazed_terracotta | =GlazedTerracottaBlock
+glow_lichen | =GlowLichenBlock
+grass_block | =GrassBlock
+grindstone | =GrindstoneBlock
+blue_ice | =HalfTransparentBlock
+pale_hanging_moss | =HangingMossBlock
+hanging_roots | =HangingRootsBlock
+hay_block | =HayBlock
+heavy_core | =HeavyCoreBlock
+honey_block | =HoneyBlock
+hopper | =HopperBlock
+brown_mushroom_block mushroom_stem red_mushroom_block | =HugeMushroomBlock
+ice | =IceBlock
+ice_crystal | =IceCrystalBlock
+icicle | =IcicleBlock
+infested_chiseled_stone_bricks infested_cobblestone infested_cracked_stone_bricks infested_mossy_stone_bricks infested_stone infested_stone_bricks | =InfestedBlock
+infested_deepslate | =InfestedRotatedPillarBlock
+glass_pane iron_bars waxed_copper_bars waxed_exposed_copper_bars waxed_oxidized_copper_bars waxed_weathered_copper_bars | =IronBarsBlock
+jigsaw | =JigsawBlock
+jukebox | =JukeboxBlock
+kelp | =KelpBlock
+ladder | =LadderBlock
+lantern soul_lantern waxed_copper_lantern waxed_exposed_copper_lantern waxed_oxidized_copper_lantern waxed_weathered_copper_lantern | =LanternBlock
+leaf_litter | =LeafLitterBlock
+spruce_leaves | =LeavesBlock
+lectern | =LecternBlock
+lever | =LeverBlock
+light | =LightBlock
+waxed_exposed_lightning_rod waxed_lightning_rod waxed_oxidized_lightning_rod waxed_weathered_lightning_rod | =LightningRodBlock
+lily_pad | =LilyPadBlock
+loom | =LoomBlock
+magma_block | =MagmaBlock
+mangrove_leaves | =MangroveLeavesBlock
+mangrove_propagule | =MangrovePropaguleBlock
+mangrove_roots | =MangroveRootsBlock
+pale_moss_carpet | =MossyCarpetBlock
+mud | =MudBlock
+resin_clump | =MultifaceBlock
+brown_mushroom red_mushroom | =MushroomBlock
+mycelium | =MyceliumBlock
+crimson_fungus warped_fungus | =NetherFungusBlock
+crimson_roots warped_roots | =NetherRootsBlock
+nether_sprouts | =NetherSproutsBlock
+nether_wart | =NetherWartBlock
+netherrack | =NetherrackBlock
+note_block | =NoteBlock
+crimson_nylium warped_nylium | =NyliumBlock
+observer | =ObserverBlock
+dirt_path | =PathBlock
+piston sticky_piston | =PistonBaseBlock
+pointed_dripstone | =PointedDripstoneBlock
+potent_sulfur | =PotentSulfurBlock
+redstone_block | =PoweredBlock
+activator_rail powered_rail | =PoweredRailBlock
+acacia_pressure_plate bamboo_pressure_plate birch_pressure_plate cherry_pressure_plate crimson_pressure_plate dark_oak_pressure_plate jungle_pressure_plate mangrove_pressure_plate oak_pressure_plate pale_oak_pressure_plate polished_blackstone_pressure_plate poplar_pressure_plate spruce_pressure_plate stone_pressure_plate warped_pressure_plate | =PressurePlateBlock
+pumpkin | =PumpkinBlock
+rail | =RailBlock
+deepslate_redstone_ore redstone_ore | =RedStoneOreBlock
+redstone_lamp | =RedstoneLampBlock
+redstone_torch | =RedstoneTorchBlock
+repeater | =RepeaterBlock
+respawn_anchor | =RespawnAnchorBlock
+rooted_dirt | =RootedDirtBlock
+acacia_log acacia_wood bamboo_block basalt birch_log birch_wood bone_block calcite_pillar cherry_log cherry_wood crimson_hyphae crimson_stem dark_oak_log dark_oak_wood deepslate jungle_log jungle_wood mangrove_log mangrove_wood muddy_mangrove_roots oak_log oak_wood ochre_froglight pale_oak_log pale_oak_wood pearlescent_froglight polished_basalt poplar_log poplar_wood purpur_pillar quartz_pillar spruce_log spruce_wood stripped_acacia_log stripped_acacia_wood stripped_bamboo_block stripped_birch_log stripped_birch_wood stripped_cherry_log stripped_cherry_wood stripped_crimson_hyphae stripped_crimson_stem stripped_dark_oak_log stripped_dark_oak_wood stripped_jungle_log stripped_jungle_wood stripped_mangrove_log stripped_mangrove_wood stripped_oak_log stripped_oak_wood stripped_pale_oak_log stripped_pale_oak_wood stripped_poplar_log stripped_poplar_wood stripped_spruce_log stripped_spruce_wood stripped_warped_hyphae stripped_warped_stem verdant_froglight warped_hyphae warped_stem | =RotatedPillarBlock
+red_sand sand | =SandBlock
+acacia_sapling birch_sapling cherry_sapling dark_oak_sapling jungle_sapling oak_sapling pale_oak_sapling poplar_sapling spruce_sapling | =SaplingBlock
+scaffolding | =ScaffoldingBlock
+sculk | =SculkBlock
+sculk_catalyst | =SculkCatalystBlock
+sculk_sensor | =SculkSensorBlock
+sculk_shrieker | =SculkShriekerBlock
+sculk_vein | =SculkVeinBlock
+sea_pickle | =SeaPickleBlock
+seagrass | =SeagrassBlock
+acacia_shelf bamboo_shelf birch_shelf cherry_shelf crimson_shelf dark_oak_shelf jungle_shelf mangrove_shelf oak_shelf pale_oak_shelf poplar_shelf spruce_shelf warped_shelf | =ShelfBlock
+shelf_mushroom | =ShelfMushroomBlock
+short_dry_grass | =ShortDryGrassBlock
+acacia_slab andesite_slab bamboo_mosaic_slab bamboo_slab birch_slab black_concrete_slab black_wool_slab blackstone_slab blue_concrete_slab blue_wool_slab brick_slab brown_concrete_slab brown_wool_slab calcite_slab cherry_slab cinnabar_brick_slab cinnabar_slab cobbled_deepslate_slab cobblestone_slab crimson_slab cut_red_sandstone_slab cut_sandstone_slab cyan_concrete_slab cyan_wool_slab dark_oak_slab dark_prismarine_slab deepslate_brick_slab deepslate_tile_slab diorite_slab end_stone_brick_slab granite_slab gray_concrete_slab gray_wool_slab green_concrete_slab green_wool_slab jungle_slab light_blue_concrete_slab light_blue_wool_slab light_gray_concrete_slab light_gray_wool_slab lime_concrete_slab lime_wool_slab magenta_concrete_slab magenta_wool_slab mangrove_slab mossy_cobblestone_slab mossy_stone_brick_slab mud_brick_slab nether_brick_slab oak_slab orange_concrete_slab orange_wool_slab packed_ice_brick_slab pale_oak_slab petrified_oak_slab pink_concrete_slab pink_wool_slab polished_andesite_slab polished_blackstone_brick_slab polished_blackstone_slab polished_calcite_brick_slab polished_calcite_slab polished_cinnabar_slab polished_deepslate_slab polished_diorite_slab polished_granite_slab polished_sulfur_slab polished_tuff_slab poplar_slab prismarine_brick_slab prismarine_slab purple_concrete_slab purple_wool_slab purpur_slab quartz_slab red_concrete_slab red_nether_brick_slab red_sandstone_slab red_wool_slab resin_brick_slab sandstone_slab smooth_quartz_slab smooth_red_sandstone_slab smooth_sandstone_slab smooth_stone_slab snow_brick_slab spruce_slab stone_brick_slab stone_slab sulfur_brick_slab sulfur_slab tuff_brick_slab tuff_slab warped_slab waxed_cut_copper_slab waxed_exposed_cut_copper_slab waxed_oxidized_cut_copper_slab waxed_weathered_cut_copper_slab white_concrete_slab white_wool_slab yellow_concrete_slab yellow_wool_slab | =SlabBlock
+slime_block | =SlimeBlock
+small_dripleaf | =SmallDripleafBlock
+smithing_table | =SmithingTableBlock
+smoker | =SmokerBlock
+sniffer_egg | =SnifferEggBlock
+snow | =SnowLayerBlock
+podzol | =SnowyBlock
+soul_sand | =SoulSandBlock
+spawner | =SpawnerBlock
+sponge | =SpongeBlock
+spore_blossom | =SporeBlossomBlock
+black_stained_glass blue_stained_glass brown_stained_glass cyan_stained_glass gray_stained_glass green_stained_glass light_blue_stained_glass light_gray_stained_glass lime_stained_glass magenta_stained_glass orange_stained_glass pink_stained_glass purple_stained_glass red_stained_glass white_stained_glass yellow_stained_glass | =StainedGlassBlock
+black_stained_glass_pane blue_stained_glass_pane brown_stained_glass_pane cyan_stained_glass_pane gray_stained_glass_pane green_stained_glass_pane light_blue_stained_glass_pane light_gray_stained_glass_pane lime_stained_glass_pane magenta_stained_glass_pane orange_stained_glass_pane pink_stained_glass_pane purple_stained_glass_pane red_stained_glass_pane white_stained_glass_pane yellow_stained_glass_pane | =StainedGlassPaneBlock
+acacia_stairs andesite_stairs bamboo_mosaic_stairs bamboo_stairs birch_stairs black_concrete_stairs black_wool_stairs blackstone_stairs blue_concrete_stairs blue_wool_stairs brick_stairs brown_concrete_stairs brown_wool_stairs calcite_stairs cherry_stairs cinnabar_brick_stairs cinnabar_stairs cobbled_deepslate_stairs cobblestone_stairs crimson_stairs cyan_concrete_stairs cyan_wool_stairs dark_oak_stairs dark_prismarine_stairs deepslate_brick_stairs deepslate_tile_stairs diorite_stairs end_stone_brick_stairs granite_stairs gray_concrete_stairs gray_wool_stairs green_concrete_stairs green_wool_stairs jungle_stairs light_blue_concrete_stairs light_blue_wool_stairs light_gray_concrete_stairs light_gray_wool_stairs lime_concrete_stairs lime_wool_stairs magenta_concrete_stairs magenta_wool_stairs mangrove_stairs mossy_cobblestone_stairs mossy_stone_brick_stairs mud_brick_stairs nether_brick_stairs oak_stairs orange_concrete_stairs orange_wool_stairs packed_ice_brick_stairs pale_oak_stairs pink_concrete_stairs pink_wool_stairs polished_andesite_stairs polished_blackstone_brick_stairs polished_blackstone_stairs polished_calcite_brick_stairs polished_calcite_stairs polished_cinnabar_stairs polished_deepslate_stairs polished_diorite_stairs polished_granite_stairs polished_sulfur_stairs polished_tuff_stairs poplar_stairs prismarine_brick_stairs prismarine_stairs purple_concrete_stairs purple_wool_stairs purpur_stairs quartz_stairs red_concrete_stairs red_nether_brick_stairs red_sandstone_stairs red_wool_stairs resin_brick_stairs sandstone_stairs smooth_quartz_stairs smooth_red_sandstone_stairs smooth_sandstone_stairs snow_brick_stairs spruce_stairs stone_brick_stairs stone_stairs sulfur_brick_stairs sulfur_stairs tuff_brick_stairs tuff_stairs warped_stairs waxed_cut_copper_stairs waxed_exposed_cut_copper_stairs waxed_oxidized_cut_copper_stairs waxed_weathered_cut_copper_stairs white_concrete_stairs white_wool_stairs yellow_concrete_stairs yellow_wool_stairs | =StairBlock
+stonecutter | =StonecutterBlock
+straw_bed | =StrawBedBlock
+structure_block | =StructureBlock
+structure_void | =StructureVoidBlock
+sugar_cane | =SugarCaneBlock
+sulfur_spike | =SulfurSpikeBlock
+tall_dry_grass | =TallDryGrassBlock
+lilac peony rose_bush sunflower | =TallFlowerBlock
+fern short_grass | =TallGrassBlock
+target | =TargetBlock
+test_block | =TestBlock
+test_instance_block | =TestInstanceBlock
+tinted_glass | =TintedGlassBlock
+acacia_leaves birch_leaves dark_oak_leaves jungle_leaves oak_leaves | =TintedParticleLeavesBlock
+tnt | =TntBlock
+copper_torch soul_torch torch | =TorchBlock
+glass | =TransparentBlock
+acacia_trapdoor bamboo_trapdoor birch_trapdoor cherry_trapdoor crimson_trapdoor dark_oak_trapdoor iron_trapdoor jungle_trapdoor mangrove_trapdoor oak_trapdoor pale_oak_trapdoor poplar_trapdoor spruce_trapdoor warped_trapdoor waxed_copper_trapdoor waxed_exposed_copper_trapdoor waxed_oxidized_copper_trapdoor waxed_weathered_copper_trapdoor | =TrapDoorBlock
+trapped_chest | =TrappedChestBlock
+trial_spawner | =TrialSpawnerBlock
+tripwire_hook | =TripWireHookBlock
+turtle_egg | =TurtleEggBlock
+twisting_vines | =TwistingVinesBlock
+azalea_leaves cherry_leaves flowering_azalea_leaves orange_poplar_leaves pale_oak_leaves red_poplar_leaves yellow_poplar_leaves | =UntintedParticleLeavesBlock
+vault | =VaultBlock
+vine | =VineBlock
+andesite_wall blackstone_wall brick_wall calcite_wall cinnabar_brick_wall cinnabar_wall cobbled_deepslate_wall cobblestone_wall deepslate_brick_wall deepslate_tile_wall diorite_wall end_stone_brick_wall granite_wall mossy_cobblestone_wall mossy_stone_brick_wall mud_brick_wall nether_brick_wall packed_ice_brick_wall polished_blackstone_brick_wall polished_blackstone_wall polished_calcite_brick_wall polished_calcite_wall polished_cinnabar_wall polished_deepslate_wall polished_sulfur_wall polished_tuff_wall prismarine_wall red_nether_brick_wall red_sandstone_wall resin_brick_wall sandstone_wall snow_brick_wall stone_brick_wall sulfur_brick_wall sulfur_wall tuff_brick_wall tuff_wall | =WallBlock
+waxed_copper_grate waxed_exposed_copper_grate waxed_oxidized_copper_grate waxed_weathered_copper_grate | =WaterloggedTransparentBlock
+copper_bars exposed_copper_bars oxidized_copper_bars weathered_copper_bars | =WeatheringCopperBarsBlock
+copper_bulb exposed_copper_bulb oxidized_copper_bulb weathered_copper_bulb | =WeatheringCopperBulbBlock
+copper_chain exposed_copper_chain oxidized_copper_chain weathered_copper_chain | =WeatheringCopperChainBlock
+copper_chest exposed_copper_chest oxidized_copper_chest weathered_copper_chest | =WeatheringCopperChestBlock
+copper_door exposed_copper_door oxidized_copper_door weathered_copper_door | =WeatheringCopperDoorBlock
+chiseled_copper copper_block cut_copper exposed_chiseled_copper exposed_copper exposed_cut_copper oxidized_chiseled_copper oxidized_copper oxidized_cut_copper weathered_chiseled_copper weathered_copper weathered_cut_copper | =WeatheringCopperFullBlock
+copper_golem_statue exposed_copper_golem_statue oxidized_copper_golem_statue weathered_copper_golem_statue | =WeatheringCopperGolemStatueBlock
+copper_grate exposed_copper_grate oxidized_copper_grate weathered_copper_grate | =WeatheringCopperGrateBlock
+cut_copper_slab exposed_cut_copper_slab oxidized_cut_copper_slab weathered_cut_copper_slab | =WeatheringCopperSlabBlock
+cut_copper_stairs exposed_cut_copper_stairs oxidized_cut_copper_stairs weathered_cut_copper_stairs | =WeatheringCopperStairBlock
+copper_trapdoor exposed_copper_trapdoor oxidized_copper_trapdoor weathered_copper_trapdoor | =WeatheringCopperTrapDoorBlock
+copper_lantern exposed_copper_lantern oxidized_copper_lantern weathered_copper_lantern | =WeatheringLanternBlock
+exposed_lightning_rod lightning_rod oxidized_lightning_rod weathered_lightning_rod | =WeatheringLightningRodBlock
+cobweb | =WebBlock
+weeping_vines | =WeepingVinesBlock
+heavy_weighted_pressure_plate light_weighted_pressure_plate | =WeightedPressurePlateBlock
+wet_sponge | =WetSpongeBlock
+wither_rose | =WitherRoseBlock
