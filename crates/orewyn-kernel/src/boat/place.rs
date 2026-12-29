@@ -8,6 +8,7 @@ use super::float::Sea;
 use super::{Boat, HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::item::CustomName;
 use crate::model::{GameMode, Hand};
 
 impl State {
@@ -21,13 +22,14 @@ impl State {
         [yaw, pitch]: [f32; 2],
     ) -> bool {
         let held = self.inventory(player).in_hand(hand, hotbar);
-        let Some((item, kind)) =
-            held.and_then(|s| Some((s.kind.name.clone(), BoatKind::of(&s.kind.name)?)))
-        else {
+        let Some((item, kind, name)) = held.and_then(|s| {
+            let kind = BoatKind::of(&s.kind.name)?;
+            Some((s.kind.name.clone(), kind, s.custom_name()))
+        }) else {
             return false;
         };
         if self.game_mode(player) != GameMode::Spectator
-            && self.set_boat(player, kind, [yaw, pitch])
+            && self.set_boat(player, kind, name.as_ref(), [yaw, pitch])
         {
             self.swing(player, hand);
             self.used(player, &item);
@@ -41,7 +43,13 @@ impl State {
 
     /// Sets a boat where the player looks, if there is a block or water within reach and
     /// room for it.
-    fn set_boat(&mut self, player: EntityId, kind: BoatKind, [yaw, pitch]: [f32; 2]) -> bool {
+    fn set_boat(
+        &mut self,
+        player: EntityId,
+        kind: BoatKind,
+        name: Option<&CustomName>,
+        [yaw, pitch]: [f32; 2],
+    ) -> bool {
         let Some((eyes, end)) = self.sight(player, [yaw, pitch]) else {
             return false;
         };
@@ -70,7 +78,7 @@ impl State {
         if !physics.is_free(&sea, Aabb::of_entity(point, WIDTH, HEIGHT)) {
             return false;
         }
-        let number = chunks.boats.add(Boat::at(kind, point, yaw));
+        let number = chunks.boats.add(Boat::at(kind, point, yaw).with_name(name));
         chunks.touch(crate::kernel::vehicle::chunk_at(point));
         tracing::debug!("placed boat {number} at {point:?}");
         true
