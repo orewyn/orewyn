@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::wire::Nbt;
@@ -131,7 +130,7 @@ async fn a_toggle_of_a_plugin_in_use_applies_at_the_next_start() {
     extra.push_str("[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n");
     let on = plugins::config_text(&dir, &extra);
     std::fs::write(&file, &on).unwrap();
-    let config = Config::load(&file).expect("test config is valid");
+    let config = plugins::load(&file);
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)
@@ -162,7 +161,7 @@ async fn an_approval_taken_from_a_plugin_in_use_refuses_the_reload() {
     extra.push_str("[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n");
     let approved = plugins::config_text(&dir, &extra);
     std::fs::write(&file, &approved).unwrap();
-    let config = Config::load(&file).expect("test config is valid");
+    let config = plugins::load(&file);
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)
@@ -189,7 +188,7 @@ async fn a_toggle_does_not_hide_an_approval_taken_from_a_plugin_in_use() {
     let mut extra = world(area.path()).replace("test:faulty", "test:flat");
     extra.push_str("[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n");
     std::fs::write(&file, plugins::config_text(&dir, &extra)).unwrap();
-    let config = Config::load(&file).expect("test config is valid");
+    let config = plugins::load(&file);
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)

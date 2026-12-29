@@ -5,7 +5,6 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use orewyn::config::Config;
 use orewyn::instance::{Instance, Proxy};
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -18,7 +17,7 @@ use crate::common;
 use crate::common::ports::reserved;
 use common::clients::only;
 use common::lists::Lists;
-use common::plugins::{Dir, HARD_DEADLINE, config_text};
+use common::plugins::Dir;
 use common::worlds::seen;
 
 /// Game instance `n` with the plugins of `plugins`, linked to the service at
@@ -37,9 +36,7 @@ async fn server(dir: &Path, n: u8, plugins: &Dir, service: &str) -> (Instance, P
         lists.toml(),
         outbox.display()
     );
-    let mut config = Config::from_toml(&config_text(plugins, &extra)).unwrap();
-    // The 20 ms of an instance would fail a chat call on a busy machine.
-    config.plugin_limits.hard_deadline = HARD_DEADLINE;
+    let config = common::plugins::config(plugins, &extra);
     let game = common::flat::start(&config).await;
     let proxy = proxy_before(dir, &front, &name, game.local_addr()).await;
     linked_to_service(&game, true).await;

@@ -37,6 +37,13 @@ impl Shot {
         self.flight.velocity
     }
 
+    /// Whether it is saved. A shulker bullet is not.
+    pub(crate) fn is_saved(&self) -> bool {
+        // ponytail: a bullet loses its target on unload. Upgrade path: save its target and
+        // way, as vanilla does.
+        self.kind != Thrown::ShulkerBullet
+    }
+
     /// What a chunk holds of it, with the stack that a thrown thing shows.
     pub(crate) fn record(&self, shown: &[Metadata]) -> SavedShot {
         let angled = shown.contains(&(ANGLED, MetadataValue::Bool(true)));
@@ -177,6 +184,7 @@ impl State {
             arrow,
             rocket,
             potion,
+            seek: None,
             wait: super::impact::Wait::default(),
         };
         let told = if saved.state.is_some() {

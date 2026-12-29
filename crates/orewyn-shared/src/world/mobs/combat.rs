@@ -89,6 +89,10 @@ pub enum MobProjectile {
     DragonFireball,
     /// The wind charge of a breeze, which pushes further than a player's.
     BreezeWindCharge,
+    /// The bullet of a shulker. It follows whom the mob goes for and gives Levitation. A
+    /// mob that goes for nobody shoots none. It takes no account of where the shot aims,
+    /// nor of its speed and spread.
+    ShulkerBullet,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that
