@@ -44,6 +44,8 @@ impl Step<'_> {
         }
         self.soak();
         self.advance(self.body.keys);
+        // As `Spider.tick` of 26.4.1: the wall that this move met is climbed from the next.
+        self.body.clings = self.body.clings.map(|_| self.body.wall);
         self.float();
         self.freeze();
     }
