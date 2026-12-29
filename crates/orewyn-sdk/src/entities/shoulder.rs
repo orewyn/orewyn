@@ -30,6 +30,7 @@ impl Ctx {
     ///
     /// ```
     /// use orewyn::entities::Shoulder;
+    /// use orewyn::Uuid;
     /// use orewyn::prelude::*;
     ///
     /// fn land(ctx: &mut Ctx, world: WorldHandle, player: PlayerHandle, parrot: Uuid) -> Result<(), Error> {

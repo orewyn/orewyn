@@ -914,7 +914,7 @@ fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     let mut data = vec![10];
     nbt::write_payload(&color, &mut data);
     let cushion = Entity {
-        pos: [0.5, 0.0, 0.5],
+        pos: [0.5, 0.0, 0.5].into(),
         id: "minecraft:cushion".into(),
         data,
     };
