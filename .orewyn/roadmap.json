@@ -79,6 +79,10 @@
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
         { "title": "Water carries dropped items and experience orbs", "status": "built" },
+        { "title": "Using an ominous bottle, a debug stick and a chorus fruit", "status": "open" },
+        { "title": "Elytra wear, turtle helmets and totems on mobs", "status": "open" },
+        { "title": "Sweep attacks, mace smashes and spear charges against mobs", "status": "open" },
+        { "title": "Leads between entities and shearing gear off mobs", "status": "open" },
         { "title": "Extending maps", "status": "open" },
         { "title": "Armour trims", "status": "open" }
       ]
@@ -119,6 +123,7 @@
         { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
         { "title": "Hits that turn a wind charge", "status": "built" },
         { "title": "Ghast fireballs and wither skulls", "status": "built" },
+        { "title": "Dragon fireballs and their clouds of breath", "status": "built" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Enchantments and damage types that plugins add", "status": "built" }
