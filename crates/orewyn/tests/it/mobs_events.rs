@@ -69,7 +69,6 @@ async fn a_plugin_lowers_and_cancels_blows_on_animals() {
 
 #[tokio::test]
 async fn a_plugin_reads_and_changes_what_a_death_leaves() {
-    hurry();
     let (_dir, instance, mut ann) = ranch().await;
     let chicken = summon(&instance, &mut ann, "chicken", "").await;
     instance.command("tp Ann @e[type=chicken,limit=1]");
