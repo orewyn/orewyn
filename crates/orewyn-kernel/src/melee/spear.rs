@@ -39,9 +39,11 @@ impl State {
         let tick = self.tick;
         let since = self.since_reset(attacker);
         let ticks = since.map_or(u32::MAX, |t| u32::try_from(t + EARLY).unwrap_or(u32::MAX));
+        let (base_damage, changes) = self.attack_damage(attacker);
         let state = AttackState {
             attacker: &living,
-            base_damage: 1.0,
+            base_damage,
+            changes: &changes,
             base_knockback: 0.0,
             weapon: weapon.as_ref(),
             enchantments: &enchantments,

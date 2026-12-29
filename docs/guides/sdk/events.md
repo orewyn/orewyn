@@ -306,7 +306,10 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 - An attribute that you set stays through a death and a change of world, and is saved with the player: it is there at the next join, until you reset it or remove the modifier. A server that keeps no player data forgets it.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
 
-The server acts on the `max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity` and `step_height` that you set. It keeps and reads back the other attributes, and tells the client of those that vanilla tells, but its own combat does not use them. To change damage or armour, react to the damage event.
+The server acts on the `max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity` and `step_height` that you set, and its combat on `attack_damage`, `armor`, `armor_toughness` and `knockback_resistance`. It keeps and reads back the other attributes, and tells the client of those that vanilla tells.
+
+- A hit does the `attack_damage` base, plus what the held weapon adds, plus your modifiers. Effects and enchantments then apply as they do without a plugin.
+- An `armor` base is what a player has without armour: what is worn adds to it.
 
 ### Attribute modifiers
 

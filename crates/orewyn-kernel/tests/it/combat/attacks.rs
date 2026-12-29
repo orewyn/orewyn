@@ -11,6 +11,7 @@ fn state(attacker: &Living) -> AttackState<'_> {
     AttackState {
         attacker,
         base_damage: 1.0,
+        changes: &[],
         base_knockback: 0.0,
         weapon: None,
         enchantments: &[],

@@ -90,8 +90,8 @@ impl State {
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
         living.equipment = self.mob_protection(e);
-        living.equipment.armor += monster.map_or(0.0, |m| m.armor);
-        living.equipment.armor += Cube::of(e).map_or(0.0, Cube::armor);
+        let own = monster.map_or(0.0, |m| m.armor) + Cube::of(e).map_or(0.0, Cube::armor);
+        e.changes().protect(&mut living.equipment, own);
         Some(Target {
             world: e.world().clone(),
             living,
