@@ -141,3 +141,34 @@ fn a_block_entity_is_sent_with_its_type_and_without_its_loot() {
     let delay = NbtCompound::new().with("Delay", Nbt::Short(20));
     assert_eq!(spawner.data, OptionalNbt(Some(Nbt::Compound(delay))));
 }
+
+#[test]
+fn a_moving_block_is_sent_without_the_block_entity_it_carries() {
+    let types = [("minecraft:piston".to_owned(), 11)].into();
+    let reg = BlockRegistry::from_report(REPORT)
+        .expect("test report")
+        .with_block_entities(types, BTreeMap::default());
+    let shown = NbtCompound::new()
+        .with("blockState", Nbt::Compound(NbtCompound::new()))
+        .with("facing", Nbt::Byte(5))
+        .with("progress", Nbt::Float(0.5))
+        .with("extending", Nbt::Byte(1))
+        .with("source", Nbt::Byte(0));
+    let carried = NbtCompound::new()
+        .with("id", Nbt::String("minecraft:chest".to_owned()))
+        .with("LootTableSeed", Nbt::Long(7));
+    let mut saved = shown.clone().with("orewyn:carried", Nbt::Compound(carried));
+    saved.insert("id", Nbt::String("minecraft:piston".to_owned()));
+    let pos = BlockPos { x: 1, y: 2, z: 3 };
+    let mut c = chunk();
+    let nbt = encode_to_vec(&saved);
+    c.block_entities.insert(pos, BlockEntity { pos, nbt });
+    let packet = level_chunk(&c, Some(&reg)).expect("packet");
+    let data: Vec<_> = packet
+        .chunk
+        .block_entities
+        .iter()
+        .map(|e| &e.data)
+        .collect();
+    assert_eq!(data, [&OptionalNbt(Some(Nbt::Compound(shown)))]);
+}
