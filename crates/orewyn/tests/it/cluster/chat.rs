@@ -15,6 +15,7 @@ use super::play::join;
 use super::players::linked_to_service;
 use super::service::{cluster, service_at};
 use crate::common;
+use crate::common::ports::reserved;
 use common::clients::only;
 use common::lists::Lists;
 use common::plugins::{Dir, config_text};
@@ -74,8 +75,8 @@ async fn hears(client: &mut TestClient, line: &str) -> Vec<String> {
 async fn chat_reaches_the_players_of_every_game_instance() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = service_at(dir.path(), "127.0.0.1:0").await;
-    let address = service.local_addr().to_string();
+    let address = reserved().to_string();
+    let service = service_at(dir.path(), &address).await;
     // The plugin of the first instance formats every line, which crosses.
     let (formats, none) = (only("test:chat"), only(""));
     let (game_1, proxy_1) = server(dir.path(), 1, &formats, &address).await;
