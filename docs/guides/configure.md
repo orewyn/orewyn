@@ -54,6 +54,10 @@ The server list names up to 12 of the players online. A player who turned off "A
 
 `player-idle-timeout` kicks a player after that many minutes without an action; `0`, the default, never does. Moving, chat, commands and using items, blocks, entities or menus are actions. Turning the head is not. The command [`setidletimeout`](commands.md#built-in-commands) changes it until the instance stops.
 
+## Spam
+
+`chat-spam-threshold-seconds` and `command-spam-threshold-seconds`, both `10` by default, disconnect a player who chats or runs commands too fast. Each message or command counts as one second, and the count falls in real time. A player is disconnected when the count reaches the key: with `10`, at the tenth message sent at once. `0` turns that limit off, and `max-packets-per-second` still holds. Operators are never disconnected. In a [cluster](clusters.md), set the keys on the proxy.
+
 ## Game mode, spawn and flight
 
 `gamemode` (default `survival`) is the mode of a player who joins for the first time, in a world whose table sets no `game-mode`. A player who comes back keeps the mode it left with, unless `force-gamemode = true` gives the mode at every join. The command [`defaultgamemode`](commands.md#built-in-commands) and the SDK's `ctx.set_default_game_mode` change `gamemode`, and the save of the default world keeps that mode in `data/orewyn/default_game_mode.dat`. After a restart it replaces the `gamemode` of the config. To go back to the config, stop the instance and delete the file. The mode is kept over a restart when the default world is stored in a folder (`vanilla:anvil` or `linear:storage`). Without that, or with a `read-only` world, it lasts until the instance stops. An instance that used worlds without `game-mode` as spectator worlds sets `gamemode = "spectator"`.

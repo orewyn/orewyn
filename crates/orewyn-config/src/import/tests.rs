@@ -96,8 +96,6 @@ fn the_reasons_say_what_orewyn_does() {
     for (name, says) in [
         ("function-permission-level", "level 2"),
         ("initial-enabled-packs", "`level.dat`"),
-        ("chat-spam-threshold-seconds", "10 seconds"),
-        ("command-spam-threshold-seconds", "10 seconds"),
         ("max-chained-neighbor-updates", "1000000"),
         ("region-file-compression", "`deflate`"),
     ] {
@@ -153,4 +151,14 @@ proptest::proptest! {
         let _ = import(server, &text);
         let _ = import(server, &format!("{key}={value}\n{text}"));
     }
+}
+
+/// orewyn/orewyn#2841: both spam limits are carried, and vanilla's "off" stays off.
+#[test]
+fn the_spam_limits_are_carried_over() {
+    let (config, not_carried) =
+        config("chat-spam-threshold-seconds=30\ncommand-spam-threshold-seconds=-1\n");
+    assert_eq!(config.chat_spam_threshold_seconds, 30);
+    assert_eq!(config.command_spam_threshold_seconds, 0);
+    assert!(not_carried.is_empty(), "{not_carried:?}");
 }
