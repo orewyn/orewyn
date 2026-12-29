@@ -863,7 +863,7 @@ fn shop(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `interaction` | `size` (what a player can click), `response` |
 | Every entity | `glowing` |
 
-A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. Clicks on an interaction entity do not reach plugins yet.
+A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. A use of an interaction entity raises `orewyn:player/interact-entity` and a hit raises `orewyn:player/attack`, each with your plugin ID and the number of the entity ([fights](events.md#fights)).
 
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is saved with its chunk, with its type, place, what `describe_entity` set and its components, and is there again after the chunk loads or the instance restarts, with the same number. A plugin has at most 1024.
 
