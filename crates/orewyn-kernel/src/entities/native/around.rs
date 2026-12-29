@@ -10,6 +10,7 @@ use orewyn_shared::world::mobs::{
 use super::carried::{main_hand, nearest, variant};
 use crate::kernel::combat::Difficulty;
 use crate::kernel::entities::Entity;
+use crate::kernel::entities::camel;
 use crate::kernel::entities::clicked::Clicked;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -64,7 +65,7 @@ impl Around {
             attacked: e.wounds.was_attacked(),
             curled: e.is_curled(),
             undead: &self.undead,
-            sitting: e.tame.is_some_and(|t| t.sitting),
+            sitting: e.tame.is_some_and(|t| t.sitting) || camel::sits(e),
             owner: self.owners.get(&id).copied(),
             threat: self.threats.get(&id).copied(),
             target: self.targets.get(&id).copied(),
@@ -79,6 +80,7 @@ impl Around {
             held: None,
             clicked: None,
             riders: &[],
+            pushed: false,
             tamed: e.tame.is_some(),
             attributes: e.attributes,
             parents: e.parents,
@@ -110,6 +112,7 @@ impl Around {
         let s = self.senses(id, e)?;
         Some(MobSense {
             riders: Vec::new(),
+            pushed: false,
             tamed: s.tamed,
             attributes: s.attributes,
             parents: s.parents,
@@ -229,21 +232,5 @@ impl State {
                 Some((id, uuid.as_u128()))
             })
             .collect()
-    }
-
-    /// The mobs of `ids` by kind, as the others of a kind see them.
-    fn peers_of(&self, ids: &[EntityId]) -> BTreeMap<&'static str, Vec<MobPeer>> {
-        let mut peers: BTreeMap<&str, Vec<MobPeer>> = BTreeMap::new();
-        for e in ids.iter().filter_map(|id| self.entities.all.get(id)) {
-            if let Some(kind) = e.kind.info() {
-                peers.entry(kind.name).or_default().push(MobPeer {
-                    id: e.uuid.as_u128(),
-                    feet: e.position,
-                    baby: e.life.is_baby(),
-                    in_love: e.life.love > 0,
-                });
-            }
-        }
-        peers
     }
 }

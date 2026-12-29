@@ -11,13 +11,14 @@ use orewyn_contracts::logs::{self, Quote};
 impl State {
     /// Shows `looks` on the mob `id`. Clients get what changes, and it is saved with the mob.
     pub(super) fn dress(&mut self, id: EntityId, looks: &MobLooks) {
+        let looks = self.sit_or_stand(id, looks);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
         let Some(kind) = e.kind.info().map(|k| k.name) else {
             return;
         };
-        let key = match mob_looks(kind, &e.metadata, looks.values()) {
+        let key = match mob_looks(kind, &e.metadata, &looks) {
             Ok(changed) => return e.describe(changed),
             Err(key) => key,
         };

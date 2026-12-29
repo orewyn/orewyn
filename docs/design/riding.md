@@ -22,6 +22,8 @@ The client of the rider who steers moves the mount, and the kernel does not move
 
 The moves that the kernel accepts are also how a mount falls. A fall that hurts a mob hurts its riders too, each by its own safe distance ([ADR-2872](../adr/ADR-2872-a-fall-that-hurts-a-mount-hurts-its-riders.md)). A mount that flies has no falls.
 
+A mount with `dashes` moves on ahead when its rider lets go of the jump key. The kernel then lets the move check take about 16 blocks more, scaled by the speed and the charge, shows the dash on the camel and allows the next one after 55 ticks ([`riding/dash.rs`](../../crates/orewyn-kernel/src/riding/dash.rs)). A camel sits down and gets up by the `sitting` of its looks, and while it sits, the move check takes no walk ([ADR-2874](../adr/ADR-2874-a-camel-sits-by-its-looks-and-dashes-by-its-mount.md)).
+
 ## What plugins see
 
 `ctx.riding(player)` reads what a player sits on: the ID of the vehicle's type, its UUID, its place and whether the player steers it. `orewyn:player/mount` and `orewyn:player/dismount` tell of getting on and off, with why (`sneak`, `submerged`, `thrown`, `teleport`, `vehicle-gone`, `death`, `spectator` or `world-change`); a player that leaves raises only `orewyn:player/leave`. `orewyn:player/vehicle-move` is one move that the client of the rider who steers sends, with the place the instance has the vehicle at, the client's place and rotation, whether it is on the ground, and its arrival. A cancel puts the client's vehicle back and nobody else sees the refused place; the driver's moves then count for nothing until the client is back there ([ADR-0569](../adr/ADR-0569-plugins-see-rides.md)). The checks of the instance itself run after the decisions, as for `orewyn:player/move`.
@@ -49,6 +51,6 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 ## Not built
 
 - A boat takes no fall damage and breaks no lily pads.
-- A camel's dash and sitting are not there.
+- A sitting camel keeps the box of a standing one.
 - Mobs sit at the height of the seat, whatever their own build, and get off on top of the boat.
 - A plugin lists boats ([`placed`](worlds.md#entity-and-point-of-interest-files-adr-0221)), but cannot change or keep values on one. A storage plugin and Polar worlds keep none.

@@ -14,6 +14,7 @@ mod attributes;
 mod body;
 mod breeding;
 mod bucket;
+pub(crate) mod camel;
 mod clicked;
 mod clicks;
 mod convert;

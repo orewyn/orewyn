@@ -39,7 +39,8 @@
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" },
-        { "title": "Fall damage of a ridden mount and its riders", "status": "built" }
+        { "title": "Fall damage of a ridden mount and its riders", "status": "built" },
+        { "title": "Camels that sit and dash", "status": "built" }
       ]
     },
     {

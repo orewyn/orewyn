@@ -75,14 +75,18 @@ pub(crate) fn wire(info: &ClientInfo) -> Option<ClientOptions> {
 }
 
 /// What a player command says about the client's body, if anything.
-pub(crate) fn command(kind: PlayerCommandKind) -> Option<ClientChange> {
+pub(crate) fn command(kind: PlayerCommandKind, data: i32) -> Option<ClientChange> {
     match kind {
         PlayerCommandKind::StartSprinting => Some(ClientChange::Sprinting(true)),
         PlayerCommandKind::StopSprinting => Some(ClientChange::Sprinting(false)),
         PlayerCommandKind::StopSleeping => Some(ClientChange::LeftBed),
         PlayerCommandKind::StartFallFlying => Some(ClientChange::Gliding),
         PlayerCommandKind::OpenInventory => Some(ClientChange::VehicleInventory),
-        _ => None,
+        PlayerCommandKind::StartRidingJump => {
+            let charged = u8::try_from(data.clamp(0, 100)).unwrap_or_default();
+            Some(ClientChange::RidingJump(charged))
+        }
+        PlayerCommandKind::StopRidingJump => None,
     }
 }
 

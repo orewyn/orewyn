@@ -183,6 +183,7 @@ let horse = MobType {
 | `breaks_in` | It is [tamed by riding](#taming-by-riding) |
 | `wears` | The items of its body slot, such as horse armour or a carpet. See [Gear and chests](#gear-and-chests) |
 | `chest` | The columns of 3 slots of its chest, 0 to 5. 0 takes no chest |
+| `dashes` | The jump key [dashes](#camels), as for a camel |
 
 A mount that falls is hurt, and then so are its riders. It falls as safely as its `safe_fall_distance` and `fall_damage_multiplier` say, which you set with `set_attribute_any`. A horse of vanilla has 6 and 0.5. A mount with a `flight` has no falls.
 
@@ -191,6 +192,25 @@ A mount that falls is hurt, and then so are its riders. It falls as safely as it
 - The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
 - Your mind gets the players who ride the mob in `senses.riders`, the one who steers first. Set `throws` to throw them all off.
 - A speed, jump or flight that is not from 0 to 2, seats that are not from 1 to 4, more than 5 columns, more than 64 items in `wears` or a name of over 256 bytes stops the instance at start.
+
+### Camels
+
+Set `dashes` for a `camel` or a `camel_husk`. The client of the rider who steers then dashes when they let go of the jump key. The instance takes that move, once in 55 ticks, and shows and sounds the dash. Without `dashes` it puts the client back.
+
+A camel sits down and gets up when your mind sets `sitting` in its looks:
+
+```rust,ignore
+let riders = !senses.riders.is_empty();
+let looks = if senses.sitting && riders && senses.pushed {
+    MobLooks::default().flag("sitting", false)
+} else {
+    MobLooks::default()
+};
+```
+
+- `senses.sitting` says that it sits. `senses.pushed` says that the rider who steers holds the forward key.
+- A sitting camel does not move. Vanilla's camel gets up when its rider pushes it on: do that, as the client starts to walk.
+- A sitting camel keeps the hitbox of a standing one.
 
 ### Gear and chests
 

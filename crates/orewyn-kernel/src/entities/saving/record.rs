@@ -3,6 +3,7 @@
 use orewyn_shared::world::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, SavedState};
 
 use crate::kernel::drops::{CONTENT, Content, Loose, block_of};
+use crate::kernel::entities::camel;
 use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -72,6 +73,7 @@ impl State {
             .metadata
             .iter()
             .filter(|(index, _)| e.loose.is_none() || *index != CONTENT)
+            .filter(|(index, _)| !camel::is_passing(e, *index))
             .collect();
         let synced = if shown.is_empty() {
             Vec::new()

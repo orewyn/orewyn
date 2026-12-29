@@ -25,6 +25,7 @@ impl MobBatch {
             hurt: mob.hurt,
             attacked: mob.attacked,
             curled: mob.curled,
+            pushed: mob.pushed,
             undead: &self.undead,
             sitting: mob.sitting,
             owner: mob.owner,
