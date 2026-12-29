@@ -3,6 +3,7 @@
 //! after a restart, and what a type does not have is refused.
 
 mod axolotl;
+mod climber;
 mod dolphin;
 mod fireproof;
 mod fox;
