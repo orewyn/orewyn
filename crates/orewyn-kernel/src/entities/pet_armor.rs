@@ -1,17 +1,24 @@
-//! The armour that the owner of a tamed mob of a provider puts on it, repairs and that
-//! takes the hits for it
-//! ([ADR-2593](../../../../docs/adr/ADR-2593-the-armour-of-a-pet-is-a-rule.md)).
+//! The armour that the owner of a tamed mob of a provider puts on it, repairs, takes off
+//! with shears and that takes the hits for it
+//! ([ADR-2593](../../../../docs/adr/ADR-2593-the-armour-of-a-pet-is-a-rule.md),
+//! [ADR-3028](../../../../docs/adr/ADR-3028-the-owner-shears-the-armour-off-a-pet.md)).
 
+use super::handwork::SHEARS;
+use super::sizes::living_size;
+use super::using::Used;
 use crate::kernel::combat::{CombatData, DamageTag, PendingHit};
+use crate::kernel::entity_acts::SHEAR;
+use crate::kernel::item_flow::Cause;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{EquipmentSlot, GameMode, Hand, SoundCategory};
+use orewyn_shared::world::mobs::BodyArmor;
 
 impl State {
-    /// The owner of the tamed mob `target` puts its armour on it, or repairs the armour that
-    /// it wears, with what is in the hand. Returns whether they did.
+    /// The owner of the tamed mob `target` puts its armour on it, repairs the armour that it
+    /// wears or takes it off, with what is in the hand. Returns whether they did.
     pub(super) fn armor_pet(
         &mut self,
         player: EntityId,
@@ -22,7 +29,7 @@ impl State {
         let Some(used) = self.used_on_mob(player, target, hand, queued) else {
             return false;
         };
-        let Some((slot, item)) = used.held else {
+        let Some((slot, item)) = used.held.clone() else {
             return false;
         };
         let Some(armor) = self.mob_rules(&used.world, used.kind).armor else {
@@ -37,6 +44,9 @@ impl State {
         }
         let worn = e.gear.as_deref().and_then(|g| g.get(EquipmentSlot::Body));
         if let Some(mut worn) = worn.cloned() {
+            if item == SHEARS {
+                return self.shear_armor((player, target), hand, &used, &armor, worn);
+            }
             let repair = armor.repairs.iter().find(|r| r.item == item);
             let ours = armor.items.iter().any(|i| *i == worn.kind.name);
             let Some(repair) = repair.filter(|_| ours && worn.damage > 0) else {
@@ -63,6 +73,60 @@ impl State {
         }
         self.swing(player, hand);
         true
+    }
+
+    /// The owner takes the armour `worn` off the mob with the shears in the slot of `used`,
+    /// as in vanilla: not while sneaking, and armour that binds only in creative mode.
+    /// Plugins are asked as for every use of shears on a mob.
+    fn shear_armor(
+        &mut self,
+        (player, target): (EntityId, EntityId),
+        hand: Hand,
+        used: &Used,
+        armor: &BodyArmor,
+        worn: ItemStack,
+    ) -> bool {
+        let Some(sound) = armor.shears_off.as_deref() else {
+            return false;
+        };
+        let bound = self.binds(&worn) && self.mode_of(player) != GameMode::Creative;
+        let sneaking = self.body(player).stance.sneaking;
+        let ours = armor.items.iter().any(|i| *i == worn.kind.name);
+        let (Some((slot, _)), true) = (&used.held, ours && !bound && !sneaking) else {
+            return false;
+        };
+        let slot = *slot;
+        let drops = vec![worn];
+        let asked = self.ask_plugins(SHEAR, |st| {
+            st.asking_shear(player, target, slot, drops.clone())
+        });
+        let Some(decided) = asked else {
+            return true;
+        };
+        self.strip_armor(&used.world, target, decided.drops.unwrap_or(drops), sound);
+        self.wear_used(player, slot, 1);
+        self.swing(player, hand);
+        true
+    }
+
+    /// Empties the body slot of the mob and drops `drops` from the top of it.
+    fn strip_armor(&mut self, world: &str, id: EntityId, drops: Vec<ItemStack>, sound: &str) {
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
+        let [x, y, z] = e.position;
+        let height = e.kind.info().and_then(|k| living_size(k.name));
+        let up = height.map_or(0.0, |s| f64::from(s.1));
+        self.set_gear(id, EquipmentSlot::Body, None);
+        if !sound.is_empty() {
+            let by = SoundCategory::Player;
+            self.sound_near(world, [x, y, z], sound, by, (1.0, 1.0));
+        }
+        for stack in drops {
+            self.making(Cause::Loot, |st| {
+                st.drop_from_entity(world, [x, y + up, z], stack);
+            });
+        }
     }
 
     /// Has the armour of the mob `id` take `hit` instead of its health, if it wears one that

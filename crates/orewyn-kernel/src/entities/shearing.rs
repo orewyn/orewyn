@@ -3,8 +3,11 @@
 //!
 //! A shorn sheep grows its wool back when it eats (`grazing`).
 //!
+//! The owner of a pet takes its armour off (`pet_armor`).
+//!
 //! `ponytail:` a shorn bogged stays shorn, and the flower of a copper golem and the block of
-//! a sulfur cube stay. Upgrade path: taking the saddle and body armour off a mob (issue 1298). No burst of particles when a mooshroom turns into a cow. Upgrade path: a
+//! a sulfur cube stay. Upgrade path: taking the saddle and the armour of a mount off it, as a
+//! rule of its provider. No burst of particles when a mooshroom turns into a cow. Upgrade path: a
 //! particle effect of the kernel.
 
 use crate::kernel::item_flow::Cause;

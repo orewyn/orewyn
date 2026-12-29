@@ -64,7 +64,7 @@ let sheep = MobType {
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound, which can be empty | Set `lays` |
-| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), and what repairs them | |
+| `armor` | The items that are the [armour of a tamed one](#armour-of-a-tamed-mob), what repairs them, and whether shears take it off | |
 | `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
 - A baby takes its looks from a parent of its type. Food makes it grow faster.
@@ -111,7 +111,11 @@ let wolf = MobType {
 
 ## Armour of a tamed mob
 
-Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`. A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
+Set `armor` in the rules to let the owner of a grown tamed mob dress it. The owner uses one of the `items` on it, and it wears the item in its body slot. A hit then takes a point of durability for each point of damage, and no health. An item that wears out is gone. Damage types in `#bypasses_wolf_armor` reach the mob. The owner repairs a worn item with one of the `repairs`.
+
+Set `shears_off` to let the owner take the armour off with shears. It drops as it is, the shears wear by one, and the sound of `shears_off` plays. As in vanilla, nothing happens while the owner sneaks, and armour with the curse of binding comes off only in creative mode. Plugins that watch [`orewyn:player/shear-entity`](events.md) are asked first, with the armour as the drop. Without `shears_off`, the armour comes off only when it wears out or the mob dies.
+
+A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
 
 ```rust,ignore
 use orewyn::chunks::mobs::{BodyArmor, Repair};
@@ -123,6 +127,7 @@ let armor = BodyArmor {
         durability: 8,
         sound: "item.wolf_armor.repair".into(),
     }],
+    shears_off: Some("item.armor.unequip_wolf".into()),
 };
 ```
 
