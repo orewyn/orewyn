@@ -10,7 +10,7 @@ use crate::common::{self, inventory::Player};
 use crate::enchanted_tools::{ann, equip};
 use crate::mobs_hurt::spawned;
 use crate::sounds::{sound, varied};
-use common::building::{registry_id, start, state, state_of, world};
+use common::building::{registry_id, start_still, state, state_of};
 use common::worlds::seen;
 
 /// The block due south of Ann, level with their eyes.
@@ -23,7 +23,8 @@ const FLAME: i32 = 12;
 
 /// Ann looking at `block`, in creative.
 async fn before(block: &str) -> (Instance, Player) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    // No random tick: it would grow a chorus flower into a plant.
+    let instance = start_still("creative").await;
     let mut ann = ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command(&format!("setblock 0 64 3 {block}"));
