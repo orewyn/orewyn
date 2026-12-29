@@ -20,7 +20,7 @@ const VILLAGER: &str = "@e[type=villager,limit=1]";
 
 /// The free tickets of the bed in the save.
 fn free_tickets(path: &Path) -> i32 {
-    let mut regions = WorldFolder::new(path)
+    let regions = WorldFolder::new(path)
         .poi("minecraft:overworld", false)
         .unwrap();
     let nbt = regions.read_nbt(0, 0).unwrap().unwrap();

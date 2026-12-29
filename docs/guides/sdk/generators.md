@@ -105,7 +105,7 @@ Build a generator for speed. The templates have `opt-level = "s"` in `[profile.r
 
 ## Entities, block entities and structure data
 
-`chunk.block_entities` takes the block entities: the NBT is vanilla's (`orewyn::chunks::tag::binary::write` of a `Compound`) and names the type under `id`, such as `minecraft:chest`. `chunk.add_entity(compound)` adds an entity with vanilla's keys, at least `id` and `Pos`; it runs when the chunk is loaded and is saved with it. A falling block or primed TNT starts only when the saved chunk is loaded again. `chunk.set_saved("structures", tag)` writes vanilla's structure starts and references.
+`chunk.block_entities` takes the block entities: the NBT is vanilla's (`orewyn::nbt::write_unnamed` of a `Compound`) and names the type under `id`, such as `minecraft:chest`. `chunk.add_entity(compound)` adds an entity with vanilla's keys, at least `id` and `Pos`; it runs when the chunk is loaded and is saved with it. A falling block or primed TNT starts only when the saved chunk is loaded again. `chunk.set_saved("structures", tag)` writes vanilla's structure starts and references.
 
 ## Be searched and place structures
 

@@ -51,6 +51,13 @@ fn scoreboard(seen: SeenScoreboard) -> (&'static str, String) {
         SeenScoreboard::Score(objective, holder, score) => {
             ("objective-score", format!("{objective} {holder} {score}"))
         }
+        SeenScoreboard::FormattedObjective(name, title, format) => {
+            ("objective", format!("{name} {title} {format}"))
+        }
+        SeenScoreboard::LookedScore(objective, holder, score, name, shown) => (
+            "objective-score",
+            format!("{objective} {holder} {score} {name}|{shown}"),
+        ),
         SeenScoreboard::ScoreRemoved(objective, holder) => {
             ("objective-score-removed", format!("{objective} {holder}"))
         }

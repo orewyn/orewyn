@@ -12,7 +12,7 @@ const FIRE_IMMUNE: i32 = -20;
 const FIRE_SECONDS: i32 = 8 * 20;
 const LAVA_SECONDS: i32 = 15 * 20;
 /// The air at which a player takes a hit and starts to count again.
-const DROWNS_AT: i32 = -20;
+pub(crate) const DROWNS_AT: i32 = -20;
 
 /// Where the body and the eyes of a player are.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -61,6 +61,8 @@ pub type Harm = (&'static str, f32);
 pub struct Exposure {
     /// Air left, in ticks.
     pub air: i32,
+    /// The most air it holds.
+    pub max_air: i32,
     /// Ticks left on fire; negative while fire has not caught yet.
     pub fire: i32,
     /// Ticks of cold taken up.
@@ -88,6 +90,7 @@ impl Default for Exposure {
     fn default() -> Self {
         Self {
             air: MAX_AIR,
+            max_air: MAX_AIR,
             fire: FIRE_IMMUNE,
             frozen: 0,
             fallen: 0.0,
@@ -98,6 +101,16 @@ impl Default for Exposure {
 }
 
 impl Exposure {
+    /// One that holds up to `max_air` and has all of it.
+    #[must_use]
+    pub fn holding(max_air: i32) -> Self {
+        Self {
+            air: max_air,
+            max_air,
+            ..Self::default()
+        }
+    }
+
     /// Whether flames show on the player.
     #[must_use]
     pub fn burning(&self) -> bool {
@@ -151,7 +164,7 @@ impl Exposure {
                 harms.push(("drown", 2.0));
             }
         } else if !(at.eyes_in_water && at.holds_air) {
-            self.air = (self.air + 4).min(MAX_AIR);
+            self.air = (self.air + 4).min(self.max_air);
         }
     }
 

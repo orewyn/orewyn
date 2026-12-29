@@ -20,6 +20,12 @@ pub trait NativePlugin: Send {
     /// The manifest, in the TOML of a package's `orewyn:manifest` section.
     fn manifest(&self) -> &str;
 
+    /// The registry entries and tags that the plugin adds: the path of each file of a data
+    /// pack and its JSON, as the `data` folder of a package holds them.
+    fn data(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
+
     /// Starts the plugin: registers what it provides and returns the
     /// part that the kernel ticks.
     ///

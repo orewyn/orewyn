@@ -11,6 +11,7 @@ mod convert_resume;
 #[path = "reference/diff.rs"]
 mod diff;
 mod linear_storage;
+mod polar_losses;
 mod read_only;
 mod upgrade_reference;
 mod upgrade_reference_block_entities;

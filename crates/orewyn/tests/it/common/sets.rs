@@ -8,7 +8,7 @@ pub const CONSUMER_FILE: &str = "0-orewyn_test_greeter_consumer.wasm";
 pub const PROVIDER_FILE: &str = "1-orewyn_test_greeter_provider.wasm";
 pub const COUNTER_FILE: &str = "0-orewyn_test_reload_counter_v1.wasm";
 pub const REQUESTS: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
-    [queries.players]\nread = [\"host:player/profile\"]\n\
+    [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n\
     [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
 
 pub fn consumer(requires: &str) -> String {

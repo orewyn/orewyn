@@ -106,7 +106,8 @@ impl State {
                 }
                 let block = self.block_name_at(player, pos);
                 // The drops are those of the event's result, not of the loot table.
-                self.break_block(player, pos, false)?;
+                let destroys = mined.is_some_and(|m| m.harvests);
+                self.break_block(player, pos, false, destroys)?;
                 for stack in self.decided_drops(&loot, res, "drops") {
                     self.making(Cause::Mined, |st| st.drop_from_block(world, pos, stack));
                 }

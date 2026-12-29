@@ -160,6 +160,7 @@ impl State {
         let item = DeedItem {
             name: item.to_owned(),
             count: 1,
+            ..DeedItem::default()
         };
         self.deed(player, || Deed::UsingItem { item, looking_at });
     }

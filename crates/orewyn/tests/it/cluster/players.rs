@@ -16,6 +16,7 @@ use super::service::{certify, service_at};
 use super::switch::{ask, switch};
 use crate::common::lists::{Lists, may, offline, run};
 use crate::common::logs;
+use crate::common::ports::reserved;
 
 pub(super) struct Cluster {
     service: Option<Service>,
@@ -87,8 +88,8 @@ pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
     // A switch that fails closes the connection, and only the log says why.
     logs::capture();
     certificates(dir);
-    let service = service_at(dir, "127.0.0.1:0").await;
-    let address = service.local_addr().to_string();
+    let address = reserved().to_string();
+    let service = service_at(dir, &address).await;
     let extra = offline(ops, "");
     let mut games = Vec::new();
     for name in ["game-1", "game-2"] {

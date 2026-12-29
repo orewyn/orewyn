@@ -2,7 +2,7 @@
 //! nobody watching, with a query plugin, and with a WebAssembly plugin that
 //! reacts to or decides every move. The numbers are the median time of one
 //! tick, and the part of it that is spent in the plugin. Run with
-//! `cargo bench -p orewyn --bench load` after `cargo xtask plugins`
+//! `cargo bench -p orewyn --features metrics --bench load` after `cargo xtask plugins`
 //! ([ADR-0163](../../../docs/adr/ADR-0163-events-under-load.md)).
 
 #![allow(
@@ -19,6 +19,8 @@
 mod common;
 #[path = "load/stand.rs"]
 mod stand;
+#[path = "load/steps.rs"]
+mod steps;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -75,7 +77,7 @@ const LOADS: [Load; 4] = [
 /// The manifest of the query plugin.
 const QUERY: &str = "id = \"test:bench/rows-0\"\nversion = \"1.0.0\"\n\
     [permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
-    [queries.players]\nread = [\"host:player/profile\"]\n";
+    [events.\"orewyn:instance/tick\"]\n[queries.players]\nread = [\"host:player/profile\"]\n";
 
 /// The toggles that leave only the plugin `on` of a package running.
 fn only(bytes: &[u8], on: &str) -> BTreeMap<String, bool> {
@@ -212,6 +214,7 @@ fn locator_bar(label: &str, players: usize, between: fn(&Headless, &mut [Fed], u
 }
 
 fn main() {
+    steps::rows();
     stand::rows();
     println!("the locator bar:");
     locator_bar("200 players who stand still", 200, |_, _, _| {});

@@ -156,10 +156,7 @@ impl State {
             self.interacted(player, "traded_with_villager");
             self.deed(player, || Deed::Traded {
                 villager: "minecraft:villager".to_owned(),
-                item: DeedItem {
-                    name: offer.result.kind.name.clone(),
-                    count: offer.result.count,
-                },
+                item: crate::kernel::advancements::item(&offer.result),
             });
         }
         self.keep_merchant(villager, &merchant);

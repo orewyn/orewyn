@@ -10,6 +10,7 @@ use crate::plugin::contracts::Registry;
 use crate::plugin::{Manifest, PluginId, Resolved};
 use wasmtime::component::Component;
 
+use crate::plugin::host::compile_threads::{self, Urgency};
 use crate::plugin::host::discover::Package;
 use crate::plugin::host::engine::HostEngine;
 use crate::plugin::host::native::{NativeContext, NativePlugin};
@@ -84,7 +85,7 @@ pub fn load(
             Some(Origin::Wasm(n)) => {
                 let c = compiled.entry(*n).or_insert_with(|| {
                     let package = src.packages.get(*n).ok_or("its package is gone")?;
-                    compile(engine, package)
+                    compile(engine, package, Urgency::Start)
                 });
                 match c {
                     Ok(c) => crate::plugin::host::start::wasm(&env, c, m).map(|w| {
@@ -141,14 +142,18 @@ fn drop_failed(
 }
 
 /// Compiles a package, through the cache when there is one, and logs which.
-pub(crate) fn compile(engine: &HostEngine, pkg: &Package) -> Result<Component, String> {
+pub(crate) fn compile(
+    engine: &HostEngine,
+    pkg: &Package,
+    urgency: Urgency,
+) -> Result<Component, String> {
     let before = engine.cache_dir().map(crate::plugin::host::cache::entries);
     let dir = engine
         .cache_dir()
         .map_or_else(String::new, |d| d.display().to_string());
     let started = crate::kernel::replay::clock::now();
-    let c =
-        Component::new(engine.engine(), &pkg.bytes).map_err(|e| format!("{}: {e:#}", pkg.file))?;
+    let c = compile_threads::run(urgency, || Component::new(engine.engine(), &pkg.bytes))?
+        .map_err(|e| format!("{}: {e:#}", pkg.file))?;
     let took = started.elapsed();
     match (
         before,
