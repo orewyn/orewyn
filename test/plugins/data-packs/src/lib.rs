@@ -245,7 +245,7 @@ impl Packs {
     fn saved(&mut self, ctx: &mut Ctx, cmd: &Command, structure: &str) -> Result<(), Error> {
         let told = match structures::saved(structure)? {
             Some(bytes) => {
-                let [x, y, z] = Structure::read(&bytes)
+                let BlockPos { x, y, z } = Structure::read(&bytes)
                     .map_err(|e| Error::new(format!("{e}")))?
                     .size;
                 format!("saved {x}x{y}x{z}")

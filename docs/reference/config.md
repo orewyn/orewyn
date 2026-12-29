@@ -6,7 +6,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 
 | Key | Default | What it does |
 |---|---|---|
-| `config-version` | `2` | The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused. |
+| `config-version` | `3` | The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused. |
 | `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster), `game` (runs worlds and plugins behind a proxy) or `service` (keeps the data that a cluster shares). `bind` and `port`, where players connect, are used by `standalone` and `proxy`. |
 | `bind` | `"0.0.0.0"` | IP address to listen on. |
 | `port` | `25565` | TCP port. |
@@ -42,7 +42,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `op-permission-level` | `4` | The level, 0 to 4, that `op` and the management protocol give a new operator who names none. The management method `serversettings/operator_user_permission_level/set` changes it until the instance stops. |
 | `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
 | `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes. |
-| `enforce-secure-chat` | `false` | Require signed chat. Orewyn sends chat as unsigned messages, so `true` is refused at start. |
+| `chat-signing` | `"require"` | What happens to chat signatures. `require`: a player without a valid key cannot chat, while the instance is in online mode and Mojang's public keys can be read; otherwise as `relay`. `relay`: signatures are relayed, and players without a key can chat. `off`: every line is sent unsigned. |
 | `pause-when-empty-seconds` | `60` | Seconds with no player online after which the worlds stand still, as vanilla: time, blocks, mobs and drops wait, while joins, commands, chunk loading and plugin systems go on. `0` never. The management method `serversettings/pause_when_empty_seconds/set` changes it until the instance stops. |
 | `spawn-protection` | `16` | Blocks around the spawn point of an overworld in which only operators break, place and use blocks, as vanilla: it applies only while the operator list is not empty. `0` turns it off. The management method `serversettings/spawn_protection_radius/set` changes it until the instance stops. |
 | `allow-flight` | `false` | Whether a player who floats may stay. With `false`, a player in survival or adventure mode who stays in the air for more than 80 ticks without being allowed to fly is kicked. Only a world with physics checks this. The management method `serversettings/allow_flight/set` changes it until the instance stops. |

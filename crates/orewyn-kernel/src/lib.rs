@@ -10,7 +10,6 @@
 
 // The paths that `orewyn` gives these modules stay valid inside the crate.
 use crate as kernel;
-
 use orewyn_model::{extraction, model};
 use orewyn_telemetry as telemetry;
 
@@ -113,6 +112,7 @@ mod saved_ops;
 mod saving;
 mod scoreboard;
 mod sensors;
+pub mod shoulders;
 pub mod sim;
 mod sim_carts;
 mod slot;
@@ -195,9 +195,9 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
-pub use worlds::Reading;
 pub use worlds::Seen;
 pub use worlds::{Job, PointSearch, Scene, Searchable};
+pub use worlds::{Reading, Sent};
 
 pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
@@ -205,8 +205,8 @@ pub use chunks::{
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, Footstep, Gift, Lent, Level, Nearby, Offered, Question,
-    Reforged, Reground, Smelted, Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, ContainerChoice, Footstep, Gift, HeldCall, Lent, Level,
+    NaturalSpawn, Nearby, Offered, Question, Reforged, Reground, Smelted, Travelling, side_of,
 };
 pub use commands::{Asked, CommandEnv, Success, game_commands};
 pub use config::KernelConfig;
@@ -215,7 +215,7 @@ pub use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
 pub use entities::{Act, EntityOp, Origin, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
-pub use inventory::craft_grid;
+pub use inventory::{FillTarget, craft_grid};
 pub use lifecycle::{ENTERED, LEFT};
 pub use liveness::{Life, Liveness};
 pub use orewyn_contracts::contracts::Registry;

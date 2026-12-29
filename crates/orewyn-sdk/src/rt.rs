@@ -125,8 +125,6 @@ pub fn tick(input: t::TickInput) -> Result<t::TickOutput, String> {
     SLOT.with(Slot::default, |s| {
         let (inst, ctx) = s.parts()?;
         ctx.tick = input.tick;
-        ctx.commands.clear();
-        ctx.writes.clear();
         if let Some(output) = job::run_if_asked(inst, ctx, &input.messages) {
             return Ok(output);
         }
@@ -138,8 +136,6 @@ pub fn tick(input: t::TickInput) -> Result<t::TickOutput, String> {
             decide(inst, ctx, input.decide)
         };
         Ok(t::TickOutput {
-            writes: core::mem::take(&mut ctx.writes),
-            commands: core::mem::take(&mut ctx.commands),
             decided,
             verdict: None,
         })

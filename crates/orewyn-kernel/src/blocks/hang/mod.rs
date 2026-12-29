@@ -17,7 +17,6 @@ use orewyn_shared::world::{PlacedBody, SavedPlaced, hanging_middle, hanging_rota
 
 use crate::kernel::entity_acts::PLACE_HANGING;
 use crate::model::item::PaintingKind;
-use crate::model::statistics::StatType;
 use id::uuid;
 
 use crate::model::{NamedSound, SoundCategory, UseOnBlock};
@@ -90,7 +89,7 @@ impl State {
             }
         }
         self.add_entity(player, planned)?;
-        self.count(player, StatType::Used, item, 1);
+        self.used(player, item);
         self.swing(player, used.hand);
         if !creative {
             self.inventory(player).use_one(hotbar);

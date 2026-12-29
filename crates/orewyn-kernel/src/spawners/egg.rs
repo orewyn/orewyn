@@ -14,7 +14,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::testing::translated;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemEntity, ItemStack};
-use crate::model::statistics::StatType;
 use crate::model::{Hand, UseOnBlock};
 
 /// Keeps the random source of the way that a new mob looks apart from the others.
@@ -151,9 +150,10 @@ impl State {
             physics: &*physics,
         };
         let hit = physics.trace(&sea, eyes, end, &what)?;
-        let name = chunks.block_name_at(hit.pos)?;
+        let pos = <[i32; 3]>::from(hit.pos);
+        let name = chunks.block_name_at(pos)?;
         // A waterlogged block is no fluid block, as in vanilla.
-        matches!(name, "minecraft:water" | "minecraft:lava").then_some(hit.pos)
+        matches!(name, "minecraft:water" | "minecraft:lava").then_some(pos)
     }
 
     /// The mob of an egg appears `height` over the floor of the block at `cell`, looking any
@@ -215,7 +215,7 @@ impl State {
         creative: bool,
     ) {
         self.swing(player, hand);
-        self.count(player, StatType::Used, &held.kind.name, 1);
+        self.used(player, &held.kind.name);
         if !creative {
             self.inventory(player).use_one_of(hand, hotbar);
             self.show_window(player);

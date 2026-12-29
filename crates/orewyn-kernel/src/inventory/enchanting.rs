@@ -7,7 +7,6 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use crate::model::GameMode;
 use crate::model::item::{EnchantingScreen, ItemStack};
-use crate::model::statistics::StatType;
 
 mod offers;
 
@@ -179,7 +178,7 @@ impl State {
             let paid = -i64::from(cost);
             self.change_experience(player, paid, true, ExperienceCause::Enchanting);
         }
-        self.count(player, StatType::Custom, "minecraft:enchant_item", 1);
+        self.interacted(player, "enchant_item");
         self.deed(player, || crate::model::Deed::Enchanted {
             item: enchanted,
             levels: u8::try_from(cost).unwrap_or(u8::MAX),

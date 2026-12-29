@@ -142,5 +142,6 @@ pub(crate) const fn kind(body: &PlacedBody) -> &'static str {
         PlacedBody::Frame(_) => "item_frame",
         PlacedBody::Painting { .. } => "painting",
         PlacedBody::Crystal { .. } => "end_crystal",
+        PlacedBody::Cushion { .. } => "cushion",
     }
 }

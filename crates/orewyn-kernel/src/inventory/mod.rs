@@ -21,6 +21,7 @@ mod claimed;
 pub(crate) mod click;
 mod clicking;
 mod compass;
+pub(crate) mod composter_slot;
 mod consume;
 pub(crate) mod container;
 mod crafter;
@@ -51,11 +52,13 @@ mod show;
 pub(crate) mod signal;
 mod spots;
 mod station;
+mod told;
 pub(crate) mod transfer;
 mod valid;
 mod vehicle;
 mod vehicle_loot;
 mod view;
+pub(crate) mod worn;
 
 pub(crate) use brewing::{Stand, Stands};
 pub(crate) use container::{Kind, resolve};
@@ -64,6 +67,9 @@ pub(crate) use furnace::{Active, Furnaces};
 pub(crate) use held::Emptied;
 pub(crate) use layout::Open;
 pub(crate) use loot::unpack_loot;
+mod fill_asked;
+pub(crate) use fill_asked::Fill;
+pub use fill_asked::FillTarget;
 pub(crate) use outside::Before;
 pub(crate) use vehicle::Holding;
 pub(crate) use view::change_slots;
@@ -111,6 +117,8 @@ pub(crate) struct Inventory {
     pub modifiers: crate::model::Modifiers,
     /// Where the boots last did something.
     pub(crate) footing: enchantments::Footing,
+    /// What sits on the shoulders, which the player takes with it and is saved with.
+    pub shoulders: crate::model::Shoulders,
 }
 
 impl Default for Inventory {
@@ -135,6 +143,7 @@ impl Default for Inventory {
             bases: BTreeMap::new(),
             modifiers: crate::model::Modifiers::default(),
             footing: enchantments::Footing::default(),
+            shoulders: Default::default(),
         }
     }
 }

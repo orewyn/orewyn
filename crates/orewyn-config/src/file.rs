@@ -68,8 +68,8 @@ pub struct ConfigFile {
     pub data_dir: String,
     /// The vanilla `ops.json` with the operators; a missing file means none.
     pub ops_file: String,
-    /// Require signed chat. Not supported: `true` is refused.
-    pub enforce_secure_chat: bool,
+    /// What happens to the signatures of chat.
+    pub chat_signing: crate::config::ChatSigning,
     /// The vanilla `whitelist.json`.
     pub whitelist_file: String,
     /// The vanilla `banned-players.json`.
@@ -186,7 +186,7 @@ impl Default for ConfigFile {
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
             ops_file: "ops.json".to_owned(),
-            enforce_secure_chat: false,
+            chat_signing: crate::config::ChatSigning::default(),
             whitelist_file: "whitelist.json".to_owned(),
             banned_players_file: "banned-players.json".to_owned(),
             banned_ips_file: "banned-ips.json".to_owned(),

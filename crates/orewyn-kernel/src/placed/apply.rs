@@ -1,5 +1,6 @@
 //! The change of a stand or of what hangs, once no plugin stands in its way.
 
+use orewyn_shared::world::game_rules::ENTITY_DROPS;
 use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
 
 use super::{Change, PlacedChange};
@@ -109,7 +110,9 @@ impl State {
 
     fn drop_at_frame(&mut self, player: EntityId, frame: &Frame, stack: ItemStack) {
         let at = orewyn_shared::world::hanging_middle(frame.block, frame.facing, [1, 1]);
-        if let Some(world) = self.members.get(&player).cloned() {
+        if let Some(world) = self.members.get(&player).cloned()
+            && self.rules_of(&world).bool(ENTITY_DROPS)
+        {
             self.drop_from_entity(&world, at, stack);
         }
     }
@@ -186,14 +189,19 @@ impl State {
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.remove_placed(orewyn_shared::world::ChunkPos::of_block(x, z), placed.uuid);
         }
-        self.placed_sound(player, at, &format!("{kind}.break"));
+        let drops = self.rules_of(world).bool(ENTITY_DROPS);
+        // As in vanilla, a painting that leaves nothing also breaks without a sound.
+        if drops || kind != "painting" {
+            self.placed_sound(player, at, &format!("{kind}.break"));
+        }
         let item = self
             .inventories
             .data
             .table
             .get(&format!("minecraft:{kind}"));
         let stack = item.and_then(|kind| ItemStack::new(kind, 1));
-        if let Some(stack) = stack.filter(|_| self.mode_of(player) != GameMode::Creative) {
+        let stack = stack.filter(|_| drops && self.mode_of(player) != GameMode::Creative);
+        if let Some(stack) = stack {
             self.making(Cause::Loot, |st| st.drop_from_entity(world, at, stack));
         }
     }

@@ -7,9 +7,8 @@ use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use super::Push;
 use super::geometry::{along, at, out_of, step, swept};
+use super::met::Met;
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::drops::size_of;
-use crate::kernel::entities::Entity;
 use crate::kernel::tick::State;
 
 /// How much further than the block an entity is moved.
@@ -36,7 +35,9 @@ struct Mover<'a> {
 
 impl Mover<'_> {
     /// Moves an entity, which blocks may stop.
-    fn shift(&self, e: &mut Entity, body: Aabb, motion: [f64; 3]) {
+    fn shift(&self, met: &mut Met<'_>, body: Aabb, motion: [f64; 3]) {
+        let motion = met.limit(motion);
+        let e = &mut *met.entity;
         let moved = self
             .physics
             .collide(&Blocks(self.chunks), body, motion, 0.0, e.on_ground);
@@ -46,7 +47,8 @@ impl Mover<'_> {
         e.pushed = true;
     }
 
-    fn collide(&self, e: &mut Entity, body: Aabb, bounce: bool) {
+    fn collide(&self, met: &mut Met<'_>, bounce: bool) {
+        let body = met.body();
         let delta = f64::from(self.push.progress - self.push.moving.progress);
         let reached = |b: &Aabb| {
             let area = swept(*b, self.way, delta);
@@ -58,7 +60,7 @@ impl Mover<'_> {
         }
         if bounce {
             let (axis, sign) = step(self.way);
-            if let Some(v) = e.velocity.get_mut(axis) {
+            if let Some(v) = met.entity.velocity.get_mut(axis) {
                 *v = sign;
             }
         }
@@ -66,15 +68,15 @@ impl Mover<'_> {
         if far <= 0.0 {
             return;
         }
-        self.shift(e, body, along(self.way, far.min(delta) + GAP));
+        self.shift(met, body, along(self.way, far.min(delta) + GAP));
         if !self.push.moving.extending && self.push.moving.source {
-            self.leave_base(e, delta);
+            self.leave_base(met, delta);
         }
     }
 
     /// An entity that a returning head drew into its base goes back out.
-    fn leave_base(&self, e: &mut Entity, delta: f64) {
-        let body = body_of(e);
+    fn leave_base(&self, met: &mut Met<'_>, delta: f64) {
+        let body = met.body();
         let low = self.push.pos.map(f64::from);
         let base = Aabb {
             min: low,
@@ -90,7 +92,7 @@ impl Mover<'_> {
         };
         let whole = out_of(base, back, body) + GAP;
         if (whole - (out_of(base, back, shared) + GAP)).abs() < GAP {
-            self.shift(e, body, along(back, whole.min(delta) + GAP));
+            self.shift(met, body, along(back, whole.min(delta) + GAP));
         }
     }
 
@@ -98,26 +100,21 @@ impl Mover<'_> {
     ///
     /// `ponytail:` vanilla also carries what the block supports past its edge. Upgrade path:
     /// the supporting block of entity physics.
-    fn carry(&self, e: &mut Entity, body: Aabb) {
+    fn carry(&self, met: &mut Met<'_>) {
+        let body = met.body();
         let top = self.boxes.iter().map(|b| at(b.max, 1)).fold(0.0, f64::max);
         let [x, y, z] = origin(&self.push);
         let above = Aabb {
             min: [x, top, z],
             max: [x + 1.0, y + CARRIES, z + 1.0],
         };
-        let [ex, _, ez] = e.position;
+        let [ex, _, ez] = met.entity.position;
         let over = (x..=x + 1.0).contains(&ex) && (z..=z + 1.0).contains(&ez);
-        if e.on_ground && over && above.intersects(&body) {
+        if met.entity.on_ground && over && above.intersects(&body) {
             let delta = f64::from(self.push.progress - self.push.moving.progress);
-            self.shift(e, body, along(self.way, delta));
+            self.shift(met, body, along(self.way, delta));
         }
     }
-}
-
-/// The box of a loose item or orb.
-fn body_of(e: &Entity) -> Aabb {
-    let size = e.loose.as_ref().map_or(0.0, size_of);
-    Aabb::of_entity(e.position, size, size)
 }
 
 /// The state whose shape pushes: a returning piston base pushes as its head.
@@ -174,20 +171,21 @@ fn at_block(pos: Pos, axis: usize) -> i32 {
 }
 
 impl State {
-    /// Pushes the loose entities that the moving blocks of a world meet.
+    /// Pushes the mobs and loose entities that the moving blocks of a world meet.
     ///
-    /// `ponytail:` only items and orbs, which the kernel moves; players' clients push
-    /// themselves. Falling blocks and the entities that plugins move stay. Upgrade path: the
-    /// sizes of every entity type, with entity physics.
+    /// `ponytail:` only items, orbs and mobs; players' clients push themselves. Falling
+    /// blocks, carts, boats and other entities stay. Upgrade path: the sizes of every entity
+    /// type, with entity physics.
     pub(crate) fn push_by_pistons(&mut self, world: &str, pushes: &[Push]) {
-        let Some(chunks) = self.chunks.get(world) else {
+        // Handing the entities out costs a look at each, so not for nothing.
+        let Some(chunks) = self.chunks.get(world).filter(|_| !pushes.is_empty()) else {
             return;
         };
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return;
         };
         let here = self.entities.all.of_mut(world).map(|(_, e)| e);
-        let mut here: Vec<&mut Entity> = here.filter(|e| e.loose.is_some()).collect();
+        let mut here: Vec<Met<'_>> = here.filter_map(Met::new).collect();
         for push in pushes {
             let Some(state) = pushing_state(chunks, push) else {
                 continue;
@@ -209,11 +207,10 @@ impl State {
                 .and_then(|r| r.block_name(push.moving.state));
             let slime = name == Some("minecraft:slime_block");
             let honey = name == Some("minecraft:honey_block") && step(way).0 != 1;
-            for e in &mut here {
-                let body = body_of(e);
-                mover.collide(e, body, slime);
+            for met in &mut here {
+                mover.collide(met, slime);
                 if honey {
-                    mover.carry(e, body_of(e));
+                    mover.carry(met);
                 }
             }
         }

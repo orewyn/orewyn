@@ -58,6 +58,7 @@ macro_rules! tables {
                 default: self.default.clone(),
                 limits: self.limits,
                 queue: Arc::clone(&self.queue),
+                signal: Arc::clone(&self.signal),
                 folders: Arc::clone(&self.folders),
                 old_chunks: Arc::clone(&self.old_chunks),
                 progress: Arc::clone(&self.progress),

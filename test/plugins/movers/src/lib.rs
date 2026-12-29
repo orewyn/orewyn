@@ -1,4 +1,4 @@
-//! Claims the hopper and the crafter. The hopper moves cobblestone, one item in each tick, from
+//! Claims the hopper and the crafter. The hopper moves a few items, one in each tick, from
 //! the container above to the one below, whatever runs them. The crafter crafts what its grid
 //! holds into the container below.
 #![no_std]
@@ -12,7 +12,14 @@ use orewyn::inventory::Container;
 use orewyn::prelude::*;
 
 /// What the hopper moves; the rest stays, which the hopper of the core would move too.
-const MOVED: &str = "cobblestone";
+const MOVED: [&str; 5] = [
+    "cobblestone",
+    "pumpkin_pie",
+    "music_disc_cat",
+    "beef",
+    // Breaks the block that it went into, in the same call.
+    "music_disc_13",
+];
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -39,7 +46,7 @@ fn hop(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     let from = level.container(above)?;
     let fault = from.slots.iter().any(|(_, item)| item.is("bedrock"));
     assert!(!fault, "bedrock in the source is a fault");
-    let Some((slot, item)) = from.slots.iter().find(|(_, item)| item.is(MOVED)) else {
+    let Some((slot, item)) = from.slots.iter().find(|(_, item)| MOVED.iter().any(|name| item.is(name))) else {
         return Ok(());
     };
     let Some((to, stack)) = room(&level.container(below)?, item) else {
@@ -47,7 +54,11 @@ fn hop(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     };
     // The destination first: where that write fails, the item stays.
     level.set_container(below, &[(to, Some(&stack))])?;
-    level.set_container(above, &[(*slot, less(item).as_ref())])
+    level.set_container(above, &[(*slot, less(item).as_ref())])?;
+    if item.is("music_disc_13") {
+        level.destroy(below)?;
+    }
+    Ok(())
 }
 
 fn craft(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {

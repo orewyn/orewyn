@@ -10,8 +10,17 @@ use crate::config::Config;
 use crate::storage::anvil::WorldFolder;
 
 /// The kinds of files that the core reads.
-const READ: [&str; 12] = [
+const READ: [&str; 21] = [
     "advancement",
+    "banner_pattern",
+    "damage_type",
+    "enchantment",
+    "instrument",
+    "jukebox_song",
+    "painting_variant",
+    "trim_material",
+    "trim_pattern",
+    "worldgen/biome",
     "function",
     "item_modifier",
     "loot_table",

@@ -36,6 +36,8 @@ mod loose;
 #[cfg(orewyn_worlds)]
 pub use loose::{LooseItem, Minecart};
 #[cfg(orewyn_worlds)]
+pub use shoulder::Shoulder;
+#[cfg(orewyn_worlds)]
 mod many;
 #[cfg(orewyn_worlds)]
 mod mob;
@@ -49,6 +51,8 @@ mod mounts;
 pub use mounts::Seating;
 #[cfg(orewyn_worlds)]
 mod placed;
+#[cfg(orewyn_worlds)]
+mod shoulder;
 #[cfg(orewyn_worlds)]
 mod spawn;
 #[cfg(orewyn_worlds)]

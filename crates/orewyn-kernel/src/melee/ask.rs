@@ -41,6 +41,10 @@ impl State {
             (DAMAGE, hit, world, None)
         };
         let seq = self.melee.numbered.take();
+        let attacker_mob = blow
+            .attacker
+            .filter(|a| mob.is_none() && !self.members.contains_key(a))
+            .and_then(|a| self.spawned_target(&world, a));
         let s = hit.stages;
         let call = DamageCall {
             player: if mob.is_some() {
@@ -54,6 +58,7 @@ impl State {
                 .attacker
                 .filter(|a| self.members.contains_key(a))
                 .map(|a| self.handles.ensure(a)),
+            attacker_mob,
             kind: format!("minecraft:{}", data.damage_type(blow.source.kind)?.name),
             seq,
             damage: milli(s.damage),

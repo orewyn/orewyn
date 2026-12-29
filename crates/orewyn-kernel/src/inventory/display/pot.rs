@@ -9,7 +9,6 @@ use crate::kernel::inventory::Emptied;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, UseOnBlock};
 
 impl State {
@@ -39,7 +38,7 @@ impl State {
             self.inventory(player).use_one_of(used.hand, hotbar);
             self.show_window(player);
         }
-        self.count(player, StatType::Used, &held.kind.name, 1);
+        self.used(player, &held.kind.name);
         self.write_container(world, pos, Kind::Pot, &data);
         let full = f32::from(count) / f32::from(held.kind.max_stack.max(1));
         let pitch = 0.7 + 0.5 * full;

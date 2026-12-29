@@ -12,7 +12,7 @@ use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
+use crate::model::Deed;
 use crate::model::tickets::TicketKind;
 
 /// How far below the world a thing is gone.
@@ -181,14 +181,24 @@ impl State {
         if shot.arrow.is_none() && shot.potion.as_ref().is_some_and(|p| p.is_water()) {
             self.douse_fires(world, struck, shot.flight.velocity);
         }
-        if let Some(owner) = shot.owner.filter(|_| target) {
-            self.count(owner, StatType::Custom, "minecraft:target_hit", 1);
+        if let Some((owner, strength)) = shot.owner.zip(target) {
+            self.interacted(owner, "target_hit");
+            self.deed(owner, || Deed::HitTarget {
+                strength,
+                projectile: format!("minecraft:{}", shot.kind.entity()),
+                at: struck.point,
+            });
         }
     }
 
     /// Writes what a shot became into its entity.
-    pub(super) fn keep_shot(&mut self, id: EntityId, shot: Box<Shot>) {
+    pub(super) fn keep_shot(&mut self, id: EntityId, mut shot: Box<Shot>) {
         if let Some(e) = self.entities.all.get_mut(&id) {
+            // A death that the hit caused wrote to the entity after `shot` was taken.
+            let kept = e.shot.as_mut().and_then(|s| s.arrow.as_mut());
+            if let Some((arrow, kept)) = shot.arrow.as_mut().zip(kept) {
+                arrow.killed = std::mem::take(&mut kept.killed);
+            }
             e.position = shot.flight.position;
             e.velocity = shot.flight.velocity;
             // What stands still points as it came.

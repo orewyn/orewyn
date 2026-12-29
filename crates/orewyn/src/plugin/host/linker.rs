@@ -19,6 +19,7 @@ use crate::plugin::host::host_pack_manage;
 use crate::plugin::host::host_saved_structures::{self, Saves};
 use crate::plugin::host::host_telemetry;
 use crate::plugin::host::host_vanilla::{self, VanillaFiles};
+use crate::plugin::host::send;
 use crate::plugin::host::services::HostServices;
 use crate::plugin::host::val::answer;
 
@@ -46,8 +47,8 @@ pub fn build(
             return Err(format!("it imports `{name}`, which is not an interface"));
         };
         let funcs: Vec<(&str, ComponentFunc)> = functions(engine, &inst).collect();
-        if funcs.is_empty() {
-            continue; // types only
+        if send::needs_no_permission(&mut linker, name, &funcs, worlds)? {
+            continue;
         }
         let (contract, version) = name.split_once('@').unwrap_or((name, ""));
         let names: Vec<&str> = funcs.iter().map(|(n, _)| *n).collect();
@@ -188,6 +189,13 @@ pub(crate) fn build_job(
             continue;
         };
         let contract = name.split_once('@').map_or(name, |(c, _)| c);
+        if contract == send::SEND {
+            let mut def = linker.instance(name)?;
+            for (function, _) in functions(engine, inst) {
+                send::link(&mut def, function, send::To::Job)?;
+            }
+            continue;
+        }
         if ![
             LOG,
             host_api::TELEMETRY,

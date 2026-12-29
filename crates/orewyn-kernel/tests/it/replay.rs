@@ -170,7 +170,7 @@ proptest! {
 }
 
 fn chat(link: &EdgeLink, player: Uuid, text: &str) {
-    let said = ClientAction::Chat(text.to_owned());
+    let said = ClientAction::Chat(orewyn_model::model::ChatMessage::plain(text));
     link.acted(Acted::new(player, said).unwrap());
 }
 

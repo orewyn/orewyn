@@ -122,6 +122,19 @@ macro_rules! __export_stations {
                 };
                 $crate::rt::station::beacon(target, seed, at, &beacon, &players)
             }
+            fn fill_loot(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                vehicle: Option<$crate::__private::String>,
+                opener: Option<$crate::world::host::types::handles::PlayerHandle>,
+                asked: $crate::world::exports::orewyn::block::station::ContainerLoot,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::station::ContainerLoot>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::fill_loot(target, seed, at, vehicle, opener, asked)
+            }
             fn conduit(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

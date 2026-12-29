@@ -74,7 +74,7 @@ impl State {
         let [standing, crouching, flat] = Build::PLAYER.eyes;
         if stance.sleeping.is_some() {
             SLEEPING
-        } else if stance.gliding || stance.swimming {
+        } else if stance.is_flat() {
             flat
         } else if stance.sneaking && !self.is_flying(player) {
             // Sneak takes a flying player down, and does not make them crouch.

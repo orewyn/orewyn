@@ -68,6 +68,8 @@ fn kind(text: &str) -> Result<ArgKind, &'static str> {
         "slots" => ArgKind::Slots,
         "particle" => ArgKind::Particle,
         "message" => ArgKind::Message,
+        "score_holder" => ArgKind::ScoreHolder,
+        "score_holders" => ArgKind::ScoreHolders,
         t if t.starts_with("resource(") => {
             ArgKind::Resource(registry(t, "resource(").ok_or("the registry is unknown")?)
         }

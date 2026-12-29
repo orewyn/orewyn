@@ -52,13 +52,26 @@ impl Crops {
 A block can have changed since it was picked, so read it before acting.
 
 - `level.get(at)` answers from a copy of the chunk section of the block. The first read of a section in a call asks the host whether the copy is current and copies it only if it is not; later reads cost no call. `None` means that no chunk is loaded there.
-- `level.set(at, state)` sets the block at once, as vanilla's `setBlock` does: the neighbours and the shapes around it react by the rules of the core, and clients see it at the end of the tick. A call sets at most 32,768 blocks. It raises no block event, so a plugin that watches `orewyn:block/grow` does not see it.
+- `level.set(at, state)` sets the block at once, as vanilla's `setBlock` does: the neighbours and the shapes around it react by the rules of the core, and clients see it at the end of the tick. A call sets at most 32,768 blocks. It raises no block event, so a plugin that watches `orewyn:block/grow` does not see it: for a change that others may watch and cancel, use [`level.change`](#changes-that-other-plugins-can-cancel).
 - `level.random(at)` gives random numbers for one block: the same for the same block in the same tick.
 - `ctx.info` and the other log calls work. `ctx.raise` does not: raise an event in a later tick.
 
 Block states exist once the worlds do, not when the plugin starts: ask `ctx.block_state` in the first call that needs a state.
 
 A call that runs past its deadline traps as any call does, and what it set stays. Nothing is resent: the picks of that tick are lost.
+
+## Changes that other plugins can cancel
+
+`level.change(cause, from, &[(at, state), ..])` changes blocks as the core's own rules do. The `Cause` names the event that it raises: `Grow`, `Spread`, `Burn`, `Ignite`, `Fade`, `Form` or `Decay` for `orewyn:block/grow` to `orewyn:block/decay` ([events](events.md)). The event carries `from`, the first block of the list as `to`, and its state.
+
+```rust,ignore
+#[orewyn::random_tick]
+fn grow(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+    let _ = level.change(Cause::Grow, at, &[(at, self.ripe)]);
+}
+```
+
+While no plugin watches the event, the blocks are set at once and the call returns `true`. While one does, it returns `false`: the blocks are set in the next tick, unless a plugin cancels the event or the first block changed in the meantime. `Burn` primes TNT that it burns, and `Decay` takes the blocks away with their drops, whatever state is given.
 
 ## The other hooks
 
@@ -70,18 +83,35 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `placing` | `#[orewyn::placed]` | `old: BlockState` |
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |
 | `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
+| `held-use` | `#[orewyn::hold_use]`, `#[orewyn::held_use]` and `#[orewyn::held_use_ended]` ([held use](#hold-an-item-on-a-block)) | |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
+| `bone-meal` | `#[orewyn::bone_meal]`, returns `true` to take the bone meal | |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 | `moving-tick` | `#[orewyn::moving_tick]` | |
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 
-The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
+The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
+
+A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot and what it held. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
+
+A block that makes a sound plays it with `ctx.play_sound_at`, which every player near hears: closer than 16 blocks, or 16 times a volume above 1. It needs `host:display/write`, and a plugin plays at most 256 sounds a tick this way.
+
+```rust
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+fn extend_sound(ctx: &mut Ctx, level: &Level<'_>, at: BlockPos) -> Result<(), Error> {
+    let sound = Sound::new("block.piston.extend").category(SoundCategory::Block);
+    let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
+    ctx.play_sound_at(level.world(), &sound, centre)
+}
+```
 
 ## Move blocks over ticks
 
@@ -96,10 +126,11 @@ A plugin can move blocks over several ticks, as a piston does ([ADR-0785](../../
 A move has these steps.
 
 1. Call `level.event(at, id, param)`. `#[orewyn::block_event]` runs with the other block events of the tick.
-2. In the block event, call `level.show_event(at, state, id, param)` before you change blocks. Clients then animate the arm of the piston.
-3. Set each destination to `minecraft:moving_piston` with `level.set_flagged`, then `level.set_moving(at, &moving)`. Clients draw the block of `moving.state` as it slides.
-4. In `#[orewyn::moving_tick]`, read `level.moving(at)`, add to `progress` and write it back. `level.push_entities(at, &moving, progress)` pushes what is in the way.
-5. When the block arrives, call `level.remove_moving(at)` and set the block.
+2. In the block event, call `level.can_move(at, id, param, to)` before you change blocks. `to` is the farthest block along the facing that the move fills or takes a block from. On `false`, return and change nothing ([protection](#protection-from-a-claimed-piston)).
+3. Call `level.show_event(at, state, id, param)`. Clients then animate the arm of the piston.
+4. Set each destination to `minecraft:moving_piston` with `level.set_flagged`, then `level.set_moving(at, &moving)`. Clients draw the block of `moving.state` as it slides.
+5. In `#[orewyn::moving_tick]`, read `level.moving(at)`, add to `progress` and write it back. `level.push_entities(at, &moving, progress)` pushes what is in the way.
+6. When the block arrives, call `level.remove_moving(at)` and set the block.
 
 The plugin decides what moves, how fast, and what happens on arrival. Orewyn keeps the moving blocks, saves them with the world, sends them to clients and pushes entities.
 
@@ -116,7 +147,48 @@ level.set_flagged(from, air, 82)?;
 
 A hook also has `level.update_neighbours`, `level.notify`, `level.shape_update`, `level.shaped` and `level.drop_resources`, for the updates that a move sends itself.
 
-Loose items and experience orbs are pushed by Orewyn, and clients move their own players. Other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
+Orewyn pushes mobs, loose items and experience orbs, and clients move their own players. A slime block throws what it pushes and a honey block carries what stands on it. Carts, boats, falling blocks and other entities stay where they are.
+
+### Protection from a claimed piston
+
+`level.can_move` is how a claimed piston raises `orewyn:block/piston` ([ADR-2548](../../adr/ADR-2548-a-claimed-piston-asks-before-it-moves.md)). If no plugin watches the event, it returns `true`. If a plugin watches, the first call raises the event and returns `false`. If no plugin cancels, the block event runs again one tick later, and the same call returns `true`. A cancelled move runs no more.
+
+```rust,ignore
+if !level.can_move(at, id, param, to)? {
+    return Ok(());
+}
+level.show_event(at, state, id, param)?;
+```
+
+## Hold an item on a block
+
+A player who holds the use key with a brush uses it over time. Claim `held-use` to follow that ([ADR-2117](../../adr/ADR-2117-a-plugin-holds-an-item-in-use-on-a-block.md)):
+
+```toml
+[plugin.blocks]
+"minecraft:suspicious_sand" = ["held-use"]
+```
+
+Three handlers go with the claim:
+
+- `#[orewyn::hold_use]` gets a click as `use_block` does (`used: BlockUse, item: &str`), also from a sneaking player, and before `use_block`. Return the most ticks that the use lasts, or `0` to leave the click alone.
+- `#[orewyn::held_use]` runs in each later tick, with `at` the block that the player looks at now and `held: HeldUse` (`player`, `face`, `hand`, `ticks`). Return the durability that the item loses. Unbreaking, creative mode and `orewyn:player/damage-item` apply.
+- `#[orewyn::held_use_ended]` runs when the hold ends: the player let go or clicked again, looked at a block that your `held-use` claims do not hold or out of reach, changed the item, died or left, or the ticks ran out. `at` and `held` are those of the last step.
+
+```rust,ignore
+#[orewyn::hold_use]
+fn start(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, used: BlockUse, item: &str) -> u32 {
+    if item == "minecraft:brush" { 200 } else { 0 }
+}
+
+#[orewyn::held_use]
+fn brush(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, held: HeldUse, item: &str) -> u32 {
+    // Vanilla brushes on every tenth tick, and the brush wears as it goes.
+    u32::from(held.ticks % 10 == 5)
+}
+```
+
+Other players see the use animation while it lasts. The server does not swing the arm. Hold only items that the client holds in use, such as a brush. With another item the client says nothing when the player lets go: while the key is down it clicks again every few ticks, and each click ends the hold and asks `hold_use` once more, but after the last click the hold goes on until the player looks away or the ticks run out. A use of the held item itself, such as eating it, does not happen while a hold lasts.
 
 ## Steps and falls
 
@@ -304,6 +376,27 @@ impl Beacons {
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
 - A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
 
+## Containers with a loot table
+
+A chest of a structure holds a loot table until its contents are needed. Claim `loot` to say what fills it ([ADR-1620](../../adr/ADR-1620-plugins-claim-the-loot-of-containers.md)). Claim the block, such as `minecraft:chest` or `minecraft:barrel`. For a chest or hopper minecart or a chest boat, claim its type, such as `minecraft:chest_minecart`.
+
+```rust,ignore
+#[orewyn::fill_loot]
+fn fill_loot(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, fill: &ContainerFill) -> Option<ContainerLoot> {
+    Some(ContainerLoot { luck: fill.asked.luck + 1.0, ..fill.asked.clone() })
+}
+```
+
+The handler is asked before the container is first used: a player opens it, a hopper or dropper moves items, it breaks or a plugin writes to it. `fill.asked` holds the table and seed of the container and the luck of `fill.opener`. The instance fills the container with what you return, spread over the free slots as vanilla does, and gives the opener the advancement trigger for container loot. `None` leaves the table on the container. A claimed container is asked about also when `vanilla:loot` is off.
+
+`ctx.fill_loot(world, at, loot, opener)` and `ctx.fill_entity_loot(world, uuid, loot, opener)` fill a container yourself (`host:loot/write`). No claim is needed. `None` for `loot` takes the table of the container.
+
+Limits:
+
+- A plugin call cannot ask another plugin. `level.container` of a claimed container that is not filled yet answers it without the loot, and the claimant is asked right after the call.
+- `level.destroy` of such a container does not ask.
+- A treasure map in the loot stays blank.
+
 ## Scheduled ticks
 
 A repeater on its way, sand about to fall and water about to flow each wait for a scheduled tick. A plugin that copies or moves blocks reads those ticks and schedules them at the new place, as vanilla's `/clone` does ([ADR-0823](../../adr/ADR-0823-plugins-read-and-schedule-ticks.md)):
@@ -327,6 +420,19 @@ ctx.schedule_ticks(to, ticks)?;
 ## Block entities
 
 The hook `block-entity-tick` calls you in every game tick for each claimed block that has a block entity, such as a hopper or a crafter, while a player keeps it active. A block that was there before your plugin started ticks too. The hook replaces the core's own tick of a hopper, a spawner and a daylight detector ([ADR-0820](../../adr/ADR-0820-plugins-run-block-entities.md)).
+
+### Spawners
+
+A plugin runs monster spawners with `"minecraft:spawner" = ["block-entity-tick"]`. The hook does all that the core's spawner did:
+
+- `level.block_entity(at)` gives the settings of the spawner, and `level.set_block_entity` writes them. `orewyn::chunks::tag::binary` reads and writes the bytes.
+- `level.spawn_natural(kind, feet, yaw, data, light)` spawns a mob of the instance. It keeps the spawn rules of its type, or the `light` limits of the spawn data, and gets its spawn gear. The answer is `false` where the mob cannot appear. It needs `host:entities/write`.
+- `level.count_entities(kind, min, max)` counts the entities of a type in a box. It needs `host:entities/read`.
+- `level.effect(at, 2004, 0)` shows the smoke, and `level.event(at, 1, 0)` starts the spinning mob again.
+
+The mob is vanilla's, not your plugin's. The provider of the world's mobs moves it, and the world saves it. A claim replaces the core's spawner at that block. `"vanilla:spawners" = false` turns off all of them, also while your plugin does not run. `test/plugins/spawner` is a small example.
+
+### Containers
 
 In a hook, `level.container` reads a container block and `level.set_container` writes it. Both apply at once, in the order of your other writes, and comparators react. They need `host:inventory/read` and `host:inventory/write`. Use them in a hook in place of `ctx.container`, which answers as of the start of the tick.
 
@@ -366,14 +472,32 @@ All the ticks of one world come in one call, with one deadline and one limit of 
 
 Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. A minecart or boat with a chest is no block: reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
 
+### Containers without a screen
+
+`level.container`, `level.set_container`, `ctx.container`, `ctx.set_container` and `ctx.clear_container` also reach the blocks that hold items and have no screen ([ADR-2541](../../adr/ADR-2541-plugins-reach-containers-without-a-screen.md)):
+
+| Block | Slots | What a write does |
+|---|---|---|
+| Jukebox | 1 | A disc starts its song; an empty slot stops it |
+| Shelf | 3 | Players see the items |
+| Chiseled bookshelf | 6, each holds one item | The block shows which slots are full |
+| Decorated pot | 1 | The pot holds the stack |
+| Campfire | 4, each holds one item | New food starts to cook; a lit campfire drops what it becomes |
+| Composter | 1 | See below |
+
+A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter.
+
+As with a furnace, your plugin decides which items go where: the core does not stop a stone in a jukebox.
+
 ## Beds, job blocks and bells
 
 A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0734](../../adr/ADR-0734-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.
 
 ```rust
+use orewyn::Uuid;
 use orewyn::prelude::*;
 
-fn take_bed(ctx: &mut Ctx, world: WorldHandle, mob: &str, head: BlockPos) -> Result<Ticket, Error> {
+fn take_bed(ctx: &mut Ctx, world: WorldHandle, mob: Uuid, head: BlockPos) -> Result<Ticket, Error> {
     ctx.claim_point(world, mob, head)
 }
 ```

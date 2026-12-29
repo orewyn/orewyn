@@ -55,11 +55,7 @@ impl State {
         let (world, Some(kind)) = (e.world().clone(), e.kind.info().map(|k| k.name)) else {
             return;
         };
-        let full = e
-            .gear
-            .as_ref()
-            .is_some_and(|g| g.get(EquipmentSlot::MainHand).is_some());
-        if full || !self.rules_of(&world).bool(MOB_GRIEFING) {
+        if self.holds_something(id) || !self.rules_of(&world).bool(MOB_GRIEFING) {
             return;
         }
         let Some((item, stack)) = self.loose_stack(&world, Uuid::from_u128(uuid)) else {
@@ -69,13 +65,28 @@ impl State {
             .chunks
             .get(&world)
             .and_then(|c| c.providers.mobs.as_ref());
-        let wanted = mobs.is_some_and(|m| m.wants(kind).contains(&stack.kind.name));
+        let own = self.entities.all.get(&id);
+        let wanted = own
+            .zip(mobs)
+            .is_some_and(|(e, mobs)| e.wants_among(mobs.wants(kind)).contains(&stack.kind.name));
         if !wanted || !self.items_in_reach(id).contains(&item) {
             return;
         }
+        self.keep_in_hand(id, stack);
+        self.remove_entity(item);
+    }
+
+    /// Whether the mob holds something in its main hand.
+    pub(in crate::entities) fn holds_something(&self, id: EntityId) -> bool {
+        let gear = self.entities.all.get(&id).and_then(|e| e.gear.as_ref());
+        gear.is_some_and(|g| g.get(EquipmentSlot::MainHand).is_some())
+    }
+
+    /// Puts `stack` into the main hand of the mob, which drops it when it dies and no
+    /// longer despawns.
+    pub(in crate::entities) fn keep_in_hand(&mut self, id: EntityId, stack: ItemStack) {
         self.set_gear(id, EquipmentSlot::MainHand, Some(stack));
         self.mob_keep(id);
-        self.remove_entity(item);
     }
 
     /// Makes what the main hand of the mob holds drop for certain.
@@ -147,7 +158,7 @@ impl State {
     }
 
     /// Takes what the main hand holds away, and with it that it drops for certain.
-    fn empty_hand(&mut self, id: EntityId) {
+    pub(in crate::entities) fn empty_hand(&mut self, id: EntityId) {
         self.set_gear(id, EquipmentSlot::MainHand, None);
         if let Some(gear) = self.entities.all.get_mut(&id).and_then(|e| e.gear.as_mut()) {
             gear.chances[index_of(EquipmentSlot::MainHand)] = DROP_CHANCE;

@@ -46,6 +46,8 @@
 //! | `<x:world>` | `&str`, `String` | a world ID |
 //! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
 //! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
+//! | `<x:score_holder>` | `&str`, `String` | any name, a UUID or a selector of one entity |
+//! | `<x:score_holders>` | `&[String]`, `Vec<String>` | any name, a UUID, `*` or a selector |
 //! | `<x:block_pos>` | [`BlockPos`] | three whole numbers or `~` |
 //! | `<x:column_pos>`, `<x:vec2>` | `[i32; 2]`, `[f64; 2]` | `x z` |
 //! | `<x:rotation>`, `<x:angle>` | [`Rotation`], `f64` | yaw and pitch, or a yaw, `~` for the source's |

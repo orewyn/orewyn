@@ -33,6 +33,16 @@ fn report(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
     ))
 }
 
+/// The full values of three attributes.
+fn values(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
+    Ok(format!(
+        "damage {:.3} speed {:.3} armor {}",
+        ctx.attribute_value(player, "attack_damage")?,
+        ctx.attribute_value(player, "movement_speed")?,
+        ctx.attribute_value(player, "minecraft:armor")?,
+    ))
+}
+
 fn hurt(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.set_food(player, 6)?;
     ctx.set_saturation(player, 0.0)?;
@@ -129,7 +139,7 @@ fn refused(ctx: &mut Ctx, player: PlayerHandle) -> String {
         ctx.set_progress(player, 1.0),
         ctx.add_effect(player, "flying", 0, 20, true),
         ctx.add_effect(player, "speed", 0, 0, true),
-        ctx.set_attribute(player, "attack_damage", 5.0),
+        ctx.set_attribute(player, "wings", 5.0),
         ctx.set_attribute(player, "gravity", 2.0),
         ctx.set_velocity(player, [0.0, 4.0, 0.0]),
         ctx.add_attribute_modifier(
@@ -174,6 +184,8 @@ impl Body {
         let player = cmd.player()?;
         match what {
             "report" => return report(ctx, player),
+            "values" => return values(ctx, player),
+            "strong" => ctx.set_attribute(player, "attack_damage", 3.0)?,
             "refused" => return Ok(refused(ctx, player)),
             "modifiers" => return modifiers(ctx, player),
             "modify" => modify(ctx, player)?,
