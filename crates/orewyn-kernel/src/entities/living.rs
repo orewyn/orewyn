@@ -10,11 +10,10 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::{Entity, Role};
 use std::sync::Arc;
 
-use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics, Swim};
+use orewyn_shared::world::physics::{Aloft, Build, Drive, MoveEffects, Mover, Physics, Swim};
 
-use super::dragon::DRAGON;
 use super::sizes::living_size;
-use super::walkers::{CLIMBERS, FLYERS, HOVERERS, LAVA_WALKERS, WADERS, WALKERS, swim_of};
+use super::walkers::{CLIMBERS, FLYERS, HOVERERS, LAVA_WALKERS, WADERS, WALKERS, aloft, swim_of};
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -47,7 +46,7 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
     body.swim = swim_of(name);
     body.drifts = SQUIDS.contains(&name);
     body.strides = LAVA_WALKERS.contains(&name);
-    body.ghost = name == DRAGON;
+    body.aloft = aloft(name);
     body.clings = CLIMBERS.contains(&name).then_some(false);
     Some(body)
 }
@@ -95,7 +94,7 @@ impl Walk<'_> {
             .live(&Loaded(Some(self.chunks)), body, self.drive);
         // The next tick heeds the change anew.
         body.drive = self.chosen.or(body.drive);
-        // A chicken and a parrot flap as they fall, as vanilla does.
+        // A blaze, a chicken and a parrot flap as they fall, as vanilla does.
         if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
             body.velocity[1] *= 0.6;
         }
@@ -153,10 +152,11 @@ impl State {
         if kind.is_some_and(|k| WADERS.contains(&k)) {
             body.swim = drive.flight.map(|_| Swim::FISH);
         }
-        if body.swim.is_none() && !kind.is_some_and(|k| FLYERS.contains(&k)) {
+        let heeds = body.swim.is_some() || body.aloft != Aloft::Plain;
+        if !heeds && !kind.is_some_and(|k| FLYERS.contains(&k)) {
             drive.flight = None;
         }
-        let flaps = matches!(kind, Some("chicken" | "parrot"));
+        let flaps = matches!(kind, Some("blaze" | "chicken" | "parrot"));
         let chosen = body.drive;
         e.heed_speed(&mut drive, chunks.providers.mobs.as_deref());
         Some(Walk {

@@ -2,8 +2,10 @@
 //! ([ADR-3182](../../../../../docs/adr/ADR-3182-the-mind-of-a-mob-says-which-projectiles-it-turns-away.md)).
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use super::MAX_TYPE_ITEMS;
+use crate::world::db::Wire;
 
 /// The entity types that fly at a mob, without `minecraft:`.
 const PROJECTILES: [&str; 19] = [
@@ -27,6 +29,43 @@ const PROJECTILES: [&str; 19] = [
     "wind_charge",
     "wither_skull",
 ];
+
+/// The longest name of a sound.
+const LONGEST: usize = 256;
+
+/// The projectiles that a mob throws back before they hit it, as a breeze does.
+/// One flies back at half its speed, and the mob takes no hit.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ThrowBack {
+    /// Their entity types, such as `arrow`, with or without `minecraft:`.
+    pub projectiles: Vec<String>,
+    /// The sound of it, as `entity.breeze.deflect`. Empty for none.
+    pub sound: String,
+}
+
+impl ThrowBack {
+    /// The set of its projectiles. `None` when the core does not take it: the list is not
+    /// one of [`projectile_set`], or the sound is over 256 bytes.
+    #[must_use]
+    pub fn set(&self) -> Option<u32> {
+        let fits = self.sound.len() <= LONGEST;
+        projectile_set(&self.projectiles).filter(|_| fits)
+    }
+}
+
+impl Wire for ThrowBack {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.projectiles.put(out);
+        self.sound.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            projectiles: Wire::take(input)?,
+            sound: Wire::take(input)?,
+        })
+    }
+}
 
 /// The bit of the projectile type `name`, with or without `minecraft:`, in a set of them.
 /// `None` for a type that is no projectile.
@@ -53,7 +92,6 @@ pub fn projectile_set(names: &[String]) -> Option<u32> {
 mod tests {
     use alloc::string::ToString;
     use alloc::vec;
-    use alloc::vec::Vec;
 
     use super::*;
 
