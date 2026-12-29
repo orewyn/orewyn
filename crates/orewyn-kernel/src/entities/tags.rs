@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kernel::store::EntityId;
-use orewyn_model::wire::{Nbt, NbtCompound, encode_to_vec};
+use orewyn_model::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 
 /// The most tags of one entity, as vanilla's.
 const MOST: usize = 1024;
@@ -106,6 +106,50 @@ impl Tags {
     pub(crate) fn tagged(&self) -> impl Iterator<Item = EntityId> {
         self.held.keys().copied()
     }
+}
+
+/// The `Tags` of the entity NBT `nbt`.
+pub(crate) fn tags_in(nbt: &[u8]) -> BTreeSet<String> {
+    let Ok(entity) = NbtCompound::decode_stored(&mut &*nbt) else {
+        return BTreeSet::new();
+    };
+    let Some(Nbt::List(tags)) = entity.get("Tags") else {
+        return BTreeSet::new();
+    };
+    let words = tags.items().iter().filter_map(Nbt::as_str);
+    words.map(str::to_owned).collect()
+}
+
+/// The `Tags` of the entity NBT `nbt` with the tag, or without it, as a list. `None` if
+/// that changes nothing, or the data does not read and is left as it is.
+pub(crate) fn retagged(nbt: &[u8], tag: &str, add: bool) -> Option<Nbt> {
+    if !nbt.is_empty() && NbtCompound::decode_stored(&mut &*nbt).is_err() {
+        return None;
+    }
+    let mut tags = tags_in(nbt);
+    let changed = if add {
+        tags.len() < MOST && tags.insert(tag.to_owned())
+    } else {
+        tags.remove(tag)
+    };
+    let words = tags.into_iter().map(Nbt::String).collect();
+    NbtList::new(words).ok().filter(|_| changed).map(Nbt::List)
+}
+
+/// Gives the fields `nbt` of a minecart or boat the tag, or takes it away. Returns whether
+/// that changed them.
+pub(crate) fn retag(nbt: &mut Vec<u8>, tag: &str, add: bool) -> bool {
+    let Some(tags) = retagged(nbt, tag, add) else {
+        return false;
+    };
+    let mut entity = NbtCompound::decode_stored(&mut &**nbt).unwrap_or_default();
+    if matches!(&tags, Nbt::List(list) if list.items().is_empty()) {
+        entity.remove("Tags");
+    } else {
+        entity.insert("Tags", tags);
+    }
+    *nbt = encode_to_vec(&entity);
+    true
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! Plugins and screens: opening, crafting and dragging can be cancelled, and closing is heard.
 
 use crate::common;
+use crate::common::clock::hurry;
 
 use common::building::{give_ann, item, joined, start_plugins, world};
 use common::clients::only;
@@ -87,6 +88,7 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
 /// `test:hands` cancels crafts of buttons.
 #[tokio::test]
 async fn the_drop_key_crafts_and_throws_a_result() {
+    hurry();
     common::logs::capture();
     let dir = only("test:hands").toggle("test:items-see", true);
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;

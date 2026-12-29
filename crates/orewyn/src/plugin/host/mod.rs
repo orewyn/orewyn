@@ -24,8 +24,9 @@ mod copy;
 mod copy_calls;
 mod copy_state;
 mod ctx;
-pub mod db;
+pub use orewyn_database as db;
 mod deadline;
+mod declared;
 mod discover;
 mod dispense_cost;
 mod engine;
@@ -121,6 +122,7 @@ mod wasm_plugin;
 
 pub use boot::{Host, LoadReport};
 pub(crate) use cluster_serve::serve as serve_cluster_call;
+pub use declared::{Declared, Refusal, RegistryData, declared_data};
 pub use error::BootError;
 pub use events::{PathData, PipelineSettings};
 pub use host_cluster::ClusterCalls;

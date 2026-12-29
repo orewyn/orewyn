@@ -46,6 +46,9 @@ pub(super) fn link_host(
     ) {
         worlds.want_named_entities();
     }
+    if (contract, function) == ("host:entities/any", "tags") {
+        worlds.want_chunked_tags();
+    }
     if (contract, function) == ("host:entities/any", "eye-height") {
         worlds.want_eye_heights();
     }

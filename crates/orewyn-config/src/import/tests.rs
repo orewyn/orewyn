@@ -91,6 +91,51 @@ fn what_cannot_be_carried_is_named() {
 }
 
 #[test]
+fn the_reasons_say_what_orewyn_does() {
+    let imported = import(Path::new("/srv/vanilla"), FRESH).unwrap();
+    for (name, says) in [
+        ("function-permission-level", "level 2"),
+        ("initial-enabled-packs", "`level.dat`"),
+        ("chat-spam-threshold-seconds", "10 seconds"),
+        ("command-spam-threshold-seconds", "10 seconds"),
+        ("max-chained-neighbor-updates", "1000000"),
+        ("region-file-compression", "`deflate`"),
+    ] {
+        let why = imported.not_carried.iter().find(|(n, _)| n == name);
+        assert!(
+            why.is_some_and(|(_, w)| w.contains(says)),
+            "{name}: {why:?}"
+        );
+    }
+    let (_, not_carried) = config("initial-disabled-packs=file/extra\n");
+    assert_eq!(not_carried, ["initial-disabled-packs"]);
+}
+
+#[test]
+fn the_management_protocol_is_not_opened_beyond_this_machine() {
+    for (host, noted) in [
+        ("0.0.0.0", true),
+        ("localhost", false),
+        ("127.0.0.1", false),
+    ] {
+        let text = format!(
+            "management-server-enabled=true\nmanagement-server-host={host}\n\
+             management-server-tls-enabled=false\nmanagement-server-port=25585\n\
+             management-server-secret=0123456789abcdef0123456789abcdef01234567\n"
+        );
+        let (config, not_carried) = config(&text);
+        let bind = config.management.unwrap().bind;
+        assert!(bind.ip().is_loopback(), "{host} became {bind}");
+        let expected: &[&str] = if noted {
+            &["management-server-host"]
+        } else {
+            &[]
+        };
+        assert_eq!(not_carried, expected, "{host}");
+    }
+}
+
+#[test]
 fn java_escapes_are_read() {
     let pairs = properties::parse("# c\n! c\na\\=b=c\\:d\ne : \\ud83d\\ude00\n");
     assert_eq!(pairs.get("a=b").map(String::as_str), Some("c:d"));

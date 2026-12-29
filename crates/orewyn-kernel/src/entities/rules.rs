@@ -60,6 +60,8 @@ fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
             table: format!("minecraft:gameplay/{table}"),
             sound: sound.to_owned(),
         }),
+        // No vanilla mob of the core is armoured by its owner.
+        armor: None,
         // The vanilla mobs arm themselves.
         gear: Vec::new(),
     }

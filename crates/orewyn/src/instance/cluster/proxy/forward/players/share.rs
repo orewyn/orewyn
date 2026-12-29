@@ -67,6 +67,9 @@ impl Shared {
                 }
             }
             PlayerCommand::ChunkChanged(change) => {
+                // ponytail: each player of a proxy has its own copy of the change, so the edge
+                // builds its packets for each. Upgrade path: share equal changes, as updates.
+                let change = Arc::make_mut(change);
                 change.chunk = self.chunk(&change.chunk);
                 let at = (change.chunk.pos.x, change.chunk.pos.z);
                 if let Some(held) = loaded.get_mut(&at) {

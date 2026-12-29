@@ -6,7 +6,7 @@
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
 
-use super::{Body, Wanted};
+use super::{Body, CLOSE, Wanted};
 
 /// The ticks without nectar after which it goes home anyway.
 const TIRED: u32 = 3_600;
@@ -42,6 +42,8 @@ impl Goal<Body> for Home {
         if body.distance_sq(door) <= ENTER * ENTER {
             body.hive.enter = Some(home.hive);
             body.hive.home = None;
+        } else if body.distance_sq(door) <= CLOSE * CLOSE {
+            body.wanted = Some(Wanted::Straight(door, 1.0));
         } else {
             body.wanted = Some(Wanted::Follow(door, 1.0));
         }

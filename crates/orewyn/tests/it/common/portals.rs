@@ -29,6 +29,7 @@ struct Sticks {
 impl orewyn_shared::world::behaviour::Builds for Sticks {}
 
 impl orewyn_shared::world::behaviour::Grows for Sticks {}
+impl orewyn_shared::world::behaviour::TakesHits for Sticks {}
 
 impl Stamps for Sticks {}
 
@@ -72,6 +73,7 @@ impl BlockBehaviour for Sticks {
             fluid: false,
             leaves: false,
             replaceable: false,
+            conductor: false,
         }
     }
 }

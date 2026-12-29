@@ -139,7 +139,8 @@ pub(crate) fn eye_height(entity: &Entity) -> Option<f32> {
 ///
 /// `ponytail:` hanging entities are not listed. Upgrade path: with the report of the sizes.
 pub(crate) fn target_size(kind: &str, entity: &Entity) -> Option<(f64, f64)> {
-    if let Some((width, height, _)) = living_size(kind) {
+    if living_size(kind).is_some() {
+        let (width, height) = entity.posed_size()?;
         let scale = f64::from(entity.scale());
         return Some((f64::from(width) * scale, f64::from(height) * scale));
     }
@@ -169,7 +170,9 @@ pub(crate) fn kind_size(kind: &str) -> Option<(f64, f64)> {
         "fireball" => (1.0, 1.0),
         "arrow" | "spectral_arrow" | "trident" => (0.5, 0.5),
         "small_fireball" | "shulker_bullet" | "wind_charge" => (0.3125, 0.3125),
-        "snowball" | "egg" | "ender_pearl" | "experience_bottle" | "llama_spit" => (0.25, 0.25),
+        "snowball" | "ice_ball" | "egg" | "ender_pearl" | "experience_bottle" | "llama_spit" => {
+            (0.25, 0.25)
+        }
         k if k.ends_with("minecart") => (0.98, 0.7),
         k if k.ends_with("_boat") || k.ends_with("_raft") => (1.375, 0.5625),
         _ => return None,

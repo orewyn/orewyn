@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
@@ -70,7 +71,8 @@ async fn a_plugin_lowers_and_cancels_blows_on_animals() {
 #[tokio::test]
 async fn a_plugin_reads_and_changes_what_a_death_leaves() {
     let (_dir, instance, mut ann) = ranch().await;
-    let chicken = summon(&instance, &mut ann, "chicken", "").await;
+    // It stands still, so that what it leaves falls within reach of Ann.
+    let chicken = summon(&instance, &mut ann, "chicken", "{NoAI:1b}").await;
     instance.command("tp Ann @e[type=chicken,limit=1]");
     ann.others_in(Duration::from_millis(900)).await.unwrap();
     instance.command("tp Ann @e[type=chicken,limit=1]");
@@ -130,6 +132,35 @@ async fn a_plugin_turns_a_villager_that_a_zombie_killed() {
         "{:?}",
         logs::lines()
     );
+}
+
+#[tokio::test]
+async fn a_plugin_hears_which_creeper_blew_up_a_mob() {
+    let (_dir, instance, mut ann) = ranch().await;
+    instance.command("gamerule mob_griefing false");
+    // No creeper goes for her and no blast hurts her.
+    instance.command("gamemode creative Ann");
+    instance.command("clear Ann");
+    instance.command("give Ann flint_and_steel");
+    for (nbt, charged) in [("", ""), ("{powered:1b}", " charged")] {
+        let chicken = summon(&instance, &mut ann, "chicken", "{NoAI:1b}").await;
+        instance.command(&format!("summon creeper 2.5 63 0.5 {nbt}"));
+        let seen = next(&mut ann, |s| !spawned(s, "creeper").is_empty()).await;
+        let creeper = spawned(&seen, "creeper")[0];
+        let uuid = seen.iter().find_map(|o| match o {
+            Other::Spawned { id, uuid, .. } if *id == creeper => Some(uuid.as_u128()),
+            _ => None,
+        });
+        ann.use_entity(creeper, InteractionHand::MainHand)
+            .await
+            .unwrap();
+        let dead = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&chicken));
+        next(&mut ann, |s| s.iter().any(dead)).await;
+        let uuid = uuid.unwrap_or_default();
+        let line = format!("slain chicken by creeper {uuid:032x}{charged}");
+        assert!(logs::has_line(&[&line]), "{:?}", logs::lines());
+    }
+    instance.shutdown().await;
 }
 
 #[tokio::test]

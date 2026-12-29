@@ -13,6 +13,8 @@ const COMPILED: &str = "compiled";
 /// ([ADR-0065](../../docs/adr/ADR-0065-the-precompiled-plugin-cache.md)). An empty
 /// path, or a directory that cannot be used, leaves it off: the host
 /// compiles every package at every start.
+///
+/// The handle that comes back shares its count of hits with the engine.
 pub(crate) fn open(config: &mut Config, dir: &Path) -> Option<(PathBuf, Cache)> {
     if dir.as_os_str().is_empty() {
         return None;

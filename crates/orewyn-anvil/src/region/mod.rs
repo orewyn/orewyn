@@ -35,6 +35,8 @@ pub struct RegionFile {
     sectors: SectorMap,
     /// The file's length in bytes when it was last measured.
     len: u64,
+    /// The sectors of the chunk that is being written, reused from chunk to chunk.
+    buffer: Vec<u8>,
 }
 
 impl RegionFile {
@@ -93,6 +95,7 @@ impl RegionFile {
             timestamps: timestamps.to_vec(),
             sectors: SectorMap::new(),
             len,
+            buffer: Vec::new(),
         };
         if writable && have < header.len() {
             this.ensure_header()?;

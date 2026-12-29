@@ -58,3 +58,30 @@ pub(crate) fn kinds(
     let (min, max) = (range.min, range.max);
     format!("{at:?} {column:?} {spot:?} {turn:?} {yaw} {min:?} {max:?}")
 }
+
+/// Says who the player of a name or a UUID is, and where.
+pub(crate) fn find(ctx: &Ctx, who: &str) -> Result<String, Error> {
+    let found = match who.parse() {
+        Ok(uuid) => ctx.player_by_uuid(uuid)?,
+        Err(_) => ctx.player_named(who)?,
+    };
+    let Some(p) = found else {
+        return Ok(format!("no {who}"));
+    };
+    let Vec3 { x, y, z } = p.position;
+    let here = ctx.world_of(p.handle)? == p.world;
+    Ok(format!(
+        "{} {} at {x:.1} {y:.1} {z:.1} {} {} {here}",
+        p.name, p.uuid, p.yaw, p.pitch
+    ))
+}
+
+/// Tells everyone, the sender's world, or those within `radius` of the sender.
+pub(crate) fn shout(ctx: &mut Ctx, cmd: &Command, radius: Option<i32>) -> Result<(), Error> {
+    let world = ctx.world(cmd.world())?;
+    match radius {
+        None => ctx.send_message_for_all("to all"),
+        Some(0) => ctx.send_world_message(world, "to the world"),
+        Some(r) => ctx.send_nearby_message(world, cmd.position(), f64::from(r), "to the near"),
+    }
+}

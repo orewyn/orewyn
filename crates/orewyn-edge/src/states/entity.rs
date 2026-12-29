@@ -7,12 +7,13 @@ use crate::protocol::generated::play::clientbound::{
 };
 use crate::protocol::generated::types::{PositionPath, Vec3d};
 use crate::protocol::{
-    Angle, Delta, Encode, LpVec3, MoveDelta, Movement, Packet, Terminated, Uuid, VarInt, marker,
+    Angle, Delta, LpVec3, MoveDelta, Movement, Terminated, Uuid, VarInt, marker,
 };
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::frames::Frames;
 use crate::edge::states::values::value;
 
 /// The entity data index of the visible skin parts of a player.
@@ -55,11 +56,11 @@ pub(super) struct Added {
     pub angles: [u8; 3],
 }
 
-pub(super) async fn add(io: &mut Io<marker::Play>, what: Added) -> Result<(), EdgeError> {
+fn add_packet(what: &Added) -> AddEntity {
     let [x, y, z] = what.position;
     let [dx, dy, dz] = what.velocity;
     let [yaw, pitch, head] = what.angles;
-    io.send(&AddEntity {
+    AddEntity {
         id: VarInt(what.id),
         uuid: what.uuid,
         entity_type: VarInt(what.kind),
@@ -71,8 +72,35 @@ pub(super) async fn add(io: &mut Io<marker::Play>, what: Added) -> Result<(), Ed
         y_rot: Angle(yaw),
         y_head_rot: Angle(head),
         data: VarInt(what.data),
-    })
-    .await
+    }
+}
+
+pub(super) async fn add(io: &mut Io<marker::Play>, what: Added) -> Result<(), EdgeError> {
+    io.send(&add_packet(&what)).await
+}
+
+/// The packets that add an entity with its data, framed once for every client that sees it
+/// appear. A player also gets its skin layers.
+pub(super) fn spawn_frames(
+    ctx: &EdgeContext,
+    mut what: Added,
+    skin_parts: Option<u8>,
+    mut metadata: Vec<Metadata>,
+) -> Result<Vec<u8>, String> {
+    if let Some(parts) = skin_parts {
+        what.kind = ctx.settings.player_type;
+        metadata.push(skin_layers(parts));
+    }
+    let mut frames = Frames::new(ctx);
+    frames.push(&add_packet(&what));
+    if !metadata.is_empty() {
+        frames.push(&data(ctx, what.id, &metadata).map_err(|e| e.to_string())?);
+    }
+    Ok(frames.bytes)
+}
+
+fn skin_layers(parts: u8) -> Metadata {
+    (SKIN_PARTS, MetadataValue::Byte(parts.cast_signed()))
 }
 
 /// Adds a player entity, of a player or of an NPC, with its skin layers and stance.
@@ -86,18 +114,11 @@ pub(super) async fn add_player(
     what.kind = ctx.settings.player_type;
     let id = what.id;
     add(io, what).await?;
-    metadata.push((SKIN_PARTS, MetadataValue::Byte(skin_parts.cast_signed())));
+    metadata.push(skin_layers(skin_parts));
     io.send(&data(ctx, id, &metadata)?).await
 }
 
-fn push<P: Packet + Encode>(ctx: &EdgeContext, frames: &mut Vec<u8>, packet: &P) {
-    let payload = crate::edge::io::payload(packet);
-    let threshold = ctx.settings.compression;
-    let threshold = threshold.map(|t| usize::try_from(t).unwrap_or(usize::MAX));
-    frames.extend(crate::net::frame::encode(&payload, threshold));
-}
-
-fn push_movement(ctx: &EdgeContext, frames: &mut Vec<u8>, entity_id: VarInt, movement: Moved) {
+fn push_movement(frames: &mut Frames<'_>, entity_id: VarInt, movement: Moved) {
     match movement {
         Moved::Sync {
             position: [x, y, z],
@@ -105,20 +126,16 @@ fn push_movement(ctx: &EdgeContext, frames: &mut Vec<u8>, entity_id: VarInt, mov
             pitch,
             on_ground,
             ..
-        } => push(
-            ctx,
-            frames,
-            &EntityPositionSync {
-                id: entity_id,
-                position: PositionPath::Linear {
-                    end: Vec3d { x, y, z },
-                },
-                y_rot: yaw,
-                x_rot: pitch,
-                y_head_rot: yaw,
-                on_ground,
+        } => frames.push(&EntityPositionSync {
+            id: entity_id,
+            position: PositionPath::Linear {
+                end: Vec3d { x, y, z },
             },
-        ),
+            y_rot: yaw,
+            x_rot: pitch,
+            y_head_rot: yaw,
+            on_ground,
+        }),
         Moved::Delta {
             delta: [x, y, z],
             rotation,
@@ -129,32 +146,24 @@ fn push_movement(ctx: &EdgeContext, frames: &mut Vec<u8>, entity_id: VarInt, mov
                 movement: Movement::Linear(Delta { x, y, z }),
             };
             match rotation {
-                Some([yaw, pitch]) => push(
-                    ctx,
-                    frames,
-                    &MoveEntityPosRot {
-                        entity_id,
-                        delta,
-                        y_rot: Angle(yaw),
-                        x_rot: Angle(pitch),
-                    },
-                ),
-                None => push(ctx, frames, &MoveEntityPos { entity_id, delta }),
+                Some([yaw, pitch]) => frames.push(&MoveEntityPosRot {
+                    entity_id,
+                    delta,
+                    y_rot: Angle(yaw),
+                    x_rot: Angle(pitch),
+                }),
+                None => frames.push(&MoveEntityPos { entity_id, delta }),
             }
         }
         Moved::Rotate {
             rotation: [yaw, pitch],
             on_ground,
-        } => push(
-            ctx,
-            frames,
-            &MoveEntityRot {
-                entity_id,
-                on_ground,
-                y_rot: Angle(yaw),
-                x_rot: Angle(pitch),
-            },
-        ),
+        } => frames.push(&MoveEntityRot {
+            entity_id,
+            on_ground,
+            y_rot: Angle(yaw),
+            x_rot: Angle(pitch),
+        }),
     }
 }
 
@@ -165,35 +174,27 @@ pub(super) fn update_frames(
     update: &EntityUpdate,
 ) -> Result<Vec<u8>, String> {
     let entity_id = VarInt(id);
-    let mut frames = Vec::new();
+    let mut frames = Frames::new(ctx);
     if let Some([x, y, z]) = update.velocity {
         let movement = LpVec3::from_xyz(x, y, z);
-        push(
-            ctx,
-            &mut frames,
-            &SetEntityMotion {
-                id: entity_id,
-                movement,
-            },
-        );
+        frames.push(&SetEntityMotion {
+            id: entity_id,
+            movement,
+        });
     }
     if let Some(movement) = update.movement {
-        push_movement(ctx, &mut frames, entity_id, movement);
+        push_movement(&mut frames, entity_id, movement);
     }
     if let Some(head) = update.head_yaw {
         let y_head_rot = Angle(head);
-        push(
-            ctx,
-            &mut frames,
-            &RotateHead {
-                entity_id,
-                y_head_rot,
-            },
-        );
+        frames.push(&RotateHead {
+            entity_id,
+            y_head_rot,
+        });
     }
     if !update.metadata.is_empty() {
         let metadata = data(ctx, id, &update.metadata).map_err(|e| e.to_string())?;
-        push(ctx, &mut frames, &metadata);
+        frames.push(&metadata);
     }
-    Ok(frames)
+    Ok(frames.bytes)
 }

@@ -34,6 +34,7 @@ mod mobs;
 pub mod otlp;
 mod pack_reload;
 mod player_store;
+mod plugin_check;
 mod plugin_fetch;
 mod plugin_http;
 mod portal_links;
@@ -62,6 +63,7 @@ pub use cluster::{
     protocol,
 };
 pub use crash::CrashReporter;
+pub use plugin_check::check_plugin_data;
 pub use precompile::compile_plugins;
 pub use running::{Completer, Instance};
 pub use secret_files::warn_readable_secrets;

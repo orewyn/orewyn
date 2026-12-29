@@ -191,6 +191,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
             .collect(),
         graph: c.graph.clone(),
         providers,
+        registry_data: live.registry_data.clone(),
     };
     let (registry, worlds) = (Arc::clone(&ctx.registry), Arc::clone(&ctx.worlds));
     let (commit_registry, commit_worlds) = (Arc::clone(&registry), Arc::clone(&worlds));

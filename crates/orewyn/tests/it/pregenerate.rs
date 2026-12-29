@@ -161,7 +161,7 @@ fn vanilla(dir: &Path) -> Config {
 
 /// The blocks and biomes of the chunks that both a run and a player make.
 fn terrain(dir: &Path) -> Vec<String> {
-    let mut regions = WorldFolder::new(dir.join("world"))
+    let regions = WorldFolder::new(dir.join("world"))
         .dimension("minecraft:overworld", false)
         .unwrap();
     square(1)

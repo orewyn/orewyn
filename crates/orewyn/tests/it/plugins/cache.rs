@@ -4,7 +4,9 @@
 use crate::common;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::time::Duration;
 
 use common::plugins::{self, Dir, pings, stage};
 use orewyn::tools::testclient::TestClient;
@@ -74,6 +76,39 @@ async fn the_second_start_compiles_nothing() {
         1,
         "the second start reads the cache"
     );
+    assert_eq!(lines_for(&cache, "compiled and cached"), 1);
+    let _ = std::fs::remove_dir_all(&cache);
+}
+
+/// Wasmtime's cache worker writes a temporary file beside an entry after a hit, at any moment.
+/// The log goes by what the cache answered, not by what the directory holds.
+#[tokio::test]
+async fn a_file_that_appears_in_the_cache_is_not_a_compilation() {
+    common::logs::capture();
+    let cache = cache_dir();
+    let dir = motd_dir(&cache);
+    plugins::start(&dir, "").await.shutdown().await;
+
+    let compiled = cache.join("compiled");
+    let stop = Arc::new(AtomicBool::new(false));
+    let writer = std::thread::spawn({
+        let stop = Arc::clone(&stop);
+        move || {
+            for n in 0..20_000 {
+                if stop.load(Ordering::Relaxed) {
+                    break;
+                }
+                let name = format!("{n}.wip-atomic-write-stats");
+                std::fs::write(compiled.join(name), b"stats").unwrap();
+                std::thread::sleep(Duration::from_micros(100));
+            }
+        }
+    });
+    plugins::start(&dir, "").await.shutdown().await;
+    stop.store(true, Ordering::Relaxed);
+    writer.join().unwrap();
+
+    assert_eq!(lines_for(&cache, "nothing compiled"), 1);
     assert_eq!(lines_for(&cache, "compiled and cached"), 1);
     let _ = std::fs::remove_dir_all(&cache);
 }

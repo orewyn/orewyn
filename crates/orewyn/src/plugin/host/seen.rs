@@ -3,11 +3,10 @@
 //! count says it all. When only some did, a mark tells them apart: an empty file in the cache
 //! directory for each package that this build of orewyn has compiled.
 
-use std::fmt::Write as _;
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::PathBuf;
 
-use sha2::{Digest as _, Sha256};
+use xxhash_rust::xxh64::xxh64;
 
 use crate::plugin::host::compile::Built;
 use crate::plugin::host::discover::Package;
@@ -37,7 +36,7 @@ impl Seen {
                 let marks = dir.join(MARKS);
                 packages
                     .iter()
-                    .map(|p| marks.join(format!("{}-{settings:016x}", digest(&p.bytes))))
+                    .map(|p| marks.join(format!("{:016x}-{settings:016x}", xxh64(&p.bytes, 0))))
                     .collect()
             }
             None => Vec::new(),
@@ -72,13 +71,4 @@ fn note(mark: &std::path::Path) {
     if let Some(dir) = mark.parent() {
         let _ = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(mark, []));
     }
-}
-
-fn digest(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .fold(String::new(), |mut hex, byte| {
-            let _ = write!(hex, "{byte:02x}");
-            hex
-        })
 }

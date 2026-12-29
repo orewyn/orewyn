@@ -50,7 +50,7 @@ A start warns when every user of the machine can read a file that holds a secret
 
 `metrics.enabled` serves the [metrics](../reference/metrics.md) to Prometheus, and `otlp.metrics` pushes them to an OpenTelemetry collector. Both are off by default. The [telemetry guide](telemetry.md) says how to set them up and what to watch.
 
-`--metrics-out <file>` writes one JSON line each second, with the time of each tick. A build with `--features metrics` also counts allocations.
+`--metrics-out <file>` writes one JSON line each second, with the time of each tick. A build with `--features metrics` also counts allocations and [times each step of the ticks](benchmarks.md#the-steps-of-a-tick); without it, `steps_ns` is empty.
 
 ## Plugin profiler
 

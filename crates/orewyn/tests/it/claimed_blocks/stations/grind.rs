@@ -29,7 +29,7 @@ async fn at_a_grindstone(swords: &[&str], extra: &str) -> (Dir, Instance, Player
     instance.command("gamemode survival Ann");
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
-    ann.wait(300).await;
+    ann.until(|p| p.open.is_some()).await;
     (dir, instance, ann)
 }
 
@@ -43,7 +43,6 @@ async fn paid(instance: &Instance, ann: &mut Player) {
 async fn put_from(ann: &mut Player, from: i16) {
     let window = ann.window();
     ann.click(window, from, 0, ContainerInput::QuickMove).await;
-    ann.wait(400).await;
 }
 
 #[tokio::test]
@@ -51,14 +50,12 @@ async fn a_claimed_grindstone_makes_and_pays_what_its_plugin_says() {
     let off = "[plugins.\"vanilla:crafting\"]\nenabled = false\n";
     let (_dir, instance, mut ann) = at_a_grindstone(&["iron_sword"], off).await;
     put_from(&mut ann, 31).await;
-    assert_eq!(ann.screen().at(2), some("emerald", 1));
+    ann.until_shows(&[(2, some("emerald", 1))]).await;
     let window = ann.window();
     ann.click(window, 2, 0, ContainerInput::Pickup).await;
     ann.until(|p| p.events.contains(&GROUND)).await;
-    ann.wait(400).await;
-    assert_eq!(ann.screen().cursor, some("emerald", 1));
-    assert_eq!((ann.screen().at(0), ann.screen().at(1)), (None, None));
-    assert_eq!(ann.screen().at(2), None);
+    ann.until_shows(&[(0, None), (1, None), (2, None)]).await;
+    ann.until(|p| p.screen().cursor == some("emerald", 1)).await;
     paid(&instance, &mut ann).await;
     instance.shutdown().await;
 }
@@ -68,21 +65,20 @@ async fn a_claimed_grindstone_takes_only_what_was_answered_and_uses_no_vanilla_r
     let swords = ["iron_sword", "iron_sword"];
     let (_dir, instance, mut ann) = at_a_grindstone(&swords, "").await;
     put_from(&mut ann, 31).await;
-    assert_eq!(ann.screen().at(2), some("emerald", 1));
+    ann.until_shows(&[(2, some("emerald", 1))]).await;
     // Vanilla makes one sword of two; the plugin makes nothing of them.
     put_from(&mut ann, 32).await;
-    assert_eq!(ann.screen().at(2), None);
+    let second = [(1, some("iron_sword", 1)), (2, None)];
+    ann.until_shows(&second).await;
     let window = ann.window();
     ann.click(window, 2, 0, ContainerInput::Pickup).await;
-    ann.wait(400).await;
-    assert_eq!(ann.screen().cursor, None);
-    assert_eq!(ann.screen().at(1), some("iron_sword", 1));
+    ann.stays(400, |p| p.screen().cursor.is_none() && p.shows(&second))
+        .await;
     // Without the second, a shift click takes the result once.
     ann.click(window, 1, 0, ContainerInput::QuickMove).await;
-    ann.wait(400).await;
+    ann.until_shows(&[(1, None), (2, some("emerald", 1))]).await;
     ann.click(window, 2, 0, ContainerInput::QuickMove).await;
-    ann.wait(400).await;
-    assert_eq!((ann.screen().at(0), ann.screen().at(2)), (None, None));
+    ann.until_shows(&[(0, None), (2, None)]).await;
     let emeralds = ann.screen().slots.iter().filter(|s| s.0 > 2);
     let emeralds = emeralds.filter(|s| Some(s.1) == some("emerald", 1));
     assert_eq!(emeralds.count(), 1, "{:?}", ann.screen());
@@ -94,7 +90,8 @@ async fn a_claimed_grindstone_takes_only_what_was_answered_and_uses_no_vanilla_r
 async fn a_claimed_grindstone_shows_nothing_when_the_call_fails() {
     let (_dir, instance, mut ann) = at_a_grindstone(&["golden_sword"], "").await;
     put_from(&mut ann, 31).await;
-    assert_eq!(ann.screen().at(0), some("golden_sword", 1));
-    assert_eq!(ann.screen().at(2), None);
+    let put = [(0, some("golden_sword", 1)), (2, None)];
+    ann.until_shows(&put).await;
+    ann.stays(400, |p| p.shows(&put)).await;
     instance.shutdown().await;
 }

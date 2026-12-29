@@ -407,6 +407,53 @@ impl Bossbar {
     }
 }
 
+/// The same for YAML, whose settings file is `config.yml` or `config.yaml`.
+#[orewyn::plugin(id = "test:yaml-settings")]
+#[derive(Default)]
+struct YamlSettings {
+    joined: Vec<PlayerHandle>,
+}
+
+impl YamlSettings {
+    fn say(&self, ctx: &mut Ctx, player: PlayerHandle, what: &str) {
+        let at = |path: &str, key: &str| match ctx.config_tree(path) {
+            Ok(tree) => tree.get(key).map_or_else(String::new, |node| {
+                format!("{}@{}", node.as_str().unwrap_or_default(), node.line)
+            }),
+            Err(e) => e.to_string(),
+        };
+        let file = match ctx.config_tree("config.yml") {
+            Ok(_) => "config.yml",
+            Err(_) => "config.yaml",
+        };
+        let text = format!(
+            "{what} {:?} {} {}",
+            ctx.setting("max-speed"),
+            at(file, "arena.names.1"),
+            at("kits/pvp.yaml", "items.0"),
+        );
+        let _ = ctx.tell(player, &text);
+    }
+}
+
+#[orewyn::handlers(id = "test:yaml-settings")]
+impl YamlSettings {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            self.joined.push(event.player);
+            self.say(ctx, event.player, "joined");
+        }
+    }
+
+    #[orewyn::settings_changed]
+    fn changed(&mut self, ctx: &mut Ctx, changed: &SettingsChanged) {
+        for player in self.joined.clone() {
+            self.say(ctx, player, &changed.files.join(","));
+        }
+    }
+}
+
 orewyn::export!(
     Hiding,
     Kicker,
@@ -415,6 +462,7 @@ orewyn::export!(
     Info,
     Settings,
     JsonSettings,
+    YamlSettings,
     ChildSettings,
     Config,
     Display,

@@ -30,6 +30,8 @@ pub struct PluginSlot {
     pub(crate) deadline: Option<Duration>,
     /// Whether it has a tick system. Kept here, so that no reload waits to ask.
     pub(crate) ticks: bool,
+    /// The last tick that a tick event of this plugin covers; `None` before the first tick.
+    heard: Option<u64>,
     /// Traps so far.
     pub(crate) traps: u32,
     /// What its traps led to: a pause, and what waits for its end.
@@ -49,9 +51,21 @@ impl PluginSlot {
             threads: None,
             deadline,
             ticks,
+            heard: None,
             traps: 0,
             pause: Pause::default(),
         }
+    }
+
+    /// The tick event that the inbox holds in `tick`: the ticks that it stands for, when the
+    /// plugin takes it `now`. While it cannot, later ticks add themselves to the event
+    /// ([ADR-1990](../../../docs/adr/ADR-1990-the-tick-is-an-event.md)).
+    pub(crate) fn take_tick(&mut self, tick: u64, now: bool) -> Option<u32> {
+        let heard = *self.heard.get_or_insert_with(|| tick.saturating_sub(1));
+        now.then(|| {
+            self.heard = Some(tick);
+            u32::try_from(tick.saturating_sub(heard)).unwrap_or(u32::MAX)
+        })
     }
 
     /// The plugin ID.
