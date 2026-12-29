@@ -94,6 +94,7 @@ mod give_components;
 mod golems;
 mod growth;
 mod hand_work;
+mod hanging_drops;
 mod hardcore;
 mod harness;
 mod hoppers;

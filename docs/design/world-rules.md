@@ -46,7 +46,7 @@ Who owns each rule and whether it is applied is in the [vanilla audit](../refere
 | `spawn_mobs`, `spawn_monsters` | Whether mobs, and monsters among them, spawn |
 | `mob_drops`, `mob_explosion_drop_decay` | Whether mobs drop loot, and whether some of the loot of blocks that a mob's explosion takes is lost |
 | `spawner_blocks_work` | Whether monster spawners work |
-| `block_drops`, `entity_drops`, `projectiles_can_break_blocks`, `block_explosion_drop_decay` | Whether broken blocks and carts drop, whether projectiles break decorated pots, and whether beds and anchors that explode lose loot |
+| `block_drops`, `entity_drops`, `projectiles_can_break_blocks`, `block_explosion_drop_decay` | Whether broken blocks, carts, boats, item frames and paintings drop, whether projectiles break decorated pots, and whether beds and anchors that explode lose loot |
 | `mob_griefing`, `show_advancement_messages` | Whether a burning projectile removes the powder snow that it hits and a [grazing](ai.md#grazing) sheep takes the grass, and whether advancements are announced |
 
 Item frames and paintings still drop with `entity_drops` off ([#2739](https://github.com/orewyn/orewyn/issues/2739)), and zombies still break doors with `mob_griefing` off ([#2738](https://github.com/orewyn/orewyn/issues/2738)).
