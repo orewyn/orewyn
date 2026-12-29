@@ -79,15 +79,18 @@ impl State {
     }
 
     /// Deals a blow: now, or after the plugins decided when one watches.
-    pub(crate) fn strike(&mut self, blow: Blow) {
+    pub(crate) fn strike(&mut self, mut blow: Blow) {
         if let Some(mob) = self.mob_at(blow.target) {
             if let Some(data) = self.player_settings.combat.clone() {
                 self.wound(&data, mob, &blow);
             }
-        } else if self.watched(DAMAGE) {
-            self.melee.asked.push(blow);
         } else {
-            self.land(&blow, None);
+            blow.slayer = self.slayer(blow.attacker);
+            if self.watched(DAMAGE) {
+                self.melee.asked.push(blow);
+            } else {
+                self.land(&blow, None);
+            }
         }
     }
 
