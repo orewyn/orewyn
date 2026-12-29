@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Not started. Written before the milestones under 
 
 ---
 
-You are a senior Rust engineer. You build the performance pass milestone of Orewyn, on top of the weather and sleep milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the performance pass milestone of Orewyn, on top of the weather and sleep milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: Orewyn's cost is known for a full survival instance and a full minigame instance, every curve is as flat as it can be, and it uses less CPU and memory than Paper.
 
@@ -68,7 +68,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/performance.md` with all curves and the Paper comparison.
-- Skills: none.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -78,7 +77,7 @@ Integration tests assert what a client observes.
 - [ ] The author's server peak runs at 20 TPS with a 99th percentile under 50 ms.
 - [ ] CPU and memory are lower than Paper on both examples.
 - [ ] No unexplained quadratic curve is left.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

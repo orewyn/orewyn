@@ -6,7 +6,7 @@ Status: built; closed on 2026-12-23 with [known gaps](../design/roadmap.md#known
 
 ---
 
-You are a senior Rust engineer. You build the overworld milestone of Orewyn, on top of the agent skills milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the overworld milestone of Orewyn, on top of the agent skills milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a vanilla client joins an Orewyn world and sees the same overworld that the vanilla server makes for the same seed, block for block, biome for biome and light level for light level, except structures. The world loads from and saves to Anvil, so an admin can open a vanilla world in Orewyn and an Orewyn world in vanilla. Generation, storage and lighting are foundations behind engine contracts, so a third party can replace each of them, and a WebAssembly flat generator proves it.
 
@@ -287,7 +287,6 @@ The kernel's chunk code goes in `crates/orewyn/src/kernel/chunks/`. `orewyn` lin
 - New `docs/guides/sdk/generators.md`: write a generator, with `example:flat`. It starts with the preview line.
 - Update `docs/glossary.md`: chunk, chunk section (distinct from the region section of the parallel regions milestone), status, ticket, reference chunk.
 - Update `README.md` and `docs/README.md`. `crates/<crate>/README.md` for each new crate. `cargo xtask docs` for the config and contracts reference.
-- Skills: `orewyn-provider` gains a section on implementing a real engine contract with `orewyn:world-gen/api`; a new skill `orewyn-generator` teaches writing a world generator, with `example:flat` as its example; `orewyn-game-logic` covers `orewyn::blocks`.
 - An ADR for each decision. At least: the chunk model and its crate, the neutral block state ID, the three engine contracts and their routing by world, the world config keys and the new default world, pool jobs and the job share, the reference chunk recorder and its sets, the load-order exclusion, the Anvil write order, the four new crates.
 
 ## Acceptance criteria
@@ -302,7 +301,7 @@ This milestone is done when all of these are true:
 - [ ] `example:flat` runs as WebAssembly and can replace `vanilla:overworld` in a world by config alone.
 - [ ] `host:blocks/read` and `orewyn::blocks` work, with a harness test.
 - [ ] The three benchmark scenarios have curves and pass the gate; unit costs are in the performance doc.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 
