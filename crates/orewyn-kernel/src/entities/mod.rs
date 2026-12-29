@@ -23,6 +23,7 @@ mod deeds;
 mod dispensed;
 pub(crate) use dispensed::worn_slot;
 mod eggs;
+mod feeding;
 mod gear;
 mod goats;
 mod gravity;

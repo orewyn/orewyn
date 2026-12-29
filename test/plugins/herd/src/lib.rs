@@ -6,13 +6,14 @@
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
 //! their looks: see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
+//! [`Porter`]. Beef heals a tamed wolf, and a wild one does not eat it. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
 //! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
 //! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
-//! weathered: see [`Golem`]. A parrot flies: see [`Parrot`].
+//! weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A dolphin swims and leaps: see
+//! [`Dolphin`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -23,6 +24,7 @@ mod axolotl;
 mod bronco;
 mod changeling;
 mod cross;
+mod dolphin;
 mod dresser;
 mod fox;
 mod golem;
@@ -36,8 +38,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld,
-    Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType,
+    MobWorld, Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -49,6 +51,7 @@ use axolotl::Axolotl;
 use bronco::Bronco;
 use changeling::Changeling;
 use cross::{Mare, eats};
+use dolphin::Dolphin;
 use dresser::Dresser;
 use fox::Fox;
 use golem::Golem;
@@ -131,6 +134,14 @@ fn rules(kind: &str) -> MobRules {
             .into_iter()
             .collect(),
         wild_young: matches!(kind, "horse" | "donkey" | "mule"),
+        healing: (kind == "wolf")
+            .then(|| Healing {
+                item: "minecraft:beef".to_string(),
+                health: 6,
+            })
+            .into_iter()
+            .collect(),
+        tamed_food: kind == "wolf",
         ..MobRules::default()
     }
 }
@@ -228,6 +239,7 @@ impl Herd {
         let kinds = [
             "axolotl",
             "cow",
+            "dolphin",
             "sheep",
             "skeleton",
             "wolf",
@@ -287,6 +299,7 @@ impl Herd {
             }
             Some(match kind {
                 "axolotl" => Box::new(Axolotl),
+                "dolphin" => Box::new(Dolphin),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
                     still: true,

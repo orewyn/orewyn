@@ -89,6 +89,15 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 })
                 .map_err(failed)
         }),
+        "shoulder" => import.answer(|call, (p, left): (Id, bool)| {
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| {
+                    let [on_left, on_right] = &row.shoulders;
+                    if left { on_left } else { on_right }.clone()
+                })
+                .map_err(failed)
+        }),
         "bed" => import.answer(|call, (p,): (Id,)| {
             let (worlds, _) = call.by();
             worlds

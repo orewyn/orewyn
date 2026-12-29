@@ -18,6 +18,8 @@ use common::mobs::byte;
 
 /// The entity event of a try that tamed.
 const HEARTS: i8 = 7;
+/// That of a try that did not.
+const SMOKE: i8 = 6;
 /// The entity event of a death.
 const DIES: i8 = 3;
 /// The flags of a tamed animal, and their bits.
@@ -78,6 +80,22 @@ async fn tamed_as(config: &str, data: &str) -> (Instance, TestClient, i32) {
     (instance, ann, wolf)
 }
 
+/// Waits for the hearts or the smoke of one try to tame. Returns whether it tamed.
+async fn answered(ann: &mut TestClient, seen: &mut Vec<Other>, wolf: i32) -> bool {
+    let from = seen.len();
+    for _ in 0..50 {
+        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
+        for o in &seen[from..] {
+            match o {
+                Other::Signalled(id, HEARTS) if *id == wolf => return true,
+                Other::Signalled(id, SMOKE) if *id == wolf => return false,
+                _ => {}
+            }
+        }
+    }
+    false
+}
+
 /// Summons a wolf with `data` for Ann to tame; it sits.
 pub(crate) async fn tame(instance: &Instance, ann: &mut TestClient, data: &str) -> i32 {
     instance.command("give Ann bone 64");
@@ -88,14 +106,14 @@ pub(crate) async fn tame(instance: &Instance, ann: &mut TestClient, data: &str) 
     let hearts = Other::Signalled(wolf, HEARTS);
     // One bone in three tames it.
     for _ in 0..60 {
-        if seen.contains(&hearts) {
-            break;
-        }
         // It may have strolled off.
         instance.command("tp Ann @e[type=wolf,limit=1]");
         seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
         click(ann, wolf).await;
-        seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
+        // A second bone before the answer to this one would tell a tamed wolf to stand.
+        if answered(ann, &mut seen, wolf).await {
+            break;
+        }
     }
     until(ann, &mut seen, |s| {
         s.contains(&hearts) && flags(s, wolf) == Some(TAMED | SITS)

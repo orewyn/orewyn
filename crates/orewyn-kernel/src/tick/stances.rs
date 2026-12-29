@@ -20,12 +20,14 @@ impl State {
             let rotation = at.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
             let respawn = self.rest.respawn_point(entity);
             let waypoint = self.waypoint_of(entity);
+            let shoulders = self.saved_shoulders(entity);
             if row.stance != stance
                 || row.rotation.map(f32::to_bits) != rotation.map(f32::to_bits)
                 || row.vitals != vitals
                 || row.ride != ride
                 || row.respawn.as_ref() != respawn
                 || row.waypoint != waypoint
+                || row.shoulders != shoulders
             {
                 self.worlds.set_client(entity, |row| {
                     row.stance = stance;
@@ -34,6 +36,7 @@ impl State {
                     row.ride.clone_from(&ride);
                     row.respawn = respawn.cloned();
                     row.waypoint = waypoint;
+                    row.shoulders.clone_from(&shoulders);
                 });
             }
         }

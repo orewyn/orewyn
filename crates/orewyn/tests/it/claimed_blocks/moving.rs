@@ -88,3 +88,34 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     assert_eq!(ann.screen().at(0), some("diamond", 3));
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_claimed_piston_pushes_a_mob_out_of_the_way() {
+    let (_dir, instance, mut ann) = start().await;
+    instance.command("setblock 2 63 0 piston[facing=east]");
+    instance.command("setblock 3 63 0 stone");
+    // A pig without AI stands where the stone arrives, so only the piston moves it.
+    ann.client.move_to(4.5, 63.0, 2.5).await.unwrap();
+    instance.command("summon pig 4.5 63 0.5 {NoAI:1b}");
+    let pig = |ann: &Player| ann.client.entities().map(|e| e.position.0).next();
+    for _ in 0..100 {
+        if pig(&ann).is_some() {
+            break;
+        }
+        ann.wait(100).await;
+    }
+    assert_eq!(pig(&ann), Some(4.5), "{:#?}", logs::lines());
+    instance.command("setblock 1 63 0 redstone_block");
+
+    passes(&mut ann.client, [4, 63, 0], "stone").await;
+    // Half a pig past the stone, which ends at 5.
+    for _ in 0..100 {
+        if pig(&ann).is_some_and(|x| x >= 5.4) {
+            break;
+        }
+        ann.wait(100).await;
+    }
+    let at = pig(&ann);
+    assert!(at.is_some_and(|x| x >= 5.4), "the pig is at {at:?}");
+    instance.shutdown().await;
+}

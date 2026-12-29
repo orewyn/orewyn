@@ -53,7 +53,9 @@ Block cases that vanilla recorded check these rules: each is played on an instan
 
 Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR-0148](../adr/ADR-0148-plugin-block-writes-are-bounded-batches.md)).
 
-Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
+A block that a player, a command or a plugin sets has its block entity from that moment, as in vanilla: the containers with no items, a sign with two blank faces, and the others with their type alone. A chunk that was saved without one gets none until something writes to the block.
+
+Not built: drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
 A click that changes the held item's components, such as washing in a cauldron, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR-0412](../adr/ADR-0412-blocks-edit-items-by-name.md)). A click can also feed the player and drop items from the block, which a cake and a full composter do ([ADR-0413](../adr/ADR-0413-a-click-can-feed-and-drop-items.md)).
 

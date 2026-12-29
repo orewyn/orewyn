@@ -75,7 +75,7 @@ impl From<nbt::Error> for Error {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockEntity {
     /// Where it is, from the schematic's origin.
-    pub pos: [i32; 3],
+    pub pos: BlockPos,
     /// Its type, such as `minecraft:chest`.
     pub id: String,
     /// Its data, as network NBT: a compound tag with no name.
@@ -93,7 +93,7 @@ pub struct Schematic {
     /// The size along z.
     pub length: u16,
     /// Where the schematic's origin sits from the point it was copied at.
-    pub offset: [i32; 3],
+    pub offset: BlockPos,
     /// The Minecraft data version it was saved with.
     pub data_version: i32,
     /// Block states by palette index, such as `minecraft:oak_stairs[facing=east]`.
@@ -153,8 +153,8 @@ impl Schematic {
             None => Vec::new(),
         };
         let offset = match s.get("Offset") {
-            Some(Tag::Ints(v)) if v.len() == 3 => [v[0], v[1], v[2]],
-            _ => [0; 3],
+            Some(Tag::Ints(v)) if v.len() == 3 => BlockPos::new(v[0], v[1], v[2]),
+            _ => BlockPos::default(),
         };
         let data_version = s.get("DataVersion").and_then(Tag::int).unwrap_or(0);
         Ok(Self {
