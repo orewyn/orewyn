@@ -2,7 +2,7 @@
 //! checks the syntax and reads each string; its values keep no lines, so the
 //! tree is walked here.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use orewyn_shared::world::config::{ConfigNode, ConfigValue};
 use serde_json::error::Category;
@@ -128,7 +128,7 @@ impl<'a> Walk<'a> {
 
     fn table(&mut self, depth: u32) -> Result<ConfigValue, String> {
         self.open(depth)?;
-        let mut keys = HashSet::new();
+        let mut keys = BTreeSet::new();
         let mut entries = Vec::new();
         while self.more(b'}') {
             let (at, line) = (self.at, self.line);
