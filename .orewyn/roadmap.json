@@ -186,7 +186,7 @@
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "built" },
-        { "title": "Removing a signed chat message", "status": "open" },
+        { "title": "Removing a signed chat message", "status": "built" },
         { "title": "Signatures of /msg and its kin", "status": "built" },
         { "title": "Chat and command spam limits that the admin sets", "status": "built" },
         { "title": "Spam limits that plugins change for a player", "status": "open" }
