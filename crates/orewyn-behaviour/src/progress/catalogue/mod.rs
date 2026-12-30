@@ -2,6 +2,7 @@
 
 mod build;
 mod display;
+mod files;
 mod index;
 mod layout;
 mod parse;
@@ -11,7 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 pub use display::{Display, Frame, Rewards};
-pub use source::{Files, Source};
+pub use files::Files;
+pub use source::Source;
 
 use crate::vanilla::progress::predicate::Pred;
 use crate::vanilla::progress::{Id, Trigger};

@@ -6,8 +6,8 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::parse::{self, Parsed};
-use super::source::{Files, MAX_DEPTH, Source};
-use super::{AdvIdx, Advancement, Catalogue, CritIdx, Criterion, index, layout};
+use super::source::{MAX_DEPTH, Source};
+use super::{AdvIdx, Advancement, Catalogue, CritIdx, Criterion, Files, index, layout};
 use crate::vanilla::progress::predicate::Compiler;
 use crate::vanilla::progress::{Error, Id, Tags};
 

@@ -1,47 +1,16 @@
 //! Vanilla's files, from which catalogues with the advancements of plugins are built.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::files::{File, Files, parent_of};
 use super::{Catalogue, parse};
 use crate::vanilla::progress::predicate::Compiler;
-use crate::vanilla::progress::tags::read_dir;
 use crate::vanilla::progress::{Error, Id, Tags};
 
 /// Deepest tree accepted, so that walks over it cannot exhaust the stack.
 pub(super) const MAX_DEPTH: usize = 256;
-
-/// The advancement files of an extraction, before tags and data packs: what the prepared
-/// data file keeps of them.
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Files(BTreeMap<Id, File>);
-
-impl Files {
-    /// Reads the advancements of an extraction (`data/vanilla/<version>`).
-    ///
-    /// # Errors
-    ///
-    /// Fails when there is no `advancement` directory or a file cannot be read.
-    pub fn read(vanilla_dir: &Path) -> Result<Self, Error> {
-        crate::extraction::check(vanilla_dir)?;
-        let dir = vanilla_dir.join("data/minecraft/advancement");
-        if !dir.is_dir() {
-            return Err(Error::invalid(
-                dir.display().to_string(),
-                "missing: run `cargo xtask extract-data`",
-            ));
-        }
-        let mut files = BTreeMap::new();
-        read_dir(&dir, "", &mut |name, value| {
-            files.insert(Id::parse(name)?, File::of(&value));
-            Ok(())
-        })?;
-        Ok(Self(files))
-    }
-}
 
 /// The advancement files and tags of an extraction, with what data packs change.
 #[derive(Debug)]
@@ -52,23 +21,6 @@ pub struct Source {
     dropped: usize,
     /// The names that data packs give or take away.
     packs: BTreeSet<Id>,
-}
-
-/// One advancement file, kept as text: a tree of JSON values takes several
-/// times the memory, and it is read again only to build a catalogue.
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
-struct File {
-    parent: Option<String>,
-    json: Box<str>,
-}
-
-impl File {
-    fn of(value: &Value) -> Self {
-        Self {
-            parent: parent_of(value).map(str::to_owned),
-            json: value.to_string().into_boxed_str(),
-        }
-    }
 }
 
 /// An advancement that is waiting to be placed.
@@ -88,10 +40,6 @@ impl Body<'_> {
             }),
         }
     }
-}
-
-fn parent_of(value: &Value) -> Option<&str> {
-    value.get("parent").and_then(Value::as_str)
 }
 
 impl Source {
