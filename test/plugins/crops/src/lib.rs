@@ -6,7 +6,7 @@
 //! away, and a claimed observer pulses as vanilla's does.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Cause, HeldUse, Level};
+use orewyn::blocks::{BlockUse, Cause, HeldUse, Level, Strike, StrikeOutcome};
 use orewyn::events::HitTarget;
 use orewyn::prelude::*;
 
@@ -247,6 +247,26 @@ impl Crops {
         match done {
             Ok(applied) => ctx.info(format!("changed to {to} at once: {applied}")),
             Err(e) => ctx.warn(format!("could not change to {to}: {e}")),
+        }
+    }
+
+    /// A claimed bell counts as rung, TNT is primed and every other block breaks.
+    #[orewyn::struck]
+    fn hit(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        strike: &Strike,
+    ) -> StrikeOutcome {
+        ctx.info(format!("struck by {} on {}", strike.projectile, strike.face));
+        mark(ctx, level, at, "minecraft:lapis_block");
+        let is = |block: &str| ctx.block_state(block).ok();
+        let (amethyst, tnt) = (is("minecraft:amethyst_block"), is("minecraft:tnt"));
+        match level.get(at) {
+            state if state == amethyst => StrikeOutcome::Break,
+            state if state == tnt => StrikeOutcome::Prime,
+            _ => StrikeOutcome::Nothing,
         }
     }
 

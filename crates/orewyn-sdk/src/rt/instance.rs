@@ -39,6 +39,7 @@ macro_rules! forwarded {
 
 mod blocks;
 mod stations;
+mod strikes;
 
 /// The state of an instance, for a hot reload.
 pub trait State: Any {

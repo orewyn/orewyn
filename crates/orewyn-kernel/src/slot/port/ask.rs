@@ -1,6 +1,8 @@
 //! What a claimed block asks of its plugin, and what the plugin answers.
 
-use crate::kernel::claims::{Answer as StationAnswer, Footstep, HeldCall, KeepOut, Question};
+use crate::kernel::claims::{
+    Answer as StationAnswer, Footstep, HeldCall, KeepOut, Question, Strike, StrikeOutcome,
+};
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::behaviour::Held;
@@ -65,6 +67,8 @@ pub enum Ask {
         /// The blocks that the player may not change.
         keep_out: KeepOut,
     },
+    /// A projectile hit a claimed block.
+    Strike(Strike),
     /// A question of a station.
     Station {
         /// Where the block is.
@@ -82,6 +86,8 @@ pub enum Done {
     Taken(bool),
     /// What the dispenser pays, if the plugin used the item.
     Dispense(Option<Held>),
+    /// What the core does for a block that a projectile hit.
+    Strike(StrikeOutcome),
     /// The answer of the station.
     Station(StationAnswer),
     /// The ticks that the plugin holds the item for.

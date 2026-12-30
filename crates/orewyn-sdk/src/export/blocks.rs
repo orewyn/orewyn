@@ -32,6 +32,16 @@ macro_rules! __export_blocks {
                     $crate::rt::blocks::batch(target, seed, hook, &starts)
                 }
             )*
+            fn projectile_hit(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                strike: $crate::world::exports::orewyn::block::behaviour::ProjectileStrike,
+            ) -> Result<
+                $crate::world::exports::orewyn::block::behaviour::StrikeOutcome,
+                $crate::__private::String,
+            > {
+                $crate::rt::blocks::projectile_hit(target, seed, strike)
+            }
             fn bone_meal(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

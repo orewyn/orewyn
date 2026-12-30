@@ -4,8 +4,8 @@
 use std::sync::{Arc, Mutex};
 
 use orewyn::kernel::{
-    Answer, ClaimedBlocks, Footstep, HeldCall, Lent, PluginFault, PluginInstance, Question,
-    TickInput, TickOutput, TrapSignal,
+    Answer, ClaimedBlocks, Footstep, HeldCall, Lent, PluginFault, PluginInstance, Question, Strike,
+    StrikeOutcome, TickInput, TickOutput, TrapSignal,
 };
 use orewyn::plugin::BlockHook;
 use orewyn::plugin::contracts::Handle;
@@ -76,6 +76,10 @@ impl ClaimedBlocks for Notes {
         _: Option<Handle>,
     ) -> Result<bool, PluginFault> {
         Ok(false)
+    }
+
+    fn block_strike(&mut self, _: &Lent, _: u64, _: &Strike) -> Result<StrikeOutcome, PluginFault> {
+        Ok(StrikeOutcome::Nothing)
     }
 
     fn grow(&mut self, _: &Lent, _: BlockHook, _: u64, _: u64) -> Result<bool, PluginFault> {

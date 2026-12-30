@@ -95,11 +95,26 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 | `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
+| `projectile-hit` | `#[orewyn::struck]`, returns `StrikeOutcome` ([projectiles](#projectiles)) | `strike: &Strike` |
 | `build` | `#[orewyn::built]`, returns `true` to take the head ([mobs of blocks](#build-a-mob-from-blocks)) | `head: BlockState, player: Option<PlayerHandle>` |
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
 A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
+
+### Projectiles
+
+A block that claims `projectile-hit` loses the core's rule for a hit: no bell rings, no candle lights, no TNT is primed, nothing breaks or chimes, and a target gives no signal. The projectile goes on as after any hit ([ADR-3406](../../adr/ADR-3406-plugins-claim-projectile-hits.md)). `strike.may_interact` and `strike.breaks_blocks` hold the game rules; the plugin keeps to them.
+
+Set blocks and play effects with `level`. Return what only the core can do:
+
+| `StrikeOutcome` | The core |
+|---|---|
+| `Nothing` | does nothing more |
+| `Prime` | lights the block as TNT that belongs to who shot |
+| `Break` | breaks the block, with the loot of a block that the projectile broke |
+| `Rang` | counts `bell_ring` for the player who shot |
+| `Signal(1..=15)` | counts `target_hit` for the player who shot, with the advancements of that signal |
 
 A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin in place of the core ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
 

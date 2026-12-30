@@ -102,6 +102,8 @@ hooks! {
     GrowTree = "grow-tree" => "grow-tree",
     /// The block is the head that a player or a dispenser sets to build something of blocks.
     Build = "build" => "build",
+    /// A projectile hits the block.
+    ProjectileHit = "projectile-hit" => "projectile-hit",
     /// A container that has a loot table is about to be filled. A claim may name a cart or a
     /// chest boat too, such as `minecraft:chest_minecart`.
     Loot = "loot" => "fill-loot",

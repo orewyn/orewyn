@@ -60,6 +60,8 @@ mod spawning;
 #[cfg(orewyn_worlds)]
 mod station;
 #[cfg(orewyn_blocks)]
+mod strike;
+#[cfg(orewyn_blocks)]
 mod updates;
 use crate::Vec3;
 pub(crate) use biomes::{BIOMES, biomes};
@@ -82,6 +84,8 @@ pub use station::{
     Beacon, Brewed, Charted, ContainerFill, EnchantOffer, Forged, Forging, Gift, Ground, Nearby,
     Smelted,
 };
+#[cfg(orewyn_blocks)]
+pub use strike::{Strike, StrikeOutcome};
 
 /// A right click on a claimed block, for `#[orewyn::use_block]`.
 #[cfg(orewyn_blocks)]

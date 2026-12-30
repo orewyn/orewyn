@@ -46,7 +46,7 @@ pub(crate) enum Impacted {
 }
 
 /// The side of its block that a way at `velocity` met, 0 (down) to 5 (east).
-fn face_of(struck: Struck, velocity: [f64; 3]) -> u8 {
+pub(super) fn face_of(struck: Struck, velocity: [f64; 3]) -> u8 {
     let before = struck.before(velocity);
     let step = [0, 1, 2].map(|a| before[a] - struck.block[a]);
     (0..6)

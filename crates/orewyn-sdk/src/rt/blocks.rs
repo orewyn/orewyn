@@ -21,7 +21,9 @@ use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle 
 use crate::{BlockPos, Ctx};
 
 mod held;
+mod strike;
 pub use held::{held_ends, held_steps, hold_use};
+pub use strike::projectile_hit;
 
 static SECTIONS: Single<BTreeMap<WorldHandle, Sections>> = Single::new();
 

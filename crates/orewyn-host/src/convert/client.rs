@@ -7,6 +7,7 @@ pub(crate) mod footstep;
 mod health;
 mod hit;
 mod screen;
+pub(crate) mod strike;
 mod target;
 
 pub(super) use target::{entity_to_wit, target_to_wit};
