@@ -177,9 +177,7 @@ pub trait BlockHandlers: StationHandlers + StrikeHandlers {
         false
     }
 
-    /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return what the click
-    /// costs the held item to take the use, `ItemCost::Keep` for nothing, or `None` to let
-    /// the click go on as for any block.
+    /// `#[orewyn::use_block]`: a cost takes the right click, `None` leaves it.
     #[cfg(orewyn_blocks)]
     fn use_block(
         &mut self,

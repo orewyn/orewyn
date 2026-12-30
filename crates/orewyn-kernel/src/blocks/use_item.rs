@@ -228,27 +228,4 @@ impl State {
         .react(reaction);
         Ok(())
     }
-
-    /// What the use costs in survival mode.
-    pub(super) fn spend(&mut self, player: EntityId, hotbar: u8, held: Held) {
-        self.spend_hand(player, Hand::Main, hotbar, held);
-    }
-
-    /// [`Self::spend`] for either hand.
-    pub(crate) fn spend_hand(&mut self, player: EntityId, hand: Hand, hotbar: u8, held: Held) {
-        match held {
-            Held::Keep => return,
-            Held::UseOne => {
-                let _ = self.inventory(player).use_one_of(hand, hotbar);
-            }
-            Held::Becomes(item) => {
-                self.replace_one(player, hand, hotbar, &item);
-                self.bucket_deed(player, item);
-            }
-            // Only the core's own providers edit an item, and only that of the main hand.
-            Held::Edited(edit) => self.edit_one(player, hotbar, &edit),
-            Held::Damage(cost) => self.wear_hand(player, hand, hotbar, cost),
-        }
-        self.show_window(player);
-    }
 }

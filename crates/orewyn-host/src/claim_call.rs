@@ -3,14 +3,14 @@
 
 mod build;
 mod strike;
+mod uses;
 
-use orewyn_shared::world::behaviour::Held;
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
-use crate::kernel::{ClickAt, Footstep, HeldCall, Lent, PluginFault};
+use crate::kernel::{Footstep, HeldCall, Lent, PluginFault};
 
 use crate::plugin::BlockHook;
-use crate::plugin::contracts::{ContractError, Handle};
+use crate::plugin::contracts::ContractError;
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::convert::client::footstep::{WitHeld, WitStep};
 use crate::plugin::host::copy::Copy;
@@ -160,47 +160,6 @@ impl Cell {
             let params = |world| -> Steps<'_> { (world, seed, &steps) };
             copy.with_level::<_, Done>(level, BEHAVIOURS, hook.export(), params)
                 .map(|(r,)| r)
-        })
-    }
-
-    /// Calls `use-block`; what the use costs, if the plugin took it.
-    pub(crate) fn block_use(
-        &mut self,
-        level: &Lent,
-        seed: u64,
-        at: u64,
-        player: Handle,
-        click: ClickAt,
-        item: &str,
-    ) -> Result<Option<Held>, PluginFault> {
-        self.claim_call(|copy| {
-            let ClickAt {
-                face,
-                cursor: [x, y, z],
-                off_hand,
-            } = click;
-            let player = player.into();
-            let params =
-                |world| -> Use<'_> { (world, seed, at, player, face, (x, y, z), off_hand, item) };
-            copy.with_level::<_, Cost>(level, BEHAVIOURS, BlockHook::Use.export(), params)
-                .map(|(r,)| r.map(|cost| cost.map(Held::from)))
-        })
-    }
-
-    /// Calls `dispense`; what the dispenser pays, if the plugin used the item.
-    pub(crate) fn block_dispense(
-        &mut self,
-        level: &Lent,
-        seed: u64,
-        at: u64,
-        facing: u8,
-        item: &str,
-    ) -> Result<Option<Held>, PluginFault> {
-        self.claim_call(|copy| {
-            let params = |world| -> Dispense<'_> { (world, seed, at, facing, item) };
-            let export = BlockHook::Dispense.export();
-            copy.with_level::<_, Cost>(level, BEHAVIOURS, export, params)
-                .map(|(r,)| r.map(|cost| cost.map(Held::from)))
         })
     }
 
