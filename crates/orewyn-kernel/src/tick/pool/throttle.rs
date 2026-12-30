@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use super::Pool;
 
 /// Ticks on time in a row that let one more step run.
-const RECOVERY: u32 = 20;
+const RECOVERY: u32 = 2;
 
 type Step = Box<dyn FnOnce() + Send>;
 
