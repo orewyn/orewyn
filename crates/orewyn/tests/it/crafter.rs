@@ -1,8 +1,8 @@
 //! The crafter in a running instance: a player switches its slots, sees what it makes, and
 //! hears it craft.
 
-use crate::common::recipes;
 use crate::common;
+use crate::common::recipes;
 
 use common::building::{joined, start, state_of, world};
 use common::clicks::game_mode;

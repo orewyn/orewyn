@@ -1,8 +1,8 @@
 //! Items are neither copied nor lost when a furnace is replaced or the instance stops
 //! (milestone 0.2.2).
 
-use crate::common::recipes;
 use crate::common;
+use crate::common::recipes;
 
 use super::{FLOOR, PLACED, survivor};
 use super::{collect, place_and_open};

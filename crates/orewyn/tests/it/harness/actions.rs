@@ -104,13 +104,14 @@ fn a_player_takes_an_offer_of_an_enchanting_table() {
     Scenario::new()
         .arena()
         .player("alice")
+        .plugin(package("orewyn_test_stations"))
         .console(1, "setblock 2 64 0 minecraft:enchanting_table")
         // A creative player needs no levels.
         .console(1, "gamemode creative alice")
-        .console(1, "give alice minecraft:diamond_sword")
+        .console(1, "give alice minecraft:stick")
         .console(1, "give alice minecraft:lapis_lazuli 5")
         .at(3, "alice", Action::Use(2, 64, 0, Face::Up))
-        // The sword and the lapis lazuli from the hotbar into the table.
+        // The stick and the lapis lazuli from the hotbar into the table.
         .at(5, "alice", Action::ClickMenu(29))
         .at(6, "alice", Action::ClickMenu(0))
         .at(7, "alice", Action::ClickMenu(30))
@@ -131,6 +132,7 @@ fn a_player_chooses_the_power_of_a_beacon() {
         .arena()
         .player("alice")
         .console(1, "fill 1 63 -1 3 63 1 minecraft:iron_block")
+        .plugin(package("orewyn_test_stations"))
         .console(1, "setblock 2 64 0 minecraft:beacon")
         .console(1, "give alice minecraft:iron_ingot")
         // A beacon looks at its pyramid every 80 ticks.

@@ -1,8 +1,8 @@
 //! What a furnace pays in experience, when emptied or broken, and that it is kept.
 
-use crate::common::recipes;
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use super::place_and_open;
 use common::building::{joined, start, world};

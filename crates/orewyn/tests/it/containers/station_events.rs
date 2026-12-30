@@ -1,8 +1,8 @@
 //! Plugins and screens: opening, crafting and dragging can be cancelled, and closing is heard.
 
-use crate::common::recipes;
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use common::building::{give_ann, item, joined, start_plugins, world};
 use common::clients::only;

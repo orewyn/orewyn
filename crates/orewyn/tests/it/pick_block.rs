@@ -3,6 +3,7 @@
 mod placed;
 
 use crate::common;
+use crate::common::recipes;
 
 use common::building::{HOTBAR, dig, item, joined, passes, seen_until_ack, world};
 use common::inventory::{Player, some};
@@ -159,7 +160,8 @@ async fn survival_fetches_what_the_player_has_and_adds_nothing() {
 
 #[tokio::test]
 async fn block_data_comes_when_a_creative_client_asks() {
-    let instance = start("creative").await;
+    let (_world, config) = recipes::given(&world("creative", 0.5, None));
+    let instance = common::building::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
 
     // A furnace with something in it has a block entity.

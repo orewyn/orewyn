@@ -1,7 +1,7 @@
 //! Brewing stands: what a client sees, what is kept, and what a drunk potion does.
 
-use crate::common::recipes;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{DataComponent, InteractionHand, PotionContents};

@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::recipes;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -134,7 +135,9 @@ async fn with_no_plugin_a_log_in_the_grid_makes_nothing() {
 
 #[tokio::test]
 async fn without_the_recipe_book_nothing_is_unlocked() {
-    let (instance, ann) = without("vanilla:recipe-book").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&(config + &off(&["vanilla:recipe-book"])), "stone").await;
+    let ann = joined(&instance, "Ann").await;
     let mut ann = Player::new(ann);
     ann.wait(1_000).await;
     ann.book.clear();

@@ -1,8 +1,8 @@
 //! What the enchantments on tools and armour do outside a fight (issue #664).
 
-use crate::common::recipes;
 use crate::common::answers::command_seen;
 use crate::common::building::handled;
+use crate::common::recipes;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;

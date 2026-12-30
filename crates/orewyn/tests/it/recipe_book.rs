@@ -3,9 +3,9 @@
 
 mod setup;
 
-use crate::common::recipes;
 use crate::common;
 use crate::common::clock::count_ticks;
+use crate::common::recipes;
 use setup::{added, adds, craft_planks, open, place_planks, unlock, with_book};
 
 use common::building::{item, joined, providers, start, world};

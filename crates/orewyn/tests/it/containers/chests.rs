@@ -1,9 +1,9 @@
 //! Chests, the crafting grids and the furnace: what a client sees and what is kept
 //! (milestone 0.2.2).
 
-use crate::common::recipes;
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use super::{FLOOR, PLACED, survivor};
 use super::{collect, place_and_open};

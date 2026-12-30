@@ -145,3 +145,16 @@ pub async fn told(client: &mut TestClient, wanted: impl Fn(&Seen) -> bool) {
     let got = seen_until(client, |got| got.iter().any(&wanted)).await;
     assert!(got.iter().any(&wanted), "{got:?}");
 }
+
+/// Starts an instance where `test:stations` claims the one kind of block, and nothing else.
+/// The plugin stays as long as the returned folder.
+pub async fn start_claiming(block: &str, station: &str, config: &str) -> (Instance, Dir) {
+    let manifest = format!(
+        "id = \"test:stations\"\nversion = \"1.0.0\"\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\"]\n\
+         [blocks]\n\"minecraft:{block}\" = [\"{station}\"]\n"
+    );
+    let dir = plugins::stage(&[("orewyn_test_stations", &[manifest])]);
+    let instance = start_plugins(&dir, config).await;
+    (instance, dir)
+}

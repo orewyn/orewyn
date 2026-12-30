@@ -2,6 +2,7 @@
 //! composter, a campfire, a jukebox, a decorated pot, a chiseled bookshelf and a shelf.
 
 use crate::common;
+use crate::common::recipes;
 
 use common::building::{start_plugins, state_of};
 use common::clock::hurry;
@@ -47,7 +48,10 @@ async fn a_plugin_moves_items_into_blocks_without_a_screen() {
     let dir = plugins::package_of("orewyn_test_inventory")
         .toggle("test:kit", true)
         .toggle("test:editor", false);
-    let instance = start_plugins(&dir, WORLD).await;
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let stored = format!("{WORLD}storage = \"vanilla:anvil\"\npath = {folder:?}\n");
+    let instance = start_plugins(&dir, &stored).await;
     let (client, _) = join(&instance, "Ann").await;
     let mut ann = Player::new(client);
     ann.until(|p| (-3..=4).all(|z| block(p, z).is_some())).await;

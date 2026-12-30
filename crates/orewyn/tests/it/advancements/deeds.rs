@@ -7,13 +7,14 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use super::{GROUND, earned, saved};
 use crate::common::building::{joined, start, world};
 use crate::common::inventory::Player;
+use crate::common::setups::start_claiming;
 
 /// Presses the first offer of an enchanting table, which costs a creative player nothing.
 async fn enchant(instance: &Instance, ann: &mut Player) {
     instance.command("gamemode creative Ann");
     instance.command("give Ann enchanting_table");
     ann.wait(300).await;
-    instance.command("give Ann diamond_sword");
+    instance.command("give Ann stick");
     ann.wait(300).await;
     ann.client.select_slot(0).await.unwrap();
     ann.use_on(GROUND).await;
@@ -74,7 +75,9 @@ async fn shoot_crossbow(instance: &Instance, ann: &mut Player) {
 async fn enchanting_brewing_effects_and_crossbows_earn_advancements() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    // A table that no plugin claims offers nothing.
+    let config = world("survival", 0.5, Some(&folder));
+    let (instance, _dir) = start_claiming("enchanting_table", "enchant", &config).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
 
     enchant(&instance, &mut ann).await;

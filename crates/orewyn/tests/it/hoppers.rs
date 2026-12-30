@@ -1,8 +1,8 @@
 //! Hoppers in a running instance: they pick up what lies on them, feed a furnace, show it to
 //! a player with the screen open, and stop under a signal.
 
-use crate::common::recipes;
 use crate::common;
+use crate::common::recipes;
 
 use common::building::{assert_blocks, joined, passes, start, state_of, world};
 use common::inventory::{Player, some};

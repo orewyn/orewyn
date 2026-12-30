@@ -3,9 +3,9 @@
 
 mod unclaimed;
 
-use crate::common::recipes;
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use super::{FLOOR, PLACED, place_and_open};
 use common::building::{assert_blocks, give_ann, item, joined, start, state_of, world};

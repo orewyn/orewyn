@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use common::building::{item, joined, state_of};
 use common::inventory::{Player, some};
@@ -83,7 +84,8 @@ async fn a_plugin_adds_and_removes_recipes_and_its_removal_undoes_them() {
     hurry();
     common::logs::capture();
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_recipes"]);
-    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let (_world, world) = recipes::given(WORLD);
+    let extra = format!("keep-alive-interval-ms = 100\n{}{world}", reload::FAST);
     let mut running = reload::start(dir, &extra).await;
 
     let mut ann = player(&running, "Ann", 0, &ITEMS).await;
