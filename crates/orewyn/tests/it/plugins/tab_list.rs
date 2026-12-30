@@ -83,7 +83,7 @@ async fn a_plugin_changes_the_tab_list_until_it_is_turned_off() {
     }
 
     ann.command("tab hide Bob").await.unwrap();
-    let unlisted = |got: &[Other]| entry(got, b).map(|e| e.2) == Some(false);
+    let unlisted = |got: &[Other]| entry(got, b).is_some_and(|e| !e.2);
     let got = others_until(&mut ann, unlisted).await;
     assert!(unlisted(&got), "{got:?}");
     let of_bob = |o: &Other| matches!(o, Other::Listed { uuid, .. } if *uuid == b);
