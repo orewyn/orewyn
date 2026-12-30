@@ -38,7 +38,7 @@ async fn a_fireball_hurts_whom_it_hits_and_sets_them_alight() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     shoot(&instance, [1, 63, 0], "east");
     let read = async |c: &mut TestClient, time| c.fought_for(time).await;
     let health = healths(&until(&mut bob, read, |got| lost(&healths(got))).await);

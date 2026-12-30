@@ -6,9 +6,9 @@ use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
 
-use common::building::{assert_blocks, joined, place, providers, state, world};
+use common::building::{assert_blocks, joined, passes, place, providers, sees, state, world};
 use common::logs;
-use common::worlds::seen;
+use common::worlds::{seen, stays};
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
@@ -115,21 +115,9 @@ async fn start(extra: &str) -> Instance {
         .expect("instance starts")
 }
 
-/// Waits until the client sees `want` at `at`, for at most `seconds`.
-pub(crate) async fn becomes(
-    client: &mut TestClient,
-    at: [i32; 3],
-    want: Option<u32>,
-    seconds: u32,
-) {
-    let [x, y, z] = at;
-    for _ in 0..seconds * 10 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
-        seen(client, 100).await;
-    }
-    assert_blocks(client, &[(at, want)]);
+/// Waits until the client sees `want` at `at`, and checks that it does.
+pub(crate) async fn becomes(client: &mut TestClient, at: [i32; 3], want: Option<u32>) {
+    sees(client, &[(at, want)]).await;
 }
 
 #[tokio::test]
@@ -140,18 +128,18 @@ async fn a_scheduled_tick_changes_the_block_also_after_a_restart() {
     let mut ann = joined(&instance, "Ann").await;
 
     place(&mut ann, "sponge", [3, 62, 0], 1).await;
-    becomes(&mut ann, [3, 63, 0], state("sponge"), 2).await;
-    becomes(&mut ann, [3, 63, 0], state("gold_block"), 10).await;
+    becomes(&mut ann, [3, 63, 0], state("sponge")).await;
+    becomes(&mut ann, [3, 63, 0], state("gold_block")).await;
 
     // This one is still waiting when the instance stops.
     place(&mut ann, "sponge", [-3, 62, 0], 2).await;
-    becomes(&mut ann, [-3, 63, 0], state("sponge"), 2).await;
+    becomes(&mut ann, [-3, 63, 0], state("sponge")).await;
     drop(ann);
     instance.shutdown().await;
 
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
-    becomes(&mut ann, [-3, 63, 0], state("gold_block"), 10).await;
+    becomes(&mut ann, [-3, 63, 0], state("gold_block")).await;
     instance.shutdown().await;
 }
 
@@ -161,9 +149,9 @@ async fn random_ticks_reach_blocks_at_the_configured_speed() {
     let instance = start(&still).await;
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, "netherrack", [3, 62, 0], 1).await;
-    becomes(&mut ann, [3, 63, 0], state("netherrack"), 2).await;
-    seen(&mut ann, 500).await;
-    assert_blocks(&ann, &[([3, 63, 0], state("netherrack"))]);
+    becomes(&mut ann, [3, 63, 0], state("netherrack")).await;
+    let still = |c: &TestClient| c.block_at(3, 63, 0) == state("netherrack");
+    stays(&mut ann, 500, still).await;
     drop(ann);
     instance.shutdown().await;
 
@@ -172,9 +160,12 @@ async fn random_ticks_reach_blocks_at_the_configured_speed() {
     let instance = start(&fast).await;
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, "netherrack", [3, 62, 0], 1).await;
-    becomes(&mut ann, [3, 63, 0], state("glowstone"), 10).await;
+    becomes(&mut ann, [3, 63, 0], state("glowstone")).await;
     instance.shutdown().await;
 }
+
+/// A block that no test looks at.
+const MARK: [i32; 3] = [8, 66, 8];
 
 /// Lets `n` ticks of frozen blocks run and reads what the client is sent of them.
 async fn steps(instance: &Instance, client: &mut TestClient, n: u32) {
@@ -185,7 +176,12 @@ async fn steps(instance: &Instance, client: &mut TestClient, n: u32) {
     while stats.pace().has_block_steps() {
         seen(client, 50).await;
     }
-    seen(client, 500).await;
+    // What the steps changed was sent before a block that is set after them.
+    let [x, y, z] = MARK;
+    let glass = client.block_at(x, y, z) == state("glass");
+    let mark = if glass { "stone" } else { "glass" };
+    instance.command(&format!("setblock {x} {y} {z} {mark}"));
+    passes(client, MARK, mark).await;
 }
 
 /// The chunk of the sponge loads in a tick that stands, which the chunks count all the same.
@@ -197,7 +193,7 @@ async fn a_tick_of_a_chunk_that_loads_while_frozen_keeps_its_delay() {
     instance.kernel_stats().pace().freeze_block_ticks();
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, "sponge", [3, 62, 0], 1).await;
-    becomes(&mut ann, [3, 63, 0], state("sponge"), 2).await;
+    becomes(&mut ann, [3, 63, 0], state("sponge")).await;
     drop(ann);
     instance.shutdown().await;
 
@@ -207,7 +203,7 @@ async fn a_tick_of_a_chunk_that_loads_while_frozen_keeps_its_delay() {
     steps(&instance, &mut ann, DELAY - 1).await;
     assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
     steps(&instance, &mut ann, 1).await;
-    becomes(&mut ann, [3, 63, 0], state("gold_block"), 10).await;
+    becomes(&mut ann, [3, 63, 0], state("gold_block")).await;
     instance.shutdown().await;
 }
 
@@ -218,15 +214,15 @@ async fn frozen_block_ticks_run_one_at_a_time() {
     stats.pace().freeze_block_ticks();
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, "sponge", [3, 62, 0], 1).await;
-    becomes(&mut ann, [3, 63, 0], state("sponge"), 2).await;
+    becomes(&mut ann, [3, 63, 0], state("sponge")).await;
     // Frozen, the delay does not run out however long it takes.
-    seen(&mut ann, u64::from(DELAY) * 50 + 500).await;
-    assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
+    let sponge = |c: &TestClient| c.block_at(3, 63, 0) == state("sponge");
+    stays(&mut ann, u64::from(DELAY) * 50 + 500, sponge).await;
 
     steps(&instance, &mut ann, DELAY - 1).await;
     assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
 
     stats.pace().step_block_ticks();
-    becomes(&mut ann, [3, 63, 0], state("gold_block"), 10).await;
+    becomes(&mut ann, [3, 63, 0], state("gold_block")).await;
     instance.shutdown().await;
 }

@@ -41,7 +41,7 @@ async fn a_dispenser_dresses_the_player_in_front_once() {
     ));
     passes(&mut bob, [3, 63, 0], "dispenser[facing=west]").await;
     // Ann stands there by the time the instance answers this.
-    handled(&mut ann, 1).await;
+    handled(&mut ann).await;
 
     instance.command("setblock 4 63 0 redstone_block");
     let seen = watch(&instance, &mut bob, |got| !put_on(got, HEAD).is_empty()).await;

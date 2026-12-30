@@ -25,6 +25,31 @@ Rules:
 
 GitHub Actions runs every test that a change can break for each pull request that is ready, and every test on main after each push of code, split over runners ([ADR-2654](../adr/ADR-2654-a-pull-request-runs-what-it-can-break-and-the-queue-every-test.md), [ADR-3057](../adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md), [guide](../guides/github-actions.md#the-shards)). Every test also runs once a night. A changed crate runs its whole suite and that of every crate that depends on it. A changed test file runs the test modules that reach it.
 
+## Models
+
+A model checker walks every state that a small concurrent state machine can reach, and a broken rule prints the shortest path of steps to it ([ADR-3259](../adr/ADR-3259-a-model-checker-walks-the-concurrent-state-machines.md)). Tests and replays see only the orders that happen to run.
+
+| Machine | Test | Crate |
+|---|---|---|
+| Version handshake of the link | `model_of_the_version_handshake` | `orewyn-net` |
+| Backpressure of the link | `model_of_the_backpressure` | `orewyn-net` |
+| Plugin scheduler: the inbox of a lane | `model_of_the_plugin_scheduler` | `orewyn-kernel` |
+| Merge of decisions and its retries | `model_of_the_merge_of_decisions` | `orewyn-kernel` |
+
+Run one with `cargo nextest run -p <crate> --all-features --lib <test>`.
+
+A new state machine needs a model when both of these apply:
+
+- Two or more parties (tasks, threads, instances or plugins) take steps in an order that the code does not fix.
+- A wrong order can lose, repeat or reorder something, leave two parties with different answers, or stop progress.
+
+A change to a modelled machine changes its model in the same pull request. To write a model:
+
+- Call the real code for each step. Where it sits between locks or sockets, move the decision into a plain function that both use.
+- State each rule apart from the code that it checks, so that the model does not repeat a bug.
+- Add a `sometimes` rule for each case that the model is meant to reach, so that a model that reaches nothing fails.
+- Keep the bounds small. A model runs in seconds.
+
 ## Waiting
 
 A test waits until what it expects is there, and gives up only after a long limit. `cargo xtask check` refuses a fixed wait that an assertion relies on ([ADR-3032](../adr/ADR-3032-the-check-refuses-fixed-waits-in-tests.md)). The helpers are in `crates/orewyn/tests/it/common`:
@@ -44,6 +69,20 @@ A test waits until what it expects is there, and gives up only after a long limi
 To expect that something does not come, first wait for the last thing that does, then call `nothing_for` or `stays`. Never make a fixed wait longer to make a test pass.
 
 When you change a test in a file that a list in `crates/orewyn/src/bin/xtask/standards/waits/old/` names, lower its count there.
+
+## Published test vectors
+
+The cryptography of the login and of the link is also tested against vectors that others publish. No file of them is edited by hand.
+
+| Vectors | From | Tests | Code under test |
+|---|---|---|---|
+| X25519, RSA signatures, HKDF, HMAC | [Wycheproof](https://github.com/C2SP/wycheproof), at a pinned commit | `orewyn-net/tests/it/vectors`, `orewyn-edge/tests/it/forwarding_vectors.rs` | The login key exchange, chat signatures, Velocity forwarding |
+| Certificate chains | [x509-limbo](https://github.com/C2SP/x509-limbo), at a pinned commit | `orewyn-net/tests/it/link/limbo.rs` | The verification of cluster certificates (`orewyn_net::link::Trust`) |
+| AES-128/CFB8 | NIST's [validation vectors](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program), copied into `orewyn-net/tests/vectors/nist-cfb8` | `orewyn-net/tests/it/vectors/aes_cfb8.rs` | The packet cipher |
+
+The first two are not in git. [`test-vectors.sh`](../../.github/scripts/test-vectors.sh) fetches them into `data/vectors/`: run it once before these tests. CI and the full check run it. To update them, change the commit in the script, run it and run the tests. A test that skips a case states why. A new x509-limbo case that the link accepts fails the test until it is refused or listed with its reason in `link/limbo/skips.rs`.
+
+The files of NIST never change. To replace them, copy the `CFB8*128.rsp` files out of `KAT_AES.zip` and `aesmmt.zip` as they are.
 
 ## Kinds of test
 

@@ -4,6 +4,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use super::fishing::{self, Fishing};
 use super::footing::{self, Footing};
 use super::{Enchantment, EnchantmentValues, Linear};
 use crate::kernel::combat::data::{DataError, content};
@@ -44,6 +45,10 @@ impl Effect {
 
 /// The parts of one enchantment's data that are not about a fight.
 #[derive(Debug, Clone, Default, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "one for each effect without numbers"
+)]
 pub(super) struct Rest {
     /// The slots in which it works, as vanilla names their groups.
     slots: Vec<String>,
@@ -56,6 +61,9 @@ pub(super) struct Rest {
     repair: Option<f32>,
     binds: bool,
     vanishes: bool,
+    /// Whether it spares its wearer the burns of the block underfoot.
+    pub(super) spares_stepping: bool,
+    pub(super) fishing: Fishing,
     /// Whether a block that its tool breaks gives no experience.
     takes_experience: bool,
     pub(super) footing: Footing,
@@ -68,7 +76,7 @@ impl EnchantmentValues {
     }
 
     pub(super) fn rest(&self, on: Enchantment) -> Option<&Rest> {
-        self.0.get(on.kind as usize).map(|e| &e.rest)
+        self.get(on.kind).map(|e| &e.rest)
     }
 
     /// What one enchantment on the item in `slot` (`mainhand`, `head` and so on) changes:
@@ -81,6 +89,13 @@ impl EnchantmentValues {
         let works = rest.slots.iter().any(|group| works_in(group, slot));
         let effects = rest.attributes.iter().filter(|_| works);
         effects.map(|e| e.on(on.level, slot)).collect()
+    }
+
+    /// Whether one enchantment works on the item in `slot`, such as `mainhand`.
+    #[must_use]
+    pub fn works_on(&self, on: Enchantment, slot: &str) -> bool {
+        let rest = self.rest(on);
+        rest.is_some_and(|r| r.slots.iter().any(|group| works_in(group, slot)))
     }
 
     /// The chance that one enchantment spares an item a point of wear; `armor` says that
@@ -165,13 +180,15 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Rest, DataError> {
         vanishes: effects.get("minecraft:prevent_equipment_drop").is_some(),
         takes_experience: effects.get("minecraft:block_experience").is_some(),
         footing: footing::parse(path, effects)?,
+        spares_stepping: effects.get("minecraft:damage_immunity").is_some(),
         ..Rest::default()
     };
+    rest.fishing = fishing::parse(path, effects)?;
     let attributes = effects["minecraft:attributes"].as_array();
     for effect in attributes.into_iter().flatten() {
         rest.attributes.extend(attribute(path, effect)?);
     }
-    // The first entry is the one for armour, the last the one for everything else.
+    // An entry for armour, and one for everything else; one without requirements is both.
     let wear = effects["minecraft:item_damage"].as_array();
     let spared = |entry: &Value| -> Result<_, DataError> {
         let chance = &entry["effect"]["chance"];
@@ -180,8 +197,12 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Rest, DataError> {
             super::parse::linear(path, &chance["denominator"])?,
         ))
     };
-    rest.spared_armor = wear.and_then(|w| w.first()).map(spared).transpose()?;
-    rest.spared = wear.and_then(|w| w.last()).map(spared).transpose()?;
+    let of = |other: &str| {
+        let mut entries = wear.into_iter().flatten();
+        entries.find(|e| e["requirements"]["type"] != other)
+    };
+    rest.spared_armor = of("minecraft:inverted").map(spared).transpose()?;
+    rest.spared = of("minecraft:match_tool").map(spared).transpose()?;
     let repair = &effects["minecraft:repair_with_xp"][0];
     if !repair.is_null() {
         rest.repair = Some(number(path, &repair["effect"]["factor"])?);
