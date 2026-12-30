@@ -164,7 +164,9 @@ mod tests {
         for module in ALONE {
             assert!(config.contains(&format!("test(/^{module}/)")), "{module}");
         }
-        assert_eq!(config.matches("test(/").count(), ALONE.len());
+        // The filter of the profile `seeds` comes last and runs nothing alone.
+        let overrides = config.split("[profile.seeds]").next().unwrap_or_default();
+        assert_eq!(overrides.matches("test(/").count(), ALONE.len());
     }
 
     #[test]
