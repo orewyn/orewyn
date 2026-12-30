@@ -171,8 +171,8 @@ pub enum Op {
     },
     /// A system message or a line of chat for a player.
     Tell {
-        /// Who reads it.
-        entity: EntityId,
+        /// Who reads it; `None` for every player.
+        entity: Option<EntityId>,
         /// What they read.
         command: Box<PlayerCommand>,
     },

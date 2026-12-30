@@ -9,7 +9,7 @@ use super::{click, empty_hand, hold, riders, summon, until_seen, world};
 use crate::common::building::{HOTBAR, item};
 use crate::common::inventory::Player;
 use crate::common::plugins::{self, Dir};
-use crate::common::worlds::{entity_kind, join, others_until, seen};
+use crate::common::worlds::{entity_kind, join, nothing_for, others_until, seen};
 
 /// The first slot of the hotbar on the screen of a mount with `columns` of chest.
 fn hotbar(columns: i16) -> i16 {
@@ -63,9 +63,10 @@ async fn a_horse_wears_armour_by_hand_and_in_its_screen() {
     ann.until(|p| at(p, 1).is_none() && p.screen().cursor.is_some())
         .await;
     ann.click(window, 0, 0, ContainerInput::Pickup).await;
-    ann.wait(500).await;
-    assert_eq!(at(&ann, 0), None);
-    assert_eq!(ann.screen().cursor.map(|c| c.item), Some(armour));
+    ann.stays(500, |p| {
+        at(p, 0).is_none() && p.screen().cursor.map(|c| c.item) == Some(armour)
+    })
+    .await;
     ann.click(window, 1, 0, ContainerInput::Pickup).await;
     ann.until(|p| at(p, 1) == Some(armour) && p.screen().cursor.is_none())
         .await;
@@ -166,10 +167,7 @@ async fn a_wild_donkey_takes_no_chest() {
     click(&mut ann, donkey).await;
     riders(&mut ann, donkey, 1).await;
     ann.open_vehicle_inventory().await.unwrap();
-    let got = seen(&mut ann, 500).await;
-    assert!(
-        !got.iter().any(|s| matches!(s, Seen::MountScreenOpened(..))),
-        "{got:?}"
-    );
+    let opened = |s: &Seen| matches!(s, Seen::MountScreenOpened(..));
+    nothing_for(&mut ann, 500, opened).await;
     instance.shutdown().await;
 }

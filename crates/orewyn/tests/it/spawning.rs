@@ -11,11 +11,13 @@ pub(crate) mod structures;
 
 use crate::common::clock::InGame;
 use std::collections::BTreeMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::common;
 
 use common::building::{joined, mob_world, start};
+use common::movement::PATIENCE;
+use common::worlds::stays;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -71,18 +73,19 @@ async fn monsters_spawn_in_the_dark_within_the_cap_and_away_from_the_player() {
     // Straight above, more than 128 blocks away, they all despawn.
     instance.command("gamerule spawn_mobs false");
     instance.command("tp Ann 0.5 250 0.5");
-    for _ in 0..20 {
+    let deadline = Instant::now() + PATIENCE;
+    while !mobs.is_empty() {
+        let left = mobs.len();
+        assert!(Instant::now() < deadline, "{left} mobs did not despawn");
         watch(&mut ann, &mut mobs, 250).await;
     }
-    assert!(mobs.is_empty(), "{} mobs did not despawn", mobs.len());
+    stays(&mut ann, 5_000, |c| c.entities().next().is_none()).await;
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn nothing_spawns_when_the_game_rule_forbids_monsters() {
     let (instance, mut ann) = at_midnight(&["gamerule spawn_monsters false"]).await;
-    let mut mobs = BTreeMap::new();
-    watch(&mut ann, &mut mobs, 3_000).await;
-    assert!(mobs.is_empty(), "{mobs:?}");
+    stays(&mut ann, 3_000, |c| c.entities().next().is_none()).await;
     instance.shutdown().await;
 }
