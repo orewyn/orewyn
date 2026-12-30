@@ -59,7 +59,7 @@ impl Routes {
             if slot.ticks || slot.manifest.events.contains_key(TICK) {
                 routes.tick.push(i);
             }
-            if !slot.manifest.blocks.is_empty() {
+            if !slot.manifest.blocks.is_empty() || !slot.manifest.items.is_empty() {
                 routes.claimants.push(i);
             }
             let lane = components.get(slot.id()).copied().unwrap_or(usize::MAX);

@@ -503,15 +503,26 @@ interface events {
     sign: option<block-position>,
   }
 
-  /// The body of `orewyn:player/drop-item`, `orewyn:player/pickup-item` and
-  /// `orewyn:player/consume-item`: an item that a player is about to drop, pick up, eat or
-  /// drink.
+  /// The body of `orewyn:player/drop-item` and `orewyn:player/pickup-item`: an item that a
+  /// player is about to drop or pick up.
   record item-request {
     player: player-handle,
     /// Its ID, such as `minecraft:bread`.
     item: string,
     /// How many items it concerns.
     count: u8,
+  }
+
+  /// The body of `orewyn:player/consume-item`: an item that a player has finished eating or
+  /// drinking.
+  record consume-request {
+    player: player-handle,
+    /// Its ID, such as `minecraft:bread`.
+    item: string,
+    /// Always 1.
+    count: u8,
+    /// The stack before it is used up, one entry packed as `host:inventory` packs them.
+    stack: list<u8>,
   }
 
   /// What happens to a status effect.
