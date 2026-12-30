@@ -4,8 +4,7 @@
 //! changed block, above what an idle tick costs. Run with
 //! `cargo bench -p orewyn --bench block_edit` after `cargo xtask extract-data`.
 
-#![allow(
-    clippy::disallowed_methods,
+#![expect(
     clippy::unwrap_used,
     clippy::print_stdout,
     clippy::cast_precision_loss,
