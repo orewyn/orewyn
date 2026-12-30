@@ -3,8 +3,6 @@
 //!
 //! One test only: the counting allocator counts every thread.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::alloc::System;
 use std::path::Path;
 use std::sync::Arc;
@@ -72,17 +70,17 @@ fn bytes_of_a_change(top: bool) -> usize {
     change.bytes_allocated + change.bytes_reallocated.unsigned_abs()
 }
 
-/// The bytes of the recipe files that are kept for the edits of plugins.
-fn bytes_of_the_recipe_files() -> usize {
+/// The count and the bytes of the recipe files that are kept for the edits of plugins.
+fn the_recipe_files() -> std::io::Result<(usize, usize)> {
     let version = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../data/vanilla")
         .join(VERSION_NAME);
-    let mut content = Content::vanilla(&version).unwrap();
-    assert!(content.recipes.len() > 1000, "vanilla's recipes are read");
+    let mut content = Content::vanilla(&version)?;
     let recipes = std::mem::take(&mut content.recipes);
+    let count = recipes.len();
     let region = Region::new(ALLOC);
     drop(recipes);
-    region.change().bytes_deallocated
+    Ok((count, region.change().bytes_deallocated))
 }
 
 #[test]
@@ -92,7 +90,8 @@ fn what_is_kept_and_copied_stays_within_its_budget() {
     println!("{buried} bytes for a block change, {top} with four new heightmaps");
     assert!(buried <= 4096, "{buried} bytes for one block change");
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
-    let recipes = bytes_of_the_recipe_files();
-    println!("{recipes} bytes for the recipe files");
-    assert!(recipes <= 1_000_000, "{recipes} bytes for the recipe files");
+    let recipes = the_recipe_files();
+    println!("{recipes:?}: the recipe files and their bytes");
+    let within = matches!(recipes, Ok((count, bytes)) if count > 1000 && bytes <= 1_000_000);
+    assert!(within, "{recipes:?}: the recipe files and their bytes");
 }
