@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -11,9 +12,9 @@ use super::worlds::until;
 
 /// Waits until what the client shows `holds`, such as an entity that appears.
 pub async fn until_holds(client: &mut TestClient, holds: impl Fn(&TestClient) -> bool) {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = SystemClock.now() + PATIENCE;
     while !holds(client) {
-        let late = tokio::time::Instant::now() >= deadline;
+        let late = SystemClock.now() >= deadline;
         assert!(!late, "it did not come: {:#?}", logs::lines());
         client.seen_for(Duration::from_millis(100)).await.unwrap();
     }

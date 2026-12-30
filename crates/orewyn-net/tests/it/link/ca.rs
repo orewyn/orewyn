@@ -1,8 +1,9 @@
 //! A cluster CA outside its dates opens no link and issues nothing.
 
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use crate::link::common::{listener, open, speaking};
+use orewyn_model::clock::{Clock as _, SystemClock};
 use orewyn_net::link::{Identity, InstanceName, Limits, LinkError, Role, certs};
 use rcgen::{
     BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair,
@@ -91,7 +92,7 @@ fn no_certificate_is_issued_past_the_end_of_its_ca() {
     let name: InstanceName = "game-1".parse().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let mut soon = params(2000, 2001);
-    soon.not_after = (SystemTime::now() + Duration::from_hours(48)).into();
+    soon.not_after = (SystemClock.wall() + Duration::from_hours(48)).into();
     write_ca(dir.path(), &soon);
     certs::issue(dir.path(), &name, Role::Game, 3650).unwrap();
     assert_eq!(
