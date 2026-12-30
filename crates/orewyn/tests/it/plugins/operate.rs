@@ -38,10 +38,7 @@ async fn a_plugin_saves_while_the_saving_between_ticks_is_off_and_stops() {
     let dir = plugins::package_of("orewyn_test_operate");
     let store = tempfile::tempdir().unwrap();
     let world = format!("storage = \"vanilla:anvil\"\npath = {:?}", store.path());
-    let extra = format!(
-        "gamemode = \"creative\"\n[worlds.\"orewyn:world\"]\n{world}\n{}",
-        table("")
-    );
+    let extra = format!("[worlds.\"orewyn:world\"]\n{world}\n{}", table(""));
     let config = plugins::config(&dir, &extra);
     let instance = Instance::start(&config).await.unwrap();
     let mut management = connect(instance.management_addr().unwrap()).await;

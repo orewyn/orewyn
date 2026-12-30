@@ -664,6 +664,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-scene"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-scoreboard"
 version = "0.0.2"
 dependencies = [

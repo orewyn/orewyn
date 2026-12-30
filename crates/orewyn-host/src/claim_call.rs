@@ -122,7 +122,7 @@ impl Cell {
         })
     }
 
-    /// Calls `bone-meal` or `grow-tree`; whether the block took it.
+    /// Calls `bone-meal`, `grow-tree` or `lightning-strike`; whether the block took it.
     pub(crate) fn grow(
         &mut self,
         level: &Lent,
