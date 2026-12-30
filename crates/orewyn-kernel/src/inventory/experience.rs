@@ -7,6 +7,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use std::collections::BTreeMap;
 
 use super::claimed::experience_of;
+use crate::kernel::statistics::facts::Fact;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -61,6 +62,10 @@ impl State {
             self.count_crafted(player, Some(stack), amount);
         }
         let used = std::mem::take(&mut data.recipes_used);
+        let items = std::sync::Arc::clone(&self.inventories.data);
+        for name in used.keys().filter(|n| items.recipes.book.id(n).is_some()) {
+            self.tell_fact(player, Fact::UsedRecipe(name));
+        }
         self.award_recipes(player, used.iter().map(|u| u.0.as_str()));
         let points = self.owed_points(pos, used);
         self.award_at_player(player, points);

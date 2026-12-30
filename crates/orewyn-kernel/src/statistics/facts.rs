@@ -22,6 +22,8 @@ pub(crate) enum Killer<'a> {
 pub(crate) enum Fact<'a> {
     Used(&'a str),
     Crafted(&'a str, u32),
+    /// The name of a recipe of the book.
+    UsedRecipe(&'a str),
     Dropped(&'a str, u32),
     PickedUp(&'a str, u32),
     Mined(&'a str),
@@ -42,6 +44,7 @@ impl Fact<'_> {
         match self {
             Self::Used(_) => "orewyn:player/used",
             Self::Crafted(..) => "orewyn:player/crafted",
+            Self::UsedRecipe(_) => "orewyn:player/used-recipe",
             Self::Dropped(..) => "orewyn:player/dropped",
             Self::PickedUp(..) => "orewyn:player/picked-up",
             Self::Mined(_) => "orewyn:player/mined",
@@ -64,9 +67,11 @@ impl State {
             return;
         }
         let rest = match fact {
-            Fact::Used(name) | Fact::Mined(name) | Fact::Broke(name) | Fact::Interacted(name) => {
-                name.as_bytes().to_vec()
-            }
+            Fact::Used(name)
+            | Fact::UsedRecipe(name)
+            | Fact::Mined(name)
+            | Fact::Broke(name)
+            | Fact::Interacted(name) => name.as_bytes().to_vec(),
             Fact::Crafted(item, count)
             | Fact::Dropped(item, count)
             | Fact::PickedUp(item, count) => [&count.to_le_bytes()[..], item.as_bytes()].concat(),
