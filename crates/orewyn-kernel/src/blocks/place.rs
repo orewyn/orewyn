@@ -76,13 +76,7 @@ impl State {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;
-        if self.cart_from_hand(player, used, hotbar, &held, creative) {
-            return Ok(());
-        }
-        if self.egg_on_block(player, used, hotbar, &held, creative)?
-            || self.light_on_block(player, used, hotbar, &held, creative)
-            || self.bind_compass(player, used.block, hotbar, &held, creative)
-        {
+        if self.use_item_on_block(player, used, hotbar, &held, creative)? {
             return Ok(());
         }
         let at = self
