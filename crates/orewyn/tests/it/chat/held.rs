@@ -1,7 +1,7 @@
 //! Chat that waits for a plugin with `hold`
 //! ([ADR-3216](../../../../../docs/adr/ADR-3216-chat-waits-for-a-plugin-that-holds-it.md)).
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -12,17 +12,17 @@ use crate::common::worlds::{TWO_WORLDS, join, seen};
 /// The messages that `client` reads up to `last`, which must arrive: a line
 /// that a plugin always fails on is given up after 30 tries, a second apart.
 async fn hears(client: &mut TestClient, last: &str) -> Vec<String> {
-    let started = Instant::now();
     let mut lines = Vec::new();
-    while lines.last().is_none_or(|line| line != last) {
-        assert!(
-            started.elapsed() < Duration::from_secs(90),
-            "no {last:?} after {lines:?}"
-        );
-        if let Some(Seen::Message(said)) = client.next_seen(Duration::from_secs(1)).await.unwrap() {
-            lines.push(said);
+    let reading = async {
+        while lines.last().is_none_or(|line| line != last) {
+            let next = client.next_seen(Duration::from_secs(1)).await.unwrap();
+            if let Some(Seen::Message(said)) = next {
+                lines.push(said);
+            }
         }
-    }
+    };
+    let read = tokio::time::timeout(Duration::from_secs(90), reading).await;
+    assert!(read.is_ok(), "no {last:?} after {lines:?}");
     lines
 }
 
