@@ -31,7 +31,7 @@ async fn pair(held: Option<&str>) -> (Instance, TestClient, TestClient) {
 }
 
 /// Waits until the other player shows these hand flags.
-async fn shows(client: &mut TestClient, flags: i8, what: &str) {
+pub(crate) async fn shows(client: &mut TestClient, flags: i8, what: &str) {
     seen_until(client, |c, _| hand_flags(c) == Some(flags)).await;
     assert_eq!(hand_flags(client), Some(flags), "{what}");
 }

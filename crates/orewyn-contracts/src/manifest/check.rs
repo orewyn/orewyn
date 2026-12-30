@@ -41,6 +41,7 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
     }
     cluster::services(m, &invalid)?;
     super::blocks::check(m).map_err(&invalid)?;
+    super::items::check(m).map_err(&invalid)?;
     for contract in m.requires.keys() {
         if m.optional.contains_key(contract) {
             return Err(invalid(format!("{contract} is both required and optional")));

@@ -64,6 +64,7 @@ mod view;
 pub(crate) mod worn;
 
 pub(crate) use brewing::{Stand, Stands};
+pub(crate) use claimed::packed;
 pub(crate) use container::Kind;
 pub use crafter::craft_grid;
 pub(crate) use furnace::{Active, Furnaces};

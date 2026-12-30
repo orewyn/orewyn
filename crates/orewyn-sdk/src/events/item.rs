@@ -6,6 +6,7 @@ use super::Raised;
 use super::decisions::FieldDef;
 use super::decl::{CANCEL, event};
 use crate::handles::PlayerHandle;
+use crate::items::{Item, entries};
 use crate::world::orewyn::player::events as pe;
 use alloc::string::String;
 
@@ -36,8 +37,9 @@ pub struct PlayerPickupItem {
 }
 
 /// `orewyn:player/consume-item`: a player has finished eating or drinking. A cancel keeps the
-/// item, the food bar and the effects as they were.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// item, the food bar and the effects as they were. A plugin that claims the item in
+/// `[plugin.items]` gives here what it does.
+#[derive(Debug, Clone, PartialEq)]
 pub struct PlayerConsumeItem {
     /// The player.
     pub player: PlayerHandle,
@@ -45,6 +47,9 @@ pub struct PlayerConsumeItem {
     pub item: String,
     /// Always 1.
     pub count: u8,
+    /// The stack before it is used up, with its components, such as
+    /// `suspicious_stew_effects`.
+    pub stack: Item,
 }
 
 /// `orewyn:player/damage-item`: an item is about to lose durability. A cancel keeps it
@@ -87,11 +92,14 @@ pub(super) fn pickup_item(r: pe::ItemRequest) -> Raised {
     })
 }
 
-pub(super) fn consume_item(r: pe::ItemRequest) -> Raised {
+pub(super) fn consume_item(r: pe::ConsumeRequest) -> Raised {
+    let entries = entries(&r.stack).unwrap_or_default();
+    let stack = entries.into_iter().find_map(|(_, stack)| stack);
     Raised::PlayerConsumeItem(PlayerConsumeItem {
         player: PlayerHandle::from_wit(r.player),
         item: r.item,
         count: r.count,
+        stack: stack.unwrap_or_else(|| Item::new("air")),
     })
 }
 

@@ -9,6 +9,7 @@ mod registries;
 mod tests;
 
 use orewyn_shared::world::BlockPos;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -108,11 +109,11 @@ impl VanillaFacts {
 }
 
 /// A name with its namespace; `minecraft:` when it has none.
-fn namespaced(name: &str) -> String {
+fn namespaced(name: &str) -> Cow<'_, str> {
     if name.contains(':') {
-        name.to_owned()
+        name.into()
     } else {
-        format!("minecraft:{name}")
+        format!("minecraft:{name}").into()
     }
 }
 
@@ -174,7 +175,11 @@ impl Facts for VanillaFacts {
         let (folder, tags) = tags_of(&self.read()?.tags, registry, tag)?;
         let name = member.split_once('[').map_or(member, |m| m.0);
         let name = namespaced(name);
-        if self.entries.get(folder).is_some_and(|e| e.contains(&name)) {
+        if self
+            .entries
+            .get(folder)
+            .is_some_and(|e| e.contains(name.as_ref()))
+        {
             Ok(tags.contains(tag, &name))
         } else {
             Err(format!("no {registry} `{name}`"))

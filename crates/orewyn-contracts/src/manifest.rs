@@ -18,6 +18,7 @@ mod check;
 mod commands;
 mod cookies;
 mod engine;
+mod items;
 mod parts;
 mod role;
 mod spawns;
@@ -28,6 +29,7 @@ pub use blocks::BlockHook;
 pub use commands::{CodeCommand, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use engine::ENGINE_CONTRACTS;
+pub use items::ItemClaim;
 
 pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
@@ -84,6 +86,8 @@ struct Raw {
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     #[serde(default)]
     replaces: BTreeSet<String>,
+    #[serde(default)]
+    items: BTreeMap<String, ItemClaim>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -141,6 +145,8 @@ pub struct Manifest {
     /// The parts of vanilla survival that the core leaves to the plugin while it runs
     /// (`replaces`).
     pub replaces: BTreeSet<String>,
+    /// The items whose eating or drinking it decides (`[plugin.items]`).
+    pub items: BTreeMap<String, ItemClaim>,
     /// The files of its registry entries and tags, from the package and not from the
     /// manifest.
     pub data: DataFiles,
@@ -228,6 +234,7 @@ impl Manifest {
             spawns,
             blocks: raw.blocks,
             replaces: raw.replaces,
+            items: raw.items,
             data: DataFiles::new(),
             components: raw.components,
             dropped: raw.dropped,

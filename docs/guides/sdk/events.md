@@ -616,10 +616,10 @@ To build a portal, keep the chunks loaded and set its blocks (`host:blocks/write
 |---|---|---|---|
 | `orewyn:player/drop-item` | `PlayerDropItem` | `player`, `item`, `count` | the item where it was |
 | `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground, or the arrow or trident where it is |
-| `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
+| `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1), `stack` | the item, the food bar and the effects |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, a drink or a [claimed item](#eating-and-drinking) that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;
@@ -634,6 +634,26 @@ fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
+
+### Eating and drinking
+
+A plugin makes any item edible or drinkable, and decides what finishing it does, with a claim in its manifest. It needs the permission `host:items/behaviour`:
+
+```toml
+[plugin.items]
+"minecraft:golden_apple" = {}
+"minecraft:stick" = { ticks = 20, needs-hunger = true, use-up = false }
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `ticks` | 32 | how long the use takes, 1 to 72000 |
+| `needs-hunger` | `false` | only a player with room in the food bar starts it (creative players always do) |
+| `use-up` | `true` | the item is used up and leaves its bowl or bottle |
+
+Hear the end of a use as `orewyn:player/consume-item`. `stack` has the components, such as `suspicious_stew_effects` or `ominous_bottle_amplifier`. A claimed item that is vanilla food still feeds. Orewyn gives it no effect, drinks no potion and clears nothing: the player gets only what the plugin gives. When two plugins claim an item, the last one wins.
+
+The client animates its own player only for an item that has a `consumable` component. Foods and potions have it. For another item, set the component on the stacks that you give. The instance times the use by `ticks`, so set `consume_seconds` to the same time.
 
 ### Where items come from and go
 

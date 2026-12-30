@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::packed;
 
-use orewyn_contracts::{BlockHook, PluginId};
+use orewyn_contracts::{BlockHook, ItemClaim, PluginId};
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
@@ -17,17 +17,18 @@ use super::steps::Step;
 /// The plugin that holds each hook of a state, as its number, or 0.
 type Owners = [u16; BlockHook::COUNT];
 
-/// A plugin that claims blocks, as the tables were made from it.
+/// A plugin that claims blocks or items, as the tables were made from it.
 #[derive(Debug)]
 struct Claimant {
     id: PluginId,
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
+    items: BTreeMap<String, ItemClaim>,
 }
 
 /// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
 /// instance.
 fn claims(slot: &PluginSlot) -> bool {
-    !slot.manifest.blocks.is_empty()
+    !slot.manifest.blocks.is_empty() || !slot.manifest.items.is_empty()
 }
 
 impl Claimant {
@@ -35,11 +36,14 @@ impl Claimant {
         Self {
             id: slot.manifest.id.clone(),
             blocks: slot.manifest.blocks.clone(),
+            items: slot.manifest.items.clone(),
         }
     }
 
     fn is(&self, slot: &PluginSlot) -> bool {
-        self.id == slot.manifest.id && self.blocks == slot.manifest.blocks
+        self.id == slot.manifest.id
+            && self.blocks == slot.manifest.blocks
+            && self.items == slot.manifest.items
     }
 }
 
@@ -78,6 +82,12 @@ impl Claims {
     pub(crate) fn number(&self, id: &PluginId) -> Option<u16> {
         let at = self.claimants.iter().position(|c| c.id == *id)?;
         u16::try_from(at + 1).ok()
+    }
+
+    /// How a plugin has an item eaten or drunk. The last one wins, as for blocks.
+    pub(crate) fn item(&self, name: &str) -> Option<ItemClaim> {
+        let mut claimants = self.claimants.iter().rev();
+        claimants.find_map(|c| c.items.get(name).copied())
     }
 
     /// The number of the plugin that claims the `loot` hook of a vehicle type, such as

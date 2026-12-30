@@ -8,6 +8,7 @@ use orewyn_contracts::PluginId;
 use orewyn_contracts::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
+use crate::kernel::Target;
 use crate::kernel::chunks::CopyRequest;
 
 /// A spawn point that storage keeps, with its yaw and pitch.
@@ -160,6 +161,22 @@ impl Worlds {
             .resolve_world(world)
             .filter(|id| self.is_copy(id).is_some());
         id.ok_or_else(|| "not a live world handle".to_owned())
+    }
+
+    /// As [`Worlds::known`], written over `id`, for a call that is made for every mob in
+    /// every tick.
+    pub(super) fn known_into(&self, world: Handle, id: &mut String) -> Result<(), String> {
+        let named = self.handles.with_target(world, |t| match t {
+            Target::World(w) => {
+                id.clear();
+                id.push_str(w);
+                true
+            }
+            Target::Entity(_) => false,
+        });
+        (named == Some(true) && self.is_copy(id).is_some())
+            .then_some(())
+            .ok_or_else(|| "not a live world handle".to_owned())
     }
 
     fn is_copy(&self, id: &str) -> Option<bool> {
