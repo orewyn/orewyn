@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 154 done in Orewyn, 20 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 154 done in Orewyn, 19 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -478,7 +478,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 154 
 | `golden_pickaxe`, `golden_shovel`, `golden_hoe`, `golden_helmet`, `golden_chestplate`, `golden_leggings`, `golden_boots` | Fallow | open: [fallow#252](https://github.com/orewyn/fallow/issues/252) | Mines or is worn as other gear: `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/tests/it/dispensers/equipment.rs`. Piglins neither spare who wears gold nor admire golden items |
 | `leather_helmet`, `leather_chestplate`, `leather_leggings`, `leather_boots` | Orewyn | done | Worn, protects, keeps out the cold, dyed in crafting and washed in cauldrons, trimmed: `crates/orewyn/tests/it/cauldrons.rs` and `crates/orewyn-kernel/src/combat/exposure/tests.rs` and Fallow `plugins/fallow-crafting/src/smithing.rs` |
 | `chainmail_helmet`, `chainmail_chestplate`, `chainmail_leggings`, `chainmail_boots`, `copper_helmet`, `copper_chestplate`, `copper_leggings`, `copper_boots`, `iron_helmet`, `iron_chestplate`, `iron_leggings`, `iron_boots`, `diamond_helmet`, `diamond_chestplate`, `diamond_leggings`, `diamond_boots`, `netherite_helmet`, `netherite_chestplate`, `netherite_leggings`, `netherite_boots` | Orewyn | done | Worn by hand or dispenser, protects, wears, trimmed, upgraded to netherite, smelted: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/dispensers/equipment.rs` and Fallow `plugins/fallow-crafting/src/smithing.rs` |
-| `turtle_helmet` | Orewyn | open: [orewyn#3153](https://github.com/orewyn/orewyn/issues/3153) | Worn and protects (`crates/orewyn-kernel/src/combat/items.rs`). It gives no Water Breathing |
+| `turtle_helmet` | Fallow | open: [fallow#616](https://github.com/orewyn/fallow/issues/616) | Worn and protects (`crates/orewyn-kernel/src/combat/items.rs`). No shipped plugin gives its Water Breathing |
 | `apple` | Fallow | open: [fallow#275](https://github.com/orewyn/fallow/issues/275) | Eaten (`crates/orewyn-kernel/src/hunger/eat.rs`, `crates/orewyn/tests/it/hunger.rs`), composted, crafted. Missing: feeding and breeding horses |
 | `baked_potato`, `dried_kelp`, `pumpkin_pie` | Orewyn | done | Eaten, dried kelp fast, composted, crafted: `crates/orewyn-kernel/src/combat/foods.rs` and `crates/orewyn-kernel/src/hunger/eat.rs` and `crates/orewyn/src/vanilla/blocks/families/composter.rs` and `crates/orewyn/tests/it/composters.rs` and Fallow `plugins/fallow-hunger/src/foods.rs` |
 | `melon_slice` | Orewyn | done | Eaten, composted, crafted into seeds, melon and glistering slice: `crates/orewyn-kernel/src/combat/foods.rs` and `crates/orewyn/src/vanilla/blocks/families/composter.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs` |
