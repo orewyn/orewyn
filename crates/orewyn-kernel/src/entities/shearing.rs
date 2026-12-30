@@ -16,6 +16,7 @@ use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
+use super::gear::equipment;
 use super::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -28,16 +29,6 @@ pub(super) const SHORN: (u8, i8) = (18, 0x10);
 pub(super) const PUMPKIN: (u8, i8) = (16, 0x10);
 /// The metadata index of a shorn bogged.
 pub(super) const BOGGED_SHORN: u8 = 16;
-
-/// The gear slot whose item shears take from a mob of the type.
-pub(super) fn sheared_slot(kind: &str) -> Option<EquipmentSlot> {
-    match kind {
-        "sulfur_cube" => Some(EquipmentSlot::Body),
-        // The antenna of a copper golem is its saddle slot.
-        "copper_golem" => Some(EquipmentSlot::Saddle),
-        _ => None,
-    }
-}
 
 /// The byte of the synchronised data at `index`, else `unset`.
 pub(super) fn byte(e: &Entity, index: u8, unset: i8) -> i8 {
@@ -136,11 +127,11 @@ impl State {
             return;
         };
         let height = living_size(kind).map_or(0.0, |s| f64::from(s.1));
-        let worn = sheared_slot(kind);
         let eyes = living_size(kind).map_or(0.0, |s| f64::from(s.2));
         let wool = byte(e, SHORN.0, 0);
         let pumpkin = byte(e, PUMPKIN.0, PUMPKIN.1);
-        let becomes = self.mob_rules(world, kind).shearing.and_then(|s| s.becomes);
+        let shearing = self.mob_rules(world, kind).shearing;
+        let (worn, becomes) = shearing.map_or((None, None), |s| (s.worn, s.becomes));
         // A sulfur cube makes its own sound as it lets go, as loud as its size.
         let (sound, by, volume) = match kind {
             "sulfur_cube" => (
@@ -170,8 +161,8 @@ impl State {
             "copper_golem" => 1.5,
             _ => height,
         };
-        if let Some(slot) = worn {
-            self.empty_slot(id, slot);
+        if let Some(worn) = worn {
+            self.empty_slot(id, equipment(worn.slot));
         }
         if let Some(becomes) = becomes {
             self.turn_into(id, &becomes);
@@ -184,28 +175,29 @@ impl State {
         }
     }
 
-    /// A brush takes a scute from the first grown armadillo in the block. Returns whether
-    /// there is one.
-    pub(crate) fn brush_mobs(&mut self, world: &str, pos: Pos) -> bool {
+    /// A brush takes from the first grown mob in the block that gives something. Returns
+    /// what that costs the brush.
+    pub(crate) fn brush_mobs(&mut self, world: &str, pos: Pos) -> Option<u32> {
         let mobs = self.without_plugins(self.mobs_in(world, pos));
-        mobs.into_iter().any(|id| self.brush(world, id))
+        mobs.into_iter().find_map(|id| self.brush(world, id))
     }
 
-    /// Takes a scute from a grown armadillo. Returns whether the mob is one.
-    pub(super) fn brush(&mut self, world: &str, id: EntityId) -> bool {
-        let Some(e) = self.entities.all.get(&id) else {
-            return false;
-        };
-        let armadillo = e.kind.info().is_some_and(|k| k.name == "armadillo");
-        if !armadillo || e.life.is_baby() {
-            return false;
+    /// Takes what a brush takes from a grown mob, by the rules of its type. Returns what
+    /// that costs the brush.
+    pub(super) fn brush(&mut self, world: &str, id: EntityId) -> Option<u32> {
+        let e = self.entities.all.get(&id)?;
+        if e.life.is_baby() {
+            return None;
         }
         let at = e.position;
-        self.drop_off(world, at, 0.0, "minecraft:armadillo_scute");
-        // The armadillo's own sound, not one of blocks.
-        let neutral = SoundCategory::Neutral;
-        self.sound_near(world, at, "entity.armadillo.brush", neutral, (1.0, 1.0));
-        true
+        let rules = self.mob_rules(world, e.kind.info()?.name).brushing?;
+        self.drop_off(world, at, 0.0, &rules.item);
+        if !rules.sound.is_empty() {
+            // The mob's own sound, not one of blocks.
+            let neutral = SoundCategory::Neutral;
+            self.sound_near(world, at, &rules.sound, neutral, (1.0, 1.0));
+        }
+        Some(rules.wear)
     }
 
     /// Empties a gear slot, whose next item drops by the usual chance again.
