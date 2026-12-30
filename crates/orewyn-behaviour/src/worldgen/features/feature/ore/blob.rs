@@ -127,7 +127,6 @@ impl Ore {
         cols
     }
 
-    // complexity: 28, from before the limit (#1446)
     pub(super) fn write_columns(
         &self,
         ctx: &mut Ctx,
@@ -147,23 +146,29 @@ impl Ore {
                 }
                 let zz = z_start + gz;
                 for y in y_min..=cols.max[index] {
-                    if !ctx.region.can_write(xx, zz) {
-                        continue;
-                    }
-                    let state = ctx.region.get(xx, y, zz);
-                    for (test, replace) in &self.targets {
-                        if test.test(ctx.region, state, y, ctx.random) {
-                            if self.check_air_exposure(ctx.region, ctx.random, [xx, y, zz]) {
-                                ctx.region.set_raw(xx, y, zz, *replace);
-                                placed += 1;
-                            }
-                            break;
-                        }
-                    }
+                    placed += i32::from(self.place_ore(ctx, [xx, y, zz]));
                 }
             }
         }
         placed > 0
+    }
+
+    /// Puts the ore at a position if a target takes the block there; whether it did.
+    fn place_ore(&self, ctx: &mut Ctx, [x, y, z]: [i32; 3]) -> bool {
+        if !ctx.region.can_write(x, z) {
+            return false;
+        }
+        let state = ctx.region.get(x, y, z);
+        for (test, replace) in &self.targets {
+            if test.test(ctx.region, state, y, ctx.random) {
+                let takes = self.check_air_exposure(ctx.region, ctx.random, [x, y, z]);
+                if takes {
+                    ctx.region.set_raw(x, y, z, *replace);
+                }
+                return takes;
+            }
+        }
+        false
     }
 }
 

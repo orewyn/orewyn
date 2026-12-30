@@ -8,7 +8,6 @@ use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 impl Place<'_> {
     /// The spawn rules of the mob for the natural cycle, or for a spawner.
-    // complexity: 21, from before the limit (#1446)
     pub(super) fn allows(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
         let below = self.below();
         // The rule that all mobs share asks nothing of the block below for a spawner.
@@ -18,14 +17,7 @@ impl Place<'_> {
             Rule::Ground => ground(),
             Rule::Bright(tag) => below.tagged(tag) && self.bright_enough(),
             Rule::On(tag) => below.tagged(tag),
-            Rule::PolarBear => {
-                let tag = if self.in_biomes("polar_bears_spawn_on_alternate_blocks") {
-                    "polar_bears_spawnable_on_alternate"
-                } else {
-                    "animals_spawnable_on"
-                };
-                below.tagged(tag) && self.bright_enough()
-            }
+            Rule::PolarBear => self.polar_bear(),
             Rule::Monster => self.dark_enough(random) && ground(),
             Rule::SurfaceMonster => {
                 self.dark_enough(random) && ground() && (self.spawner || self.sees_sky())
@@ -62,6 +54,16 @@ impl Place<'_> {
             Rule::AwayFromPlayers => self.spawner || (ground() && !self.player_within(5.0)),
             Rule::Patrol => self.light().1 <= 8 && ground(),
         }
+    }
+
+    /// Polar bears spawn on other blocks in some biomes.
+    fn polar_bear(&self) -> bool {
+        let tag = if self.in_biomes("polar_bears_spawn_on_alternate_blocks") {
+            "polar_bears_spawnable_on_alternate"
+        } else {
+            "animals_spawnable_on"
+        };
+        self.below().tagged(tag) && self.bright_enough()
     }
 
     fn bright_enough(&self) -> bool {

@@ -15,7 +15,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::clock::SystemClock;
+use crate::clock::{Clock, SystemClock};
 use crate::config::Config;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -51,6 +51,7 @@ pub struct Instance {
     admin: admin::Admin,
     metrics: Metrics,
     console: EdgeLink,
+    clock: Arc<dyn Clock>,
 }
 
 /// The channels between the edge and the kernel. The edge waits for one tick,
@@ -112,14 +113,31 @@ impl Instance {
         recording: Option<RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
+        let clock = Arc::new(SystemClock);
+        Self::start_on(config, natives, recording, providers, clock).await
+    }
+
+    /// Like [`Instance::start_full`], reading the time from `clock`. A test passes a
+    /// [`crate::clock::ManualClock`].
+    ///
+    /// # Errors
+    ///
+    /// As `start_full`.
+    pub async fn start_on(
+        config: &Config,
+        natives: Vec<Box<dyn NativePlugin>>,
+        recording: Option<RecordingRequest>,
+        providers: &WorldProviders,
+        clock: Arc<dyn Clock>,
+    ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
         let mut metrics = Metrics::prepare(config)?;
         let front = Front::prepare(config, &metrics)?;
         let access = Arc::new(commands::access(config)?);
-        let service = cluster::ServiceLink::prepare(config, &access).await?;
+        let service = cluster::ServiceLink::prepare(config, &access, Arc::clone(&clock)).await?;
         let (shutdown, tasks) = (CancellationToken::new(), TaskTracker::new());
         // Bound before the kernel starts, so that a taken port stops the start.
-        let mut listeners = admin::listen(config, Arc::new(SystemClock)).await?;
+        let mut listeners = admin::listen(config, Arc::clone(&clock)).await?;
         let (link, events) = channel(config, &metrics);
         // Before the worlds load, as vanilla.
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
@@ -135,6 +153,7 @@ impl Instance {
             access: Arc::clone(&access),
             outbox: service.outbox(),
             chat: service.chat(),
+            clock: Arc::clone(&clock),
         };
         let load::Loaded {
             host,
@@ -159,6 +178,7 @@ impl Instance {
             tags,
             registries: &registries,
             players: players.clone(),
+            clock: Arc::clone(&clock),
         };
         let Listening {
             addr,
@@ -188,6 +208,7 @@ impl Instance {
             admin,
             metrics,
             console,
+            clock,
         })
     }
 }

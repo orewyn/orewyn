@@ -82,35 +82,50 @@ impl Flow<'_> {
     /// How many blocks from `start` to the nearest hole, the first of them not going `back`.
     /// Vanilla walks every path; the shortest one is the same when the cells are searched ring by
     /// ring.
-    // complexity: 21, from before the limit (#1446)
     fn slope(&self, holes: &mut Holes, start: Pos, back: Side) -> u32 {
-        let flowing = Fluid::flowing(self.kind, 1, false);
         let mut seen = 1u128 << holes.cell(start);
         let (mut ring, mut next_ring) = (vec![start], Vec::new());
         for depth in 1..=self.rules.slope {
             for &pos in &ring {
-                let state = self.get(pos);
-                for side in HORIZONTAL {
-                    let next = side.from(pos);
-                    let bit = 1u128 << holes.cell(next);
-                    if seen & bit != 0 || (pos == start && side == back) {
-                        continue;
-                    }
-                    let there = self.get(next);
-                    if !self.may_pass(state, side, there) || !shape::holds(&self.w, there, flowing)
-                    {
-                        continue;
-                    }
-                    if holes.is_hole(self, next) {
-                        return depth;
-                    }
-                    seen |= bit;
-                    next_ring.push(next);
+                let skip = (pos == start).then_some(back);
+                if self.walk(holes, &mut seen, pos, skip, &mut next_ring) {
+                    return depth;
                 }
             }
             std::mem::swap(&mut ring, &mut next_ring);
             next_ring.clear();
         }
         FAR
+    }
+
+    /// Steps from `pos` to each cell not yet `seen` that the fluid can flow to, but not to the
+    /// side of `skip`, and adds it to `next_ring`. True at the first hole.
+    fn walk(
+        &self,
+        holes: &mut Holes,
+        seen: &mut u128,
+        pos: Pos,
+        skip: Option<Side>,
+        next_ring: &mut Vec<Pos>,
+    ) -> bool {
+        let flowing = Fluid::flowing(self.kind, 1, false);
+        let state = self.get(pos);
+        for side in HORIZONTAL {
+            let next = side.from(pos);
+            let bit = 1u128 << holes.cell(next);
+            if *seen & bit != 0 || skip == Some(side) {
+                continue;
+            }
+            let there = self.get(next);
+            if !self.may_pass(state, side, there) || !shape::holds(&self.w, there, flowing) {
+                continue;
+            }
+            if holes.is_hole(self, next) {
+                return true;
+            }
+            *seen |= bit;
+            next_ring.push(next);
+        }
+        false
     }
 }

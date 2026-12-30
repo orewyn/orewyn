@@ -6,6 +6,7 @@ mod admit;
 mod store;
 mod writer;
 
+use crate::clock::Clock;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -68,6 +69,7 @@ struct Shared {
     check: std::sync::OnceLock<Check>,
     /// Set by the link listener: ends the stay of a player wanted elsewhere.
     give_up: std::sync::OnceLock<GiveUp>,
+    clock: Arc<dyn Clock>,
 }
 
 type GiveUp = Box<dyn Fn(Uuid) + Send + Sync>;
@@ -81,8 +83,13 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl PlayerHolds {
+    /// The holds of a game instance that has an outbox.
+    pub(in crate::instance) fn of(outbox: Option<Outbox>, clock: &Arc<dyn Clock>) -> Option<Self> {
+        Some(Self::new(outbox?, Arc::clone(clock)))
+    }
+
     /// Must be called on the runtime, which writes for it.
-    pub(in crate::instance) fn new(outbox: Outbox) -> Self {
+    pub(in crate::instance) fn new(outbox: Outbox, clock: Arc<dyn Clock>) -> Self {
         let holds = Self(Arc::new(Shared {
             outbox,
             holds: Mutex::default(),
@@ -91,6 +98,7 @@ impl PlayerHolds {
             runtime: Handle::current(),
             check: std::sync::OnceLock::new(),
             give_up: std::sync::OnceLock::new(),
+            clock,
         }));
         let writing = holds.clone();
         tokio::spawn(async move { writing.write().await });

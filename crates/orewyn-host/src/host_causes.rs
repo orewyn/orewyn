@@ -1,6 +1,8 @@
 //! Answers the calls of `host:blocks/write` that cause something in a world, and the
 //! claims of points of interest.
 
+use orewyn_shared::world::behaviour::Growing;
+
 use crate::kernel::{Deed, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_worlds::done;
@@ -17,15 +19,20 @@ pub(crate) fn call(
     if matches!(function, "claim-point" | "release-point") {
         return super::host_blocks::points::hold(worlds, by, function, world, args);
     }
+    if let ("bone-meal" | "grow-tree", [Value::S32(x), Value::S32(y), Value::S32(z)]) =
+        (function, args)
+    {
+        let how = if function == "bone-meal" {
+            Growing::BoneMeal
+        } else {
+            Growing::Tree
+        };
+        let ticket = worlds.grow(by, world, [*x, *y, *z], how);
+        return ticket.map(Value::U64).map_err(failed);
+    }
     let deed = match (function, args) {
         ("break-naturally", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
             Deed::Break([*x, *y, *z])
-        }
-        ("bone-meal", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
-            Deed::BoneMeal([*x, *y, *z])
-        }
-        ("grow-tree", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
-            Deed::GrowTree([*x, *y, *z])
         }
         (
             "level-event",

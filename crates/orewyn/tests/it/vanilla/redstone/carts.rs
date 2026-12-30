@@ -47,10 +47,8 @@ pub fn summon(sim: &mut Sim, vanilla: &Vanilla, action: &Value, number: usize) {
     }
 }
 
-/// The first tick and watch where a ride differs from the recording.
-// complexity: 34, from before the limit (#1446)
-fn ride(vanilla: &Vanilla, case: &Value, recording: &Value) -> Option<String> {
-    let mut sim = vanilla.sim(case);
+/// Places the blocks of a case, each as often as its count says.
+fn lay(sim: &mut Sim, vanilla: &Vanilla, case: &Value) {
     for block in case["blocks"].as_array().unwrap() {
         let state = vanilla
             .states
@@ -65,6 +63,37 @@ fn ride(vanilla: &Vanilla, case: &Value, recording: &Value) -> Option<String> {
             }
         }
     }
+}
+
+/// How one watch of `tick` differs from the recording, if it does.
+fn watched(
+    sim: &Sim,
+    vanilla: &Vanilla,
+    carts: &[([f64; 3], [f64; 3], f32)],
+    watch: &Value,
+    want: &Value,
+    tick: usize,
+) -> Option<String> {
+    if let Some(number) = watch["cart"].as_u64() {
+        let cart = carts.get(usize::try_from(number).unwrap());
+        let why = match cart {
+            Some(&cart) if !want.is_null() => differs(cart, want),
+            None if want.is_null() => None,
+            _ => Some(format!("{cart:?} is not {want}")),
+        };
+        return why.map(|why| format!("tick {tick}, cart {number}: {why}"));
+    }
+    let at = position(&watch["state"]);
+    let got = sim.state(at).unwrap();
+    let want = want.as_str().unwrap();
+    (got != vanilla.states.parse(want).unwrap())
+        .then(|| format!("tick {tick} at {at:?}: {got} is not {want}"))
+}
+
+/// The first tick and watch where a ride differs from the recording.
+fn ride(vanilla: &Vanilla, case: &Value, recording: &Value) -> Option<String> {
+    let mut sim = vanilla.sim(case);
+    lay(&mut sim, vanilla, case);
     let mut summoned = 0;
     for (tick, seen) in recording["ticks"].as_array().unwrap().iter().enumerate() {
         if tick > 0 {
@@ -79,23 +108,8 @@ fn ride(vanilla: &Vanilla, case: &Value, recording: &Value) -> Option<String> {
         let carts = sim.carts();
         let watches = case["watch"].as_array().unwrap();
         for (watch, want) in watches.iter().zip(seen.as_array().unwrap()) {
-            if let Some(number) = watch["cart"].as_u64() {
-                let cart = carts.get(usize::try_from(number).unwrap());
-                let why = match cart {
-                    Some(&cart) if !want.is_null() => differs(cart, want),
-                    None if want.is_null() => None,
-                    _ => Some(format!("{cart:?} is not {want}")),
-                };
-                if let Some(why) = why {
-                    return Some(format!("tick {tick}, cart {number}: {why}"));
-                }
-            } else {
-                let at = position(&watch["state"]);
-                let got = sim.state(at).unwrap();
-                let want = want.as_str().unwrap();
-                if got != vanilla.states.parse(want).unwrap() {
-                    return Some(format!("tick {tick} at {at:?}: {got} is not {want}"));
-                }
+            if let Some(why) = watched(&sim, vanilla, &carts, watch, want, tick) {
+                return Some(why);
             }
         }
     }

@@ -2,9 +2,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::{ChunkPos, PlacedBody};
 use uuid::Uuid;
+
+mod chunks;
 
 use super::Holder;
 use super::tally::{Held, count};
@@ -80,10 +82,6 @@ fn chunk_of([x, _, z]: [f64; 3]) -> ChunkPos {
     ChunkPos::of_block(x.floor() as i32, z.floor() as i32)
 }
 
-fn middle([x, y, z]: Pos) -> [f64; 3] {
-    [x, y, z].map(|c| f64::from(c) + 0.5)
-}
-
 impl State {
     /// What every owner holds now. `cache` is the block cache of the last count.
     // ponytail: every owner is counted in every tick that a plugin listens. Upgrade path:
@@ -146,104 +144,5 @@ impl State {
                 );
             }
         }
-    }
-
-    /// The blocks, minecarts, boats, stands and frames of the loaded chunks.
-    // complexity: 22, from before the limit (#1446)
-    fn count_chunks(
-        &self,
-        census: &mut Census,
-        mut cache: BTreeMap<(String, Pos), (Vec<u8>, Held)>,
-    ) {
-        let items = &self.inventories.data;
-        for (world, chunks) in &self.chunks {
-            census.worlds.insert(world.clone());
-            let full = chunks.full_positions();
-            census.chunks.extend(full.map(|p| (world.clone(), p)));
-            for pos in chunks.block_entity_positions() {
-                if chunks.full(ChunkPos::of_block(pos[0], pos[2])).is_none() {
-                    continue;
-                }
-                let held = self.block_held(world, pos, &mut cache, census);
-                if !held.is_empty() {
-                    let holder = Holder::Block(world.clone(), pos);
-                    census.put(holder, world, middle(pos), held);
-                }
-            }
-            for (id, cart) in chunks.carts.iter() {
-                let holder = Holder::Entity(crate::kernel::minecart::Carts::uuid(world, id));
-                let held = cart.contents(items).items;
-                census.add(
-                    items,
-                    holder,
-                    world,
-                    cart.position,
-                    held.iter().map(|(_, s)| s),
-                );
-            }
-            for (id, boat) in chunks.boats.iter() {
-                let holder = Holder::Entity(crate::kernel::boat::Boats::uuid(world, id));
-                let held = boat.contents(items).items;
-                census.add(
-                    items,
-                    holder,
-                    world,
-                    boat.position,
-                    held.iter().map(|(_, s)| s),
-                );
-            }
-            let Some(format) = &items.format else {
-                continue;
-            };
-            for placed in chunks.placed_chunks() {
-                for entity in placed.placed.iter().flatten() {
-                    let nbt: &[Vec<u8>] = match &entity.body {
-                        PlacedBody::Stand(stand) => &stand.equipment,
-                        PlacedBody::Frame(frame) => std::slice::from_ref(&frame.item),
-                        _ => &[],
-                    };
-                    let stacks: Vec<ItemStack> = nbt
-                        .iter()
-                        .filter(|n| !n.is_empty())
-                        .filter_map(|n| format.read_stack(&items.table, n))
-                        .collect();
-                    let holder = Holder::Entity(Uuid::from_bytes(entity.uuid));
-                    census.add(items, holder, world, entity.position.into(), &stacks);
-                }
-            }
-        }
-    }
-
-    /// What one block entity holds. One that a timer works on keeps its slots outside its
-    /// bytes, and is read each time.
-    fn block_held(
-        &self,
-        world: &str,
-        pos: Pos,
-        cache: &mut BTreeMap<(String, Pos), (Vec<u8>, Held)>,
-        census: &mut Census,
-    ) -> Held {
-        let inventories = &self.inventories;
-        let key = (world.to_owned(), pos);
-        let timed = inventories.furnaces.get(world, pos).is_some()
-            || inventories.stands.get(world, pos).is_some()
-            || inventories.campfires.contains_key(&key);
-        if timed {
-            let data = self.read_container(world, pos);
-            return count(&inventories.data, data.items.iter().map(|(_, s)| s));
-        }
-        let Some(nbt) = self.chunks.get(world).and_then(|c| c.block_entity(pos)) else {
-            return Held::new();
-        };
-        let known = cache.remove(&key).filter(|(bytes, _)| bytes == nbt);
-        let entry = known.unwrap_or_else(|| {
-            let format = inventories.data.format.as_ref();
-            let data = format.map(|f| f.read(&inventories.data.table, nbt));
-            let held = data.map(|d| count(&inventories.data, d.items.iter().map(|(_, s)| s)));
-            (nbt.to_vec(), held.unwrap_or_default())
-        });
-        let held = entry.1.clone();
-        census.blocks.insert(key, entry);
-        held
     }
 }

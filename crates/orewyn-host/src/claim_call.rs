@@ -121,16 +121,17 @@ impl Cell {
         })
     }
 
-    /// Calls `bone-meal`; whether the block took it.
-    pub(crate) fn bone_meal(
+    /// Calls `bone-meal` or `grow-tree`; whether the block took it.
+    pub(crate) fn grow(
         &mut self,
         level: &Lent,
+        hook: BlockHook,
         seed: u64,
         at: u64,
     ) -> Result<bool, PluginFault> {
         self.claim_call(|copy| {
             let params = |world| -> Meal { (world, seed, at) };
-            let name = BlockHook::BoneMeal.export();
+            let name = hook.export();
             copy.with_level::<_, Taken>(level, BEHAVIOURS, name, params)
                 .map(|(r,)| r)
         })

@@ -108,13 +108,15 @@ fn write(stem: &str, s: &Saved) -> std::io::Result<()> {
     std::fs::write(&config, text)?;
     std::fs::write(&replay, s.sink.bytes())?;
     eprintln!("replay of this test: {}", replay.display());
-    eprintln!(
-        "run it again with: cargo xtask replay {} --config {} --full",
-        replay.display(),
-        config.display()
-    );
     if s.natives {
+        // The command line cannot start them; nextest prints how to run the test again.
         eprintln!("the test used native plugins; replay it from a test that starts them");
+    } else {
+        eprintln!(
+            "run it again with: cargo xtask replay {} --config {} --full",
+            replay.display(),
+            config.display()
+        );
     }
     Ok(())
 }
