@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
 use super::jobs::{Action, Job};
@@ -75,6 +76,22 @@ impl WorldChunks {
             e.ticking = None;
             e.version += 1;
         }
+    }
+
+    /// Whether no sky light falls straight down into the cell at `pos`: the dimension has none,
+    /// or a block above takes from it. Read from the blocks, so it holds also where the stored
+    /// light waits to be made again.
+    pub(super) fn shaded(&self, lighting: &dyn Lighting, [x, y, z]: Pos) -> bool {
+        let dimension = self.settings.dimension;
+        let top = dimension.min_y.saturating_add(dimension.height);
+        !dimension.sky_light
+            || self.full(ChunkPos::of_block(x, z)).is_some_and(|chunk| {
+                (y.saturating_add(1)..top).any(|y| {
+                    chunk
+                        .block(x, y, z)
+                        .is_some_and(|s| lighting.dampening(s) > 0)
+                })
+            })
     }
 
     /// Lights these chunks again: the ones that are lit, and the ones that are being lit now.

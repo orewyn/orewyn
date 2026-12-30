@@ -66,7 +66,10 @@ impl WorldChunks {
     /// Notes that the block at `pos` changed from `old` to `new`.
     pub(super) fn mark_relight(&mut self, pos: Pos, old: u32, new: u32) {
         let lighting = self.providers.lighting.as_ref();
-        if lighting.is_some_and(|l| l.changes_light(old, new)) {
+        if lighting.is_some_and(|l| {
+            l.changes_light(old, new)
+                && !(l.only_dims_falling_light(old, new) && self.shaded(l.as_ref(), pos))
+        }) {
             self.light_changes.push(pos);
         }
     }

@@ -4,9 +4,10 @@ use std::sync::Mutex;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx};
-use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, LightSection};
+use orewyn_shared::world::{BlockRegistry, Chunk, ChunkLight, ChunkPos, LightSection};
 
 use super::mock::{Dark, Test};
+use super::read_only::REPORT;
 use super::writes::{Spill, lit_by};
 use super::{Arc, Pool, providers, run, settings, world};
 use crate::model::lighting::Lighting;
@@ -67,5 +68,55 @@ fn a_step_that_writes_nothing_that_gives_or_stops_light_makes_no_chunk_wait() {
         run(&mut w, &Pool::single(), &[], 20);
         assert!(w.full(chunk).is_some());
     }
+    assert!(w.relight.is_empty(), "{:?}", w.relight);
+}
+
+/// Only the state 1 takes from light, and a change of it matters only to the sky light above.
+struct Water;
+
+impl Lighting for Water {
+    fn light(
+        &self,
+        ctx: &WorldCtx,
+        chunk: &Chunk,
+        near: &[NeighbourRef<'_>],
+    ) -> Result<ChunkLight, String> {
+        Dark.light(ctx, chunk, near)
+    }
+
+    fn update(&self, _: &[&Chunk], _: &[Pos]) -> Vec<LightSection> {
+        Vec::new()
+    }
+
+    fn only_dims_falling_light(&self, _: u32, _: u32) -> bool {
+        true
+    }
+
+    fn dampening(&self, state: u32) -> u8 {
+        u8::from(state == 1)
+    }
+}
+
+#[test]
+fn water_that_flows_in_shade_at_the_edge_makes_no_chunk_wait() {
+    let pool = Pool::single();
+    let mut p = providers(&Arc::new(Test { calls: 0.into() }), &Arc::default());
+    p.lighting = Some(Arc::new(Water));
+    let mut s = settings();
+    s.blocks = BlockRegistry::from_report(REPORT).ok().map(Arc::new);
+    let mut w = world(p, s);
+    run(&mut w, &pool, &[ChunkPos { x: 0, z: 0 }], 12);
+    while !w.relight.is_empty() {
+        w.relight(&pool, true);
+    }
+    // A chunk at the edge of the loaded land: one beside it is not full.
+    assert!(w.set_block([20, -35, 0], 1).is_some());
+    w.relight(&pool, false);
+    assert!(!w.relight.is_empty(), "under the open sky the water dims");
+    while !w.relight.is_empty() {
+        w.relight(&pool, true);
+    }
+    assert!(w.set_block([20, -40, 0], 1).is_some());
+    w.relight(&pool, false);
     assert!(w.relight.is_empty(), "{:?}", w.relight);
 }

@@ -122,6 +122,15 @@ impl Lighting for VanillaLighting {
         self.props.class(old) != self.props.class(new)
     }
 
+    fn only_dims_falling_light(&self, old: u32, new: u32) -> bool {
+        let of = |state| self.props.get(self.props.class(state));
+        let (old, new) = (of(old), of(new));
+        // Light that spreads loses a level at each step with a dampening of 0 as with 1.
+        old.emission == new.emission
+            && old.faces == new.faces
+            && old.dampening.max(new.dampening) <= 1
+    }
+
     fn dampening(&self, state: u32) -> u8 {
         self.props.get(self.props.class(state)).dampening
     }
