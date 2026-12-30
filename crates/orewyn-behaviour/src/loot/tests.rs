@@ -4,8 +4,8 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::vanilla::loot::data::LootData;
-use crate::vanilla::loot::item::id;
+use crate::vanilla::loot::data::{Items, LootData, read_folder};
+use crate::vanilla::loot::item::{ItemStack, id};
 use crate::vanilla::loot::named::{Library, What};
 use crate::vanilla::loot::{LootContext, LootError, LootTables};
 use crate::vanilla::worldgen::random::LegacyRandom;
@@ -146,4 +146,32 @@ fn a_roll_gives_a_bounded_number_of_stacks() {
         .roller()
         .roll(table, &LootContext::default(), &mut random, &mut out);
     assert_eq!(out.len(), 4096);
+}
+
+#[test]
+fn a_component_at_the_default_of_its_item_is_no_change() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
+    if !dir.join("reports/items").is_dir() {
+        eprintln!("data/vanilla/26.4.1 has no item reports: run `cargo xtask extract-data`");
+        return;
+    }
+    let items = Items::load(&dir).expect("the item reports load");
+    let reports = read_folder(&dir.join("reports/items")).expect("the item reports read");
+    let mut checked = 0;
+    for (name, report) in reports {
+        let defaults = report["components"].as_object().expect("components");
+        let mut stack = ItemStack::new(name, 1);
+        for (key, value) in defaults {
+            stack.set(key, value.clone());
+        }
+        checked += stack.components.len();
+        items.strip_defaults(&mut stack);
+        assert!(stack.components.is_empty(), "{stack:?}");
+        for (key, value) in defaults {
+            stack.set(key, json!([value]));
+        }
+        items.strip_defaults(&mut stack);
+        assert_eq!(stack.components.len(), defaults.len(), "{}", stack.item);
+    }
+    assert!(checked > 10_000, "{checked} default components");
 }
