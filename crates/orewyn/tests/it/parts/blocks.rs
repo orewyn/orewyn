@@ -1,9 +1,6 @@
 //! What blocks no longer do by themselves: growth, fire spread, ageing copper, portals and
 //! the loot of structures.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
@@ -11,9 +8,11 @@ use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use super::off;
 use crate::common;
 use crate::loot_chests;
-use common::building::{HOTBAR, assert_blocks, item, joined, place, start, state, state_of, world};
+use common::building::{
+    HOTBAR, item, joined, passes, place, seen_until_ack, start, state, state_of, world,
+};
 use common::portals;
-use common::worlds::seen;
+use common::worlds::{seen, stays};
 
 /// A creative player on stone, with `part` off and the random ticks as fast as they go.
 async fn fast_ticks(part: &str) -> (Instance, TestClient) {
@@ -29,13 +28,14 @@ async fn without_growth_wheat_stays_young_even_with_bone_meal() {
     let (instance, mut ann) = fast_ticks("vanilla:growth").await;
     instance.command("setblock 2 62 0 farmland");
     instance.command("setblock 2 63 0 wheat");
-    seen(&mut ann, 500).await;
+    passes(&mut ann, [2, 63, 0], "wheat[age=0]").await;
     ann.set_creative_slot(HOTBAR, item("bone_meal"))
         .await
         .unwrap();
     ann.use_item_on([2, 63, 0], BlockFace::Up, 1).await.unwrap();
-    seen(&mut ann, 3_000).await;
-    assert_blocks(&ann, &[([2, 63, 0], state_of("wheat[age=0]"))]);
+    seen_until_ack(&mut ann, 1).await;
+    let young = |c: &TestClient| c.block_at(2, 63, 0) == state_of("wheat[age=0]");
+    stays(&mut ann, 3_000, young).await;
     instance.shutdown().await;
 }
 
@@ -49,16 +49,17 @@ async fn without_fire_spread_wool_does_not_burn() {
     place(&mut ann, "netherrack", [0, 62, 3], 1).await;
     instance.command("setblock 1 63 3 white_wool");
     instance.command("setblock 0 64 3 fire");
-    seen(&mut ann, 15_000).await;
-    assert_blocks(
-        &ann,
-        &[
-            ([3, 63, 3], state("air")),
-            ([3, 64, 3], state("white_wool")),
-            ([1, 63, 3], state("white_wool")),
-        ],
-    );
-    assert_ne!(ann.block_at(0, 64, 3), state("air"), "the fire went out");
+    passes(&mut ann, [3, 64, 3], "white_wool").await;
+    passes(&mut ann, [1, 63, 3], "white_wool").await;
+    passes(&mut ann, [0, 64, 3], "fire").await;
+    let unburnt = |c: &TestClient| {
+        c.block_at(3, 63, 3) == state("air")
+            && c.block_at(3, 64, 3) == state("white_wool")
+            && c.block_at(1, 63, 3) == state("white_wool")
+            // The fire did not go out.
+            && c.block_at(0, 64, 3) != state("air")
+    };
+    stays(&mut ann, 15_000, unburnt).await;
     instance.shutdown().await;
 }
 
@@ -66,8 +67,9 @@ async fn without_fire_spread_wool_does_not_burn() {
 async fn without_ageing_copper_stays_bright() {
     let (instance, mut ann) = fast_ticks("vanilla:copper").await;
     instance.command("setblock 2 63 0 copper_block");
-    seen(&mut ann, 5_000).await;
-    assert_blocks(&ann, &[([2, 63, 0], state("copper_block"))]);
+    passes(&mut ann, [2, 63, 0], "copper_block").await;
+    let bright = |c: &TestClient| c.block_at(2, 63, 0) == state("copper_block");
+    stays(&mut ann, 5_000, bright).await;
     instance.shutdown().await;
 }
 
@@ -84,11 +86,13 @@ async fn without_portals_a_fire_in_a_frame_lights_none() {
     let mut ann = joined(&instance, "Ann").await;
     portals::build_frame(&mut ann).await;
     portals::click(&mut ann, "stick", [1, 63, 3], BlockFace::Up).await;
-    seen(&mut ann, 1_500).await;
-    for at in portals::INSIDE.iter().skip(1) {
-        assert_blocks(&ann, &[(*at, state("air"))]);
-    }
-    assert_blocks(&ann, &[([1, 64, 3], state_of("fire"))]);
+    passes(&mut ann, [1, 64, 3], "fire").await;
+    let unlit = |c: &TestClient| {
+        let inside = portals::INSIDE.iter().skip(1);
+        let mut empty = inside.map(|&[x, y, z]| c.block_at(x, y, z) == state("air"));
+        empty.all(|air| air) && c.block_at(1, 64, 3) == state_of("fire")
+    };
+    stays(&mut ann, 1_500, unlit).await;
     instance.shutdown().await;
 }
 
@@ -98,11 +102,9 @@ async fn without_loot_a_chest_of_a_structure_is_empty() {
     let path = dir.path().join("world");
     let instance = loot_chests::start_with(&path, &off(&["vanilla:loot"])).await;
     let mut ann = loot_chests::open(&instance).await;
-    ann.client
-        .seen_in(Duration::from_millis(500))
-        .await
-        .unwrap();
-    assert!((0..27).all(|slot| ann.screen().at(slot).is_none()));
+    ann.until(|p| p.open.is_some()).await;
+    ann.stays(500, |p| (0..27).all(|slot| p.screen().at(slot).is_none()))
+        .await;
     instance.shutdown().await;
 }
 
@@ -119,8 +121,9 @@ async fn without_hives_shears_take_no_honeycomb() {
     seen(&mut ann, 500).await;
     ann.set_creative_slot(HOTBAR, item("shears")).await.unwrap();
     ann.use_item_on([2, 63, 0], BlockFace::Up, 1).await.unwrap();
-    seen(&mut ann, 1_500).await;
-    let full = state_of("beehive[facing=north,honey_level=5]");
-    assert_blocks(&ann, &[([2, 63, 0], full)]);
+    seen_until_ack(&mut ann, 1).await;
+    let full =
+        |c: &TestClient| c.block_at(2, 63, 0) == state_of("beehive[facing=north,honey_level=5]");
+    stays(&mut ann, 1_500, full).await;
     instance.shutdown().await;
 }

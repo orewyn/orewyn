@@ -41,7 +41,8 @@ async fn a_book_goes_onto_a_lectern_by_hand_and_comes_back() {
     let (instance, mut ann) = setup(None).await;
     instance.command("setblock 1 63 1 lectern");
     instance.command("give Ann writable_book");
-    ann.wait(600).await;
+    ann.until(|ann| shows(ann, "lectern") && books(ann) == 1)
+        .await;
 
     ann.use_on(LECTERN).await;
     ann.until(|ann| shows(ann, "lectern[has_book=true]")).await;
@@ -54,13 +55,13 @@ async fn a_book_goes_onto_a_lectern_by_hand_and_comes_back() {
     // No click moves the book.
     let window = ann.window();
     ann.click(window, 0, 0, ContainerInput::QuickMove).await;
-    ann.wait(400).await;
+    ann.synced().await;
     assert_eq!(books(&ann), 0);
 
     press(&mut ann, TAKE).await;
     ann.until(|ann| books(ann) == 1).await;
     ann.until(|ann| shows(ann, "lectern")).await;
-    let stats = Screen::ask(&mut ann.client).await;
+    let stats = Screen::after(&mut ann).await;
     assert_eq!(stats.custom("interact_with_lectern"), Some(1));
     instance.shutdown().await;
 }
@@ -70,14 +71,14 @@ async fn a_book_goes_onto_a_lectern_by_hand_and_comes_back() {
 async fn a_spectator_takes_no_book_from_a_lectern() {
     let (instance, mut ann) = setup(None).await;
     instance.command(FILLED);
-    ann.wait(600).await;
+    ann.until(|ann| shows(ann, "lectern[has_book=true]")).await;
     ann.use_on(LECTERN).await;
     ann.until(|ann| ann.open.is_some()).await;
     instance.command("gamemode spectator Ann");
-    ann.wait(300).await;
+    ann.until(|ann| ann.heard.mode == Some(3)).await;
 
     press(&mut ann, TAKE).await;
-    ann.wait(500).await;
+    ann.synced().await;
     assert_eq!(books(&ann), 0);
     assert!(shows(&ann, "lectern[has_book=true]"));
     instance.shutdown().await;
@@ -89,7 +90,7 @@ async fn a_lectern_keeps_its_page_over_a_restart_and_drops_its_book_when_broken(
     let world = folder.path().join("world");
     let (instance, mut ann) = setup(Some(&world)).await;
     instance.command(FILLED);
-    ann.wait(600).await;
+    ann.until(|ann| shows(ann, "lectern[has_book=true]")).await;
     ann.use_on(LECTERN).await;
     ann.until(|ann| ann.data.get(&0) == Some(&0)).await;
 
@@ -107,7 +108,7 @@ async fn a_lectern_keeps_its_page_over_a_restart_and_drops_its_book_when_broken(
     ann.until(|ann| ann.data.get(&0) == Some(&1)).await;
     ann.close().await;
     instance.command("gamemode creative Ann");
-    ann.wait(400).await;
+    ann.until(|ann| ann.heard.mode == Some(1)).await;
     let started = PlayerActionKind::StartDestroyBlock;
     dig(&mut ann.client, started, LECTERN, 90).await;
     // The dig is handled before the game mode changes again.

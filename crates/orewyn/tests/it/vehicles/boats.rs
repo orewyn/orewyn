@@ -9,8 +9,8 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use super::rides::put_back;
 use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::common::inventory::{Player, some};
-use crate::common::worlds::{join, next_seen, others_until, seen};
-use crate::minecarts::{open, others, removed, spawned};
+use crate::common::worlds::{join, next_seen, no_others_for, others_until, seen};
+use crate::minecarts::{hit_until_gone, open, others, removed, spawned};
 
 /// Looking east and down at the pool from the shore.
 const AT_THE_WATER: (f32, f32) = (-90.0, 35.0);
@@ -153,17 +153,10 @@ async fn enough_hits_break_a_boat_into_its_item() {
         .unwrap();
     let got = others_until(&mut ann, |got| !spawned(got).is_empty()).await;
     let boat = spawned(&got)[0].0;
-    let mut got = Vec::new();
-    for _ in 0..20 {
-        ann.attack(boat).await.unwrap();
-        got.extend(others(&mut ann, 300).await);
-        if removed(&got, boat) {
-            break;
-        }
-    }
-    got.extend(others(&mut ann, 500).await);
+    let got = hit_until_gone(&mut ann, boat).await;
     assert!(removed(&got, boat), "{got:?}");
     assert_eq!(spawned(&got).len(), 1, "its item: {got:?}");
+    no_others_for(&mut ann, 500, |o| matches!(o, Other::Spawned { .. })).await;
     instance.shutdown().await;
 }
 
