@@ -2,6 +2,7 @@
 //! ([ADR-0646](../../../docs/adr/ADR-0646-plugins-control-the-ticks.md)).
 //! None of it is saved: an instance starts at [`NORMAL_RATE`] and not frozen.
 
+pub use crate::kernel::instance_facts::operations::{InstanceOp, StartArea};
 use std::collections::BTreeMap;
 use std::time::Duration;
 

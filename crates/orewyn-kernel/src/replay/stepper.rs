@@ -49,6 +49,10 @@ impl Stepper {
         }
         self.state.follow_sends(record);
         self.state.tick_times.recorded = Some(record.tick_micros);
+        let held = self.state.tick_times.operations.get_or_insert_default();
+        if let Some(changed) = &record.operations {
+            held.clone_from(changed);
+        }
         let taken = record.inputs.iter().filter_map(|input| match input {
             Input::Taken { point, inputs } => Some((*point, inputs.clone())),
             _ => None,

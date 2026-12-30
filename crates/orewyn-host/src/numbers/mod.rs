@@ -14,6 +14,7 @@ mod ground;
 mod instance;
 mod loot;
 mod online;
+mod operations;
 mod players;
 mod recipes;
 mod rest;
@@ -150,6 +151,9 @@ pub(crate) fn link(
         "host:entities/any" => entities_any::any(import),
         "host:npcs/write" => entities::npcs(import),
         "host:instance/manage" => instance::link(import),
+        "host:instance/backups" => operations::backups(import),
+        "host:instance/pregeneration" => operations::pregeneration(import),
+        "host:instance/profiler" => operations::profiler(import),
         "host:mobs/ground" => ground::link(import),
         _ => None,
     }

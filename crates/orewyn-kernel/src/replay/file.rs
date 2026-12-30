@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 
-use super::hex_bytes;
+use crate::kernel::replay::ReloadRecord;
 use crate::model::Input;
 use serde::{Deserialize, Serialize};
 
@@ -91,6 +91,10 @@ pub struct TickRecord {
     /// The average tick time that plugins could read in this tick, in microseconds.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub tick_micros: u32,
+    /// What plugins could read of backups, pregeneration and the profiler, in the ticks
+    /// in which it changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operations: Option<crate::model::operations::Operations>,
     /// A stable hash of the tick's outputs.
     pub digest: u64,
     /// The outputs as text, when the header says `full`.
@@ -104,27 +108,6 @@ pub struct TickRecord {
 )]
 const fn is_zero(n: &u32) -> bool {
     *n == 0
-}
-
-/// A file of a reload set: a package that was added or changed, or removed.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReloadFile {
-    /// The file name in the plugin directory.
-    pub name: String,
-    /// The package bytes, as hex; `None` for a package that was removed.
-    #[serde(with = "hex_bytes")]
-    pub bytes: Option<Vec<u8>>,
-}
-
-/// A reload set as the tick that applied it saw it
-/// ([ADR-0067](../../../../docs/adr/ADR-0067-reload-in-replay.md)).
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct ReloadRecord {
-    /// The packages of the set.
-    pub files: Vec<ReloadFile>,
-    /// The text of the config file, when it is part of the set.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub config: Option<String>,
 }
 
 /// A whole file.
