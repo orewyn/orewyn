@@ -2326,6 +2326,7 @@ version = "0.0.1"
 dependencies = [
  "libm",
  "orewyn-nbt",
+ "postcard",
  "serde",
  "serde_json",
  "thiserror",

@@ -20,4 +20,9 @@ interface files {
   /// The bytes of the file `path` from `offset`, at most 1 MiB of them. It is empty
   /// at and after the end.
   read: func(path: string, offset: u64) -> result<list<u8>, string>;
+
+  /// The block states of `reports/blocks.json` in the packed form of the registry that the
+  /// SDK reads (`vanilla_data::block_registry`). A plugin reads this in place of the report,
+  /// which takes much longer to parse.
+  blocks: func() -> result<list<u8>, string>;
 }
