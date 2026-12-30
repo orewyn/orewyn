@@ -3,9 +3,10 @@
 
 use crate::common;
 
+use common::answers::seen_until;
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use common::worlds::{TWO_WORLDS, join, message, nothing_for};
 use orewyn::tools::testclient::Seen;
 
 fn stopped(name: Option<&str>, category: Option<&str>) -> Seen {
@@ -19,7 +20,9 @@ fn stopped(name: Option<&str>, category: Option<&str>) -> Seen {
 async fn a_plugin_plays_and_stops_sounds_and_is_refused_over_the_limits() {
     let instance = plugins::start(&only("test:sounds"), TWO_WORLDS).await;
     let (mut ann, joined) = join(&instance, "Ann").await;
-    let seen = seen(&mut ann, 2000).await;
+    let last = message("32: at most 32 sounds a tick for one player");
+    let seen = seen_until(&mut ann, |got| got.contains(&last)).await;
+    nothing_for(&mut ann, 800, |_| true).await;
     let (first, later) = seen.split_at(7.min(seen.len()));
     assert_eq!(
         first,
@@ -54,9 +57,6 @@ async fn a_plugin_plays_and_stops_sounds_and_is_refused_over_the_limits() {
     assert_eq!(name, "minecraft:entity.villager.yes");
     assert_ne!(*entity, joined.entity_id);
     assert_eq!(stops, vec![stopped(None, None); 30]);
-    assert_eq!(
-        *refused,
-        message("32: at most 32 sounds a tick for one player")
-    );
+    assert_eq!(*refused, last);
     instance.shutdown().await;
 }

@@ -2,8 +2,9 @@
 
 use crate::common;
 
+use common::answers::hears_all;
 use common::plugins::{self, stage, world};
-use common::worlds::{TWO_WORLDS, join, message, respawn, seen};
+use common::worlds::{TWO_WORLDS, join, message, respawn};
 use orewyn::tools::testclient::TestClient;
 
 const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
@@ -58,18 +59,13 @@ async fn a_call_to_the_one_copy_of_a_provider_is_answered_for_each_world() {
     let dir = api_dir();
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(
-        seen(&mut ann, 500).await,
-        [message("api answers from orewyn:lobby")]
-    );
+    hears_all(&mut ann, &[message("api answers from orewyn:lobby")]).await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    assert_eq!(
-        seen(&mut bob, 800).await,
-        [
-            message("api answers from orewyn:lobby"),
-            respawn("orewyn:arena", ARENA),
-            message("api answers from orewyn:arena"),
-        ]
-    );
+    let moved = [
+        message("api answers from orewyn:lobby"),
+        respawn("orewyn:arena", ARENA),
+        message("api answers from orewyn:arena"),
+    ];
+    hears_all(&mut bob, &moved).await;
     instance.shutdown().await;
 }

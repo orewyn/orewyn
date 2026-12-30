@@ -62,7 +62,9 @@ A test waits until what it expects is there, and gives up only after a long limi
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
 | What happens in a fight or to the client's own player | `worlds::fought_until`, `fights::effects_until` |
+| Exactly these things, and nothing more | `answers::hears_all`, or `worlds::hears_only` for one |
 | What the instance says in chat, or what it sends after a click | `Player::until_said`, `click_shown` |
+| That the instance ran what the console was told | `Player::console_ran`, or `answers::up_to_now` for a client |
 | A change of game mode | `clicks::game_mode` |
 | A timer of the game that nothing shows, such as a cooldown | `clock::ticks_pass`, or `fights::fought_for_ticks` when the client must go on reading |
 | That the instance handled what the player sent | `Player::synced` |
