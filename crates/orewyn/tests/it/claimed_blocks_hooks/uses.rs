@@ -3,8 +3,9 @@
 
 use orewyn::protocol::generated::types::BlockFace;
 
-use super::{AT, set, start_in};
+use super::{AT, start_in};
 use crate::common::inventory::{Player, some};
+use crate::common::scene;
 
 /// The first hotbar slot of the inventory window.
 const HOTBAR_SLOT: usize = 36;
@@ -13,9 +14,9 @@ const HOTBAR_SLOT: usize = 36;
 async fn a_taken_click_wears_a_tool_shrinks_a_stack_and_empties_a_bucket() {
     let (_dir, instance, ann) = start_in("survival", "stone", "\"use\"").await;
     let mut ann = Player::new(ann);
-    set(&instance, AT, "stone");
-    for given in ["shears", "bone 2", "water_bucket"] {
-        instance.command(&format!("give Ann {given}"));
+    scene::block(&instance, AT, "minecraft:stone");
+    for (item, count) in [("shears", 1), ("bone", 2), ("water_bucket", 1)] {
+        scene::give(&instance, "Ann", item, count);
     }
     let [x, y, z] = AT;
     ann.until(|ann| {
