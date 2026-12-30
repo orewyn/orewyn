@@ -73,12 +73,12 @@ async fn a_smash_throws_the_mobs_around_its_target() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let cow = summoned(&instance, &mut ann, "cow", "1.5 63 0.5", "{NoAI:1b}").await;
-    // Out of the reach of a sweep, within that of a smash.
-    let pig = summoned(&instance, &mut ann, "pig", "3.5 63 0.5", "").await;
     instance.command("give Ann mace");
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     // A mace is ready again after 34 ticks.
     fought_for_ticks(&instance, &mut ann, 40).await;
+    // Out of the reach of a sweep, within that of a smash. It comes last, as it walks.
+    let pig = summoned(&instance, &mut ann, "pig", "3.5 63 0.5", "").await;
     leave_floor(&mut ann, 66.0).await;
     fought_for_ticks(&instance, &mut ann, 2).await;
     leave_floor(&mut ann, 63.0).await;
