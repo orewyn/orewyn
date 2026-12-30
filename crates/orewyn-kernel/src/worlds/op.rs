@@ -20,6 +20,8 @@ pub enum Op {
     },
     /// A change of the scoreboard of the instance, from `host:scoreboard/write`.
     Scoreboard(Box<crate::model::scoreboard::ScoreChange>),
+    /// A change of the operators, the bans or the whitelist, from `host:access/write`.
+    Access(Box<crate::model::ManagementCall>),
     /// The tick rate, a freeze, a step or a sprint.
     Ticks(crate::kernel::ticking::TickChange),
     /// The completions that a plugin has for an argument of its command.
@@ -155,11 +157,8 @@ pub enum Op {
     },
     /// Keep a chunk loaded, or let it go.
     ChunkTicket(super::ChunkAsk),
-    /// End a temporary world.
-    Unload {
-        /// Its ID.
-        id: String,
-    },
+    /// End the temporary world with this ID.
+    Unload(String),
     /// Move a player.
     Move {
         /// The player.

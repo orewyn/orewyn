@@ -76,6 +76,8 @@ pub struct Worlds {
     critical: Arc<critical::Critical>,
     /// The day clock and the dimension type of each world.
     clocks: Table<BTreeMap<String, world_settings::WorldClock>>,
+    /// The operators, the bans and the whitelist, which the instance shares with its logins.
+    access: Table<Option<Lists>>,
     /// The other settings of each world, published by the kernel.
     states: Table<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
@@ -202,6 +204,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;
+pub use permissions::Lists;
 mod placed;
 mod placeholders;
 mod plugin_data;

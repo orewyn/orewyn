@@ -548,6 +548,14 @@ fn planned(ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
 }
 ```
 
+## Operators, bans and the whitelist
+
+`ctx.operators`, `banned_players`, `banned_addresses`, `whitelist` and `whitelist_on` read the access lists (permission `host:access/read`). `ctx.add_operator`, `remove_operator`, `add_ban`, `remove_ban`, `add_address_ban`, `remove_address_ban`, `add_to_whitelist`, `remove_from_whitelist`, `set_whitelist` and `reload_whitelist` change them (permission `host:access/write`). Neither permission includes the other, and no other permission includes one of them.
+
+A change does what the built-in command does: it writes the vanilla file, disconnects whom it must, reaches the other instances of a cluster and tells the clients of the management protocol. It applies after the calls of the tick. The log says which plugin changed which list.
+
+A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service.
+
 ## Look up profiles
 
 `ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: an `Answer<Option<Profile>>`. It holds `None` when no player has the name or the UUID, and an error when the profile service did not answer. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR-0375](../../adr/ADR-0375-plugins-look-up-profiles.md)).

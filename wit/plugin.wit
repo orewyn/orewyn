@@ -417,6 +417,8 @@ world world-plugin {
   import host:data-packs/files@0.1.0;
   import host:data-packs/manage@0.1.0;
   import host:templates/write@0.1.0;
+  import host:access/read@0.1.0;
+  import host:access/write@0.1.0;
   import host:saved-worlds/manage@0.1.0;
   import host:saved-worlds/delete@0.1.0;
   import host:storage/write@0.1.0;

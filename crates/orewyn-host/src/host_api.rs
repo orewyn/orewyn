@@ -3,8 +3,9 @@ use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
 use crate::plugin::host::ctx::{Caller, Ctx};
 use crate::plugin::host::{
-    host_commands, host_data, host_maps, host_nbt, host_placeholders, host_plugin_data,
-    host_queued, host_scoreboard, host_storage, host_world_read, host_world_settings, host_worlds,
+    host_access, host_commands, host_data, host_maps, host_nbt, host_placeholders, host_players,
+    host_plugin_data, host_queued, host_scoreboard, host_storage, host_world_read,
+    host_world_settings, host_worlds,
 };
 
 pub(crate) use crate::plugin::host_contracts::{
@@ -103,7 +104,7 @@ pub fn call(
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
         }
-        (_, f, [Value::Handle(p), rest @ ..]) if of_a_player(contract) => {
+        (_, f, [Value::Handle(p), rest @ ..]) if host_players::of_a_player(contract) => {
             player(worlds, &by, contract, f, *p, rest)
         }
         ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
@@ -183,16 +184,10 @@ fn stored(
         "host:scoreboard/read" => host_scoreboard::read(worlds, function, args),
         "host:scoreboard/write" => host_scoreboard::write(worlds, by, function, args),
         "host:maps/write" => host_maps::call(worlds, by, function, args),
+        "host:access/read" | "host:access/write" => host_access::call(worlds, by, function, args),
         "host:tests/run" => crate::plugin::host::host_tests::call(worlds, by, function, args),
-        _ => crate::plugin::host::host_players::moderate(worlds, by, contract, function, args),
+        _ => host_players::moderate(worlds, by, contract, function, args),
     }
-}
-
-/// Whether every function of the contract names a player first.
-fn of_a_player(contract: &str) -> bool {
-    ["host:players/", "host:progress/", "host:clients/"]
-        .iter()
-        .any(|family| contract.starts_with(family))
 }
 
 /// The contracts about one player, who is the first argument.
@@ -204,7 +199,7 @@ fn player(
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
-    use crate::plugin::host::{host_clients, host_players, host_progress};
+    use crate::plugin::host::{host_clients, host_progress};
     let call = match contract {
         "host:progress/read" | "host:progress/write" => host_progress::call,
         "host:clients/read" | "host:clients/manage" => host_clients::call,

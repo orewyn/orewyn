@@ -46,6 +46,7 @@ mod error;
 mod events;
 pub mod folders;
 mod giving_call;
+mod host_access;
 mod host_advancements;
 mod host_api;
 mod host_biomes;
