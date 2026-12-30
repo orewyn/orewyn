@@ -27,7 +27,10 @@ fn still() -> String {
     )
 }
 
-async fn start(dir: &Dir, natives: Vec<Box<dyn NativePlugin>>) -> (Instance, TestClient) {
+pub(super) async fn start(
+    dir: &Dir,
+    natives: Vec<Box<dyn NativePlugin>>,
+) -> (Instance, TestClient) {
     logs::capture();
     let config = config(dir, &still());
     let instance = Instance::start_full(&config, natives, None, &providers("stone"))
@@ -75,7 +78,7 @@ fn clocks(count: i32) -> Vec<[[i32; 3]; 2]> {
 }
 
 /// `test:crops` with the observers claimed, or with nothing claimed.
-fn crops(claimed: bool) -> Dir {
+pub(super) fn crops(claimed: bool) -> Dir {
     let blocks = if claimed {
         "[blocks]\n\"minecraft:observer\" = [\"scheduled-tick\", \"shape\"]\n"
     } else {
