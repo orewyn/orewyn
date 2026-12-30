@@ -1,5 +1,5 @@
-//! A plugin takes the names of commands that operate the instance, and lists the commands
-//! that a sender can run, as `help` shows them.
+//! A plugin takes the name of a command that operates the instance, and lists the commands
+//! that a sender can run, as a `help` shows them.
 
 use crate::common;
 
@@ -11,7 +11,7 @@ use orewyn::tools::testclient::TestClient;
 const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
 
 #[tokio::test]
-async fn a_plugin_takes_help_and_stop_and_lists_what_each_sender_may_run() {
+async fn a_plugin_takes_stop_and_lists_what_each_sender_may_run() {
     let extra = format!("{TWO_WORLDS}{RCON}");
     let instance = plugins::start(&plugins::package_of("orewyn_test_help"), &extra).await;
     let (mut ann, _) = join(&instance, "Ann").await;
@@ -22,21 +22,21 @@ async fn a_plugin_takes_help_and_stop_and_lists_what_each_sender_may_run() {
     // The plugin's `stop` replaces the built-in one, and the instance goes on.
     assert_eq!(admin.run("stop").await, "not stopping");
     for (line, told) in [
-        ("help stop", "/stop  [] Stops nothing"),
-        // Of another plugin, and built in, at the console's level.
-        ("help vault", "/vault open [] Opens the vault"),
+        ("guide stop", "/stop  [] Stops nothing"),
+        // Of another plugin, at the console's level.
+        ("guide vault", "/vault open [] Opens the vault"),
         // A way that needs a player is not for the console.
-        ("help peek", "no such command"),
+        ("guide peek", "no such command"),
     ] {
         assert_eq!(admin.run(line).await, told, "{line}");
     }
-    assert!(admin.run("help op").await.starts_with("/op "));
+    // And built in.
+    assert!(admin.run("guide version").await.starts_with("/version "));
 
     // A player with no level gets their own list.
     for (line, told) in [
-        ("help peek", "/peek  [] Looks at the vault"),
-        ("help vault", "no such command"),
-        ("help op", "no such command"),
+        ("guide peek", "/peek  [] Looks at the vault"),
+        ("guide vault", "no such command"),
     ] {
         ann.command(line).await.unwrap();
         let wanted = message(told);

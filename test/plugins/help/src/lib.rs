@@ -1,5 +1,5 @@
-//! `help` and `stop` as a plugin provides them, in place of the built-in ones, and the
-//! commands of a second plugin, which `help` lists too.
+//! `stop` as a plugin provides it, in place of the built-in one, and `guide`, which shows
+//! the commands that a sender can run, those of a second plugin among them.
 #![no_std]
 
 extern crate alloc;
@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 use orewyn::cmd::{Later, Listed};
 use orewyn::prelude::*;
 
-/// `/help <name>`: one line for each way of the command, with its aliases and description.
+/// `/guide <name>`: one line for each way of the command, with its aliases and description.
 #[orewyn::plugin(id = "test:help")]
 #[derive(Default)]
 struct Help {
@@ -21,8 +21,8 @@ struct Help {
 
 #[orewyn::handlers(id = "test:help")]
 impl Help {
-    #[orewyn::command("help <command:word>")]
-    fn help(&mut self, ctx: &mut Ctx, cmd: &Command, command: &str) -> Result<(), Error> {
+    #[orewyn::command("guide <command:word>")]
+    fn guide(&mut self, ctx: &mut Ctx, cmd: &Command, command: &str) -> Result<(), Error> {
         let source = cmd.source().ok_or_else(|| Error::new("no source"))?;
         let ticket = cmd.fetch_commands(ctx, source)?;
         self.waiting.push((ticket, cmd.later(ctx), command.into()));

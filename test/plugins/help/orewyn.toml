@@ -1,5 +1,5 @@
-# Takes `help` and `stop`, two names of commands that operate the instance, and adds commands
-# of a second plugin for `help` to list, for the integration tests.
+# Takes `stop`, the name of a command that operates the instance, lists commands with `guide`,
+# and adds commands of a second plugin for it to list, for the integration tests.
 [[plugin]]
 id = "test:help"
 version = "0.1.0"
