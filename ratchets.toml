@@ -14,14 +14,14 @@
 "crates/orewyn-contracts" = 11
 "crates/orewyn-database" = 2
 "crates/orewyn-datapack" = 1
-"crates/orewyn-edge" = 16
+"crates/orewyn-edge" = 17
 "crates/orewyn-host" = 17
 "crates/orewyn-kernel" = 104
 "crates/orewyn-linear" = 1
 "crates/orewyn-macros" = 1
 "crates/orewyn-model" = 19
 "crates/orewyn-nbt" = 10
-"crates/orewyn-net" = 4
+"crates/orewyn-net" = 5
 "crates/orewyn-polar" = 4
 "crates/orewyn-protocol" = 2
 "crates/orewyn-random" = 1

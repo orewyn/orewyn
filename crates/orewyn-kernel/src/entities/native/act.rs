@@ -73,7 +73,7 @@ impl State {
             self.gesture(id, gesture);
         }
         self.choose_target(id, action.target);
-        self.point_at(id, action.aims);
+        self.point_at(id, action.aims, action.heads);
         self.act_with_items(id, &mut action);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
@@ -153,7 +153,7 @@ impl State {
         {
             return;
         }
-        self.point_at(id, action.aims);
+        self.point_at(id, action.aims, action.heads);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }

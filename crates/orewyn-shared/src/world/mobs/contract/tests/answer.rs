@@ -65,6 +65,7 @@ fn an_answer_round_trips() {
                 projectiles: Vec::from([String::from("trident")]),
                 sound: String::from("entity.breeze.deflect"),
             }),
+            heads: [MobTarget::Entity(8), MobTarget::Nobody, MobTarget::Keep],
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));
