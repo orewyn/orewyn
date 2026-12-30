@@ -49,7 +49,9 @@ pub(crate) enum Impacted {
 fn face_of(struck: Struck, velocity: [f64; 3]) -> u8 {
     let before = struck.before(velocity);
     let step = [0, 1, 2].map(|a| before[a] - struck.block[a]);
-    (0..6).find(|&face| normal(face) == step).unwrap_or(1)
+    (0..6)
+        .find(|&face| normal(face) == step.into())
+        .unwrap_or(1)
 }
 
 impl State {

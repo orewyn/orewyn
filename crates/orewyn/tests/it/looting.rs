@@ -1,8 +1,5 @@
 //! Looting on the weapon of the player who kills a mob (issue #669).
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, ItemStack};
 
@@ -10,6 +7,7 @@ use crate::common;
 use crate::enchanted_tools::{ann, equip};
 use crate::mobs_hurt::{config, hunt, next, spawned};
 use common::building::{item, start};
+use common::worlds::others_until;
 
 /// Looting in the enchantment registry, at a level that no roll can miss.
 const LOOTING: (i32, i32) = (18, 100);
@@ -44,12 +42,10 @@ async fn looting_adds_to_what_a_mob_that_a_player_kills_drops() {
     let seen = next(&mut ann.client, |s| !spawned(s, "zombie").is_empty()).await;
     let zombie = spawned(&seen, "zombie")[0];
     let mut seen = hunt("zombie", &instance, &mut ann.client, zombie).await;
-    seen.extend(
-        ann.client
-            .others_in(Duration::from_millis(500))
-            .await
-            .unwrap(),
-    );
+    // What it dropped is on its way before a cow that is summoned now.
+    instance.command("summon cow -8 63 -8 {NoAI:1b}");
+    let cow = |got: &[Other]| !spawned(got, "cow").is_empty();
+    seen.extend(others_until(&mut ann.client, cow).await);
     // Without Looting a zombie gives two pieces of flesh at most, and the rare drop that only
     // a player gets hardly ever comes. At this level the rare drop is certain, and the seed of
     // the world fixes what Looting adds.

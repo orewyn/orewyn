@@ -57,7 +57,7 @@ impl Ctx {
         let mob = |row: NearMobRow| NearMob {
             uuid: Uuid(row.uuid),
             kind: row.kind,
-            position: row.position.into(),
+            position: row.position,
         };
         Ok(rows.into_iter().map(mob).collect())
     }

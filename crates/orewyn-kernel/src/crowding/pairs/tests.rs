@@ -5,7 +5,7 @@ fn body(id: u64, x: f64) -> Body {
     Body {
         id: EntityId(id),
         position,
-        bounds: Aabb::of_entity(position, 0.9, 1.4),
+        bounds: Aabb::of_entity(position.into(), 0.9, 1.4),
         solid: true,
         moves: true,
         carries: false,

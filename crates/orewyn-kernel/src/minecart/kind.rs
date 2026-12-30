@@ -86,10 +86,10 @@ impl Cart {
                 [vx * keep, 0.0, vz * keep]
             }
             CartKind::Furnace { fuel, mut push } => {
-                let next = if square(push) > PUSHING {
-                    push = turned(push, [vx, vy, vz]);
+                let next = if square(push.into()) > PUSHING {
+                    push = turned(push.into(), [vx, vy, vz]).into();
                     self.kind = CartKind::Furnace { fuel, push };
-                    let driven = [vx * 0.8 + push[0], 0.0, vz * 0.8 + push[2]];
+                    let driven = [vx * 0.8 + push.x, 0.0, vz * 0.8 + push.z];
                     let wet = if water { 0.1 } else { 1.0 };
                     driven.map(|v| v * wet)
                 } else {
@@ -125,7 +125,7 @@ impl Cart {
             let burned = *fuel > 0;
             *fuel = fuel.saturating_sub(1).max(0);
             if *fuel == 0 {
-                *push = [0.0; 3];
+                *push = [0.0; 3].into();
                 self.wobble.changed |= burned;
             }
         }
@@ -143,7 +143,7 @@ impl Cart {
             fuel += FUEL_PER_ITEM;
         }
         if fuel > 0 {
-            push = [self.position[0] - x, 0.0, self.position[2] - z];
+            push = [self.position[0] - x, 0.0, self.position[2] - z].into();
         }
         self.kind = CartKind::Furnace { fuel, push };
         takes

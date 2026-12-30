@@ -5,6 +5,7 @@
 //! that, so it is bound to the contract registry later, and asks then what the mobs are.
 
 use crate::plugin::logs::{self, Quote};
+use orewyn_model::clock::sleep_blocking;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
@@ -69,7 +70,7 @@ fn asked<T: Wire>(api: &dyn MobsApi, call: impl Fn() -> PluginCall) -> Result<T,
 fn patiently<T>(call: impl Fn() -> Result<T, ContractError>) -> Result<T, ContractError> {
     for _ in 0..TRIES {
         match call() {
-            Err(ContractError::Busy(_)) => std::thread::sleep(PAUSE),
+            Err(ContractError::Busy(_)) => sleep_blocking(PAUSE),
             other => return other,
         }
     }

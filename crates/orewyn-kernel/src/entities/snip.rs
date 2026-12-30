@@ -64,7 +64,7 @@ impl State {
             ([at.x, at.y, at.z], PLAYER.0, PLAYER.1)
         };
         let pos = crate::kernel::drops::block_of(at);
-        if !self.use_reaches(player, Aabb::of_entity(at, width, height)) {
+        if !self.use_reaches(player, Aabb::of_entity(at.into(), width, height)) {
             return false;
         }
         let watched = self.watched(UNLEASH);

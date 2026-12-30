@@ -126,10 +126,14 @@ impl State {
             let Some((_, body, _)) = self.box_of(target) else {
                 continue;
             };
+            let [low, high] = [body.min, body.max].map(<[f64; 3]>::from);
             let closest: f64 = (0..3)
-                .map(|a| (from[a] - from[a].clamp(body.min[a], body.max[a])).powi(2))
+                .map(|a| (from[a] - from[a].clamp(low[a], high[a])).powi(2))
                 .sum();
-            let on_way = body.shrunk(-MARGIN).entered(from, to, 1.0).is_some();
+            let on_way = body
+                .shrunk(-MARGIN)
+                .entered(from.into(), to.into(), 1.0)
+                .is_some();
             if closest >= near * near && on_way && self.may_hurt(attacker, target) {
                 met.push(target);
             }

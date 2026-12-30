@@ -1,6 +1,7 @@
 //! Whether a mob may appear where a spawner puts it, for the spawners of the core and for
 //! those of plugins.
 
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::physics::Aabb;
@@ -32,7 +33,7 @@ pub(crate) fn body_of(e: &crate::kernel::entities::table::Entity) -> Option<Aabb
         let body = e.living.as_ref()?;
         Some((body.build.width.into(), body.build.heights[0].into()))
     });
-    size.map(|(width, height)| Aabb::of_entity(e.position, width, height))
+    size.map(|(width, height)| Aabb::of_entity(e.position.into(), width, height))
 }
 
 impl State {
@@ -45,7 +46,7 @@ impl State {
             .iter()
             // The dead and spectators are in nobody's way.
             .filter(|(p, w)| {
-                let mode = self.worlds.client_of(**p).map(|c| c.mode);
+                let mode = self.worlds.with_row(**p, |c| c.mode);
                 *w == world && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(**p)
             })
             .filter_map(|(p, _)| self.activity.positions.get(p).map(Position::block))
@@ -95,15 +96,18 @@ pub(crate) fn may_appear(
     } = around;
     let bodies = bodies.get_or_insert_with(|| {
         let (width, height) = (0.6, 1.8);
-        let players = players.iter().map(|&p| Aabb::of_entity(p, width, height));
+        let players = players
+            .iter()
+            .map(|&p| Aabb::of_entity(p.into(), width, height));
         let others = entities.of(world).filter_map(|(_, e)| body_of(e));
         players.chain(others).collect()
     });
+    let standing: Vec<Vec3> = players.iter().map(|&p| p.into()).collect();
     let cycle = Cycle {
         seed: view.seed(),
         tick: around.tick,
         day_time: around.day_time,
-        players,
+        players: &standing,
         mobs: &[],
         rules: &[],
         bodies,
@@ -112,7 +116,7 @@ pub(crate) fn may_appear(
         border: around.border,
         monsters: true,
     };
-    spawning.spawner_allows(view, &cycle, kind, feet, light.is_some())
+    spawning.spawner_allows(view, &cycle, kind, feet.into(), light.is_some())
 }
 
 /// The entities of type `kind` whose box reaches into `area`.
@@ -125,10 +129,10 @@ pub(crate) fn count_in(
 ) -> i32 {
     let size = view.providers.spawning.as_ref();
     let size = size.and_then(|s| s.size(kind));
-    let (width, height) = size.unwrap_or_default();
+    let [width, height] = size.unwrap_or_default();
     let found = entities.of(world).filter(|(_, e)| {
         e.kind.info().is_some_and(|i| i.name == kind)
-            && area.intersects(&Aabb::of_entity(e.position, width, height))
+            && area.intersects(&Aabb::of_entity(e.position.into(), width, height))
     });
     i32::try_from(found.count()).unwrap_or(i32::MAX)
 }

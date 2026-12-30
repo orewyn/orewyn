@@ -1,6 +1,7 @@
 //! The fixed facts of blocks, items and biomes that `host:registry` answers with. The answers never
 //! change while an instance runs.
 
+use crate::world::BlockPos;
 use crate::world::prelude::*;
 
 /// Facts and tags of the blocks, items and biomes of the running version. Texts are the `key=value`
@@ -21,7 +22,7 @@ pub trait Facts: Send + Sync + core::fmt::Debug {
     fn block(&self, state: u32) -> Result<String, String>;
 
     /// Whether rain, not snow, falls at `pos` in the biome named `biome` when it rains.
-    fn rainy(&self, biome: &str, pos: [i32; 3]) -> bool;
+    fn rainy(&self, biome: &str, pos: BlockPos) -> bool;
 
     /// The properties of an item.
     ///

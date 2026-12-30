@@ -20,7 +20,7 @@ impl WorldChunks {
         };
         self.points_within(center, RANGE, &[kind], Occupancy::Any)
             .into_iter()
-            .map(|p| p.pos)
+            .map(|p| Pos::from(p.pos))
             .filter(|&p| far(p) <= i64::from(RANGE).pow(2))
             .filter(|&[x, y, z]| self.surface(x, z, HeightmapKind::WorldSurface) == Some(y + 1))
             .min_by_key(|&p| far(p))

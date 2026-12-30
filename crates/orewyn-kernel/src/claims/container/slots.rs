@@ -25,7 +25,7 @@ impl Level {
     /// Another world than the call's, or a block that holds no items.
     pub fn container(&mut self, world: Handle, at: u64) -> Result<(u8, SlotStacks), String> {
         self.check(world)?;
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         if let Some(level) = level_at(&self.chunks, pos) {
             return Ok(composter_slot::slots(&*self.items()?, level));
         }
@@ -60,7 +60,7 @@ impl Level {
             return Err("a station's question changes no container".to_owned());
         }
         self.count()?;
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         if let Some(level) = level_at(&self.chunks, pos) {
             return self.set_composter(pos, level, writes);
         }

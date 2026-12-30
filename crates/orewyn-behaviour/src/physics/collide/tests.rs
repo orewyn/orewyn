@@ -30,11 +30,15 @@ fn physics() -> VanillaPhysics {
 #[test]
 fn a_wall_stops_a_box_and_a_slab_is_stepped_up() {
     let p = physics();
-    let body = Aabb::of_entity([0.5, 0.0, 0.5], 0.6, 1.8);
-    let [x, y, _] = p.collide(&Floor(1), body, [2.0, -0.1, 0.0], 0.6, true);
+    let body = Aabb::of_entity([0.5, 0.0, 0.5].into(), 0.6, 1.8);
+    let [x, y, _]: [f64; 3] = p
+        .collide(&Floor(1), body, [2.0, -0.1, 0.0].into(), 0.6, true)
+        .into();
     assert!((x - 1.2).abs() < 1e-9 && y == 0.0, "{x} {y}");
-    let [x, y, _] = p.collide(&Floor(2), body, [2.0, -0.1, 0.0], 0.6, true);
+    let [x, y, _]: [f64; 3] = p
+        .collide(&Floor(2), body, [2.0, -0.1, 0.0].into(), 0.6, true)
+        .into();
     assert!((x - 2.0).abs() < 1e-9 && (y - 0.5).abs() < 1e-9, "{x} {y}");
-    assert!(p.enters(&Floor(1), body, body.moved([1.5, 0.0, 0.0])));
+    assert!(p.enters(&Floor(1), body, body.moved([1.5, 0.0, 0.0].into())));
     assert!(p.is_free(&Floor(1), body));
 }

@@ -120,7 +120,7 @@ impl State {
         // The plugin hears of the end of the last hold before it starts another.
         self.run_claimed();
         let call = HeldCall {
-            at: packed::block(used.block),
+            at: packed::block(used.block.into()),
             player: self.handles.ensure(player),
             face: side(used.face) as u8,
             off_hand: used.hand == Hand::Off,

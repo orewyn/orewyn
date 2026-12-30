@@ -2,15 +2,16 @@
 //! running world change.
 
 use super::daylight::{eyeblossoms_open, sun_angle};
-use super::heights::{MAPS, counts, update_heights};
+use super::heights::update_heights;
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
+use orewyn_shared::world::behaviour::{BlockBehaviour, BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind};
+use orewyn_shared::world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 use super::world::WorldChunks;
+use crate::kernel::inventory::{Kind, container::halves};
 
 /// Whether the block entity stays when one block turns into the other, as vanilla does: a copper
 /// chest or golem statue that weathers, or is waxed or scraped, keeps what it holds.
@@ -89,46 +90,42 @@ impl WorldChunks {
 
     /// The state ID of a water source.
     pub(crate) fn water(&self) -> Option<u32> {
-        self.settings
-            .blocks
-            .as_ref()?
-            .state_id("minecraft:water", &[])
+        self.states.water()
     }
 
     /// Whether a state is water itself, not a block that holds water.
     pub(crate) fn is_water(&self, state: u32) -> bool {
-        self.settings
-            .blocks
-            .as_ref()
-            .is_some_and(|r| r.block_name(state) == Some("minecraft:water"))
+        self.states.get(state).is_some_and(|s| s.water)
+    }
+
+    /// Whether the block of a state is or holds water.
+    pub(crate) fn holds_water(&self, state: u32) -> bool {
+        self.states.get(state).is_some_and(|s| s.holds_water)
     }
 
     /// The state without the water that it holds.
     pub(crate) fn dried(&self, state: u32) -> u32 {
-        let dried = || {
-            let registry = self.registry()?;
-            let properties: Vec<(&str, &str)> = registry
-                .state(state)?
-                .pairs()
-                .map(|(k, v)| (k, if k == "waterlogged" { "false" } else { v }))
-                .collect();
-            registry.state_id(registry.block_name(state)?, &properties)
-        };
-        dried().unwrap_or(state)
+        let dry = self.states.get(state).map_or(0, |s| s.dry);
+        state.wrapping_add_signed(dry)
     }
 
     /// What the first provider that claims the block of a state knows about it.
-    pub(crate) fn traits(&self, state: u32) -> Option<Traits> {
-        self.behaviour(state).map(|b| b.traits(state))
+    #[must_use]
+    pub fn traits(&self, state: u32) -> Option<Traits> {
+        self.states.get(state)?.traits
     }
 
     /// The provider that answers for the block of a state.
-    pub(crate) fn behaviour(
-        &self,
-        state: u32,
-    ) -> Option<&Arc<dyn orewyn_shared::world::behaviour::BlockBehaviour>> {
-        let name = self.settings.blocks.as_ref()?.block_name(state)?;
-        self.providers.blocks.iter().find(|b| b.claims(name))
+    #[must_use]
+    pub fn behaviour(&self, state: u32) -> Option<&Arc<dyn BlockBehaviour>> {
+        let provider = self.states.get(state)?.provider?;
+        self.providers.blocks.get(usize::from(provider))
+    }
+
+    /// The kind of the container at `pos`, with the positions that its screen shows.
+    pub(crate) fn container(&self, pos: Pos) -> Option<(Kind, Vec<Pos>)> {
+        let of = |state| self.states.get(state)?.container;
+        halves(of, |at| self.state(at), pos)
     }
 
     /// Sets a block of a full chunk, keeps its heightmaps and drops a block entity whose block
@@ -143,15 +140,6 @@ impl WorldChunks {
         let same_block = registry.block_name(old) == registry.block_name(state);
         // A point that stops being one, or becomes another, loses its claims.
         let same_point = poi_of_state(&registry, old) == poi_of_state(&registry, state);
-        let kinds: Vec<(HeightmapKind, bool)> = MAPS
-            .iter()
-            .map(|k| (*k, counts(*k, registry.is_air(state), self.traits(state))))
-            .collect();
-        let found: Vec<(HeightmapKind, Option<i32>)> = kinds
-            .iter()
-            .filter(|(_, matches)| !matches)
-            .map(|(k, _)| (*k, self.top_below(*k, [x, y, z])))
-            .collect();
         let entry = self.entries.get_mut(&cp)?;
         let chunk: &mut Chunk = Arc::make_mut(entry.chunk.as_mut()?);
         chunk.set_block(x, y, z, state)?;
@@ -183,7 +171,11 @@ impl WorldChunks {
             }
             entry.points.take();
         }
-        update_heights(chunk, [x, y, z], &kinds, &found);
+        let states = &self.states;
+        update_heights(chunk, [x, y, z], |state| {
+            let traits = states.get(state).and_then(|s| s.traits);
+            (registry.is_air(state), traits)
+        });
         if let Some(ticking) = &mut entry.ticking {
             let section = (y - self.settings.dimension.min_y) >> 4;
             let section = usize::try_from(section).unwrap_or(usize::MAX);
@@ -197,12 +189,12 @@ impl WorldChunks {
     }
 
     /// The block states of the world.
-    pub(crate) fn registry(&self) -> Option<&orewyn_shared::world::BlockRegistry> {
+    pub(crate) fn registry(&self) -> Option<&BlockRegistry> {
         self.settings.blocks.as_deref()
     }
 
     /// [`Self::registry`], to keep while the chunks change.
-    pub(crate) fn registry_arc(&self) -> Option<Arc<orewyn_shared::world::BlockRegistry>> {
+    pub(crate) fn registry_arc(&self) -> Option<Arc<BlockRegistry>> {
         self.settings.blocks.clone()
     }
 
@@ -227,15 +219,5 @@ impl WorldChunks {
     )> {
         let generator = self.providers.generator.as_ref()?;
         Some((Arc::clone(generator), self.ctx.clone()))
-    }
-
-    /// The y of the first block below `pos` in its column that counts for `kind`.
-    fn top_below(&self, kind: HeightmapKind, [x, y, z]: Pos) -> Option<i32> {
-        let registry = self.settings.blocks.as_ref()?;
-        let min = self.settings.dimension.min_y;
-        (min..y).rev().find(|at| {
-            self.state([x, *at, z])
-                .is_some_and(|s| counts(kind, registry.is_air(s), self.traits(s)))
-        })
     }
 }

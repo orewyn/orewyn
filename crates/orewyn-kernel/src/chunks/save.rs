@@ -1,5 +1,6 @@
 //! Saving changed chunks, and unloading the ones that nobody watches.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -226,7 +227,7 @@ impl WorldChunks {
 
     /// Saves every changed chunk and waits until storage has each one. Returns how long it took.
     pub fn flush(&mut self, pool: &Pool) -> Duration {
-        let started = crate::kernel::replay::clock::now();
+        let started = SystemClock.now();
         // What waits to be lit again would keep its old light.
         while !self.relight.is_empty() {
             self.relight(pool);
@@ -236,6 +237,6 @@ impl WorldChunks {
         self.touch_waiting(&all);
         self.save(pool, None);
         self.commit_now();
-        started.elapsed()
+        SystemClock.since(started)
     }
 }

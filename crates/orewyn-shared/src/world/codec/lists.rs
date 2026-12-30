@@ -2,7 +2,7 @@
 
 use super::reader::{Reader, put_blob, put_count};
 use crate::world::error::WorldError;
-use crate::world::pos::ChunkPos;
+use crate::world::pos::{BlockPos, ChunkPos};
 use crate::world::prelude::*;
 
 /// A neighbour chunk of a generation or light step: its offset from the chunk that is made, and its bytes.
@@ -80,8 +80,8 @@ pub fn decode_positions(bytes: &[u8]) -> Result<Vec<ChunkPos>, WorldError> {
 
 /// A spawn point as bytes: empty for none, else x, y, z as `i32`.
 #[must_use]
-pub fn encode_spawn(spawn: Option<(i32, i32, i32)>) -> Vec<u8> {
-    spawn.map_or_else(Vec::new, |(x, y, z)| {
+pub fn encode_spawn(spawn: Option<BlockPos>) -> Vec<u8> {
+    spawn.map_or_else(Vec::new, |BlockPos { x, y, z }| {
         [x, y, z].iter().flat_map(|v| v.to_le_bytes()).collect()
     })
 }
@@ -91,12 +91,12 @@ pub fn encode_spawn(spawn: Option<(i32, i32, i32)>) -> Vec<u8> {
 /// # Errors
 ///
 /// Fails if the length is neither 0 nor 12.
-pub fn decode_spawn(bytes: &[u8]) -> Result<Option<(i32, i32, i32)>, WorldError> {
+pub fn decode_spawn(bytes: &[u8]) -> Result<Option<BlockPos>, WorldError> {
     if bytes.is_empty() {
         return Ok(None);
     }
     let mut r = Reader::new(bytes);
-    let p = (r.i32()?, r.i32()?, r.i32()?);
+    let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
     r.finish()?;
     Ok(Some(p))
 }

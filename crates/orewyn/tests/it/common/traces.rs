@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::physics::BlockReader;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Status, StatusPlan};
 use serde_json::Value;
 
 use super::flat::{Flat, flat, registry};
@@ -211,7 +211,7 @@ impl WorldGenerator for Course {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 

@@ -61,8 +61,8 @@ impl State {
 
     /// Where a player or a mob near `hit` stands.
     fn one_near(&mut self, world: &str, hit: [f64; 3]) -> Option<[f64; 3]> {
-        let body = Aabb::of_entity(hit, SIZE + 2.0 * ASIDE, SIZE + 2.0 * UP);
-        let body = body.moved([0.0, -UP, 0.0]);
+        let body = Aabb::of_entity(hit.into(), SIZE + 2.0 * ASIDE, SIZE + 2.0 * UP);
+        let body = body.moved([0.0, -UP, 0.0].into());
         let close = |at: &[f64; 3]| {
             let apart: f64 = (0..3).map(|a| (at[a] - hit[a]).powi(2)).sum();
             apart < NEAR * NEAR

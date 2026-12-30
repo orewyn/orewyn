@@ -2,6 +2,7 @@
 //! `AbstractThrownPotion` and its two kinds
 //! ([ADR-0399](../../../../docs/adr/ADR-0399-thrown-potions-burst-in-the-kernel.md)).
 
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::behaviour::{BlockView, Effect as Cued, Pos};
 use orewyn_shared::world::physics::Aabb;
 
@@ -93,13 +94,11 @@ impl State {
 
     /// The players and mobs whose box is within reach of the potion, with it.
     fn around(&mut self, world: &str, body: &Aabb) -> Vec<(EntityId, Aabb)> {
-        let mut reach = *body;
-        for (axis, range) in RANGE.iter().enumerate() {
-            if let (Some(min), Some(max)) = (reach.min.get_mut(axis), reach.max.get_mut(axis)) {
-                *min -= range;
-                *max += range;
-            }
-        }
+        let range = Vec3::from(RANGE);
+        let reach = Aabb {
+            min: body.min - range,
+            max: body.max + range,
+        };
         let players = self.players.values();
         let mut all: Vec<_> = players
             .filter_map(|&p| Some((p, self.player_box(world, p)?)))

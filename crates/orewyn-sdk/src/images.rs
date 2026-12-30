@@ -45,7 +45,7 @@ pub struct View(orewyn_shared::world::images::View);
 impl View {
     fn new(position: Vec3, projection: Projection) -> Self {
         Self(orewyn_shared::world::images::View {
-            position: position.into(),
+            position,
             yaw: 0.0,
             pitch: 0.0,
             projection,

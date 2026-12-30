@@ -57,8 +57,8 @@ impl State {
         let yaw = ((turned + 22.5) / 45.0).floor() * 45.0;
         let entity = SavedPlaced {
             uuid: uuid(random),
-            position: at,
-            rotation: [yaw, 0.0],
+            position: at.into(),
+            rotation: [yaw, 0.0].into(),
             body: PlacedBody::Stand(Box::default()),
             nbt: Vec::new(),
             values: Vec::new(),
@@ -93,9 +93,9 @@ impl State {
 fn occupied(chunks: &WorldChunks, [x, y, z]: [f64; 3], cells: [Pos; 2]) -> bool {
     chunks.placed_near(cells[0]).iter().any(|p| {
         if let Some((block, face)) = p.hangs() {
-            return face < 2 && cells.contains(&block);
+            return face < 2 && cells.contains(&block.into());
         }
-        let [px, py, pz] = p.position;
+        let [px, py, pz] = <[f64; 3]>::from(p.position);
         // How near the middles of a stand and of the other may be, and how high the other is.
         let (near, height) = match p.body {
             PlacedBody::Crystal { .. } => {

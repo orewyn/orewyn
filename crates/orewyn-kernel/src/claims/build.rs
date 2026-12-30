@@ -59,7 +59,7 @@ impl State {
             spawn: self.protected_square(player),
         });
         let ask = Ask::Build {
-            at: packed::block(pos),
+            at: packed::block(pos.into()),
             head,
             player: player.map(|p| self.handles.ensure(p)),
             keep_out,
@@ -82,6 +82,6 @@ impl Level {
             .stock
             .keep_out
             .ok_or("only a build hook knows who acts")?;
-        Ok(keep_out.allows(packed::block_at(at)))
+        Ok(keep_out.allows(packed::block_at(at).into()))
     }
 }

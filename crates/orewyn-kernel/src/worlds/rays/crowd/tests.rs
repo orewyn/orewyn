@@ -6,7 +6,7 @@ fn target(uuid: u128, x: f64) -> Target {
         kind: "zombie",
         owner: None,
         player: None,
-        body: Aabb::of_entity([x, 0.0, 0.0], 0.6, 2.0),
+        body: Aabb::of_entity([x, 0.0, 0.0].into(), 0.6, 2.0),
     }
 }
 
@@ -41,9 +41,9 @@ fn the_nearest_box_on_the_way_is_hit_in_either_direction() {
 #[test]
 fn a_box_that_is_taken_away_is_not_hit() {
     let mut crowd = crowd(vec![target(1, 10.0), target(2, 20.0)]);
-    crowd.remove(EntityId(1), target(1, 10.0).body.min[0]);
+    crowd.remove(EntityId(1), target(1, 10.0).body.min.x);
     assert_eq!(first(&crowd, 0.0, 40.0, &Entities::default()), Some(2));
-    crowd.remove(EntityId(2), target(2, 20.0).body.min[0]);
+    crowd.remove(EntityId(2), target(2, 20.0).body.min.x);
     assert_eq!(crowd, Crowd::default());
 }
 

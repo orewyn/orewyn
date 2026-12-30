@@ -24,7 +24,7 @@ impl State {
         near.filter_map(|id| {
             let e = self.entities.all.get(&id)?;
             let (width, height) = mob_size(e)?;
-            let body = Aabb::of_entity(e.position, width, height);
+            let body = Aabb::of_entity(e.position.into(), width, height);
             let hurtable = reach.intersects(&body) && self.mob_at(id).is_some();
             hurtable.then_some((id, body))
         })

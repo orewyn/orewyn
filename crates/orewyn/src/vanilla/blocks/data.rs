@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::vanilla::blocks::families::ByState;
+use crate::vanilla::blocks::by_state::ByState;
+use crate::vanilla::blocks::families;
 use crate::vanilla::blocks::families::fluid::Holds;
 use crate::vanilla::blocks::sounds::Sounds;
 use crate::vanilla::light::LightProps;
@@ -70,6 +71,8 @@ pub struct Data {
     pub(crate) sounds: Sounds,
     /// The family of each state.
     pub(crate) families: ByState,
+    /// The growth rules of each state.
+    pub(crate) growth: ByState,
 }
 
 impl Data {
@@ -121,7 +124,8 @@ impl Data {
         Ok(Self {
             washable: washable(tags),
             light,
-            families: ByState::new(&states),
+            families: families::by_state(&states),
+            growth: families::growth::by_state(&states),
             holds: Holds::new(&states, &blocks),
             shapes,
             outlines,

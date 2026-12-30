@@ -115,8 +115,8 @@ fn stand<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> 
     let mut random = random(store, pos);
     let entity = SavedPlaced {
         uuid: Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes(),
-        position: floor(at),
-        rotation: [yaw(facing), 0.0],
+        position: floor(at).into(),
+        rotation: [yaw(facing), 0.0].into(),
         body: PlacedBody::Stand(Box::default()),
         nbt: Vec::new(),
         values: Vec::new(),

@@ -14,7 +14,7 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
-    Chunk, DimensionType, HeightmapKind, PalettedContainer, Status, StatusPlan,
+    BlockPos, Chunk, DimensionType, HeightmapKind, PalettedContainer, Status, StatusPlan,
 };
 
 use crate::common;
@@ -83,8 +83,8 @@ impl WorldGenerator for Land {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
-        Some((0, FEET, 0))
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
+        Some([0, FEET, 0].into())
     }
 
     fn dimension_types(&self, _: &WorldCtx) -> Result<Vec<String>, String> {

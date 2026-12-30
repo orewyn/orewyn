@@ -30,8 +30,8 @@ impl State {
         };
         let here = shot.flight.position;
         let around = Aabb {
-            min: here.map(|v| v - 0.06),
-            max: here.map(|v| v + 0.06),
+            min: here.map(|v| v - 0.06).into(),
+            max: here.map(|v| v + 0.06).into(),
         };
         let loose = physics.is_free(&Blocks(chunks), around);
         let Some(arrow) = &mut shot.arrow else {

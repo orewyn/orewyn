@@ -6,25 +6,33 @@ use crate::common;
 use super::{PLACED, survivor};
 use common::building::{assert_blocks, passes, start, state_of, world};
 use common::inventory::Player;
+use common::worlds::entity_kind;
 use orewyn::instance::Instance;
 
 const ABOVE: &str = "2 64 0";
 
-/// Uses the block at [`PLACED`], and says whether a screen opened.
-async fn opens(ann: &mut Player) -> bool {
+/// Uses the block at [`PLACED`], which opens its screen, and closes that.
+async fn opens(ann: &mut Player) {
     ann.opened = None;
     ann.use_on(PLACED).await;
-    ann.wait(300).await;
-    let opened = ann.opened.is_some();
-    if opened {
-        ann.close().await;
-    }
-    opened
+    ann.until(|p| p.opened.is_some()).await;
+    ann.close().await;
 }
 
+/// Uses the block at [`PLACED`], which opens nothing.
+async fn shut(ann: &mut Player) {
+    ann.opened = None;
+    ann.use_on(PLACED).await;
+    ann.stays(300, |p| p.opened.is_none()).await;
+}
+
+/// Sets `block` at `at` and waits until the client sees it there.
 async fn set(instance: &Instance, ann: &mut Player, block: &str, at: &str) {
     instance.command(&format!("setblock {at} {block} strict"));
-    ann.wait(300).await;
+    let pos: Vec<i32> = at.split(' ').map(|n| n.parse().unwrap()).collect();
+    let [x, y, z] = <[i32; 3]>::try_from(pos).unwrap();
+    let want = state_of(block.split('{').next().unwrap_or(block));
+    ann.until(|p| p.client.block_at(x, y, z) == want).await;
 }
 
 #[tokio::test]
@@ -39,10 +47,10 @@ async fn a_solid_block_holds_chests_shut() {
     ] {
         set(&instance, &mut ann, chest, "2 63 0").await;
         set(&instance, &mut ann, "stone", ABOVE).await;
-        assert!(!opens(&mut ann).await, "{chest}");
+        shut(&mut ann).await;
         // Glass is a whole block and conducts nothing.
         set(&instance, &mut ann, "glass", ABOVE).await;
-        assert!(opens(&mut ann).await, "{chest}");
+        opens(&mut ann).await;
     }
     // Either half of a large chest holds both shut.
     set(
@@ -60,9 +68,9 @@ async fn a_solid_block_holds_chests_shut() {
     )
     .await;
     set(&instance, &mut ann, "stone", "3 64 0").await;
-    assert!(!opens(&mut ann).await);
+    shut(&mut ann).await;
     set(&instance, &mut ann, "air", "3 64 0").await;
-    assert!(opens(&mut ann).await);
+    opens(&mut ann).await;
     instance.shutdown().await;
 }
 
@@ -72,10 +80,11 @@ async fn a_sitting_cat_holds_a_chest_shut_and_no_ender_chest() {
     let mut ann = survivor(&instance, "Ann").await;
     set(&instance, &mut ann, "chest", "2 63 0").await;
     instance.command("summon cat 2.5 63.875 0.5 {Owner:[I;1,2,3,4],Sitting:1b}");
-    ann.wait(600).await;
-    assert!(!opens(&mut ann).await);
+    let cat = entity_kind("cat");
+    ann.until(|p| p.client.entity_of_kind(cat).is_some()).await;
+    shut(&mut ann).await;
     set(&instance, &mut ann, "ender_chest", "2 63 0").await;
-    assert!(opens(&mut ann).await);
+    opens(&mut ann).await;
     instance.shutdown().await;
 }
 
@@ -85,16 +94,16 @@ async fn a_shulker_box_needs_room_for_its_lid() {
     let mut ann = survivor(&instance, "Ann").await;
     set(&instance, &mut ann, "shulker_box", "2 63 0").await;
     set(&instance, &mut ann, "stone", ABOVE).await;
-    assert!(!opens(&mut ann).await);
+    shut(&mut ann).await;
     // The lid rises half a block, so what starts above that is no hindrance.
     set(&instance, &mut ann, "stone_slab[type=top]", ABOVE).await;
-    assert!(opens(&mut ann).await);
+    opens(&mut ann).await;
     set(&instance, &mut ann, "stone_slab[type=bottom]", ABOVE).await;
-    assert!(!opens(&mut ann).await);
+    shut(&mut ann).await;
     set(&instance, &mut ann, "air", ABOVE).await;
     set(&instance, &mut ann, "shulker_box[facing=east]", "2 63 0").await;
     set(&instance, &mut ann, "stone", "3 63 0").await;
-    assert!(!opens(&mut ann).await);
+    shut(&mut ann).await;
     instance.shutdown().await;
 }
 
@@ -109,13 +118,13 @@ async fn a_comparator_reads_nothing_from_a_chest_under_a_solid_block() {
         instance.command(&format!("setblock 3 63 {z} comparator[facing=west]"));
         set(&instance, &mut ann, full, &format!("2 63 {z}")).await;
     }
-    ann.wait(600).await;
     let comparator = |powered| state_of(&format!("comparator[facing=west,powered={powered}]"));
-    let want = [
-        ([3, 63, 0], comparator(false)),
-        ([3, 63, 2], comparator(true)),
-    ];
-    assert_blocks(&ann.client, &want);
+    let (off, on) = (comparator(false), comparator(true));
+    ann.until(|p| p.client.block_at(3, 63, 2) == on).await;
+    ann.stays(600, |p| {
+        p.client.block_at(3, 63, 0) == off && p.client.block_at(3, 63, 2) == on
+    })
+    .await;
     instance.shutdown().await;
 }
 

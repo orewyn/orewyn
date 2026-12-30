@@ -200,10 +200,12 @@ fn mixed(effects: &[EffectInstance]) -> Option<u32> {
 #[must_use]
 pub fn splash_scale(potion: &Aabb, target: &Aabb, margin: f64) -> Option<f64> {
     let grown = target.shrunk(-margin);
+    let [grown_min, grown_max] = [grown.min, grown.max].map(<[f64; 3]>::from);
+    let [potion_min, potion_max] = [potion.min, potion.max].map(<[f64; 3]>::from);
     let squared: f64 = (0..3)
         .map(|a| {
-            let below = grown.min.get(a).zip(potion.max.get(a));
-            let above = potion.min.get(a).zip(grown.max.get(a));
+            let below = grown_min.get(a).zip(potion_max.get(a));
+            let above = potion_min.get(a).zip(grown_max.get(a));
             let gap = |ends: Option<(&f64, &f64)>| ends.map_or(0.0, |(lo, hi)| lo - hi);
             gap(below).max(gap(above)).max(0.0).powi(2)
         })

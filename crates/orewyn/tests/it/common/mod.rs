@@ -50,6 +50,7 @@ pub mod answers;
 pub mod barrier;
 pub mod beds;
 pub mod building;
+pub mod clicks;
 pub mod clients;
 pub mod clock;
 pub mod craters;

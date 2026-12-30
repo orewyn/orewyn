@@ -18,7 +18,7 @@ impl State {
     /// `None` where the rule of the core stands.
     fn growth_claimed(&mut self, world: &str, pos: Pos, hook: BlockHook) -> Option<bool> {
         let owner = self.station(world, pos, hook)?;
-        let at = packed::block(pos);
+        let at = packed::block(pos.into());
         let answer = self.lend(world, owner, Ask::Grow { hook, at });
         Some(matches!(answer, Some(Done::Taken(true))))
     }

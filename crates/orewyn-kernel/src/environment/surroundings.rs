@@ -38,8 +38,8 @@ pub(super) fn floor(v: f64) -> i32 {
 
 /// The cells that a box reaches into.
 pub(super) fn cells(b: Aabb) -> impl Iterator<Item = Pos> {
-    let [x0, y0, z0] = b.min.map(floor);
-    let [x1, y1, z1] = b.max.map(floor);
+    let [x0, y0, z0] = <[f64; 3]>::from(b.min).map(floor);
+    let [x1, y1, z1] = <[f64; 3]>::from(b.max).map(floor);
     (x0..=x1).flat_map(move |x| (y0..=y1).flat_map(move |y| (z0..=z1).map(move |z| [x, y, z])))
 }
 

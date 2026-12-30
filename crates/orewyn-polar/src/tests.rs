@@ -124,8 +124,8 @@ fn stand() -> orewyn_shared::world::SavedPlaced {
     orewyn_shared::world::SavedPlaced {
         uuid: [1; 16],
         values: Vec::new(),
-        position: [0.0; 3],
-        rotation: [0.0; 2],
+        position: [0.0; 3].into(),
+        rotation: [0.0; 2].into(),
         body: orewyn_shared::world::PlacedBody::Stand(Box::default()),
         nbt: Vec::new(),
     }

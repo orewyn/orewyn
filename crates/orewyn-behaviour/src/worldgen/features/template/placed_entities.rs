@@ -108,8 +108,10 @@ fn hang(nbt: &mut Compound, block: [i32; 3], placement: &Placement) {
 fn turned_face(face: u8, placement: &Placement) -> u8 {
     let turned = placement
         .mirror
-        .apply(placement.rotation.apply(normal(face)));
-    (0..6).find(|&to| normal(to) == turned).unwrap_or(face)
+        .apply(placement.rotation.apply(normal(face).into()));
+    (0..6)
+        .find(|&to| normal(to) == turned.into())
+        .unwrap_or(face)
 }
 
 /// The transform of a point: as of a block, but about the middle of blocks.

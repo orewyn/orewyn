@@ -125,7 +125,7 @@ impl State {
             ) else {
                 continue;
             };
-            let mode = self.worlds.client_of(player).map(|c| c.mode);
+            let mode = self.worlds.with_row(player, |c| c.mode);
             if mode == Some(GameMode::Spectator) || self.deaths.is_dead(player) {
                 continue;
             }
@@ -181,7 +181,7 @@ impl State {
         let mut seats = BTreeMap::<String, BTreeSet<Pos>>::new();
         for e in self.entities.all.values() {
             if let Some(body) = sitting_cat(e) {
-                let cells = blocks_in(body.min, body.max);
+                let cells = blocks_in(body.min.into(), body.max.into());
                 seats.entry(e.world().to_owned()).or_default().extend(cells);
             }
         }
