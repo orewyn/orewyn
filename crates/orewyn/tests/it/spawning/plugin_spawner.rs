@@ -125,3 +125,33 @@ async fn without_its_own_spawners_the_instance_spawns_nothing_and_takes_an_egg()
     assert!(format!("{data:?}").contains("minecraft:cow"), "{data:?}");
     server.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_plugins_weighted_plate_counts_every_entity_on_it() {
+    let storage = tempfile::tempdir().unwrap();
+    let (server, mut ann) = instance(storage.path()).await;
+    for (x, plate) in [(2, "light"), (6, "heavy")] {
+        server.command(&format!(
+            "setblock {x} 63 2 {plate}_weighted_pressure_plate"
+        ));
+        for _ in 0..2 {
+            server.command(&format!("summon pig {x}.5 63 2.5 {{NoAI:1b}}"));
+        }
+        // Sand that lands on a plate breaks into its item.
+        server.command(&format!("setblock {x} 66 2 sand"));
+    }
+    // Two pigs and an item: the light plate counts all, the heavy one the living.
+    passes(
+        &mut ann,
+        [2, 63, 2],
+        "light_weighted_pressure_plate[power=3]",
+    )
+    .await;
+    passes(
+        &mut ann,
+        [6, 63, 2],
+        "heavy_weighted_pressure_plate[power=2]",
+    )
+    .await;
+    server.shutdown().await;
+}
