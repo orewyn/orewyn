@@ -49,6 +49,12 @@ region-file-compression = "lz4"
 
 `"lz4"` takes less processor time and more disk space than `"deflate"`, and `"none"` stores chunks as they are. The key applies to what is written from then on. A chunk that is already stored keeps its compression until it changes, and the instance reads all of them, so you do not convert a world. `linear:storage` always compresses its terrain with zstd; its entity and point of interest files follow the key. `orewyn import` carries the property over.
 
+## Chains of neighbour updates
+
+A change of a block updates its neighbours, and each of those can cause more. `worlds.max-chained-neighbor-updates` (default `1000000`, as vanilla) cuts such a chain: the updates that are left are dropped, and the log says `a chain of neighbour updates was cut`. `0` turns the limit off. A circuit that feeds itself then holds the tick until [`max-tick-time-ms`](../reference/config.md) ends the process.
+
+`orewyn import` and a start beside [`server.properties`](#start-from-a-vanilla-server) read vanilla's `max-chained-neighbor-updates`: a negative number becomes `0`, and `0` becomes `1`.
+
 ## Who can join
 
 | Key | What it decides |

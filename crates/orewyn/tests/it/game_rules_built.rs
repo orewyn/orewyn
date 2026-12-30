@@ -2,52 +2,64 @@
 //! client sees them (issue #1070).
 
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{BookSeen, Seen, TestClient};
 
 use crate::common;
+use crate::game_rules::answers;
 use crate::portals::ring;
-use common::building::{joined, start, world};
+use common::answers::{answered, seen_until, up_to_now};
+use common::building::{item, joined, start, world};
 use common::inventory::{Player, some};
-use common::lists::{Lists, run};
+use common::lists::Lists;
 use common::portals::{click, save};
 use common::worlds::{message, seen};
 
 /// The level event of an end portal that opens.
 const END_PORTAL: i32 = 1038;
 
+/// How often the client was told that its book gained the recipe of the oak planks.
+fn unlocked(ann: &Player) -> usize {
+    let planks = Some((item("oak_planks"), 4));
+    let gained = |b: &&BookSeen| {
+        matches!(b, BookSeen::Added { recipes, .. }
+            if recipes.iter().any(|r| r.result == planks))
+    };
+    ann.book.iter().filter(gained).count()
+}
+
 #[tokio::test]
 async fn limited_crafting_makes_only_unlocked_recipes_and_tells_the_client() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut client = joined(&instance, "Ann").await;
     instance.command("gamerule limited_crafting true");
-    let told = seen(&mut client, 500).await;
-    assert!(told.contains(&Seen::LimitedCrafting(true)), "{told:?}");
+    let limited = Seen::LimitedCrafting(true);
+    seen_until(&mut client, |got| got.contains(&limited)).await;
     let mut ann = Player::new(client);
     instance.command("give Ann oak_log 2");
-    ann.wait(500).await;
     // The log unlocks the planks, as their advancement rewards them: lock them again.
+    ann.until(|p| p.own.at(36) == some("oak_log", 2) && unlocked(p) > 0)
+        .await;
     instance.command("recipe take Ann *");
-    ann.wait(300).await;
+    ann.until(|p| p.book.iter().any(|b| matches!(b, BookSeen::Removed(_))))
+        .await;
     ann.pick(36).await;
     ann.pick(1).await;
-    ann.wait(400).await;
-    assert_eq!(ann.own.at(1), some("oak_log", 2));
-    assert_eq!(ann.own.at(0), None);
+    ann.until(|p| p.own.at(1) == some("oak_log", 2)).await;
+    ann.stays(400, |p| p.own.at(0).is_none()).await;
     // A click on the empty output takes nothing.
     ann.click(0, 0, 0, ContainerInput::Pickup).await;
-    ann.wait(400).await;
-    assert_eq!(ann.own.at(1), some("oak_log", 2));
+    ann.stays(400, |p| p.own.at(1) == some("oak_log", 2)).await;
 
+    let before = unlocked(&ann);
     instance.command("recipe give Ann oak_planks");
-    ann.wait(300).await;
+    ann.until(|p| unlocked(p) > before).await;
     // Any change of the grid shows what it makes now.
     ann.click(0, 1, 1, ContainerInput::Pickup).await;
-    ann.wait(400).await;
-    assert_eq!(ann.own.at(0), some("oak_planks", 4));
+    ann.until(|p| p.own.at(0) == some("oak_planks", 4)).await;
 
     instance.command("gamerule limited_crafting false");
-    let told = seen(&mut ann.client, 500).await;
-    assert!(told.contains(&Seen::LimitedCrafting(false)), "{told:?}");
+    let free = Seen::LimitedCrafting(false);
+    seen_until(&mut ann.client, |got| got.contains(&free)).await;
     instance.shutdown().await;
 }
 
@@ -58,15 +70,16 @@ async fn max_command_forks_bounds_the_sources_of_a_line() {
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let _bob = joined(&instance, "Bob").await;
-    seen(&mut ann, 500).await;
     // One source takes the step and two run the command: three in all.
     let line = "execute as @a run say x";
-    instance.command("gamerule max_command_forks 2");
-    let said = run(&mut ann, line).await;
+    let set = "max_command_forks is now set to: 2";
+    assert!(answers(&instance, &mut ann, "gamerule max_command_forks 2", set).await);
+    let said = answered(&mut ann, line).await;
     let refused = message("Too many command forks (maximum 2)");
     assert!(said.contains(&refused), "{said:?}");
-    instance.command("gamerule max_command_forks 3");
-    let said = run(&mut ann, line).await;
+    let set = "max_command_forks is now set to: 3";
+    assert!(answers(&instance, &mut ann, "gamerule max_command_forks 3", set).await);
+    let said = answered(&mut ann, line).await;
     assert!(said.contains(&message("[Bob] x")), "{said:?}");
     instance.shutdown().await;
 }
@@ -81,7 +94,8 @@ async fn open_portal(rule: bool) -> (Option<bool>, Option<bool>) {
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     instance.command("tp Bob 500 70 500");
-    seen(&mut bob, 500).await;
+    let far_away = |s: &Seen| matches!(s, Seen::Teleport { position, .. } if position.0 > 499.0);
+    seen_until(&mut bob, |got| got.iter().any(far_away)).await;
     open(&mut ann).await;
     let heard = |got: &[Seen]| {
         got.iter().find_map(|s| match s {
@@ -89,8 +103,9 @@ async fn open_portal(rule: bool) -> (Option<bool>, Option<bool>) {
             _ => None,
         })
     };
-    let near = seen(&mut ann, 800).await;
-    let far = seen(&mut bob, 800).await;
+    let near = seen_until(&mut ann, |got| heard(got).is_some()).await;
+    // Bob is told in the same tick as Ann, so before what the console says now.
+    let far = up_to_now(&instance, &mut bob).await;
     instance.shutdown().await;
     (heard(&near), heard(&far))
 }

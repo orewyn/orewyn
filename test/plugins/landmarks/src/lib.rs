@@ -156,7 +156,7 @@ impl Landmarks {
     ) -> Result<Vec<u8>, String> {
         let positions = decode_block_positions(&positions).ok_or("not positions")?;
         // Biome 1 west of the treasure and biome 2 from it to the east.
-        let biome = |[x, _, _]: &[i32; 3]| if *x < TREASURE[0] { 1 } else { 2 };
+        let biome = |at: &BlockPos| if at.x < TREASURE[0] { 1 } else { 2 };
         Ok(encode_biome_ids(
             &positions.iter().map(biome).collect::<Vec<_>>(),
         ))

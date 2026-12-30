@@ -113,7 +113,7 @@ impl Ctx {
         let text = text.into();
         for player in self.online_players()? {
             if members.binary_search(&self.player_name(player)?).is_ok() {
-                self.tell_styled(player, &text)?;
+                self.tell(player, &text)?;
             }
         }
         Ok(())

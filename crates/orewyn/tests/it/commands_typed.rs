@@ -6,11 +6,13 @@ use orewyn::tools::testclient::{Seen, StubSessionService, TestClient};
 
 use crate::common;
 
+use super::commands::replies::{reply, reply_until};
 use super::commands::{ann_and_bob, with_commands};
+use common::answers::{answered, seen_until};
 use common::clients::only;
-use common::lists::{Lists, may, run};
+use common::lists::{Lists, may};
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use common::worlds::{TWO_WORLDS, join, message};
 
 mod capitals;
 mod nested;
@@ -21,23 +23,26 @@ async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
     let (_lists, _dir, instance) = with_commands("typed").await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
     // The literal wins over `<name:word>`, whatever order the code has them in.
-    assert_eq!(run(&mut bob, "kit list").await, [message("list of kits")]);
-    assert_eq!(run(&mut bob, "kit iron").await, [message("show iron")]);
+    assert_eq!(reply(&mut bob, "kit list").await, [message("list of kits")]);
+    assert_eq!(reply(&mut bob, "kit iron").await, [message("show iron")]);
     // A syntax above the sender's level does not exist for the sender.
     assert!(may(&ann, "kit give <who>") && !may(&bob, "kit give"));
-    let gave = format!("{:?}", run(&mut ann, "kit give @a 3 true").await);
-    assert!(gave.contains("give 2 3 true"), "{gave}");
-    assert!(gave.contains("nothing to give"), "{gave}");
+    let both = |got: &[Seen]| {
+        let gave = format!("{got:?}");
+        gave.contains("give 2 3 true") && gave.contains("nothing to give")
+    };
+    reply_until(&mut ann, "kit give @a 3 true", both).await;
     assert_eq!(
-        run(&mut ann, "kit give Zed 3 true").await,
+        reply(&mut ann, "kit give Zed 3 true").await,
         [message("No player was found")]
     );
-    ann.command("tp Bob 10 70 10").await.unwrap();
-    seen(&mut bob, 800).await;
-    let at = format!("{:?}", run(&mut bob, "kit at ~ ~1 5 over  there").await);
+    answered(&mut ann, "tp Bob 10 70 10").await;
+    let moved = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Teleport { .. }));
+    seen_until(&mut bob, moved).await;
+    let at = format!("{:?}", reply(&mut bob, "kit at ~ ~1 5 over  there").await);
     assert!(at.contains("at 10.5 71 5.5: over  there"), "{at}");
     // A whole x or z is the middle of the block; written with a point, it stays.
-    let at = format!("{:?}", run(&mut bob, "kit at 10 71 5.0 x").await);
+    let at = format!("{:?}", reply(&mut bob, "kit at 10 71 5.0 x").await);
     assert!(at.contains("at 10.5 71 5: x"), "{at}");
     instance.shutdown().await;
 }
@@ -73,7 +78,8 @@ async fn an_operator_gets_a_tree_that_restricts_what_others_may_not_run() {
 /// What the client is offered for `line`.
 pub(super) async fn completions(client: &mut TestClient, line: &str) -> Vec<String> {
     client.complete(line).await.unwrap();
-    let found = seen(client, 800).await;
+    let offered = |s: &Seen| matches!(s, Seen::Suggestions(..));
+    let found = seen_until(client, |got| got.iter().any(offered)).await;
     found
         .into_iter()
         .find_map(|s| match s {
@@ -87,12 +93,12 @@ pub(super) async fn completions(client: &mut TestClient, line: &str) -> Vec<Stri
 async fn a_plugin_completes_words_that_it_added_a_moment_ago() {
     let (_lists, _dir, instance) = with_commands("suggest").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    seen(&mut ann, 400).await;
+    answered(&mut ann, "no-such-command").await;
     assert_eq!(
-        run(&mut ann, "base add north").await,
+        reply(&mut ann, "base add north").await,
         [message("added north")]
     );
-    run(&mut ann, "base add south").await;
+    reply(&mut ann, "base add south").await;
     assert_eq!(completions(&mut ann, "/base go ").await, ["north", "south"]);
     assert_eq!(completions(&mut ann, "/base go s").await, ["south"]);
     instance.shutdown().await;
@@ -102,7 +108,7 @@ async fn a_plugin_completes_words_that_it_added_a_moment_ago() {
 async fn each_kind_of_argument_is_read_as_vanilla_reads_it() {
     let (_lists, _dir, instance) = with_commands("values").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    seen(&mut ann, 400).await;
+    answered(&mut ann, "no-such-command").await;
     for (line, answer) in [
         ("measure 2.5 4.5s", "measured 2.5 for 4500ms"),
         ("measure 0 2d", "measured 0 for 2400000ms"),
@@ -116,7 +122,7 @@ async fn each_kind_of_argument_is_read_as_vanilla_reads_it() {
         ("maybe 3", "maybe Some(3) None"),
         ("maybe 3 x", "maybe Some(3) Some(\"x\")"),
     ] {
-        assert_eq!(run(&mut ann, line).await, [message(answer)], "{line}");
+        assert_eq!(reply(&mut ann, line).await, [message(answer)], "{line}");
     }
     // Vanilla's words, and the line up to the word that is wrong.
     for (line, answer) in [
@@ -133,7 +139,7 @@ async fn each_kind_of_argument_is_read_as_vanilla_reads_it() {
         ("name stone stone nowhere", "Unknown dimension 'nowhere'"),
         ("who @e[type=cow] Ann", "No entity was found"),
     ] {
-        assert_eq!(run(&mut ann, line).await, [message(answer)], "{line}");
+        assert_eq!(reply(&mut ann, line).await, [message(answer)], "{line}");
     }
     assert!(
         completions(&mut ann, "/name stone stone ")
@@ -164,13 +170,13 @@ async fn a_plugin_command_waits_for_the_profile_of_a_player_who_was_never_here()
     .unwrap();
     ann.configure(None).await.unwrap();
     ann.join().await.unwrap();
-    seen(&mut ann, 400).await;
+    answered(&mut ann, "no-such-command").await;
     assert_eq!(
-        run(&mut ann, "who Ann zed").await,
+        reply(&mut ann, "who Ann zed").await,
         [message("who [\"minecraft:player\"] Zed false")]
     );
     assert_eq!(
-        run(&mut ann, "who Ann Nobody").await,
+        reply(&mut ann, "who Ann Nobody").await,
         [message("That player does not exist")]
     );
     instance.shutdown().await;
@@ -181,11 +187,11 @@ async fn a_command_names_the_players_that_it_takes() {
     let (_lists, _dir, instance) = with_commands("names").await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
     assert_eq!(
-        run(&mut ann, "greet Bob @a").await,
+        reply(&mut ann, "greet Bob @a").await,
         [message("greeted Bob of Ann, Bob")]
     );
     assert_eq!(
-        run(&mut bob, "greet Ann Bob").await,
+        reply(&mut bob, "greet Ann Bob").await,
         [message("greeted Ann of Bob")]
     );
     instance.shutdown().await;
@@ -195,10 +201,12 @@ async fn a_command_names_the_players_that_it_takes() {
 async fn a_command_lists_who_is_online_and_reads_the_world() {
     let (_lists, _dir, instance) = with_commands("census").await;
     let (mut ann, _bob) = ann_and_bob(&instance).await;
-    let said = format!("{:?}", run(&mut ann, "census").await);
-    assert!(said.contains("Ann, Bob seed "), "{said}");
-    assert!(said.contains("aged true"), "{said}");
-    let said = format!("{:?}", run(&mut ann, "roll").await);
-    assert!(said.contains("Ann, Bob seed "), "{said}");
+    let census = |got: &[Seen]| {
+        let said = format!("{got:?}");
+        said.contains("Ann, Bob seed ") && said.contains("aged true")
+    };
+    reply_until(&mut ann, "census", census).await;
+    let roll = |got: &[Seen]| format!("{got:?}").contains("Ann, Bob seed ");
+    reply_until(&mut ann, "roll", roll).await;
     instance.shutdown().await;
 }

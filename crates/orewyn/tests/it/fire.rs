@@ -5,12 +5,12 @@ use crate::common;
 use crate::common::clock::count_ticks;
 
 use common::building::{
-    HOTBAR, assert_blocks, item, joined, place, plain, providers, state, world,
+    HOTBAR, assert_blocks, item, joined, passes, place, plain, providers, state, world,
 };
 use common::clients::only;
 use common::logs;
 use common::plugins;
-use common::worlds::seen;
+use common::worlds::{seen, stays};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
@@ -24,9 +24,9 @@ async fn light(client: &mut TestClient) {
     place(client, "netherrack", [0, 62, 3], 1).await;
     for (sequence, x) in [(2, -1), (4, 1)] {
         place(client, "stone", [x, 62, 3], sequence).await;
-        seen(client, 200).await;
+        passes(client, [x, 63, 3], "stone").await;
         place(client, "white_wool", [x, 63, 3], sequence + 1).await;
-        seen(client, 200).await;
+        passes(client, [x, 64, 3], "white_wool").await;
     }
     assert_blocks(
         client,
@@ -83,7 +83,8 @@ async fn a_plugin_stops_the_spread() {
     light(&mut ann).await;
     burns(&mut ann, EAST).await;
     // The fire on the netherrack never dies, so the wool gets many more chances.
-    seen(&mut ann, 15_000).await;
-    assert_blocks(&ann, &[(WEST, state("white_wool"))]);
+    let [x, y, z] = WEST;
+    let kept = |c: &TestClient| c.block_at(x, y, z) == state("white_wool");
+    stays(&mut ann, 15_000, kept).await;
     instance.shutdown().await;
 }
