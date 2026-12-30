@@ -14,6 +14,7 @@ mod hidden;
 mod leashes;
 mod loose_scene;
 mod npcs;
+mod outbox;
 mod outline;
 mod placed;
 mod redescribed;
