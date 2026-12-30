@@ -31,7 +31,7 @@ mod tables;
 
 pub use book::Book;
 pub use context::{BlockState, Entity, LootContext, LootWorld};
-pub use data::LootData;
+pub use data::{Items, LootData};
 pub use entry::LootTable;
 pub use error::LootError;
 pub use fill::fill;
