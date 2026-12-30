@@ -10,6 +10,7 @@ use crate::kernel::{PluginSlot, Worlds};
 use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
 use crate::plugin::host::traps::Traps;
+use crate::plugin::logs::in_turn;
 use wasmtime::component::Component;
 
 use crate::plugin::host::cell::Cell;
@@ -93,10 +94,13 @@ pub(crate) fn code(
         env.services,
     )?;
     if !has_state(env.engine, component) {
-        tracing::info!(
-            plugin.id = %manifest.id,
-            "the plugin has no state hooks (orewyn:lifecycle/state): it loses its memory state at a reload and after a trap"
-        );
+        let plugin = manifest.id.clone();
+        in_turn(move || {
+            tracing::info!(
+                plugin.id = %plugin,
+                "the plugin has no state hooks (orewyn:lifecycle/state): it loses its memory state at a reload and after a trap"
+            );
+        });
     }
     Ok(Arc::new(Shared {
         engine: env.engine.engine().clone(),
@@ -122,17 +126,21 @@ fn limits_of(env: &Env<'_>, manifest: &Manifest) -> PluginLimits {
     if raised == env.limits {
         return raised;
     }
-    let (plugin, ms) = (&manifest.id, raised.hard_deadline.as_millis());
+    let (plugin, ms) = (manifest.id.clone(), raised.hard_deadline.as_millis());
     let mib = raised.memory_mib;
     if env.raised.contains(&plugin.to_string()) {
-        tracing::info!(
-            plugin.id = %plugin,
-            "the plugin has raised limits: {ms} ms and {mib} MiB for each call"
-        );
+        in_turn(move || {
+            tracing::info!(
+                plugin.id = %plugin,
+                "the plugin has raised limits: {ms} ms and {mib} MiB for each call"
+            );
+        });
         return raised;
     }
-    tracing::warn!(plugin.id = %plugin, "the plugin asks for {ms} ms and {mib} MiB for each call and keeps the instance's limits; \
-         set `raise-limits = true` in its `[plugins]` table to allow it");
+    in_turn(move || {
+        tracing::warn!(plugin.id = %plugin, "the plugin asks for {ms} ms and {mib} MiB for each call and keeps the instance's limits; \
+             set `raise-limits = true` in its `[plugins]` table to allow it");
+    });
     env.limits
 }
 
