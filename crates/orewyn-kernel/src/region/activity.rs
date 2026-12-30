@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::Section;
 
+use crate::kernel::grid::Columns;
 use crate::kernel::region::{Position, corners, footprint};
 use crate::kernel::store::EntityId;
 
@@ -24,6 +25,8 @@ pub(crate) struct Activity {
     footprints: BTreeMap<String, BTreeSet<Section>>,
     /// The footprints and the circuits that reach into them, as of the last update.
     active: BTreeMap<String, BTreeSet<Section>>,
+    /// The footprints as columns of blocks, for the entities in them.
+    columns: BTreeMap<String, Columns>,
     /// Whether the sections must be brought up to date this tick.
     dirty: bool,
     simulation_distance: u32,
@@ -98,6 +101,11 @@ impl Activity {
         holds(&self.footprints, world, x, z)
     }
 
+    /// The columns of blocks of the footprints, by world.
+    pub(crate) fn footprint_columns(&self) -> &BTreeMap<String, Columns> {
+        &self.columns
+    }
+
     /// The sections that the players of `members` and the tickets keep active, by world.
     fn footprints_of(
         &self,
@@ -123,6 +131,9 @@ impl Activity {
             return;
         }
         self.footprints = self.footprints_of(members);
+        let of_worlds = self.footprints.iter();
+        let columns = of_worlds.map(|(w, s)| (w.clone(), Columns::of_sections(s)));
+        self.columns = columns.collect();
         self.active = self.footprints.clone();
         for (world, sections) in &mut self.active {
             if let Some(circuits) = self.circuits.get(world) {

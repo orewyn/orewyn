@@ -1,7 +1,7 @@
 //! The memory budgets of `docs/design/performance.md`, counted by the allocator, so they do
-//! not depend on the machine or its load: what the vanilla tables, the advancement files and a
-//! lit chunk keep, and what a change of one block allocates in a chunk that readers hold. When
-//! a change lowers a figure, lower its budget.
+//! not depend on the machine or its load: what the vanilla tables, the block states of
+//! features, the advancement files and a lit chunk keep, and what a change of one block
+//! allocates in a chunk that readers hold. When a change lowers a figure, lower its budget.
 //!
 //! One test only: the counting allocator counts every thread.
 
@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use orewyn::vanilla::light::{LightProps, VanillaLighting};
 use orewyn::vanilla::progress::catalogue::Source;
+use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn_shared::world::{
     BlockEntity, BlockPos, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind,
     SectionLight, Status, Strategy,
@@ -88,9 +89,11 @@ fn kept<T>(work: impl FnOnce() -> T) -> (usize, T) {
     (bytes.saturating_sub(change.bytes_deallocated), made)
 }
 
-/// What the block registry and the light table, the advancement files and one lit chunk keep.
-/// The first two are read from an extraction.
-fn what_stays(version: &Path) -> anyhow::Result<[usize; 3]> {
+/// What the block registry and the light table, the block states of features, the advancement
+/// files and one lit chunk keep. All but the chunk are read from an extraction.
+fn what_stays(version: &Path) -> anyhow::Result<[usize; 4]> {
+    let (states, registry) = kept(|| StateRegistry::load(version));
+    assert!(registry?.len() > 20_000);
     let report = |name: &str| std::fs::read_to_string(version.join("reports").join(name));
     let (tables, read) = kept(|| {
         let blocks = BlockRegistry::from_report(&report("blocks.json")?)?;
@@ -115,7 +118,7 @@ fn what_stays(version: &Path) -> anyhow::Result<[usize; 3]> {
     drop(lit()?);
     let (chunk, held) = kept(lit);
     let _held = held?;
-    Ok([tables, advancements, chunk])
+    Ok([tables, states, advancements, chunk])
 }
 
 #[test]
@@ -127,13 +130,14 @@ fn memory_stays_within_the_documented_budgets() {
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
 
     let version = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
-    if !version.join("version.json").exists() {
-        println!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
-        return;
-    }
-    let [tables, advancements, chunk] = what_stays(&version).unwrap();
-    println!("tables {tables} bytes, advancements {advancements}, a lit chunk {chunk}");
+    let [tables, states, advancements, chunk] =
+        what_stays(&version).expect("run `cargo xtask extract-data`");
+    println!(
+        "tables {tables} bytes, block states of features {states}, advancements \
+         {advancements}, a lit chunk {chunk}"
+    );
     assert!(tables <= 2_700_000, "the tables keep {tables} bytes");
+    assert!(states <= 3_350_000, "{states} bytes for the block states");
     assert!(
         advancements <= 2_700_000,
         "the advancement files keep {advancements} bytes"

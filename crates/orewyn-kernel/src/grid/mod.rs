@@ -13,11 +13,14 @@
 //! the largest half width it cares about and tests the boxes itself; store a
 //! size per entry when collisions need the grid to do it.
 
+mod columns;
 mod query;
 
 use std::collections::BTreeMap;
 
 use crate::kernel::store::EntityId;
+
+pub(crate) use columns::Columns;
 
 /// Blocks along each edge of a cell, the size of a chunk section.
 const CELL_BLOCKS: f64 = 16.0;

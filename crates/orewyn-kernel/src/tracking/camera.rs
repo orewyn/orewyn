@@ -3,7 +3,7 @@
 use crate::kernel::tick::State;
 use crate::model::Tracked;
 
-use super::deliver::Outbox;
+use super::outbox::Outbox;
 
 impl State {
     /// A client ignores a camera on an entity that it does not have, so the camera waits

@@ -9,6 +9,7 @@ use uuid::Uuid;
 use super::Body;
 use super::source::Source;
 use crate::kernel::entity_tracking::{EntityKind, Flags, Tracked, Watcher};
+use crate::kernel::grid::Columns;
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -159,7 +160,19 @@ impl State {
             .iter()
             .map(|&id| (id, self.entities.rider_range(id)))
             .collect();
-        for (&id, e) in self.entities.all.iter_mut_in_place() {
+        // Only what a watcher may see: the rest is not tracked, whatever its number.
+        let near: Vec<EntityId> = scenes
+            .iter()
+            .flat_map(|(world, scene)| {
+                let watchers = scene.watchers.iter();
+                let columns = Columns::around(watchers.map(|w| (w.position, w.view_distance)));
+                self.entities.all.in_columns(world, &columns)
+            })
+            .collect();
+        for id in near {
+            let Some(e) = self.entities.all.get_mut_in_place(&id) else {
+                continue;
+            };
             let [yaw, pitch] = e.rotation;
             let mut i = turned(input(id, "", e.position), yaw, pitch);
             i.kind = e.kind;
