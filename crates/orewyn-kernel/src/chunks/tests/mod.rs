@@ -9,6 +9,7 @@ mod points;
 mod read_only;
 mod retry;
 mod tickets;
+mod ticking;
 mod tiles;
 mod whole;
 mod writes;

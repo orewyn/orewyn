@@ -201,23 +201,6 @@ impl<'a> Command<'a> {
 
 #[cfg(orewyn_worlds)]
 impl Command<'_> {
-    /// Runs `line` as part of this command: what it says goes where this command's does.
-    /// Its result reaches `#[orewyn::command_ran]` when `tag` is not 0. Needs
-    /// `host:commands/run`.
-    ///
-    /// # Errors
-    ///
-    /// As [`Ctx::run_command`].
-    pub fn run(
-        &self,
-        ctx: &mut Ctx,
-        source: &CommandSource,
-        line: &str,
-        tag: u32,
-    ) -> Result<(), Error> {
-        ctx.run_line(source, line, self.console.unwrap_or(0), tag)
-    }
-
     /// Sends what a command method returned, and tells the instance of a failure.
     #[doc(hidden)]
     pub fn __answer(&self, ctx: &mut Ctx, out: impl IntoReply) {

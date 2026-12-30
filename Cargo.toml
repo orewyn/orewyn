@@ -99,6 +99,7 @@ wit-bindgen-core = "0.64.1"
 wit-bindgen-rust = "0.64.1"
 wit-parser = "0.264.0"
 x25519-dalek = "3.0.0"
+x509-parser = "0.18.1"
 xxhash-rust = "0.8"
 zstd = "0.14"
 

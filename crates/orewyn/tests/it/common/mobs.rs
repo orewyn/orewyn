@@ -1,12 +1,16 @@
 //! What clients see of mobs and of what they drop.
 
+use std::time::Duration;
+
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::protocol::generated::types::ItemStack;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use super::plugins;
-use super::worlds::{entity_kind, join};
+use super::movement::PATIENCE;
+use super::worlds::{entity_kind, join, others_until};
+use super::{logs, plugins};
 
 /// The metadata index of a dropped item's stack.
 const STACK: u8 = 8;
@@ -64,6 +68,12 @@ pub fn spawned(of: &[Other], kind: &str) -> usize {
         .count()
 }
 
+/// How many entities of the type `kind` the client shows now.
+pub fn shown(client: &TestClient, kind: &str) -> usize {
+    let wanted = entity_kind(kind);
+    client.entities().filter(|e| e.kind == wanted).count()
+}
+
 /// Whether `of` saw the entity go.
 pub fn removed(of: &[Other], entity: i32) -> bool {
     of.iter()
@@ -102,4 +112,22 @@ pub fn health_of(seen: &[Other], of: i32) -> Option<f32> {
         _ => None,
     });
     health.next_back()
+}
+
+/// Waits until the log has a line with each of `parts`.
+pub async fn logged(client: &mut TestClient, parts: &[&str]) {
+    others_until(client, |_| logs::has_line(parts)).await;
+}
+
+/// Sends Ann to the drops until `clear` finds the one diamond among what she picked up.
+pub async fn finds_the_diamond(instance: &Instance, ann: &mut TestClient) {
+    let found = ["minecraft.command.name=\"clear\"", "Found 1"];
+    let deadline = SystemClock.now() + PATIENCE;
+    while !logs::has_line(&found) {
+        assert!(SystemClock.now() < deadline, "{:#?}", logs::lines());
+        instance.command("tp Ann @e[type=item,limit=1]");
+        ann.others_for(Duration::from_millis(600)).await.unwrap();
+        instance.command("clear Ann diamond 0");
+        ann.others_for(Duration::from_millis(400)).await.unwrap();
+    }
 }

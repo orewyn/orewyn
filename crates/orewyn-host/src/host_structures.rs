@@ -38,8 +38,13 @@ pub(crate) fn link(
         return host_nearest::link(def, function, services, worlds);
     }
     let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
+    let find = function == "find";
     later::link(def, function, "search for structures", move |data, args| {
-        nearest(&services, &worlds, data, args)
+        if find {
+            tagged(&services, &worlds, data, args)
+        } else {
+            nearest(&services, &worlds, data, args)
+        }
     })
 }
 
@@ -75,6 +80,36 @@ fn nearest(
         structure: structure.clone(),
         from,
         radius,
+    };
+    services.structures.submit(Search { work, reply });
+    Ok(Value::U64(ticket))
+}
+
+/// `find`, which searches as `/locate structure` does.
+fn tagged(
+    services: &HostServices,
+    worlds: &Worlds,
+    data: &Ctx,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let [
+        Value::Handle(world),
+        Value::Str(structure),
+        Value::Bytes(from),
+    ] = args
+    else {
+        return Err(crate::plugin::host::host_api::bad("find"));
+    };
+    let from = position(from)?;
+    check_name(structure)?;
+    let view = data.reading.of(worlds, &data.caller.plugin);
+    let searched = view.searchable(*world).map_err(ContractError::Failed)?;
+    let reply = later::open(worlds, &data.caller, Job::Search)?;
+    let ticket = reply.ticket;
+    let work = Work::Tagged {
+        world: searched,
+        structure: structure.clone(),
+        from,
     };
     services.structures.submit(Search { work, reply });
     Ok(Value::U64(ticket))

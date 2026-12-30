@@ -423,6 +423,8 @@ A plugin runs the game tests of data packs, as `/test` does (permission `host:te
 
 With a `tag` other than 0, the result arrives in a later tick at `#[orewyn::test_ended]`: passed, failed with vanilla's words, stopped, or not run with the reason.
 
+A command answers at once, so ask `ctx.check_test(world, at, "acme:doors")` first: its error is why the run would not start. A [test environment](../worlds.md#data-packs) function cannot run, reset, clear or stop tests, and `ctx.in_test_environment()` says whether such a function runs the command ([ADR-3186](../../adr/ADR-3186-calls-for-the-command-ports.md)).
+
 ```rust
 use orewyn::game_tests::{Ended, Outcome};
 use orewyn::prelude::*;

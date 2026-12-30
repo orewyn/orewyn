@@ -1,5 +1,5 @@
 //! The nearest biome or point of interest (`host:blocks/read`), as `/locate biome` and
-//! `/locate poi` find them.
+//! `/locate poi` find them, and the answer of `Ctx::find_structure`.
 
 use alloc::string::String;
 
@@ -11,10 +11,10 @@ use crate::error::Error;
 
 pub(crate) const NEAREST: &str = "host:blocks/located";
 
-/// What a search for the nearest biome or point of interest found.
+/// What a search for the nearest biome, point of interest or structure found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Nearest {
-    /// The ID of the biome or of the type of point, which a tag does not say.
+    /// The ID of the biome, the type of point or the structure, which a tag does not say.
     pub id: String,
     /// Where it is.
     pub at: BlockPos,

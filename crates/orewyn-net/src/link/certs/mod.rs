@@ -12,10 +12,13 @@ use rcgen::{
     BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair,
     KeyUsagePurpose,
 };
+use rustls::pki_types::pem::PemObject as _;
+use rustls::pki_types::{CertificateDer, UnixTime};
 use time::OffsetDateTime;
 
 use crate::net::link::error::LinkError;
 use crate::net::link::name::{InstanceName, Role, dns_name};
+use crate::net::link::validity::CaDates;
 
 /// The CA's name. Issuing reads it back from here, so it never changes.
 const CA_NAME: &str = "orewyn cluster CA";
@@ -69,21 +72,28 @@ pub fn create_ca(dir: &Path) -> Result<bool, LinkError> {
 }
 
 /// Makes the certificate and key of one instance in `dir`, signed by the CA
-/// there, valid for `days` (at most 3650).
+/// there, valid for `days` (at most 3650) and never past the end of the CA.
 ///
 /// # Errors
 ///
-/// Fails if `dir` has no CA, the instance has files already or they cannot
-/// be written.
+/// Fails if `dir` has no CA or one outside its dates, the instance has files
+/// already or they cannot be written.
 pub fn issue(dir: &Path, name: &InstanceName, role: Role, days: u64) -> Result<(), LinkError> {
     if name.as_str() == "ca" {
         return Err(LinkError::Certificate("an instance cannot be `ca`".into()));
     }
-    let path = dir.join("ca.key");
-    let ca_key =
-        std::fs::read_to_string(&path).map_err(|e| bad(format!("{}: {e}", path.display())))?;
+    let read = |file: &str| {
+        let path = dir.join(file);
+        std::fs::read_to_string(&path).map_err(|e| bad(format!("{}: {e}", path.display())))
+    };
+    let ca_key = read("ca.key")?;
+    let ca = CertificateDer::from_pem_slice(read("ca.pem")?.as_bytes()).map_err(bad)?;
+    let ca = CaDates::of(&ca)?;
+    ca.check(UnixTime::now())
+        .map_err(|why| LinkError::Certificate(why.to_owned()))?;
     let issuer = Issuer::new(ca_params()?, KeyPair::from_pem(&ca_key).map_err(bad)?);
     let mut leaf = params(name.as_str(), vec![dns_name(name, role)], days)?;
+    leaf.not_after = leaf.not_after.min(ca.end());
     leaf.key_usages = vec![KeyUsagePurpose::DigitalSignature];
     leaf.extended_key_usages = vec![
         ExtendedKeyUsagePurpose::ServerAuth,

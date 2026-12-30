@@ -8,7 +8,9 @@ use std::time::Duration;
 
 use common::flat::registry;
 use common::plugins;
-use common::templates::{ANVIL, Format, POLAR, SLIME, expect, make_template, other};
+use common::templates::{
+    ANVIL, Format, POLAR, SLIME, expect, make_template, make_template_seen, other,
+};
 use common::worlds::{files, join};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -128,14 +130,32 @@ async fn copies_of_a_slime_template_change_reset_and_save_alone() {
 
 #[tokio::test]
 async fn a_plugin_writes_stored_chunks_and_exports_them() {
-    common::logs::capture();
     let out = "exports/test-templates-export";
+    let schematic = export_stored_write(out, 2, "").await;
+    assert_eq!(schematic.block(1, 0, 1), Some("minecraft:gold_block"));
+    assert_eq!(schematic.block(0, 0, 0), Some("minecraft:air"));
+}
+
+/// The chunk at x 80 is stored and outside what the player sees, so storage has still to read
+/// it when the plugin asks for the export.
+#[tokio::test]
+async fn an_export_holds_a_write_to_a_chunk_that_is_still_being_read() {
+    let out = "exports/test-templates-export-unread";
+    let far = ", export-at = \"81 70 1\", export-box = \"80 70 0 81 70 1\"";
+    let schematic = export_stored_write(out, 6, far).await;
+    assert_eq!(schematic.block(1, 0, 1), Some("minecraft:gold_block"));
+}
+
+/// The export of the plugin that writes a stored block as the first player joins, in a lobby
+/// stored as far as `stored` chunks from its spawn point.
+async fn export_stored_write(out: &str, stored: u32, more: &str) -> Schematic {
+    common::logs::capture();
     let _ = std::fs::remove_dir_all(out);
     let tmp = tempfile::tempdir().unwrap();
     let lobby = tmp.path().join("lobby");
-    make_template(ANVIL, &lobby).await;
+    make_template_seen(ANVIL, &lobby, stored).await;
     let dir = plugins::package_of("orewyn_test_templates")
-        .settings("test:templates", &format!("export-to = {out:?}"));
+        .settings("test:templates", &format!("export-to = {out:?}{more}"));
     let worlds = format!(
         "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\
          storage = \"vanilla:anvil\"\npath = '{}'\n",
@@ -147,8 +167,7 @@ async fn a_plugin_writes_stored_chunks_and_exports_them() {
         .await
         .inspect(count_ticks)
         .unwrap();
-    let (mut ann, _) = join(&instance, "Ann").await;
-    expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
+    let (_ann, _) = join(&instance, "Ann").await;
 
     let file = Path::new(out).join("spawn.schem");
     let until = tokio::time::Instant::now() + Duration::from_secs(20);
@@ -161,11 +180,9 @@ async fn a_plugin_writes_stored_chunks_and_exports_them() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let schematic = Schematic::read(&std::fs::read(&file).unwrap()).unwrap();
-    assert_eq!(schematic.block(1, 0, 1), Some("minecraft:gold_block"));
-    assert_eq!(schematic.block(0, 0, 0), Some("minecraft:air"));
-
     instance.shutdown().await;
     std::fs::remove_dir_all(out).unwrap();
+    schematic
 }
 
 #[tokio::test]

@@ -10,4 +10,11 @@ version = "0.1.0"
 "orewyn:world-gen/structures" = "0.2"
 
 [plugin.permissions]
-request = ["host:blocks/read", "host:old-chunks/read"]
+request = [
+    "host:blocks/read",
+    "host:display/write",
+    "host:old-chunks/read",
+    "host:players/message",
+    "host:structures/read",
+    "host:worlds/read",
+]
