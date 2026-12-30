@@ -66,6 +66,19 @@ pub trait ClaimedBlocks {
         item: &str,
     ) -> Result<Option<Held>, PluginFault>;
 
+    /// One `item` goes into a claimed composter; whether the plugin took it.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_compost(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        item: &str,
+    ) -> Result<bool, PluginFault>;
+
     /// A block with the claim `build` is set; whether the plugin took it.
     ///
     /// # Errors

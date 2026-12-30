@@ -99,6 +99,7 @@ impl Worlds {
         fetched,
         registry,
         loot,
+        composters,
         facts,
         catalog,
         permissions,

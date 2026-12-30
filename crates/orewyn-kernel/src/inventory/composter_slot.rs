@@ -35,7 +35,8 @@ pub(crate) fn slots(items: &ItemData, level: u8) -> (u8, SlotStacks) {
     (1, held.into_iter().collect())
 }
 
-/// What setting the slot of a composter of `level` to `stack` asks.
+/// What setting the slot of a composter of `level` to `stack` asks. The plugin that claims a
+/// composter decides what goes in, so a `claimed` one is asked about any single item.
 ///
 /// # Errors
 ///
@@ -44,6 +45,7 @@ pub(crate) fn asked(
     items: &ItemData,
     level: u8,
     stack: Option<&ItemStack>,
+    claimed: bool,
 ) -> Result<Asked, String> {
     let held = held(items, level);
     let refused = |why: &str| Err(why.to_owned());
@@ -51,9 +53,9 @@ pub(crate) fn asked(
         None if held.is_some() => Ok(Asked::Take),
         None => Ok(Asked::Nothing),
         Some(stack) if held.as_ref() == Some(stack) => Ok(Asked::Nothing),
-        Some(_) if level >= FULL => refused("the composter is full"),
+        Some(_) if !claimed && level >= FULL => refused("the composter is full"),
         Some(stack) if stack.count != 1 => refused("a composter takes one item at a time"),
-        Some(stack) if stack.kind.compost == 0 => refused("the item does not compost"),
+        Some(stack) if !claimed && stack.kind.compost == 0 => refused("the item does not compost"),
         Some(stack) => Ok(Asked::Feed(stack.clone())),
     }
 }
@@ -83,7 +85,7 @@ impl State {
                 write.stack.clone()
             }
         };
-        match (asked(items, level, stack.as_ref()), stack) {
+        match (asked(items, level, stack.as_ref(), false), stack) {
             (Ok(Asked::Nothing), _) => {}
             (Ok(Asked::Take), _) => self.take_compost(world, pos),
             // What the composter no longer takes drops there, so that no item is lost.
@@ -92,13 +94,20 @@ impl State {
         }
     }
 
-    /// Puts one item into the composter at `pos`, by the rules of its provider. An item that
-    /// no composter takes there drops.
+    /// Puts one item into the composter at `pos`, by the plugin that claims it or else by the
+    /// rules of its provider. An item that no composter takes there drops.
     pub(crate) fn compost(&mut self, world: &str, pos: Pos, stack: ItemStack) {
+        let chunks = self.chunks.get(world);
+        if chunks.is_none_or(|c| composter::level_at(c, pos).is_none()) {
+            return self.drop_from_block(world, pos, stack);
+        }
+        match self.compost_claimed(world, pos, &stack.kind.name) {
+            Some(true) => return,
+            Some(false) => return self.drop_from_block(world, pos, stack),
+            None => {}
+        }
         let chunks = self.chunks.get_mut(world);
-        let fed = chunks
-            .filter(|c| composter::level_at(c, pos).is_some())
-            .and_then(|c| composter::click(c, pos, &stack));
+        let fed = chunks.and_then(|c| composter::click(c, pos, &stack));
         match fed {
             Some(reaction) => self.react_in(world, reaction),
             None => self.drop_from_block(world, pos, stack),

@@ -4,6 +4,7 @@
 
 mod built;
 mod chain;
+mod composter;
 mod cut;
 mod dispense;
 mod entities;

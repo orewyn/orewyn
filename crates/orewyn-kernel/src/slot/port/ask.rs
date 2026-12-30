@@ -43,6 +43,13 @@ pub enum Ask {
         /// The item that it gives out.
         item: String,
     },
+    /// An item goes into a claimed composter.
+    Compost {
+        /// Where the composter is.
+        at: u64,
+        /// The item.
+        item: String,
+    },
     /// A click on a block of a `held-use` claim.
     Hold(HeldCall),
     /// The holds that go on.
@@ -82,7 +89,7 @@ pub enum Ask {
 pub enum Done {
     /// The hook ran.
     Hook,
-    /// Whether the plugin took the use, the bone meal or the head.
+    /// Whether the plugin took the use, the bone meal, the head or the item.
     Taken(bool),
     /// What the dispenser pays, if the plugin used the item.
     Dispense(Option<Held>),

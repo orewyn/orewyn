@@ -145,6 +145,10 @@ interface behaviour {
   /// if the plugin used the item; none to let the dispenser go on as for any block.
   dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<dispense-cost>, string>;
 
+  /// A hopper, a dropper or a plugin puts one `item` into a claimed composter. True if it went
+  /// in, which uses it up. The core's rule is not asked: the plugin sets the block itself.
+  compost: func(target: world-handle, seed: u64, at: u64, item: string) -> result<bool, string>;
+
   /// The `held-use` claim: asked as `use-block` is, before it and also of a sneaking player.
   /// A number above 0 takes the use and holds the item on the block for that many ticks at
   /// most; 0 leaves the use to `use-block` and to the core. Others see the use animation

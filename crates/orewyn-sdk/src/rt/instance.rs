@@ -38,6 +38,7 @@ macro_rules! forwarded {
 }
 
 mod blocks;
+mod composts;
 mod stations;
 mod strikes;
 

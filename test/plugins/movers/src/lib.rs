@@ -2,11 +2,13 @@
 //! the container above to the one below, whatever runs them. The crafter crafts what its grid
 //! holds into the container below. A dispenser carves a pumpkin with shears and takes a melon's
 //! juice as honey with a glass bottle. A carved pumpkin on two blocks of snow builds an allay
-//! and leaves gold, in place of the snow golem of the core.
+//! and leaves gold, in place of the snow golem of the core. Its composter takes cobblestone
+//! and pumpkin pie and nothing else, two layers for each.
 #![no_std]
 
 extern crate alloc;
 
+use alloc::format;
 use alloc::vec::Vec;
 
 use orewyn::blocks::{BlockState, DispenseCost, Level};
@@ -119,6 +121,19 @@ fn allay(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<bool, Err
     Ok(true)
 }
 
+/// Puts two more layers into the composter at `at`; whether there was room.
+fn layers(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Option<bool> {
+    let state = level.get(at)?;
+    for filled in 0..6 {
+        let [now, next] = [filled, filled + 2]
+            .map(|l| ctx.block_state(&format!("minecraft:composter[level={l}]")));
+        if state == now.ok()? {
+            return Some(level.set(at, next.ok()?).is_ok());
+        }
+    }
+    Some(false)
+}
+
 #[orewyn::handlers]
 impl Movers {
     #[orewyn::built]
@@ -146,6 +161,18 @@ impl Movers {
         } else {
             hop(level, at)
         }
+    }
+
+    #[orewyn::composted]
+    fn composted(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        item: &str,
+    ) -> bool {
+        matches!(item, "minecraft:cobblestone" | "minecraft:pumpkin_pie")
+            && layers(ctx, level, at).unwrap_or(false)
     }
 
     #[orewyn::dispensed]

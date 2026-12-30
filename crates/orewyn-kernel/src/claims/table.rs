@@ -73,6 +73,15 @@ impl Claims {
             .retain(|(id, _), _| claims.iter().any(|c| c.id == *id));
     }
 
+    /// Whether a plugin claims `compost` of the composter.
+    pub(crate) fn composters(&self) -> bool {
+        let composts = |c: &Claimant| {
+            let hooks = c.blocks.get("minecraft:composter");
+            hooks.is_some_and(|h| h.contains(&BlockHook::Compost))
+        };
+        self.claimants.iter().any(composts)
+    }
+
     pub(crate) fn id(&self, owner: u16) -> Option<&PluginId> {
         let at = usize::from(owner).checked_sub(1)?;
         self.claimants.get(at).map(|c| &c.id)

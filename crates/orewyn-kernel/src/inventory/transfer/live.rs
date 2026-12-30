@@ -62,6 +62,10 @@ impl Store for Running<'_> {
         self.state.dispense_claimed(self.world, front, facing, item)
     }
 
+    fn claimed_compost(&mut self, pos: Pos, item: &str) -> Option<bool> {
+        self.state.compost_claimed(self.world, pos, item)
+    }
+
     fn read_block(&mut self, pos: Pos) -> ContainerData {
         if let Some((kind, _)) = self.state.container_at(self.world, pos) {
             self.state.unpack_loot(self.world, pos, kind, None);

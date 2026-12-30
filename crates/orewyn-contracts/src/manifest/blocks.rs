@@ -76,6 +76,8 @@ hooks! {
     BlockEntityTick = "block-entity-tick" => "block-entity-ticks",
     /// A dispenser that faces the block gives out an item.
     Dispense = "dispense" => "dispense",
+    /// A hopper, a dropper or a plugin puts an item into the composter.
+    Compost = "compost" => "compost",
     /// A furnace, blast furnace or smoker needs to know what its input becomes.
     Smelt = "smelt" => "smelt",
     /// A brewing stand needs to know what its bottles become.
