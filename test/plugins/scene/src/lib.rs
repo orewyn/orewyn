@@ -152,7 +152,7 @@ impl Scene {
     }
 
     #[orewyn::command(
-        "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)> <particles:bool>"
+        "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)>"
     )]
     fn effect(
         &mut self,
