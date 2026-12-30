@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 153 done in Orewyn, 21 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 154 done in Orewyn, 20 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
