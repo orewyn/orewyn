@@ -1,25 +1,36 @@
-//! The stab of a spear: it hits every player along the look, as vanilla's
-//! `PiercingWeapon`, and Lunge throws the attacker forward.
+//! A spear, as vanilla's `PiercingWeapon` and `KineticWeapon`: a stab hits everything along
+//! the look, a spear that is held up hits by the speed of both, and Lunge throws the attacker
+//! forward.
 //!
-//! `ponytail:` no charge while the spear is held up (its `kinetic_weapon`); upgrade
-//! path: the speed of both, which the instance does not follow yet.
+//! `ponytail:` it meets players and mobs only, not boats, minecarts, end crystals or placed
+//! entities; upgrade path: hand them to what a swing at them does. A spear's numbers are those
+//! of its item, not of a stack that changes its components.
 
 use super::blow::{Blow, Push};
-use crate::kernel::combat::{self, AttackState, Cause, Source, cos, sin};
+use crate::kernel::combat::{self, AttackState, Cause, Source};
 use crate::kernel::hunger::Exertion;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{CombatCommand, EquipmentSlot, GameMode, PlayerCommand, SoundCategory};
 
-/// The nearest and the farthest that a stab hits, then those of a creative player.
-const REACH: (f64, f64) = (2.0, 4.5);
-const CREATIVE_REACH: (f64, f64) = (2.0, 6.5);
-const MARGIN: f64 = 0.125;
+mod along;
+mod charge;
+mod motion;
+mod pierce;
+
+/// What combat keeps about one player for its spear.
+#[derive(Debug, Default)]
+pub(super) struct Held {
+    /// The way of the last move, and its tick.
+    motion: ([f64; 3], u64),
+    /// The spear that is held up.
+    charge: Option<charge::Charge>,
+}
+
 /// The ticks that a stab may come early, for the way of the packet.
 const EARLY: u64 = 5;
 /// The food points under which nobody lunges.
 const HUNGRY: u32 = 7;
-const RADIANS: f32 = 0.017_453_292;
 
 impl State {
     /// The stab key: needs a spear and a full cooldown.
@@ -31,7 +42,7 @@ impl State {
         };
         let weapon = combat::weapon(&spear);
         let mode = self.mode_of(attacker);
-        let Some((at, _, eye)) = self.box_of(attacker) else {
+        let Some((at, ..)) = self.box_of(attacker) else {
             return;
         };
         let enchantments = self.enchantments_in(attacker, EquipmentSlot::MainHand);
@@ -60,27 +71,30 @@ impl State {
         if mode == GameMode::Spectator || self.deaths.is_dead(attacker) || state.strength() < 1.0 {
             return;
         }
-        let (yaw, pitch) = (f64::from(at.yaw * RADIANS), f64::from(at.pitch * RADIANS));
-        let look = [-sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)].map(f64::from);
-        let from = [at.x, at.y + eye, at.z];
         let Some(kind) = data.kind("spear") else {
             return;
         };
         let wielded = self.wielded(attacker, Some(&spear));
-        for target in self.along(attacker, from, look, mode) {
-            let living = self.fighter(target).living.clone();
-            let Some(swing) = combat::swing(&data, &state, &living) else {
+        let look = along::look(at);
+        let way = self.way_of(attacker, &motion::Seen::new());
+        let mut hit = false;
+        for target in self.along(attacker, look, way) {
+            let Some(victim) = self.victim(target) else {
+                continue;
+            };
+            let Some(swing) = combat::swing(&data, &state, &victim) else {
                 continue;
             };
             let source = Source {
                 armor_effectiveness: swing.armor_effectiveness,
                 ..Source::melee(kind, Cause::Player, at.block())
             };
-            let push = (swing.knockback > 0.0).then_some(Push {
+            let push = Some(Push {
                 power: f64::from(swing.knockback),
                 yaw: at.yaw,
+                thrust: true,
             });
-            self.strike(Blow {
+            hit |= self.strike_if_hurts(Blow {
                 attacker: Some(attacker),
                 push,
                 exhausts: true,
@@ -89,56 +103,27 @@ impl State {
             });
         }
         self.fighter(attacker).reset = Some(tick);
-        if let Some(world) = self.members.get(&attacker).cloned() {
-            let wooden = if spear.ends_with("wooden_spear") {
-                "item.spear_wood.attack"
-            } else {
-                "item.spear.attack"
-            };
-            self.sound_near(
-                &world,
-                at.block(),
-                wooden,
-                SoundCategory::Player,
-                (1.0, 1.0),
-            );
+        if hit {
+            self.spear_sound(attacker, &spear, "hit");
         }
+        self.spear_sound(attacker, &spear, "attack");
         self.lunge(attacker, look, mode);
     }
 
-    /// The players whom a stab from the eyes at `from` along `look` meets.
-    fn along(
-        &mut self,
-        attacker: EntityId,
-        from: [f64; 3],
-        look: [f64; 3],
-        mode: GameMode,
-    ) -> Vec<EntityId> {
-        let (near, far) = if mode == GameMode::Creative {
-            CREATIVE_REACH
-        } else {
-            REACH
+    /// A sound of the spear `spear` where its holder is.
+    fn spear_sound(&mut self, holder: EntityId, spear: &str, what: &str) {
+        let at = self.activity.positions.get(&holder).copied();
+        let (Some(at), Some(world)) = (at, self.members.get(&holder).cloned()) else {
+            return;
         };
-        let to: [f64; 3] = std::array::from_fn(|a| from[a] + look[a] * far);
-        let mut met = Vec::new();
-        let players: Vec<EntityId> = self.players.values().copied().collect();
-        for target in players {
-            let Some((_, body, _)) = self.box_of(target) else {
-                continue;
-            };
-            let [low, high] = [body.min, body.max].map(<[f64; 3]>::from);
-            let closest: f64 = (0..3)
-                .map(|a| (from[a] - from[a].clamp(low[a], high[a])).powi(2))
-                .sum();
-            let on_way = body
-                .shrunk(-MARGIN)
-                .entered(from.into(), to.into(), 1.0)
-                .is_some();
-            if closest >= near * near && on_way && self.may_hurt(attacker, target) {
-                met.push(target);
-            }
-        }
-        met
+        let wood = if spear.ends_with("wooden_spear") {
+            "_wood"
+        } else {
+            ""
+        };
+        let name = format!("item.spear{wood}.{what}");
+        let category = SoundCategory::Player;
+        self.sound_near(&world, at.block(), &name, category, (1.0, 1.0));
     }
 
     /// Lunge: forward, for food and a point of the spear's wear.

@@ -146,6 +146,7 @@ impl State {
             push: (swing.knockback > 0.0).then_some(Push {
                 power: f64::from(swing.knockback),
                 yaw: at.yaw,
+                thrust: false,
             }),
             critical: swing.critical.then_some(false),
             stops_sprint: swing.sprint_knockback,

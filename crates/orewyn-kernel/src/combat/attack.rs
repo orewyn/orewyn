@@ -101,7 +101,13 @@ impl AttackState<'_> {
     }
 }
 
-fn enchanted(data: &CombatData, on: &[Enchantment], target: &Living, damage: f32) -> f32 {
+/// `damage` with what the enchantments add against this target.
+pub(crate) fn enchanted(
+    data: &CombatData,
+    on: &[Enchantment],
+    target: &Living,
+    damage: f32,
+) -> f32 {
     let traits = target.traits;
     on.iter().fold(damage, |sum, &e| {
         sum + data.enchantments.damage(

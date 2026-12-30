@@ -40,8 +40,8 @@ pub enum CombatCommand {
     },
     /// Its food or drink is used up: the client ends the use.
     Consumed,
-    /// A totem saved it: the animation and sound, as this entity event.
-    Totem(i8),
+    /// This entity event of the player itself, such as the one of a totem that saved it.
+    Status(i8),
     /// The air it has left, in ticks: the bubbles.
     Air(i32),
     /// The ticks of cold it took up: the frost.

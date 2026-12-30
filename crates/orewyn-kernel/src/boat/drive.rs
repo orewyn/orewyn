@@ -89,6 +89,7 @@ impl State {
             Some(&back) if squared(sent.to.position, back) > WRONG => false,
             _ => {
                 self.actions.ride_held.remove(&player);
+                self.note_motion(player, sent.ride.position, sent.to.position);
                 true
             }
         }

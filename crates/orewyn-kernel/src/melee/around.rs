@@ -77,6 +77,7 @@ impl State {
             push: Some(Push {
                 power: combat::ATTACK_DEFAULT,
                 yaw: from.yaw,
+                thrust: false,
             }),
             ..Blow::new(other, source, damage)
         };

@@ -219,6 +219,7 @@ pub(super) fn load(
             .and_then(Value::as_str)
             .map(str::to_owned);
         item.food = food(c);
+        item.kinetic = super::kinetic::of(c).with_context(|| name.clone())?;
         item.resists = resists(c);
         item.modifiers = super::modifiers::of(c).with_context(|| name.clone())?;
         item.remainder = REMAINDERS

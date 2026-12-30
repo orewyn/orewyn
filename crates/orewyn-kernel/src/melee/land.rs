@@ -170,17 +170,19 @@ pub(crate) fn velocity_of(
             &mut random,
         );
     }
-    if let Some(Push { power, yaw }) = push {
+    if let Some(Push { power, yaw, thrust }) = push {
         let yaw = f64::from(yaw * 0.017_453_292);
         let toward = (f64::from(combat::sin(yaw)), f64::from(-combat::cos(yaw)));
-        moved |= knockback(
-            &mut velocity,
-            on_ground,
-            power,
-            resistance,
-            toward,
-            &mut random,
-        );
+        for power in thrust.then_some(ATTACK_DEFAULT).into_iter().chain([power]) {
+            moved |= knockback(
+                &mut velocity,
+                on_ground,
+                power,
+                resistance,
+                toward,
+                &mut random,
+            );
+        }
     }
     if let Some([x, z]) = blow.shove {
         let taken = 1.0 - resistance;

@@ -120,7 +120,7 @@ impl Control {
                 })
                 .await
             }
-            CombatCommand::Totem(event) => gestures::status(io, self.entity_id, event).await,
+            CombatCommand::Status(event) => gestures::status(io, self.entity_id, event).await,
             CombatCommand::Consumed => gestures::status(io, self.entity_id, USE_FINISHED).await,
             CombatCommand::Air(air) => entry(io, ctx, self.entity_id, AIR, air).await,
             CombatCommand::Frozen(frozen) => entry(io, ctx, self.entity_id, FROZEN, frozen).await,

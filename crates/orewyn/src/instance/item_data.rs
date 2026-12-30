@@ -8,6 +8,7 @@ mod brewing;
 mod edits;
 mod instruments;
 mod items;
+mod kinetic;
 mod load;
 mod modifiers;
 mod paintings;

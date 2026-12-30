@@ -83,6 +83,7 @@ impl State {
         self.lower_shield(player);
         self.release_food(player);
         self.release_held_use(player);
+        self.end_charge(player);
         self.release_block_hold(player);
         self.inventory(player).emptying = None;
         let Some(draw) = self.projectiles.draws.remove(&player) else {

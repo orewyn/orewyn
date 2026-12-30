@@ -29,6 +29,8 @@ pub(crate) struct Projectile {
 pub(crate) struct Push {
     pub power: f64,
     pub yaw: f32,
+    /// The knockback of a swing comes first, as a spear adds it to what a hit gives.
+    pub thrust: bool,
 }
 
 /// The weapon of a swing, which a hit that counts wears.
