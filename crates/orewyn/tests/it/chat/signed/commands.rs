@@ -24,29 +24,29 @@ async fn a_native_private_message_and_say_reach_their_readers_signed() {
     let instance = start(&stub, "").await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
-    lines(&mut ann).await;
+    lines(&mut ann, 0).await;
     ann.signed_command("msg Bob hi there", ("message", "hi there"))
         .await
         .unwrap();
     let incoming = "Ann whispers to you: hi there";
     let outgoing = "You whisper to Bob: hi there";
     assert_eq!(
-        lines(&mut bob).await,
+        lines(&mut bob, 1).await,
         [line(ChatKind::Signed, incoming, Some(ANN))]
     );
     assert_eq!(
-        lines(&mut ann).await,
+        lines(&mut ann, 1).await,
         [line(ChatKind::Signed, outgoing, Some(ANN))]
     );
     // The chain goes on, for chat and for commands.
     ann.say("after").await.unwrap();
     let said = [line(ChatKind::Signed, "<Ann> after", Some(ANN))];
-    assert_eq!(lines(&mut bob).await, said);
+    assert_eq!(lines(&mut bob, 1).await, said);
     ann.signed_command("me waves", ("action", "waves"))
         .await
         .unwrap();
     let emote = [line(ChatKind::Signed, "* Ann waves", Some(ANN))];
-    assert_eq!(lines(&mut bob).await, emote);
+    assert_eq!(lines(&mut bob, 1).await, emote);
     instance.shutdown().await;
 }
 
@@ -78,7 +78,7 @@ async fn a_plugin_sends_a_message_on_signed_and_a_changed_text_disguised() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
-    lines(&mut ann).await;
+    lines(&mut ann, 0).await;
     for (typed, shown, kind, sender) in [
         ("hi", "hi", ChatKind::Signed, Some(ANN)),
         ("shout hi", "HI", ChatKind::Disguised, None),
@@ -90,8 +90,8 @@ async fn a_plugin_sends_a_message_on_signed_and_a_changed_text_disguised() {
             .unwrap();
         let incoming = format!("Ann whispers to you: {shown}");
         let outgoing = format!("You whisper to Bob: {shown}");
-        assert_eq!(lines(&mut bob).await, [line(kind, &incoming, sender)]);
-        assert_eq!(lines(&mut ann).await, [line(kind, &outgoing, sender)]);
+        assert_eq!(lines(&mut bob, 1).await, [line(kind, &incoming, sender)]);
+        assert_eq!(lines(&mut ann, 1).await, [line(kind, &outgoing, sender)]);
     }
     instance.shutdown().await;
 }

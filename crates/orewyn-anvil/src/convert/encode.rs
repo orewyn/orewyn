@@ -98,8 +98,8 @@ impl ChunkCodec {
         minecart::write(minecarts, &mut out, what)?;
         let boats = held.boats.as_deref().or(chunk.boats.as_deref());
         boat::write(boats, &mut out, what)?;
-        placed::write(chunk.placed.as_deref(), &mut out, what)?;
-        entities::write(chunk.entities.as_deref(), &mut out, what)?;
+        placed::write(chunk.placed.as_deref().map(Vec::as_slice), &mut out, what)?;
+        entities::write(chunk.entities.as_deref().map(Vec::as_slice), &mut out, what)?;
         points::write(self, chunk, &mut out);
         plugin_data::write(&chunk.data, &mut out, what)?;
         // A plugin can put a key into the opaque part that the model writes.
