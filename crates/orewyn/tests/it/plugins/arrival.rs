@@ -8,21 +8,26 @@ use orewyn::instance::replay::run;
 use orewyn::kernel::replay::read;
 use orewyn::tools::testclient::{Seen, TestClient};
 
+use crate::common::answers::seen_until;
 use crate::common::clients::only;
 use crate::common::plugins;
-use crate::common::worlds::{TWO_WORLDS, join, seen};
+use crate::common::worlds::{TWO_WORLDS, join};
 
 /// The tick and the arrival of two swings that are 5 ms apart.
 async fn two_swings(ann: &mut TestClient) -> Vec<(u64, u64)> {
     ann.swing().await.unwrap();
     clock::sleep(Duration::from_millis(5)).await;
     ann.swing().await.unwrap();
-    seen(ann, 300).await;
+    // The plugin says "swing" once it has recorded one.
+    let swing = |s: &&Seen| matches!(s, Seen::Message(m) if m.starts_with("swing"));
+    seen_until(ann, |got| got.iter().filter(swing).count() == 2).await;
     ann.custom_payload("test:arrivals", b"").await.unwrap();
-    let said = seen(ann, 300).await;
-    let Some(Seen::Message(text)) = said.into_iter().find(|s| matches!(s, Seen::Message(_))) else {
-        panic!("the plugin answered nothing");
+    let answer = |s: &Seen| match s {
+        Seen::Message(m) if m.starts_with("test:arrivals") => Some(m.clone()),
+        _ => None,
     };
+    let said = seen_until(ann, |got| got.iter().any(|s| answer(s).is_some())).await;
+    let text = said.iter().find_map(answer).expect("the plugin answered");
     let swings = text.split_whitespace().skip(1);
     swings
         .map(|swing| {

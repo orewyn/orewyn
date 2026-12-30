@@ -46,6 +46,7 @@ mod rods;
 mod save;
 mod saved;
 mod settings;
+mod simulated;
 mod state;
 mod states;
 mod stored;

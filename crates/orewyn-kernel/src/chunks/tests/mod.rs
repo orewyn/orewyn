@@ -10,6 +10,7 @@ mod points;
 mod read_only;
 mod relight_queue;
 mod retry;
+mod simulated;
 mod states;
 mod tickets;
 mod ticking;

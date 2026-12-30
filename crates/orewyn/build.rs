@@ -12,7 +12,17 @@ use sha2::{Digest as _, Sha256};
 
 /// The crates that define or build a section of the prepared data file, and those of the
 /// workspace that these stand on. A test fails when the crate of a section is not here.
-const PREPARED_CRATES: [&str; 4] = ["orewyn", "orewyn-nbt", "orewyn-prepared", "orewyn-shared"];
+const PREPARED_CRATES: [&str; 9] = [
+    "orewyn",
+    "orewyn-behaviour",
+    "orewyn-datapack",
+    "orewyn-model",
+    "orewyn-nbt",
+    "orewyn-prepared",
+    "orewyn-random",
+    "orewyn-shared",
+    "orewyn-telemetry",
+];
 
 /// What `git` answers in this checkout, if there is a `git` and a checkout.
 fn git(args: &[&str]) -> Option<String> {

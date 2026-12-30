@@ -18,6 +18,7 @@ impl WorldChunks {
         self.kept.lost.clear();
         self.populated.clear();
         self.entries.clear();
+        self.simulated = None;
         // The blocks in the air of the template come back with its chunks.
         self.falls = crate::kernel::falling::Fallers::default();
         self.circuits.clear();
