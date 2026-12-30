@@ -51,9 +51,7 @@ impl State {
             let living = self.living(blow.target);
             let (effects, health) = (living.effects.clone(), living.health);
             self.infest(blow.target, &effects, health);
-            for next in &blow.sweep {
-                self.strike(next.clone());
-            }
+            self.strike_sweep(blow);
         }
         if died {
             self.die(blow.target, blow.source, blow.slayer.clone());

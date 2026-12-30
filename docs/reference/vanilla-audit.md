@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 155 done in Orewyn, 18 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 157 done in Orewyn, 16 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -469,8 +469,8 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 155 
 | `compass`, `recovery_compass` | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs` |
 | `clock` | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs` |
 | `debug_stick` | Orewyn | open: [orewyn#3150](https://github.com/orewyn/orewyn/issues/3150) | An operator in creative cycles block states with it. Nothing handles the use; only the upgrade of old data knows the item |
-| `*_sword` | Orewyn | open: [orewyn#3151](https://github.com/orewyn/orewyn/issues/3151) | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players only, never mobs (`crates/orewyn-kernel/src/melee/attack.rs`) |
-| `mace` | Orewyn | open: [orewyn#3151](https://github.com/orewyn/orewyn/issues/3151) | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players only (`crates/orewyn-kernel/src/melee/mace.rs`) |
+| `*_sword` | Orewyn | done | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
+| `mace` | Orewyn | done | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
 | `*_spear` | Orewyn | open: [orewyn#3152](https://github.com/orewyn/orewyn/issues/3152) | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. No charge attack while held up, and the jab meets players only (`crates/orewyn-kernel/src/melee/spear.rs`) |
 | `*_axe` | Fallow | open: [fallow#263](https://github.com/orewyn/fallow/issues/263) | Mines, hits, strips, scrapes and unwaxes blocks: `crates/orewyn/tests/it/tools_by_hand.rs`. A copper golem mob cannot be scraped or unwaxed |
 | `wooden_pickaxe`, `stone_pickaxe`, `copper_pickaxe`, `iron_pickaxe`, `diamond_pickaxe`, `netherite_pickaxe` | Orewyn | done | Mines by tier and wears; wooden ones are fuel: `crates/orewyn/tests/it/items.rs` and `crates/orewyn/tests/it/block_drops.rs` and `crates/orewyn/src/instance/item_data/items.rs` |
@@ -497,7 +497,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 155 
 | `cookie` | Fallow | open: [fallow#294](https://github.com/orewyn/fallow/issues/294) | Eaten and composted. Missing: it poisons a parrot |
 | `glow_berries`, `sweet_berries` | Fallow | open: [fallow#279](https://github.com/orewyn/fallow/issues/279) | Eaten, planted (`crates/orewyn/tests/vanilla/blocks/cases/plants.json`), composted. Missing: feeding and breeding foxes |
 | `chorus_fruit` | Orewyn | open: [orewyn#3142](https://github.com/orewyn/orewyn/issues/3142) | Eaten and smelted into popped chorus fruit. Missing: the random teleport and the one second cooldown (`crates/orewyn-kernel/src/combat/foods.rs`) |
-| `suspicious_stew` | Orewyn | done | Eaten, leaves the bowl and gives the effects of `suspicious_stew_effects`: `crates/orewyn/tests/it/stew.rs` |
+| `suspicious_stew` | Orewyn | done | Eaten, leaves the bowl and gives the effects of `suspicious_stew_effects`: `crates/orewyn/tests/it/hunger/stew.rs` |
 | `potion` | Fallow | open: [fallow#580](https://github.com/orewyn/fallow/issues/580) | Drunk, brewed, fills cauldrons, makes mud from a dispenser: `crates/orewyn/tests/it/brewing.rs` and `crates/orewyn/tests/it/dispensers.rs`. Missing: a water bottle used by hand on dirt makes no mud; death effects of some potions are orewyn#2861 |
 | `ominous_bottle` | Orewyn | open: [orewyn#3144](https://github.com/orewyn/orewyn/issues/3144) | Vanilla drinks it for bad omen. Missing: it cannot be drunk, as it is not in `crates/orewyn-kernel/src/combat/foods.rs`; raids are fallow#315 |
 | `wheat` | Fallow | open: [fallow#275](https://github.com/orewyn/fallow/issues/275) | Composted, crafted, breeds cows, sheep and goats (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: horses; llamas are fallow#273 |

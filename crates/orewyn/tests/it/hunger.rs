@@ -1,6 +1,8 @@
 //! Hunger as a client sees it: sprinting costs food, food heals, eating feeds, starving
 //! hurts and the difficulty is the world's (issue #198).
 
+mod stew;
+
 use crate::common::clock;
 use std::time::Duration;
 
