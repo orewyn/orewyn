@@ -62,18 +62,16 @@ async fn the_proxy_provides_the_instance_command() {
     // `Ann` is an operator, `Bob` is not.
     let mut bob = join(proxy.local_addr(), "Bob").await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
-    told(&mut bob, "list", "players online").await;
-    told(&mut ann, "list", "players online").await;
+    // An answer comes after the tree, which the client gets when it joins.
+    let got = told(&mut bob, "instance game-2", "Unknown or incomplete").await;
+    assert_eq!(got, [message("Unknown or incomplete command: instance")]);
+    let got = told(&mut ann, "instance game-2 Nobody", "No player").await;
+    assert!(got.contains(&message("No player was found")), "{got:?}");
 
     assert!(!listed(&ann).is_empty(), "{:?}", ann.command_tree());
     assert!(listed(&bob).is_empty(), "{:?}", listed(&bob));
     assert_eq!(offered(&mut ann, "/instance ").await, ["game-1", "game-2"]);
     assert_eq!(offered(&mut ann, "/instance game-2 B").await, ["Bob"]);
-    let got = told(&mut bob, "instance game-2", "Unknown or incomplete").await;
-    assert_eq!(got, [message("Unknown or incomplete command: instance")]);
-
-    let got = told(&mut ann, "instance game-2 Nobody", "No player").await;
-    assert!(got.contains(&message("No player was found")), "{got:?}");
     move_bob(&mut ann, &mut bob).await;
     bob.reconfigure().await.unwrap();
 
@@ -103,11 +101,10 @@ async fn a_game_instance_cannot_raise_the_level_of_the_proxy() {
     let extra = offline(&ops, "");
     let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra], &nobody.toml()).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
-    told(&mut ann, "list", "players online").await;
 
-    assert!(listed(&ann).is_empty(), "{:?}", listed(&ann));
     let got = told(&mut ann, "instance game-2", "Unknown or incomplete").await;
     assert_eq!(got, [message("Unknown or incomplete command: instance")]);
+    assert!(listed(&ann).is_empty(), "{:?}", listed(&ann));
 
     proxy.shutdown().await;
     for game in games {
