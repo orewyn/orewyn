@@ -153,6 +153,13 @@ impl ItemStack {
         self.component("minecraft:custom_name").map(CustomName)
     }
 
+    /// The `painting/variant` that the item names.
+    #[must_use]
+    pub fn painting_variant(&self) -> Option<String> {
+        let named = self.component("minecraft:painting/variant")?;
+        named.as_str().map(str::to_owned)
+    }
+
     /// The entity NBT of the chick that this egg hatches, unless it is a temperate one.
     #[must_use]
     pub fn chick_data(&self) -> Option<Vec<u8>> {
