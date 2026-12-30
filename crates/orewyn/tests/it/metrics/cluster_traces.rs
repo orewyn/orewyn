@@ -1,6 +1,7 @@
 //! The trace of a login through a proxy. Traces belong to the process, so each
 //! instance of the cluster is a run of the binary.
 
+use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::process::Stdio;
@@ -61,13 +62,13 @@ async fn join(proxy: SocketAddr) -> TestClient {
 async fn a_login_through_a_proxy_is_one_trace_across_the_cluster() {
     let dir = tempfile::tempdir().unwrap();
     let certificates = dir.path().join("certs");
-    certs::create_ca(&certificates).unwrap();
+    certs::create_ca(&certificates, &SystemClock).unwrap();
     for (name, role) in [
         ("service-1", Role::Service),
         ("game-1", Role::Game),
         ("proxy-1", Role::Proxy),
     ] {
-        certs::issue(&certificates, &name.parse().unwrap(), role, 1).unwrap();
+        certs::issue(&certificates, &name.parse().unwrap(), role, 1, &SystemClock).unwrap();
     }
     let (collector, addr) = Collector::start("http").await;
     let otlp = format!("[otlp]\nendpoint = \"http://{addr}\"\ntraces = true\n");

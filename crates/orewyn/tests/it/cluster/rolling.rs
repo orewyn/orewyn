@@ -7,6 +7,7 @@
 //! upgraded cluster agrees on it.
 
 use crate::common::clock::InGame;
+use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -62,7 +63,14 @@ struct Running {
 impl Running {
     async fn start(dir: PathBuf, old: bool) -> Self {
         certificates(&dir);
-        certs::issue(&dir, &"proxy-2".parse().unwrap(), Role::Proxy, 1).unwrap();
+        certs::issue(
+            &dir,
+            &"proxy-2".parse().unwrap(),
+            Role::Proxy,
+            1,
+            &SystemClock,
+        )
+        .unwrap();
         let up = Proxies::default();
         let mut cluster = Self {
             balancer: balancer(Arc::clone(&up)).await,

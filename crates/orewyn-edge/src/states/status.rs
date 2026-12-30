@@ -81,7 +81,8 @@ fn sample(ctx: &EdgeContext) -> Vec<SampleEntry> {
     let players = ctx.listed_players();
     let spare = players.len().saturating_sub(SAMPLE);
     // ponytail: a window that the clock picks, in ID order; vanilla shuffles it too.
-    let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+    let now = ctx.clock.wall().duration_since(std::time::UNIX_EPOCH);
+    let now = now.unwrap_or_default();
     let from = usize::try_from(now.subsec_nanos()).unwrap_or_default() % (spare + 1);
     let shown = players.into_iter().skip(from).take(SAMPLE);
     shown

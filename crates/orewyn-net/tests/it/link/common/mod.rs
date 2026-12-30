@@ -2,6 +2,7 @@
 
 #![allow(dead_code, reason = "each test file uses its own part of the helpers")]
 
+use orewyn_model::clock::SystemClock;
 use std::net::SocketAddr;
 
 use orewyn_net::link::{
@@ -15,13 +16,13 @@ pub(crate) struct Cluster(pub TempDir);
 impl Cluster {
     pub(crate) fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        assert!(certs::create_ca(dir.path()).unwrap());
+        assert!(certs::create_ca(dir.path(), &SystemClock).unwrap());
         Self(dir)
     }
 
     pub(crate) fn identity(&self, name: &str, role: Role) -> Identity {
         let name: InstanceName = name.parse().unwrap();
-        certs::issue(self.0.path(), &name, role, 1).unwrap();
+        certs::issue(self.0.path(), &name, role, 1, &SystemClock).unwrap();
         Identity::load(self.0.path(), &name).unwrap()
     }
 }

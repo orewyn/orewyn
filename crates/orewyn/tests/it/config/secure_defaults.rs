@@ -1,5 +1,8 @@
 //! The security defaults of the config, pinned, and what tells that they are off.
 
+use std::sync::Arc;
+
+use orewyn::clock::SystemClock;
 use std::time::Duration;
 
 use orewyn::config::{Config, ConfigFile, DatabaseFile, DatabaseSettings};
@@ -131,7 +134,7 @@ fn debug_output_shows_no_credential_of_the_discovery_url() {
     let text = format!("services-discovery-url = {url:?}");
     let file: ConfigFile = toml::from_str(&text).unwrap();
     let config = Config::from_toml(&text).unwrap();
-    let service = SessionService::new(url, Duration::from_secs(1)).unwrap();
+    let service = SessionService::new(url, Duration::from_secs(1), Arc::new(SystemClock)).unwrap();
     for shown in [
         format!("{file:?}"),
         format!("{config:?}"),

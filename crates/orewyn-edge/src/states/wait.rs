@@ -6,7 +6,7 @@ use crate::model::ClientInfo;
 use crate::protocol::generated::configuration::Serverbound;
 use crate::protocol::generated::configuration::clientbound::KeepAlive;
 use crate::protocol::marker;
-use tokio::time::{interval_at, sleep};
+use orewyn_model::clock::{sleep, ticks};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -25,10 +25,10 @@ pub(crate) async fn answer<T>(
     answer: impl Fn(&Serverbound) -> Option<T>,
 ) -> Result<T, EdgeError> {
     let s = &ctx.settings;
-    let start = Instant::now();
+    let start = ctx.clock.now();
     let mut rate = PacketBudget::new(s.max_packets_per_second, start);
     let period = s.keep_alive_interval;
-    let mut ticker = interval_at(tokio::time::Instant::now() + period, period);
+    let mut ticker = ticks(period);
     let mut pending: Option<(i64, Instant)> = None;
     let deadline = sleep(limit);
     tokio::pin!(deadline);
@@ -36,19 +36,19 @@ pub(crate) async fn answer<T>(
         tokio::select! {
             () = &mut deadline => return Err(timed_out(io, waiting_for, limit).await),
             _ = ticker.tick() => match pending {
-                Some((_, sent)) if sent.elapsed() >= s.keep_alive_timeout => {
+                Some((_, sent)) if ctx.clock.since(sent) >= s.keep_alive_timeout => {
                     return Err(timed_out(io, "a keep-alive", s.keep_alive_timeout).await);
                 }
                 Some(_) => {}
                 None => {
-                    let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
+                    let id = i64::try_from(ctx.clock.since(start).as_millis()).unwrap_or(i64::MAX);
                     io.send(&KeepAlive { id }).await?;
-                    pending = Some((id, Instant::now()));
+                    pending = Some((id, ctx.clock.now()));
                 }
             },
             packet = io.next(Serverbound::decode) => {
                 let packet = packet?;
-                if !rate.take(Instant::now()) {
+                if !rate.take(ctx.clock.now()) {
                     configuration::disconnect(io, "Too many packets").await;
                     return Err(EdgeError::Flood { per_second: rate.per_second() });
                 }

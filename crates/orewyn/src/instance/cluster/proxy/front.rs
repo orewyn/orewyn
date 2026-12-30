@@ -2,6 +2,7 @@
 //! game instance, which hold what each client has seen
 //! ([ADR-0293](../../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
+use crate::clock::Clock;
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::path::Path;
@@ -41,14 +42,18 @@ pub(super) struct Front {
 }
 
 impl Front {
-    pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
+    pub(super) fn prepare(
+        config: &Config,
+        metrics: &Metrics,
+        clock: &Arc<dyn Clock>,
+    ) -> anyhow::Result<Self> {
         let data = &config.data_dir;
         let report = crate::instance::vanilla::read_blocks(data)?;
         let registries = crate::instance::vanilla::load(data, &report)?;
         let (blocks, _) = crate::instance::vanilla::registries(data, &report, &registries)?;
         Ok(Self {
             config: config.clone(),
-            java: Java::prepare(config, metrics)?,
+            java: Java::prepare(config, metrics, clock)?,
             registries,
             blocks,
             access: Arc::new(crate::instance::commands::access(config)?),

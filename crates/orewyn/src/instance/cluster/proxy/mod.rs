@@ -8,7 +8,7 @@ mod front;
 mod front;
 mod keep;
 
-use crate::clock::SystemClock;
+use crate::clock::{Clock, SystemClock};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -91,7 +91,8 @@ impl Proxy {
         }
         let mut metrics = Metrics::prepare(config)?;
         let endpoint = metrics::bind(config).await?;
-        let front = Arc::new(Front::prepare(config, &metrics)?);
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let front = Arc::new(Front::prepare(config, &metrics, &clock)?);
         front.external(external, secret_file)?;
         front.fallback(fallback);
         front.successor(transfer_to.as_ref());
@@ -112,7 +113,7 @@ impl Proxy {
             let (identity, set, stop) = (identity.clone(), set.clone(), shutdown.clone());
             let channels = Arc::clone(&channels);
             let instruments = metrics.instruments();
-            let clock = Arc::new(SystemClock);
+            let clock = Arc::clone(&clock);
             tasks.spawn(async move {
                 let game = Game {
                     name,

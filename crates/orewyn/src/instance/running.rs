@@ -140,7 +140,7 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
         let mut metrics = Metrics::prepare(config)?;
-        let front = Front::prepare(config, &metrics)?;
+        let front = Front::prepare(config, &metrics, &clock)?;
         let access = lists(config, &clock)?;
         let service = cluster::ServiceLink::prepare(config, &access, Arc::clone(&clock)).await?;
         let (shutdown, tasks) = (CancellationToken::new(), TaskTracker::new());
