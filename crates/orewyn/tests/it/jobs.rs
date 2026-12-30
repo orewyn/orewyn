@@ -1,6 +1,7 @@
 //! `host:jobs` (ADR-0355): a plugin's long calculation runs beside the tick, in a copy that
 //! sees no world, and a replay gives the same ticks.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
 
@@ -15,7 +16,7 @@ async fn said(from: usize, what: &str) -> String {
         if let Some(line) = logs::lines()[from..].iter().find(|l| l.contains(what)) {
             return line.clone();
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
     }
     panic!("the log never said `{what}`: {:#?}", logs::lines());
 }

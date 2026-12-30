@@ -1,5 +1,6 @@
 //! What a creative player's item keeps once the instance has stored it.
 
+use crate::common::clock;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -29,7 +30,7 @@ async fn kept(name: &str, components: Vec<DataComponent>) -> String {
         .set_creative_stack(HOTBAR, item(name), 1, components)
         .await
         .unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    clock::sleep(std::time::Duration::from_millis(500)).await;
     instance.shutdown().await;
     let instance = start(&config, "stone").await;
     let ann = ann(&instance).await;

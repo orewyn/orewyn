@@ -3,6 +3,7 @@
 //! native plugins ([ADR-0061](../../../../docs/adr/ADR-0061-the-reload-trigger-and-reload-sets.md)).
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -102,7 +103,7 @@ async fn a_refused_set_is_not_tried_again_until_a_file_changes() {
         &[consumer_of(id, &requires("^3"))],
     );
     run.wait_for_log(&["reload refused", id]).await;
-    tokio::time::sleep(Duration::from_millis(400)).await;
+    clock::sleep(Duration::from_millis(400)).await;
     assert_eq!(count(&["reload refused", id]), 1);
     run.shutdown().await;
 }

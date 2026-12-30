@@ -6,8 +6,9 @@ mod breeze;
 mod hurting;
 mod shulker;
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, Fought, TestClient};
@@ -61,7 +62,7 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
     instance.command("give Ann carrot");
 
     // 3 damage, which the difficulty of these worlds, easy, makes 2.5. Then the poison.
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     let poisoned = |e: &Effected| {
         matches!(
@@ -74,7 +75,7 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
         )
     };
     while !(seen.contains(&Effected::Health(17.5)) && seen.iter().any(poisoned)) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.effected_in(Duration::from_millis(100)).await.unwrap());
     }
 
@@ -93,15 +94,15 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
 /// The UUID of the skeleton that the plugin was told hurt a player by `damage`.
 async fn told_of(damage: &str) -> String {
     let start = format!("hurt by skeleton {damage} ");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         let lines = logs::lines();
         let found = lines.iter().find_map(|l| l.split_once(&start));
         if let Some((_, after)) = found {
             return after.chars().take(32).collect();
         }
-        assert!(Instant::now() < deadline, "{lines:#?}");
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(clock::now() < deadline, "{lines:#?}");
+        clock::sleep(Duration::from_millis(50)).await;
     }
 }
 
@@ -116,10 +117,10 @@ async fn the_plugin_is_told_which_mob_hit_a_player() {
     instance.command("clear Ann");
     instance.command(&format!("tp {uuid} 3.5 63 3.5"));
     let named = "Teleported Skeleton to 3.5";
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !logs::has_line(&[named]) {
-        assert!(Instant::now() < deadline, "{:#?}", logs::lines());
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(clock::now() < deadline, "{:#?}", logs::lines());
+        clock::sleep(Duration::from_millis(50)).await;
     }
     instance.shutdown().await;
 }
@@ -170,10 +171,10 @@ async fn its_arrows_give_the_effects_and_damage_of_the_shot() {
 
     let poisoned = |e: &Effected| matches!(e, Effected::Started { duration: 100, .. });
     let hurt = |e: &Effected| matches!(e, Effected::Health(h) if *h < 20.0);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !(seen.iter().any(hurt) && seen.iter().any(poisoned)) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.effected_in(Duration::from_millis(100)).await.unwrap());
     }
     // An arrow of 8 damage, which easy makes 5. A plain one would take 3.

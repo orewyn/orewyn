@@ -1,5 +1,6 @@
 //! A plugin whose behaviour a world uses is never turned off.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -73,7 +74,7 @@ async fn a_generator_that_traps_still_makes_the_area_and_stays_on() {
         if alerted("a chunk keeps failing") {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     assert!(alerted("a chunk keeps failing"), "{:#?}", logs::lines());
     instance.shutdown().await;
@@ -92,7 +93,7 @@ async fn a_pregeneration_goes_past_a_chunk_that_keeps_failing_and_names_it() {
         if logs::has_line_since(from, &[done]) {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     // A chunk may be unlucky three times in a row and be named beside the bad one.
     let named = logs::lines()
@@ -143,7 +144,7 @@ async fn a_toggle_of_a_plugin_in_use_applies_at_the_next_start() {
         if logs::has_line(&kept) {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     assert!(logs::has_line(&kept), "{:#?}", logs::lines());
     let stats = instance.kernel_stats();
@@ -173,7 +174,7 @@ async fn an_approval_taken_from_a_plugin_in_use_refuses_the_reload() {
         if logs::has_line(&refused) {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     assert!(logs::has_line(&refused), "{:#?}", logs::lines());
     instance.shutdown().await;
@@ -203,7 +204,7 @@ async fn a_toggle_does_not_hide_an_approval_taken_from_a_plugin_in_use() {
         if logs::has_line(&refused) {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     assert!(logs::has_line(&refused), "{:#?}", logs::lines());
     instance.shutdown().await;

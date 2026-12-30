@@ -1,8 +1,9 @@
 //! A renamed name tag names a mob: clients see the name, the tag is used up, the mob stays
 //! and keeps its name over a restart, and the death message of a player that it kills says it.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{DataComponent, EntityDataValue, InteractionHand};
@@ -139,11 +140,11 @@ async fn the_death_message_names_the_named_wolf() {
 
     fetch(&instance, &mut ann, "wolf").await;
     ann.attack(wolf).await.unwrap();
-    let deadline = Instant::now() + Duration::from_secs(40);
+    let deadline = clock::now() + Duration::from_secs(40);
     let died = Fought::Died("death.attack.mob(Ann,Rex)".to_owned());
     let mut seen = Vec::new();
     while !seen.contains(&died) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;

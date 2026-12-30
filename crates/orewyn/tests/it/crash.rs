@@ -1,5 +1,6 @@
 //! A forced panic writes a crash report with no secret and no player address.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -172,16 +173,16 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
     player.configure(None).await.unwrap();
     player.join().await.unwrap();
     let _http = send_secrets(instance.http_addr().unwrap()).await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    clock::sleep(Duration::from_millis(300)).await;
     let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
     let _ = ping.status().await;
     for _ in 0..100 {
         if reports(&out).len() == 2 {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     // Back to the default hook, so that a failed assert prints as usual.
     drop(std::panic::take_hook());
 

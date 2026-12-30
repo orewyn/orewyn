@@ -1,6 +1,7 @@
 //! Status effects: the client sees each one start and end, what it changes, and others see
 //! its particles (issue #199).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
@@ -125,7 +126,7 @@ async fn a_player_who_returns_has_its_effects_still() {
     instance.command("effect give Ann speed infinite");
     watch(&mut ann, 500).await;
     drop(ann);
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     // Not `joined`, which drops what comes with the first chunks.
     let (mut ann, _) = join(&instance, "Ann").await;
     let got = watch(&mut ann, 2_000).await;

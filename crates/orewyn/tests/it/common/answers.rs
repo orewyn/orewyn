@@ -1,11 +1,11 @@
 //! What a client sees up to something that is known to come last, so that a test of commands
 //! waits for its answer and not for a time.
 
+use crate::common::clock;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
-use tokio::time::Instant;
 
 use super::logs;
 use super::movement::PATIENCE;
@@ -32,9 +32,9 @@ async fn read_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> 
 /// Reads until `done` holds for what the client keeps, such as its command tree, or for what
 /// the test reads beside it.
 pub async fn until_client(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     while !done(client) {
-        assert!(Instant::now() < deadline, "{:#?}", logs::lines());
+        assert!(clock::now() < deadline, "{:#?}", logs::lines());
         seen(client, 100).await;
     }
 }

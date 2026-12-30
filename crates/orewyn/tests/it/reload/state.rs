@@ -4,6 +4,7 @@
 //! [ADR-0066](../../../../docs/adr/ADR-0066-rollback-and-the-reload-budget.md)).
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -112,7 +113,7 @@ async fn a_reload_over_the_budget_rolls_back_and_names_the_slowest_step() {
 /// Waits until the kernel is `phase` ticks past a multiple of 20.
 async fn wait_for_phase(run: &Running, phase: u64) {
     while run.instance.kernel_stats().ticks() % 20 != phase {
-        tokio::time::sleep(Duration::from_millis(5)).await;
+        clock::sleep(Duration::from_millis(5)).await;
     }
 }
 
@@ -127,7 +128,7 @@ async fn after_a_trap_the_new_copy_restores_the_last_periodic_save() {
     wait_for_phase(&run, 5).await;
     pings_of(&run, 4).await;
     // The next save, a second later, holds the count 4.
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    clock::sleep(Duration::from_millis(100)).await;
     wait_for_phase(&run, 5).await;
     run.motd().await; // ping 5
     run.motd().await; // ping 6 traps: the status shows the default
@@ -148,9 +149,9 @@ async fn a_restore_that_traps_counts_toward_the_pause_limit() {
     )
     .await;
     pings_of(&run, 5).await;
-    tokio::time::sleep(Duration::from_millis(400)).await;
+    clock::sleep(Duration::from_millis(400)).await;
     run.motd().await; // ping 6 traps; the restore of the save of 5 traps too
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     let off = run.instance.kernel_stats().pauses();
     assert!(off.iter().any(|(p, _)| p == id), "{off:?}");
     run.shutdown().await;

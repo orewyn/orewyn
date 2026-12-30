@@ -1,8 +1,7 @@
 //! Composters and cakes for a survival player and for hoppers: the items that go in, the bone
 //! meal that comes out, and the slices that feed.
 
-use std::time::Instant;
-
+use crate::common::clock;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
@@ -101,8 +100,8 @@ async fn a_hungry_player_eats_a_cake_and_takes_the_candle_off_a_candle_cake() {
     instance.command("effect give Ann hunger 2 255");
     // Ann clicks until hungry enough for a slice: the effect takes as long as the ticks do.
     let bitten = state_of("cake[bites=1]");
-    let deadline = Instant::now() + PATIENCE;
-    while block(&ann, AT) != bitten && Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while block(&ann, AT) != bitten && clock::now() < deadline {
         ann.use_on(AT).await;
     }
     assert_eq!(block(&ann, AT), bitten);
@@ -117,8 +116,8 @@ async fn a_hungry_player_eats_a_cake_and_takes_the_candle_off_a_candle_cake() {
     // which is further than a player reaches: from the four corners Ann reaches all of it.
     let corners = ["2.4 63 1.4", "0.6 63 1.4", "0.6 63 -0.4", "2.4 63 -0.4"];
     let mut corners = corners.iter().cycle();
-    let deadline = Instant::now() + PATIENCE;
-    while carries(&ann, "candle") == 0 && Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while carries(&ann, "candle") == 0 && clock::now() < deadline {
         let corner = corners.next().unwrap();
         instance.command(&format!("tp Ann {corner}"));
         ann.wait(750).await;

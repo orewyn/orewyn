@@ -1,8 +1,9 @@
 //! `host:entities/any.damage-at` and `damage-by`: the knockback comes from the point or the
 //! entity, and the death message names who caused the hit (ADR-0658).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
@@ -14,10 +15,10 @@ use crate::mobs_hurt::{config, next, spawned};
 const BETWEEN_HITS: Duration = Duration::from_secs(1);
 
 async fn fight(client: &mut TestClient, done: impl Fn(&Fought) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !seen.iter().any(&done) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(client.fought_in(Duration::from_millis(100)).await.unwrap());
     }
 }
@@ -51,7 +52,7 @@ async fn a_hit_knocks_back_from_its_origin_and_names_its_cause() {
 
     instance.command("hit-at Ann 2 -3");
     fight(&mut ann, |f| pushed(f, 1.0)).await;
-    tokio::time::sleep(BETWEEN_HITS).await;
+    clock::sleep(BETWEEN_HITS).await;
     // The cow is to the east of Ann.
     instance.command("hit-by Ann 2 @e[type=cow] @e[type=cow]");
     fight(&mut ann, |f| pushed(f, -1.0)).await;
@@ -59,7 +60,7 @@ async fn a_hit_knocks_back_from_its_origin_and_names_its_cause() {
     let mut bob = joined(&instance, "Bob").await;
     instance.command("hit-by Bob 100 @e[type=cow] @e[type=cow]");
     fight(&mut bob, |f| died(f, "death.attack.mob(Bob,Cow)")).await;
-    tokio::time::sleep(BETWEEN_HITS).await;
+    clock::sleep(BETWEEN_HITS).await;
     // The cow touches her, and Bob is behind it, as a shooter is behind an arrow.
     instance.command("hit-by Ann 100 @e[type=cow] Bob");
     fight(&mut ann, |f| died(f, "death.attack.mob(Ann,Bob)")).await;

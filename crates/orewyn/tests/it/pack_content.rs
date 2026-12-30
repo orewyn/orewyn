@@ -8,6 +8,7 @@ mod plugins;
 mod registry;
 mod rules;
 
+use crate::common::clock;
 use std::path::Path;
 
 use crate::common;
@@ -20,7 +21,6 @@ use common::movement::PATIENCE;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{BookSeen, Configured, TestClient};
-use tokio::time::Instant;
 
 pub(crate) fn put(folder: &Path, file: &str, text: &str) {
     let path = folder.join("datapacks/p/data").join(file);
@@ -78,9 +78,9 @@ pub(crate) async fn join(instance: &Instance) -> (Player, Configured) {
     let mut player = Player::new(client);
     // What a join sends comes before anything that the console says after it.
     instance.command("say joined");
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     while !player.wait(100).await.iter().any(|m| m.ends_with("joined")) {
-        assert!(Instant::now() < deadline, "{:#?}", logs::lines());
+        assert!(clock::now() < deadline, "{:#?}", logs::lines());
     }
     (player, configured)
 }

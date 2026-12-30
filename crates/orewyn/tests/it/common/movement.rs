@@ -1,5 +1,6 @@
 //! Walking a test client and reading the setbacks it gets.
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -11,7 +12,7 @@ pub const PATIENCE: Duration = Duration::from_mins(1);
 pub async fn walk(client: &mut TestClient, path: &[[f64; 3]]) -> Vec<Seen> {
     for &[x, y, z] in path {
         client.move_to(x, y, z).await.unwrap();
-        tokio::time::sleep(Duration::from_millis(60)).await;
+        clock::sleep(Duration::from_millis(60)).await;
     }
     seen(client, 500).await
 }
@@ -24,8 +25,8 @@ pub async fn walk_until(
     wanted: impl Fn(&Seen) -> bool,
 ) -> Vec<Seen> {
     let mut got = walk(client, path).await;
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while !got.iter().any(&wanted) && tokio::time::Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while !got.iter().any(&wanted) && clock::now() < deadline {
         got.extend(seen(client, 200).await);
     }
     got

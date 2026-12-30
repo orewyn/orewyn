@@ -2,6 +2,7 @@
 //! ([ADR-0065](../../../../docs/adr/ADR-0065-the-precompiled-plugin-cache.md)).
 
 use crate::common;
+use crate::common::clock;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -100,7 +101,7 @@ async fn a_file_that_appears_in_the_cache_is_not_a_compilation() {
                 }
                 let name = format!("{n}.wip-atomic-write-stats");
                 std::fs::write(compiled.join(name), b"stats").unwrap();
-                std::thread::sleep(Duration::from_micros(100));
+                clock::sleep_blocking(Duration::from_micros(100));
             }
         }
     });

@@ -1,6 +1,7 @@
 //! A cluster-scope contract (ADR-0455): its provider runs on the service instance, and the
 //! game instances share its state.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
@@ -57,7 +58,7 @@ async fn answer(instance: &Instance, command: &str, expected: &str) {
             assert!(line.contains(expected), "{command}: {line}");
             return;
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
     }
     panic!("`{command}` was not answered: {:#?}", logs::lines());
 }

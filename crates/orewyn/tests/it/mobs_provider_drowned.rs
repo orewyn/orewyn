@@ -1,8 +1,9 @@
 //! Drowned run by the plugin of a world's mobs (`test:herd`): a client sees them swim, walk on
 //! land and on the floor of water, and throw a trident that hurts and kills in their name.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, Pose};
@@ -57,9 +58,9 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
     let walker = spawned(&seen, "drowned")[0];
     // A pool east of the spawn, four blocks deep, with its floor at 59.
     instance.command("fill 3 59 -2 7 62 30 water");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(5, 61, 0) != state("water") {
-        assert!(Instant::now() < deadline, "the pool was not filled");
+        assert!(clock::now() < deadline, "the pool was not filled");
         seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.command("summon drowned 5.5 60 0.5");

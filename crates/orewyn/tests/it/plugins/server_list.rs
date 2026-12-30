@@ -2,6 +2,7 @@
 //! each change the server list.
 
 use crate::common;
+use crate::common::clock;
 
 use common::plugins;
 use common::worlds::join;
@@ -29,7 +30,7 @@ async fn the_server_list_package_changes_version_motd_favicon_and_sample() {
             first = Some(s);
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        clock::sleep(std::time::Duration::from_millis(100)).await;
     }
     let s = first.expect("the sample lists the player");
     let names: Vec<&str> = s["players"]["sample"]

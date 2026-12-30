@@ -1,6 +1,7 @@
 //! What a fight leaves behind: worn weapons, shields and armour, and the health that a
 //! player keeps over a rejoin (issues #578 and #885).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
@@ -153,7 +154,7 @@ async fn a_player_comes_back_with_the_health_it_left_with() {
     assert_eq!(health(&fought(&mut d.bob).await), [19.0]);
     let Duel { instance, bob, .. } = d;
     drop(bob);
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     let (mut bob, _) = join(&instance, "Bob").await;
     let got = fought(&mut bob).await;
     assert_eq!(health(&got).last(), Some(&19.0), "{got:?}");

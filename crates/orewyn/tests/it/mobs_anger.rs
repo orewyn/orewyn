@@ -1,8 +1,9 @@
 //! Angry wolves: a client hurts one, which runs up and bites it with the wolves near by,
 //! until it dies or their anger ends. A tamed one does not turn on its owner.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -36,10 +37,10 @@ pub(crate) async fn fight(
     client: &mut TestClient,
     done: impl Fn(&[Fought]) -> bool,
 ) -> Vec<Fought> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !done(&seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(client.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     seen
@@ -102,9 +103,9 @@ async fn a_wolf_calms_down_after_a_while() {
     // Too far for it to find a way; it is angry for 39 seconds at most.
     instance.command("tp Ann 40.5 63 0.5");
     let mut seen = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = clock::now() + Duration::from_secs(60);
     while anger_end(&seen, wolf) != Some(-1) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     }
     instance.shutdown().await;

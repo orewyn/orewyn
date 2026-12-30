@@ -2,6 +2,7 @@
 //! client (milestone 0.0.12).
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -75,7 +76,7 @@ async fn a_plugin_sends_a_payload_and_is_told_why_one_is_refused() {
 
 /// Whether `test:moves` reads that the player uses an item, asked by a turn.
 async fn uses(ann: &mut TestClient, yaw: f32) -> bool {
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     ann.look(yaw, 0.0).await.unwrap();
     let told = format!("{:?}", seen(ann, 600).await);
     assert!(told.contains("has no physics"), "no answer: {told}");

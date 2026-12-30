@@ -9,13 +9,13 @@ mod places;
 mod shots;
 mod spyglass;
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
-use tokio::time::Instant;
 
 use crate::common::answers::up_to_now;
 use crate::common::building::{joined, start, world};
@@ -79,10 +79,10 @@ impl Told {
 
     /// As [`Told::hear`], with the namespace.
     pub(crate) async fn hear_of(&mut self, client: &mut TestClient, id: &str, criterion: &str) {
-        let until = Instant::now() + Duration::from_secs(20);
+        let until = clock::now() + Duration::from_secs(20);
         while !self.has_of(id, criterion) {
             assert!(
-                Instant::now() < until,
+                clock::now() < until,
                 "no {id} {criterion}: {:?}",
                 self.obtained
             );

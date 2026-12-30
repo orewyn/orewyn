@@ -1,9 +1,8 @@
 //! Command, structure and jigsaw blocks are placed and broken only by a creative player of
 //! operator level 2 or more, as vanilla's game master blocks.
 
-use std::time::Instant;
-
 use crate::common;
+use crate::common::clock;
 
 use common::building::{joined, passes, place, seen_until_ack, start, world};
 use common::lists::Lists;
@@ -35,8 +34,8 @@ async fn dig(client: &mut TestClient, at: [i32; 3], sequence: i32) {
 
 /// Waits until the client sees air at `at` if `air`, or something else if not.
 async fn turns(client: &mut TestClient, at: [i32; 3], air: bool) {
-    let deadline = Instant::now() + PATIENCE;
-    while is_air(client, at) != air && Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while is_air(client, at) != air && clock::now() < deadline {
         seen(client, 100).await;
     }
     assert_eq!(is_air(client, at), air, "{at:?}");

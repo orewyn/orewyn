@@ -1,6 +1,7 @@
 //! Chunks to the client: a world with a generator sends the chunks around the player.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 
@@ -57,8 +58,8 @@ async fn a_void_world_sends_heightmaps_that_follow_its_blocks() {
     assert_eq!(height(&first, 2), Some(-64));
     instance.command("setblock 2 63 0 stone");
     let stone = common::flat::registry().state_id("minecraft:stone", &[]);
-    let deadline = tokio::time::Instant::now() + wait;
-    while first.block_at(2, 63, 0) != stone && tokio::time::Instant::now() < deadline {
+    let deadline = clock::now() + wait;
+    while first.block_at(2, 63, 0) != stone && clock::now() < deadline {
         first.seen_in(Duration::from_millis(100)).await.unwrap();
     }
     // A client that joins now gets the chunk as it is.
@@ -105,14 +106,14 @@ async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
     let want: Vec<(i32, i32)> = (-2..=2)
         .flat_map(|dz| (8..=12).map(move |x| (x, dz)))
         .collect();
-    let deadline = std::time::Instant::now() + Duration::from_mins(1);
+    let deadline = clock::now() + Duration::from_mins(1);
     loop {
         let mut at = client.chunk_positions();
         at.sort_by_key(|&(x, z)| (z, x));
         if client.view_center() == Some((10, 0)) && at == want {
             break;
         }
-        assert!(std::time::Instant::now() < deadline, "{at:?}");
+        assert!(clock::now() < deadline, "{at:?}");
         client.seen_in(Duration::from_millis(100)).await.unwrap();
     }
     instance.shutdown().await;

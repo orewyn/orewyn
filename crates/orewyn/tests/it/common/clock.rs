@@ -4,8 +4,10 @@
 
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime};
 
+use orewyn::clock::{Clock, SystemClock};
+pub use orewyn::clock::{sleep, sleep_blocking};
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::kernel::KernelStats;
@@ -26,6 +28,21 @@ const SPEED: u32 = 5;
 
 /// The least a wait lasts: what is sent in a tick still has to arrive.
 const LEAST: Duration = Duration::from_millis(100);
+
+/// The time of the test, from the clock that the instances read too.
+pub fn now() -> Instant {
+    SystemClock.now()
+}
+
+/// How long ago `earlier` was.
+pub fn since(earlier: Instant) -> Duration {
+    SystemClock.since(earlier)
+}
+
+/// The wall time.
+pub fn wall() -> SystemTime {
+    SystemClock.wall()
+}
 
 /// Runs the instances that this test starts from now on on the fast clock. Only for a test
 /// that waits for timers of the game and asserts nothing about how long they take.
@@ -55,10 +72,10 @@ pub fn count_ticks(instance: &Instance) {
 /// ticks: a busy machine takes longer for them than the clock says.
 pub async fn ticks_pass(instance: &Instance, ticks: u64) {
     let until = instance.kernel_stats().ticks() + ticks;
-    let deadline = tokio::time::Instant::now() + super::movement::PATIENCE;
+    let deadline = now() + super::movement::PATIENCE;
     while instance.kernel_stats().ticks() < until {
-        assert!(tokio::time::Instant::now() < deadline, "no {ticks} ticks");
-        tokio::time::sleep(Duration::from_millis(10)).await;
+        assert!(now() < deadline, "no {ticks} ticks");
+        sleep(Duration::from_millis(10)).await;
     }
 }
 
@@ -75,8 +92,8 @@ pub async fn during<T>(
     let (ticks, began, busy) = (ms / 50, clock.ticks(), clock.busy());
     let until = began + ticks;
     clock.pace().skip(ticks);
-    let deadline = tokio::time::Instant::now() + game(ms) * 2;
-    while clock.ticks() < until && tokio::time::Instant::now() < deadline {
+    let deadline = now() + game(ms) * 2;
+    while clock.ticks() < until && now() < deadline {
         got.extend(read(client, Duration::from_millis(10)).await.unwrap());
     }
     got.extend(read(client, ARRIVE).await.unwrap());

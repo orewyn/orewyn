@@ -2,7 +2,8 @@
 //! turtles, frogs, tadpoles and nautiluses move in water and on land, and sees whom a
 //! guardian's beam and a frog's tongue reach.
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::VarInt;
@@ -47,10 +48,10 @@ fn all_of(seen: &[Other]) -> Option<Vec<i32>> {
 async fn each_swims_where_its_mind_drives_it_and_points_at_whom_it_says() {
     let (instance, mut ann, ann_id) = started().await;
     // A pool east of the spawn, four blocks deep, with its floor at 59.
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while ann.block_at(24, 61, 0) != state("water") {
-        assert!(Instant::now() < deadline, "the pool was not filled");
+        assert!(clock::now() < deadline, "the pool was not filled");
         // Again, as a fill needs its chunks loaded.
         instance.command("fill 3 59 -2 25 62 14 water");
         seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());

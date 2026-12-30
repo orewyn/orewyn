@@ -1,9 +1,10 @@
 //! Players of two proxies of one game instance see each other
 //! ([ADR-0402](../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::net::link::{InstanceName, Role, certs};
 use orewyn::tools::testclient::{LoginOutcome, Other, TestClient};
@@ -14,7 +15,7 @@ use super::messages::{WAIT, cluster_of, proxy_before};
 /// A client in play, and its own entity ID.
 async fn join(address: SocketAddr, name: &str) -> (TestClient, i32) {
     // A game instance that just started takes no identity for a few seconds.
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         let mut client = TestClient::connect(address).await.unwrap();
         if let LoginOutcome::Finished(_) = client.login(name, |_, _| {}).await.unwrap() {
@@ -22,8 +23,8 @@ async fn join(address: SocketAddr, name: &str) -> (TestClient, i32) {
             let joined = client.join().await.unwrap();
             return (client, joined.entity_id);
         }
-        assert!(started.elapsed() < WAIT, "the login is refused");
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(clock::since(started) < WAIT, "the login is refused");
+        clock::sleep(Duration::from_millis(500)).await;
     }
 }
 

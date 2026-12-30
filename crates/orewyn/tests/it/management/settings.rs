@@ -1,6 +1,7 @@
 //! Game rules and settings that change over the management protocol while the
 //! instance runs, as a client of the game sees them.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
@@ -115,7 +116,7 @@ async fn the_server_list_and_logins_follow_the_settings() {
     instance.command("whitelist off");
     let used = async {
         while client.call("serversettings/use_allowlist").await["result"] != json!(false) {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            clock::sleep(Duration::from_millis(50)).await;
         }
     };
     tokio::time::timeout(Duration::from_secs(10), used)

@@ -1,5 +1,6 @@
 //! `host:http`: a plugin answers requests that the instance takes for it.
 
+use crate::common::clock;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
@@ -28,7 +29,7 @@ async fn a_plugin_answers_requests_below_its_own_path() {
     let address = instance.http_addr().unwrap();
     // `/later` is answered in a later tick, when the next request arrives.
     let later = tokio::spawn(async move { send(address, &post("later")).await });
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     assert!(!later.is_finished());
     let now = send(address, &post("now")).await;
     for (path, response) in [("now", now), ("later", later.await.unwrap())] {

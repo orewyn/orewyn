@@ -1,8 +1,9 @@
 //! Zombies: a client is noticed, chased and bitten, the others are called when one is hurt,
 //! they burn in the sun unless they wear a helmet, break doors in a hard world and leave experience and their loot.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -41,10 +42,10 @@ async fn zombie(instance: &Instance, ann: &mut TestClient, at: &str, data: &str)
 
 pub(super) async fn health_reaches(ann: &mut TestClient, health: f32) {
     // A door alone takes 12 s of ticks to break, and ticks run late on a busy machine.
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = clock::now() + Duration::from_secs(60);
     let mut seen = Vec::new();
     while !seen.contains(&Fought::Health(health)) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
 }
@@ -184,11 +185,11 @@ async fn a_door_stays_whole_while_mobs_may_not_grief() {
 /// saw of it.
 async fn kill(instance: &Instance, ann: &mut TestClient, data: &str) -> (i32, Vec<Other>) {
     instance.command(&format!("summon zombie 1.5 63 0.5 {data}"));
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = next(ann, |s| !spawned(s, "zombie").is_empty()).await;
     let id = spawned(&seen, "zombie")[0];
     while !seen.contains(&Other::Signalled(id, 3)) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         instance.command("tp Ann @e[type=zombie,limit=1]");
         seen.extend(ann.others_in(Duration::from_millis(900)).await.unwrap());
         ann.attack(id).await.unwrap();

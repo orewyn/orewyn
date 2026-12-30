@@ -3,6 +3,7 @@
 
 mod holders;
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::path::Path;
 
@@ -160,10 +161,10 @@ async fn the_scores_the_sidebar_and_the_teams_are_there_after_a_restart() {
 
 /// Waits until Ann's vote is the five that its trigger added.
 async fn voted(console: &mut Rcon) {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let line = "tag @a[scores={vote=5}] add voted";
     while console.run(line).await != "Added tag 'voted' to Ann" {
-        assert!(tokio::time::Instant::now() < deadline, "no vote");
+        assert!(clock::now() < deadline, "no vote");
     }
 }
 

@@ -2,10 +2,11 @@
 //! the service instance
 //! ([ADR-0468](../../../../docs/adr/ADR-0468-the-cluster-shares-bans-and-operators.md)).
 
+use crate::common::clock;
 use crate::common::clock::hurry;
 use std::net::SocketAddr;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::{Instance, Proxy};
 use orewyn::net::link::{InstanceName, Role, certs};
@@ -46,7 +47,7 @@ async fn server(dir: &Path, n: u8, lists: &Lists, service: &str) -> (Instance, P
 /// Logs in until the refusal holds `wanted`, or with `None` until the player
 /// is let in: the lists of another instance arrive a moment later.
 async fn login(address: SocketAddr, name: &str, wanted: Option<&str>) {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         let mut client = TestClient::connect(address).await.unwrap();
         // A game instance that just started takes no identity for a few
@@ -62,16 +63,16 @@ async fn login(address: SocketAddr, name: &str, wanted: Option<&str>) {
         if done {
             return;
         }
-        assert!(started.elapsed() < WAIT, "{name}: {said:?}");
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(clock::since(started) < WAIT, "{name}: {said:?}");
+        clock::sleep(Duration::from_millis(200)).await;
     }
 }
 
 /// Waits until the client may run `ban`, or may not.
 async fn operator(client: &mut TestClient, wanted: bool) {
-    let started = Instant::now();
+    let started = clock::now();
     while may(client, "ban ") != wanted {
-        assert!(started.elapsed() < WAIT, "operator stays {}", !wanted);
+        assert!(clock::since(started) < WAIT, "operator stays {}", !wanted);
         seen(client, 200).await;
     }
 }
@@ -106,9 +107,9 @@ async fn bans_and_operators_hold_on_every_instance() {
     operator(&mut bob, false).await;
 
     run(&mut ann, "ban Bob spam").await;
-    let started = Instant::now();
+    let started = clock::now();
     let kicked = loop {
-        assert!(started.elapsed() < WAIT, "Bob stays");
+        assert!(clock::since(started) < WAIT, "Bob stays");
         if let Some(Seen::Disconnected(reason)) =
             bob.next_seen(Duration::from_secs(1)).await.unwrap()
         {

@@ -2,8 +2,9 @@
 //! walk, find paths, breed, fall, are led and are hit, record the same digest for every tick on
 //! 1, 2 and 4 workers. Every paced phase goes to the workers, so a few mobs are enough.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 mod scene;
 
@@ -71,7 +72,7 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
             "execute in {dimension} run gamerule spawn_mobs false"
         ));
     }
-    let start = Instant::now();
+    let start = clock::now();
     let (ann, _) = join(&instance, "Ann").await;
     let (bob, _) = join(&instance, "Bob").await;
     let mut viewers = [ann, bob].map(|client| Viewer {
@@ -91,13 +92,13 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
     idle(
         &mut viewers,
         whole
-            .saturating_sub(start.elapsed())
+            .saturating_sub(clock::since(start))
             .max(Duration::from_secs(5)),
     )
     .await;
     // An instance on a loaded machine ticks slower than 20 times a second.
-    let patience = Instant::now() + Duration::from_mins(3);
-    while recorded(recording) < TICKS && Instant::now() < patience {
+    let patience = clock::now() + Duration::from_mins(3);
+    while recorded(recording) < TICKS && clock::now() < patience {
         idle(&mut viewers, Duration::from_secs(1)).await;
     }
     drop(viewers);

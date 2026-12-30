@@ -1,5 +1,6 @@
 //! What vanilla refuses of signed chat, and how.
 
+use crate::common::clock;
 use orewyn::tools::testclient::protocol::VarInt;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::ChatAck;
 use orewyn::tools::testclient::{Seen, StubSessionService, Tamper, TestClient};
@@ -56,7 +57,7 @@ async fn an_expired_key_cannot_chat() {
     let key = stub.player_key(ANN, from_now(-1)).unwrap();
     // A later expiry than none: the first session of the connection is taken.
     drop(ann);
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    clock::sleep(std::time::Duration::from_millis(500)).await;
     let (client, _) = super::enter(instance.local_addr(), &stub, ("Ann", ANN)).await;
     ann = client;
     ann.chat_session(key).await.unwrap();

@@ -3,6 +3,7 @@
 //! Scheduled ticks are frozen, as in the recorder. Every step ends with a barrier that the
 //! instance acknowledges after what it changed, so nothing depends on timing.
 
+use crate::common::clock;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -122,7 +123,7 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
                     // A step is taken as its blocks tick, so what is sent after this wait
                     // finds them ticked.
                     while pace.has_block_steps() {
-                        tokio::time::sleep(Duration::from_millis(1)).await;
+                        clock::sleep(Duration::from_millis(1)).await;
                     }
                 }
             }

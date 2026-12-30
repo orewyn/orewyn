@@ -2,9 +2,10 @@
 //! ([ADR-0296](../../../../docs/adr/ADR-0296-external-instances.md)). A
 //! standalone Orewyn instance stands in for a Paper or vanilla server here.
 
+use crate::common::clock;
 use std::fmt::Write as _;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::edge::forwarding::{self, Forwarded, ForwardingSecret, Profile, ProfileProperty};
@@ -81,7 +82,7 @@ pub(super) async fn refused(proxy: SocketAddr, name: &str) -> String {
 
 async fn closed(client: &mut TestClient) -> Pumped {
     client
-        .pump_play(Instant::now() + Duration::from_secs(10))
+        .pump_play(clock::now() + Duration::from_secs(10))
         .await
         .unwrap()
 }
@@ -161,7 +162,7 @@ async fn forwarded(front: SocketAddr, name: &str) -> (TestClient, LoginOutcome) 
         },
     );
     // The proxy closes connections until its game instance has said what it is.
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         let secret = ForwardingSecret::new(SHARED).unwrap();
         let player = player.clone();
@@ -171,9 +172,9 @@ async fn forwarded(front: SocketAddr, name: &str) -> (TestClient, LoginOutcome) 
         }));
         match client.login(name, |_, _| {}).await {
             Ok(outcome) => return (client, outcome),
-            Err(e) => assert!(started.elapsed() < WAIT, "{name}: {e}"),
+            Err(e) => assert!(clock::since(started) < WAIT, "{name}: {e}"),
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        clock::sleep(Duration::from_millis(500)).await;
     }
 }
 

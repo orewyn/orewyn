@@ -1,8 +1,9 @@
 //! What rain and thunderstorms do beside the sky: Channeling and Riptide tridents, Conduit
 //! Power and the monsters of a dark day (issues #751 and #878).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, Fought, Other, Seen, TestClient};
@@ -126,8 +127,8 @@ async fn a_riptide_trident_carries_its_thrower_in_rain() {
 /// Whether Conduit Power starts for `client` within `time`.
 async fn conduit_power(client: &mut TestClient, time: Duration) -> bool {
     let power = registry_id("mob_effect", "conduit_power");
-    let deadline = Instant::now() + time;
-    while Instant::now() < deadline {
+    let deadline = clock::now() + time;
+    while clock::now() < deadline {
         let got = client.effected_in(Duration::from_millis(500)).await;
         let started =
             |e: &Effected| matches!(e, Effected::Started { effect, .. } if *effect == power);
@@ -188,9 +189,9 @@ async fn monsters_spawn_by_day_in_a_thunderstorm() {
     assert!(!monster(&kinds), "{kinds:?}");
 
     instance.command("weather thunder 1000s");
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = clock::now() + Duration::from_secs(60);
     while !monster(&appeared(&mut ann, 500).await) {
-        assert!(Instant::now() < deadline, "no monster spawned");
+        assert!(clock::now() < deadline, "no monster spawned");
     }
     instance.shutdown().await;
 }

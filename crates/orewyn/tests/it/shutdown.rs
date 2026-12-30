@@ -1,22 +1,23 @@
 //! Stopping the binary with a signal.
 #![cfg(unix)]
 
+use crate::common::clock;
 use crate::common::ports::reserved;
 use std::net::{SocketAddr, TcpStream};
 use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// How long the instance gets for each step.
 const STEP: Duration = Duration::from_mins(1);
 
 fn wait_for<T>(what: &str, mut ready: impl FnMut() -> Option<T>) -> T {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         if let Some(value) = ready() {
             return value;
         }
-        assert!(started.elapsed() < STEP, "timed out waiting for {what}");
-        std::thread::sleep(Duration::from_millis(20));
+        assert!(clock::since(started) < STEP, "timed out waiting for {what}");
+        clock::sleep_blocking(Duration::from_millis(20));
     }
 }
 
@@ -63,7 +64,7 @@ fn a_sigterm_right_after_the_port_opens_still_shuts_down_gracefully() {
             .success()
     );
     // Give the signal time to arrive, then let the instance go on.
-    std::thread::sleep(Duration::from_millis(200));
+    clock::sleep_blocking(Duration::from_millis(200));
     let pipe = dir.path().join("metrics");
     let reader = std::thread::spawn(move || std::fs::read_to_string(pipe));
     let status = wait_for("the exit", || child.try_wait().unwrap());

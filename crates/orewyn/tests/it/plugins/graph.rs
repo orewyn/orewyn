@@ -1,6 +1,7 @@
 //! Which plugins start: toggles, approvals, shared components, conflicts.
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -66,7 +67,7 @@ async fn a_component_written_by_one_plugin_is_read_by_another() {
             instance.shutdown().await;
             return;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     panic!(
         "plugin B never saw plugin A's component: `{}`",

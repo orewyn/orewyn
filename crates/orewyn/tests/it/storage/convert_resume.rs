@@ -9,6 +9,7 @@
     reason = "a test file; the child prints how far it is"
 )]
 
+use crate::common::clock;
 use orewyn::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
@@ -161,7 +162,7 @@ fn kill_a_converter(job: &str, batches: usize, delay: Duration) {
         );
         seen += usize::from(line.contains("converted "));
     }
-    std::thread::sleep(delay);
+    clock::sleep_blocking(delay);
     child.kill().unwrap();
     child.wait().unwrap();
 }

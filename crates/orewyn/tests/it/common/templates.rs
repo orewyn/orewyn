@@ -1,5 +1,6 @@
 //! A template for tests: a flat world that an instance saved.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
@@ -74,10 +75,10 @@ pub fn other() -> Arc<Flat> {
 pub async fn expect(client: &mut TestClient, at: [i32; 3], state: &str) {
     let want = registry().state_id(state, &[]);
     let [x, y, z] = at;
-    let until = tokio::time::Instant::now() + Duration::from_secs(20);
+    let until = clock::now() + Duration::from_secs(20);
     while client.block_at(x, y, z) != want {
         assert!(
-            tokio::time::Instant::now() < until,
+            clock::now() < until,
             "{at:?} is {:?}, not {state}: {:#?}",
             client.block_at(x, y, z),
             crate::common::logs::lines()

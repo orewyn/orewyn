@@ -1,6 +1,7 @@
 //! A bat that a plugin drives flies as fast as vanilla's and is heard taking off.
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::{Other, Seen};
 
@@ -33,10 +34,10 @@ async fn a_bat_of_a_plugin_is_heard_taking_off_and_flies_as_fast_as_vanillas() {
     let bat = spawned(&seen, "bat")[0];
     instance.command("give Ann stick");
     let takeoff = |s: &Seen| matches!(s, Seen::LevelEvent(1025, ..));
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut heard = Vec::new();
     while !heard.iter().any(takeoff) {
-        assert!(Instant::now() < deadline, "{heard:?}");
+        assert!(clock::now() < deadline, "{heard:?}");
         heard.extend(worlds::seen(&mut ann, 100).await);
     }
     next(&mut ann, |s| longest_step(s, bat) > FAST).await;

@@ -1,5 +1,6 @@
 //! `tag` and the selector `tag=`, as players and RCON see them, also after a restart.
 
+use crate::common::clock;
 use std::path::Path;
 use std::time::Duration;
 
@@ -40,7 +41,7 @@ async fn tags_mark_players_and_entities_and_are_saved_with_them() {
     let mut ann = joined(&instance, "Ann").await;
     let _bob = joined(&instance, "Bob").await;
     console.run("summon pig 2 63 2").await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     answers(
         &mut console,
         &[
@@ -84,7 +85,7 @@ async fn tags_mark_players_and_entities_and_are_saved_with_them() {
 
     let (instance, mut console) = started(&lists, dir.path()).await;
     let _ann = joined(&instance, "Ann").await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     answers(
         &mut console,
         &[
@@ -109,7 +110,7 @@ async fn a_summoned_entity_has_the_tags_of_its_data_at_once() {
     console
         .run("summon skeleton_horse 4 63 2 {SkeletonTrap:1b,Tags:[\"trap\"]}")
         .await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     answers(
         &mut console,
         &[
@@ -127,7 +128,7 @@ async fn a_summoned_entity_has_the_tags_of_its_data_at_once() {
     // A removed tag does not come back from the data that the entity was summoned with.
     let (instance, mut console) = started(&lists, dir.path()).await;
     let _ann = joined(&instance, "Ann").await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     answers(
         &mut console,
         &[("tag @e[type=pig] list", "Pig has no tags")],

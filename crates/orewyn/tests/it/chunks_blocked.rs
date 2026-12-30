@@ -2,6 +2,7 @@
 //! ([ADR-0550](../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 
 use crate::common;
+use crate::common::clock;
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -88,9 +89,9 @@ async fn the_instance_ticks_and_answers_while_the_generator_is_blocked() {
     drop(bob);
 
     generator.set(false);
-    let started = std::time::Instant::now();
+    let started = clock::now();
     while ann.chunk_positions().iter().filter(|p| near(p)).count() < 25 {
-        assert!(started.elapsed() < PATIENCE, "the chunks did not come");
+        assert!(clock::since(started) < PATIENCE, "the chunks did not come");
         ann.seen_for(Duration::from_millis(50)).await.unwrap();
     }
     instance.shutdown().await;

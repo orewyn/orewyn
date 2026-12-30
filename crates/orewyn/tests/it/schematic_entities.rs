@@ -1,10 +1,11 @@
 //! Entities in schematics: a plugin exports a box that holds them, and another instance
 //! places what it wrote (issue 660).
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::fmt::Write as _;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
@@ -65,10 +66,10 @@ async fn export(path: &Path, out: &str) -> Vec<u8> {
         .unwrap();
     let ann = joined(&instance, "Ann").await;
     let file = Path::new(out).join("spawn.schem");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !file.exists() {
-        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
+        clock::sleep(Duration::from_millis(50)).await;
     }
     drop(ann);
     instance.shutdown().await;
@@ -129,9 +130,9 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
 
 /// Waits until the client shows `n` entities, and returns their kinds.
 async fn left(client: &mut TestClient, n: usize) -> Vec<i32> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while client.entities().count() != n {
-        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
+        assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
         seen(client, 100).await;
     }
     shown(client, n).await.iter().map(|e| e.kind).collect()

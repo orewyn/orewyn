@@ -1,6 +1,7 @@
 //! Chat between clients, and the chat event of plugins (milestone 0.2.4).
 
 use crate::common;
+use crate::common::clock;
 
 pub(crate) mod signed;
 
@@ -14,9 +15,9 @@ use orewyn::tools::testclient::{Seen, TestClient};
 /// Waits until `instance` has run a few more ticks, and reads what the client is sent.
 async fn ticks_pass(instance: &Instance, client: &mut TestClient) {
     let until = instance.kernel_stats().ticks() + 3;
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     while instance.kernel_stats().ticks() < until {
-        assert!(tokio::time::Instant::now() < deadline, "no ticks");
+        assert!(clock::now() < deadline, "no ticks");
         seen(client, 100).await;
     }
 }

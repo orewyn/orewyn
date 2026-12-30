@@ -1,10 +1,11 @@
 //! The arenas of glibc that the binary starts with.
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
 
+use crate::common::clock;
 use crate::common::ports::reserved;
 use std::net::{SocketAddr, TcpStream};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// What `MALLOC_ARENA_MAX` is in an instance started with it set to `operators`.
 fn arenas(operators: Option<&str>) -> String {
@@ -28,10 +29,10 @@ fn arenas(operators: Option<&str>) -> String {
     }
     let mut child = command.spawn().unwrap();
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    let started = Instant::now();
+    let started = clock::now();
     while TcpStream::connect(addr).is_err() {
-        assert!(started.elapsed() < Duration::from_mins(1), "no port");
-        std::thread::sleep(Duration::from_millis(20));
+        assert!(clock::since(started) < Duration::from_mins(1), "no port");
+        clock::sleep_blocking(Duration::from_millis(20));
     }
     let environ = std::fs::read_to_string(format!("/proc/{}/environ", child.id())).unwrap();
     child.kill().unwrap();

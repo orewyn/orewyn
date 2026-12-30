@@ -1,5 +1,6 @@
 //! The management protocol of an instance that is still starting.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
 use std::sync::mpsc;
@@ -36,7 +37,7 @@ async fn connect_soon(addr: SocketAddr) -> Client {
         if tokio::net::TcpStream::connect(addr).await.is_ok() {
             return connect(addr).await;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     panic!("the protocol never listened");
 }

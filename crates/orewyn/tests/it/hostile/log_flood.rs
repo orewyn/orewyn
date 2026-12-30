@@ -1,6 +1,7 @@
 //! A peer cannot fill the log: not before login, and not through a full queue
 //! ([security standards](../../../../../docs/design/security.md)).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::model::{
@@ -26,7 +27,7 @@ async fn bad_handshakes_give_no_info_line() {
         let _ = peer.read_to_end(&mut Vec::new()).await;
     }
     // The line of a connection is written after it closes.
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     let lines = common::logs::lines().split_off(start);
     assert!(
         !lines.iter().any(|l| l.contains("connection failed")),

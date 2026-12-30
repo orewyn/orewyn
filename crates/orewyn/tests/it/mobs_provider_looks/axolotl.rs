@@ -2,9 +2,10 @@
 //! walk, live both in water and out of it, play dead, show the variant that they have, and
 //! breed on buckets of tropical fish that leave their water.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
@@ -45,20 +46,20 @@ pub(super) async fn pool(instance: &Instance, client: &mut TestClient) {
     let loaded = client.wait_for_chunks(25, Duration::from_secs(30)).await;
     assert!(loaded.unwrap(), "the chunks were not loaded");
     instance.command("fill 3 60 -2 7 62 14 water");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while client.block_at(5, 61, 0) != state("water") {
-        assert!(Instant::now() < deadline, "the pool was not filled");
+        assert!(clock::now() < deadline, "the pool was not filled");
         client.seen_in(Duration::from_millis(100)).await.unwrap();
     }
 }
 
 /// Waits until the hand of the client holds a water bucket, which feeding `mob` leaves.
 async fn water_left(client: &mut TestClient, mob: i32) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let water = Some(item("water_bucket"));
     let mut seen = Vec::new();
     while inventory(&seen).and_then(|s| s.at(HELD)).map(|s| s.item) != water {
-        assert!(Instant::now() < deadline, "{mob} left no water: {seen:#?}");
+        assert!(clock::now() < deadline, "{mob} left no water: {seen:#?}");
         seen.extend(client.seen_in(Duration::from_millis(100)).await.unwrap());
     }
 }

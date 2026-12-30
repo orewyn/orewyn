@@ -1,6 +1,7 @@
 //! The swarm against an instance in this process: what its players observe.
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -46,7 +47,7 @@ async fn churning_players_are_never_refused_and_the_player_count_returns_to_zero
     assert_eq!(seen.reached_play, 16);
     assert!(seen.left >= 16);
     // The players that were still in play when the run ended are gone.
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    clock::sleep(Duration::from_secs(1)).await;
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let status = client.status().await.unwrap();
     assert_eq!(status["players"]["online"], 0, "{status}");

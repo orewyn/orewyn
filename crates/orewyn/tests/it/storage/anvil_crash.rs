@@ -1,6 +1,7 @@
 //! `kill -9` in the middle of writes leaves every chunk readable, in both region formats.
 #![allow(missing_docs, reason = "a test file")]
 
+use crate::common::clock;
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -79,7 +80,7 @@ fn kill_writers(format: RegionFormat) {
             line.clear();
             assert!(out.read_line(&mut line).unwrap() > 0);
         }
-        std::thread::sleep(Duration::from_millis(delay));
+        clock::sleep_blocking(Duration::from_millis(delay));
         child.kill().unwrap();
         child.wait().unwrap();
         let mut file = open(&path, false);

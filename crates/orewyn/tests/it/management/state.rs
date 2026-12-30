@@ -1,6 +1,7 @@
 //! Saving, stopping, system messages and the life of an instance over the
 //! management protocol.
 
+use crate::common::clock;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::Duration;
@@ -164,9 +165,9 @@ async fn the_heartbeat_comes_at_the_interval_and_never_at_zero() {
     assert_eq!(result(&mut client, &set, json!(1)).await, 1);
     let status = until(&mut client, "server/status").await;
     assert_eq!(status["started"], true);
-    let since = tokio::time::Instant::now();
+    let since = clock::now();
     until(&mut client, "server/status").await;
-    assert!(since.elapsed() >= Duration::from_millis(800));
+    assert!(clock::since(since) >= Duration::from_millis(800));
     assert_eq!(result(&mut client, &set, json!(0)).await, 0);
     // One may have been on its way.
     let _ = tokio::time::timeout(Duration::from_millis(200), client.next()).await;

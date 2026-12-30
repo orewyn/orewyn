@@ -1,8 +1,9 @@
 //! Dolphins run by the plugin of a world's mobs (`test:herd`): a client sees them swim and leap
 //! out of the water, and sees none of them flop or drown as a fish does.
 
+use crate::common::clock;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::storage::anvil::entity::EntityChunk;
@@ -85,9 +86,9 @@ async fn a_dolphin_keeps_its_air_over_a_save() {
     );
     // Water with ground above it, so that the dolphin cannot come up for air.
     instance.command("fill 3 55 -2 7 59 2 water");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(5, 56, 0) != state("water") {
-        assert!(Instant::now() < deadline, "the water was not filled");
+        assert!(clock::now() < deadline, "the water was not filled");
         ann.seen_in(Duration::from_millis(100)).await.unwrap();
     }
     instance.command("summon dolphin 5.5 56 0.5");

@@ -1,6 +1,7 @@
 //! Temporary worlds from templates: what clients see in each copy.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use std::path::{Path, PathBuf};
@@ -50,14 +51,11 @@ async fn start(
 }
 
 async fn expect_message(client: &mut TestClient, part: &str) {
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let until = clock::now() + Duration::from_secs(10);
     loop {
         match client.next_seen(Duration::from_millis(500)).await.unwrap() {
             Some(Seen::Message(m)) if m.contains(part) => return,
-            _ => assert!(
-                tokio::time::Instant::now() < until,
-                "no message with {part}"
-            ),
+            _ => assert!(clock::now() < until, "no message with {part}"),
         }
     }
 }
@@ -170,14 +168,14 @@ async fn export_stored_write(out: &str, stored: u32, more: &str) -> Schematic {
     let (_ann, _) = join(&instance, "Ann").await;
 
     let file = Path::new(out).join("spawn.schem");
-    let until = tokio::time::Instant::now() + Duration::from_secs(20);
+    let until = clock::now() + Duration::from_secs(20);
     while !file.exists() {
         assert!(
-            tokio::time::Instant::now() < until,
+            clock::now() < until,
             "no export: {:#?}",
             common::logs::lines()
         );
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     let schematic = Schematic::read(&std::fs::read(&file).unwrap()).unwrap();
     instance.shutdown().await;

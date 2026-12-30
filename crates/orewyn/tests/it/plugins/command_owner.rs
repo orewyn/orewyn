@@ -1,5 +1,6 @@
 //! Only the plugin of a command that waits adds to its answer and sets its result.
 
+use crate::common::clock;
 use std::time::Duration;
 
 use crate::common;
@@ -40,7 +41,7 @@ async fn answers_over_the_share_of_a_tick_wait_for_the_next() {
     assert!(admin.login("eight888").await.unwrap());
 
     admin.run("burst 100").await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     assert_eq!(admin.run("bursts").await, "100 answers in 2 ticks");
     instance.shutdown().await;
 }
@@ -55,12 +56,12 @@ async fn plugin_commands_over_the_share_of_a_tick_do_not_run() {
     assert!(admin.login("eight888").await.unwrap());
 
     admin.run("flurry 100").await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     assert_eq!(admin.run("tallied").await, "64 tallied");
 
     // The next tick has a share of its own.
     admin.run("flurry 10").await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     assert_eq!(admin.run("tallied").await, "74 tallied");
 
     // Nor does one line that fans out, whose replies the instance applies between its calls.
@@ -70,7 +71,7 @@ async fn plugin_commands_over_the_share_of_a_tick_do_not_run() {
     admin
         .run("rerun execute as @e[type=armor_stand] run tally")
         .await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     assert_eq!(admin.run("tallied").await, "138 tallied");
     instance.shutdown().await;
 }

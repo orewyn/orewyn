@@ -3,7 +3,8 @@
 //! (issue #2875), and
 //! the fireball of the ender dragon (issue #2877).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::{Effected, Fought, TestClient};
 
@@ -20,10 +21,10 @@ const WEST: f32 = 90.0;
 
 /// What happens to `ann` until `done`.
 async fn until(ann: &mut TestClient, done: impl Fn(&[Effected]) -> bool) -> Vec<Effected> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !done(&seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.effected_in(Duration::from_millis(100)).await.unwrap());
     }
     seen
@@ -38,10 +39,10 @@ async fn its_large_fireball_explodes_on_whom_it_hits() {
     let seen = next(&mut ann, |s| !spawned(s, "fireball").is_empty()).await;
     assert!(!spawned(&seen, "fireball").is_empty());
     let mut fought = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
     while !(fought.contains(&Fought::Exploded) && fought.iter().any(hurt)) {
-        assert!(Instant::now() < deadline, "{fought:#?}");
+        assert!(clock::now() < deadline, "{fought:#?}");
         fought.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;
@@ -76,26 +77,26 @@ async fn only_the_blue_skull_breaks_obsidian() {
     instance.command("tp Ann 6.5 63 0.5");
     instance.command(&format!("setblock {x} {y} {z} obsidian"));
     let obsidian = state_of("obsidian");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(x, y, z) != obsidian {
-        assert!(Instant::now() < deadline, "no obsidian");
+        assert!(clock::now() < deadline, "no obsidian");
         seen(&mut ann, 100).await;
     }
     instance.command("give Ann wither_skeleton_skull");
 
     let mut fought = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !fought.contains(&Fought::Exploded) {
-        assert!(Instant::now() < deadline, "{fought:#?}");
+        assert!(clock::now() < deadline, "{fought:#?}");
         fought.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     stays(&mut ann, 300, |ann| ann.block_at(x, y, z) == obsidian).await;
 
     instance.command("clear Ann");
     instance.command("give Ann nether_star");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(x, y, z) == obsidian {
-        assert!(Instant::now() < deadline, "the obsidian stands");
+        assert!(clock::now() < deadline, "the obsidian stands");
         seen(&mut ann, 100).await;
     }
     instance.shutdown().await;
@@ -114,9 +115,9 @@ async fn its_dragon_fireball_leaves_a_cloud_that_harms() {
     instance.command("clear Ann");
     let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
     let mut fought = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !fought.iter().any(hurt) {
-        assert!(Instant::now() < deadline, "{fought:#?}");
+        assert!(clock::now() < deadline, "{fought:#?}");
         fought.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;
@@ -139,9 +140,9 @@ async fn a_players_hit_turns_its_fireball_back() {
     // The fireball is Ann's once turned, so the skeleton that shot it is hurt by someone else.
     let hers = |f: &Fought| matches!(f, Fought::Damaged { id, cause: Some(c), .. } if *id == skeleton && *c != skeleton);
     let mut fought = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !fought.iter().any(hers) {
-        assert!(Instant::now() < deadline, "{fought:#?}");
+        assert!(clock::now() < deadline, "{fought:#?}");
         // It is out of reach at first, so swing until it is near enough.
         ann.attack(fireball).await.unwrap();
         fought.extend(ann.fought_in(Duration::from_millis(50)).await.unwrap());

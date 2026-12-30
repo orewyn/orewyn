@@ -1,8 +1,7 @@
 //! A player who holds an item in use on a claimed block
 //! ([ADR-2117](../../../../../docs/adr/ADR-2117-a-plugin-holds-an-item-in-use-on-a-block.md)).
 
-use std::time::Instant;
-
+use crate::common::clock;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::TestClient;
@@ -32,8 +31,8 @@ fn hand_flags(client: &TestClient) -> Option<i8> {
 
 /// Waits until `client` sees the other player's hand flags as `want`.
 async fn sees_flags(client: &mut TestClient, want: i8) {
-    let deadline = Instant::now() + PATIENCE;
-    while hand_flags(client) != Some(want) && Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while hand_flags(client) != Some(want) && clock::now() < deadline {
         seen(client, 100).await;
     }
     assert_eq!(hand_flags(client), Some(want), "others see the use");
