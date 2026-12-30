@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 151 done in Orewyn, 23 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 152 done in Orewyn, 22 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -443,7 +443,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 151 
 | `*_horse_armor` | Fallow | open: [fallow#275](https://github.com/orewyn/fallow/issues/275) | Dispenser equips it and a plugin's horse wears it (`crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs`); no shipped mob plugin makes a horse wear it. Zombie horses: fallow#244. Shears take none off: orewyn#3148 |
 | `*_nautilus_armor` | Fallow | open: [fallow#265](https://github.com/orewyn/fallow/issues/265) | Dispenser equips it (`crates/orewyn-kernel/src/entities/dispensed/rules.rs`); no shipped mob plugin makes a nautilus wear it by hand. Shears take none off: orewyn#3148 |
 | `wolf_armor` | Fallow | open: [fallow#277](https://github.com/orewyn/fallow/issues/277) | The core puts it on, repairs it and lets it take hits where a mob plugin says so (`crates/orewyn/tests/it/mobs_provider_rules/armor.rs`); no shipped plugin says so. Shears do not take it off: orewyn#3028 |
-| `elytra` | Orewyn | open: [orewyn#3145](https://github.com/orewyn/orewyn/issues/3145) | Worn by right click and dispenser, glides, lights rockets, repaired at an anvil (`crates/orewyn/tests/it/players.rs`, `crates/orewyn/tests/it/wind_and_fireworks.rs`, `crates/orewyn-kernel/src/inventory/anvil/rules.rs`); gliding costs it no durability |
+| `elytra` | Orewyn | done | Worn by right click and dispenser, glides and wears from it, lights rockets, repaired at an anvil (`crates/orewyn/tests/it/players.rs`, `crates/orewyn/tests/it/wind_and_fireworks.rs`, `crates/orewyn-kernel/src/inventory/anvil/rules.rs`, `crates/orewyn/tests/it/players/elytra.rs`) |
 | `firework_rocket` | Orewyn | done | Lit on a block and while gliding, shot by crossbow and dispenser, crafted with its stars: `crates/orewyn/tests/it/wind_and_fireworks.rs`, `crates/orewyn/tests/it/dispensers.rs`, `crates/orewyn-anvil/src/crafting/firework.rs` |
 | `firework_star` | Orewyn | done | Crafted, faded and put into rockets: `crates/orewyn/tests/it/wind_and_fireworks.rs`, `crates/orewyn-anvil/src/crafting/firework.rs` |
 | `*_cushion` | Fallow | open: [fallow#466](https://github.com/orewyn/fallow/issues/466) | Burns as fuel and is dyed by recipe, but no item places it and nobody sits on it |
