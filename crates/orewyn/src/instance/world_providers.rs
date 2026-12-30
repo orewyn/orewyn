@@ -59,6 +59,7 @@ pub(crate) fn chunked(
     read: &crate::instance::vanilla::Data,
     p: &WorldProviders,
     replay: Option<&BTreeMap<String, i64>>,
+    clock: &dyn crate::clock::Clock,
 ) -> anyhow::Result<Chunked> {
     let tags = &read.content.tags;
     let loads = |w: &crate::config::WorldDef| {
@@ -99,6 +100,7 @@ pub(crate) fn chunked(
         blocks: &blocks,
         biomes: &biomes,
         formats,
+        clock,
     };
     // Overworlds open first, so that a save that they share with another dimension gets its
     // seed and spawn point from them.
@@ -154,6 +156,7 @@ pub(crate) struct Shared<'a> {
     pub(crate) blocks: &'a Arc<BlockRegistry>,
     pub(crate) biomes: &'a BiomeRegistry,
     pub(crate) formats: Formats,
+    pub(crate) clock: &'a dyn crate::clock::Clock,
 }
 
 type Spawn = Option<Placed>;
@@ -204,7 +207,7 @@ fn one_world(
     kept::check_stored(config, w, &providers, &meta)?;
     providers.generator = w.generator.as_deref().map(|id| generator(p, wasm, id));
     let recorded = replay.and_then(|seeds| seeds.get(&w.id).copied());
-    let seed = recorded.unwrap_or_else(|| world_seed(&w.id, &w.seed, meta.seed));
+    let seed = recorded.unwrap_or_else(|| world_seed(&w.id, &w.seed, meta.seed, sh.clock));
     let ctx = WorldCtx {
         world: w.id.clone(),
         seed,

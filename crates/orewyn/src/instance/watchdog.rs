@@ -2,10 +2,10 @@
 //! restarts it
 //! ([ADR-0330](../../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
-use crate::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::clock::{self, Clock};
 use crate::kernel::{KernelStats, Life};
 
 /// How often the watchdog looks.
@@ -24,28 +24,32 @@ pub(super) enum Failure {
 
 /// Waits until the kernel has failed. `None` once it has stopped as asked.
 /// A `limit` of `None` watches for panics only.
-pub(super) fn wait(stats: &Arc<KernelStats>, limit: Option<Duration>) -> Option<Failure> {
+pub(super) fn wait(
+    stats: &Arc<KernelStats>,
+    limit: Option<Duration>,
+    clock: &dyn Clock,
+) -> Option<Failure> {
     let liveness = &stats.liveness;
     let mut beats = liveness.beats();
-    let mut since = SystemClock.now();
+    let mut since = clock.now();
     let mut panicked = false;
     loop {
-        sleep_blocking(POLL);
+        clock::sleep_blocking(POLL);
         match liveness.life() {
             Life::Running => {
                 let now = liveness.beats();
                 if now != beats {
-                    (beats, since) = (now, SystemClock.now());
-                } else if limit.is_some_and(|l| SystemClock.since(since) > l) {
-                    return Some(Failure::Hung(SystemClock.since(since)));
+                    (beats, since) = (now, clock.now());
+                } else if limit.is_some_and(|l| clock.since(since) > l) {
+                    return Some(Failure::Hung(clock.since(since)));
                 }
             }
             // The save has as long as a tick has.
             Life::Panicked => {
                 if !panicked {
-                    (panicked, since) = (true, SystemClock.now());
+                    (panicked, since) = (true, clock.now());
                 }
-                if SystemClock.since(since) > limit.unwrap_or(PANIC_SAVE) {
+                if clock.since(since) > limit.unwrap_or(PANIC_SAVE) {
                     return Some(Failure::Panicked);
                 }
             }
@@ -60,6 +64,7 @@ pub(super) fn wait(stats: &Arc<KernelStats>, limit: Option<Duration>) -> Option<
 #[allow(clippy::unwrap_used, reason = "a test fails loudly")]
 mod tests {
     use super::*;
+    use crate::clock::SystemClock;
 
     #[test]
     fn a_long_save_after_a_stop_is_no_hung_tick() {
@@ -67,8 +72,10 @@ mod tests {
         stats.liveness.stopping();
         let watched = Arc::clone(&stats);
         let limit = Some(Duration::from_millis(1));
-        let watchdog = crate::kernel::spawn_thread("test", move || wait(&watched, limit)).unwrap();
-        sleep_blocking(POLL * 3);
+        let watchdog =
+            crate::kernel::spawn_thread("test", move || wait(&watched, limit, &SystemClock))
+                .unwrap();
+        clock::sleep_blocking(POLL * 3);
         stats.liveness.ended();
         assert_eq!(watchdog.join().unwrap(), None);
     }

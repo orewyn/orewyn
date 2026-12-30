@@ -14,7 +14,9 @@ libfuzzer-sys = "0.4"
 serde_json = "1"
 bytes = "1"
 orewyn = { path = "../../crates/orewyn", features = ["fuzz"] }
+orewyn-prepared = { path = "../../crates/orewyn-prepared" }
 orewyn-registry = { path = "../../crates/orewyn-registry" }
+postcard = { version = "1.2.0", default-features = false }
 orewyn-shared = { path = "../../crates/orewyn-shared", features = ["report"] }
 uuid = "1"
 xxhash-rust = { version = "0.8", features = ["xxh64"] }
@@ -360,6 +362,13 @@ bench = false
 [[bin]]
 name = "plugin_settings"
 path = "fuzz_targets/plugin_settings.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "prepared_file"
+path = "fuzz_targets/prepared_file.rs"
 test = false
 doc = false
 bench = false

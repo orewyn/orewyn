@@ -115,6 +115,17 @@ pub fn bone_meal(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
     })
 }
 
+/// `grow-tree` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn grow_tree(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
+    with_level(world, seed, |inst, ctx, level| {
+        inst.grow_tree(ctx, level, pos(at))
+    })
+}
+
 /// `build` of the behaviour export.
 ///
 /// # Errors

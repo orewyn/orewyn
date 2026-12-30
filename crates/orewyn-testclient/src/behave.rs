@@ -2,6 +2,7 @@
 //! The swarm of the tests drives simulated players with these and never names
 //! a packet type.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::time::{Duration, Instant};
 
 use crate::net::NetError;
@@ -225,12 +226,12 @@ impl TestClient {
     ///
     /// Fails if the instance does not answer.
     pub async fn status_and_ping(&mut self) -> Result<(Duration, Duration), ClientError> {
-        let start = Instant::now();
+        let start = SystemClock.now();
         self.status().await?;
-        let status = start.elapsed();
-        let pong_start = Instant::now();
+        let status = SystemClock.since(start);
+        let pong_start = SystemClock.now();
         self.ping(0).await?;
-        Ok((status, pong_start.elapsed()))
+        Ok((status, SystemClock.since(pong_start)))
     }
 }
 

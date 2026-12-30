@@ -37,6 +37,8 @@ instance = [
     "dep:opentelemetry-prometheus",
     "dep:opentelemetry_sdk",
     "dep:png",
+    "dep:postcard",
+    "dep:orewyn-prepared",
     "dep:prometheus",
     "dep:rcgen",
     "dep:reqwest",
@@ -89,6 +91,7 @@ orewyn-linear = { path = "../orewyn-linear" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
 orewyn-polar = { path = "../orewyn-polar" }
+orewyn-prepared = { path = "../orewyn-prepared", optional = true }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-schematic = { path = "../orewyn-schematic" }
 orewyn-shared = { path = "../orewyn-shared" }
@@ -135,6 +138,7 @@ http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, features = ["http1", "server"], optional = true }
 hyper-util = { workspace = true, features = ["tokio"], optional = true }
 png = { workspace = true, optional = true }
+postcard = { workspace = true, optional = true }
 # The line of a function, for the complexity check of xtask.
 proc-macro2 = { workspace = true, features = ["span-locations"], optional = true }
 quote = { workspace = true, optional = true }
@@ -157,6 +161,9 @@ tokio-util = { workspace = true, features = ["rt"], optional = true }
 tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
+
+[build-dependencies]
+sha2 = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
 # The console reads the terminal.
@@ -202,6 +209,10 @@ required-features = ["xtask"]
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "block_edit"
+harness = false
 
 [[bench]]
 name = "calls"

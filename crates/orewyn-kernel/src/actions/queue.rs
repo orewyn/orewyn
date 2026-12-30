@@ -1,5 +1,6 @@
 //! Actions that wait for what plugins decide.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -43,7 +44,7 @@ impl State {
             .actions
             .opens
             .take()
-            .unwrap_or_else(|| self.events.clock().now());
+            .unwrap_or_else(|| SystemClock.now());
         self.actions.drained = Some(since);
         // What an intake left for this tick, then what arrived since.
         let mut actions = std::mem::take(&mut self.intake.later);
@@ -56,10 +57,7 @@ impl State {
     /// Up to `max` queued actions, taken between the steps of a tick or between ticks.
     pub(crate) fn arrivals_now(&mut self, max: usize) -> Vec<(u64, Acted)> {
         let mut actions = self.events.drain_some_actions(max);
-        let since = self
-            .actions
-            .drained
-            .unwrap_or_else(|| self.events.clock().now());
+        let since = self.actions.drained.unwrap_or_else(|| SystemClock.now());
         stamp(&mut actions, since);
         actions
     }

@@ -34,7 +34,7 @@ impl TestClient {
         state: u32,
         time: Duration,
     ) -> Result<bool, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
+        let deadline = crate::after(time);
         while self.block_at(x, y, z) != Some(state) {
             if self.next_play_by(deadline).await?.is_none() {
                 return Ok(false);

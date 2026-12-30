@@ -38,6 +38,8 @@
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
         { "title": "A block change copies one chunk section", "status": "built" },
+        { "title": "A block change writes its heightmaps in place", "status": "built" },
+        { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -71,6 +73,7 @@
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
+        { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava carry primed TNT", "status": "built" },
         { "title": "Water and lava", "status": "built" },
@@ -218,6 +221,8 @@
         { "title": "A large plugin compiles on all cores", "status": "built" },
         { "title": "Many plugins compile at the same time", "status": "built" },
         { "title": "Compiling plugins before a start", "status": "built" },
+        { "title": "A start keeps the block registry in a prepared file", "status": "built" },
+        { "title": "A start keeps every vanilla table in the prepared file", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },
         { "title": "Plugins write JSON and YAML settings", "status": "built" },

@@ -4,16 +4,16 @@
 
 mod limit;
 
+use crate::clock::{self, Clock};
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::config::Config;
 use crate::edge::EdgeContext;
 use crate::net::query::{self, Request, Stat, TOKEN_STEP_SECS, Tokens};
 use crate::version::VERSION_NAME;
 use tokio::net::UdpSocket;
-use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 use limit::Limit;
@@ -27,13 +27,15 @@ const FULL_CACHE: Duration = Duration::from_secs(5);
 pub(crate) struct Game {
     ctx: Arc<EdgeContext>,
     address: SocketAddr,
+    clock: Arc<dyn Clock>,
 }
 
 impl Game {
-    pub(crate) fn new(config: &Config, ctx: Arc<EdgeContext>) -> Self {
+    pub(crate) fn new(config: &Config, ctx: Arc<EdgeContext>, clock: Arc<dyn Clock>) -> Self {
         Self {
             ctx,
             address: config.bind,
+            clock,
         }
     }
 
@@ -118,11 +120,12 @@ pub(crate) async fn serve(socket: UdpSocket, game: Game, stop: CancellationToken
             return;
         }
     };
+    let clock = Arc::clone(&game.clock);
     let mut answers = Answers {
         game,
         tokens,
         limit: Limit::new(),
-        start: Instant::now(),
+        start: clock.now(),
         full: None,
     };
     let mut buffer = [0; MAX_DATAGRAM];
@@ -135,12 +138,12 @@ pub(crate) async fn serve(socket: UdpSocket, game: Game, stop: CancellationToken
             Ok(received) => received,
             Err(e) => {
                 tracing::debug!(exception.message = %e, "Query receive failed");
-                tokio::time::sleep(Duration::from_millis(100)).await;
+                clock::sleep(Duration::from_millis(100)).await;
                 continue;
             }
         };
         let datagram = buffer.get(..length).unwrap_or_default();
-        if let Some(answer) = answers.answer(datagram, from, Instant::now()) {
+        if let Some(answer) = answers.answer(datagram, from, clock.now()) {
             // UDP may lose it anyway: a full send buffer drops it instead of waiting.
             if let Err(e) = socket.try_send_to(&answer, from) {
                 tracing::debug!(exception.message = %e, "Query answer not sent");

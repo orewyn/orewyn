@@ -1,0 +1,22 @@
+[package]
+name = "orewyn-prepared"
+description = "The container of the prepared data file: a header, checked sections and an atomic write."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-storage = { path = "../orewyn-storage" }
+sha2 = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true, features = ["default"] }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

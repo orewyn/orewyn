@@ -31,36 +31,43 @@ fn side<'a>(region: &'a Region, state: State, property: &str) -> &'a str {
         .unwrap_or("none")
 }
 
+/// The side towards `dir` of the carpet `state` at `pos`.
+fn side_value<'a>(
+    region: &'a Region,
+    state: State,
+    pos: [i32; 3],
+    (dir, property): (Dir, &str),
+    create_sides: bool,
+) -> &'a str {
+    if !region.can_attach(pos, dir) {
+        return "none";
+    }
+    let value = if create_sides {
+        "low"
+    } else {
+        side(region, state, property)
+    };
+    if value != "low" {
+        return value;
+    }
+    let [x, y, z] = pos;
+    let above = region.get(x, y + 1, z);
+    let tall =
+        is_carpet(region, above) && side(region, above, property) != "none" && !base(region, above);
+    if !base(region, state) {
+        let below = region.get(x, y - 1, z);
+        if is_carpet(region, below) && side(region, below, property) == "none" {
+            return "none";
+        }
+    }
+    if tall { "tall" } else { "low" }
+}
+
 /// The sides of the carpet `state` at `pos`.
-// complexity: 22, from before the limit (#1446)
 pub fn updated(region: &Region, mut state: State, pos: [i32; 3], create_sides: bool) -> State {
     let create_sides = create_sides || base(region, state);
-    let [x, y, z] = pos;
     for (dir, property) in SIDES {
-        let mut value = "none";
-        if region.can_attach(pos, dir) {
-            value = if create_sides {
-                "low"
-            } else {
-                side(region, state, property)
-            };
-        }
-        if value == "low" {
-            let above = region.get(x, y + 1, z);
-            if is_carpet(region, above)
-                && side(region, above, property) != "none"
-                && !base(region, above)
-            {
-                value = "tall";
-            }
-            if !base(region, state) {
-                let below = region.get(x, y - 1, z);
-                if is_carpet(region, below) && side(region, below, property) == "none" {
-                    value = "none";
-                }
-            }
-        }
-        let value = value.to_owned();
+        let value = side_value(region, state, pos, (dir, property), create_sides).to_owned();
         state = region.shared.registry.with(state, property, &value);
     }
     state

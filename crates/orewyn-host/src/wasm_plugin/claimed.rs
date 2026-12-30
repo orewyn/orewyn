@@ -16,13 +16,14 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.block_hook(level, hook, seed, starts)
     }
 
-    fn bone_meal(
+    fn grow(
         &mut self,
         level: &crate::kernel::Lent,
+        hook: crate::plugin::BlockHook,
         seed: u64,
         at: u64,
     ) -> Result<bool, PluginFault> {
-        self.locked()?.bone_meal(level, seed, at)
+        self.locked()?.grow(level, hook, seed, at)
     }
 
     fn block_build(

@@ -90,29 +90,43 @@ fn holes(ctx: &Ctx, origin: [i32; 3], size: Size) -> Option<i32> {
     Some(count)
 }
 
-// complexity: 28, from before the limit (#1446)
 fn walls(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
-    let cave_air = state_of(ctx, "minecraft:cave_air");
-    let cobble = state_of(ctx, "minecraft:cobblestone");
-    let mossy = state_of(ctx, "minecraft:mossy_cobblestone");
+    let blocks = [
+        "minecraft:cave_air",
+        "minecraft:cobblestone",
+        "minecraft:mossy_cobblestone",
+    ]
+    .map(|name| state_of(ctx, name));
     for dx in -size.x - 1..=size.x + 1 {
         for dy in (-1..=3).rev() {
             for dz in -size.z - 1..=size.z + 1 {
                 let pos = [origin[0] + dx, origin[1] + dy, origin[2] + dz];
                 let edge = dx.abs() == size.x + 1 || dz.abs() == size.z + 1 || dy == -1;
-                let keep = name_is(ctx, pos, "minecraft:chest");
-                if !edge {
-                    if !keep && !name_is(ctx, pos, "minecraft:spawner") {
-                        safe_set(ctx, pos, cave_air);
-                    }
-                } else if pos[1] >= ctx.region.min_y() && !solid(ctx.region, Dir::Down.from(pos)) {
-                    ctx.region.set(pos[0], pos[1], pos[2], cave_air);
-                } else if solid(ctx.region, pos) && !keep {
-                    let moss = dy == -1 && ctx.random.next_int_bounded(4) != 0;
-                    safe_set(ctx, pos, if moss { mossy } else { cobble });
-                }
+                wall_block(ctx, pos, edge, dy == -1, blocks);
             }
         }
+    }
+}
+
+/// One block of the room: cave air inside; on an edge cobblestone, partly mossy on the floor,
+/// or cave air above a gap.
+fn wall_block(
+    ctx: &mut Ctx,
+    pos: [i32; 3],
+    edge: bool,
+    floor: bool,
+    [cave_air, cobble, mossy]: [State; 3],
+) {
+    let keep = name_is(ctx, pos, "minecraft:chest");
+    if !edge {
+        if !keep && !name_is(ctx, pos, "minecraft:spawner") {
+            safe_set(ctx, pos, cave_air);
+        }
+    } else if pos[1] >= ctx.region.min_y() && !solid(ctx.region, Dir::Down.from(pos)) {
+        ctx.region.set(pos[0], pos[1], pos[2], cave_air);
+    } else if solid(ctx.region, pos) && !keep {
+        let moss = floor && ctx.random.next_int_bounded(4) != 0;
+        safe_set(ctx, pos, if moss { mossy } else { cobble });
     }
 }
 

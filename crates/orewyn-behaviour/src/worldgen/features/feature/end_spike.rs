@@ -112,7 +112,6 @@ impl EndSpike {
     }
 
     /// The walls and roof of iron bars, five blocks wide and four high.
-    // complexity: 23, from before the limit (#1446)
     fn cage(&self, region: &mut Region, spike: &Spike) {
         for dx in -2_i32..=2 {
             for dz in -2_i32..=2 {
@@ -121,22 +120,25 @@ impl EndSpike {
                     if !(wall_x || wall_z || roof) {
                         continue;
                     }
-                    let along_z = wall_x || roof;
-                    let along_x = wall_z || roof;
-                    let sides = [
-                        ("north", along_z && dz != -2),
-                        ("south", along_z && dz != 2),
-                        ("west", along_x && dx != -2),
-                        ("east", along_x && dx != 2),
-                    ];
-                    let reg = &region.shared.registry;
-                    let state = sides.iter().fold(self.bars, |s, &(side, on)| {
-                        reg.with(s, side, if on { "true" } else { "false" })
-                    });
+                    let state = self.bar(region, [dx, dz], [wall_x || roof, wall_z || roof]);
                     let (x, z) = (spike.center_x + dx, spike.center_z + dz);
                     region.set(x, spike.height + dy, z, state);
                 }
             }
         }
+    }
+
+    /// The bar at an offset from the centre, joined along the axes that it runs on.
+    fn bar(&self, region: &Region, [dx, dz]: [i32; 2], [along_z, along_x]: [bool; 2]) -> State {
+        let sides = [
+            ("north", along_z && dz != -2),
+            ("south", along_z && dz != 2),
+            ("west", along_x && dx != -2),
+            ("east", along_x && dx != 2),
+        ];
+        let reg = &region.shared.registry;
+        sides.iter().fold(self.bars, |s, &(side, on)| {
+            reg.with(s, side, if on { "true" } else { "false" })
+        })
     }
 }

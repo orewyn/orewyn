@@ -40,6 +40,7 @@ mod plugin_http;
 mod portal_links;
 mod precompile;
 mod pregen_file;
+mod prepared;
 mod rcon;
 pub mod redact;
 pub mod replay;

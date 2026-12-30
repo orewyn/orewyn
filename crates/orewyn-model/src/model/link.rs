@@ -28,7 +28,7 @@ use std::time::Duration;
 
 use tokio::sync::{Notify, mpsc};
 
-use crate::clock::SharedClock;
+use crate::clock::{Clock as _, SharedClock, SystemClock};
 use crate::model::action::Acted;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::window::Quiet;
@@ -164,7 +164,7 @@ impl EdgeLink {
     /// never blocks: a full queue drops the action, and so does a player who already has
     /// their share of the queue waiting. An action without an arrival time arrived now.
     pub fn acted(&self, mut acted: Acted) {
-        acted.received.get_or_insert_with(|| self.acts.clock.now());
+        acted.received.get_or_insert_with(|| SystemClock.now());
         if !self.acts.shares.take(acted.uuid) {
             tracing::debug!(
                 user.id = %acted.uuid,

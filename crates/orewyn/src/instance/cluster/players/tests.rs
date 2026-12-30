@@ -1,3 +1,4 @@
+use crate::clock::SystemClock;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -13,7 +14,7 @@ use crate::instance::cluster::Outbox;
 async fn only_a_player_who_is_held_is_given_up() {
     let dir = tempfile::tempdir().unwrap();
     let outbox = Outbox::open(&dir.path().join("outbox.db")).await.unwrap();
-    let holds = PlayerHolds::new(outbox);
+    let holds = PlayerHolds::new(outbox, Arc::new(SystemClock));
     let given_up = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&given_up);
     holds.on_wanted(move |_| {
