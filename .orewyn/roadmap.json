@@ -32,6 +32,7 @@
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
         { "title": "Stored chunks load off the tick", "status": "built" },
+        { "title": "Fewer chunk steps run at once while ticks are late", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
         { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
         { "title": "Chunks of a plugin generator cost little more than its own work", "status": "open" },

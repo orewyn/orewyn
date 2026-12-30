@@ -60,7 +60,9 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         let interval = state.tick_interval();
         // A rate over the normal one is a wish: only 50 milliseconds are a limit.
         let limit = interval.max(state.cfg.tick);
-        if took > limit {
+        let late = took > limit;
+        state.pool.ticked(late);
+        if late {
             tracing::warn!(
                 minecraft.operation.duration = took.as_secs_f64(),
                 minecraft.operation.limit = limit.as_secs_f64(),

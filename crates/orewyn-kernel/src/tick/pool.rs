@@ -17,6 +17,7 @@ use rayon::prelude::*;
 
 mod pace;
 mod plugins;
+mod throttle;
 
 pub use pace::Pace;
 
@@ -61,6 +62,8 @@ pub struct Pool {
     share_small: bool,
     /// Those threads, from the first work for them on; `None` when they did not start.
     beside: OnceLock<Option<Beside>>,
+    /// How many steps run there at once, from the first step or tick on.
+    throttle: OnceLock<Arc<throttle::Throttle>>,
 }
 
 impl Pool {
@@ -92,6 +95,7 @@ impl Pool {
             beside: OnceLock::new(),
             plugins: OnceLock::new(),
             plugin_threads: None,
+            throttle: OnceLock::new(),
         })
     }
 
@@ -106,6 +110,7 @@ impl Pool {
             beside: OnceLock::new(),
             plugins: OnceLock::new(),
             plugin_threads: None,
+            throttle: OnceLock::new(),
         }
     }
 
@@ -151,6 +156,7 @@ impl Pool {
 
     /// Ends the threads beside the ticks: what is queued is left out, what runs is waited for.
     pub(crate) fn stop_beside(&mut self) {
+        self.drop_held_steps();
         drop(self.beside.take());
     }
 
