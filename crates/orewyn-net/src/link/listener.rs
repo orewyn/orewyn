@@ -17,6 +17,7 @@ use crate::net::link::handshake::{self, Versions};
 use crate::net::link::identity::Identity;
 use crate::net::link::limits::Limits;
 use crate::net::link::name::Role;
+use crate::net::link::revocation::Revocations;
 use crate::net::places::{Place, Places};
 
 /// Accepts links from instances with one of the accepted roles.
@@ -29,6 +30,7 @@ pub struct Listener {
     pending: Arc<Semaphore>,
     shares: Arc<Places>,
     open: Arc<Semaphore>,
+    revocations: Arc<Revocations>,
 }
 
 impl Listener {
@@ -55,6 +57,7 @@ impl Listener {
             pending: Arc::new(Semaphore::new(limits.max_pending)),
             shares: Places::new(limits.max_pending, limits.max_pending_per_address),
             open: Arc::new(Semaphore::new(limits.max_links)),
+            revocations: Arc::clone(&identity.revocations),
         })
     }
 
@@ -94,6 +97,7 @@ impl Listener {
                 versions: self.versions,
                 limits: self.limits,
                 open: Arc::clone(&self.open),
+                revocations: Arc::clone(&self.revocations),
                 _place: place,
                 _pending: pending,
             });
@@ -110,6 +114,7 @@ pub struct Incoming {
     versions: Versions,
     limits: Limits,
     open: Arc<Semaphore>,
+    revocations: Arc<Revocations>,
     // Dropped before `_pending`, so a free place never finds its share taken.
     _place: Place,
     _pending: OwnedSemaphorePermit,
@@ -146,7 +151,15 @@ impl Incoming {
             let (reply, result) = handshake::answer(self.versions, theirs, place);
             write_hello(&mut tls, &handshake::encode_reply(reply)).await?;
             match result {
-                Ok((v, permit)) => Ok(Link::start(tls, buf, peer, v, self.limits, Some(permit))),
+                Ok((v, permit)) => Ok(Link::start(
+                    tls,
+                    buf,
+                    peer,
+                    self.revocations,
+                    v,
+                    self.limits,
+                    Some(permit),
+                )),
                 Err(e) => {
                     // Let the refusal reach the dialer before the socket closes.
                     let _ = tls.shutdown().await;

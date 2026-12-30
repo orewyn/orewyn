@@ -13,6 +13,8 @@ mod proxy;
 mod service;
 mod shared_lists;
 
+use std::time::Duration;
+
 use anyhow::{Context as _, bail};
 
 use crate::config::{Cluster, Config, Member};
@@ -47,6 +49,9 @@ pub(super) fn refuse_without_java() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// How often a running instance reads `crl.pem` again.
+const REREAD_REVOCATIONS: Duration = Duration::from_secs(5);
+
 /// Loads the certificate of `member`, which must be for `role`.
 fn identity(member: &Member, role: Role) -> anyhow::Result<Identity> {
     let name: InstanceName = member.name.parse().context("cluster.name")?;
@@ -58,6 +63,7 @@ fn identity(member: &Member, role: Role) -> anyhow::Result<Identity> {
             role.as_str()
         );
     }
+    tokio::spawn(identity.follow_revocations(REREAD_REVOCATIONS));
     Ok(identity)
 }
 

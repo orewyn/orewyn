@@ -7,6 +7,7 @@
 //! - [`certs`] makes the cluster CA and the instance certificates.
 //! - [`Identity`] loads the certificate and key of this instance.
 //! - [`connect`] dials and [`Listener`] accepts; both give a [`Link`].
+//! - [`certs::revoke`] takes one certificate back.
 //! - [`token`] signs player identities and refuses old or repeated ones.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -23,6 +24,7 @@ mod identity;
 mod limits;
 mod listener;
 mod name;
+mod revocation;
 pub mod token;
 mod trust;
 mod validity;
@@ -35,4 +37,5 @@ pub use identity::Identity;
 pub use limits::{HARD_MAX_FRAME, Limits};
 pub use listener::{Incoming, Listener};
 pub use name::{InstanceName, NameError, Peer, Role};
+pub use revocation::RevocationList;
 pub use trust::Trust;

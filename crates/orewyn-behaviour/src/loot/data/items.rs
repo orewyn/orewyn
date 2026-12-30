@@ -2,40 +2,50 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::Arc;
 
 use serde_json::Value;
 
 use super::{key, read_folder};
 use crate::vanilla::loot::error::LootError;
-use crate::vanilla::loot::item::{Components, Id, ItemStack};
+use crate::vanilla::loot::item::{Id, ItemStack};
 
 #[derive(Debug)]
 struct Info {
     name: Id,
-    defaults: Components,
+    /// The default components, as places in [`Items::components`].
+    defaults: Box<[u32]>,
     max_stack: i32,
     max_damage: Option<i32>,
     enchantable: Option<i32>,
 }
 
+/// What loot knows of each item, from the item reports of vanilla.
 #[derive(Debug)]
-pub(crate) struct Items {
+pub struct Items {
     /// By [`key`] of the name.
     items: BTreeMap<u64, Info>,
+    /// Each default component that some item has, once: its ID and its value as JSON text.
+    /// As trees of JSON values, one for each item, they took 6 MB.
+    components: Box<[(Id, Box<str>)]>,
 }
 
 impl Items {
-    pub(crate) fn load(vanilla_dir: &Path) -> Result<Self, LootError> {
+    /// The items under `vanilla_dir`, which is `data/vanilla/<version>`.
+    ///
+    /// # Errors
+    /// When the item reports are missing or have an unexpected shape.
+    pub fn load(vanilla_dir: &Path) -> Result<Self, LootError> {
         let files = read_folder(&vanilla_dir.join("reports/items"))?;
         let mut items = BTreeMap::new();
+        let mut pool = Pool::default();
         for (name, file) in files {
-            let info = info(Id::clone(&name), &file);
+            let info = info(Id::clone(&name), &file, &mut pool)?;
             if items.insert(key(&name), info).is_some() {
                 return Err(LootError::invalid(&name, "two items share a lookup key"));
             }
         }
-        Ok(Self { items })
+        let components = pool.components.into_boxed_slice();
+        Ok(Self { items, components })
     }
 
     fn get(&self, item: &str) -> Option<&Info> {
@@ -56,8 +66,16 @@ impl Items {
         if let Some(info) = self.get(&stack.item) {
             stack
                 .components
-                .retain(|key, value| info.defaults.get(key) != Some(value));
+                .retain(|key, value| !self.is_default(info, key, value));
         }
+    }
+
+    fn is_default(&self, info: &Info, key: &str, value: &Value) -> bool {
+        let defaults = info.defaults.iter();
+        let mut defaults = defaults.filter_map(|at| self.components.get(*at as usize));
+        let text = defaults.find(|(id, _)| **id == *key).map(|(_, text)| text);
+        // Parsed to compare as values: the order of the keys of an object does not matter.
+        text.is_some_and(|text| serde_json::from_str::<Value>(text).is_ok_and(|v| v == *value))
     }
 
     pub(crate) fn max_stack(&self, stack: &ItemStack) -> i32 {
@@ -76,7 +94,31 @@ impl Items {
     }
 }
 
-fn info(name: Id, file: &Value) -> Info {
+/// The default components of all items while they load.
+#[derive(Default)]
+struct Pool {
+    components: Vec<(Id, Box<str>)>,
+    places: BTreeMap<(Id, Box<str>), u32>,
+    ids: BTreeMap<String, Id>,
+}
+
+impl Pool {
+    /// The place of the component `id` with `value`, added when no item had it yet.
+    fn place(&mut self, id: &str, value: &Value) -> Option<u32> {
+        let ids = self.ids.entry(id.to_owned());
+        let id = Id::clone(ids.or_insert_with(|| Id::from(id)));
+        let component = (id, Box::<str>::from(value.to_string()));
+        if let Some(&place) = self.places.get(&component) {
+            return Some(place);
+        }
+        let place = u32::try_from(self.components.len()).ok()?;
+        self.components.push(component.clone());
+        self.places.insert(component, place);
+        Some(place)
+    }
+}
+
+fn info(name: Id, file: &Value, pool: &mut Pool) -> Result<Info, LootError> {
     let component = |key: &str| file.get("components").and_then(|c| c.get(key));
     let number = |value: Option<&Value>| {
         value
@@ -86,13 +128,15 @@ fn info(name: Id, file: &Value) -> Info {
     let enchantable = component("minecraft:enchantable").and_then(|e| e.get("value"));
     let defaults = file.get("components").and_then(Value::as_object);
     let defaults = defaults.into_iter().flatten();
-    Info {
+    let defaults: Option<_> = defaults.map(|(k, v)| pool.place(k, v)).collect();
+    let Some(defaults) = defaults else {
+        return Err(LootError::invalid(&name, "too many default components"));
+    };
+    Ok(Info {
         name,
-        defaults: defaults
-            .map(|(k, v)| (Id::from(k.as_str()), Arc::new(v.clone())))
-            .collect(),
+        defaults,
         max_stack: number(component("minecraft:max_stack_size")).unwrap_or(1),
         max_damage: number(component("minecraft:max_damage")),
         enchantable: number(enchantable),
-    }
+    })
 }
