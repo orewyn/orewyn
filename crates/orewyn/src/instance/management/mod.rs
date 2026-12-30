@@ -25,6 +25,7 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::clock::Clock;
 use crate::config::{ManagementSettings, SECRET_LENGTH, is_management_secret};
 use crate::model::EdgeLink;
 use crate::model::access::Notices;
@@ -112,7 +113,7 @@ impl Management {
     }
 
     /// Reads the secret and the certificate, so that a wrong one stops the start.
-    pub(crate) fn load(config: &ManagementSettings) -> anyhow::Result<Self> {
+    pub(crate) fn load(config: &ManagementSettings, clock: Arc<dyn Clock>) -> anyhow::Result<Self> {
         let secret = secret(std::env::var_os(SECRET_VARIABLE), config)?;
         crate::instance::redact::protect(&secret);
         Ok(Self {
@@ -121,7 +122,7 @@ impl Management {
                 allowed_origins: config.allowed_origins.clone(),
             },
             tls: config.tls.as_ref().map(tls::acceptor).transpose()?,
-            guard: Guard::default(),
+            guard: Guard::new(clock),
             heartbeat: config.status_heartbeat_interval,
         })
     }

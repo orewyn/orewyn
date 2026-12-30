@@ -54,6 +54,13 @@ pub(crate) fn call(
         (f @ ("reset" | "clear"), [Value::Handle(w), Value::Bytes(at)]) => {
             done(worlds.change_test(by, *w, position(at)?, f == "clear"))
         }
+        ("check", [Value::Handle(w), Value::Bytes(at), Value::Str(test)]) => {
+            if test.len() > MAX_ID {
+                return Err(failed("a test ID is at most 1024 bytes"));
+            }
+            done(worlds.check_test(*w, position(at)?, test))
+        }
+        ("in-environment", []) => Ok(Value::Bool(worlds.in_test_environment())),
         ("stop", []) => done(worlds.stop_all_tests(by)),
         _ => Err(bad(function)),
     }

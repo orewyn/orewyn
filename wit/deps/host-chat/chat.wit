@@ -1,0 +1,12 @@
+package host:chat@0.1.0;
+
+/// Removes messages from the chat. Needs the permission `host:chat/moderate`.
+///
+/// orewyn:contract host
+interface moderate {
+  /// Takes a signed chat message off the chat of every player of the instance who
+  /// got it signed. `message` is the ID that `orewyn:player/chat` or a command
+  /// event carries. Fails for a message without a signature, which a client cannot
+  /// remove, and for one the instance no longer keeps: it keeps the newest 1024.
+  delete: func(message: string) -> result<_, string>;
+}

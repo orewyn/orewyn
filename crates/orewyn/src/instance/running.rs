@@ -15,6 +15,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::clock::SystemClock;
 use crate::config::Config;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -118,7 +119,7 @@ impl Instance {
         let service = cluster::ServiceLink::prepare(config, &access).await?;
         let (shutdown, tasks) = (CancellationToken::new(), TaskTracker::new());
         // Bound before the kernel starts, so that a taken port stops the start.
-        let mut listeners = admin::listen(config).await?;
+        let mut listeners = admin::listen(config, Arc::new(SystemClock)).await?;
         let (link, events) = channel(config, &metrics);
         // Before the worlds load, as vanilla.
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });

@@ -15,7 +15,7 @@ use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use crate::potions::{hold, throw};
 use common::building::{HOTBAR, joined, start_plugins, with_mobs, world};
-use common::mobs::removed;
+use common::mobs::{finds_the_diamond, logged, removed};
 use common::{logs, plugins};
 
 const EAST: f32 = -90.0;
@@ -73,7 +73,7 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     instance.command("give Ann iron_sword");
     wait(&mut ann, 900).await;
     ann.attack(cow).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
+    let seen = next(&mut ann, |s| health_of(s, cow).is_some_and(|h| h < 100.0)).await;
     // The plugin made 3 of the 6 of the sword.
     assert_eq!(health_of(&seen, cow), Some(97.0), "{seen:?}");
 
@@ -82,7 +82,7 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     instance.command("give Ann arrow");
     wait(&mut ann, 500).await;
     shoot(&mut ann, (EAST, 15.0), 1300).await;
-    wait(&mut ann, 1000).await;
+    logged(&mut ann, &["blow 1 minecraft:arrow"]).await;
     assert!(
         logs::has_line(&["blow 1 minecraft:arrow"]),
         "{:?}",
@@ -92,7 +92,7 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     // The sword knocked it back.
     instance.command("tp @e[type=cow,limit=1] 2.5 63 0.5");
     instance.command("setblock 2 63 0 fire");
-    wait(&mut ann, 2000).await;
+    logged(&mut ann, &["blow 1 minecraft:in_fire"]).await;
     instance.command("setblock 2 63 0 air");
     assert!(
         logs::has_line(&["blow 1 minecraft:in_fire"]),
@@ -104,7 +104,7 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     instance.command("clear Ann");
     hold(&instance, &mut ann, HOTBAR, "splash_potion", "harming").await;
     throw(&mut ann, (0.0, 90.0)).await;
-    wait(&mut ann, 2000).await;
+    logged(&mut ann, &["blow 1 minecraft:indirect_magic"]).await;
     assert!(
         logs::has_line(&["blow 1 minecraft:indirect_magic"]),
         "{:?}",
@@ -116,7 +116,8 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     instance.command("give Ann iron_sword");
     wait(&mut ann, 900).await;
     ann.attack(weak).await.unwrap();
-    let seen = wait(&mut ann, 3000).await;
+    let dead = |s: &[Other]| removed(s, weak) && logs::has_line(&["death 3"]);
+    let seen = next(&mut ann, dead).await;
     let lines = logs::lines();
     let death = lines.iter().find(|l| l.contains("death 3"));
     assert!(
@@ -124,13 +125,8 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
         "{lines:?}"
     );
     assert!(removed(&seen, weak), "{seen:?}");
-    // She walks over each of the drops.
-    for _ in 0..3 {
-        instance.command("tp Ann @e[type=item,limit=1]");
-        wait(&mut ann, 1000).await;
-    }
-    instance.command("clear Ann diamond 0");
-    wait(&mut ann, 500).await;
+    // She walks over the drops.
+    finds_the_diamond(&instance, &mut ann).await;
     assert!(logs::has_line(&[
         "minecraft.command.name=\"clear\"",
         "Found 1"
@@ -149,10 +145,11 @@ async fn a_lead_holds_it_and_a_player_rides_it_unless_the_plugin_says_no() {
     let hand = InteractionHand::MainHand;
 
     ann.use_entity(shy, hand).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
-    assert!(!carries(&seen, shy), "{seen:?}");
     ann.use_entity(cow, hand).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
+    // The later use carries her, so the one of the shy cow was handled before.
+    let up = |s: &[Other]| carries(s, cow) && logs::has_line(&["mounted minecraft:cow"]);
+    let seen = next(&mut ann, up).await;
+    assert!(!carries(&seen, shy), "{seen:?}");
     assert!(carries(&seen, cow), "{seen:?}");
     assert!(
         logs::has_line(&["mounted minecraft:cow"]),
@@ -167,11 +164,11 @@ async fn a_lead_holds_it_and_a_player_rides_it_unless_the_plugin_says_no() {
     instance.command("tp Ann 0.5 63 0.5");
     wait(&mut ann, 500).await;
     ann.use_entity(stubborn, hand).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
+    ann.use_entity(cow, hand).await.unwrap();
+    // The later use leads the cow, so the one of the stubborn cow was handled before.
+    let seen = next(&mut ann, |s| led(s, cow) && logs::has_line(&["leash 2"])).await;
     assert!(logs::has_line(&["leash 2"]), "{:?}", logs::lines());
     assert!(!led(&seen, stubborn), "{seen:?}");
-    ann.use_entity(cow, hand).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
     assert!(led(&seen, cow), "{seen:?}");
     instance.shutdown().await;
 }
@@ -187,7 +184,7 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     instance.command("give Ann iron_sword");
     wait(&mut ann, 900).await;
     ann.attack(cow).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
+    let seen = next(&mut ann, |s| health_of(s, cow).is_some_and(|h| h < 100.0)).await;
     assert_eq!(health_of(&seen, cow), Some(97.0), "{seen:?}");
     instance.command("herd guard");
     let seen = next(&mut ann, |s| !spawned(s, "skeleton").is_empty()).await;
@@ -206,7 +203,7 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     instance.command("tp Ann @e[type=cow,limit=1]");
     wait(&mut ann, 900).await;
     ann.attack(back).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
+    let seen = next(&mut ann, |s| health_of(s, back).is_some_and(|h| h < 97.0)).await;
     assert_eq!(health_of(&seen, back), Some(94.0), "{seen:?}");
     instance.shutdown().await;
 
@@ -225,7 +222,7 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     instance.command("tp Ann @e[type=cow,limit=1]");
     wait(&mut ann, 900).await;
     ann.attack(again).await.unwrap();
-    let seen = wait(&mut ann, 1000).await;
+    let seen = next(&mut ann, |s| health_of(s, again).is_some_and(|h| h < 94.0)).await;
     assert_eq!(health_of(&seen, again), Some(91.0), "{seen:?}");
     instance.shutdown().await;
 }

@@ -20,6 +20,12 @@ pub(crate) enum Work {
         from: [i32; 3],
         radius: i32,
     },
+    /// As `/locate structure`, which also takes a tag and says what it found.
+    Tagged {
+        world: Searchable,
+        structure: String,
+        from: [i32; 3],
+    },
     Biome {
         world: Searchable,
         biome: String,
@@ -83,6 +89,16 @@ fn run(waiting: &Receiver<Search>, link: &EdgeLink) {
                     .locate_structure(&world.ctx, &structure, from, radius);
                 reply.bytes = encode_located(&found);
                 later::deliver(reply, |reply| link.located(reply));
+            }
+            Work::Tagged {
+                world,
+                structure,
+                from,
+            } => {
+                let sought = Sought::Structure(&structure);
+                let found = world.generator.find(&world.ctx, sought, from);
+                reply.bytes = encode_nearest(&found);
+                later::deliver(reply, |reply| link.nearest(reply));
             }
             Work::Biome { world, biome, from } => {
                 let found = world

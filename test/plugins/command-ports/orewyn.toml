@@ -1,0 +1,18 @@
+# Takes `function` and `return`, and uses the calls that `/title`, `/recipe`, `/dialog` and
+# `/test` need, for the integration tests of the command ports.
+[[plugin]]
+id = "test:command-ports"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:commands/run",
+    "host:dialogs/write",
+    "host:display/write",
+    "host:players/message",
+    "host:players/state",
+    "host:progress/read",
+    "host:progress/write",
+    "host:tests/run",
+    "host:worlds/read",
+]

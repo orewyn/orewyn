@@ -2,15 +2,18 @@
 //! `execute` runs one, and its result goes back to who asked
 //! ([ADR-0567](../../../../docs/adr/ADR-0567-a-plugin-runs-a-command.md)).
 
+mod ask;
+
 use std::collections::{BTreeMap, VecDeque};
 
 use orewyn_contracts::logs::{self, Quote};
 use uuid::Uuid;
 
-use super::{Heard, Source};
+use super::Source;
 use crate::kernel::plugin::HostMessage;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+pub use ask::{AskKind, Asked};
 
 /// The sender of the message that answers a tag.
 const FROM: &str = "host:commands/run";
@@ -22,35 +25,6 @@ const MAX_DEPTH: u32 = 32;
 const MAX_RUNS: u32 = 1 << 16;
 /// The level of a line that no waiting command stands behind: that of a function.
 const LEVEL: u8 = 2;
-
-/// A line that a plugin asks to run.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Asked {
-    /// Who asks.
-    pub plugin: String,
-    /// The command, with or without `/`.
-    pub line: String,
-    /// The player who hears it.
-    pub sender: Option<Uuid>,
-    /// What `@s` means.
-    pub executor: Option<Uuid>,
-    /// The world it runs in.
-    pub world: String,
-    /// `[x, y, z]`.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
-    /// The operator level asked for.
-    pub level: u8,
-    /// Who hears what it says.
-    pub heard: Heard,
-    /// The waiting command that this is part of, or 0.
-    pub console: u32,
-    /// The number of the answer; 0 asks for none.
-    pub tag: u32,
-    /// `line` is words to resolve for the source, not a command (`resolve`).
-    pub resolve: bool,
-}
 
 /// A player of level 3 or 4 typed a command of a plugin: the plugin may run lines for them
 /// at that level in the same tick.
@@ -165,6 +139,7 @@ impl State {
     /// Runs a line for its plugin and returns its result, 0 when it failed, and the last
     /// thing that it told its source.
     fn run_line(&mut self, by: &Source, ask: &Asked) -> (i32, String) {
+        let function = ask.kind == AskKind::Function;
         let outer = std::mem::replace(&mut self.asked.said, (ask.tag != 0).then(String::new));
         let before = self.functions.outcome.take();
         // The console's own command keeps what this one says.
@@ -174,12 +149,19 @@ impl State {
         }
         let run = |st: &mut Self| {
             // Why it did not run has been said.
-            if !st.charge_function(1) || st.run_part(by, &ask.line).is_err() {
+            let ran = st.charge_function(1)
+                && if function {
+                    st.run_function(by, &ask.line)
+                } else {
+                    st.run_part(by, &ask.line).is_ok()
+                };
+            if !ran {
                 st.functions.outcome = Some(0);
             }
         };
-        // Only a line with a tag has someone who waits for what its functions return.
-        let returned = if ask.tag == 0 {
+        // Only a line with a tag, or a function for a command that waits, has someone who
+        // waits for what its functions return.
+        let returned = if ask.tag == 0 && !function {
             run(self);
             None
         } else {
@@ -190,6 +172,10 @@ impl State {
             self.consoles.add(ask.console, &ask.plugin, &said);
         }
         let said = self.functions.outcome.take();
+        if function {
+            let value = returned.unwrap_or(0);
+            self.consoles.result_of(ask.console, &ask.plugin, value);
+        }
         let result = returned.or(said).unwrap_or(1);
         self.functions.outcome = before;
         let told = std::mem::replace(&mut self.asked.said, outer);
@@ -219,9 +205,13 @@ impl State {
         self.asked.count += 1;
         let before = std::mem::replace(&mut self.asked.by, ask.plugin.clone());
         let by = self.asked_source(ask);
-        if ask.resolve {
+        if ask.kind == AskKind::Resolve {
             let answer = self.resolve_words(&by, ask);
             self.answer_asked(ask, RESOLVED, answer);
+        } else if let AskKind::Return(value) = ask.kind {
+            self.return_from(value);
+        } else if ask.kind == AskKind::ReturnRun {
+            self.return_run(&by, ask.line.trim_start_matches('/'));
         } else {
             let (result, said) = self.run_line(&by, ask);
             if ask.tag != 0 {

@@ -72,7 +72,9 @@ impl Identity {
         let mut client = ClientConfig::builder_with_provider(provider)
             .with_protocol_versions(&[&rustls::version::TLS13])
             .map_err(tls)?
-            .with_webpki_verifier(trust.server())
+            // Not dangerous: it is the webpki verifier, and refuses more.
+            .dangerous()
+            .with_custom_certificate_verifier(trust.server())
             .with_client_auth_cert(vec![cert], key)
             .map_err(tls)?;
         // Every link does the full handshake, so an expired certificate is

@@ -48,6 +48,7 @@ pub mod edit;
 pub mod farm;
 pub mod flat;
 pub mod folders;
+pub mod holds;
 pub mod inventory;
 pub mod lists;
 pub mod logs;

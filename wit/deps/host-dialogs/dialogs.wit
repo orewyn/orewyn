@@ -65,6 +65,9 @@ interface write {
   /// Closes the dialog with this number, if the player has it open.
   close: func(player: player-handle, dialog: u32) -> result<_, string>;
 
+  /// Closes the dialog that the player has open, whoever showed it, as `/dialog clear` does.
+  close-any: func(player: player-handle) -> result<_, string>;
+
   /// Opens a written book with these pages, which the player does not get. The
   /// pages are a count (one byte, 1 to 100) and then each page: four bytes of
   /// length, little-endian, and that many bytes of a text in the wire form of

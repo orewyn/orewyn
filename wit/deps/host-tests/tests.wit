@@ -30,6 +30,15 @@ interface run {
   /// nothing happens.
   clear: func(target: world-handle, position: list<u8>) -> result<_, string>;
 
+  /// Why `run` with a `test` would not start now. It is an error in the words of `run`: a
+  /// test environment function runs the plugin's command, no data pack has the test or its
+  /// structure, or its place is not loaded. `test` is not empty.
+  check: func(target: world-handle, position: list<u8>, test: string) -> result<_, string>;
+
+  /// Whether a test environment function runs the command that calls this. Such a command
+  /// cannot run, reset, clear or stop tests.
+  in-environment: func() -> result<bool, string>;
+
   /// Stops the tests of every world, as `/test stop` does.
   stop: func() -> result<_, string>;
 }
