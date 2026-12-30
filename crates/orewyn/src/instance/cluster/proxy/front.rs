@@ -41,6 +41,18 @@ pub(super) struct Front {
     shared: Arc<Shared>,
 }
 
+/// Turns off the proxy's commands that the config names. It has `instance` alone, so
+/// another name is a mistake.
+fn turn_off(shared: &Shared, names: &[String]) {
+    shared.set_commands_off(names);
+    for name in names.iter().filter(|n| *n != "instance") {
+        tracing::warn!(
+            minecraft.command.name = name.as_str(),
+            "commands.disabled names no command"
+        );
+    }
+}
+
 impl Front {
     pub(super) fn prepare(
         config: &Config,
@@ -51,6 +63,8 @@ impl Front {
         let report = crate::instance::vanilla::read_blocks(data)?;
         let registries = crate::instance::vanilla::load(data, &report)?;
         let (blocks, _) = crate::instance::vanilla::registries(data, &report, &registries)?;
+        let shared = Arc::new(Shared::new(config.max_logins_per_address_per_minute));
+        turn_off(&shared, &config.commands.disabled);
         Ok(Self {
             config: config.clone(),
             java: Java::prepare(config, metrics, clock)?,
@@ -59,7 +73,7 @@ impl Front {
             access: Arc::new(crate::instance::commands::access(config)?),
             players: CancellationToken::new(),
             connections: TaskTracker::new(),
-            shared: Arc::new(Shared::new(config.max_logins_per_address_per_minute)),
+            shared,
         })
     }
 

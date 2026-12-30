@@ -272,6 +272,15 @@ broadcast-rcon-to-ops = false
 
 A plugin with the name of a built-in command that changes a game, such as `give`, replaces it, with its other names; the commands that operate the instance stay ([ADR-0566](../adr/ADR-0566-a-plugin-takes-a-vanilla-name.md)).
 
+### Turn a command off
+
+`commands.disabled` turns off each command of a name, whoever provides it: Orewyn, Fallow or another plugin. A command that is off is in no command tree, completion or `help`. A player, the console, RCON, a sign, `execute` and a function cannot run it, and are told that it does not exist.
+
+- The other names of a command go with it: `teleport` also turns off `tp`. A name such as `tp` turns off only itself.
+- To turn off every command of one plugin part, [turn the part off](configure.md#plugins) instead, such as `"fallow:commands/give" = false`.
+- A name that no command has gives one warning at the start.
+- A [proxy](clusters.md) reads its own key, for its own commands: `instance` turns off the `/instance` that it takes from a player on an external instance. To turn off `/instance` on a game instance, set the key there.
+
 ```toml
 [commands]
 disabled = ["seed"]
