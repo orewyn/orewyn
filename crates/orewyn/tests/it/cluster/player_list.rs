@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
-use super::messages::cluster_of;
+use super::messages::cluster_with;
 use super::play::join;
 use super::switch::ask;
 use crate::common::clients::only;
@@ -105,7 +105,7 @@ async fn a_proxy_lists_the_players_of_all_its_game_instances() {
         package.path.display().to_string()
     );
     let extra = offline(&ops, &plugins);
-    let (games, proxy) = cluster_of(dir.path(), &[&extra, &extra]).await;
+    let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra], &ops.toml()).await;
     let both = names(&["Ann", "Bob"]);
     let (mut bobs, mut anns) = (List::of("Bob"), List::of("Ann"));
     let mut bob = join(proxy.local_addr(), "Bob").await;

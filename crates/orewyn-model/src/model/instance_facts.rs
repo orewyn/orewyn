@@ -23,6 +23,8 @@ pub struct InstanceFacts {
     pub plugins: String,
     /// The plugins that run with their versions, sorted, `id version` on each line.
     pub plugin_versions: String,
+    /// Backups, pregeneration and the profiler.
+    pub operations: crate::model::operations::Operations,
 }
 
 impl InstanceFacts {

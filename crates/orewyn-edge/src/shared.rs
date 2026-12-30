@@ -111,6 +111,14 @@ impl Shared {
         let _ = self.successor.set(address);
     }
 
+    /// The names of the instances of a proxy, game and external ones.
+    pub(crate) fn instance_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.games().keys().cloned().collect();
+        let external = self.external.get().into_iter().flat_map(BTreeMap::keys);
+        names.extend(external.cloned());
+        names
+    }
+
     /// Where the players go when the proxy stops, if it says so.
     pub(crate) fn successor(&self) -> Option<&(String, u16)> {
         self.successor.get()

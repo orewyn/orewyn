@@ -175,6 +175,7 @@ impl State {
             campfires: std::mem::take(&mut self.inventories.campfires),
             discs: BTreeSet::new(),
             fed: BTreeMap::new(),
+            composting: matches!(ask, Ask::Compost { .. }),
             keep_out: ask.keep_out(),
         };
         let mut level = Box::new(Level::new(handle, chunks, changed, held, stock));

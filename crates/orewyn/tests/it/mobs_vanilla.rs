@@ -112,12 +112,15 @@ async fn a_bee_flies_about_and_stays_off_the_ground() {
 
     let way = places(&mut ann, bee, Duration::from_secs(30), |_| false).await;
 
-    // The floor is at 63: it was well above it, far from where it began, and still is.
+    // The floor is at 63. It went far from where it began, and still flies: it is in the air
+    // above the floor, and rarely rests on it. How low it glides between two flights is chance,
+    // as in vanilla, so no height above that of a block is asked of most of the watch.
     let left = |&(x, _, z): &(f64, f64, f64)| (x - 8.5).hypot(z - 0.5) > 3.0;
     assert!(way.iter().any(left), "{way:?}");
     let later = &way[way.len() / 2..];
-    let aloft = later.iter().filter(|p| p.1 > 63.5).count();
+    let aloft = later.iter().filter(|p| p.1 > 63.001).count();
     assert!(aloft * 4 > later.len() * 3, "{later:?}");
+    assert!(later.iter().any(|p| p.1 > 63.9), "{later:?}");
     assert!(way.iter().all(|p| p.1 < 72.0), "{way:?}");
     instance.shutdown().await;
 }

@@ -10,6 +10,7 @@ use crate::kernel::chunks::{Reports, WorldChunks};
 use crate::kernel::tick::State;
 use crate::model::pregen::Run;
 
+pub(crate) mod control;
 mod missing;
 use missing::Missing;
 
@@ -55,6 +56,10 @@ impl Active {
             time,
             idle: 0,
         }
+    }
+
+    pub(crate) const fn missing(&self) -> u64 {
+        self.missing.count()
     }
 
     pub(crate) fn finished(&self) -> bool {
@@ -127,7 +132,6 @@ impl Active {
     }
 }
 
-/// The runs of every world.
 #[derive(Debug, Default)]
 pub(crate) struct Pregeneration {
     pub all: BTreeMap<String, Active>,
@@ -211,40 +215,6 @@ impl State {
         }
         if stuck {
             self.save_runs();
-        }
-    }
-
-    /// Records how far each run is, after its worlds were saved. A run of a world that could
-    /// not save every chunk keeps what it last recorded, and a finished one that is recorded
-    /// goes.
-    pub(crate) fn checkpoint_pregeneration(&mut self) -> Vec<String> {
-        if self.pregeneration.all.is_empty() {
-            return Vec::new();
-        }
-        for (world, active) in &mut self.pregeneration.all {
-            if self.chunks.get(world).is_some_and(|c| c.unsaved() == 0) {
-                active.run.saved = active.done;
-            }
-        }
-        self.pregeneration
-            .all
-            .retain(|_, a| a.run.saved < a.run.area.count());
-        self.save_runs()
-    }
-
-    /// Writes the runs, and returns what was not written.
-    pub(crate) fn save_runs(&mut self) -> Vec<String> {
-        let Some(saved) = &self.commands.pregeneration else {
-            return Vec::new();
-        };
-        let runs = self.pregeneration.all.iter();
-        let runs = runs.map(|(w, a)| (w.clone(), a.run)).collect();
-        match saved.write(&runs) {
-            Ok(()) => Vec::new(),
-            Err(e) => {
-                tracing::warn!(exception.message = %e, "the pre-generation runs were not saved");
-                vec!["the pre-generation runs".to_owned()]
-            }
         }
     }
 }

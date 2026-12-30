@@ -7,6 +7,7 @@
 mod apply;
 pub(crate) use apply::decided_experience;
 mod hold;
+mod item;
 mod using;
 
 use std::collections::BTreeMap;
@@ -18,6 +19,7 @@ use crate::model::item::ItemStack;
 use crate::kernel::events::wire::BuildAct;
 use crate::kernel::store::EntityId;
 
+pub(super) use item::ITEM_ON_BLOCK;
 pub(super) use using::{Source, USE_BUCKET, Using};
 
 pub(crate) const BREAK_BLOCK: &str = "orewyn:player/break-block";
@@ -55,6 +57,7 @@ enum Intent {
     },
     Place(Placing),
     Use(Box<Using>),
+    ItemOnBlock(Box<item::ItemOnBlock>),
 }
 
 /// One thing that waits.

@@ -9,6 +9,7 @@ use super::plugins::{Dir, config, manifest, stage};
 
 const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
     \"host:blocks/write\", \"host:display/write\", \
+    \"host:entities/write\", \
     \"host:inventory/write\", \
     \"host:log/write\", \"host:worlds/read\"]";
 
@@ -49,7 +50,17 @@ pub fn block(instance: &Instance, [x, y, z]: [i32; 3], state: &str) {
     instance.command(&format!("scene block {x} {y} {z} {state}"));
 }
 
+/// Puts one of an item into a slot of the container at a position.
+pub fn put(instance: &Instance, [x, y, z]: [i32; 3], slot: u8, item: &str) {
+    instance.command(&format!("scene put {x} {y} {z} {slot} {item}"));
+}
+
 /// Gives a player `count` of an item.
 pub fn give(instance: &Instance, player: &str, item: &str, count: u8) {
     instance.command(&format!("scene give {player} {count} {item}"));
+}
+
+/// Lays one item on a block, which no player picks up.
+pub fn item(instance: &Instance, [x, y, z]: [i32; 3], item: &str) {
+    instance.command(&format!("scene item {x} {y} {z} {item}"));
 }

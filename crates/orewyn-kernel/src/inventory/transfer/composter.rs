@@ -69,9 +69,18 @@ pub(super) fn feed<S: Store>(
     to: Pos,
 ) -> Option<bool> {
     level(store, to)?;
-    let reaction = own.slots[slot]
-        .as_ref()
-        .and_then(|stack| click(store.chunks()?, to, stack));
+    let Some(stack) = own.slots[slot].as_ref() else {
+        return Some(false);
+    };
+    // ponytail: a claimant that takes nothing is asked again each tick for each slot, as
+    // vanilla tries each tick. Upgrade path: wait until the composter or the slot changes.
+    if let Some(taken) = store.claimed_compost(to, &stack.kind.name) {
+        if taken {
+            own.take_one(slot);
+        }
+        return Some(taken);
+    }
+    let reaction = store.chunks().and_then(|chunks| click(chunks, to, stack));
     let Some(reaction) = reaction else {
         return Some(false);
     };

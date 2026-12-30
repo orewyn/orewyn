@@ -44,7 +44,7 @@ mod tab;
 mod travel;
 
 use board::{Board, Particles, Scores, TeamMove};
-use building::{ChangeDrops, KeepBlocks, NoDrops, SeeBlocks};
+use building::{ChangeDrops, ItemsOnBlocks, KeepBlocks, NoDrops, SeeBlocks};
 use builds::Builds;
 use changes::{SeeChanges, StopChanges};
 use chat::{Chat, Held};
@@ -549,6 +549,7 @@ orewyn::export!(
     Environment,
     KeepBlocks,
     SeeBlocks,
+    ItemsOnBlocks,
     ChangeDrops,
     NoDrops,
     Screens,

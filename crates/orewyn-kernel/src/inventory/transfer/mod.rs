@@ -198,6 +198,12 @@ pub(crate) trait Store {
         None
     }
 
+    /// Asks the plugin that claims the composter at `pos` whether one `item` goes into it.
+    /// Returns `None` where no plugin claims it.
+    fn claimed_compost(&mut self, _pos: Pos, _item: &str) -> Option<bool> {
+        None
+    }
+
     /// Uses an item as the providers of the blocks know it, and returns what that costs.
     /// `None` where none of them can.
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held>;

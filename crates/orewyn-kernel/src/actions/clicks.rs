@@ -48,7 +48,7 @@ impl Actions {
         click.is_some_and(|c| tick < c.tick + SAME_CLICK)
     }
 
-    pub(super) fn refuse_click(&mut self, player: EntityId, hand: Hand) {
+    pub(crate) fn refuse_click(&mut self, player: EntityId, hand: Hand) {
         if let Some(click) = self.clicks.get_mut(&(player, hand)) {
             click.refused = true;
         }

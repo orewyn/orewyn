@@ -22,6 +22,7 @@ use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
 use crate::edge::states::dialog::DialogView;
 use crate::edge::states::environment::Environment;
+use crate::edge::states::instance;
 use crate::edge::states::menu::MenuView;
 use crate::edge::states::message_clicks::MessageClicks;
 use crate::edge::states::others::Others;
@@ -128,7 +129,10 @@ impl Control {
             | PlayerCommand::Border(_)
             | PlayerCommand::Weather(_)
             | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,
-            PlayerCommand::CommandTree(roots) => self.relay.tree(io, roots).await,
+            PlayerCommand::CommandTree(roots) => {
+                let roots = instance::with(ctx, player, roots);
+                self.relay.tree(io, roots).await
+            }
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::ReducedDebugInfo(reduced) => self.set_reduced_debug(io, reduced).await,
             PlayerCommand::LimitedCrafting(on) => operator_level::limited_crafting(io, on).await,

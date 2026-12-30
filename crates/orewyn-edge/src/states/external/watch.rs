@@ -11,9 +11,6 @@ use crate::protocol::{Packet, TextComponent, read_varint};
 use crate::edge::io::payload;
 use crate::edge::states::{client_info, configuration as configure};
 
-/// The operator level that may move players, as on a game instance.
-const LEVEL: u8 = 2;
-
 /// The state that the client of a carried player is in.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Stage {
@@ -39,8 +36,14 @@ pub(super) struct Watch {
 
 /// What a side said that is for the proxy, and goes no further.
 pub(super) enum Said {
-    /// Move to this instance: `/instance <name>` or a `Connect`.
+    /// Move to this instance: a `Connect` of the instance.
     Instance(String),
+    /// A command line of the client, which may be the proxy's.
+    Command(String),
+    /// A request of the client for completions, which may be for the proxy's.
+    Suggest { id: i32, line: String },
+    /// The command tree of the instance, to which the proxy adds its own.
+    Tree(Box<play::clientbound::Commands>),
     /// An answer to a cookie request.
     Cookie(Box<play::serverbound::CookieResponse>),
     /// Another message on the proxy's channel. A client's would pass for one
@@ -87,6 +90,13 @@ impl Watch {
         }
         match id {
             play::clientbound::StartConfiguration::ID => self.stage = Stage::Leaving,
+            id @ play::clientbound::Commands::ID => {
+                let play::Clientbound::Commands(tree) = play::Clientbound::decode(id, body).ok()?
+                else {
+                    return None;
+                };
+                return Some(Said::Tree(Box::new(tree)));
+            }
             play::clientbound::BundleDelimiter::ID => self.bundling = !self.bundling,
             id @ play::clientbound::CustomPayload::ID => {
                 let play::Clientbound::CustomPayload(p) =
@@ -105,12 +115,7 @@ impl Watch {
 
     /// Reads a frame of the client, whose settings go into `info`. A packet
     /// that the proxy cannot read is the instance's to judge.
-    pub(super) fn client_sent(
-        &mut self,
-        frame: &[u8],
-        level: u8,
-        info: &mut ClientInfo,
-    ) -> Option<Said> {
+    pub(super) fn client_sent(&mut self, frame: &[u8], info: &mut ClientInfo) -> Option<Said> {
         let mut body = frame;
         let id = read_varint(&mut body).ok()?;
         if matches!(self.stage, Stage::Configuration | Stage::Finishing) {
@@ -132,6 +137,7 @@ impl Watch {
         }
         let wanted = [
             play::serverbound::ChatCommand::ID,
+            play::serverbound::CommandSuggestion::ID,
             play::serverbound::CookieResponse::ID,
             play::serverbound::ClientInformation::ID,
             play::serverbound::CustomPayload::ID,
@@ -148,15 +154,11 @@ impl Watch {
             play::Serverbound::CustomPayload(p) if p.channel.as_str() == bungee::CHANNEL => {
                 Some(Said::Nothing)
             }
-            play::Serverbound::ChatCommand(c) if level >= LEVEL => {
-                let mut words = c.command.as_str().split(' ');
-                match (words.next(), words.next(), words.next()) {
-                    (Some("instance"), Some(name), None) if !name.is_empty() => {
-                        Some(Said::Instance(name.to_owned()))
-                    }
-                    _ => None,
-                }
-            }
+            play::Serverbound::ChatCommand(c) => Some(Said::Command(c.command.as_str().to_owned())),
+            play::Serverbound::CommandSuggestion(c) => Some(Said::Suggest {
+                id: c.id.0,
+                line: c.command.as_str().to_owned(),
+            }),
             _ => None,
         }
     }
