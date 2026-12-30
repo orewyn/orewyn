@@ -187,6 +187,11 @@ impl WorldChunks {
             let traits = provider.map(|p| p.traits(state));
             (registry.is_air(state), traits)
         });
+        if let Some(ticking) = &mut entry.ticking {
+            let section = (y - self.settings.dimension.min_y) >> 4;
+            let section = usize::try_from(section).unwrap_or(usize::MAX);
+            ticking.swap(section, old, state, self.ticks.reach());
+        }
         entry.version += 1;
         entry.written = true;
         self.circuits.swap(cp, old, state);

@@ -12,13 +12,13 @@ use crate::vanilla::blocks::sounds::Sounds;
 use crate::vanilla::light::LightProps;
 use crate::vanilla::physics::{Shapes, state_shapes};
 use crate::vanilla::worldgen::features::{StateRegistry, Tags, flag, library_of};
-use orewyn_shared::world::behaviour::{PushReaction, Pushing, Traits};
+use orewyn_shared::world::behaviour::{Pushing, Traits};
 use serde_json::Value;
 
 mod fire;
 mod row;
 use fire::{flammable, infiniburn};
-use row::{MAP, Row, row};
+use row::{Report, Row};
 
 /// Why the data could not be read.
 #[derive(Debug, thiserror::Error)]
@@ -89,34 +89,18 @@ impl Data {
             reason: reason.to_owned(),
         };
         let text = std::fs::read_to_string(&path).map_err(|e| bad(&e.to_string()))?;
-        let doc: Value = serde_json::from_str(&text).map_err(|e| bad(&e.to_string()))?;
-        let rows: Vec<Row> = doc["states"]
-            .as_array()
-            .ok_or_else(|| bad("no `states`"))?
-            .iter()
-            .map(row)
-            .collect();
-        let columns = doc["states"][0].as_array().map_or(0, Vec::len);
-        if columns <= MAP + 1 {
+        let report: Report = serde_json::from_str(&text).map_err(|e| bad(&e.to_string()))?;
+        if report.states.first().is_none_or(|s| !s.mapped) {
             return Err(bad("no map colours; run `cargo xtask extract-data` again"));
         }
-        if rows.len() != states.len() {
+        if report.states.len() != states.len() {
             return Err(bad("the state count differs from `blocks.json`"));
         }
-        let pushing = doc["states"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .zip(&rows)
-            .map(|(v, row)| Pushing {
-                reaction: PushReaction::parse(v[6].as_str().unwrap_or_default()),
-                fixed: row.0 < 0.0,
-                block_entity: v[7] == 1,
-            })
-            .collect();
-        let items = doc["items"]
-            .as_object()
-            .ok_or_else(|| bad("no `items`"))?
+        let rows: Vec<Row> = report.states.iter().map(|s| s.row).collect();
+        let pushing = report.states.iter().map(|s| s.pushing).collect();
+        let place = report.states.iter().map(|s| s.place).collect();
+        let items = report
+            .items
             .iter()
             .map(|(item, blocks)| (item.clone(), names(blocks)))
             .collect();
@@ -150,14 +134,14 @@ impl Data {
             fluids: Tags::of(tags, "fluid"),
             rows,
             pushing,
-            flammable: flammable(&doc).ok_or_else(|| bad("no `flammable`"))?,
+            flammable: flammable(&report.flammable),
             infiniburn: infiniburn(vanilla_dir),
             humid_biomes: humid_biomes(vanilla_dir),
             humid: Vec::new(),
             biome_climates: biome_climates(vanilla_dir),
             climates: Vec::new(),
             items,
-            sounds: Sounds::new(&doc).ok_or_else(|| bad("no sounds"))?,
+            sounds: Sounds::new(place, &report.toggles, &report.used),
             air,
         })
     }

@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 use crate::common::building::{item, joined, start, world};
 use crate::common::inventory::Player;
+use crate::common::worlds::others_until;
 
 mod unloaded;
 
@@ -49,6 +50,19 @@ pub(super) async fn comes_back(
     seen(client).await;
     instance.command(&format!("tp {name} 0.5 63 0.5"));
     seen(client).await
+}
+
+/// [`comes_back`], until the client is told of `uuid` again.
+async fn comes_back_with(
+    instance: &Instance,
+    client: &mut TestClient,
+    name: &str,
+    uuid: Uuid,
+) -> Vec<Other> {
+    instance.command(&format!("tp {name} 1000 63 0"));
+    seen(client).await;
+    instance.command(&format!("tp {name} 0.5 63 0.5"));
+    others_until(client, |got| appeared(got, uuid).is_some()).await
 }
 
 /// Where an entity of this UUID appeared, and its ID and type.
@@ -113,21 +127,24 @@ async fn a_mob_is_there_after_its_chunk_unloads_and_after_a_restart() {
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     spawn_cow(&instance);
-    let first = appeared(&seen(&mut ann).await, COW).expect("the cow is shown");
+    let shown = |got: &[Other]| appeared(got, COW).is_some();
+    let first = appeared(&others_until(&mut ann, shown).await, COW).expect("the cow is shown");
 
     instance.command("tp Ann 1000 63 0");
-    let away = seen(&mut ann).await;
     let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&first.0));
+    let away = others_until(&mut ann, |got| got.iter().any(gone)).await;
     assert!(away.iter().any(gone), "{away:?}");
+    // Time for its chunk to unload, which no client is told of.
+    seen(&mut ann).await;
     instance.command("tp Ann 0.5 63 0.5");
-    let back = appeared(&seen(&mut ann).await, COW).expect("the cow loads again");
+    let back = appeared(&others_until(&mut ann, shown).await, COW).expect("the cow loads again");
     assert_eq!((back.1, back.2), (first.1, first.2));
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    let again =
-        appeared(&comes_back(&instance, &mut ann, "Ann").await, COW).expect("the cow is saved");
+    let got = comes_back_with(&instance, &mut ann, "Ann", COW).await;
+    let again = appeared(&got, COW).expect("the cow is saved");
     assert_eq!((again.1, again.2), (first.1, first.2));
     instance.shutdown().await;
 }
@@ -142,11 +159,12 @@ async fn a_dropped_stack_is_there_after_a_restart_and_is_picked_up() {
     ann.set_creative_stack(-1, item("diamond"), 3, Vec::new())
         .await
         .unwrap();
-    let got = seen(&mut ann).await;
-    let dropped = got.iter().find_map(|o| match o {
+    let item_of = |o: &Other| match o {
         Other::Spawned { uuid, .. } => Some(*uuid),
         _ => None,
-    });
+    };
+    let got = others_until(&mut ann, |got| got.iter().any(|o| item_of(o).is_some())).await;
+    let dropped = got.iter().find_map(item_of);
     let uuid = dropped.expect("the item is shown");
     instance.command("tp Ann 1000 63 0");
     seen(&mut ann).await;
@@ -154,11 +172,11 @@ async fn a_dropped_stack_is_there_after_a_restart_and_is_picked_up() {
 
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Bob").await);
-    let got = comes_back(&instance, &mut ann.client, "Bob").await;
+    let got = comes_back_with(&instance, &mut ann.client, "Bob", uuid).await;
     let (_, _, at) = appeared(&got, uuid).expect("the item is saved");
     instance.command("gamemode survival Bob");
     instance.command(&format!("tp Bob {} {} {}", at.0, at.1, at.2));
-    ann.wait(2000).await;
+    ann.until(|p| p.own.total(item("diamond")) == 3).await;
     let diamonds = ann.own.slots.iter().filter(|s| s.1.item == item("diamond"));
     assert_eq!(diamonds.map(|s| s.1.count).sum::<i32>(), 3, "{:?}", ann.own);
     instance.shutdown().await;
@@ -198,7 +216,7 @@ async fn an_entity_of_an_anvil_world_loads_and_keeps_what_orewyn_does_not_read()
 
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    let got = comes_back(&instance, &mut ann, "Ann").await;
+    let got = comes_back_with(&instance, &mut ann, "Ann", uuid).await;
     let pig = appeared(&got, uuid).expect("the pig loads");
     // It may have strolled since it loaded, as a vanilla pig does.
     let (x, z) = (pig.2.0, pig.2.2);

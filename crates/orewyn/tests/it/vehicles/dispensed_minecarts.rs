@@ -3,7 +3,7 @@
 use orewyn::tools::testclient::Other;
 
 use crate::common::building::{joined, start, world};
-use crate::common::worlds::entity_kind;
+use crate::common::worlds::{entity_kind, no_others_for, others_until};
 use crate::minecarts::others;
 
 #[tokio::test]
@@ -46,7 +46,8 @@ async fn a_dispenser_puts_each_kind_of_cart_on_a_rail_and_else_throws_it_out() {
     for (i, (item, front, lift)) in cases.iter().enumerate() {
         let y = if *front == "below" { 64 } else { 63 };
         instance.command(&format!("setblock {} {y} -1 redstone_block", x(i)));
-        let got = others(&mut bob, 800).await;
+        let appeared = |o: &Other| matches!(o, Other::Spawned { .. });
+        let got = others_until(&mut bob, |got| got.iter().any(appeared)).await;
         let spawned: Vec<(i32, (f64, f64, f64))> = got
             .iter()
             .filter_map(|o| match o {
@@ -57,6 +58,7 @@ async fn a_dispenser_puts_each_kind_of_cart_on_a_rail_and_else_throws_it_out() {
         let [(kind, at)] = spawned[..] else {
             panic!("{item} {front}: {got:?}");
         };
+        no_others_for(&mut bob, 500, appeared).await;
         let Some(lift) = lift else {
             assert_eq!(kind, entity_kind("item"), "{item} {front}");
             continue;

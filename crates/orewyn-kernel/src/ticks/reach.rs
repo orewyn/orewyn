@@ -17,26 +17,19 @@ const WEATHER_SALT: i64 = 0x1CE;
 impl Reactor<'_> {
     pub(super) fn random(&mut self, active: &BTreeSet<ChunkPos>, per_section: u32) {
         let chunks = &*self.editor.chunks;
-        let claimed = &chunks.ticks.claimed.active;
-        if per_section == 0 || (chunks.ticks.randomly.is_empty() && claimed.is_empty()) {
+        if per_section == 0 || chunks.ticks.reach().is_empty() {
             return;
         }
         let (seed, now) = (chunks.seed(), chunks.now());
         for &pos in active {
-            let Some(chunk) = self.editor.chunks.full(pos) else {
+            let Some((min_y, sections)) = self.editor.chunks.ticking_sections(pos) else {
                 continue;
             };
+            if sections.iter().all(|&n| n == 0) {
+                continue;
+            }
             let mut source = random::source(seed, pos, now);
-            let ticks = &self.editor.chunks.ticks;
-            let states = if ticks.claimed.active.is_empty() {
-                &ticks.randomly
-            } else {
-                &ticks.claimed.active
-            };
-            let picked = random::picks(&chunk, per_section, states, &mut source);
-            // Held, it would make the first change copy the chunk.
-            drop(chunk);
-            for at in picked {
+            for at in random::picks(pos, min_y, sections, per_section, &mut source) {
                 self.random_tick(at, &mut source);
             }
         }
