@@ -9,6 +9,7 @@ use crate::common;
 
 mod named;
 mod stands;
+mod variants;
 
 use common::building::{HOTBAR, ack_of, item, joined, place, start, world};
 use common::inventory::{Player, some};
