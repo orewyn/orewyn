@@ -2265,6 +2265,7 @@ dependencies = [
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
+ "orewyn-prepared",
  "orewyn-protocol",
  "orewyn-registry",
  "orewyn-schematic",
@@ -2275,6 +2276,7 @@ dependencies = [
  "orewyn-testclient",
  "orewyn-witgen",
  "png",
+ "postcard",
  "proc-macro2",
  "prometheus",
  "proptest",
@@ -2291,6 +2293,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1",
+ "sha2 0.11.3",
  "sqlx",
  "stats_alloc",
  "syn 2.0.119",
@@ -2627,6 +2630,17 @@ dependencies = [
  "orewyn-shared",
  "orewyn-storage",
  "proptest",
+]
+
+[[package]]
+name = "orewyn-prepared"
+version = "0.0.1"
+dependencies = [
+ "orewyn-storage",
+ "proptest",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]

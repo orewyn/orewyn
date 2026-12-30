@@ -51,75 +51,34 @@ pub(crate) struct Slot {
 
 impl Slot {
     /// The most of `stack` that the slot takes; 0 for none.
-    // complexity: 25, from before the limit (#1446)
     pub(crate) fn limit(&self, stack: &ItemStack, recipes: &Recipes) -> u8 {
         let max = stack.kind.max_stack;
-        match &self.rule {
-            Rule::Named(names) => u8::from(names.iter().any(|n| **n == *stack.kind.name)),
-            Rule::Any => max,
-            Rule::Single => 1,
-            Rule::Bottle => u8::from(recipes.brewing.takes_input(stack.kind.id)),
-            Rule::Reagent => {
-                if recipes.brewing.takes_reagent(stack.kind.id) {
-                    max
-                } else {
-                    0
-                }
-            }
-            Rule::BrewFuel => {
-                if stack.kind.brewing_uses > 0 {
-                    max
-                } else {
-                    0
-                }
-            }
-            Rule::Payment => u8::from(is_one_of(stack, &PAYMENT_ITEMS)),
-            Rule::Output | Rule::Result => 0,
-            Rule::Wear(at) => u8::from(stack.kind.equip == Some(*at)),
-            Rule::Fuel => {
-                if stack.kind.fuel > 0 {
-                    max
-                } else {
-                    0
-                }
-            }
-            Rule::Mapped => {
-                if recipes.mapped(stack) {
-                    max
-                } else {
-                    0
-                }
-            }
+        let id = stack.kind.id;
+        // Whether the slot takes the item, and how many of it.
+        let (takes, most) = match &self.rule {
+            Rule::Named(names) => (names.iter().any(|n| **n == *stack.kind.name), 1),
+            Rule::Any => (true, max),
+            Rule::Single => (true, 1),
+            Rule::Bottle => (recipes.brewing.takes_input(id), 1),
+            Rule::Reagent => (recipes.brewing.takes_reagent(id), max),
+            Rule::BrewFuel => (stack.kind.brewing_uses > 0, max),
+            Rule::Payment => (is_one_of(stack, &PAYMENT_ITEMS), 1),
+            Rule::Output | Rule::Result => (false, 0),
+            Rule::Wear(at) => (stack.kind.equip == Some(*at), 1),
+            Rule::Fuel => (stack.kind.fuel > 0, max),
+            Rule::Mapped => (recipes.mapped(stack), max),
             Rule::Grindable => {
                 let grinding = recipes.grinding.as_ref();
-                if grinding.is_some_and(|g| g.takes(stack)) {
-                    max
-                } else {
-                    0
-                }
+                (grinding.is_some_and(|g| g.takes(stack)), max)
             }
             Rule::Loom(place) => {
                 let weaving = recipes.weaving.as_ref();
-                if weaving.is_some_and(|w| w.takes((*place).into(), stack)) {
-                    max
-                } else {
-                    0
-                }
+                let takes = weaving.is_some_and(|w| w.takes((*place).into(), stack));
+                (takes, max)
             }
-            Rule::NoShulker => {
-                if stack.kind.name.ends_with("shulker_box") {
-                    0
-                } else {
-                    max
-                }
-            }
-            Rule::Only(names) => {
-                if is_one_of(stack, names) {
-                    max
-                } else {
-                    0
-                }
-            }
-        }
+            Rule::NoShulker => (!stack.kind.name.ends_with("shulker_box"), max),
+            Rule::Only(names) => (is_one_of(stack, names), max),
+        };
+        if takes { most } else { 0 }
     }
 }

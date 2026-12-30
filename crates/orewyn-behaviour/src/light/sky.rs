@@ -35,7 +35,6 @@ impl Drop for Open {
 ///
 /// Like vanilla, a chunk section that holds only air resets the block above to air: a shape
 /// that closes the gap at the bottom of the section above it is forgotten.
-// complexity: 28, from before the limit (#1446)
 pub fn open_cells(grid: &mut Grid<'_>) -> Open {
     let mut open = Open {
         cells: scratch::take(grid.rows()),
@@ -53,23 +52,7 @@ pub fn open_cells(grid: &mut Grid<'_>) -> Open {
         for (z, column) in columns.iter_mut().enumerate() {
             let row = y * WIDTH + z;
             if in_world {
-                *column &= grid.clear[row];
-                let shapes = grid.shaped[row] | grid.shaped[row + WIDTH];
-                let mut check = *column & shapes & !grid.only_air[layer * WIDTH + z];
-                while check != 0 {
-                    let x = check.trailing_zeros() as usize;
-                    check &= check - 1;
-                    let state = |row: usize| -> &StateLight {
-                        if grid.shaped[row] & (1 << x) == 0 {
-                            air
-                        } else {
-                            grid.state_at(row * 64 + x)
-                        }
-                    };
-                    if state(row + WIDTH).occludes(state(row), DOWN) {
-                        *column &= !(1 << x);
-                    }
-                }
+                *column = lit(grid, air, *column, [y, z]);
             }
             open.cells[row] = *column;
             whole &= *column == grid.present[z];
@@ -85,4 +68,29 @@ pub fn open_cells(grid: &mut Grid<'_>) -> Open {
         }
     }
     open
+}
+
+/// The columns of `column` that stay open through row `z` of layer `y`: no block dampens them
+/// and no face shape closes the gap to the block above.
+fn lit(grid: &Grid<'_>, air: &StateLight, column: u64, [y, z]: [usize; 2]) -> u64 {
+    let row = y * WIDTH + z;
+    let layer = (y - 1) / 16;
+    let mut column = column & grid.clear[row];
+    let shapes = grid.shaped[row] | grid.shaped[row + WIDTH];
+    let mut check = column & shapes & !grid.only_air[layer * WIDTH + z];
+    while check != 0 {
+        let x = check.trailing_zeros() as usize;
+        check &= check - 1;
+        let state = |row: usize| -> &StateLight {
+            if grid.shaped[row] & (1 << x) == 0 {
+                air
+            } else {
+                grid.state_at(row * 64 + x)
+            }
+        };
+        if state(row + WIDTH).occludes(state(row), DOWN) {
+            column &= !(1 << x);
+        }
+    }
+    column
 }

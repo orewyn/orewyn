@@ -125,7 +125,6 @@ fn chained_updates(draft: &mut Draft) {
 }
 
 /// Carries the plain properties, and names every property that is left.
-// complexity: 21, from before the limit (#1446)
 pub(super) fn apply(draft: &mut Draft) {
     for (name, path) in FLAGS {
         if let Some(flag) = draft.flag(name) {
@@ -176,6 +175,11 @@ pub(super) fn apply(draft: &mut Draft) {
     {
         draft.set("rate-limit", &["max-packets-per-second"], n);
     }
+    name_the_rest(draft);
+}
+
+/// Names the properties that Orewyn has no key for, then those that it does not know.
+fn name_the_rest(draft: &mut Draft) {
     for (name, why) in WITHOUT {
         if draft.take(name).is_some() {
             draft.note(name, *why);

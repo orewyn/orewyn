@@ -79,7 +79,39 @@ fn trim_branches(height: i32, local_y: i32) -> bool {
     f64::from(local_y) >= f64::from(height) * 0.2
 }
 
-// complexity: 25, from before the limit (#1446)
+/// One try for a branch of the crown at the height `relative_y`, if its limbs have room.
+fn branch(
+    t: &Trunk,
+    p: &mut Placer,
+    origin: Pos,
+    trunk_top: i32,
+    relative_y: i32,
+    shape: f32,
+) -> Option<Coords> {
+    let radius = f64::from(shape) * (f64::from(p.random.next_float()) + 0.328);
+    let angle = f64::from(p.random.next_float() * 2.0_f32) * std::f64::consts::PI;
+    let x = radius * math::strict_sin(angle) + 0.5;
+    let z = radius * math::strict_cos(angle) + 0.5;
+    let start = off(origin, floor(x), relative_y - 1, floor(z));
+    let end = above(start, 5);
+    if !make_limb(t, p, start, end, false) {
+        return None;
+    }
+    let dx = origin[0] - start[0];
+    let dz = origin[2] - start[2];
+    let branch_height = f64::from(start[1]) - f64::from(dx * dx + dz * dz).sqrt() * 0.381;
+    let branch_top = if branch_height > f64::from(trunk_top) {
+        trunk_top
+    } else {
+        java::d2i(branch_height)
+    };
+    let base = [origin[0], branch_top, origin[2]];
+    make_limb(t, p, base, start, false).then(|| Coords {
+        attachment: Attachment::new(start, 0, false),
+        branch_base: base[1],
+    })
+}
+
 pub(super) fn place(t: &Trunk, p: &mut Placer, tree_height: i32, origin: Pos) -> Vec<Attachment> {
     let height = tree_height + 2;
     let trunk_height = floor(f64::from(height) * 0.618);
@@ -96,30 +128,7 @@ pub(super) fn place(t: &Trunk, p: &mut Placer, tree_height: i32, origin: Pos) ->
         let shape = tree_shape(height, relative_y);
         if shape >= 0.0 {
             for _ in 0..clusters_per_y {
-                let radius = f64::from(shape) * (f64::from(p.random.next_float()) + 0.328);
-                let angle = f64::from(p.random.next_float() * 2.0_f32) * std::f64::consts::PI;
-                let x = radius * math::strict_sin(angle) + 0.5;
-                let z = radius * math::strict_cos(angle) + 0.5;
-                let start = off(origin, floor(x), relative_y - 1, floor(z));
-                let end = above(start, 5);
-                if make_limb(t, p, start, end, false) {
-                    let dx = origin[0] - start[0];
-                    let dz = origin[2] - start[2];
-                    let branch_height =
-                        f64::from(start[1]) - f64::from(dx * dx + dz * dz).sqrt() * 0.381;
-                    let branch_top = if branch_height > f64::from(trunk_top) {
-                        trunk_top
-                    } else {
-                        java::d2i(branch_height)
-                    };
-                    let base = [origin[0], branch_top, origin[2]];
-                    if make_limb(t, p, base, start, false) {
-                        coords.push(Coords {
-                            attachment: Attachment::new(start, 0, false),
-                            branch_base: base[1],
-                        });
-                    }
-                }
+                coords.extend(branch(t, p, origin, trunk_top, relative_y, shape));
             }
         }
         relative_y -= 1;

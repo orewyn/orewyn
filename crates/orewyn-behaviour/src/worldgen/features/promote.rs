@@ -13,7 +13,6 @@ use super::survive::can_survive;
 /// What the block `state` at `pos` becomes when its neighbour `towards` changes. Blocks whose
 /// update only schedules a tick (leaves, sugar cane, cactus, falling blocks) stay as they are.
 #[must_use]
-// complexity: 23, from before the limit (#1446)
 pub fn update_shape(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> State {
     let reg = &region.shared.registry;
     if reg.has(state, flag::AIR) || reg.is_class(state, "LiquidBlock") {
@@ -26,15 +25,7 @@ pub fn update_shape(region: &Region, state: State, pos: [i32; 3], towards: Dir) 
         return double_plant(region, state, pos);
     }
     if reg.is_class(state, "MossyCarpetBlock") {
-        if !can_survive(region, state, pos) {
-            return removed(region, state);
-        }
-        let next = mossy_updated(region, state, pos, false);
-        return if mossy_has_faces(region, next) {
-            next
-        } else {
-            removed(region, state)
-        };
+        return mossy_carpet(region, state, pos);
     }
     if reg.is_class(state, "MultifaceBlock") {
         return multiface(region, state, pos, towards);
@@ -47,12 +38,7 @@ pub fn update_shape(region: &Region, state: State, pos: [i32; 3], towards: Dir) 
         };
     }
     if reg.is_class(state, "SnowyBlock") {
-        if towards != Dir::Up {
-            return state;
-        }
-        let above = reg.name(region.get(pos[0], pos[1] + 1, pos[2]));
-        let snowy = region.shared.blocks.contains("snow", above);
-        return reg.with(state, "snowy", if snowy { "true" } else { "false" });
+        return snowy(region, state, pos, towards);
     }
     let breaks_at_once = ["VegetationBlock", "CarpetBlock", "SnowLayerBlock"]
         .iter()
@@ -97,6 +83,30 @@ fn double_plant(region: &Region, state: State, [x, y, z]: [i32; 3]) -> State {
     } else {
         removed(region, state)
     }
+}
+
+/// The carpet takes its sides again, and breaks without support or a side.
+fn mossy_carpet(region: &Region, state: State, pos: [i32; 3]) -> State {
+    if !can_survive(region, state, pos) {
+        return removed(region, state);
+    }
+    let next = mossy_updated(region, state, pos, false);
+    if mossy_has_faces(region, next) {
+        next
+    } else {
+        removed(region, state)
+    }
+}
+
+/// The block shows snow while snow lies on it.
+fn snowy(region: &Region, state: State, [x, y, z]: [i32; 3], towards: Dir) -> State {
+    if towards != Dir::Up {
+        return state;
+    }
+    let reg = &region.shared.registry;
+    let above = reg.name(region.get(x, y + 1, z));
+    let snowy = region.shared.blocks.contains("snow", above);
+    reg.with(state, "snowy", if snowy { "true" } else { "false" })
 }
 
 /// The face towards a support that is gone drops, and the block with the last face.
