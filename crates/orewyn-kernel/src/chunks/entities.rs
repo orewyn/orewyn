@@ -29,6 +29,10 @@ impl WorldChunks {
         self.populated.keys().copied()
     }
 
+    pub(crate) fn is_populated(&self, pos: ChunkPos) -> bool {
+        self.populated.contains_key(&pos)
+    }
+
     /// Notes the stored entities of a chunk that the running world does not run; they are
     /// saved with it as they are.
     pub(crate) fn keep_entities(&mut self, pos: ChunkPos, dormant: Vec<SavedEntity>) {

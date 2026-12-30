@@ -51,7 +51,7 @@ impl State {
             self.apply_ops_up_to(BATCH);
         }
         if self.blocks.waits_to_flush() {
-            self.flush_blocks();
+            self.flush_taken();
         }
         // Entities are published at the end of a tick, so who waits is told then.
         self.worlds.publish_view();

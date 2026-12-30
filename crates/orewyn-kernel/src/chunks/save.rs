@@ -230,7 +230,7 @@ impl WorldChunks {
         let started = SystemClock.now();
         // What waits to be lit again would keep its old light.
         while !self.relight.is_empty() {
-            self.relight(pool);
+            self.relight(pool, true);
         }
         let all: Vec<ChunkPos> = self.entries.keys().copied().collect();
         self.finish_writes();

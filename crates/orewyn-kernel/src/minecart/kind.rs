@@ -104,9 +104,9 @@ impl Cart {
     /// `float`, as vanilla computes it.
     fn container_drag(&self, water: bool, items: Option<&ItemData>) -> f32 {
         let format = items.and_then(|i| i.format.as_ref());
-        let waits = format.is_some_and(|f| f.take_loot(&self.nbt).is_some());
+        let waits = format.is_some_and(|f| f.has_loot(&self.nbt));
         let mut keep = 0.98_f32;
-        if let Some(signal) = self.signal(items).filter(|_| !waits) {
+        if !waits && let Some(signal) = self.signal(items) {
             keep += f32::from(15 - signal) * 0.001;
         }
         if water { keep * 0.95 } else { keep }
