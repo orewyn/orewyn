@@ -1,8 +1,8 @@
 //! Claimed blocks that a projectile hits: the plugin says what happens, and the core's rule for
 //! the block does not run.
 
-use crate::common::building::{assert_blocks, passes, state_of};
-use crate::common::worlds::seen;
+use crate::common::building::{passes, state_of};
+use crate::common::worlds::stays;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
@@ -44,7 +44,8 @@ async fn a_plugin_breaks_and_primes_the_claimed_block_that_a_projectile_hits() {
 async fn the_claim_takes_the_place_of_the_rule_of_the_core() {
     // The core would break a chorus flower that a snowball hits.
     let (_dir, instance, mut ann) = hit("chorus_flower").await;
-    seen(&mut ann, 500).await;
-    assert_blocks(&ann, &[(AT, state_of("chorus_flower"))]);
+    let [x, y, z] = AT;
+    let flower = state_of("chorus_flower");
+    stays(&mut ann, 800, |c| c.block_at(x, y, z) == flower).await;
     instance.shutdown().await;
 }
