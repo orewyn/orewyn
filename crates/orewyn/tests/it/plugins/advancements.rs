@@ -2,18 +2,19 @@
 //! and gets its rewards.
 
 use crate::common;
-use crate::common::clock::InGame;
+use crate::common::clock::during;
 
 use common::building::providers;
 use common::folders::pack_meta;
 
+use common::holds::given;
+use common::movement::PATIENCE;
 use common::plugins;
 use common::reload;
-use common::worlds::{join, until};
+use common::worlds::{join, none_in, until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
-use std::time::Duration;
 
 const PLUGIN: &str = "test:advancements";
 
@@ -50,15 +51,27 @@ impl Told {
         self.obtained.iter().any(|a| a == "test:stick")
     }
 
+    fn toasted(&self, id: &str) -> bool {
+        self.toasts.iter().any(|t| t == id)
+    }
+
     pub(super) fn says(&self, part: &str) -> bool {
         self.messages.iter().any(|m| m.contains(part))
     }
 }
 
-/// Not `worlds::seen`, which leaves out what this test is about.
+/// What the client hears in `ms` milliseconds, for the tests of progress.
 pub(super) async fn heard(client: &mut TestClient, ms: u64) -> Told {
-    let got = client.seen_in(Duration::from_millis(ms)).await;
-    Told::of(got.unwrap())
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    Told::of(during(client, ms, read).await)
+}
+
+/// What the client hears until `done` holds for all of it. Not `worlds::seen`, which leaves
+/// out what this test is about.
+pub(super) async fn heard_until(client: &mut TestClient, done: impl Fn(&Told) -> bool) -> Told {
+    let done = |seen: &[Seen]| done(&Told::of(seen.to_vec()));
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    Told::of(until(client, read, done).await)
 }
 
 #[tokio::test]
@@ -68,22 +81,30 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let mut running = reload::start_on(dir, &extra, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
-    let told = heard(&mut ann, 1000).await;
+    // The plugin tells them in this order.
+    let told = heard_until(&mut ann, |t| t.says("test:title")).await;
     assert!(told.says("vanilla's"), "{told:?}");
     assert!(told.says("the icon is not an item"), "{told:?}");
     assert!(told.says("test:title: `title` is not"), "{told:?}");
     assert!(told.says("test:air: the icon"), "{told:?}");
 
+    // A busy machine may not have sent the block that she places on yet.
+    assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
     // Placed by Ann's own action, which the kernel takes while a tick's events run.
-    running.instance.command("give Ann cobblestone");
-    heard(&mut ann, 500).await;
+    given(&running.instance, &mut ann, "Ann", "cobblestone").await;
     ann.select_slot(0).await.unwrap();
     ann.use_item_on([2, 62, 0], BlockFace::Up, 1).await.unwrap();
-    let told = heard(&mut ann, 1000).await;
+    let told = heard_until(&mut ann, |t| t.says("reward: test:press")).await;
     assert!(told.says("reward: test:press"), "{told:?}");
 
     running.instance.command("give Ann stick");
-    let told = heard(&mut ann, 2000).await;
+    let rewarded = |t: &Told| {
+        t.earned()
+            && t.says("reward: test:cheer")
+            && t.experience == Some(7)
+            && t.toasted("test:stick")
+    };
+    let told = heard_until(&mut ann, rewarded).await;
     assert!(told.earned(), "{told:?}");
     assert!(told.toasts.iter().any(|t| t == "test:stick"), "{told:?}");
     assert!(told.says("reward: test:cheer"), "{told:?}");
@@ -98,18 +119,21 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     running.dir.toggles.push((PLUGIN.to_owned(), false));
     running.save_config();
     assert!(running.reload_applied(from, PLUGIN).await);
-    let told = heard(&mut ann, 1000).await;
-    assert!(!told.earned(), "{told:?}");
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let earned = |s: &Seen| Told::of(vec![s.clone()]).earned();
+    none_in(&mut ann, 1000, read, earned).await;
 
     // Turned on again, the player still has it, and it is not earned a second time.
     let from = common::logs::lines().len();
     running.dir.toggles.push((PLUGIN.to_owned(), true));
     running.save_config();
     assert!(running.reload_applied(from, PLUGIN).await);
-    let told = heard(&mut ann, 1000).await;
+    let told = heard_until(&mut ann, Told::earned).await;
     assert!(told.earned(), "{told:?}");
     assert!(!told.says("chat.type.advancement"), "{told:?}");
     assert!(!told.says("reward:"), "{told:?}");
+    let again = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("chat.type.advancement") || m.contains("reward:"));
+    none_in(&mut ann, 1000, read, again).await;
     running.shutdown().await;
 }
 
@@ -120,12 +144,13 @@ async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
     dir.toggles.push(("vanilla:advancements".to_owned(), false));
     let running = reload::start_on(dir, WORLD, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
-    let told = heard(&mut ann, 1000).await;
+    // The last of what the plugin tells: vanilla's refusal would be before it.
+    let told = heard_until(&mut ann, |t| t.says("test:title")).await;
     assert!(told.says("the icon is not an item"), "{told:?}");
     assert!(!told.says("vanilla's"), "{told:?}");
 
     running.instance.command("give Ann stick");
-    let told = heard(&mut ann, 2000).await;
+    let told = heard_toast(&mut ann, "minecraft:mine").await;
     assert!(
         told.toasts.iter().any(|t| t == "minecraft:mine"),
         "{told:?}"
@@ -135,12 +160,7 @@ async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
 
 /// What the client hears until the toast of `id` comes.
 async fn heard_toast(client: &mut TestClient, id: &str) -> Told {
-    let toasted = |seen: &[Seen]| {
-        seen.iter().any(
-            |s| matches!(s, Seen::Advancements { toasts, .. } if toasts.iter().any(|t| t == id)),
-        )
-    };
-    Told::of(until(client, TestClient::seen_in, toasted).await)
+    heard_until(client, |t| t.toasted(id)).await
 }
 
 /// A pack's `minecraft:mine`, which an apple earns, holds over the plugin's, which a stick
@@ -191,16 +211,27 @@ async fn a_plugin_lists_the_advancements_and_grants_from_one_on() {
         .await
         .expect("instance starts");
     let (mut ann, _) = join(&instance, "Ann").await;
-    heard(&mut ann, 1000).await;
+    // What the plugin tells a player who enters, so that nothing of it is taken for the answer.
+    heard_until(&mut ann, |t| t.says("test:title")).await;
 
     ann.command("from").await.unwrap();
-    let told = heard(&mut ann, 2000).await;
     let node = "minecraft:story/mine_stone under minecraft:story/root: get_stone";
+    let granted = |t: &Told| {
+        let has = |id: &str| t.obtained.iter().any(|a| a == id);
+        t.says(node) && has("minecraft:story/mine_stone") && has("minecraft:story/smelt_iron")
+    };
+    let told = heard_until(&mut ann, granted).await;
     assert!(told.says(node), "{told:?}");
     let has = |id: &str| told.obtained.iter().any(|a| a == id);
     assert!(has("minecraft:story/mine_stone"), "{told:?}");
     // Two steps further down, and nothing above.
     assert!(has("minecraft:story/smelt_iron"), "{told:?}");
     assert!(!has("minecraft:story/root"), "{told:?}");
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let root = |s: &Seen| {
+        let obtained = Told::of(vec![s.clone()]).obtained;
+        obtained.iter().any(|a| a == "minecraft:story/root")
+    };
+    none_in(&mut ann, 500, read, root).await;
     instance.shutdown().await;
 }
