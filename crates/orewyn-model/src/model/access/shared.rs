@@ -129,7 +129,8 @@ impl Access {
             self.live.recheck_players();
         }
         if let Some(before) = before {
-            self.notices.send(notices::changes(&before, &lists));
+            self.notices
+                .send(notices::changes(&before, &lists, self.clock.wall()));
             // Sent under the lock, so that the entries leave in the order of the changes.
             if let Some(shared) = shared {
                 send(Some(&shared), changed(&before, &lists));

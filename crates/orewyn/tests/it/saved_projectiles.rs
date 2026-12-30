@@ -3,6 +3,8 @@
 
 mod airborne;
 
+use crate::common::answers::seen_until;
+use crate::common::answers::until_client;
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
@@ -11,13 +13,14 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::storage::anvil::entity::EntityChunk;
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 use orewyn::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
 
 use crate::bows::shoot;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{item, joined, start, world};
 use crate::common::inventory::Player;
+use crate::common::worlds::{entity_kind, others_until};
 use crate::saved_entities::{DIMENSION, doubles, uuid_tag, version, write};
 
 /// Straight down at the feet of the shooter.
@@ -27,13 +30,19 @@ fn config(dir: &Path) -> String {
     world("survival", 0.5, Some(dir))
 }
 
-/// A client that has seen what there is around the spawn, told of anew by a return.
-async fn comes_back(instance: &Instance, client: &mut TestClient, name: &str) -> Vec<Other> {
-    let pause = Duration::from_secs(2);
+/// Sends `name` far away and waits until the client has forgotten where the things are.
+async fn leaves(instance: &Instance, client: &mut TestClient, name: &str) {
     instance.command(&format!("tp {name} 1000 63 0"));
-    client.others_in(pause).await.unwrap();
+    until_client(client, |c| c.block_at(0, 62, 8).is_none()).await;
+}
+
+/// What a client sees of the things around the spawn, told of anew by a return.
+async fn comes_back(instance: &Instance, client: &mut TestClient, name: &str) -> Vec<Other> {
+    leaves(instance, client, name).await;
     instance.command(&format!("tp {name} 0.5 63 30.5"));
-    client.others_in(pause).await.unwrap()
+    let player = entity_kind("player");
+    let thing = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind != player);
+    others_until(client, |got| got.iter().any(thing)).await
 }
 
 /// The UUID and the position of the first thing that is no player.
@@ -55,9 +64,17 @@ fn position_of(of: &[Other], uuid: Uuid) -> Option<(f64, f64, f64)> {
 
 /// How many of the item `name` the player holds.
 fn held(player: &Player, name: &str) -> i32 {
-    let id = crate::common::building::item(name);
+    let id = item(name);
     let slots = player.own.slots.iter().filter(|s| s.1.item == id);
     slots.map(|s| s.1.count).sum()
+}
+
+/// Whether the client's own inventory shows each of `ids`.
+fn has_all(seen: &Seen, ids: &[i32]) -> bool {
+    let Seen::Screen(screen) = seen else {
+        return false;
+    };
+    screen.window == 0 && ids.iter().all(|&i| screen.total(i) > 0)
 }
 
 /// Ann in survival with `items`, away from the spawn so that who joins later does not stand
@@ -68,8 +85,16 @@ async fn ann(instance: &Instance, items: &[&str]) -> TestClient {
     for item in items {
         instance.command(&format!("give Ann {item} 1"));
     }
-    ann.others_in(Duration::from_millis(600)).await.unwrap();
+    let ids: Vec<i32> = items.iter().map(|name| item(name)).collect();
+    let holds = |s: &Seen| has_all(s, &ids);
+    let got = seen_until(&mut ann, |got| got.iter().any(holds)).await;
+    assert!(got.iter().any(holds), "{got:?}");
     ann
+}
+
+/// What the client sees until a thing is shown.
+async fn shown(client: &mut TestClient) -> Vec<Other> {
+    others_until(client, |got| thing(got).is_some()).await
 }
 
 #[tokio::test]
@@ -80,10 +105,9 @@ async fn an_arrow_in_the_ground_is_there_after_a_restart_and_is_picked_up() {
     let mut shooter = ann(&instance, &["bow", "arrow"]).await;
     shoot(&mut shooter, DOWN, 600).await;
     // She leaves before the arrow stops shaking, when it could be picked up.
-    let got = shooter.others_in(Duration::from_millis(100)).await.unwrap();
+    let got = shown(&mut shooter).await;
     let (uuid, _) = thing(&got).expect("the arrow is shown");
-    instance.command("tp Ann 1000 63 0");
-    shooter.others_in(Duration::from_secs(1)).await.unwrap();
+    leaves(&instance, &mut shooter, "Ann").await;
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
@@ -105,7 +129,7 @@ async fn a_snowball_in_flight_is_there_after_a_restart_and_falls_on() {
         .use_item(InteractionHand::MainHand, (0.0, -90.0), 1)
         .await
         .unwrap();
-    let got = thrower.others_in(Duration::from_millis(300)).await.unwrap();
+    let got = shown(&mut thrower).await;
     let (uuid, _) = thing(&got).expect("the snowball is shown");
     instance.shutdown().await;
 
@@ -125,10 +149,9 @@ async fn a_saved_trident_is_still_its_owner_s() {
     let instance = start(&config, "stone").await;
     let mut thrower = ann(&instance, &["trident"]).await;
     shoot(&mut thrower, DOWN, 700).await;
-    let got = thrower.others_in(Duration::from_millis(100)).await.unwrap();
+    let got = shown(&mut thrower).await;
     let (uuid, _) = thing(&got).expect("the trident is shown");
-    instance.command("tp Ann 1000 63 0");
-    thrower.others_in(Duration::from_secs(1)).await.unwrap();
+    leaves(&instance, &mut thrower, "Ann").await;
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
@@ -137,8 +160,12 @@ async fn a_saved_trident_is_still_its_owner_s() {
     let got = comes_back(&instance, &mut bob.client, "Bob").await;
     let at = position_of(&got, uuid).expect("the trident is saved");
     instance.command(&format!("tp Bob {} {} {}", at.0, at.1, at.2));
-    bob.wait(1000).await;
-    assert_eq!(held(&bob, "trident"), 0, "it is Ann's");
+    let there = |s: &Seen| matches!(s, Seen::Teleport { .. });
+    let got = seen_until(&mut bob.client, |got| got.iter().any(there)).await;
+    assert!(got.iter().any(there), "{got:?}");
+    bob.take(got);
+    // It is Ann's.
+    bob.stays(1_000, |b| held(b, "trident") == 0).await;
     instance.command("tp Bob 1000 63 0");
     instance.command(&format!("tp Ann {} {} {}", at.0, at.1, at.2));
     ann.until(|a| held(a, "trident") == 1).await;
@@ -152,9 +179,8 @@ async fn a_tipped_arrow_in_the_ground_is_picked_up_as_one_after_a_restart() {
     let instance = start(&config, "stone").await;
     let mut shooter = ann(&instance, &["bow", "tipped_arrow"]).await;
     shoot(&mut shooter, DOWN, 600).await;
-    shooter.others_in(Duration::from_millis(100)).await.unwrap();
-    instance.command("tp Ann 1000 63 0");
-    shooter.others_in(Duration::from_secs(1)).await.unwrap();
+    shown(&mut shooter).await;
+    leaves(&instance, &mut shooter, "Ann").await;
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;

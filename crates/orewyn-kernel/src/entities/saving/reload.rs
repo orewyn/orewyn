@@ -30,7 +30,7 @@ impl State {
         let riders = entity.kept.take().map(|k| k.passengers).unwrap_or_default();
         entity.wounds.effects = Effects::default();
         let loose = loose.or_else(|| entity.loose.take());
-        entity.position = new.position;
+        entity.position = new.position.into();
         restore(&mut entity, new, loose);
         // A value that is gone goes back to its default, which players must be told.
         let gone = before.iter().filter(|b| !after.iter().any(|a| a.0 == b.0));

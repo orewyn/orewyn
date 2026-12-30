@@ -1,6 +1,7 @@
 //! A minecart as chunk data holds it.
 
 use crate::world::prelude::*;
+use crate::world::{Rotation, Vec3};
 
 /// What a minecart is, with what its kind keeps beside its items.
 #[derive(Debug, Clone, Copy, Default)]
@@ -23,7 +24,7 @@ pub enum CartKind {
         fuel: i16,
         /// Where it drives. As in vanilla it takes up the fall of the cart as y, which no
         /// save keeps.
-        push: [f64; 3],
+        push: Vec3,
     },
     /// Explodes when its fuse runs out, when it lands hard or when it runs into something.
     Tnt {
@@ -62,7 +63,7 @@ impl CartKind {
             Self::Hopper { enabled: true },
             Self::Furnace {
                 fuel: 0,
-                push: [0.0; 3],
+                push: Vec3::new(0.0, 0.0, 0.0),
             },
             Self::Tnt {
                 fuse: -1,
@@ -82,7 +83,7 @@ impl CartKind {
         let (enabled, ticks, numbers) = match self {
             Self::Plain | Self::Chest | Self::Command => (false, 0, [0.0; 3]),
             Self::Hopper { enabled } => (enabled, 0, [0.0; 3]),
-            Self::Furnace { fuel, push } => (false, fuel, push),
+            Self::Furnace { fuel, push } => (false, fuel, push.into()),
             Self::Tnt {
                 fuse,
                 power,
@@ -108,11 +109,11 @@ pub struct SavedCart {
     /// What it is.
     pub kind: CartKind,
     /// The middle of its lower face.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Blocks per tick.
-    pub motion: [f64; 3],
+    pub motion: Vec3,
     /// Yaw and pitch in degrees.
-    pub rotation: [f32; 2],
+    pub rotation: Rotation,
     /// Whether it rides backwards, which turns its yaw around.
     pub flipped: bool,
     /// Every other field of the entity as network NBT, written back as it was. It is empty for a
@@ -123,9 +124,10 @@ pub struct SavedCart {
 /// By the bits of the numbers, so that a chunk stays `Eq`.
 impl PartialEq for SavedCart {
     fn eq(&self, other: &Self) -> bool {
-        let bits = |v: [f64; 3]| v.map(f64::to_bits);
+        let turn = |r: Rotation| <[f32; 2]>::from(r).map(f32::to_bits);
+        let bits = |v: Vec3| <[f64; 3]>::from(v).map(f64::to_bits);
         (self.flipped, self.kind, &self.nbt) == (other.flipped, other.kind, &other.nbt)
-            && self.rotation.map(f32::to_bits) == other.rotation.map(f32::to_bits)
+            && turn(self.rotation) == turn(other.rotation)
             && bits(self.position) == bits(other.position)
             && bits(self.motion) == bits(other.motion)
     }

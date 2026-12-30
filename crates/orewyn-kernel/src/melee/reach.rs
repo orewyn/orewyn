@@ -17,10 +17,7 @@ use crate::kernel::movement::eye_height;
 const WIDTH: f64 = 0.6;
 impl State {
     pub(crate) fn mode_of(&self, player: EntityId) -> GameMode {
-        self.worlds
-            .client_of(player)
-            .map(|c| c.mode)
-            .unwrap_or_default()
+        self.worlds.with_row(player, |c| c.mode).unwrap_or_default()
     }
 
     /// The box of a player, by its pose.
@@ -37,7 +34,7 @@ impl State {
         } else {
             (WIDTH, self.player_height(player), eye_height(stance))
         };
-        Some((at, Aabb::of_entity(at.block(), width, height), eye))
+        Some((at, Aabb::of_entity(at.block().into(), width, height), eye))
     }
 
     pub(super) fn in_reach(&self, attacker: EntityId, target: EntityId) -> bool {

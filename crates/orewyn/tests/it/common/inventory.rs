@@ -1,14 +1,15 @@
 //! Setup of the inventory tests: what the screens of a client hold.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{BookSeen, Dropped, Screen, Seen, Stack, TestClient};
 
-use super::building::item;
+use super::barrier::Heard;
 use super::movement::PATIENCE;
 use super::worlds::seen;
+use super::{building::item, clock};
 
 /// The window that a client was last told about, and the contents of its own inventory.
 pub struct Player {
@@ -35,6 +36,7 @@ pub struct Player {
     pub events: Vec<i32>,
     /// What the client was told about its recipe book.
     pub book: Vec<BookSeen>,
+    pub heard: Heard,
     sequence: i32,
     /// The last use of a block that the instance says it has handled.
     acked: i32,
@@ -68,6 +70,7 @@ impl Player {
             collected: Vec::new(),
             events: Vec::new(),
             book: Vec::new(),
+            heard: Heard::default(),
             sequence: 0,
             acked: 0,
         }
@@ -76,7 +79,7 @@ impl Player {
     /// Takes in what arrives in the next `ms` milliseconds. Returns the chat messages.
     pub async fn wait(&mut self, ms: u64) -> Vec<String> {
         let read = async |c: &mut TestClient, time| c.seen_for(time).await;
-        let arrived = super::clock::during(&mut self.client, ms, read).await;
+        let arrived = clock::during(&mut self.client, ms, read).await;
         self.take(arrived)
     }
 
@@ -110,7 +113,7 @@ impl Player {
                 Seen::LevelEvent(event, ..) => self.events.push(event),
                 Seen::SignEditor(pos, front) => self.editors.push((pos, front)),
                 Seen::BlockAck(sequence) => self.acked = sequence,
-                _ => {}
+                other => self.heard.hear(other),
             }
         }
         messages
@@ -119,9 +122,9 @@ impl Player {
     /// Takes in what arrives until `done` holds. For what the client is sure to be told: a
     /// busy machine or the first use of something can take longer than any fixed wait.
     pub async fn until(&mut self, done: impl Fn(&Self) -> bool) {
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = clock::now() + PATIENCE;
         while !done(self) {
-            assert!(Instant::now() < deadline, "{:#?}", super::logs::lines());
+            assert!(clock::now() < deadline, "{:#?}", super::logs::lines());
             self.wait(100).await;
         }
     }
@@ -146,9 +149,9 @@ impl Player {
 
     /// Waits until the open container shows each of these slots so.
     pub async fn until_shows(&mut self, slots: &[(usize, Option<Stack>)]) {
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = clock::now() + PATIENCE;
         while !self.shows(slots) {
-            let late = Instant::now() >= deadline;
+            let late = clock::now() >= deadline;
             assert!(
                 !late,
                 "not {slots:?}: {:?} {:#?}",
@@ -159,13 +162,14 @@ impl Player {
         }
     }
 
-    /// Waits until the instance has handled the use or dig of `sequence`, and 300 ms more for
-    /// what the same tick shows. Returns the chat messages.
+    /// Waits until the instance has handled the use or dig of `sequence`, and returns the chat
+    /// messages. The 300 ms more for what the same tick shows promise nothing: a caller that
+    /// asserts anything but the acknowledgement waits for it, as with [`Player::until`].
     pub async fn until_acked(&mut self, sequence: i32) -> Vec<String> {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = clock::now() + Duration::from_secs(30);
         let mut messages = Vec::new();
         while self.acked < sequence {
-            assert!(Instant::now() < deadline, "{:#?}", super::logs::lines());
+            assert!(clock::now() < deadline, "{:#?}", super::logs::lines());
             messages.extend(self.wait(100).await);
         }
         messages.extend(self.wait(300).await);
@@ -198,7 +202,9 @@ impl Player {
         self.use_side(at, BlockFace::Up, 1.0).await;
     }
 
-    /// A click on the middle of a face, `height` above the bottom of the block.
+    /// A click on the middle of a face, `height` above the bottom of the block. Returns once
+    /// the use is acknowledged. A screen, a slot or a message that it causes may come later:
+    /// the caller waits for it with [`Player::until`] or [`Player::until_shows`].
     pub async fn use_side(&mut self, at: [i32; 3], face: BlockFace, height: f32) {
         self.sequence += 1;
         self.client
@@ -211,7 +217,8 @@ impl Player {
         self.wait(300).await;
     }
 
-    /// Closes the open container screen.
+    /// Closes the open container screen. The instance sends nothing back for that, so the
+    /// caller waits for what the close must cause before it asserts it.
     pub async fn close(&mut self) {
         let window = self.window();
         self.client.close_window(window).await.unwrap();

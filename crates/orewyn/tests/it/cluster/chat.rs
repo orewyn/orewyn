@@ -2,8 +2,9 @@
 //! instance
 //! ([ADR-0473](../../../../docs/adr/ADR-0473-chat-goes-through-the-service-instance.md)).
 
+use crate::common::clock;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::{Instance, Proxy};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -55,10 +56,10 @@ async fn arrive(proxy: &Proxy, name: &str, shown: &str) -> TestClient {
 /// The chat lines of `<name> message` form that the client reads up to `line`,
 /// which must arrive.
 async fn hears(client: &mut TestClient, line: &str) -> Vec<String> {
-    let started = Instant::now();
+    let started = clock::now();
     let mut lines = Vec::new();
     while lines.last().is_none_or(|last| last != line) {
-        assert!(started.elapsed() < WAIT, "no {line:?} after {lines:?}");
+        assert!(clock::since(started) < WAIT, "no {line:?} after {lines:?}");
         match client.next_seen(Duration::from_secs(1)).await.unwrap() {
             Some(Seen::Message(said)) if said.starts_with('<') || said.starts_with('[') => {
                 lines.push(said);
@@ -116,14 +117,14 @@ async fn chat_reaches_the_players_of_every_game_instance() {
     linked_to_service(&game_2, true).await;
     // A game instance is linked a moment before the service instance sends it
     // chat, so a line can still miss it.
-    let started = Instant::now();
+    let started = clock::now();
     let heard = loop {
         ann.say("back").await.unwrap();
         let said = seen(&mut bob, 800).await;
         if said.contains(&Seen::Message("[gold][Ann] back".to_owned())) {
             break said;
         }
-        assert!(started.elapsed() < WAIT, "no line comes back: {said:?}");
+        assert!(clock::since(started) < WAIT, "no line comes back: {said:?}");
     };
     assert!(!format!("{heard:?}").contains("alone"), "{heard:?}");
 
@@ -136,9 +137,9 @@ async fn chat_reaches_the_players_of_every_game_instance() {
 
 /// The next message that the client reads that says `part`.
 async fn reads(client: &mut TestClient, part: &str) -> String {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
-        assert!(started.elapsed() < WAIT, "no {part:?}");
+        assert!(clock::since(started) < WAIT, "no {part:?}");
         if let Some(Seen::Message(said)) = client.next_seen(Duration::from_secs(1)).await.unwrap()
             && said.contains(part)
         {
@@ -160,15 +161,15 @@ async fn private_messages_reach_a_player_of_another_game_instance() {
     let mut bob = join(proxy_2.local_addr(), "Bob").await;
 
     // The names reach the service instance a tick after a join.
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         ann.command("msg bob psst").await.unwrap();
         let answer = reads(&mut ann, "o").await;
         if answer == "You whisper to Bob: psst" {
             break;
         }
-        assert!(started.elapsed() < WAIT, "{answer}");
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(clock::since(started) < WAIT, "{answer}");
+        clock::sleep(Duration::from_millis(100)).await;
     }
     assert_eq!(
         reads(&mut bob, "whispers").await,

@@ -3,8 +3,7 @@
 //! side; `/setblock` empties one and `test:crops` the other
 //! ([ADR-0561](../../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
-use std::time::Instant;
-
+use crate::common::clock;
 use orewyn::tools::testclient::TestClient;
 
 use crate::common::building::{joined, passes, place, start_plugins, world};
@@ -36,12 +35,12 @@ fn read(client: &TestClient, x0: i32) -> Vec<Option<u32>> {
 /// Waits until both builds look the same and go on to for a second. One may be a few ticks
 /// ahead of the other while the water still flows.
 async fn alike(ann: &mut TestClient) {
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut same = 0;
     while same < 10 {
         let (native, plugin) = (read(ann, NATIVE), read(ann, PLUGIN));
         same = if native == plugin { same + 1 } else { 0 };
-        assert!(Instant::now() < deadline, "{native:?} is not {plugin:?}");
+        assert!(clock::now() < deadline, "{native:?} is not {plugin:?}");
         seen(ann, 100).await;
     }
 }

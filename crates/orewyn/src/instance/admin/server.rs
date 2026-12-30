@@ -61,7 +61,7 @@ impl Listeners {
                     );
                 }
             }
-            let shared = Arc::new(Control::new(loaded.heartbeat));
+            let shared = Arc::new(Control::new(loaded.heartbeat, Arc::clone(&self.clock)));
             control = Some(Arc::clone(&shared));
             tasks.spawn(management::serve(
                 listener,

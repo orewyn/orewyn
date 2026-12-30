@@ -2,6 +2,7 @@
 
 use crate::world::db::Wire;
 use crate::world::prelude::{String, Vec};
+use crate::world::{Rotation, Vec3};
 
 /// What `host:entities/read.placed` answers for one armour stand, item frame, painting, end
 /// crystal, cushion, minecart or boat, as the last tick left it.
@@ -12,9 +13,9 @@ pub struct PlacedEntity {
     /// Its type, without `minecraft:`.
     pub kind: String,
     /// Where it is saved: the feet of a stand, a cart or a boat, the middle of what hangs.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub position: Vec3,
+    /// The way it faces.
+    pub rotation: Rotation,
     /// The eighths that the item of a frame is turned by. The value is 0 for the rest.
     pub turn: u8,
     /// What a stand wears or a frame holds, packed as [`crate::world::item_stacks`] says. The slot
@@ -35,8 +36,8 @@ impl Wire for PlacedEntity {
         high.put(out);
         low.put(out);
         self.kind.put(out);
-        self.position.iter().for_each(|v| v.put(out));
-        self.rotation.iter().for_each(|v| v.put(out));
+        self.position.put(out);
+        self.rotation.put(out);
         self.turn.put(out);
         self.items.put(out);
         self.color.unwrap_or(u8::MAX).put(out);
@@ -45,13 +46,13 @@ impl Wire for PlacedEntity {
     fn take(input: &mut &[u8]) -> Option<Self> {
         let [high, low] = [u64::take(input)?, u64::take(input)?];
         let kind = Wire::take(input)?;
-        let [x, y, z] = [(); 3].map(|()| f64::take(input));
-        let [yaw, pitch] = [(); 2].map(|()| f32::take(input));
+        let position = Wire::take(input);
+        let rotation = Wire::take(input);
         Some(Self {
             uuid: u128::from(high) << 64 | u128::from(low),
             kind,
-            position: [x?, y?, z?],
-            rotation: [yaw?, pitch?],
+            position: position?,
+            rotation: rotation?,
             turn: Wire::take(input)?,
             items: Wire::take(input)?,
             color: Some(u8::take(input)?).filter(|&c| c != u8::MAX),
@@ -70,8 +71,8 @@ mod tests {
         let one = PlacedEntity {
             uuid: 0x0123_4567_89ab_cdef_0011_2233_4455_6677,
             kind: "item_frame".into(),
-            position: [1.0, -2.5, 3.0],
-            rotation: [90.0, -45.0],
+            position: [1.0, -2.5, 3.0].into(),
+            rotation: [90.0, -45.0].into(),
             turn: 7,
             items: vec![0, 0],
             color: Some(14),

@@ -2,9 +2,10 @@
 //! ([ADR-0296](../../../../docs/adr/ADR-0296-external-instances.md)). A
 //! standalone Orewyn instance stands in for a Paper or vanilla server here.
 
+use crate::common::clock;
 use std::fmt::Write as _;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::edge::forwarding::{self, Forwarded, ForwardingSecret, Profile, ProfileProperty};
@@ -16,10 +17,11 @@ use super::messages::{WAIT, games_of, start_proxy};
 use super::play::join;
 use crate::common;
 use crate::common::ports::reserved;
-use common::lists::{Lists, offline, run};
+use common::answers::heard;
+use common::lists::{Lists, offline, told};
 use common::packages::package_of;
 use common::plugins::Dir;
-use common::worlds::seen;
+use common::worlds::{nothing_for, seen};
 
 pub(super) async fn external(extra: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
@@ -81,7 +83,7 @@ pub(super) async fn refused(proxy: SocketAddr, name: &str) -> String {
 
 async fn closed(client: &mut TestClient) -> Pumped {
     client
-        .pump_play(Instant::now() + Duration::from_secs(10))
+        .pump_play(clock::now() + Duration::from_secs(10))
         .await
         .unwrap()
 }
@@ -106,16 +108,14 @@ async fn a_player_of_a_proxy_plays_on_an_external_instance() {
     seen(&mut ann, 400).await;
     seen(&mut lou, 400).await;
     // Each is on their own instance, and packets cross both ways.
-    let on_lobby = format!("{:?}", run(&mut lou, "list").await);
+    let on_lobby = format!("{:?}", told(&mut lou, "list", "players online").await);
     assert!(
         on_lobby.contains("Lou") && !on_lobby.contains("Ann"),
         "{on_lobby}"
     );
     lou.say("hello lobby").await.unwrap();
-    let heard = format!("{:?}", seen(&mut lou, 800).await);
-    assert!(heard.contains("hello lobby"), "{heard}");
-    let elsewhere = format!("{:?}", seen(&mut ann, 400).await);
-    assert!(!elsewhere.contains("hello lobby"), "{elsewhere}");
+    heard(&mut lou, "hello lobby").await;
+    nothing_for(&mut ann, 400, |s| format!("{s:?}").contains("hello lobby")).await;
 
     // What the external instance says to a login reaches the player.
     let full = refused(front, "Lea").await;
@@ -161,7 +161,7 @@ async fn forwarded(front: SocketAddr, name: &str) -> (TestClient, LoginOutcome) 
         },
     );
     // The proxy closes connections until its game instance has said what it is.
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         let secret = ForwardingSecret::new(SHARED).unwrap();
         let player = player.clone();
@@ -171,9 +171,9 @@ async fn forwarded(front: SocketAddr, name: &str) -> (TestClient, LoginOutcome) 
         }));
         match client.login(name, |_, _| {}).await {
             Ok(outcome) => return (client, outcome),
-            Err(e) => assert!(started.elapsed() < WAIT, "{name}: {e}"),
+            Err(e) => assert!(clock::since(started) < WAIT, "{name}: {e}"),
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        clock::sleep(Duration::from_millis(500)).await;
     }
 }
 

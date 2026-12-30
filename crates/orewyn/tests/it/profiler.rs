@@ -1,5 +1,6 @@
 //! `profiler start` and `stop`: what each plugin cost in between, the dearest first.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
 
@@ -14,7 +15,7 @@ async fn answers(instance: &orewyn::instance::Instance, line: &str, answer: &str
     let from = logs::lines().len();
     instance.command(line);
     for _ in 0..300 {
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
         if logs::has_line_since(from, &[answer]) {
             return logs::lines().split_off(from);
         }

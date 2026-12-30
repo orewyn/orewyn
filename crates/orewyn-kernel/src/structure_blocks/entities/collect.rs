@@ -28,7 +28,7 @@ impl State {
             return Vec::new();
         };
         let area = area_of(origin, size);
-        let min = area.min;
+        let min = <[f64; 3]>::from(area.min);
         let found = self
             .stored_in(world, origin, size)
             .into_iter()
@@ -89,7 +89,7 @@ impl State {
             }
             let kind = e.kind.info()?.name;
             let (width, height) = target_size(kind, e).unwrap_or_default();
-            let body = Aabb::of_entity(e.position, width, height);
+            let body = Aabb::of_entity(e.position.into(), width, height);
             // A record is dear, so only what meets the box is recorded.
             let record = body.intersects(area).then(|| self.record(id)).flatten()?;
             Some((body, StructureThing::Entity(Box::new(record))))

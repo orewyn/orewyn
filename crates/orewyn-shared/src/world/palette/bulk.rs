@@ -60,12 +60,10 @@ impl PalettedContainer {
             slots.push(last.1);
         }
         self.repr = match self.grown(builder.palette.len()) {
-            Some((kind, bits)) => Repr::Indirect {
-                kind,
-                storage: BitStorage::packed(bits, &slots),
-                palette: builder.palette,
-            },
-            None => Repr::Direct(BitStorage::packed(
+            Some((kind, bits)) => {
+                Repr::indirect(kind, builder.palette, BitStorage::packed(bits, &slots))
+            }
+            None => Repr::direct(BitStorage::packed(
                 self.strategy.global_bits().max(1),
                 values,
             )),

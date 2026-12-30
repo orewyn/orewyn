@@ -2,6 +2,8 @@
 //! ([ADR-0550](../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 
 use crate::common;
+use crate::common::clock;
+use orewyn_model::clock::{Clock, SystemClock};
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -12,7 +14,7 @@ use common::movement::PATIENCE;
 use common::worlds::join;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 /// The flat world, whose generator waits while the latch is shut.
 struct Latched {
@@ -45,7 +47,7 @@ impl WorldGenerator for Latched {
         self.flat.generate(ctx, chunk, status, near)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 
@@ -78,9 +80,13 @@ async fn the_instance_ticks_and_answers_while_the_generator_is_blocked() {
     generator.set(true);
     ann.move_to(160.5, 130.0, 0.5).await.unwrap();
     let before = instance.kernel_stats().ticks();
-    ann.seen_for(Duration::from_secs(2)).await.unwrap();
-    let ticks = instance.kernel_stats().ticks() - before;
-    assert!(ticks >= 30, "{ticks} ticks in two seconds of 20 a second");
+    let started = SystemClock.now();
+    while instance.kernel_stats().ticks() - before < 30 {
+        let ticks = instance.kernel_stats().ticks() - before;
+        let late = SystemClock.now() - started >= Duration::from_secs(2);
+        assert!(!late, "{ticks} ticks in two seconds of 20 a second");
+        ann.seen_for(Duration::from_millis(50)).await.unwrap();
+    }
     let near = |at: &(i32, i32)| at.0 >= 8;
     assert!(!ann.chunk_positions().iter().any(near), "it is blocked");
     // A second player is let in by a tick.
@@ -88,9 +94,9 @@ async fn the_instance_ticks_and_answers_while_the_generator_is_blocked() {
     drop(bob);
 
     generator.set(false);
-    let started = std::time::Instant::now();
+    let started = clock::now();
     while ann.chunk_positions().iter().filter(|p| near(p)).count() < 25 {
-        assert!(started.elapsed() < PATIENCE, "the chunks did not come");
+        assert!(clock::since(started) < PATIENCE, "the chunks did not come");
         ann.seen_for(Duration::from_millis(50)).await.unwrap();
     }
     instance.shutdown().await;

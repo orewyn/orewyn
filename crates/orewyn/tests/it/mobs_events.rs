@@ -13,6 +13,8 @@ use crate::common;
 use crate::mobs_hurt::{config, next, spawned};
 use crate::potions::mobs::particles;
 use common::building::{joined, start_plugins};
+use common::mobs::{finds_the_diamond, logged, removed};
+use common::worlds::{no_others_for, until};
 use common::{logs, plugins};
 
 /// The metadata index of the health of a living entity.
@@ -33,14 +35,20 @@ async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, nbt: &str
     spawned(&seen, kind)[0]
 }
 
-/// Swings once and returns what is seen in the second after.
-async fn hit(instance: &Instance, ann: &mut TestClient, kind: &str, id: i32) -> Vec<Other> {
+/// Swings once and returns what is seen until `done` holds.
+async fn hit(
+    instance: &Instance,
+    ann: &mut TestClient,
+    kind: &str,
+    id: i32,
+    done: impl Fn(&[Other]) -> bool,
+) -> Vec<Other> {
     // The cooldown of the sword and the invulnerability pass.
     ann.others_in(Duration::from_millis(900)).await.unwrap();
     instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
     ann.others_in(Duration::from_millis(200)).await.unwrap();
     ann.attack(id).await.unwrap();
-    ann.others_in(Duration::from_secs(1)).await.unwrap()
+    next(ann, done).await
 }
 
 fn health(seen: &[Other], of: i32) -> Vec<f32> {
@@ -59,13 +67,16 @@ fn health(seen: &[Other], of: i32) -> Vec<f32> {
 async fn a_plugin_lowers_and_cancels_blows_on_animals() {
     let (_dir, instance, mut ann) = ranch().await;
     let cow = summon(&instance, &mut ann, "cow", "").await;
-    let seen = hit(&instance, &mut ann, "cow", cow).await;
+    let hurt = |s: &[Other]| s.contains(&Other::Damaged(cow)) && !health(s, cow).is_empty();
+    let seen = hit(&instance, &mut ann, "cow", cow, hurt).await;
     assert!(logs::has_line(&["hit cow minecraft:player_attack 6 true"]));
     assert_eq!(health(&seen, cow), [9.0], "{seen:?}");
     let pig = summon(&instance, &mut ann, "pig", "").await;
-    let seen = hit(&instance, &mut ann, "pig", pig).await;
+    let heard = |_: &[Other]| logs::has_line(&["hit pig"]);
+    let seen = hit(&instance, &mut ann, "pig", pig, heard).await;
     assert!(logs::has_line(&["hit pig"]));
     assert!(!seen.contains(&Other::Damaged(pig)), "{seen:?}");
+    no_others_for(&mut ann, 1_000, |o| *o == Other::Damaged(pig)).await;
 }
 
 #[tokio::test]
@@ -79,8 +90,9 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
     ann.others_in(Duration::from_millis(200)).await.unwrap();
     ann.attack(chicken).await.unwrap();
     // The orbs and the items fall where she stands.
-    let got = ann.seen_in(Duration::from_secs(3)).await.unwrap();
     let seven = |s: &Seen| matches!(s, Seen::Experience { total: 7, .. });
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().any(seven)).await;
     assert!(got.iter().any(seven), "{got:?}");
     let lines = logs::lines();
     let death = lines.iter().find(|l| l.contains("death chicken"));
@@ -90,8 +102,7 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
     );
     // A player is no mob that killed.
     assert!(!logs::has_line(&["slain chicken"]), "{lines:?}");
-    instance.command("clear Ann diamond 0");
-    ann.seen_in(Duration::from_secs(1)).await.unwrap();
+    finds_the_diamond(&instance, &mut ann).await;
     let lines = logs::lines();
     assert!(
         logs::has_line(&["minecraft.command.name=\"clear\"", "Found 1"]),
@@ -103,8 +114,11 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
 async fn a_plugin_cancels_a_death() {
     let (_dir, instance, mut ann) = ranch().await;
     let sheep = summon(&instance, &mut ann, "sheep", "").await;
-    hit(&instance, &mut ann, "sheep", sheep).await;
-    let seen = hit(&instance, &mut ann, "sheep", sheep).await;
+    let hurt = |s: &[Other]| !health(s, sheep).is_empty();
+    hit(&instance, &mut ann, "sheep", sheep, hurt).await;
+    let spared =
+        |s: &[Other]| logs::has_line(&["death sheep"]) && health(s, sheep).last() == Some(&8.0);
+    let seen = hit(&instance, &mut ann, "sheep", sheep, spared).await;
     assert!(logs::has_line(&["death sheep"]));
     assert_eq!(health(&seen, sheep).last(), Some(&8.0), "{seen:?}");
 }
@@ -116,17 +130,20 @@ async fn a_plugin_turns_a_villager_that_a_zombie_killed() {
     let villager = summon(&instance, &mut ann, "villager", data).await;
     let _ = summon(&instance, &mut ann, "zombie", "{NoAI:1b}").await;
     instance.command("bite @e[type=villager] @e[type=zombie]");
-    let mut seen = next(&mut ann, |s| !spawned(s, "zombie_villager").is_empty()).await;
-    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
-    let removed = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&villager));
-    assert!(seen.iter().any(removed), "{seen:?}");
+    let turned = |s: &[Other]| !spawned(s, "zombie_villager").is_empty() && removed(s, villager);
+    let seen = next(&mut ann, turned).await;
+    assert!(removed(&seen, villager), "{seen:?}");
     assert!(
         logs::has_line(&["slain villager by zombie "]),
         "{:?}",
         logs::lines()
     );
     instance.command("looks @e[type=zombie_villager]");
-    ann.others_in(Duration::from_secs(1)).await.unwrap();
+    logged(
+        &mut ann,
+        &["looks", "minecraft:librarian", "minecraft:snow"],
+    )
+    .await;
     assert!(
         logs::has_line(&["looks", "minecraft:librarian", "minecraft:snow"]),
         "{:?}",
@@ -168,11 +185,15 @@ async fn a_cancelled_arrow_gives_an_animal_no_effects() {
     let (_dir, instance, mut ann) = ranch().await;
     // Cows take the arrow, pigs do not: the plugin cancels their damage.
     // The plugin lowers `/kill` to one point too, so the cow stays: each has its own line.
-    let cow = dispensed_at(&instance, &mut ann, "cow", 0).await;
+    let shown = |s: &[Other], id| particles(s, id).is_some();
+    let cow = dispensed_at(&instance, &mut ann, "cow", 0, shown).await;
     assert_eq!(particles(&cow.1, cow.0), Some(1), "{:?}", cow.1);
-    let pig = dispensed_at(&instance, &mut ann, "pig", -3).await;
+    let heard = |_: &[Other], _: i32| logs::has_line(&["hit pig minecraft:arrow"]);
+    let pig = dispensed_at(&instance, &mut ann, "pig", -3, heard).await;
     assert!(logs::has_line(&["hit pig minecraft:arrow"]));
     assert_eq!(particles(&pig.1, pig.0), None, "{:?}", pig.1);
+    let any = |o: &Other| particles(std::slice::from_ref(o), pig.0).is_some();
+    no_others_for(&mut ann, 1_000, any).await;
     instance.shutdown().await;
 }
 
@@ -183,6 +204,7 @@ async fn dispensed_at(
     ann: &mut TestClient,
     kind: &str,
     z: i32,
+    done: impl Fn(&[Other], i32) -> bool,
 ) -> (i32, Vec<Other>) {
     let middle = f64::from(z) + 0.5;
     // Out of the line: beside the animal she pushes it away, and the arrow hits her.
@@ -197,6 +219,6 @@ async fn dispensed_at(
     ));
     ann.others_in(Duration::from_millis(300)).await.unwrap();
     instance.command(&format!("setblock 5 63 {z} redstone_block"));
-    let seen = ann.others_in(Duration::from_secs(1)).await.unwrap();
+    let seen = next(ann, |s| done(s, id)).await;
     (id, seen)
 }

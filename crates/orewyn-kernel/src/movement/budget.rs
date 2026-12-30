@@ -35,7 +35,7 @@ impl TickMoves {
     /// Takes the collision check of a move from the budget, if it still fits. It is asked
     /// before any block is read.
     pub(super) fn affords(&mut self, body: Aabb, motion: [f64; 3]) -> bool {
-        let swept = self.swept + blocks_of(body.expanded(motion));
+        let swept = self.swept + blocks_of(body.expanded(motion.into()));
         let fits = swept <= BUDGET;
         if fits {
             self.swept = swept;
@@ -48,7 +48,7 @@ impl TickMoves {
 fn blocks_of(area: Aabb) -> f64 {
     let span = |axis: usize, below: f64| {
         let at = |v: [f64; 3]| v.get(axis).copied().unwrap_or_default().floor();
-        (at(area.max) - at(area.min) + 1.0 + below).min(MAX_SPAN)
+        (at(area.max.into()) - at(area.min.into()) + 1.0 + below).min(MAX_SPAN)
     };
     span(0, 0.0) * span(1, 1.0) * span(2, 0.0)
 }

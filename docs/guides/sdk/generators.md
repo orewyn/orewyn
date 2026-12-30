@@ -22,7 +22,7 @@ Every function gets `about`: `orewyn::chunks::codec::decode_world` gives the wor
 
 - `statuses(world, about)` gives the plan: the steps the generator takes and the neighbours each one reads or writes, as the bytes of `StatusPlan`.
 - `generate(world, about, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. It runs beside the ticks.
-- `spawn(world, about)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
+- `spawn(world, about)` gives the spawn point as 12 bytes (`encode_spawn` of a `BlockPos`), or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world, about)` gives the dimension types that the generator fills, one ID on each line. Give an error for a preset that the generator does not have.
 
 Every call has the deadline of a job (`plugin-limits.job-deadline-ms`, 10 seconds) and runs on a copy of the plugin that is there for it, so it does not see what an earlier call left in memory. A plugin with state hooks keeps one copy and has the hard deadline.
@@ -44,7 +44,7 @@ impl Flat {
 
 A tree or an ore that crosses a chunk border is written into the neighbour, as vanilla does. A `Step` with `writes: true` may change the chunks it reads: its `generate` returns `encode_chunks` of the chunk and each neighbour that it changed, not `encode_chunk`. A neighbour keeps its status. Such a step needs a radius of at least 1 and stays below `full`.
 
-- Each chunk takes the step once. Overlapping steps run one after the other, in an order that follows from the requests alone, so the same requests give the same chunks. The chunks of one request take it in tiles of 2 by 2 ([ADR-0739](../../adr/ADR-0739-writing-steps-run-in-tiles.md)).
+- Each chunk takes the step once. Overlapping steps run one after the other, in an order that follows from the requests alone, so the same requests give the same chunks. The chunks of one request take it in tiles of 2 by 2 ([ADR-0739](../../adr/ADR-0739-writing-steps-run-in-tiles.md)). The chunks of one `forceload add` are one request ([ADR-2774](../../adr/ADR-2774-tickets-added-together-are-one-request.md)).
 - A chunk is served only when the chunks around it have taken the step. What a step writes into a chunk at `full` is dropped.
 - An unfinished chunk keeps what was written into it, also over unload and restart. Keep what a later step needs in the chunk itself, in `opaque`.
 - A plan may end with a step to `full`. It runs for a chunk that is about to be served, before it is lit, reads its neighbours at the status of the step before, and is where marked blocks take their shape.

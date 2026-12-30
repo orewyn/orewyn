@@ -2,8 +2,6 @@
 //! shows one while the book opens and then holds its own item again
 //! ([ADR-0377](../../../../../docs/adr/ADR-0377-books-and-sign-editors-with-nothing-in-the-world.md)).
 
-use std::time::Instant;
-
 use crate::model::{BookView, Hand};
 use crate::protocol::generated::play::clientbound::{OpenBook, SetPlayerInventory};
 use crate::protocol::generated::types::{InteractionHand, ItemStack as Wire};
@@ -53,7 +51,7 @@ pub(crate) async fn open(
     clicks: &mut MessageClicks,
     view: BookView,
 ) -> Result<(), EdgeError> {
-    let now = Instant::now();
+    let now = ctx.clock.now();
     let pages = view
         .pages
         .into_iter()

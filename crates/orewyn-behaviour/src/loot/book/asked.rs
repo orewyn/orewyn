@@ -26,7 +26,7 @@ impl LootWorld for Surroundings<'_> {
     }
 
     fn block(&self, offset: [i32; 3]) -> Option<BlockState<'_>> {
-        let found = self.blocks.iter().find(|b| b.offset == offset)?;
+        let found = self.blocks.iter().find(|b| b.offset == offset.into())?;
         Some(BlockState {
             block: found.block,
             properties: &found.properties,
@@ -43,7 +43,7 @@ impl LootWorld for Surroundings<'_> {
         _skip_existing: bool,
     ) -> Option<Components> {
         let found = self.explorer?.map(destination, zoom)?;
-        let [x, z] = found.at.map(f64::from);
+        let (x, z) = (f64::from(found.at.x), f64::from(found.at.z));
         let marker =
             json!({ "type": id(decoration).to_string(), "x": x, "z": z, "rotation": 180.0 });
         Some(Components::from([

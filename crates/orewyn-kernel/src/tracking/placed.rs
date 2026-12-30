@@ -52,10 +52,11 @@ impl State {
                     }
                     kept.insert(key, id);
                     // A hanging entity is tracked and sent at the block that it occupies.
-                    let at = placed
-                        .hangs()
-                        .map_or(placed.position, |(block, _)| block.map(f64::from));
-                    let [yaw, pitch] = placed.rotation;
+                    let at: [f64; 3] = match placed.hangs() {
+                        Some((block, _)) => <[i32; 3]>::from(block).map(f64::from),
+                        None => placed.position.into(),
+                    };
+                    let [yaw, pitch] = <[f32; 2]>::from(placed.rotation);
                     let tracked = turned(
                         input(id, crate::kernel::placed::kind(&placed.body), at),
                         yaw,
@@ -115,7 +116,7 @@ impl State {
             .map(|p| TargetEntity {
                 uuid: u128::from_be_bytes(p.uuid),
                 size: placed_size(&p, self.hanging_size(&p)),
-                ..vanilla(crate::kernel::placed::kind(&p.body), p.position)
+                ..vanilla(crate::kernel::placed::kind(&p.body), p.position.into())
             })
     }
 
@@ -137,12 +138,8 @@ impl State {
     }
 
     fn placed_data(&self, placed: &SavedPlaced) -> Vec<Metadata> {
-        match &placed.body {
-            PlacedBody::Stand(stand) => {
-                let mut data = stand_data(stand);
-                data.extend(self.stand_name(&placed.nbt));
-                data
-            }
+        let mut data = match &placed.body {
+            PlacedBody::Stand(stand) => stand_data(stand),
             PlacedBody::Frame(frame) => self.frame_data(frame),
             PlacedBody::Painting {
                 facing, variant, ..
@@ -150,9 +147,13 @@ impl State {
                 (DIRECTION, MetadataValue::Direction(*facing)),
                 (VARIANT, MetadataValue::Painting(variant.as_str().into())),
             ],
-            PlacedBody::Crystal { show_bottom, beam } => crystal_data(*show_bottom, *beam),
+            PlacedBody::Crystal { show_bottom, beam } => {
+                crystal_data(*show_bottom, beam.map(<[i32; 3]>::from))
+            }
             PlacedBody::Cushion { color } => vec![(COLOR, MetadataValue::Dye(*color))],
-        }
+        };
+        data.extend(self.custom_name(&placed.nbt));
+        data
     }
 
     /// The UUID of the placed entity of `world` that clients know as `id`.
@@ -173,8 +174,8 @@ impl State {
         self.tracking.placed.get(&(world.to_owned(), uuid)).copied()
     }
 
-    /// The custom name in the entity NBT of a stand, and whether it always shows.
-    pub(crate) fn stand_name(&self, nbt: &[u8]) -> Vec<Metadata> {
+    /// The custom name in the NBT of a placed entity, and whether it always shows.
+    pub(crate) fn custom_name(&self, nbt: &[u8]) -> Vec<Metadata> {
         let format = self.player_settings.items.format.as_ref();
         let format = format.filter(|_| !nbt.is_empty());
         let mut named = format

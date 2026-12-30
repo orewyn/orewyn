@@ -2,6 +2,7 @@
 //! the flight of projectiles
 //! ([ADR-0691](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)).
 
+use crate::world::Vec3;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -28,7 +29,7 @@ pub struct MobNear {
     /// Its type, without `minecraft:`.
     pub kind: String,
     /// Where its feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// It is in love, so it can be the `mate` of a baby.
     pub in_love: bool,
 }
@@ -102,7 +103,7 @@ pub struct MobShot {
     /// What it shoots.
     pub projectile: MobProjectile,
     /// The point that it aims at. Aim higher than the target for the fall of an arrow.
-    pub at: [f64; 3],
+    pub at: Vec3,
     /// The speed, in blocks a tick, over 0 and at most [`MAX_SHOT_SPEED`].
     pub speed: f32,
     /// The scatter, as vanilla's inaccuracy: 0 is exact. At most [`MAX_SHOT_SPREAD`].
@@ -119,7 +120,7 @@ impl MobShot {
     /// Whether every number is one that a shot can have.
     #[must_use]
     pub fn is_valid(&self) -> bool {
-        self.at.iter().all(|v| v.is_finite())
+        <[f64; 3]>::from(self.at).iter().all(|v| v.is_finite())
             && self.speed > 0.0
             && self.speed <= MAX_SHOT_SPEED
             && (0.0..=MAX_SHOT_SPREAD).contains(&self.spread)

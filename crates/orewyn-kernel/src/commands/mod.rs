@@ -67,8 +67,8 @@ mod worldborder;
 use crate::model::command::{self, CommandSpec, Invocation};
 use crate::model::{ClientAction, CommandLine, SignCommand};
 
-pub use asked::Asked;
 pub(crate) use asked::Runs;
+pub use asked::{AskKind, Asked};
 pub(crate) use beside::{Held, Reply};
 pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;

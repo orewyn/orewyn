@@ -1,5 +1,6 @@
 //! A plugin freezes, steps, speeds up and sprints the ticks, and the client hears of it.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
@@ -18,9 +19,9 @@ use orewyn::tools::testclient::{Seen, TestClient};
 /// What `/ticking` answers: the game time, and the rest of the line.
 async fn ticking(client: &mut TestClient) -> (u64, String) {
     client.command("ticking").await.unwrap();
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let until = clock::now() + Duration::from_secs(10);
     loop {
-        assert!(tokio::time::Instant::now() < until, "no answer");
+        assert!(clock::now() < until, "no answer");
         if let Some(Seen::Message(m)) = client.next_seen(Duration::from_millis(100)).await.unwrap()
             && let Some((_, answer)) = m.split_once("ticking ")
         {
@@ -89,14 +90,14 @@ async fn a_plugin_slows_the_ticks_and_sprints_past_the_rate() {
 
     // At this rate the sprint alone would take 100 seconds.
     ann.command("dash 200").await.unwrap();
-    let until = tokio::time::Instant::now() + Duration::from_secs(20);
+    let until = clock::now() + Duration::from_secs(20);
     loop {
         // Not at once: a player who floods commands is kicked.
         let (time, set) = later(&mut ann).await;
         if set == "2 false 0 0" && time >= slow + 200 {
             break;
         }
-        assert!(tokio::time::Instant::now() < until, "{time} {set}");
+        assert!(clock::now() < until, "{time} {set}");
     }
     instance.shutdown().await;
 }
@@ -139,7 +140,7 @@ async fn a_command_typed_before_stop_runs_before_the_next_tick_is_due() {
             printed.push('\n');
         }
         // The tick that was due at the old rate has run.
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        clock::sleep(Duration::from_millis(200)).await;
         console.write_all(b"pace 20\nstop\n").await.unwrap();
         while let Some(line) = lines.next_line().await.unwrap() {
             printed.push_str(&line);

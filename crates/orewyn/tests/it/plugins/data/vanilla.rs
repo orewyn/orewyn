@@ -3,6 +3,7 @@
 //! runs the server, which accepts the Minecraft EULA for this throwaway run; it needs the
 //! server jar of `cargo xtask extract-data`.
 
+use crate::common::clock;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -124,7 +125,7 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
 
     let mut server = Vanilla::start(&java, save.path());
     server.reply("forceload add 0 0");
-    std::thread::sleep(Duration::from_secs(5));
+    clock::blocking::sleep(Duration::from_secs(5));
     let chest = server.reply("data get block 2 63 0");
     assert!(
         chest.contains("orewyn:data") && chest.contains("test:data/group"),
@@ -140,7 +141,7 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
     client.login("Ann", |_, _| {}).await.unwrap();
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
-    std::thread::sleep(Duration::from_secs(2));
+    clock::blocking::sleep(Duration::from_secs(2));
     let pockets = server.reply("data get entity Ann Inventory");
     assert!(pockets.contains("orewyn:data"), "{pockets}");
     // A change makes vanilla write the chunk again.

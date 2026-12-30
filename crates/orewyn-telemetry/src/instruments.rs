@@ -9,12 +9,16 @@ use opentelemetry::metrics::{Histogram, Meter};
 
 use super::metrics::{self, Metric};
 
+/// The monotonic time of the instance. This crate is below the clock, so it takes the read.
+pub type Now = Arc<dyn Fn() -> Instant + Send + Sync>;
+
 /// The instruments of one instance. Without metrics it is empty, and recording
 /// is a check of one pointer.
 #[derive(Clone, Default)]
 pub struct Instruments(Option<Arc<Set>>);
 
 struct Set {
+    now: Now,
     meter: Meter,
     db: Histogram<f64>,
     http_client: Histogram<f64>,
@@ -35,7 +39,7 @@ impl std::fmt::Debug for Instruments {
 #[derive(Debug)]
 pub struct LoginTimer {
     instruments: Instruments,
-    started: Instant,
+    started: Option<Instant>,
     error: Option<&'static str>,
 }
 
@@ -48,10 +52,10 @@ impl LoginTimer {
 
 impl Drop for LoginTimer {
     fn drop(&mut self) {
-        if let Some(set) = &self.instruments.0 {
+        if let (Some(set), Some(started)) = (&self.instruments.0, self.started) {
             let error = self.error.map(|class| KeyValue::new("error.type", class));
-            set.login
-                .record(self.started.elapsed().as_secs_f64(), error.as_slice());
+            let took = (set.now)().saturating_duration_since(started);
+            set.login.record(took.as_secs_f64(), error.as_slice());
         }
     }
 }
@@ -66,10 +70,11 @@ pub enum HttpResult {
 }
 
 impl Instruments {
-    /// The histograms, made from the meter of the instance.
+    /// The histograms, made from the meter of the instance, which time with `now`.
     #[must_use]
-    pub fn new(meter: &Meter) -> Self {
+    pub fn new(meter: &Meter, now: Now) -> Self {
         Self(Some(Arc::new(Set {
+            now,
             meter: meter.clone(),
             db: histogram(meter, metrics::DB_DURATION),
             http_client: histogram(meter, metrics::HTTP_CLIENT_DURATION),
@@ -97,7 +102,7 @@ impl Instruments {
     pub fn login(&self) -> LoginTimer {
         LoginTimer {
             instruments: self.clone(),
-            started: Instant::now(),
+            started: self.0.as_ref().map(|set| (set.now)()),
             // A login that is cut off never says how it ended.
             error: Some("timeout"),
         }

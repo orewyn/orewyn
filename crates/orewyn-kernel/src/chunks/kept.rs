@@ -98,6 +98,11 @@ impl Kept {
         }
     }
 
+    /// The tickets that are held, in order.
+    pub(crate) fn held(&self) -> impl Iterator<Item = (ChunkPos, TicketKind)> {
+        self.all.keys().copied()
+    }
+
     /// Whether no chunk is kept.
     pub(crate) fn is_empty(&self) -> bool {
         self.all.is_empty()
@@ -107,18 +112,53 @@ impl Kept {
 impl WorldChunks {
     /// Holds a ticket. One that is held already starts its time again.
     pub(crate) fn keep(&mut self, ticket: Ticket) {
-        let Ticket {
-            kind,
+        self.keep_all([ticket]);
+    }
+
+    /// Force loads chunks, and returns those that were not force loaded before.
+    pub(crate) fn force(&mut self, chunks: impl IntoIterator<Item = ChunkPos>) -> Vec<ChunkPos> {
+        let new: Vec<ChunkPos> = (chunks.into_iter())
+            .filter(|chunk| !self.kept.is_forced(*chunk))
+            .collect();
+        self.keep_all(new.iter().map(|&chunk| Ticket {
+            kind: TicketKind::Forced,
             chunk,
-            ticks_left,
-        } = ticket;
-        let new = self.kept.all.insert((chunk, kind), ticks_left);
-        self.kept.changed(kind);
-        if new.is_none() {
-            self.kept.moved = true;
-            let shape = Shape::new(&self.pipeline, kind.loaded_radius().into());
-            self.add_shape(chunk, &shape);
+            ticks_left: 0,
+        }));
+        new
+    }
+
+    /// Holds tickets that came together. Their chunks are one request, so their writing steps
+    /// run side by side
+    /// ([ADR-2774](../../../../docs/adr/ADR-2774-tickets-added-together-are-one-request.md)).
+    pub(crate) fn keep_all(&mut self, tickets: impl IntoIterator<Item = Ticket>) {
+        let mut added = Vec::new();
+        for ticket in tickets {
+            let Ticket {
+                kind,
+                chunk,
+                ticks_left,
+            } = ticket;
+            let new = self.kept.all.insert((chunk, kind), ticks_left);
+            self.kept.changed(kind);
+            if new.is_none() {
+                added.push((chunk, kind));
+            }
         }
+        if !added.is_empty() {
+            self.kept.moved = true;
+            self.add_tickets(&added);
+        }
+    }
+
+    /// Counts the chunks of these tickets as wanted, and places them as one request.
+    fn add_tickets(&mut self, tickets: &[(ChunkPos, TicketKind)]) {
+        let mut needed = Vec::new();
+        for &(chunk, kind) in tickets {
+            let shape = Shape::new(&self.pipeline, kind.loaded_radius().into());
+            needed.extend(self.count_shape(chunk, &shape));
+        }
+        self.place(needed);
     }
 
     /// Lets a ticket go; whether it was held.
@@ -137,10 +177,8 @@ impl WorldChunks {
     pub(super) fn recount_tickets(&mut self) {
         self.kept.strays.clear();
         self.kept.starts.clear();
-        for ticket in self.kept.tickets() {
-            let shape = Shape::new(&self.pipeline, ticket.kind.loaded_radius().into());
-            self.add_shape(ticket.chunk, &shape);
-        }
+        let held: Vec<_> = self.kept.all.keys().copied().collect();
+        self.add_tickets(&held);
     }
 
     /// Counts one tick off the tickets that time out, and lets go of those that have none left.

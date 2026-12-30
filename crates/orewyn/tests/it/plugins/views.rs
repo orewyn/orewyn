@@ -1,5 +1,6 @@
 //! `host:views` (ADR-0578): the view of the instance that a plugin reads.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
 
@@ -13,7 +14,7 @@ async fn said(from: usize, what: &str) -> String {
         if let Some(line) = logs::lines()[from..].iter().find(|l| l.contains(what)) {
             return line.clone();
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
     }
     panic!("the log never said `{what}`: {:#?}", logs::lines());
 }
@@ -50,7 +51,7 @@ async fn a_plugin_reads_one_view_waits_for_its_write_and_keeps_a_view() {
         if air.0 != "None" {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
         air = read(&ask(&instance, "look", "look: ").await);
     }
 
@@ -71,7 +72,7 @@ async fn a_plugin_reads_one_view_waits_for_its_write_and_keeps_a_view() {
     let began = instance.kernel_stats().ticks();
     instance.command("views flip");
     while instance.kernel_stats().ticks() < began + 101 {
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     instance.command("views flip");
     assert_eq!(read(&ask(&instance, "look", "look: ").await), kept);

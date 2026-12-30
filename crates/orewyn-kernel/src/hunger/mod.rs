@@ -61,7 +61,7 @@ impl State {
 
     /// Whether the player's game mode costs it food and lets it heal.
     fn gets_hungry(&self, player: EntityId) -> bool {
-        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let mode = self.worlds.with_row(player, |c| c.mode);
         !matches!(mode, Some(GameMode::Creative | GameMode::Spectator))
     }
 

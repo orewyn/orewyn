@@ -9,14 +9,15 @@ mod places;
 mod shots;
 mod spyglass;
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
-use tokio::time::Instant;
 
+use crate::common::answers::up_to_now;
 use crate::common::building::{joined, start, world};
 use crate::common::inventory::Player;
 use crate::common::worlds::join;
@@ -78,10 +79,10 @@ impl Told {
 
     /// As [`Told::hear`], with the namespace.
     pub(crate) async fn hear_of(&mut self, client: &mut TestClient, id: &str, criterion: &str) {
-        let until = Instant::now() + Duration::from_secs(20);
+        let until = clock::now() + Duration::from_secs(20);
         while !self.has_of(id, criterion) {
             assert!(
-                Instant::now() < until,
+                clock::now() < until,
                 "no {id} {criterion}: {:?}",
                 self.obtained
             );
@@ -97,7 +98,7 @@ async fn give_and_use(instance: &Instance, ann: &mut Player, block: &str, held: 
     instance.command(&format!("setblock {x} {y} {z} {block}"));
     instance.command("clear Ann");
     instance.command(&format!("give Ann {held}"));
-    ann.wait(400).await;
+    up_to_now(instance, &mut ann.client).await;
     ann.client.select_slot(0).await.unwrap();
     ann.use_on(GROUND).await;
 }
@@ -142,13 +143,16 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
         "setblock {x} {y} {z} chest{{LootTable:\"minecraft:chests/bastion_other\"}}"
     ));
     instance.command("clear Ann");
-    ann.wait(400).await;
+    up_to_now(&instance, &mut ann.client).await;
     ann.use_on(GROUND).await;
-    ann.wait(400).await;
+    ann.until(|p| p.opened.is_some()).await;
     ann.close().await;
     instance.command("setblock 0 63 0 end_gateway");
-    // Long enough for the second that `location` waits for.
-    ann.wait(2_000).await;
+    // Twice the second of game time that `location` waits for.
+    let end = instance.kernel_stats().ticks() + 40;
+    while instance.kernel_stats().ticks() < end {
+        ann.wait(100).await;
+    }
     drop(ann);
     instance.shutdown().await;
 
@@ -204,7 +208,7 @@ async fn an_advancement_is_announced_only_while_the_rule_holds() {
         instance.command(&format!("gamerule show_advancement_messages {shown}"));
         instance.command(&format!("give Ann {item}"));
         told.hear(&mut ann, advancement, criterion).await;
-        told.take(ann.seen_in(Duration::from_millis(500)).await.unwrap());
+        told.take(up_to_now(&instance, &mut ann).await);
         let announced = told
             .messages
             .iter()

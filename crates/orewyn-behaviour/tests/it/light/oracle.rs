@@ -8,6 +8,7 @@
 
 #![allow(clippy::many_single_char_names, reason = "tests fail loudly")]
 
+use orewyn_model::clock::Clock as _;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -111,7 +112,7 @@ fn light_of(chunks: &[Chunk], at: usize, lighting: &VanillaLighting) -> Result<C
 fn changed(scene: &Scene, lighting: &VanillaLighting) -> Result<ChunkLight, String> {
     let mut chunks = scene.chunks.clone();
     for (at, chunk) in chunks.iter_mut().enumerate() {
-        chunk.light = light_of(&scene.chunks, at, lighting)?;
+        chunk.light = light_of(&scene.chunks, at, lighting)?.into();
     }
     for &([x, y, z], state) in &scene.changes {
         let pos = ChunkPos::of_block(x, z);
@@ -123,7 +124,7 @@ fn changed(scene: &Scene, lighting: &VanillaLighting) -> Result<ChunkLight, Stri
                 .iter_mut()
                 .find(|c| c.pos == s.chunk)
                 .ok_or("outside")?;
-            let light = &mut chunk.light;
+            let light = chunk.light.make_mut();
             let layer = if s.sky {
                 &mut light.sky
             } else {
@@ -132,7 +133,7 @@ fn changed(scene: &Scene, lighting: &VanillaLighting) -> Result<ChunkLight, Stri
             layer[s.index] = s.light;
         }
     }
-    Ok(chunks.swap_remove(4).light)
+    Ok(chunks.swap_remove(4).light.into_inner())
 }
 
 fn compare(scene: &Scene, lighting: &VanillaLighting) -> Result<(), String> {
@@ -208,9 +209,9 @@ fn orewyn_lights_random_worlds_like_vanilla() {
             ..Dimension::OVERWORLD
         };
         let scene = read_scene(&std::fs::read(path).unwrap(), dimension);
-        let start = std::time::Instant::now();
+        let start = orewyn_model::clock::SystemClock.now();
         let result = compare(&scene, &lighting);
-        spent += start.elapsed();
+        spent += orewyn_model::clock::SystemClock.since(start);
         if let Err(e) = result {
             failures.push(format!("{}: {e}", path.display()));
         }

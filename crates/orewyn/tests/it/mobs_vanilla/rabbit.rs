@@ -1,8 +1,9 @@
 //! Rabbits: a client sees one hop after its food, run from a player in survival mode, and
 //! leave a hide and meat when it dies.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
@@ -30,9 +31,9 @@ async fn a_rabbit_hops_to_a_player_with_a_carrot() {
         matches!(o, Other::Moved { id, position: (x, _, z), .. }
         if *id == rabbit && (x - 0.5).hypot(z - 0.5) < 3.5)
     };
-    let deadline = Instant::now() + Duration::from_secs(40);
+    let deadline = clock::now() + Duration::from_secs(40);
     while !seen.iter().any(near) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
     assert!(seen.contains(&Other::Signalled(rabbit, HOP)), "{seen:#?}");

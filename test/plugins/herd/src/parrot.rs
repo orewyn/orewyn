@@ -3,9 +3,9 @@
 //! drives it.
 
 use orewyn::chunks::mobs::{MobAction, MobMind, MobSenses, MobWorld};
-use orewyn::paths::{PathMode, PathQuery};
 use orewyn::chunks::physics::Drive;
 use orewyn::mobs::Walk;
+use orewyn::paths::{PathMode, PathQuery};
 
 /// Vanilla's flying speed of a parrot.
 const SPEED: f32 = 0.4;
@@ -23,7 +23,7 @@ impl MobMind for Parrot {
         };
         let mut yaw = 0.0;
         let drive = if held("minecraft:compass") {
-            let high = senses.feet[1] >= 67.0;
+            let high = senses.feet.y >= 67.0;
             let pace = if high { SPEED } else { 0.0 };
             Drive {
                 ahead: pace,

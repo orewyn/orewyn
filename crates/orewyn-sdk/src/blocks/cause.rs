@@ -4,7 +4,6 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::packed;
 
-use super::level::words_of;
 use super::{BlockState, Level};
 use crate::BlockPos;
 use crate::error::Error;
@@ -71,9 +70,9 @@ impl Level<'_> {
     ) -> Result<bool, Error> {
         let list: Vec<(u64, u32)> = blocks
             .iter()
-            .map(|&(at, state)| (packed::block(words_of(at)), state.0))
+            .map(|&(at, state)| (packed::block(at), state.0))
             .collect();
-        let from = packed::block(words_of(from));
+        let from = packed::block(from);
         let done = host::change(self.world.to_wit(), from, cause.to_wit(), &list)?;
         let applied = done.is_some();
         self.stale(done.unwrap_or_default());

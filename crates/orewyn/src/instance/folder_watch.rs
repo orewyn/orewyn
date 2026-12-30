@@ -2,6 +2,7 @@
 //! an admin edited and writes the keys that plugins added
 //! ([ADR-0373](../../../../docs/adr/ADR-0373-nested-settings-and-changes.md)).
 
+use crate::clock;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -46,7 +47,7 @@ pub(crate) fn start(
     async move {
         loop {
             let stopped = tokio::select! {
-                () = tokio::time::sleep(EVERY) => false,
+                () = clock::sleep(EVERY) => false,
                 () = stop.cancelled() => true,
             };
             // The disk is read off the runtime's threads.
@@ -199,7 +200,9 @@ fn replace(folder: &Path, path: &Path, write: &FolderWrite) -> Result<(), String
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (String::new(), None),
         Err(e) => return Err(io(e)),
     };
-    let Some(new) = crate::config::add_key(&old, &write.key, &write.value, &write.comment)? else {
+    let Some(new) =
+        crate::config::add_key(&write.path, &old, &write.key, &write.value, &write.comment)?
+    else {
         return Ok(());
     };
     if let Some(parent) = path.parent() {

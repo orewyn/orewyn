@@ -1,9 +1,9 @@
 //! Claiming a player before it joins, and giving up what a crash or a lost
 //! answer left held.
 
+use crate::clock;
 use std::time::Duration;
 
-use tokio::time::Instant;
 use uuid::Uuid;
 
 use super::{Hold, PlayerHolds, key, lock, player};
@@ -105,12 +105,12 @@ impl PlayerHolds {
             );
             return Err(AWAY);
         }
-        let deadline = Instant::now() + WAIT;
+        let deadline = self.0.clock.now() + WAIT;
         let mut wait = RETRY.0;
         loop {
             match self.0.outbox.claim_to_join(&key(uuid)).await {
                 Ok(Claim::Taken { epoch, value }) => return self.keep(uuid, epoch, value),
-                Ok(Claim::Held { by }) if Instant::now() >= deadline => {
+                Ok(Claim::Held { by }) if self.0.clock.now() >= deadline => {
                     tracing::warn!(
                         user.id = %uuid,
                         service.peer.name = %by,
@@ -118,7 +118,7 @@ impl PlayerHolds {
                     );
                     return Err(ELSEWHERE);
                 }
-                Ok(Claim::Held { .. }) => tokio::time::sleep(wait).await,
+                Ok(Claim::Held { .. }) => clock::sleep(wait).await,
                 Err(e) => {
                     tracing::warn!(
                         user.id = %uuid,
@@ -189,7 +189,7 @@ impl PlayerHolds {
                     }
                 }
             }
-            tokio::time::sleep(wait).await;
+            clock::sleep(wait).await;
             wait = (wait * 2).min(RETRY.1);
         }
     }

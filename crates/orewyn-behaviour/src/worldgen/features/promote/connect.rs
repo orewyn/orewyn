@@ -7,28 +7,44 @@ use crate::vanilla::worldgen::math::java;
 
 /// The new state of a fence, a pane, a torch, a ladder or a wall banner; `None` for other
 /// blocks.
-// complexity: 24, from before the limit (#1446)
 pub(super) fn update(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> Option<State> {
     let reg = &region.shared.registry;
     let fence = reg.is_class(state, "FenceBlock");
     if fence || reg.is_class(state, "IronBarsBlock") {
-        if !Dir::HORIZONTAL.contains(&towards) {
-            return Some(state);
-        }
-        let joins = if fence {
-            fence_joins(region, state, pos, towards)
-        } else {
-            bars_join(region, pos, towards)
-        };
-        let joins = if joins { "true" } else { "false" };
-        return Some(reg.with(state, towards.name(), joins));
+        return Some(side(region, state, pos, towards, fence));
     }
     if reg.is_class(state, "WallBannerBlock") {
-        let holder = Dir::parse(reg.get(state, "facing")?)?.opposite();
-        let at = holder.from(pos);
-        let held = towards != holder || region.has(at[0], at[1], at[2], flag::SOLID);
-        return Some(if held { state } else { removed(region, state) });
+        return wall_banner(region, state, pos, towards);
     }
+    hanging(region, state, pos, towards)
+}
+
+/// A fence or a pane joins or lets go of its neighbour to the side.
+fn side(region: &Region, state: State, pos: [i32; 3], towards: Dir, fence: bool) -> State {
+    if !Dir::HORIZONTAL.contains(&towards) {
+        return state;
+    }
+    let joins = if fence {
+        fence_joins(region, state, pos, towards)
+    } else {
+        bars_join(region, pos, towards)
+    };
+    let joins = if joins { "true" } else { "false" };
+    region.shared.registry.with(state, towards.name(), joins)
+}
+
+/// A wall banner stays while the block behind it is solid.
+fn wall_banner(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> Option<State> {
+    let reg = &region.shared.registry;
+    let holder = Dir::parse(reg.get(state, "facing")?)?.opposite();
+    let at = holder.from(pos);
+    let held = towards != holder || region.has(at[0], at[1], at[2], flag::SOLID);
+    Some(if held { state } else { removed(region, state) })
+}
+
+/// A torch or a ladder stays while the face it hangs on holds it; `None` for other blocks.
+fn hanging(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> Option<State> {
+    let reg = &region.shared.registry;
     // Where the block that holds it is, and the face of that block it hangs on.
     let (holder, face) =
         if reg.is_class(state, "WallTorchBlock") || reg.is_class(state, "LadderBlock") {

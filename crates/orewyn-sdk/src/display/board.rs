@@ -8,10 +8,10 @@
 //!
 //! fn board(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 //!     let lines = [text!("Kills: {}", 3), Text::plain("Arena 1")];
-//!     ctx.sidebar(player, &text!("Arena").color("gold"), &lines)?;
+//!     ctx.sidebar(player, text!("Arena").color("gold"), lines)?;
 //!     let red = Team::new().prefix(text!("[Red] ").color("red")).color("red").member("Steve");
 //!     ctx.team(player, "red", &red.collides_with(Who::OtherTeams))?;
-//!     ctx.below_name(player, &text!("HP"), &[("Steve", 20)])
+//!     ctx.below_name(player, "HP", &[("Steve", 20)])
 //! }
 //! # let _ = board;
 //! ```
@@ -130,66 +130,18 @@ impl Team {
 
 #[cfg(orewyn_worlds)]
 mod scores;
+#[cfg(orewyn_worlds)]
+mod sidebar;
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use alloc::vec::Vec;
-
     use super::{Team, Who};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
-    use crate::text::Text;
     use crate::world::host::display::write;
 
     impl Ctx {
-        /// Shows the sidebar, or changes it: a title and at most 15 lines,
-        /// top first. The sidebar is one place: the last call wins.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale or there are more than 15 lines.
-        pub fn sidebar(
-            &mut self,
-            player: PlayerHandle,
-            title: &Text,
-            lines: &[Text],
-        ) -> Result<(), Error> {
-            let wire = texts(lines.iter());
-            Ok(write::sidebar(player.to_wit(), &title.to_wire(), &wire)?)
-        }
-
-        /// The same as [`Ctx::sidebar`], with a text of its own at the right
-        /// of each line, where a score shows. An empty text shows nothing.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale or there are more than 15 lines.
-        pub fn scored_sidebar(
-            &mut self,
-            player: PlayerHandle,
-            title: &Text,
-            lines: &[(Text, Text)],
-        ) -> Result<(), Error> {
-            let left = texts(lines.iter().map(|l| &l.0));
-            let right = texts(lines.iter().map(|l| &l.1));
-            Ok(write::scored_sidebar(
-                player.to_wit(),
-                &title.to_wire(),
-                &left,
-                &right,
-            )?)
-        }
-
-        /// Takes the sidebar away.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale.
-        pub fn clear_sidebar(&mut self, player: PlayerHandle) -> Result<(), Error> {
-            Ok(write::clear_sidebar(player.to_wit())?)
-        }
-
         /// Adds a team on this player's client, or changes it. Each plugin
         /// names its own teams.
         ///
@@ -234,17 +186,5 @@ mod calls {
         pub fn remove_team(&mut self, player: PlayerHandle, name: &str) -> Result<(), Error> {
             Ok(write::remove_team(player.to_wit(), name)?)
         }
-    }
-
-    /// Texts as `host:display` takes a list of them.
-    fn texts<'a>(texts: impl Iterator<Item = &'a Text>) -> Vec<u8> {
-        let mut wire = Vec::new();
-        for text in texts {
-            let bytes = text.to_wire();
-            let len = u32::try_from(bytes.len()).unwrap_or(u32::MAX);
-            wire.extend_from_slice(&len.to_le_bytes());
-            wire.extend_from_slice(&bytes);
-        }
-        wire
     }
 }

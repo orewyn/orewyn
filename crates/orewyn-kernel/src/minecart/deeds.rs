@@ -23,7 +23,7 @@ impl State {
     ) {
         let new = SavedCart {
             kind,
-            position: at,
+            position: at.into(),
             ..SavedCart::default()
         };
         let format = self.player_settings.items.format.as_ref();

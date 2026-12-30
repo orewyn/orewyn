@@ -41,7 +41,7 @@ impl State {
             let nearest = near
                 .map(|p| distance_sq(*p, e.position))
                 .min_by(f64::total_cmp);
-            let step = spawning.idle_step(chunks, kind.name, mob.category, e.position);
+            let step = spawning.idle_step(chunks, kind.name, mob.category, e.position.into());
             let (age, idle) = (mob.age.saturating_add(1), mob.idle.saturating_add(step));
             let fate = nearest.map_or(Fate::Stays, |distance_sq| {
                 let seed = chunks.seed().cast_unsigned();

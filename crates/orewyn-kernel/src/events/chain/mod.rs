@@ -199,13 +199,17 @@ impl<D: Driver> Chain<'_, D> {
     }
 }
 
-/// The fields of plugins that gave no decisions for `item`.
-pub(crate) fn unanswered(faults: &[Fault], item: usize) -> BTreeSet<String> {
-    faults
+/// The plugins that gave no decisions for `item`, with their fields.
+pub(crate) fn unanswered(faults: &[Fault], item: usize) -> BTreeSet<(String, String)> {
+    let mut out = BTreeSet::new();
+    for f in faults
         .iter()
         .filter(|f| f.kind == FaultKind::TimedOut && f.items.contains(&item))
-        .flat_map(|f| f.fields.iter().cloned())
-        .collect()
+    {
+        let plugin = f.origin.plugin.to_string();
+        out.extend(f.fields.iter().map(|field| (plugin.clone(), field.clone())));
+    }
+    out
 }
 
 /// Fail-closed fields of a plugin that timed out, as Cancels in its band.

@@ -4,9 +4,11 @@ use std::sync::Arc;
 
 use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan, Step};
 
+use super::entry::Entry;
 use super::jobs::{Action, Job};
 use super::tiles::Tile;
 use super::world::WorldChunks;
+use super::writes::square;
 
 impl WorldChunks {
     /// Books a chunk that changed: whether it still has steps to take, and whether it is new at
@@ -88,14 +90,37 @@ impl WorldChunks {
         Some(out)
     }
 
+    /// Whether a chunk around `pos` is not there at `needs`. Every job reads all of them.
+    fn lacking(&self, entry: &Entry, pos: ChunkPos, radius: u8, needs: Status) -> bool {
+        let lacks = |at: &ChunkPos| {
+            let chunk = self.entries.get(at).and_then(|e| e.chunk.as_ref());
+            *at != pos && chunk.is_none_or(|c| c.status < needs)
+        };
+        let near =
+            |at: &ChunkPos| at.x.abs_diff(pos.x).max(at.z.abs_diff(pos.z)) <= u32::from(radius);
+        let last = entry.lacked();
+        if near(&last) && lacks(&last) {
+            return true;
+        }
+        let found = square(pos, i32::from(radius)).find(lacks);
+        if let Some(at) = found {
+            entry.note_lacked(at);
+        }
+        found.is_some()
+    }
+
     /// The step that the chunk at `pos` can take now, if its neighbours are there.
     pub(super) fn job(&self, pos: ChunkPos) -> Option<Job> {
         if self.waits(pos) {
             return None;
         }
-        let center = self.entries.get(&pos)?.chunk.as_ref()?;
+        let entry = self.entries.get(&pos)?;
+        let center = entry.chunk.as_ref()?;
         let action = self.action(center.status);
         let (radius, needs) = self.reads(action);
+        if needs != Status::Empty && self.lacking(entry, pos, radius, needs) {
+            return None;
+        }
         let tile = match action {
             Action::Step(step) if step.writes => self.tile(pos, step)?,
             _ => Tile {

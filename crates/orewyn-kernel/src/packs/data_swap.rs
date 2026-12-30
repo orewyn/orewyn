@@ -154,6 +154,9 @@ impl State {
     fn take_providers(&mut self, new: &Reprovided) {
         for chunks in self.chunks.values_mut() {
             new.take(&mut chunks.providers);
+            if !new.blocks.is_empty() {
+                chunks.find_states();
+            }
         }
         for blocks in &mut self.templates.blocks {
             replace(blocks, &new.blocks);

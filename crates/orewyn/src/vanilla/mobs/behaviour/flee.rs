@@ -63,16 +63,17 @@ impl Goal<Body> for Flee {
         let level = |at: [f64; 3]| (at[1] - y).abs() <= HEIGHT;
         let near = match self.whom {
             From::Players => body
-                .nearest(RANGE, |p| !p.harmless && level(p.feet))
+                .nearest(RANGE, |p| !p.harmless && level(p.feet.into()))
                 .map(|p| p.feet),
             From::Feared => {
                 let close = |&at: &[f64; 3]| body.distance_sq(at) <= SHUNNED * SHUNNED;
                 let near = body.feared.iter().copied().filter(close);
                 near.filter(|&at| level(at))
                     .min_by(|&a, &b| body.distance_sq(a).total_cmp(&body.distance_sq(b)))
+                    .map(Into::into)
             }
         };
-        near.map(|at| self.from = at).is_some()
+        near.map(|at| self.from = at.into()).is_some()
     }
 
     fn can_continue(&mut self, body: &mut Body) -> bool {

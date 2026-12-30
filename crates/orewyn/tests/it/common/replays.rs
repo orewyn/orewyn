@@ -4,6 +4,7 @@
 //! The files are `target/replays/<test>.orewynrpl`, the config as
 //! `<test>.toml` and a copy of the plugin packages and folders in `<test>-plugins/`.
 
+use crate::common::clock;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, Once};
 use std::thread::ThreadId;
@@ -108,13 +109,15 @@ fn write(stem: &str, s: &Saved) -> std::io::Result<()> {
     std::fs::write(&config, text)?;
     std::fs::write(&replay, s.sink.bytes())?;
     eprintln!("replay of this test: {}", replay.display());
-    eprintln!(
-        "run it again with: cargo xtask replay {} --config {} --full",
-        replay.display(),
-        config.display()
-    );
     if s.natives {
+        // The command line cannot start them; nextest prints how to run the test again.
         eprintln!("the test used native plugins; replay it from a test that starts them");
+    } else {
+        eprintln!(
+            "run it again with: cargo xtask replay {} --config {} --full",
+            replay.display(),
+            config.display()
+        );
     }
     Ok(())
 }
@@ -147,7 +150,7 @@ pub async fn traffic(addr: std::net::SocketAddr) {
     let mut s = TestClient::connect(addr).await.unwrap();
     s.status().await.unwrap();
     drop(c);
-    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    clock::sleep(std::time::Duration::from_millis(200)).await;
 }
 
 pub fn motd_plugin() -> super::plugins::Dir {

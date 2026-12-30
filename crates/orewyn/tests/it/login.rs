@@ -1,6 +1,9 @@
 //! Login: what a client sees in offline and online mode, and the refusals.
 
+mod address;
+
 use crate::common;
+use crate::common::clock;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::Intent;
@@ -99,7 +102,7 @@ async fn a_connection_over_the_limit_is_told_why() {
     let instance = common::start("online-mode = false\nmax-connections-per-address = 1").await;
     let _first = TestClient::connect(instance.local_addr()).await.unwrap();
     // Let the instance count the first connection.
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    clock::sleep(Duration::from_millis(100)).await;
     let mut second = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = second.login("Steve", |_, _| {}).await.unwrap();
     assert_eq!(

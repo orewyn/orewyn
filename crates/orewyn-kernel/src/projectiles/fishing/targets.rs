@@ -28,8 +28,8 @@ impl State {
         at: [f64; 3],
         velocity: [f64; 3],
     ) -> bool {
-        let way = Aabb::of_entity(at, SIZE, SIZE)
-            .expanded(velocity)
+        let way = Aabb::of_entity(at.into(), SIZE, SIZE)
+            .expanded(velocity.into())
             .shrunk(-1.0);
         let owner = self.player_box(world, player);
         owner.is_some_and(|owner| way.intersects(&owner))
@@ -51,14 +51,14 @@ impl State {
             return;
         };
         let mut to = [0, 1, 2].map(|a| from[a] + velocity[a]);
-        let clipped = physics.clip(&Blocks(chunks), from, to);
-        to = clipped.unwrap_or(to);
+        let clipped = physics.clip(&Blocks(chunks), from.into(), to.into());
+        to = clipped.map_or(to, Into::into);
         // A block before the border is met first.
         let left = border::cut(bounds, from, to);
         to = left.unwrap_or(to);
         // Around the way, as far as the box of a target grows.
-        let way = Aabb::of_entity(from, 0.0, 0.0)
-            .expanded([0, 1, 2].map(|a| to[a] - from[a]))
+        let way = Aabb::of_entity(from.into(), 0.0, 0.0)
+            .expanded([0, 1, 2].map(|a| to[a] - from[a]).into())
             .shrunk(-1.0);
         let targets = self.hookable(player, world, bobber, &way);
         let Some(chunks) = self.chunks.get(world) else {
@@ -78,7 +78,11 @@ impl State {
             *velocity = border::bounced(*velocity);
         } else if let Some(point) = clipped {
             // Vanilla keeps the way, cut to the square of the distance to the block.
-            let far: f64 = point.iter().zip(from).map(|(a, b)| (a - b).powi(2)).sum();
+            let far: f64 = <[f64; 3]>::from(point)
+                .iter()
+                .zip(from)
+                .map(|(a, b)| (a - b).powi(2))
+                .sum();
             let speed = velocity.iter().map(|v| v * v).sum::<f64>().sqrt();
             if speed > 0.0 {
                 *velocity = velocity.map(|v| v / speed * far);
@@ -100,7 +104,7 @@ impl State {
         let own = self.entities.riding.vehicle_of(player);
         let own = own.filter(|_| !bobber.left_owner);
         let carts = self.known_carts(world).into_iter();
-        let carts = carts.map(|(id, at)| (id, Aabb::of_entity(at, WIDTH, HEIGHT)));
+        let carts = carts.map(|(id, at)| (id, Aabb::of_entity(at.into(), WIDTH, HEIGHT)));
         let things = carts
             .chain(self.boat_boxes(world))
             .chain(self.scenery_boxes(world))
@@ -114,7 +118,7 @@ impl State {
             let e = self.entities.all.get(&id)?;
             let (width, height) = self.stored_size(id, e)?;
             let met = !bobber.passed.contains(&id);
-            met.then(|| (id, Aabb::of_entity(e.position, width, height)))
+            met.then(|| (id, Aabb::of_entity(e.position.into(), width, height)))
         });
         players.chain(others).chain(things).collect()
     }
@@ -122,8 +126,11 @@ impl State {
     /// Where a bobber that hangs on `target` is: four fifths of the way up.
     pub(super) fn hang(&self, world: &str, target: EntityId) -> Option<[f64; 3]> {
         if let Some(body) = self.player_box(world, target) {
-            let [x, _, z] = [0, 1, 2].map(|a| f64::midpoint(body.min[a], body.max[a]));
-            return Some([x, body.min[1] + (body.max[1] - body.min[1]) * 0.8, z]);
+            let [x, z] = [
+                f64::midpoint(body.min.x, body.max.x),
+                f64::midpoint(body.min.z, body.max.z),
+            ];
+            return Some([x, body.min.y + (body.max.y - body.min.y) * 0.8, z]);
         }
         let ([x, y, z], height) = self
             .cart_hang(world, target)

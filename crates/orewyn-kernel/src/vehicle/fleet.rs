@@ -153,7 +153,7 @@ impl<V: Vehicle> Fleet<V> {
     /// chunks, which have a change to save.
     pub(crate) fn discard(&mut self, area: &Aabb) -> Vec<ChunkPos> {
         let [width, height] = V::SIZE;
-        let body = |v: &V| Aabb::of_entity(v.position(), width, height);
+        let body = |v: &V| Aabb::of_entity(v.position().into(), width, height);
         self.take_where(|v| body(v).intersects(area))
     }
 

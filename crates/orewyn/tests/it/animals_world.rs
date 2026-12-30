@@ -1,8 +1,9 @@
 //! A new chunk comes with the animals that vanilla places in its biome, when its generator
 //! asks for them (ADR-0408).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
@@ -35,8 +36,8 @@ async fn a_player_finds_the_animals_of_a_new_chunk() {
 /// Whether the client is told of an entity of `kind` in [`CHUNK`] within [`GENERATED`].
 async fn sees(client: &mut TestClient, kind: i32) -> bool {
     let inside = |v: f64, edge: f64| (edge..edge + 16.0).contains(&v);
-    let deadline = Instant::now() + GENERATED;
-    while Instant::now() < deadline {
+    let deadline = clock::now() + GENERATED;
+    while clock::now() < deadline {
         let seen = client.others_in(Duration::from_millis(500)).await.unwrap();
         let found = seen.iter().any(|s| match s {
             Other::Spawned {

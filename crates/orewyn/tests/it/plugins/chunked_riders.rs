@@ -1,7 +1,8 @@
 //! Selectors find minecarts, boats and placed entities, and a plugin seats each on another
 //! through `host:entities/any` (ADR-2734).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
@@ -16,12 +17,12 @@ use crate::plugins::any_mount::{carries, enter, reads, summon};
 /// The entity ID of the only `kind` that `client` shows, once it shows one.
 pub(crate) async fn id_of(client: &mut TestClient, kind: &str) -> i32 {
     let wanted = entity_kind(kind);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         if let Some(id) = client.entity_of_kind(wanted) {
             return id;
         }
-        assert!(Instant::now() < deadline, "no {kind} is shown");
+        assert!(clock::now() < deadline, "no {kind} is shown");
         seen(client, 100).await;
     }
 }
@@ -29,12 +30,12 @@ pub(crate) async fn id_of(client: &mut TestClient, kind: &str) -> i32 {
 /// Reads until `client` shows a `kind` at `to`.
 async fn moved(client: &mut TestClient, kind: &str, to: (f64, f64, f64)) {
     let wanted = entity_kind(kind);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !client
         .entities()
         .any(|e| e.kind == wanted && e.position == to)
     {
-        assert!(Instant::now() < deadline, "no {kind} is at {to:?}");
+        assert!(clock::now() < deadline, "no {kind} is at {to:?}");
         seen(client, 100).await;
     }
 }

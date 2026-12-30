@@ -1,7 +1,7 @@
 //! A water bucket takes a fish, an axolotl or a tadpole up, and lets the same one out again.
 
-use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use crate::common::clock::{self, InGame};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{DataComponent, DyeColor, InteractionHand};
@@ -10,7 +10,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use common::building::{HOTBAR, inventory, item, joined, start, world};
-use common::worlds::entity_kind;
+use common::worlds::{entity_kind, seen_until};
 
 /// The inventory slot of the first hotbar slot.
 const HELD: usize = 36;
@@ -23,13 +23,13 @@ async fn ann(mode: &str) -> (Instance, TestClient) {
 
 /// Everything seen of entities until `done` finds what it looks for.
 async fn others<T>(client: &mut TestClient, done: impl Fn(&[Other]) -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut all = Vec::new();
     loop {
         if let Some(found) = done(&all) {
             return found;
         }
-        assert!(Instant::now() < deadline, "{all:#?}");
+        assert!(clock::now() < deadline, "{all:#?}");
         all.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }
@@ -46,15 +46,22 @@ async fn appeared(client: &mut TestClient, kind: &str) -> i32 {
     .await
 }
 
-/// Uses the water bucket in the hand on `entity`; what is seen until the inventory says so.
-async fn scoop(client: &mut TestClient, entity: i32) -> Vec<Seen> {
+/// Uses the water bucket in the hand on `entity`; what is seen until `done`.
+async fn scoop(client: &mut TestClient, entity: i32, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
     client
         .use_entity(entity, InteractionHand::MainHand)
         .await
         .unwrap();
-    let got = client.seen_in(Duration::from_millis(1_000)).await.unwrap();
-    assert!(inventory(&got).is_some(), "{got:#?}");
-    got
+    seen_until(client, |_, got| done(got)).await
+}
+
+fn holds(got: &[Seen], bucket: &str) -> bool {
+    let held = inventory(got).and_then(|s| s.at(HELD));
+    held.is_some_and(|s| s.item == item(bucket))
+}
+
+fn filled(seen: &Seen) -> bool {
+    matches!(seen, Seen::PlayedSound { name, .. } if name == "minecraft:item.bucket.fill_fish")
 }
 
 #[tokio::test]
@@ -88,7 +95,11 @@ async fn a_water_bucket_takes_each_of_them_up() {
         .await
         .unwrap();
     instance.command("give Ann stone");
-    let got = ann.seen_in(Duration::from_millis(1_000)).await.unwrap();
+    // The given stone shows the inventory as it is after every catch.
+    let got = seen_until(&mut ann, |_, got| {
+        inventory(got).is_some_and(|s| s.total(item("stone")) > 0)
+    })
+    .await;
     let screen = inventory(&got).unwrap();
     assert_eq!(screen.total(item("water_bucket")), 1, "{screen:?}");
     for kind in kinds {
@@ -104,14 +115,14 @@ async fn in_survival_the_water_bucket_becomes_the_cod_bucket_with_a_sound() {
     instance.command("give Ann water_bucket");
     instance.command("summon cod 1.5 63 0.5");
     let cod = appeared(&mut ann, "cod").await;
-    let got = scoop(&mut ann, cod).await;
+    let got = scoop(&mut ann, cod, |got| {
+        holds(got, "cod_bucket") && got.iter().any(filled)
+    })
+    .await;
     let screen = inventory(&got).unwrap();
     assert_eq!(screen.at(HELD).map(|s| s.item), Some(item("cod_bucket")));
     assert_eq!(screen.total(item("water_bucket")), 0, "{screen:?}");
-    let heard = got.iter().any(|e| {
-        matches!(e, Seen::PlayedSound { name, .. } if name == "minecraft:item.bucket.fill_fish")
-    });
-    assert!(heard, "{got:#?}");
+    assert!(got.iter().any(filled), "{got:#?}");
     instance.shutdown().await;
 }
 
@@ -144,8 +155,12 @@ async fn round_trip(bucket: &str, kind: &str, looks: Vec<DataComponent>) -> (Str
     ann.set_creative_slot(HOTBAR, item("water_bucket"))
         .await
         .unwrap();
-    ann.seen_in(Duration::from_millis(500)).await.unwrap();
-    let got = scoop(&mut ann, id).await;
+    // The water stays in the hand in creative mode, and the bucket is added.
+    let got = scoop(&mut ann, id, |got| {
+        let added = inventory(got).is_some_and(|s| s.total(item(bucket)) == 1);
+        holds(got, "water_bucket") && added
+    })
+    .await;
     let screen = inventory(&got).unwrap();
     let new = screen.total(item(bucket));
     assert_eq!(new, 1, "{screen:?}");

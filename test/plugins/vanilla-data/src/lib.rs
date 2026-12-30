@@ -37,7 +37,7 @@ fn stone() -> Result<String, Error> {
 
 #[orewyn::handlers(id = "test:vanilla-data")]
 impl VanillaData {
-    #[orewyn::command("vanilla <what:read|job|escape|report>", needs_player)]
+    #[orewyn::command("vanilla <what:read|job|escape|report|registry>", needs_player)]
     fn run(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<(), Error> {
         let player = cmd.player()?;
         let said = match what {
@@ -55,6 +55,13 @@ impl VanillaData {
                 let bytes = vanilla_data::read(path)?;
                 let whole = vanilla_data::size(path)? == bytes.len() as u64;
                 format!("whole={whole}")
+            }
+            // The registry that the host packs, told by its size and one state.
+            "registry" => {
+                let blocks = vanilla_data::block_registry()?;
+                let states = blocks.state_count();
+                let last = blocks.state_string(u32::try_from(states).unwrap_or(0) - 1);
+                format!("states={states} last={}", last.unwrap_or_default())
             }
             _ => stone()?,
         };

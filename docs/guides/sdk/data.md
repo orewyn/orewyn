@@ -232,6 +232,8 @@ This gives the plugin `acme:arena` the enchantment `acme:zap`.
 
 A plugin with a wrong file does not load, and the log names the file and the reason. Two plugins that add the same entry stop the start. A data pack with an entry of the same ID wins over the plugin's.
 
+An added enchantment or damage type [counts in a fight](../worlds.md#added-entries-in-a-fight) as one of vanilla's with the same data does.
+
 The entries hold until the instance stops, also when you turn the plugin off. A reload of new code with the same files works; a reload that changes an entry or a tag is refused, and needs a restart. The section of the files is at most 1 MiB and 1024 files.
 
 A native plugin returns the same files from `NativePlugin::data`.
@@ -276,7 +278,7 @@ The function needs no `ctx`, so a world generator and a job call it too, and dec
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml`, `config.json`, `config.yml` or `config.yaml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists, and `ctx.config_tree("kits/pvp.json")` does the same for a JSON file, or a `.yml` or `.yaml` one; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
 
-With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. It writes TOML only: while the admin has `config.json` or a YAML file, a key of `config.toml` that their file does not set is an error, so read a setting with a default. The key is there from the next tick, when `settings_changed` runs.
+With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks, to a TOML, JSON or YAML file. The value is TOML text for each format. It returns `false` when the key is set. Name `config.toml`: the key goes to whichever settings file the admin has. The comment goes above the key; JSON has no comments, so it is left out there. The key is there from the next tick, when `settings_changed` runs. The call fails and changes nothing when the key needs a YAML table written as `{...}`, or when the key or a table of it is `null` or has no value, so decide whether such a file should stop your plugin ([ADR-2817](../../adr/ADR-2817-plugins-add-keys-to-json-and-yaml.md)).
 
 A change on disk runs `#[orewyn::settings_changed]`, and every read then gives the new values.
 
@@ -420,6 +422,8 @@ fn found(ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
 A plugin runs the game tests of data packs, as `/test` does (permission `host:tests/run`). A test runs at a test instance block, at a position that the plugin chooses. `ctx.run_test(world, at, "acme:doors", tag)` places the block and the structure and runs it. `ctx.rerun_test` runs the block that is there, with its settings. `reset_test` places the structure anew, `clear_test` takes block and structure away, and `stop_tests` stops the tests of every world. One test runs at a time, so a run stops the one before it. The changes are made at the end of the tick, at most 64 for each plugin ([ADR-0822](../../adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
 
 With a `tag` other than 0, the result arrives in a later tick at `#[orewyn::test_ended]`: passed, failed with vanilla's words, stopped, or not run with the reason.
+
+A command answers at once, so ask `ctx.check_test(world, at, "acme:doors")` first: its error is why the run would not start. A [test environment](../worlds.md#data-packs) function cannot run, reset, clear or stop tests, and `ctx.in_test_environment()` says whether such a function runs the command ([ADR-3186](../../adr/ADR-3186-calls-for-the-command-ports.md)).
 
 ```rust
 use orewyn::game_tests::{Ended, Outcome};
@@ -785,11 +789,24 @@ With the permission `host:blocks/write` a plugin also causes what the game would
 | `ctx.explode(world, at, Explosion { power, fire, breaks_blocks })` | An explosion of at most power 16 (TNT has 4). It always hurts and pushes; broken blocks drop their loot |
 | `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod and cleans copper. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it |
 | `ctx.break_naturally(world, pos)` | The block breaks into what its loot table gives without a tool, and drops what it holds |
-| `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail |
-| `ctx.grow_tree(world, pos)` | The tree of the sapling, propagule, azalea or mushroom there grows at once, where it has room. Set the sapling with `ctx.set_blocks` first to grow one anywhere |
+| `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail. Returns a ticket |
+| `ctx.grow_tree(world, pos)` | The tree of the sapling, propagule, azalea or mushroom there grows at once, where it has room. Set the sapling with `ctx.set_blocks` first to grow one anywhere. Returns a ticket |
 | `ctx.play_level_event(world, pos, event, data)` | Those near see and hear a vanilla level event, such as 2003 for an eye of ender that shatters. It changes nothing and raises no event |
 
 Explosions, lightning, bone meal and trees raise the [events](events.md) that vanilla's own causes raise, such as `orewyn:block/explode` and `orewyn:block/grow`, also to the plugin that asked, so a handler that causes the same again must end somewhere. `break_naturally` raises none, as a block that loses its support does. Nothing happens in a chunk that is not loaded. A plugin causes at most 16 explosions and 256 of the other calls in one tick.
+
+`ctx.bone_meal` and `ctx.grow_tree` tell what happened after the end of the tick, at `#[orewyn::grew]` with the `Answer<bool>` of their ticket. `false` means that the block did not take it: no rule is for the block, a tree has no room or the chunk is not loaded. A bone meal whose roll fails is still taken. A plugin that claims [`bone-meal` or `grow-tree`](blocks.md#the-other-hooks) of the block answers in place of the core.
+
+```rust
+use orewyn::prelude::*;
+
+// In `#[orewyn::handlers]`, marked `#[orewyn::grew]`.
+fn grew(ctx: &mut Ctx, reply: &Answer<bool>) {
+    if reply.result == Ok(false) {
+        ctx.info("nothing grew");
+    }
+}
+```
 
 ## Inventories, containers and items
 
@@ -1654,7 +1671,7 @@ A frame holds at most 8192 dots and 64 different particles; `Frame::dropped` cou
 
 ## Formatted text
 
-`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
+`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`, and the calls of `Ctx` among them also a plain string. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
 
 ## Clicks, hovers, translations and fonts
 

@@ -42,7 +42,7 @@ impl Part {
     pub(crate) fn put(self, chunk: &mut Chunk) {
         match self {
             Self::EdgeLight => {
-                if let Some(below) = chunk.light.block.first_mut() {
+                if let Some(below) = chunk.light.make_mut().block.first_mut() {
                     below.set(1, 15, 1, 7);
                 }
             }
@@ -62,14 +62,14 @@ impl Part {
             }
             // Not `noise` or `surface`: vanilla has no name for them, and Anvil has them made again.
             Self::PartialChunks => chunk.status = Status::Features,
-            Self::Entities => chunk.entities = Some(vec![pig(chunk)]),
+            Self::Entities => chunk.entities = Some(vec![pig(chunk)].into()),
             Self::PluginData => {
                 let data = NbtCompound::new().with("conformance:key", Nbt::Int(7));
-                chunk.data.insert(None, encode_to_vec(&data));
+                chunk.data.make_mut().insert(None, encode_to_vec(&data));
             }
             Self::UnknownData => {
                 let data = NbtCompound::new().with(UNKNOWN, Nbt::String("kept".into()));
-                chunk.opaque = encode_to_vec(&data);
+                chunk.opaque = encode_to_vec(&data).into();
             }
             Self::Seed => {}
         }
@@ -109,7 +109,8 @@ fn pig(chunk: &Chunk) -> SavedEntity {
             f64::from(chunk.pos.x * 16) + 8.0,
             70.0,
             f64::from(chunk.pos.z * 16) + 8.0,
-        ],
+        ]
+        .into(),
         ..SavedEntity::default()
     }
 }

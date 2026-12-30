@@ -2,6 +2,7 @@
 //! and the world keeps them.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use common::clients::only;
@@ -10,7 +11,7 @@ use common::worlds::{join, seen};
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 async fn start(config: &Config) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
@@ -22,10 +23,10 @@ async fn start(config: &Config) -> Instance {
 
 /// Reads until the client holds the block that the test changes, or half a minute passes.
 async fn until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) -> Vec<Seen> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut got = Vec::new();
     while !done(client) {
-        assert!(Instant::now() < deadline, "not in time: {got:?}");
+        assert!(clock::now() < deadline, "not in time: {got:?}");
         got.extend(seen(client, 100).await);
     }
     got

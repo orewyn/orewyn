@@ -1,16 +1,17 @@
 //! A player builds a circuit and a client sees it work, with `vanilla:redstone` on and off.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::InGame;
 
 use std::time::Duration;
 
 use crate::sounds::{heard, sound, varied};
 use common::building::{
-    assert_blocks, dig, joined, place, registry_id, settles as becomes, start, state_of, world,
+    dig, handled, inventory, joined, place, registry_id, settles as becomes, start, state_of, world,
 };
 use common::movement::PATIENCE;
-use common::worlds::seen;
+use common::worlds::{seen_until, stays, watch};
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
@@ -28,7 +29,7 @@ async fn build(client: &mut TestClient) {
     ]) {
         place(client, item, [x, y - 1, z], sequence).await;
     }
-    seen(client, 500).await;
+    handled(client).await;
 }
 
 async fn click(client: &mut TestClient, at: [i32; 3], sequence: i32) {
@@ -83,8 +84,11 @@ async fn without_the_plugin_redstone_does_nothing() {
     instance.command("setblock 4 63 2 redstone_lamp");
     instance.command("setblock 3 63 2 redstone_block");
     becomes(&mut ann, [3, 63, 2], "redstone_block").await;
-    seen(&mut ann, 500).await;
-    assert_blocks(&ann, &[(LAMP, state_of("redstone_lamp"))]);
+    let unlit = |c: &TestClient| {
+        let [x, y, z] = LAMP;
+        c.block_at(x, y, z) == state_of("redstone_lamp")
+    };
+    stays(&mut ann, 500, unlit).await;
     instance.shutdown().await;
 }
 
@@ -119,14 +123,22 @@ async fn others_see_and_hear_a_piston_extend_and_retract() {
     for (sequence, (event, name, high, front, beyond)) in (2..).zip(turns) {
         click(&mut ann, SWITCH, sequence).await;
         // The block event and the sound come first, then the blocks arrive.
-        let mut got = heard(&mut bob).await;
+        let block = registry_id("block", "sticky_piston");
+        let moved = Seen::BlockEvent((PISTON[0], PISTON[1], PISTON[2]), event, 5, block);
+        let id = registry_id("sound_event", name);
+        let mut got = seen_until(&mut bob, |_, got| {
+            let sounded = got
+                .iter()
+                .any(|s| matches!(s, Seen::Sound(heard, ..) if *heard == id));
+            sounded && got.contains(&moved)
+        })
+        .await;
+        got.retain(|s| matches!(s, Seen::Sound(..) | Seen::BlockEvent(..)));
         // The lever's own click is not of the piston.
         got.retain(|s| !matches!(s, Seen::Sound(_, at, ..) if (at.0 - 3.5).abs() > f64::EPSILON));
         let got = varied(got, 0.6, high);
         becomes(&mut bob, FRONT, front).await;
         becomes(&mut bob, BEYOND, beyond).await;
-        let block = registry_id("block", "sticky_piston");
-        let moved = Seen::BlockEvent((PISTON[0], PISTON[1], PISTON[2]), event, 5, block);
         assert!(got.contains(&moved), "{got:?}");
         assert!(
             got.contains(&sound(name, (3.5, 63.5, 2.5), 0.5, 0.6)),
@@ -144,7 +156,7 @@ pub(crate) async fn item_at(
     known: &mut Option<(i32, f64)>,
     there: impl Fn(f64) -> bool,
 ) -> f64 {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     loop {
         for other in client.others_in(Duration::from_secs(2)).await.unwrap() {
             match other {
@@ -160,7 +172,7 @@ pub(crate) async fn item_at(
             }
         }
         let found = known.is_some_and(|k| there(k.1));
-        if found || tokio::time::Instant::now() >= deadline {
+        if found || clock::now() >= deadline {
             return known.expect("an item").1;
         }
     }
@@ -175,7 +187,11 @@ async fn a_piston_pushes_a_loose_item() {
     ann.move_to(4.5, 63.0, 2.5).await.unwrap();
     ann.look(0.0, 90.0).await.unwrap();
     instance.command("give Ann diamond 1");
-    seen(&mut ann, 300).await;
+    let diamond = common::building::item("diamond");
+    seen_until(&mut ann, |_, got| {
+        inventory(got).is_some_and(|s| s.total(diamond) > 0)
+    })
+    .await;
     dig(&mut ann, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
     ann.move_to(10.5, 63.0, 2.5).await.unwrap();
     let mut item = None;
@@ -205,7 +221,8 @@ async fn breaking_a_piston_head_in_creative_removes_the_base() {
     becomes(&mut ann, PISTON, "air").await;
     becomes(&mut ann, FRONT, "air").await;
     let dropped = registry_id("entity_type", "item");
-    let later = ann.others_in(Duration::from_millis(500)).await.unwrap();
+    // A drop would have been sent before a cow that is summoned now.
+    let later = watch(&instance, &mut ann, |_| true).await;
     assert!(
         !later
             .iter()

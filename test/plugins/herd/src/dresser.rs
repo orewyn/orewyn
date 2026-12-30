@@ -48,9 +48,7 @@ impl Dresser {
             // A grass block without snow.
             "enderman" => looks.number("carried_block", 9).flag("angry", true),
             "evoker" => looks.name("spell", "fangs").flag("celebrating", true),
-            "piglin" => looks
-                .flag("dancing", true)
-                .flag("charging_crossbow", true),
+            "piglin" => looks.flag("dancing", true).flag("charging_crossbow", true),
             "pillager" => looks
                 .flag("charging_crossbow", true)
                 .flag("celebrating", true),

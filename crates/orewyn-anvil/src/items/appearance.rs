@@ -167,7 +167,6 @@ fn of_a_villager(kind: &str, c: &NbtCompound, out: &mut Packed) {
 }
 
 /// The keys that only a mob of a world has.
-// complexity: 21, from before the limit (#1446)
 fn own_flags(kind: &str, c: &NbtCompound, out: &mut Packed) {
     match kind {
         // What the cart's screen shows.
@@ -179,21 +178,7 @@ fn own_flags(kind: &str, c: &NbtCompound, out: &mut Packed) {
             out.value(14, MetadataValue::Text(output.unwrap_or_default()));
         }
         "horse" | "donkey" | "mule" | "llama" | "trader_llama" | "skeleton_horse"
-        | "zombie_horse" | "camel" | "camel_husk" => {
-            if set(c, "Tame") {
-                out.bits(18, Out::Byte, 0x02);
-            }
-            // The others have another value there, or none.
-            let carries = matches!(kind, "donkey" | "mule" | "llama" | "trader_llama");
-            if carries && set(c, "ChestedHorse") {
-                out.value(19, MetadataValue::Bool(true));
-            }
-            // A horse's colour and markings are saved as the client takes them.
-            let coat = number(c, "Variant").filter(|v| v & 0xff < 7 && (0..5).contains(&(v >> 8)));
-            if let ("horse", Some(coat), Some(at)) = (kind, coat, row(kind, "color")) {
-                out.value(at.index, MetadataValue::Int(coat));
-            }
-        }
+        | "zombie_horse" | "camel" | "camel_husk" => of_a_mount(kind, c, out),
         "fox" if set(c, "Crouching") => out.bits(19, Out::Byte, 0x04),
         "goat" => {
             for (index, key) in [
@@ -206,30 +191,50 @@ fn own_flags(kind: &str, c: &NbtCompound, out: &mut Packed) {
                 }
             }
         }
-        "panda" => {
-            const GENES: [&str; 7] = [
-                "normal",
-                "lazy",
-                "worried",
-                "playful",
-                "brown",
-                "weak",
-                "aggressive",
-            ];
-            for (index, key) in [(21, "MainGene"), (22, "HiddenGene")] {
-                let gene = c.get(key).and_then(Nbt::as_str);
-                let at = gene.and_then(|g| GENES.iter().position(|n| *n == g));
-                if let Some(at) = at.and_then(|at| i8::try_from(at).ok()) {
-                    out.value(index, MetadataValue::Byte(at));
-                }
-            }
-        }
+        "panda" => genes(c, out),
         "tropical_fish" => {
             if let Some(variant) = number(c, "Variant") {
                 out.value(17, MetadataValue::Int(variant));
             }
         }
         _ => {}
+    }
+}
+
+/// What a horse or a kind like it shows.
+fn of_a_mount(kind: &str, c: &NbtCompound, out: &mut Packed) {
+    if set(c, "Tame") {
+        out.bits(18, Out::Byte, 0x02);
+    }
+    // The others have another value there, or none.
+    let carries = matches!(kind, "donkey" | "mule" | "llama" | "trader_llama");
+    if carries && set(c, "ChestedHorse") {
+        out.value(19, MetadataValue::Bool(true));
+    }
+    // A horse's colour and markings are saved as the client takes them.
+    let coat = number(c, "Variant").filter(|v| v & 0xff < 7 && (0..5).contains(&(v >> 8)));
+    if let ("horse", Some(coat), Some(at)) = (kind, coat, row(kind, "color")) {
+        out.value(at.index, MetadataValue::Int(coat));
+    }
+}
+
+/// The two genes of a panda.
+fn genes(c: &NbtCompound, out: &mut Packed) {
+    const GENES: [&str; 7] = [
+        "normal",
+        "lazy",
+        "worried",
+        "playful",
+        "brown",
+        "weak",
+        "aggressive",
+    ];
+    for (index, key) in [(21, "MainGene"), (22, "HiddenGene")] {
+        let gene = c.get(key).and_then(Nbt::as_str);
+        let at = gene.and_then(|g| GENES.iter().position(|n| *n == g));
+        if let Some(at) = at.and_then(|at| i8::try_from(at).ok()) {
+            out.value(index, MetadataValue::Byte(at));
+        }
     }
 }
 

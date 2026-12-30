@@ -54,9 +54,9 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ANY_CLICK, BodyArmor, Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules,
-    MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList, SpawnPlace,
-    Taming,
+    ANY_CLICK, BodyArmor, Breeding, GearSlot, Healing, ListedMob, MobAction, MobHealth, MobMind,
+    MobRules, MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList,
+    SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -102,12 +102,12 @@ impl MobMind for Walker {
         assert!(!(self.fragile && shown), "the sheep saw a stick");
         let bucks = (senses.players.iter())
             .any(|p| p.held[0].as_deref() == stick && senses.riders.contains(&p.id));
-        let [x, y, z] = senses.feet;
+        let [x, y, z] = senses.feet.into();
         let below = [floor(x), floor(y) - 1, floor(z)];
         MobAction {
             drive: Drive {
                 side: 0.0,
-                ahead: if !self.still && !senses.sitting && world.solid(below) {
+                ahead: if !self.still && !senses.sitting && world.solid(below.into()) {
                     0.25
                 } else {
                     0.0
@@ -275,7 +275,10 @@ impl Herd {
         }
         let kind = |name: &str| MobType {
             kind: name.to_string(),
-            health: Some((10.0, 10.0)),
+            health: Some(MobHealth {
+                wild: 10.0,
+                tamed: 10.0,
+            }),
             eats: eats(name),
             leashes: true,
             rules: rules(name),

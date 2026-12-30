@@ -97,7 +97,7 @@ pub(super) fn drips_through(w: &World<'_>, state: State) -> bool {
         let boxes = w.data.shapes.of(state);
         boxes
             .iter()
-            .any(|b| column(b.min[0], b.max[0]) && column(b.min[2], b.max[2]))
+            .any(|b| column(b.min.x, b.max.x) && column(b.min.z, b.max.z))
     };
     state == w.data.air || !fluid(w, state) && !blocked()
 }

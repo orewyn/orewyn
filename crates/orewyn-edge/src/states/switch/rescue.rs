@@ -60,7 +60,7 @@ impl Rescue {
         world::message(io, &Text::plain(why)).await?;
         Ok(Self {
             left: VecDeque::new(),
-            until: Instant::now() + WITHIN,
+            until: ctx.clock.now() + WITHIN,
         })
     }
 
@@ -72,7 +72,7 @@ impl Rescue {
         ctx: &EdgeContext,
         (profile, connection): (&Profile, &ConnectionInfo),
     ) -> Result<Option<Switching>, EdgeError> {
-        if Instant::now() >= self.until {
+        if ctx.clock.now() >= self.until {
             return kick(io, &Text::plain(NOWHERE)).await.map(|()| None);
         }
         if self.left.is_empty() {

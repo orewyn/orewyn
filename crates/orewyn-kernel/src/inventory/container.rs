@@ -11,8 +11,30 @@ use crate::kernel::tick::State;
 
 pub(crate) use super::kind::Kind;
 
-/// The other half of a double chest, and whether `pos` is the first half.
-fn partner(pos: Pos, properties: &[(Arc<str>, Arc<str>)]) -> Option<(Pos, bool)> {
+/// What a state says about the container that its block is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Container {
+    kind: Kind,
+    /// The registry index of the block: the other half of a double chest is of the same one.
+    block: u32,
+    /// For half of a double chest: the side of the other half, and whether this one is first.
+    partner: Option<(Side, bool)>,
+}
+
+impl Container {
+    pub(crate) fn of(registry: &BlockRegistry, state: u32) -> Option<Self> {
+        let kind = Kind::of(registry.block_name(state)?)?;
+        let info = registry.state(state)?;
+        Some(Self {
+            kind,
+            block: info.block,
+            partner: partner(&info.properties),
+        })
+    }
+}
+
+/// Where the other half of a double chest is, and whether this half is the first.
+fn partner(properties: &[(Arc<str>, Arc<str>)]) -> Option<(Side, bool)> {
     let get = |name: &str| properties.iter().find(|p| &*p.0 == name).map(|p| &*p.1);
     let right = match get("type")? {
         "right" => true,
@@ -26,39 +48,49 @@ fn partner(pos: Pos, properties: &[(Arc<str>, Arc<str>)]) -> Option<(Pos, bool)>
         "east" => (Side::South, Side::North),
         _ => return None,
     };
-    let side = if right { counter } else { clockwise };
-    Some((side.from(pos), right))
+    Some((if right { counter } else { clockwise }, right))
 }
 
 /// The kind of the block at `pos`, with the positions that its screen shows: both halves
-/// of a double chest, the first half first. `state_at` reads the block state of a position.
-pub(crate) fn resolve(
-    registry: &BlockRegistry,
+/// of a double chest, the first half first. `of` tells what a state is, and `state_at` reads
+/// the block state of a position.
+pub(crate) fn halves(
+    of: impl Fn(u32) -> Option<Container>,
     state_at: impl Fn(Pos) -> Option<u32>,
     pos: Pos,
 ) -> Option<(Kind, Vec<Pos>)> {
-    let state = state_at(pos)?;
-    let name = registry.block_name(state)?;
-    let kind = Kind::of(name)?;
-    let properties = &registry.state(state)?.properties;
-    let other = partner(pos, properties)
-        .filter(|(at, _)| state_at(*at).is_some_and(|s| registry.block_name(s) == Some(name)));
+    let here = of(state_at(pos)?)?;
+    let other = here
+        .partner
+        .map(|(side, first)| (side.from(pos), first))
+        .filter(|(at, _)| {
+            let there = state_at(*at).and_then(&of);
+            there.is_some_and(|t| t.block == here.block)
+        });
     let at = match other {
         Some((other, true)) => vec![pos, other],
         Some((other, false)) => vec![other, pos],
         None => vec![pos],
     };
-    Some((kind, at))
+    Some((here.kind, at))
+}
+
+/// [`halves`] for a reader that has no table of the states of a world.
+pub(crate) fn resolve(
+    registry: &BlockRegistry,
+    state_at: impl Fn(Pos) -> Option<u32>,
+    pos: Pos,
+) -> Option<(Kind, Vec<Pos>)> {
+    halves(|state| Container::of(registry, state), state_at, pos)
 }
 
 impl Editor<'_> {
     /// Tells the comparators that read the container at `pos` that its contents changed.
     pub(crate) fn tell_comparators(&mut self, pos: Pos) {
         // The comparators of both halves of a large chest hear of a change in either.
-        let chunks = &*self.chunks;
-        let halves = chunks
-            .registry()
-            .and_then(|r| resolve(r, |at| chunks.state(at), pos))
+        let halves = self
+            .chunks
+            .container(pos)
             .map_or_else(|| vec![pos], |(_, at)| at);
         for pos in halves {
             if let Some(state) = self.chunks.state(pos) {
@@ -71,8 +103,7 @@ impl Editor<'_> {
 impl State {
     /// The kind of the block at `pos`, with the positions that its screen shows.
     pub(crate) fn container_at(&self, world: &str, pos: Pos) -> Option<(Kind, Vec<Pos>)> {
-        let chunks = self.chunks.get(world)?;
-        resolve(chunks.registry()?, |at| chunks.state(at), pos)
+        self.chunks.get(world)?.container(pos)
     }
 
     /// Whether the block at `pos` is still of `kind` and has its block entity.

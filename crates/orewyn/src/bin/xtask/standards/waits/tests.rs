@@ -1,8 +1,12 @@
+use std::collections::BTreeMap;
+use std::fs;
+
 use super::*;
+use crate::standards::counts::{Counts, read};
 
 /// The lines of the refused waits in the body of a test, which starts at line 1.
 fn refused(body: &str) -> Vec<usize> {
-    functions::fixed_waits(&format!("async fn a_test() {{ {body}\n}}")).unwrap()
+    functions::fixed_waits("a.rs", &format!("async fn a_test() {{ {body}\n}}")).unwrap()
 }
 
 #[test]
@@ -55,14 +59,24 @@ fn a_helper_of_the_file_that_ends_in_a_fixed_wait_is_one() {
     let helper = "async fn put(ann: &mut Player) {\nann.click().await;\nann.wait(400).await;\n}\n";
     let test = "async fn a_test() {\nput(&mut ann).await;\nassert!(ann.has());\n}\n";
     assert_eq!(
-        functions::fixed_waits(&format!("{helper}{test}")).unwrap(),
+        functions::fixed_waits("a.rs", &format!("{helper}{test}")).unwrap(),
         [6],
         "the call, not the helper"
     );
     // A name of the file is not the one of the shared helpers.
     let own = "async fn others(c: &mut C, done: D) {\nc.until(done).await;\n}\n\
                async fn a_test() {\nothers(&mut ann, done).await;\nassert!(ann.has());\n}\n";
-    assert!(functions::fixed_waits(own).unwrap().is_empty());
+    assert!(functions::fixed_waits("a.rs", own).unwrap().is_empty());
+}
+
+#[test]
+fn only_the_shared_window_helpers_may_assert_after_a_fixed_wait() {
+    let helper = "async fn stays(c: &mut C) {\nc.wait(400).await;\nassert!(c.holds());\n}\n";
+    let waits = |path: &str, text: &str| functions::fixed_waits(path, text).unwrap();
+    let shared = "crates/orewyn/tests/it/common/worlds.rs";
+    assert!(waits(shared, helper).is_empty());
+    assert_eq!(waits("crates/orewyn/tests/it/chat.rs", helper), [2]);
+    assert_eq!(waits(shared, &helper.replace("stays", "lasts")), [2]);
 }
 
 fn counts(all: &[(&str, usize)]) -> Counts {
@@ -78,11 +92,11 @@ fn a_file_has_exactly_what_its_list_says() {
     ]);
     let mut problems = Vec::new();
     let listed = counts(&[("a.rs", 1), ("b.rs", 1), ("c.rs", 2), ("gone.rs", 1)]);
-    compare(&found, &listed, &mut problems);
+    RULE.compare(&found, &listed, &mut problems);
     assert_eq!(problems.len(), 3, "{problems:?}");
     assert!(problems[0].starts_with("a.rs: 2 fixed waits before an assertion, at the lines 3, 9"));
-    assert!(problems[1].starts_with("c.rs: 1 fixed waits are left"));
-    assert!(problems[2].starts_with("gone.rs: 0 fixed waits are left"));
+    assert!(problems[1].starts_with("c.rs: 1 fixed waits before an assertion are left"));
+    assert!(problems[2].starts_with("gone.rs: 0 fixed waits before an assertion are left"));
 }
 
 #[test]
@@ -90,7 +104,7 @@ fn a_list_never_grows_but_a_moved_file_keeps_its_count() {
     let main = counts(&[("a.rs", 2), ("moved.rs", 3)]);
     let growths = |listed: &[(&str, usize)]| {
         let mut problems = Vec::new();
-        grown(&main, &counts(listed), |p| p != "moved.rs", &mut problems);
+        RULE.grown(&main, &counts(listed), |p| p != "moved.rs", &mut problems);
         problems.len()
     };
     assert_eq!(growths(&[("a.rs", 1), ("new.rs", 3)]), 0);
@@ -104,6 +118,7 @@ fn a_line_that_is_no_entry_or_comes_twice_is_a_problem() {
     let mut problems = Vec::new();
     let mut listed = Counts::new();
     read(
+        RULE.old,
         "x",
         "a.rs 2\nb.rs\nc.rs 0\na.rs 1\n",
         &mut listed,
@@ -129,10 +144,12 @@ fn a_wait_that_the_code_of_main_has_may_be_listed() {
     git(&[&who[..], &["commit", "-q", "--no-verify", "-m", "a"]].concat());
 
     let listed = counts(&[("a.rs", 1), ("new.rs", 1)]);
-    let main = with_code_of_main(root, "HEAD", counts(&[("b.rs", 2)]), &listed).unwrap();
+    let main = RULE
+        .with_code_of_main(root, "HEAD", counts(&[("b.rs", 2)]), &listed)
+        .unwrap();
     assert_eq!(main, counts(&[("a.rs", 1), ("b.rs", 2)]));
     let mut problems = Vec::new();
-    grown(&main, &listed, |_| true, &mut problems);
+    RULE.grown(&main, &listed, |_| true, &mut problems);
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(problems[0].starts_with("new.rs: "));
 }

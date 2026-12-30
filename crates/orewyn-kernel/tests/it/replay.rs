@@ -6,7 +6,7 @@ use crate::common;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use common::{join_rx, parts_full, request};
+use common::{join_rx, parts_full, request, ticks_pass};
 use orewyn_kernel::replay::{
     Header, MemorySink, Recorder, Stepper, TickRecord, read, write_header,
 };
@@ -204,7 +204,7 @@ async fn what_was_taken_between_ticks_replays_to_the_same_digests() {
         full: true,
     });
     let kernel = Kernel::start(parts).unwrap();
-    let pause = || tokio::time::sleep(Duration::from_millis(50));
+    let pause = || orewyn_model::clock::sleep(Duration::from_millis(50));
     pause().await;
     let (ann, _ann_sees) = join_rx(&link, "Ann");
     pause().await;
@@ -215,7 +215,7 @@ async fn what_was_taken_between_ticks_replays_to_the_same_digests() {
     drop(link.rcon("list".to_owned()));
     link.left(bob);
     chat(&link, ann, "three");
-    tokio::time::sleep(Duration::from_millis(700)).await;
+    ticks_pass(&kernel, 2).await;
     kernel.shutdown();
     let ticks = read(&sink.bytes()).unwrap().ticks;
     let taken = ticks.iter().flat_map(|t| &t.inputs).any(|i| {

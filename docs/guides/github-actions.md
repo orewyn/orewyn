@@ -46,6 +46,8 @@ A merge without code starts no job on main but Gate of *Build of main*.
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
+Each shard fetches the [published test vectors](../design/testing.md#published-test-vectors) before its tests.
+
 The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): eight tests at once on each runner ([ADR-2713](../adr/ADR-2713-a-runner-runs-two-tests-for-each-processor.md)), about two minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
@@ -69,6 +71,10 @@ Every job that builds or tests takes the compiler of `rust-toolchain.toml` from 
 Lint, Build the tests, Build the test plugins, the tests that run cargo and the examples start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file and folder that did not change the time it had at that build, so cargo compiles only what the others touch. Folders count because a build script can name one, as that of `orewyn-model` names `schema/java`. They are slow after a change that everything depends on. The test plugins are built without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 10 GB. It keeps a build only from a job that passed. Build the tests and the examples optimise every crate but `orewyn` ([ADR-2704](../adr/ADR-2704-the-tests-on-github-run-on-optimised-libraries.md)): a change to a library takes longer to build, and its tests need a third of the processor time. No job keeps the compiler's incremental state, and the test programs hold no symbols, because every job that starts from the build downloads all of it ([ADR-2675](../adr/ADR-2675-the-build-of-main-holds-no-incremental-state.md)). A crash in a test on GitHub therefore shows no function names: run the test locally to see them. The nightly run restores no build.
 
 GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It and `Stop a run that cannot merge` are the only jobs of the check that may write, and none runs code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0695](../adr/ADR-0695-a-build-is-saved-after-the-recordings-are-used.md)).
+
+## The seeds
+
+The shards run on seed 0. *Full sweep* also has one job for each of the seeds 1, 2 and 3, which runs the tests of the nextest profile `seeds` from the same build ([ADR-3262](../adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md)). The name of the job is its seed, and each failed test prints [how to run it again](../design/testing.md#a-failed-test).
 
 ## Before the repository is public
 

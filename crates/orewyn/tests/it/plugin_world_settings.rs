@@ -2,6 +2,7 @@
 //! another hears of it; the other worlds keep theirs. A plugin reads and sets how long the
 //! weather lasts.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
 
@@ -24,29 +25,23 @@ fn centred(border: &InitializeBorder) -> bool {
 async fn expect_messages(client: &mut TestClient, parts: &[&str]) {
     let mut missing = parts.to_vec();
     let mut got = Vec::new();
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let until = clock::now() + Duration::from_secs(10);
     while !missing.is_empty() {
         if let Some(Seen::Message(m)) = client.next_seen(Duration::from_millis(500)).await.unwrap()
         {
             missing.retain(|part| !m.contains(part));
             got.push(m);
         }
-        assert!(
-            tokio::time::Instant::now() < until,
-            "no message {missing:?} in {got:?}"
-        );
+        assert!(clock::now() < until, "no message {missing:?} in {got:?}");
     }
 }
 
 /// Reads until the client has what `done` looks for.
 pub(crate) async fn read_until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let until = clock::now() + Duration::from_secs(10);
     while !done(client) {
         client.next_seen(Duration::from_millis(100)).await.unwrap();
-        assert!(
-            tokio::time::Instant::now() < until,
-            "the client never had it"
-        );
+        assert!(clock::now() < until, "the client never had it");
     }
 }
 
@@ -99,9 +94,9 @@ async fn a_match_world_has_settings_of_its_own_and_loses_them_when_it_unloads() 
     // settings that the plugin gives it and none left over.
     let (mut cat, _) = join(&instance, "Cat").await;
     // Creative, which the plugin made the mode of new players while Bob was here.
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let until = clock::now() + Duration::from_secs(10);
     while !matches!(next_seen(&mut cat).await, Seen::GameMode(1)) {
-        assert!(tokio::time::Instant::now() < until, "Cat never got it");
+        assert!(clock::now() < until, "Cat never got it");
     }
     read_until(&mut ann, |c| {
         c.border().is_some_and(|b| b.new_size > 1_000_000.0)
@@ -162,14 +157,14 @@ async fn a_plugin_pauses_a_clock_and_sets_its_rate() {
 /// The plugin's answer to `timers read`.
 async fn read_timers(client: &mut TestClient) -> String {
     client.command("timers read").await.unwrap();
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let until = clock::now() + Duration::from_secs(10);
     loop {
         if let Some(Seen::Message(m)) = client.next_seen(Duration::from_millis(100)).await.unwrap()
             && m.contains("timers ")
         {
             return m;
         }
-        assert!(tokio::time::Instant::now() < until, "no timers");
+        assert!(clock::now() < until, "no timers");
     }
 }
 
@@ -185,8 +180,8 @@ fn weather_log() -> Vec<String> {
 /// The messages of the next half second.
 async fn messages(client: &mut TestClient) -> Vec<String> {
     let mut got = Vec::new();
-    let until = tokio::time::Instant::now() + Duration::from_millis(500);
-    while tokio::time::Instant::now() < until {
+    let until = clock::now() + Duration::from_millis(500);
+    while clock::now() < until {
         if let Some(Seen::Message(m)) = client.next_seen(Duration::from_millis(100)).await.unwrap()
         {
             got.push(m);

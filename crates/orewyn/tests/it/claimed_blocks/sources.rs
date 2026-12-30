@@ -2,8 +2,9 @@
 //! and not what vanilla would
 //! ([ADR-0669](../../../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, TestClient};
@@ -30,7 +31,7 @@ async fn start() -> (Instance, TestClient) {
 async fn given(ann: &mut TestClient, name: &str, never: &[&str]) -> (i32, i32) {
     let id = registry_id("mob_effect", name);
     let never: Vec<i32> = never.iter().map(|n| registry_id("mob_effect", n)).collect();
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         for event in ann.effected_in(Duration::from_millis(500)).await.unwrap() {
             if let Effected::Started {
@@ -46,7 +47,7 @@ async fn given(ann: &mut TestClient, name: &str, never: &[&str]) -> (i32, i32) {
                 }
             }
         }
-        assert!(Instant::now() < deadline, "no {name}");
+        assert!(clock::now() < deadline, "no {name}");
     }
 }
 

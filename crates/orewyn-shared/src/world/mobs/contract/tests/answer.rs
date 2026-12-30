@@ -9,7 +9,7 @@ fn an_answer_round_trips() {
         number: 4,
         action: MobAction {
             yaw: 90.0,
-            head: [1.0, 2.0],
+            head: [1.0, 2.0].into(),
             drive: Drive {
                 side: 0.0,
                 ahead: 1.0,
@@ -22,7 +22,7 @@ fn an_answer_round_trips() {
             baby: Some(String::from("mule")),
             lays: true,
             hop: Some(0.4),
-            teleport: Some([1.0, 2.0, 3.0]),
+            teleport: Some([1.0, 2.0, 3.0].into()),
             target: MobTarget::Entity(9),
             attack: Some(MobAttack::Hit(MobHit {
                 damage: 3.0,
@@ -32,14 +32,14 @@ fn an_answer_round_trips() {
                     duration: -1,
                 }]),
             })),
-            enter: Some([1, 2, 3]),
+            enter: Some([1, 2, 3].into()),
             gathered: true,
             graze: Some(Graze::Bites),
             door: Some(DoorStrike {
-                at: [1, 2, 3],
+                at: [1, 2, 3].into(),
                 ticks: 5,
             }),
-            jet: Some(Jet::Push([0.1; 3])),
+            jet: Some(Jet::Push([0.1; 3].into())),
             curl: Some(Curl::Stands),
             fuse: Some(Fuse::Explodes),
             looks: MobLooks::default()
@@ -47,7 +47,7 @@ fn an_answer_round_trips() {
                 .flag("charged", true)
                 .number("level", 2),
             take: Some(3),
-            throw_item: Some([4.0; 3]),
+            throw_item: Some([4.0; 3].into()),
             consumes: true,
             keep: true,
             answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
@@ -65,6 +65,7 @@ fn an_answer_round_trips() {
                 projectiles: Vec::from([String::from("trident")]),
                 sound: String::from("entity.breeze.deflect"),
             }),
+            heads: [MobTarget::Entity(8), MobTarget::Nobody, MobTarget::Keep],
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));

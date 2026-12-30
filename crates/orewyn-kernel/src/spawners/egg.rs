@@ -35,7 +35,7 @@ impl WorldChunks {
     /// where nothing does, and in a world without physics.
     fn collision_top(&self, pos: Pos) -> Option<f64> {
         let physics = self.providers.physics.as_ref()?;
-        let tops = physics.boxes(self.state(pos)?).iter().map(|b| b.max[1]);
+        let tops = physics.boxes(self.state(pos)?).iter().map(|b| b.max.y);
         tops.reduce(f64::max)
     }
 
@@ -149,7 +149,7 @@ impl State {
             chunks,
             physics: &*physics,
         };
-        let hit = physics.trace(&sea, eyes, end, &what)?;
+        let hit = physics.trace(&sea, eyes.into(), end.into(), &what)?;
         let pos = <[i32; 3]>::from(hit.pos);
         let name = chunks.block_name_at(pos)?;
         // A waterlogged block is no fluid block, as in vanilla.

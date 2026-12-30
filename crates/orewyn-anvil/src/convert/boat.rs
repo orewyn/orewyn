@@ -22,11 +22,11 @@ pub(super) fn boat(nbt: &NbtCompound) -> Option<SavedBoat> {
     }
     Some(SavedBoat {
         kind,
-        position: entity.base.pos?,
-        motion: entity.base.motion.unwrap_or_default(),
-        rotation: entity.base.rotation.unwrap_or_default(),
+        position: entity.base.pos?.into(),
+        motion: entity.base.motion.unwrap_or_default().into(),
+        rotation: entity.base.rotation.unwrap_or_default().into(),
         nbt: encode_to_vec(&entity.encode()),
-        leash: fence(nbt),
+        leash: fence(nbt).map(Into::into),
     })
 }
 
@@ -42,13 +42,13 @@ pub(super) fn write(
 pub(super) fn compound(boat: &SavedBoat, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut entity = entity_list::loaded(&boat.nbt, what, "a boat")?;
     entity.id = Some(boat.kind.id().to_owned());
-    entity.base.pos = Some(boat.position);
-    entity.base.motion = Some(boat.motion);
-    entity.base.rotation = Some(boat.rotation);
+    entity.base.pos = Some(boat.position.into());
+    entity.base.motion = Some(boat.motion.into());
+    entity.base.rotation = Some(boat.rotation.into());
     let mut out = entity.encode();
     // A leash to another entity has another form, which is written back as it was.
     if let Some(pos) = boat.leash {
-        out.insert(LEASH, Nbt::IntArray(pos.to_vec()));
+        out.insert(LEASH, Nbt::IntArray(<[i32; 3]>::from(pos).to_vec()));
     } else if matches!(out.get(LEASH), Some(Nbt::IntArray(_))) {
         out.remove(LEASH);
     }

@@ -30,7 +30,7 @@ request = ["host:mobs/ground"]
 
 ## The three functions
 
-- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, whether it can be leashed, its [rules](#rules-of-the-body), and the [items](#items-and-clicks) that it wants and answers. A type that you leave out stands still and has no rules.
+- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health (a `MobHealth` of a wild and a tamed one), food, whether it can be leashed, its [rules](#rules-of-the-body), and the [items](#items-and-clicks) that it wants and answers. A type that you leave out stands still and has no rules.
 - `spawns(world)` is asked once at load too. Answer `orewyn::mob_provider::spawns` of the [spawn lists](#spawn-lists).
 - `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does.
 
@@ -286,10 +286,13 @@ Your mind decides when the mob gives in:
 A drive alone does not reach the speed of vanilla's bat. Steer its velocity instead, leave `flight` at `None` so that gravity pulls it as in vanilla, and play 1025 when it takes off:
 
 ```rust,ignore
-let [x, y, z] = senses.velocity;
+use orewyn::chunks::Vec3;
+
+let Vec3 { x, y, z } = senses.velocity;
 let y = y * 0.6;
 // East and up: each axis closes a tenth of the gap to its speed.
-action.jet = Some(Jet::Push([x + (0.5 - x) * 0.1, y + (0.7 - y) * 0.1, z - z * 0.1]));
+let push = Vec3::new(x + (0.5 - x) * 0.1, y + (0.7 - y) * 0.1, z - z * 0.1);
+action.jet = Some(Jet::Push(push));
 action.drive = Drive { ahead: 0.5, ..Drive::default() };
 action.level_event = took_off.then_some(1025);
 ```
@@ -337,6 +340,16 @@ These swim while they are in water, as a fish does (follow a `PathMode::Swim` pa
 Hold one that sinks with `Drive::AFLOAT`, and one that holds its height with `Drive::HOVER`. A guardian and a turtle push ten times as hard as a fish for the same input, and a frog and a nautilus push by the `speed` of their drive.
 
 `looks.flag("moving", true)` draws the spikes of a guardian in and beats its tail. `aims` in its `MobAction` points the beam of a guardian, or the tongue of a frog, at a player or a mob: `MobTarget::Entity(id)`, `Nobody` to end it, or `Keep`. It only shows: the damage of a beam and what a frog eats are yours. It is not saved. A frog shows its tongue only in the pose `using_tongue`.
+
+## The heads of the Wither
+
+`heads` in the `MobAction` of a Wither says whom each head looks at: the middle head, the head on its right and the head on its left, in this order. Each is a `MobTarget`, as `aims` is: `Entity(id)` for a player or a mob, `Nobody` to look ahead, or `Keep`.
+
+```rust
+action.heads = [MobTarget::Entity(player), MobTarget::Entity(mob), MobTarget::Keep];
+```
+
+The heads only look: whom the Wither attacks is its `target`, and each skull is a [shot](#fight) of yours. They are not saved.
 
 ## Attributes of one mob
 

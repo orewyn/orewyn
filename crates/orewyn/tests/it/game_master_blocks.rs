@@ -2,9 +2,11 @@
 //! operator level 2 or more, as vanilla's game master blocks.
 
 use crate::common;
+use crate::common::clock;
 
-use common::building::{joined, passes, place, start, world};
+use common::building::{joined, passes, place, seen_until_ack, start, world};
 use common::lists::Lists;
+use common::movement::PATIENCE;
 use common::worlds::{seen, stays};
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
@@ -28,7 +30,15 @@ async fn dig(client: &mut TestClient, at: [i32; 3], sequence: i32) {
         )
         .await
         .unwrap();
-    seen(client, 600).await;
+}
+
+/// Waits until the client sees air at `at` if `air`, or something else if not.
+async fn turns(client: &mut TestClient, at: [i32; 3], air: bool) {
+    let deadline = clock::now() + PATIENCE;
+    while is_air(client, at) != air && clock::now() < deadline {
+        seen(client, 100).await;
+    }
+    assert_eq!(is_air(client, at), air, "{at:?}");
 }
 
 #[tokio::test]
@@ -42,21 +52,21 @@ async fn only_an_operator_places_and_breaks_game_master_blocks() {
 
     for (x, name) in [(1, "command_block"), (2, "structure_block"), (3, "jigsaw")] {
         place(&mut bob, name, [x, 62, 2], x).await;
-        seen(&mut bob, 600).await;
-        assert!(is_air(&bob, above(x)), "Bob placed a {name}");
+        seen_until_ack(&mut bob, x).await;
+        stays(&mut bob, 300, |c| is_air(c, above(x))).await;
 
         place(&mut ann, name, [x, 62, 2], x).await;
-        seen(&mut ann, 600).await;
-        assert!(!is_air(&ann, above(x)), "Ann could not place a {name}");
+        turns(&mut ann, above(x), false).await;
 
-        seen(&mut bob, 200).await;
+        turns(&mut bob, above(x), false).await;
         dig(&mut bob, above(x), 10 + x).await;
-        seen(&mut ann, 200).await;
-        assert!(!is_air(&ann, above(x)), "Bob broke a {name}");
-        assert!(!is_air(&bob, above(x)), "Bob lost the {name}");
+        seen_until_ack(&mut bob, 10 + x).await;
+        // Bob broke nothing, and lost sight of nothing.
+        stays(&mut ann, 300, |c| !is_air(c, above(x))).await;
+        stays(&mut bob, 300, |c| !is_air(c, above(x))).await;
 
         dig(&mut ann, above(x), 10 + x).await;
-        assert!(is_air(&ann, above(x)), "Ann could not break a {name}");
+        turns(&mut ann, above(x), true).await;
     }
     instance.shutdown().await;
 }
@@ -75,6 +85,7 @@ async fn only_an_operator_cycles_the_level_of_a_light_block() {
 
     // Bob holds a light block, as who aims at one must, and changes and places nothing.
     place(&mut bob, "light", at, 1).await;
+    seen_until_ack(&mut bob, 1).await;
     let light = common::building::state_of("light[level=15]");
     let air = common::building::state_of("air");
     stays(&mut bob, 600, |c| {

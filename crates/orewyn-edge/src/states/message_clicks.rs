@@ -42,8 +42,9 @@ impl MessageClicks {
         &mut self,
         io: &mut Io<marker::Play>,
         mut text: Text,
+        now: Instant,
     ) -> Result<(), EdgeError> {
-        self.offer(&mut text, Instant::now());
+        self.offer(&mut text, now);
         world::message(io, &text).await
     }
 

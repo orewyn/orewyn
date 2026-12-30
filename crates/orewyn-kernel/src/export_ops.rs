@@ -13,6 +13,7 @@ impl State {
     pub(crate) fn save_world(&mut self, world: &str) {
         // A save that a plugin asks for is not left for later.
         self.finish_backup();
+        self.finish_loads(world);
         self.settle_entities(world);
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.flush(&self.pool);
@@ -21,13 +22,15 @@ impl State {
 
     pub(crate) fn load_stored(&mut self, world: &str, at: &[ChunkPos]) {
         if let Some(chunks) = self.chunks.get_mut(world) {
-            chunks.load_stored(&self.pool, at);
+            chunks.load_stored(at);
         }
     }
 
     /// Takes the chunks of an export and writes them on a thread of their own.
     pub(crate) fn export_world(&mut self, world: &str, request: ExportRequest) {
         let path = request.path.clone();
+        // The export holds what was written before it was asked for, so it cannot wait.
+        self.finish_loads(world);
         self.settle_entities(world);
         let started = self.export_job(world, request).and_then(|(exporter, job)| {
             let worlds = Arc::clone(&self.worlds);

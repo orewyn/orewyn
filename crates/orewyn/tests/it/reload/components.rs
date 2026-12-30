@@ -4,6 +4,7 @@
 //! [ADR-0064](../../../../docs/adr/ADR-0064-migrations-on-column-copies.md)).
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -88,7 +89,7 @@ async fn rows_are_migrated_and_carried_over_with_no_plugin_code() {
     run.wait_for_log(&["reload applied", ID]).await;
     // Ticks without a ping pass first: the column is sent to the new copy once, and the plugin
     // must still know the row when the list asks later.
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     run.wait_for("v2 score 42 bonus 84").await;
     run.shutdown().await;
 }

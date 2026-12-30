@@ -1,5 +1,7 @@
 //! Heightmaps: the first free block above each column, for the six vanilla types.
 
+use alloc::sync::Arc;
+
 use crate::world::bits::{BitStorage, pack};
 use crate::world::error::WorldError;
 use crate::world::palette::ceil_log2;
@@ -52,7 +54,7 @@ impl HeightmapKind {
 /// dimension, as vanilla stores it. A column with no block has 0.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Heightmaps {
-    maps: [Option<Box<[u16; 256]>>; 6],
+    maps: [Option<Arc<[u16; 256]>>; 6],
 }
 
 impl Heightmaps {
@@ -63,9 +65,25 @@ impl Heightmaps {
         map.get((z & 15) * 16 + (x & 15)).copied()
     }
 
-    /// Sets the whole map of a kind.
+    /// Sets the whole map of a kind. A map that stays the same stays shared with the clones.
     pub fn set_map(&mut self, kind: HeightmapKind, values: [u16; 256]) {
-        self.maps[kind as usize] = Some(Box::new(values));
+        if self.map(kind) != Some(&values) {
+            self.maps[kind as usize] = Some(Arc::new(values));
+        }
+    }
+
+    /// Sets the value of one column (`x` and `z` 0 to 15) of a map that is set. The map is
+    /// written in place, and copied first only where a clone shares it.
+    pub fn set(&mut self, kind: HeightmapKind, x: usize, z: usize, value: u16) {
+        let at = (z & 15) * 16 + (x & 15);
+        let Some(map) = &mut self.maps[kind as usize] else {
+            return;
+        };
+        if map.get(at).is_some_and(|old| *old != value)
+            && let Some(old) = Arc::make_mut(map).get_mut(at)
+        {
+            *old = value;
+        }
     }
 
     /// The whole map of a kind, in `z * 16 + x` order, if it is set.

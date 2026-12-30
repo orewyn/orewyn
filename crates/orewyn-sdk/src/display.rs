@@ -8,8 +8,8 @@
 //!
 //! fn welcome(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 //!     let title = text!("Welcome").color("gold");
-//!     ctx.title(player, &title, &Text::plain("to the lobby"), [10, 60, 10])?;
-//!     ctx.action_bar(player, &text!("{} online", 3))
+//!     ctx.title(player, title, "to the lobby", [10, 60, 10])?;
+//!     ctx.action_bar(player, text!("{} online", 3))
 //! }
 //! # let _ = welcome;
 //! ```
@@ -23,6 +23,8 @@ mod outline;
 mod particles;
 mod sound;
 mod tab;
+#[cfg(orewyn_worlds)]
+mod title;
 
 pub use board::{Team, Who};
 pub use environment::Weather;
@@ -77,13 +79,24 @@ mod calls {
     use crate::world::host::display::write;
 
     impl Ctx {
-        /// A system message with colours and styles.
+        /// Sends a system message to a player, a plain string or a styled [`Text`].
+        /// Needs `host:display/write`.
+        ///
+        /// ```
+        /// use orewyn::prelude::*;
+        ///
+        /// fn greet(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+        ///     ctx.tell(player, "Welcome.")?;
+        ///     ctx.tell(player, text!("Have fun.").color("gold"))
+        /// }
+        /// # let _ = greet;
+        /// ```
         ///
         /// # Errors
         ///
         /// When the handle is stale or the permission is missing.
-        pub fn tell_styled(&mut self, player: PlayerHandle, text: &Text) -> Result<(), Error> {
-            Ok(write::message(player.to_wit(), &text.to_wire())?)
+        pub fn tell(&mut self, player: PlayerHandle, text: impl Into<Text>) -> Result<(), Error> {
+            Ok(write::message(player.to_wit(), &text.into().to_wire())?)
         }
 
         /// Answers a command of standard input or RCON, with the number of
@@ -92,8 +105,8 @@ mod calls {
         /// # Errors
         ///
         /// When the plugin has no grant.
-        pub fn answer_console(&mut self, console: u32, text: &Text) -> Result<(), Error> {
-            Ok(write::answer_console(console, &text.to_wire())?)
+        pub fn answer_console(&mut self, console: u32, text: impl Into<Text>) -> Result<(), Error> {
+            Ok(write::answer_console(console, &text.into().to_wire())?)
         }
 
         /// Gives a command its result, with the number of
@@ -123,30 +136,12 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale.
-        pub fn action_bar(&mut self, player: PlayerHandle, text: &Text) -> Result<(), Error> {
-            Ok(write::action_bar(player.to_wit(), &text.to_wire())?)
-        }
-
-        /// A title and a subtitle. `times` is fade in, stay and fade out, in ticks.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale.
-        pub fn title(
+        pub fn action_bar(
             &mut self,
             player: PlayerHandle,
-            title: &Text,
-            subtitle: &Text,
-            [fade_in, stay, fade_out]: [u32; 3],
+            text: impl Into<Text>,
         ) -> Result<(), Error> {
-            Ok(write::title(
-                player.to_wit(),
-                &title.to_wire(),
-                &subtitle.to_wire(),
-                fade_in,
-                stay,
-                fade_out,
-            )?)
+            Ok(write::action_bar(player.to_wit(), &text.into().to_wire())?)
         }
 
         /// Shows a boss bar, or changes the one with this number. Each plugin
@@ -160,7 +155,7 @@ mod calls {
             &mut self,
             player: PlayerHandle,
             bar: u32,
-            name: &Text,
+            name: impl Into<Text>,
             progress: f32,
             color: BarColor,
             notches: u8,
@@ -171,7 +166,7 @@ mod calls {
                 reason = "clamped to 0..=1000 first"
             )]
             let thousandths = (progress.clamp(0.0, 1.0) * 1000.0) as u32;
-            let (to, wire) = (player.to_wit(), name.to_wire());
+            let (to, wire) = (player.to_wit(), name.into().to_wire());
             Ok(write::boss_bar(
                 to,
                 bar,
@@ -189,15 +184,6 @@ mod calls {
         /// When the handle is stale.
         pub fn remove_boss_bar(&mut self, player: PlayerHandle, bar: u32) -> Result<(), Error> {
             Ok(write::remove_boss_bar(player.to_wit(), bar)?)
-        }
-
-        /// Takes the title off the screen.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale.
-        pub fn clear_title(&mut self, player: PlayerHandle) -> Result<(), Error> {
-            Ok(write::clear_title(player.to_wit())?)
         }
     }
 }

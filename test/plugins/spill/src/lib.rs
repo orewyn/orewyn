@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use orewyn::chunks::codec::{
     decode_chunk, decode_chunks, decode_positions, encode_chunk, encode_chunks, encode_spawn,
 };
-use orewyn::chunks::{Chunk, ChunkPos, Status, StatusPlan, Step};
+use orewyn::chunks::{BlockPos, Chunk, ChunkPos, Status, StatusPlan, Step};
 use orewyn::world::host::blocks::read;
 use orewyn::world::host::types::handles::WorldHandle;
 
@@ -82,7 +82,7 @@ impl Spill {
     }
 
     fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
-        Ok(encode_spawn(Some((8, Y + 2, 8))))
+        Ok(encode_spawn(Some(BlockPos::new(8, Y + 2, 8))))
     }
 }
 

@@ -147,7 +147,6 @@ fn burn_neighbours(
 }
 
 /// New flames in the air near blocks that can burn.
-// complexity: 27, from before the limit (#1446)
 fn catch(
     w: &World<'_>,
     pending: &mut Pending<'_>,
@@ -163,29 +162,41 @@ fn catch(
                     continue;
                 }
                 let to = [x + dx, y + dy, z + dz];
-                let seen = World {
-                    view: &*pending,
-                    ..*w
-                };
-                let lure = catch_odds(&seen, to);
-                if lure == 0 {
-                    continue;
-                }
-                let mut chance = (lure + 40 + DIFFICULTY * 7) / (age + 30);
-                if humid {
-                    chance /= 2;
-                }
-                let height = u32::try_from(dy - 1).unwrap_or(0);
-                if chance == 0 || random.next_below(100 + height * 100) > chance || near_rain(w, to)
-                {
-                    continue;
-                }
-                let older = 15.min(age + random.next_below(5) / 4);
-                if let Some(next) = aged(&seen, to, older) {
-                    pending.changes.insert(to, next);
-                }
+                catch_at(w, pending, to, dy, age, humid, random);
             }
         }
+    }
+}
+
+/// A new flame at `to`, which is `dy` blocks above the flame it comes from, if it catches.
+fn catch_at(
+    w: &World<'_>,
+    pending: &mut Pending<'_>,
+    to: Pos,
+    dy: i32,
+    age: u32,
+    humid: bool,
+    random: &mut TickRandom,
+) {
+    let seen = World {
+        view: &*pending,
+        ..*w
+    };
+    let lure = catch_odds(&seen, to);
+    if lure == 0 {
+        return;
+    }
+    let mut chance = (lure + 40 + DIFFICULTY * 7) / (age + 30);
+    if humid {
+        chance /= 2;
+    }
+    let height = u32::try_from(dy - 1).unwrap_or(0);
+    if chance == 0 || random.next_below(100 + height * 100) > chance || near_rain(w, to) {
+        return;
+    }
+    let older = 15.min(age + random.next_below(5) / 4);
+    if let Some(next) = aged(&seen, to, older) {
+        pending.changes.insert(to, next);
     }
 }
 

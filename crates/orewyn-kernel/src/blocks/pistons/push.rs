@@ -40,10 +40,10 @@ impl Mover<'_> {
     fn shift(&self, met: &mut Met<'_>, body: Aabb, motion: [f64; 3]) {
         let motion = met.limit(motion);
         let e = &mut *met.entity;
-        let moved = self
-            .physics
-            .collide(&Blocks(self.chunks), body, motion, 0.0, e.on_ground);
-        for (position, moved) in e.position.iter_mut().zip(moved) {
+        let moved =
+            self.physics
+                .collide(&Blocks(self.chunks), body, motion.into(), 0.0, e.on_ground);
+        for (position, moved) in e.position.iter_mut().zip(<[f64; 3]>::from(moved)) {
             *position += moved;
         }
         e.pushed = true;
@@ -55,21 +55,21 @@ impl Mover<'_> {
         let ways = self
             .boxes
             .iter()
-            .map(|b| b.expanded(along(self.way, delta)));
+            .map(|b| b.expanded(along(self.way, delta).into()));
         let carried = honey.then(|| self.carried());
         ways.chain(carried).reduce(|a, b| Aabb {
-            min: std::array::from_fn(|i| at(a.min, i).min(at(b.min, i))),
-            max: std::array::from_fn(|i| at(a.max, i).max(at(b.max, i))),
+            min: std::array::from_fn(|i| at(a.min.into(), i).min(at(b.min.into(), i))).into(),
+            max: std::array::from_fn(|i| at(a.max.into(), i).max(at(b.max.into(), i))).into(),
         })
     }
 
     /// Where what honey carries is.
     fn carried(&self) -> Aabb {
-        let top = self.boxes.iter().map(|b| at(b.max, 1)).fold(0.0, f64::max);
+        let top = self.boxes.iter().map(|b| b.max.y).fold(0.0, f64::max);
         let [x, y, z] = origin(&self.push);
         Aabb {
-            min: [x, top, z],
-            max: [x + 1.0, y + CARRIES, z + 1.0],
+            min: [x, top, z].into(),
+            max: [x + 1.0, y + CARRIES, z + 1.0].into(),
         }
     }
 
@@ -80,7 +80,7 @@ impl Mover<'_> {
             let area = swept(*b, self.way, delta);
             area.intersects(&body).then(|| out_of(area, self.way, body))
         };
-        let near = |b: &Aabb| b.expanded(along(self.way, delta)).intersects(&body);
+        let near = |b: &Aabb| b.expanded(along(self.way, delta).into()).intersects(&body);
         if !self.boxes.iter().any(near) {
             return;
         }
@@ -105,16 +105,16 @@ impl Mover<'_> {
         let body = met.body();
         let low = self.push.pos.map(f64::from);
         let base = Aabb {
-            min: low,
-            max: low.map(|v| v + 1.0),
+            min: low.into(),
+            max: low.map(|v| v + 1.0).into(),
         };
         if !base.intersects(&body) {
             return;
         }
         let back = self.way.opposite();
         let shared = Aabb {
-            min: std::array::from_fn(|a| at(body.min, a).max(at(base.min, a))),
-            max: std::array::from_fn(|a| at(body.max, a).min(at(base.max, a))),
+            min: std::array::from_fn(|a| at(body.min.into(), a).max(at(base.min.into(), a))).into(),
+            max: std::array::from_fn(|a| at(body.max.into(), a).min(at(base.max.into(), a))).into(),
         };
         let whole = out_of(base, back, body) + GAP;
         if (whole - (out_of(base, back, shared) + GAP)).abs() < GAP {
@@ -184,7 +184,7 @@ fn boxes(physics: &dyn Physics, state: u32, push: &Push) -> Vec<Aabb> {
     physics
         .boxes(state)
         .iter()
-        .map(|b| b.moved(origin))
+        .map(|b| b.moved(origin.into()))
         .collect()
 }
 

@@ -79,11 +79,11 @@ impl State {
     pub(crate) fn break_stand(&mut self, world: &str, placed: &SavedPlaced, drops: Option<bool>) {
         let at = placed.position;
         if let Some(chunks) = self.chunks.get_mut(world) {
-            let pos = crate::kernel::chunks::chunk_of(at[0], at[2]);
+            let pos = crate::kernel::chunks::chunk_of(at.x, at.z);
             chunks.remove_placed(pos, placed.uuid);
             chunks.stands.remove(&placed.uuid);
         }
-        self.hanging_sound(world, at, "armor_stand.break");
+        self.hanging_sound(world, at.into(), "armor_stand.break");
         self.stand_particles(world, placed);
         let Some(itself) = drops else { return };
         let PlacedBody::Stand(stand) = &placed.body else {
@@ -99,10 +99,10 @@ impl State {
                 own = own.map(|stack| stack.with_custom_name(&name));
             }
             if let Some(own) = own {
-                self.making(Cause::Loot, |st| st.drop_from_entity(world, at, own));
+                self.making(Cause::Loot, |st| st.drop_from_entity(world, at.into(), own));
             }
         }
-        let above = [at[0], at[1] + 1.0, at[2]];
+        let above = [at.x, at.y + 1.0, at.z];
         for nbt in &stand.equipment {
             let worn = self.read_item(nbt).filter(|s| !self.vanishes(s));
             if let Some(worn) = worn {
@@ -119,7 +119,7 @@ impl State {
         };
         #[expect(clippy::cast_possible_truncation, reason = "a spread of a few blocks")]
         let spread = [width, height, width].map(|v| (v / 4.0) as f32);
-        let [x, y, z] = placed.position;
+        let [x, y, z] = <[f64; 3]>::from(placed.position);
         let at = [x, y + height * 2.0 / 3.0, z];
         let style = ParticleStyle {
             name: "block".to_owned(),
@@ -177,7 +177,7 @@ impl State {
         let sound = sound.unwrap_or_else(|| "minecraft:item.armor.equip_generic".into());
         let sound = sound.strip_prefix("minecraft:").unwrap_or(&sound);
         let by = SoundCategory::Player;
-        self.sound_near(world, position, sound, by, (1.0, 1.0));
+        self.sound_near(world, position.into(), sound, by, (1.0, 1.0));
         Ok(())
     }
 
@@ -204,7 +204,7 @@ impl State {
             .stand_with(placed, &data)
             .ok_or("the stand cannot be read")?;
         let uuid = named.uuid;
-        let shown = self.stand_name(&named.nbt);
+        let shown = self.custom_name(&named.nbt);
         self.keep_placed(world, named);
         if let Some(id) = self.placed_number(world, uuid) {
             self.tracking.redescribe(id, shown);

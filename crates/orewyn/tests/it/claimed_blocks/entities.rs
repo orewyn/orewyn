@@ -89,13 +89,16 @@ impl WorldGenerator for Machines {
             chunk.set_block(x, y, z, state_of(name).unwrap());
             if let Some(nbt) = nbt {
                 let pos = BlockPos { x, y, z };
-                chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
+                chunk
+                    .block_entities
+                    .make_mut()
+                    .insert(pos, BlockEntity { pos, nbt });
             }
         }
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.0.spawn(ctx)
     }
 

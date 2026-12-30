@@ -54,8 +54,8 @@ Version 0.2.0; implemented by the host.
 - `break-naturally(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `spawn-tnt(target: Handle, x: i32, y: i32, z: i32, fuse: u16, by: Option<Handle>) -> ()`
 - `spawn-falling-block(target: Handle, x: i32, y: i32, z: i32, state: u32) -> ()`
-- `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
-- `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> u64`
+- `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> u64`
 - `level-event(target: Handle, x: i32, y: i32, z: i32, event: i32, data: i32) -> ()`
 
 ## `host:cache/shared`
@@ -66,6 +66,12 @@ Version 0.1.0; implemented by the host.
 - `claim(key: Vec<u8>) -> bool`
 - `wait(key: Vec<u8>) -> Option<Vec<u8>>`
 - `put(key: Vec<u8>, value: Vec<u8>) -> ()`
+
+## `host:chat/moderate`
+
+Version 0.1.0; implemented by the host.
+
+- `delete(message: String) -> ()`
 
 ## `host:clients/manage`
 
@@ -109,6 +115,9 @@ Version 0.1.0; implemented by the host.
 
 - `run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
 - `resolve(words: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, console: u32, tag: u32) -> ()`
+- `function(function: String, arguments: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
+- `return-value(value: i32) -> ()`
+- `return-run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32) -> ()`
 
 ## `host:data-packs/files`
 
@@ -160,6 +169,7 @@ Version 0.2.0; implemented by the host.
 - `show(player: Handle, dialog: u32, definition: Vec<u8>) -> ()`
 - `show-named(player: Handle, dialog: String) -> ()`
 - `close(player: Handle, dialog: u32) -> ()`
+- `close-any(player: Handle) -> ()`
 - `open-book(player: Handle, pages: Vec<u8>) -> ()`
 - `open-sign-editor(player: Handle, editor: u32, lines: Vec<u8>) -> ()`
 
@@ -177,6 +187,10 @@ Version 0.1.0; implemented by the host.
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
 - `clear-title(player: Handle) -> ()`
+- `hide-title(player: Handle) -> ()`
+- `set-title(player: Handle, title: Vec<u8>) -> ()`
+- `set-subtitle(player: Handle, subtitle: Vec<u8>) -> ()`
+- `title-times(player: Handle, fade_in: u32, stay: u32, fade_out: u32) -> ()`
 - `boss-bar(player: Handle, bar: u32, name: Vec<u8>, progress: u32, color: String, notches: u8) -> ()`
 - `remove-boss-bar(player: Handle, bar: u32) -> ()`
 - `sidebar(player: Handle, title: Vec<u8>, lines: Vec<u8>) -> ()`
@@ -584,6 +598,7 @@ Version 0.1.0; implemented by the host.
 
 - `advancement(player: Handle, name: String) -> String`
 - `statistic(player: Handle, kind: String, key: String) -> i32`
+- `recipe-changes(player: Handle, name: String, give: bool) -> u32`
 
 ## `host:progress/write`
 
@@ -742,6 +757,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `nearest(target: Handle, structure: String, position: Vec<u8>, radius: u32) -> u64`
+- `find(target: Handle, structure: String, position: Vec<u8>) -> u64`
 
 ## `host:structures/saved`
 
@@ -771,6 +787,8 @@ Version 0.1.0; implemented by the host.
 - `run(target: Handle, position: Vec<u8>, test: String, tag: u32) -> ()`
 - `reset(target: Handle, position: Vec<u8>) -> ()`
 - `clear(target: Handle, position: Vec<u8>) -> ()`
+- `check(target: Handle, position: Vec<u8>, test: String) -> ()`
+- `in-environment() -> bool`
 - `stop() -> ()`
 
 ## `host:vanilla-data/files`
@@ -780,6 +798,7 @@ Version 0.1.0; implemented by the host.
 - `list(folder: String) -> String`
 - `size(path: String) -> u64`
 - `read(path: String, offset: u64) -> Vec<u8>`
+- `blocks() -> Vec<u8>`
 
 ## `host:vibrations/listen`
 

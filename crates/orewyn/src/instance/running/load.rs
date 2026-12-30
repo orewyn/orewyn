@@ -1,6 +1,7 @@
 //! Reading the data of the instance and starting the kernel with its plugins.
 //! It reads files and compiles plugins, so it does not hold up the runtime.
 
+use crate::clock::Clock;
 use crate::plugin::logs;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -39,6 +40,7 @@ pub(super) struct Start<'a> {
     pub(super) outbox: Option<Outbox>,
     /// Where the chat lines for the other game instances go.
     pub(super) chat: Option<tokio::sync::mpsc::Sender<crate::model::ClusterSaid>>,
+    pub(super) clock: Arc<dyn Clock>,
 }
 
 /// The running kernel, and what the listener needs of what was loaded.
@@ -68,10 +70,10 @@ pub(super) fn load(
     link: &EdgeLink,
     events: EdgeEvents,
 ) -> anyhow::Result<Loaded> {
-    let config = start.config;
+    let (config, clock) = (start.config, start.clock);
     let (read, registry_data) = vanilla::read(config, &start.natives)?;
     let items = Arc::new(vanilla::items(&config.data_dir)?);
-    let chunked = world_providers::chunked(config, &read, start.providers, None)?;
+    let chunked = world_providers::chunked(config, &read, start.providers, None, &*clock)?;
     let (registries, packs, content) = (read.registries, read.packs, read.content);
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
@@ -80,18 +82,18 @@ pub(super) fn load(
     let recording = start
         .recording
         .map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
-    let names = crate::instance::directory::of(config)?;
+    let names = crate::instance::directory::of(config, Arc::clone(&clock))?;
     commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;
     let biomes = of_registries(&mut commands, &registries);
     commands.cluster = start.chat;
     let (spawns, tags) = (commands.spawns.clone(), commands.tags.clone());
-    let holds = start.outbox.map(PlayerHolds::new);
+    let holds = PlayerHolds::of(start.outbox, &clock);
     let shared = holds.as_ref();
     let mut players =
         player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    let (book, reload) = advancements::of(config, &players.items, biomes, shared, &content);
+    let (book, reload) = advancements::of(config, &players.items, biomes, shared, &content, clock);
     players.advancements = book;
     let services = settings::services(
         config,

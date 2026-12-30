@@ -51,12 +51,18 @@ const TAMED_SITS: i8 = 0x05;
 const BLUE: i32 = 11;
 
 pub(crate) async fn started(world: &Path) -> (Instance, TestClient) {
+    let (instance, ann, _) = started_known(world).await;
+    (instance, ann)
+}
+
+/// [`started`], and the network ID of the player.
+async fn started_known(world: &Path) -> (Instance, TestClient, i32) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
     let config = format!("{WORLD}path = {:?}\n", world.display());
     let instance = plugins::start(&dir, &config).await;
     logs::capture();
-    let (ann, _) = join(&instance, "Ann").await;
-    (instance, ann)
+    let (ann, joined) = join(&instance, "Ann").await;
+    (instance, ann, joined.entity_id)
 }
 
 /// Where the mob was last told to be.

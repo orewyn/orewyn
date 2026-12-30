@@ -1,6 +1,8 @@
 //! Claims of keys: one game instance holds a key at a time, and what an earlier
 //! holder writes late changes nothing.
 
+use crate::common::clock;
+use orewyn::clock::SystemClock;
 use std::path::Path;
 use std::time::Duration;
 
@@ -20,7 +22,7 @@ pub(super) async fn linked(game: &Instance) -> Outbox {
 
 async fn started(dir: &Path) -> (Service, Instance, Instance) {
     cluster(dir);
-    certs::issue(dir, &"game-2".parse().unwrap(), Role::Game, 1).unwrap();
+    certs::issue(dir, &"game-2".parse().unwrap(), Role::Game, 1, &SystemClock).unwrap();
     let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let first = start_named(dir, "game-1", &address).await;
@@ -102,7 +104,7 @@ async fn the_key_of_a_lost_instance_is_taken_over() {
         loop {
             match two.claim("player").await.unwrap() {
                 Claim::Taken { epoch, value } => break (epoch, value),
-                Claim::Held { .. } => tokio::time::sleep(Duration::from_millis(200)).await,
+                Claim::Held { .. } => clock::sleep(Duration::from_millis(200)).await,
             }
         }
     };
@@ -145,7 +147,7 @@ async fn a_claim_that_the_caller_gave_up_leaves_the_key_free() {
         }
         let free = async {
             while matches!(two.claim(&key).await.unwrap(), Claim::Held { .. }) {
-                tokio::time::sleep(Duration::from_millis(50)).await;
+                clock::sleep(Duration::from_millis(50)).await;
             }
         };
         tokio::time::timeout(WAIT, free).await.unwrap();

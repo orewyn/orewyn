@@ -30,13 +30,14 @@ pub struct StreamKeys {
 }
 
 /// The encrypting half.
-pub(crate) struct Encrypt(Enc);
+pub struct Encrypt(Enc);
 
 /// The decrypting half.
-pub(crate) struct Decrypt(Dec);
+pub struct Decrypt(Dec);
 
 /// Makes both halves.
-pub(crate) fn pair(keys: &StreamKeys) -> (Encrypt, Decrypt) {
+#[must_use]
+pub fn pair(keys: &StreamKeys) -> (Encrypt, Decrypt) {
     let (o, i) = (&keys.outbound, &keys.inbound);
     (
         Encrypt(Enc::new(&o.key.into(), &o.iv.into())),
@@ -46,14 +47,14 @@ pub(crate) fn pair(keys: &StreamKeys) -> (Encrypt, Decrypt) {
 
 impl Encrypt {
     /// Encrypts `buf` in place, continuing the stream.
-    pub(crate) fn apply(&mut self, buf: &mut [u8]) {
+    pub fn apply(&mut self, buf: &mut [u8]) {
         self.0.encrypt(buf);
     }
 }
 
 impl Decrypt {
     /// Decrypts `buf` in place, continuing the stream.
-    pub(crate) fn apply(&mut self, buf: &mut [u8]) {
+    pub fn apply(&mut self, buf: &mut [u8]) {
         self.0.decrypt(buf);
     }
 }

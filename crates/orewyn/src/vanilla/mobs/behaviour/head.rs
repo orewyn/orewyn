@@ -27,7 +27,7 @@ impl Head {
     ) -> (f32, [f32; 2]) {
         let [was, _] = self.0.unwrap_or([yaw, 0.0]);
         let (to_yaw, pitch) = look.map_or((yaw, 0.0), |at| {
-            let [x, z] = [at[0] - senses.feet[0], at[2] - senses.feet[2]];
+            let [x, z] = [at[0] - senses.feet.x, at[2] - senses.feet.z];
             let up = at[1] - eye_y;
             #[allow(clippy::cast_possible_truncation, reason = "angles in degrees fit")]
             let angles = (

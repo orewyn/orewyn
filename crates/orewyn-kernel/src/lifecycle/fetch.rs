@@ -105,7 +105,7 @@ impl State {
             .and_then(crate::kernel::chunks::Survey::finish);
         let bytes = match found {
             Ok(points) => {
-                let positions = points.iter().flat_map(|p| p.pos);
+                let positions = points.iter().flat_map(|p| <[i32; 3]>::from(p.pos));
                 let mut bytes = vec![0];
                 bytes.extend(positions.flat_map(i32::to_le_bytes));
                 bytes

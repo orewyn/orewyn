@@ -76,6 +76,9 @@ pub trait ContainerFormat:
     /// seed, and the block entity without the two. `None` if it names no table.
     fn take_loot(&self, nbt: &[u8]) -> Option<(String, i64, Vec<u8>)>;
 
+    /// Whether [`Self::take_loot`] would give something, without writing the block entity anew.
+    fn has_loot(&self, nbt: &[u8]) -> bool;
+
     /// One stack that a loot table gave; `components` is a JSON object in the form of
     /// vanilla's codecs. `None` for an item that the table does not have.
     fn loot_stack(

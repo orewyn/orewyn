@@ -103,10 +103,10 @@ impl State {
             return None;
         }
         let size = spawning.and_then(|s| s.size(kind));
-        let (width, height) = size.unwrap_or_default();
+        let [width, height] = size.unwrap_or_default();
         let mob = NewMob {
             kind: kind.to_owned(),
-            position,
+            position: position.into(),
             yaw,
             width,
             height,

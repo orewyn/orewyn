@@ -1,8 +1,9 @@
 //! Angry wolves: a client hurts one, which runs up and bites it with the wolves near by,
 //! until it dies or their anger ends. A tamed one does not turn on its owner.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -10,6 +11,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use common::building::{joined, start};
+use common::worlds::no_others_for;
 
 use crate::mobs_hurt::{config, next, spawned};
 use crate::mobs_taming::tamed;
@@ -36,10 +38,10 @@ pub(crate) async fn fight(
     client: &mut TestClient,
     done: impl Fn(&[Fought]) -> bool,
 ) -> Vec<Fought> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !done(&seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(client.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     seen
@@ -102,9 +104,9 @@ async fn a_wolf_calms_down_after_a_while() {
     // Too far for it to find a way; it is angry for 39 seconds at most.
     instance.command("tp Ann 40.5 63 0.5");
     let mut seen = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = clock::now() + Duration::from_secs(60);
     while anger_end(&seen, wolf) != Some(-1) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     }
     instance.shutdown().await;
@@ -124,9 +126,11 @@ async fn a_tamed_wolf_has_more_health_and_does_not_turn_on_its_owner() {
         ann.attack(wolf).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(wolf))).await);
     }
-    seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
+    let death = Other::Signalled(wolf, 3);
+    let turns = |o: &Other| *o == death || anger_end(std::slice::from_ref(o), wolf).is_some();
+    seen.extend(no_others_for(&mut ann, 3_000, turns).await);
 
-    assert!(!seen.contains(&Other::Signalled(wolf, 3)), "{seen:#?}");
+    assert!(!seen.contains(&death), "{seen:#?}");
     assert!(anger_end(&seen, wolf).is_none(), "{seen:#?}");
     instance.shutdown().await;
 }

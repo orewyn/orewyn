@@ -49,8 +49,7 @@ pub fn statuses() -> Vec<u8> {
 /// The answer of `spawn`: players appear at this block.
 #[must_use]
 pub fn spawn(at: impl Into<BlockPos>) -> Vec<u8> {
-    let BlockPos { x, y, z } = at.into();
-    encode_spawn(Some((x, y, z)))
+    encode_spawn(Some(at.into()))
 }
 
 /// The answer of `generate`: the chunk of `bytes`, painted by `paint`, at `status`.

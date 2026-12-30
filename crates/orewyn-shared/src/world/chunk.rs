@@ -1,5 +1,6 @@
 //! A chunk: sections, heightmaps, light, block entities, status and the opaque part.
 
+use crate::world::Shared;
 use crate::world::prelude::*;
 use alloc::collections::BTreeMap;
 
@@ -33,7 +34,8 @@ pub struct Formats {
     pub biomes: Strategy,
 }
 
-/// A column of chunk sections.
+/// A column of chunk sections. A clone shares the parts of its original until one of the two
+/// changes a part ([ADR-3243](../../../../docs/adr/ADR-3243-a-chunk-clone-shares-its-parts.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chunk {
     /// Where the chunk is.
@@ -47,9 +49,9 @@ pub struct Chunk {
     /// The heightmaps.
     pub heightmaps: Heightmaps,
     /// Sky and block light.
-    pub light: ChunkLight,
+    pub light: Shared<ChunkLight>,
     /// Block entities, in position order.
-    pub block_entities: BTreeMap<BlockPos, BlockEntity>,
+    pub block_entities: Shared<BTreeMap<BlockPos, BlockEntity>>,
     /// Scheduled ticks. While a chunk is loaded in a running world, the kernel's queue holds
     /// them, and writes them here when it saves the chunk.
     pub ticks: ChunkTicks,
@@ -62,19 +64,19 @@ pub struct Chunk {
     pub boats: Option<Vec<SavedBoat>>,
     /// The armour stands, item frames and paintings among its entities. `None` for a chunk
     /// that has had none.
-    pub placed: Option<Vec<SavedPlaced>>,
+    pub placed: Option<Shared<Vec<SavedPlaced>>>,
     /// The other entities that the kernel runs or keeps: mobs, loose items and orbs, and what
     /// plugins spawned. `None` for a chunk that has had none.
-    pub entities: Option<Vec<SavedEntity>>,
+    pub entities: Option<Shared<Vec<SavedEntity>>>,
     /// The tickets taken at the points of interest of its blocks. A point with no entry has
     /// all its tickets free ([`crate::world::poi::points_in`]).
     pub claims: BTreeMap<BlockPos, i32>,
     /// What plugins store on the chunk (key `None`) and on its blocks: one binary NBT
     /// compound each, saved with the chunk. A block loses its own when it becomes another.
-    pub data: BTreeMap<Option<BlockPos>, Vec<u8>>,
+    pub data: Shared<BTreeMap<Option<BlockPos>, Vec<u8>>>,
     /// Data that Orewyn does not understand (unknown NBT keys, upgrade data),
     /// as an NBT compound that storage writes back unchanged. Empty for none.
-    pub opaque: Vec<u8>,
+    pub opaque: Shared<Vec<u8>>,
     /// How the containers are stored.
     pub formats: Formats,
 }
@@ -107,8 +109,8 @@ impl Chunk {
                 .map(|_| ChunkSection::filled(formats.blocks, air, formats.biomes, biome))
                 .collect(),
             heightmaps: Heightmaps::default(),
-            light: ChunkLight::unlit(n),
-            block_entities: BTreeMap::new(),
+            light: ChunkLight::unlit(n).into(),
+            block_entities: Shared::default(),
             ticks: ChunkTicks::default(),
             falling: None,
             minecarts: None,
@@ -116,8 +118,8 @@ impl Chunk {
             placed: None,
             entities: None,
             claims: BTreeMap::new(),
-            data: BTreeMap::new(),
-            opaque: Vec::new(),
+            data: Shared::default(),
+            opaque: Shared::default(),
             formats,
         }
     }
@@ -159,7 +161,7 @@ impl Chunk {
 
     /// The positions of the blocks whose state `wanted` accepts, lowest first. A chunk section
     /// whose palette has none costs no look at its blocks.
-    pub fn find_blocks(&self, wanted: impl Fn(u32) -> bool + Copy) -> Vec<[i32; 3]> {
+    pub fn find_blocks(&self, wanted: impl Fn(u32) -> bool + Copy) -> Vec<BlockPos> {
         let mut out = Vec::new();
         let base = [self.pos.x.saturating_mul(16), self.pos.z.saturating_mul(16)];
         for (bottom, section) in (self.dimension.min_y..).step_by(16).zip(&self.sections) {
@@ -169,7 +171,7 @@ impl Chunk {
             for (y, z, x) in (0..16).flat_map(|y| (0..256).map(move |i| (y, i / 16, i % 16))) {
                 let at = |v: i32| usize::try_from(v).unwrap_or(0);
                 if wanted(section.block(at(x), at(y), at(z))) {
-                    out.push([base[0] + x, bottom + y, base[1] + z]);
+                    out.push(BlockPos::new(base[0] + x, bottom + y, base[1] + z));
                 }
             }
         }

@@ -1,15 +1,15 @@
 //! The game rules that turn off a kind of damage, hide debug information and let ender
 //! pearls outlive their thrower, as a client sees them.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::environment::{hurt, stand_at, standing, teleported, watch};
 use common::building::{joined, start, world};
+use common::inventory::{Player, some};
+use common::worlds::{entity_kind, others_until, until, watch as then_a_cow};
 
 fn unhurt(got: &[Fought]) {
     let lost = got.iter().any(|f| matches!(f, Fought::Health(_)));
@@ -71,13 +71,39 @@ async fn reduced_debug_info_is_told_when_it_changes() {
     let mut ann = joined(&instance, "Ann").await;
     for (value, event) in [(true, 22), (false, 23)] {
         instance.command(&format!("gamerule reduced_debug_info {value}"));
-        let got = ann.others_in(Duration::from_millis(500)).await.unwrap();
-        let told = got
-            .iter()
-            .any(|o| matches!(o, Other::Signalled(_, e) if *e == event));
-        assert!(told, "{event}: {got:?}");
+        let told = |got: &[Other]| {
+            got.iter()
+                .any(|o| matches!(o, Other::Signalled(_, e) if *e == event))
+        };
+        let got = others_until(&mut ann, told).await;
+        assert!(told(&got), "{event}: {got:?}");
     }
     instance.shutdown().await;
+}
+
+/// The entity ID of the ender pearl that appears in `got`.
+fn pearl_in(got: &[Other]) -> Option<i32> {
+    let pearl = entity_kind("ender_pearl");
+    got.iter().find_map(|o| match o {
+        Other::Spawned { id, kind, .. } if *kind == pearl => Some(*id),
+        _ => None,
+    })
+}
+
+/// Waits until the client dies.
+async fn dies(client: &mut TestClient) {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    let died = |got: &[Fought]| got.iter().any(|f| matches!(f, Fought::Died(_)));
+    let got = until(client, read, died).await;
+    assert!(died(&got), "{got:?}");
+}
+
+/// What Bob sees up to two cows that are summoned now, one after the other: a whole tick
+/// has passed by the second.
+async fn a_tick_on(instance: &Instance, bob: &mut TestClient) -> Vec<Other> {
+    let mut got = then_a_cow(instance, bob, |_| true).await;
+    got.extend(then_a_cow(instance, bob, |_| true).await);
+    got
 }
 
 /// Ann throws a pearl almost straight up and dies while it flies. Returns whether Bob saw
@@ -85,27 +111,22 @@ async fn reduced_debug_info_is_told_when_it_changes() {
 async fn pearl_goes_with_its_thrower(vanishes: bool) -> bool {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     instance.command(&format!("gamerule ender_pearls_vanish_on_death {vanishes}"));
-    let mut ann = joined(&instance, "Ann").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = joined(&instance, "Bob").await;
-    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
     instance.command("give Ann ender_pearl");
-    ann.others_in(Duration::from_millis(600)).await.unwrap();
-    bob.others_in(Duration::from_millis(300)).await.unwrap();
+    ann.until(|p| p.own.at(36) == some("ender_pearl", 1)).await;
     let look = (180.0, -85.0);
-    ann.use_item(InteractionHand::MainHand, look, 1)
+    ann.client
+        .use_item(InteractionHand::MainHand, look, 1)
         .await
         .unwrap();
-    let got = bob.others_in(Duration::from_millis(300)).await.unwrap();
-    let pearl = got
-        .iter()
-        .find_map(|o| match o {
-            Other::Spawned { id, .. } => Some(*id),
-            _ => None,
-        })
-        .unwrap_or_else(|| panic!("no pearl: {got:?}"));
+    let got = others_until(&mut bob, |got| pearl_in(got).is_some()).await;
+    let pearl = pearl_in(&got).unwrap_or_else(|| panic!("no pearl: {got:?}"));
     instance.command("effect give Ann instant_damage 1 10");
-    let got = bob.others_in(Duration::from_millis(500)).await.unwrap();
+    dies(&mut ann.client).await;
+    let got = a_tick_on(&instance, &mut bob).await;
     instance.shutdown().await;
     got.iter()
         .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&pearl)))

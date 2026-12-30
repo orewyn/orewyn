@@ -2,6 +2,8 @@
 //!
 //! The rules follow vanilla, so the edge can copy a container to the wire as it is.
 
+use alloc::sync::Arc;
+
 use crate::world::prelude::*;
 mod bulk;
 mod count;
@@ -23,15 +25,34 @@ use crate::world::bits::{BitStorage, unpack};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Repr {
     Single(u32),
-    Indirect {
-        kind: PaletteKind,
-        palette: Vec<u32>,
-        storage: BitStorage,
-    },
-    Direct(BitStorage),
+    Indirect(Arc<Indirect>),
+    Direct(Arc<BitStorage>),
 }
 
-/// 4096 block states or 4096 biomes, stored as vanilla does.
+/// A palette and the storage of the indexes into it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Indirect {
+    pub(crate) kind: PaletteKind,
+    pub(crate) palette: Vec<u32>,
+    pub(crate) storage: BitStorage,
+}
+
+impl Repr {
+    pub(crate) fn indirect(kind: PaletteKind, palette: Vec<u32>, storage: BitStorage) -> Self {
+        Self::Indirect(Arc::new(Indirect {
+            kind,
+            palette,
+            storage,
+        }))
+    }
+
+    pub(crate) fn direct(storage: BitStorage) -> Self {
+        Self::Direct(Arc::new(storage))
+    }
+}
+
+/// 4096 block states or 4096 biomes, stored as vanilla does. A clone shares the palette and
+/// the storage. The first write to a shared one copies them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PalettedContainer {
     pub(crate) strategy: Strategy,
@@ -71,7 +92,7 @@ impl PalettedContainer {
     pub fn kind(&self) -> PaletteKind {
         match &self.repr {
             Repr::Single(_) => PaletteKind::Single,
-            Repr::Indirect { kind, .. } => *kind,
+            Repr::Indirect(inner) => inner.kind,
             Repr::Direct(_) => PaletteKind::Global,
         }
     }
@@ -84,10 +105,9 @@ impl PalettedContainer {
         }
         match &self.repr {
             Repr::Single(v) => *v,
-            Repr::Indirect {
-                palette, storage, ..
-            } => palette
-                .get(storage.get(index) as usize)
+            Repr::Indirect(inner) => inner
+                .palette
+                .get(inner.storage.get(index) as usize)
                 .copied()
                 .unwrap_or(0),
             Repr::Direct(storage) => storage.get(index),
@@ -106,7 +126,8 @@ impl PalettedContainer {
         let slot = self.slot_of(value);
         match &mut self.repr {
             Repr::Single(_) => {}
-            Repr::Indirect { storage, .. } | Repr::Direct(storage) => storage.set(index, slot),
+            Repr::Indirect(inner) => Arc::make_mut(inner).storage.set(index, slot),
+            Repr::Direct(storage) => Arc::make_mut(storage).set(index, slot),
         }
         old
     }
@@ -118,12 +139,12 @@ impl PalettedContainer {
     /// packed, every chunk section of the overworld kept 512 bytes or more of biomes. Every section
     /// of a single block state kept 2 KiB.
     pub fn pack(&mut self) {
-        let Repr::Indirect {
-            palette, storage, ..
-        } = &self.repr
-        else {
+        let Repr::Indirect(inner) = &self.repr else {
             return;
         };
+        let Indirect {
+            palette, storage, ..
+        } = &**inner;
         let mut entries = [0u32; 4096];
         let len = self.len().min(entries.len());
         let (entries, _) = entries.split_at_mut(len);
@@ -154,11 +175,11 @@ impl PalettedContainer {
             match &self.repr {
                 Repr::Direct(_) => return value,
                 Repr::Single(v) if *v == value => return 0,
-                Repr::Indirect { palette, .. } => {
-                    if let Some(i) = slot_in(palette, value) {
+                Repr::Indirect(inner) => {
+                    if let Some(i) = slot_in(&inner.palette, value) {
                         return i;
                     }
-                    if palette.len() < capacity(&self.repr) {
+                    if inner.palette.len() < capacity(&self.repr) {
                         return push(&mut self.repr, value);
                     }
                 }
@@ -174,7 +195,7 @@ impl PalettedContainer {
         let old = core::mem::replace(&mut self.repr, Repr::Single(0));
         let palette = match old {
             Repr::Single(v) => vec![v],
-            Repr::Indirect { palette, .. } => palette,
+            Repr::Indirect(inner) => Arc::unwrap_or_clone(inner).palette,
             Repr::Direct(_) => Vec::new(),
         };
         self.repr = match self.strategy.config(bits) {
@@ -189,20 +210,16 @@ impl PalettedContainer {
                     }
                     storage.set(i, last.1);
                 }
-                Repr::Indirect {
-                    kind,
-                    palette,
-                    storage,
-                }
+                Repr::indirect(kind, palette, storage)
             }
-            Config::Direct { bits } => Repr::Direct(BitStorage::packed(bits, &values)),
+            Config::Direct { bits } => Repr::direct(BitStorage::packed(bits, &values)),
         };
     }
 }
 
 fn capacity(repr: &Repr) -> usize {
     match repr {
-        Repr::Indirect { storage, .. } => 1usize << storage.bits(),
+        Repr::Indirect(inner) => 1usize << inner.storage.bits(),
         _ => 1,
     }
 }
@@ -210,7 +227,8 @@ fn capacity(repr: &Repr) -> usize {
 fn bits_now(repr: &Repr) -> u8 {
     match repr {
         Repr::Single(_) => 0,
-        Repr::Indirect { storage, .. } | Repr::Direct(storage) => storage.bits(),
+        Repr::Indirect(inner) => inner.storage.bits(),
+        Repr::Direct(storage) => storage.bits(),
     }
 }
 
@@ -221,7 +239,8 @@ fn slot_in(palette: &[u32], value: u32) -> Option<u32> {
 }
 
 fn push(repr: &mut Repr, value: u32) -> u32 {
-    if let Repr::Indirect { palette, .. } = repr {
+    if let Repr::Indirect(inner) = repr {
+        let palette = &mut Arc::make_mut(inner).palette;
         let slot = u32::try_from(palette.len()).unwrap_or(0);
         palette.push(value);
         slot

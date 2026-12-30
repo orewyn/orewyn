@@ -26,11 +26,11 @@ impl StructureThing {
     #[must_use]
     pub fn position(&self) -> [f64; 3] {
         match self {
-            Self::Placed(e) => e.position,
-            Self::Cart(e) => e.position,
-            Self::Boat(e) => e.position,
-            Self::Fall(e) => e.position,
-            Self::Entity(e) => e.position,
+            Self::Placed(e) => e.position.into(),
+            Self::Cart(e) => e.position.into(),
+            Self::Boat(e) => e.position.into(),
+            Self::Fall(e) => e.position.into(),
+            Self::Entity(e) => e.position.into(),
         }
     }
 
@@ -43,7 +43,7 @@ impl StructureThing {
         )]
         let floor = self.position().map(|v| v.floor() as i32);
         match self {
-            Self::Placed(e) => e.hangs().map_or(floor, |(block, _)| block),
+            Self::Placed(e) => e.hangs().map_or(floor, |(block, _)| block.into()),
             _ => floor,
         }
     }
@@ -51,11 +51,11 @@ impl StructureThing {
     /// Moves it, and those that ride it, by `to`. The block that one hangs on stays.
     pub fn moved(&mut self, to: impl Fn([f64; 3]) -> [f64; 3]) {
         match self {
-            Self::Placed(e) => e.position = to(e.position),
-            Self::Cart(e) => e.position = to(e.position),
-            Self::Boat(e) => e.position = to(e.position),
-            Self::Fall(e) => e.position = to(e.position),
-            Self::Entity(e) => each_rider(e, &mut |e| e.position = to(e.position)),
+            Self::Placed(e) => e.position = to(e.position.into()).into(),
+            Self::Cart(e) => e.position = to(e.position.into()).into(),
+            Self::Boat(e) => e.position = to(e.position.into()).into(),
+            Self::Fall(e) => e.position = to(e.position.into()).into(),
+            Self::Entity(e) => each_rider(e, &mut |e| e.position = to(e.position.into()).into()),
         }
     }
 }

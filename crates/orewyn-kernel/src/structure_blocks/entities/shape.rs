@@ -19,8 +19,8 @@ pub(crate) fn placed_box(placed: &SavedPlaced, size: [u8; 2]) -> Aabb {
         0.0
     };
     Aabb {
-        min: [at[0] - x / 2.0, at[1] - below, at[2] - z / 2.0],
-        max: [at[0] + x / 2.0, at[1] - below + y, at[2] + z / 2.0],
+        min: [at.x - x / 2.0, at.y - below, at.z - z / 2.0].into(),
+        max: [at.x + x / 2.0, at.y - below + y, at.z + z / 2.0].into(),
     }
 }
 
@@ -48,7 +48,7 @@ fn placed_sides(placed: &SavedPlaced, [width, height]: [u8; 2]) -> [f64; 3] {
         _ => (f64::from(width), f64::from(height)),
     };
     // Thin along the face; a frame on a floor or a ceiling is as deep as it is high.
-    match normal(face).map(|v| v != 0) {
+    match <[i32; 3]>::from(normal(face)).map(|v| v != 0) {
         [true, ..] => [1.0 / 16.0, height, width],
         [_, true, _] => [width, 1.0 / 16.0, height],
         _ => [width, height, 1.0 / 16.0],
@@ -98,6 +98,6 @@ pub(super) fn turned_yaw(yaw: f32, how: &Stamp) -> f32 {
 /// The face that a hanging entity of a structure turns to: as vanilla, turned first and
 /// then flipped, unlike the blocks.
 pub(super) fn turned_face(face: u8, how: &Stamp) -> u8 {
-    let to = how.mirror.apply(how.rotation.apply(normal(face)));
-    (0..6).find(|&f| normal(f) == to).unwrap_or(face)
+    let to = how.mirror.apply(how.rotation.apply(normal(face).into()));
+    (0..6).find(|&f| normal(f) == to.into()).unwrap_or(face)
 }

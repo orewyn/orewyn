@@ -33,7 +33,7 @@ A world names its generator, storage and lighting in its config ([guide](../guid
 
 ## Light after a block change
 
-At the end of a tick the kernel gives the lighting provider the tick's changed positions and the chunks around them, and sends each client the light sections that differ ([ADR-0215](../adr/ADR-0215-block-changes-update-light-with-queues.md)). `vanilla:lighting` takes away the light that may have come through a changed cell and spreads the light around it again, with vanilla's decrease and increase queues, so an edit costs as much as the light it changes. At the edge of the loaded chunks, and for a chunk with more than 512 changes in a tick, whole chunks are lit again instead, at most nine a tick.
+At the end of a tick the kernel gives the lighting provider the tick's changed positions and the chunks around them, and sends each client the light sections that differ ([ADR-0215](../adr/ADR-0215-block-changes-update-light-with-queues.md)). `vanilla:lighting` takes away the light that may have come through a changed cell and spreads the light around it again, with vanilla's decrease and increase queues, so an edit costs as much as the light it changes. At the edge of the loaded chunks, and for a chunk with more than 512 changes in a tick, whole chunks are lit again instead, at most nine a tick, at the end of the tick and not between two ticks.
 
 ## Block entities
 
@@ -69,7 +69,7 @@ Redstone ore and deepslate redstone ore light when a player hits them at the sta
 
 Not built: other entities that step on the ore, and a click with a held item that is no block also uses the item.
 
-Plugins read blocks from the published view, not from the chunks that the tick changes ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)). A chunk that a view still holds is copied before its next change.
+Plugins read blocks from the published view, not from the chunks that the tick changes ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)). A chunk that a view still holds is copied before its next change; the copy shares its parts, and only the part that changes is copied ([performance](performance.md#the-view-that-plugins-read)).
 
 ## Sounds and block effects
 
@@ -117,6 +117,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in Orewyn.
 - Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR-0209](../adr/ADR-0209-block-events-and-fluid-ticks.md)).
 - Random ticks pick `random_tick_speed` positions ([game rules](world-rules.md#game-rules)) in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
+- Each chunk counts those blocks in each of its sections, and each block change keeps the count, so that a tick reads no palette. The chunks that tick are kept until a player goes to another chunk, the simulation distance changes or a ticket comes or goes ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks`, water and lava flow, mix and waterlog, buckets fill and empty, sponges soak up water and bubble columns form, as in vanilla ([ADR-0210](../adr/ADR-0210-vanilla-water-and-lava.md)).
 - A bucket, a glass bottle and an item that goes on water act on the block that the player looks at. `vanilla:blocks` finds it with vanilla's outline shapes, not the collision shapes, so the look passes beside and above a torch, a crop or short grass, and a bucket that meets one pours into its block. A plant's outline is taken in the middle of its block, without vanilla's random offset.
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks` the blocks that fall and fire do too.
@@ -157,8 +158,8 @@ Not yet as in vanilla: loose items and orbs do not keep a crystal from being pla
 ## Loading chunks ([ADR-0092](../adr/ADR-0092-chunk-loading-tickets-and-pool-jobs.md))
 
 - Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.
-- Generation and lighting run beside the ticks, on `tick.generation-threads` threads of their own ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)). A tick applies the steps that have finished, in chunk position order, and hands out the ones that are ready, nearest to a player first; it waits for neither. A step depends only on what it reads, so the number of threads and the load change when a chunk is ready and never what is in it. A chunk that changed or left while its step ran drops the result. The plugin test harness waits for the steps inside the tick, so that a run does not depend on the load ([ADR-0723](../adr/ADR-0723-the-harness-runs-in-lockstep.md)).
-- Loading and saving are pool jobs that the tick waits for.
+- Generation and lighting run beside the ticks, on `tick.generation-threads` threads of their own ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)). A tick applies the steps that have finished, in chunk position order, and hands out the ones that are ready, nearest to a player first; it waits for neither. While ticks are late, fewer generation and lighting steps run at once, down to half of those threads ([ADR-3309](../adr/ADR-3309-late-ticks-run-fewer-chunk-steps-at-once.md)). A step depends only on what it reads, so the number of threads and the load change when a chunk is ready and never what is in it. A chunk that changed or left while its step ran drops the result. The plugin test harness waits for the steps inside the tick, so that a run does not depend on the load ([ADR-0723](../adr/ADR-0723-the-harness-runs-in-lockstep.md)).
+- Loading runs beside the ticks too ([ADR-3231](../adr/ADR-3231-stored-chunks-load-beside-the-ticks.md)). A tick asks for the chunks that entered memory, nearest to a player first, and the end of a later one applies what is read, in chunk position order. A write of a plugin to a chunk that is being read waits for it, and a save that cannot wait reads those chunks first. A recording notes what each tick applied. Saves run on a writer thread ([ADR-2953](../adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)). Where a world does nothing beside its ticks, as in the plugin test harness, the tick reads and saves and waits.
 - A chunk is read from storage first and generated from the status it has. A chunk with no ticket for `worlds.unload-delay` ticks is saved if it changed and unloaded. Saves run every `worlds.save-interval` ticks and at shutdown.
 - A world with `read-only = true` is opened through `open-read-only` and never saved. A chunk that changed stays in memory until the instance stops; the others unload as usual ([ADR-0204](../adr/ADR-0204-read-only-worlds.md)).
 - The kernel counts the tickets of each chunk and queues the chunks that have work, so a tick costs what changed and not what is loaded. The queries and the client streams get only the chunks that became ready or unloaded ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).
@@ -169,7 +170,7 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Saving and exporting from plugins ([ADR-0230](../adr/ADR-0230-exporting-and-writing-worlds.md))
 
-`host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick. The crate [`orewyn-schematic`](../../crates/orewyn-schematic/README.md) makes a `schem` export.
+`host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick. It holds the writes that were asked for before it: the tick first reads the chunks that writes wait for ([ADR-3303](../adr/ADR-3303-an-export-reads-the-chunks-that-writes-wait-for.md)) and has the generator finish those that wait for it, as `save-template` does ([ADR-3311](../adr/ADR-3311-a-saved-template-holds-the-writes-that-wait.md)). The crate [`orewyn-schematic`](../../crates/orewyn-schematic/README.md) makes a `schem` export.
 
 ## Templates and copies
 

@@ -1,11 +1,13 @@
 //! The book-keeping of one chunk that [`WorldChunks`](super::WorldChunks) holds in memory.
 
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, OnceLock};
 
-use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::Point;
+use orewyn_shared::world::{Chunk, ChunkPos};
 
 use super::tickets::Wants;
+use super::ticking::Ticking;
 use super::tiles::Place;
 
 #[derive(Default)]
@@ -41,9 +43,30 @@ pub(super) struct Entry {
     /// The index of its points of interest, made when a query first needs it, once the chunk
     /// is at `full`. A change of a point or of a claim drops it.
     pub points: OnceLock<Vec<Point>>,
+    /// The states in each section that random ticks reach, once they have looked.
+    pub ticking: Option<Ticking>,
+    /// See [`Entry::lacked`].
+    pub lacks: AtomicU64,
 }
 
 impl Entry {
+    /// The chunk around it that its next step was last found to lack. Looked at first, as most
+    /// waiting chunks still lack it in the next tick. A hint only, so it is checked again.
+    pub fn lacked(&self) -> ChunkPos {
+        let [x0, x1, x2, x3, z0, z1, z2, z3] = self.lacks.load(Relaxed).to_le_bytes();
+        ChunkPos {
+            x: i32::from_le_bytes([x0, x1, x2, x3]),
+            z: i32::from_le_bytes([z0, z1, z2, z3]),
+        }
+    }
+
+    pub fn note_lacked(&self, pos: ChunkPos) {
+        let [x0, x1, x2, x3] = pos.x.to_le_bytes();
+        let [z0, z1, z2, z3] = pos.z.to_le_bytes();
+        let both = u64::from_le_bytes([x0, x1, x2, x3, z0, z1, z2, z3]);
+        self.lacks.store(both, Relaxed);
+    }
+
     /// Whether storage does not have the chunk as it is now.
     pub fn is_unsaved(&self) -> bool {
         !self.failed && self.chunk.is_some() && self.version != self.saved
@@ -54,6 +77,8 @@ impl Entry {
         let chunk = self.chunk.as_mut()?;
         self.version += 1;
         self.written = true;
+        // The caller may change any block.
+        self.ticking = None;
         Some(Arc::make_mut(chunk))
     }
 

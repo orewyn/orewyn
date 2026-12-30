@@ -92,6 +92,7 @@ impl Worlds {
     pub fn message(&self, by: &Sender<'_>, player: Handle, text: Text) -> Result<(), String> {
         let entity = self.player(player)?;
         let command = Box::new(PlayerCommand::Message(text));
+        let entity = Some(entity);
         self.push(by, Op::Tell { entity, command })
     }
 
@@ -103,6 +104,7 @@ impl Worlds {
     pub fn chat(&self, by: &Sender<'_>, player: Handle, line: ChatLine) -> Result<(), String> {
         let entity = self.player(player)?;
         let command = Box::new(PlayerCommand::Chat(Box::new(line)));
+        let entity = Some(entity);
         self.push(by, Op::Tell { entity, command })
     }
 

@@ -76,20 +76,20 @@ impl MobWorld for Ground<'_> {
         path
     }
 
-    fn solid(&self, [x, y, z]: [i32; 3]) -> bool {
-        self.blocks.block(BlockPos { x, y, z }).solid
+    fn solid(&self, block: BlockPos) -> bool {
+        self.blocks.block(block).solid
     }
 
-    fn water(&self, [x, y, z]: [i32; 3]) -> bool {
-        self.blocks.block(BlockPos { x, y, z }).water
+    fn water(&self, block: BlockPos) -> bool {
+        self.blocks.block(block).water
     }
 
-    fn wooden_door(&self, [x, y, z]: [i32; 3]) -> bool {
-        self.blocks.block(BlockPos { x, y, z }).kind == PathType::DoorWoodClosed
+    fn wooden_door(&self, block: BlockPos) -> bool {
+        self.blocks.block(block).kind == PathType::DoorWoodClosed
     }
 
-    fn grazeable(&self, block: [i32; 3]) -> bool {
-        (self.grazeable)(block)
+    fn grazeable(&self, block: BlockPos) -> bool {
+        (self.grazeable)(block.into())
     }
 }
 

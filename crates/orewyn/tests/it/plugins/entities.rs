@@ -2,6 +2,7 @@
 //! removes it and hears of it (ADR-0265).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::structure_blocks::{press, screen};
 
@@ -88,7 +89,7 @@ async fn a_plugin_finds_its_entity_with_its_data_after_a_restart() {
     let mut ann = joined(&instance, "Ann").await;
     ann.command("stand keep").await.unwrap();
     messages_until(&mut ann, "kept", Duration::from_secs(5)).await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    clock::sleep(Duration::from_millis(300)).await;
     let before = kept(&mut ann).await;
     assert_eq!(
         before,

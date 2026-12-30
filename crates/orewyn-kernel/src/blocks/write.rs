@@ -21,11 +21,12 @@ pub(crate) struct Editor<'a> {
 
 impl<'a> Editor<'a> {
     pub(crate) fn new(chunks: &'a mut WorldChunks, changed: &'a mut Changed) -> Self {
+        let queue = NeighbourQueue::new(chunks.settings.max_chained_neighbor_updates);
         Self {
             chunks,
             changed,
             actor: None,
-            queue: NeighbourQueue::default(),
+            queue,
         }
     }
 

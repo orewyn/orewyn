@@ -15,7 +15,9 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::clock::{Clock, SharedClock, SystemClock};
 use crate::config::Config;
+use crate::model::access::Access;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -50,15 +52,23 @@ pub struct Instance {
     admin: admin::Admin,
     metrics: Metrics,
     console: EdgeLink,
+    clock: Arc<dyn Clock>,
 }
 
 /// The channels between the edge and the kernel. The edge waits for one tick,
 /// the hard deadline and a little slack, then answers with its defaults
 /// ([ADR-0027](../../docs/adr/ADR-0027-tick-loop-and-channels.md)).
-fn channel(config: &Config, metrics: &Metrics) -> (EdgeLink, EdgeEvents) {
+fn channel(config: &Config, metrics: &Metrics, clock: &Arc<dyn Clock>) -> (EdgeLink, EdgeEvents) {
     let wait = config.tick_length + longest_call(config) + STATUS_SLACK;
-    let (link, events) = crate::model::edge_channel(4096, 256, wait);
+    let (link, events) =
+        crate::model::edge_channel_on(SharedClock(Arc::clone(clock)), 4096, 256, wait);
     (link.measured(metrics.instruments()), events)
+}
+
+/// The access lists, whose bans `clock` times.
+fn lists(config: &Config, clock: &Arc<dyn Clock>) -> anyhow::Result<Arc<Access>> {
+    let access = commands::access(config)?;
+    Ok(Arc::new(access.with_clock(SharedClock(Arc::clone(clock)))))
 }
 
 impl Instance {
@@ -111,15 +121,32 @@ impl Instance {
         recording: Option<RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
+        let clock = Arc::new(SystemClock);
+        Self::start_on(config, natives, recording, providers, clock).await
+    }
+
+    /// Like [`Instance::start_full`], reading the time from `clock`. A test passes a
+    /// [`crate::clock::ManualClock`].
+    ///
+    /// # Errors
+    ///
+    /// As `start_full`.
+    pub async fn start_on(
+        config: &Config,
+        natives: Vec<Box<dyn NativePlugin>>,
+        recording: Option<RecordingRequest>,
+        providers: &WorldProviders,
+        clock: Arc<dyn Clock>,
+    ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
         let mut metrics = Metrics::prepare(config)?;
-        let front = Front::prepare(config, &metrics)?;
-        let access = Arc::new(commands::access(config)?);
-        let service = cluster::ServiceLink::prepare(config, &access).await?;
+        let front = Front::prepare(config, &metrics, &clock)?;
+        let access = lists(config, &clock)?;
+        let service = cluster::ServiceLink::prepare(config, &access, Arc::clone(&clock)).await?;
         let (shutdown, tasks) = (CancellationToken::new(), TaskTracker::new());
         // Bound before the kernel starts, so that a taken port stops the start.
-        let mut listeners = admin::listen(config).await?;
-        let (link, events) = channel(config, &metrics);
+        let mut listeners = admin::listen(config, Arc::clone(&clock)).await?;
+        let (link, events) = channel(config, &metrics, &clock);
         // Before the worlds load, as vanilla.
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
         let notices = access.notices().clone();
@@ -134,6 +161,7 @@ impl Instance {
             access: Arc::clone(&access),
             outbox: service.outbox(),
             chat: service.chat(),
+            clock: Arc::clone(&clock),
         };
         let load::Loaded {
             host,
@@ -158,6 +186,7 @@ impl Instance {
             tags,
             registries: &registries,
             players: players.clone(),
+            clock: Arc::clone(&clock),
         };
         let Listening {
             addr,
@@ -187,6 +216,7 @@ impl Instance {
             admin,
             metrics,
             console,
+            clock,
         })
     }
 }

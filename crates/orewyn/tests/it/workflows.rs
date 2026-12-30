@@ -77,11 +77,13 @@ fn a_pull_request_runs_its_tests_and_main_every_test() {
     let changed = "if [ \"$GITHUB_EVENT_NAME\" = pull_request ]; then scope=(--changed); fi\n";
     assert!(action("build-tests").contains(changed));
     assert!(action("lint").contains(changed));
-    for file in ["ci", "full-sweep"] {
+    // Only the full sweep runs the tests again on other seeds (ADR-3262).
+    for (file, seeds) in [("ci", ""), ("full-sweep", "seeds, ")] {
         let file = workflow(file);
         let (_, result) = file.split_once("\n  result:\n    name: Result\n").unwrap();
         assert!(result.starts_with("    if: ${{ always() && "));
-        assert!(result.contains("needs: [gate, lint, build, plugins, test, cargo, examples]\n"));
+        let needs = format!("needs: [gate, lint, build, plugins, test, {seeds}cargo, examples]\n");
+        assert!(result.contains(&needs));
         assert!(result.contains("needs: ${{ toJSON(needs) }}\n"));
     }
     let result = action("result");
@@ -90,6 +92,7 @@ fn a_pull_request_runs_its_tests_and_main_every_test() {
         "$needs.lint == \"false\" or .lint == \"success\"",
         "$needs.tests == \"false\" or (.build == \"success\" and .plugins == \"success\"",
         ".test == \"success\" or $shards == \"[]\"",
+        ".seeds // \"success\" | . == \"success\" or $shards == \"[]\"",
         "and .cargo == \"success\"",
         "$needs.examples == \"false\" or .examples == \"success\"",
     ] {

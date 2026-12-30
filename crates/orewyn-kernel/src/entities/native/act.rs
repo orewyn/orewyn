@@ -53,13 +53,13 @@ impl State {
             return;
         }
         if let Some(to) = action.teleport {
-            (e.position, e.velocity) = (to, [0.0; 3]);
+            (e.position, e.velocity) = (to.into(), [0.0; 3]);
         }
-        e.rotation = [action.yaw, action.head[1]];
-        e.head = Some(action.head[0]);
+        e.rotation = [action.yaw, action.head.pitch];
+        e.head = Some(action.head.yaw);
         match action.jet {
             Some(Jet::Starts) => self.tracking.status(e.world().clone(), id, STROKE),
-            Some(Jet::Push(velocity)) => e.velocity = velocity,
+            Some(Jet::Push(velocity)) => e.velocity = velocity.into(),
             Some(Jet::Glide) => e.velocity = e.velocity.map(|v| v * 0.9),
             None => {}
         }
@@ -73,7 +73,7 @@ impl State {
             self.gesture(id, gesture);
         }
         self.choose_target(id, action.target);
-        self.point_at(id, action.aims);
+        self.point_at(id, action.aims, action.heads);
         self.act_with_items(id, &mut action);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
@@ -85,7 +85,7 @@ impl State {
         if let Some(hive) = action.enter
             && let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone())
         {
-            self.enter_hive(&world, hive, id);
+            self.enter_hive(&world, hive.into(), id);
         }
         if let Some(step) = action.graze {
             self.graze(id, step);
@@ -153,7 +153,7 @@ impl State {
         {
             return;
         }
-        self.point_at(id, action.aims);
+        self.point_at(id, action.aims, action.heads);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }
@@ -169,7 +169,7 @@ impl State {
         }
         self.mob_carry(
             id,
-            action.throw_item,
+            action.throw_item.map(Into::into),
             action.consumes,
             action.take,
             action.keep,

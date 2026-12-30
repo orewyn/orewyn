@@ -1,6 +1,7 @@
 //! Slime maps of versions 9 to 11: a client sees what the tools of their time were given.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use crate::common::flat::{config, flat, registry};
 
@@ -53,11 +54,11 @@ async fn joins(map: &[u8]) {
         id("minecraft:oak_stairs", &stairs)
     );
 
-    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let until = clock::now() + Duration::from_secs(10);
     while client.entities().count() < 2 {
-        assert!(tokio::time::Instant::now() < until, "no entities");
-        let step = tokio::time::Instant::now() + Duration::from_millis(100);
-        client.pump_play(step.into()).await.unwrap();
+        assert!(clock::now() < until, "no entities");
+        let step = clock::now() + Duration::from_millis(100);
+        client.pump_play(step).await.unwrap();
     }
     // Heights are left out: the pig is a live mob of the instance and has moved on.
     let mut at: Vec<_> = client

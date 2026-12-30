@@ -72,7 +72,7 @@ pub enum Scaling {
 /// One damage type of the registry.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DamageType {
-    /// The ID without the `minecraft:` namespace.
+    /// The ID, without the namespace where it is `minecraft`.
     pub name: String,
     /// What names it in the death messages.
     pub message_id: String,
@@ -84,6 +84,16 @@ pub struct DamageType {
 }
 
 impl DamageType {
+    /// The full ID, such as `minecraft:fall`.
+    #[must_use]
+    pub fn id(&self) -> String {
+        if self.name.contains(':') {
+            self.name.clone()
+        } else {
+            format!("minecraft:{}", self.name)
+        }
+    }
+
     /// Whether the type has the tag.
     #[must_use]
     pub fn has(&self, tag: DamageTag) -> bool {

@@ -2,6 +2,7 @@
 //! back, what the handler sets later is refused, and the plugin goes on
 //! ([ADR-0649](../../../../../docs/adr/ADR-0649-a-call-in-step-never-keeps-the-tick.md)).
 
+use crate::common::clock;
 use orewyn_shared::world::behaviour::Held;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -31,7 +32,7 @@ struct Sleeper(Refused);
 impl Sleeper {
     fn sleep_and_set(&self, level: &Lent, at: u64) {
         #[allow(clippy::disallowed_methods, reason = "a slow plugin")]
-        std::thread::sleep(Duration::from_secs(1));
+        clock::blocking::sleep(Duration::from_secs(1));
         let set = level.with(|l| l.set(l.world(), at, 1, 3));
         self.0.lock().unwrap().push(set.is_err());
     }
@@ -91,7 +92,7 @@ impl ClaimedBlocks for Sleeper {
         Ok(false)
     }
 
-    fn bone_meal(&mut self, _: &Lent, _: u64, _: u64) -> Result<bool, PluginFault> {
+    fn grow(&mut self, _: &Lent, _: BlockHook, _: u64, _: u64) -> Result<bool, PluginFault> {
         Ok(false)
     }
 
@@ -149,7 +150,7 @@ async fn woke(refused: &Refused, n: usize) {
         if refused.lock().unwrap().len() >= n {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     assert_eq!(refused.lock().unwrap().get(n - 1), Some(&true));
 }

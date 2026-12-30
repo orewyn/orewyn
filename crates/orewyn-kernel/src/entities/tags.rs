@@ -110,6 +110,10 @@ impl Tags {
 
 /// The `Tags` of the entity NBT `nbt`.
 pub(crate) fn tags_in(nbt: &[u8]) -> BTreeSet<String> {
+    // Most entities have no tags, and the name of the list is found without reading them all.
+    if !nbt.windows(4).any(|bytes| bytes == b"Tags") {
+        return BTreeSet::new();
+    }
     let Ok(entity) = NbtCompound::decode_stored(&mut &*nbt) else {
         return BTreeSet::new();
     };

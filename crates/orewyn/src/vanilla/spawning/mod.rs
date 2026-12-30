@@ -29,6 +29,7 @@ mod tests;
 mod types;
 mod variants;
 
+use orewyn_shared::world::{BlockPos, Vec3};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -133,7 +134,7 @@ impl Spawning for VanillaSpawning {
         view: &dyn SpawnView,
         kind: &str,
         category: Option<Category>,
-        position: [f64; 3],
+        position: Vec3,
     ) -> u32 {
         // A monster in the light idles three times as fast.
         let monster = category.or_else(|| self.category(kind)) == Some(Category::Monster)
@@ -141,7 +142,7 @@ impl Spawning for VanillaSpawning {
                 kind,
                 "slime" | "magma_cube" | "ghast" | "phantom" | "shulker"
             );
-        let pos = position.map(|c| d2i(c.floor()));
+        let pos = <[f64; 3]>::from(position).map(|c| d2i(c.floor()));
         let (sky, block) = view.light(pos).unwrap_or((15, 0));
         let raw = sky.saturating_sub(view.sky_darken()).max(block);
         let ambient = self.data.light.dimension(view).ambient;
@@ -157,25 +158,25 @@ impl Spawning for VanillaSpawning {
         view: &dyn SpawnView,
         cycle: &Cycle<'_>,
         kind: &str,
-        feet: [f64; 3],
+        feet: Vec3,
         custom: bool,
     ) -> bool {
-        spawner::allows(self, view, cycle, kind, feet, custom)
+        spawner::allows(self, view, cycle, kind, feet.into(), custom)
     }
 
-    fn size(&self, kind: &str) -> Option<(f64, f64)> {
-        self.data.kind(kind).map(|k| (k.width, k.height))
+    fn size(&self, kind: &str) -> Option<[f64; 2]> {
+        self.data.kind(kind).map(|k| [k.width, k.height])
     }
 
     fn looks(
         &self,
         view: &dyn SpawnView,
         kind: &str,
-        pos: [i32; 3],
+        pos: BlockPos,
         roll: u64,
         group: &mut Group,
     ) -> Looks {
-        self.new_looks(view, kind, pos, roll, group)
+        self.new_looks(view, kind, pos.into(), roll, group)
     }
 
     fn monster(&self, kind: &str) -> bool {

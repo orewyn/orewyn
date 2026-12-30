@@ -2,6 +2,7 @@
 //! keeps only the newest ones ([ADR-0452]), and the saved worlds and the database of plugins
 //! are in it too ([ADR-0454]).
 
+use crate::common::clock;
 use std::path::Path;
 use std::time::Duration;
 
@@ -12,6 +13,7 @@ use orewyn::storage::backup;
 use crate::common;
 use crate::plugins::database::visit;
 use crate::saved_worlds;
+use common::answers::seen_until;
 use common::building::{joined, start, world};
 use common::logs;
 use common::plugins;
@@ -41,7 +43,7 @@ async fn waits_for(from: usize, answer: &str) {
         if logs::has_line_since(from, &[answer]) {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     panic!("nothing said `{answer}`: {:#?}", logs::lines());
 }
@@ -97,9 +99,9 @@ async fn a_restored_backup_puts_a_player_where_it_was_at_the_backup() {
 
     let instance = start(&text, "stone").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = seen(&mut ann, 500).await;
     let back =
         |s: &Seen| matches!(s, Seen::Teleport { position, .. } if *position == (3.5, 63.0, 0.5));
+    let got = seen_until(&mut ann, |got| got.iter().any(back)).await;
     assert!(got.iter().any(back), "{got:?}");
     instance.shutdown().await;
 }
@@ -119,7 +121,7 @@ async fn a_schedule_backs_up_and_keeps_the_newest() {
         if made.len() >= 4 {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     instance.shutdown().await;
     assert!(made.len() >= 4, "{made:?}: {:#?}", logs::lines());

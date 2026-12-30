@@ -5,9 +5,10 @@ mod credit;
 mod crowding;
 mod name_tags;
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -15,6 +16,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::removed;
+use common::worlds::no_others_for;
 
 /// Longer than the cooldown of a sword and the invulnerability after a hit.
 const BETWEEN_SWINGS: Duration = Duration::from_millis(900);
@@ -29,9 +31,9 @@ pub(crate) async fn until(
     seen: &mut Vec<Other>,
     done: impl Fn(&[Other]) -> bool,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !done(seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }
@@ -87,10 +89,10 @@ pub(crate) async fn hunt(
     ann: &mut TestClient,
     id: i32,
 ) -> Vec<Other> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !removed(&seen, id) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_in(BETWEEN_SWINGS).await.unwrap());
         if !seen.contains(&Other::Signalled(id, 3)) {
             instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
@@ -105,17 +107,16 @@ pub(crate) async fn hunt(
 async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
     hurry();
     let (instance, mut ann, cow) = ranch(&config(None)).await;
-    let start_at = {
-        let mut seen = hit(&instance, &mut ann, cow).await;
-        seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
-        seen
-    };
     // It runs further than the knockback takes it.
-    let far = start_at.iter().any(|o| {
-        matches!(o, Other::Moved { id, position, .. } if *id == cow
-            && (position.0 - 1.5).hypot(position.2 - 0.5) > 2.0)
-    });
-    assert!(far, "{start_at:#?}");
+    let far = |seen: &[Other]| {
+        seen.iter().any(|o| {
+            matches!(o, Other::Moved { id, position, .. } if *id == cow
+                && (position.0 - 1.5).hypot(position.2 - 0.5) > 2.0)
+        })
+    };
+    let mut fled = hit(&instance, &mut ann, cow).await;
+    until(&mut ann, &mut fled, far).await;
+    assert!(far(&fled), "{fled:#?}");
 
     let mut seen = hit(&instance, &mut ann, cow).await;
     seen.extend(next(&mut ann, |s| removed(s, cow)).await);
@@ -151,8 +152,9 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
     let cow = spawned(&seen, "cow")[0];
     // A cow has 10 health and the sword takes 6, so one more swing is enough.
     let mut seen = hit(&instance, &mut ann, cow).await;
-    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
-    assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
+    let dies = Other::Signalled(cow, 3);
+    until(&mut ann, &mut seen, |s| s.contains(&dies)).await;
+    assert!(seen.contains(&dies), "{seen:#?}");
     instance.shutdown().await;
 }
 
@@ -167,10 +169,14 @@ async fn a_dead_goat_leaves_experience_and_no_items() {
     // It has 10 health, as a cow has, so two swings of the sword kill it.
     let mut seen = hit_a("goat", &instance, &mut ann, goat).await;
     seen.extend(hit_a("goat", &instance, &mut ann, goat).await);
-    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
+    let gone = |s: &[Other]| removed(s, goat) && !spawned(s, "experience_orb").is_empty();
+    until(&mut ann, &mut seen, gone).await;
     assert!(seen.contains(&Other::Signalled(goat, 3)), "{seen:#?}");
     assert!(!spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
     assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
+    let item = registry_id("entity_type", "item");
+    let dropped = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == item);
+    no_others_for(&mut ann, 2_000, dropped).await;
     instance.shutdown().await;
 }
 

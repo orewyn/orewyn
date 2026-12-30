@@ -2,6 +2,9 @@
 
 mod describe;
 mod lists;
+#[cfg(test)]
+mod model;
+mod retry;
 mod value;
 
 use std::collections::{BTreeMap, VecDeque};
@@ -11,6 +14,7 @@ use orewyn_contracts::{DecisionKind, EventDef, FieldDef, MergeRule};
 use super::decision::{Origin, Outcome};
 use super::wire::{Datum, Decision, FieldResult};
 pub use describe::describe;
+pub(crate) use retry::drop_winners;
 
 /// A decision and who made it.
 #[derive(Debug, Clone, PartialEq)]
@@ -52,7 +56,8 @@ pub struct Resolution {
     pub cancelled: bool,
     /// The fields that a decision touched.
     pub fields: Vec<FieldResult>,
-    /// Every decision with its outcome, field by field, in sort order.
+    /// Every decision with its outcome, field by field: those dropped at apply in the order
+    /// in which they were decided, then the others in sort order.
     pub records: Vec<Record>,
     /// For each field, the indices (into the decisions) that won. An apply
     /// check that fails drops these.

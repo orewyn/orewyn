@@ -1,6 +1,7 @@
 //! Saved worlds of plugins: what a client sees after a restart, a copy, an unload and a delete.
 
 use crate::common;
+use crate::common::clock;
 
 use std::path::Path;
 use std::time::Duration;
@@ -30,12 +31,12 @@ async fn start(folder: &Path) -> (Instance, TestClient) {
 /// Runs a command and waits for an answer that holds `answer`.
 pub(crate) async fn run(client: &mut TestClient, line: &str, answer: &str) {
     client.command(line).await.unwrap();
-    let until = tokio::time::Instant::now() + Duration::from_secs(20);
+    let until = clock::now() + Duration::from_secs(20);
     loop {
         match client.next_seen(Duration::from_millis(500)).await.unwrap() {
             Some(Seen::Message(m)) if m.contains(answer) => return,
             seen => assert!(
-                tokio::time::Instant::now() < until,
+                clock::now() < until,
                 "`{line}` did not answer `{answer}`, last {seen:?}: {:#?}",
                 common::logs::lines()
             ),

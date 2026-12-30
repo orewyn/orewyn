@@ -7,7 +7,6 @@ use crate::vanilla::worldgen::features::pos::{Pos, below, off};
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::random::RandomSource;
 
-// complexity: 25, from before the limit (#1446)
 pub(super) fn place(t: &Trunk, p: &mut Placer, tree_height: i32, origin: Pos) -> Vec<Attachment> {
     let mut attachments = Vec::new();
     let b = below(origin);
@@ -35,19 +34,31 @@ pub(super) fn place(t: &Trunk, p: &mut Placer, tree_height: i32, origin: Pos) ->
         }
     }
     attachments.push(Attachment::new([tx, ey, tz], 0, true));
+    hanging_logs(t, p, [x, z], ey, &mut attachments);
+    attachments
+}
+
+/// Short logs hanging at random around the two by two trunk at `[x, z]`, each with its leaves.
+fn hanging_logs(
+    t: &Trunk,
+    p: &mut Placer,
+    [x, z]: [i32; 2],
+    ey: i32,
+    attachments: &mut Vec<Attachment>,
+) {
     for ox in -1..=2 {
         for oz in -1..=2 {
-            if !(0..=1).contains(&ox) || !(0..=1).contains(&oz) {
-                if p.random.next_int_bounded(3) > 0 {
-                    continue;
-                }
-                let length = p.random.next_int_bounded(3) + 2;
-                for branch_y in 0..length {
-                    t.place_log(p, [x + ox, ey - branch_y - 1, z + oz], None);
-                }
-                attachments.push(Attachment::new([x + ox, ey, z + oz], 0, false));
+            if (0..=1).contains(&ox) && (0..=1).contains(&oz) {
+                continue;
             }
+            if p.random.next_int_bounded(3) > 0 {
+                continue;
+            }
+            let length = p.random.next_int_bounded(3) + 2;
+            for branch_y in 0..length {
+                t.place_log(p, [x + ox, ey - branch_y - 1, z + oz], None);
+            }
+            attachments.push(Attachment::new([x + ox, ey, z + oz], 0, false));
         }
     }
-    attachments
 }

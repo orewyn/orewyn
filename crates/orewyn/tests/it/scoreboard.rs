@@ -3,6 +3,7 @@
 
 mod holders;
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::path::Path;
 
@@ -12,9 +13,9 @@ use orewyn::tools::testclient::{Seen, SeenScoreboard, TestClient};
 use crate::common;
 use crate::mobs_hurt::{config, spawned};
 use common::building::{joined, providers};
-use common::lists::run;
+use common::movement::PATIENCE;
 use common::rcon::Rcon;
-use common::worlds::{join, message, others_until, seen, until};
+use common::worlds::{join, message, others_until, until};
 
 fn score(holder: &str, value: i32) -> Seen {
     let score = SeenScoreboard::Score("kills".into(), holder.into(), value);
@@ -30,15 +31,15 @@ async fn a_plugin_scores_a_player_that_selectors_find_and_the_sidebar_shows() {
     assert!(console.login("eight888").await.unwrap());
     let (mut ann, _) = join(&instance, "Ann").await;
 
-    let shown = run(&mut ann, "setup").await;
+    ann.command("setup").await.unwrap();
     let sidebar = Seen::Scoreboard(SeenScoreboard::Display(1, "kills".into()));
-    for wanted in [
-        Seen::Scoreboard(SeenScoreboard::Objective("kills".into(), "Kills".into())),
+    let objective = SeenScoreboard::Objective("kills".into(), "Kills".into());
+    let wanted = [
+        Seen::Scoreboard(objective),
         score("Ann", 3),
         sidebar.clone(),
-    ] {
-        assert!(shown.contains(&wanted), "{wanted:?}: {shown:?}");
-    }
+    ];
+    see(&mut ann, |shown| wanted.iter().all(|w| shown.contains(w))).await;
 
     assert_eq!(
         console.run("tag @a[scores={kills=4..}] add found").await,
@@ -51,29 +52,29 @@ async fn a_plugin_scores_a_player_that_selectors_find_and_the_sidebar_shows() {
 
     // A player that joins later is shown the same.
     let (mut bob, _) = join(&instance, "Bob").await;
-    let joined = seen(&mut bob, 800).await;
-    assert!(joined.contains(&score("Ann", 3)), "{joined:?}");
-    assert!(joined.contains(&sidebar), "{joined:?}");
+    see(&mut bob, |joined| {
+        joined.contains(&score("Ann", 3)) && joined.contains(&sidebar)
+    })
+    .await;
 
     // The trigger counts once, and the reads answer with what the changes left.
-    run(&mut ann, "use").await;
+    ann.command("use").await.unwrap();
+    // `use` says nothing: the vote that it leaves is there once a selector finds it.
+    voted(&mut console).await;
     let report = r#"Some(3) Some((5, false)) Some("kills") [("Ann", 3)] ["kills", "vote"]"#;
-    let said = run(&mut ann, "report").await;
-    assert!(said.contains(&message(report)), "{said:?}");
+    ann.command("report").await.unwrap();
+    see(&mut ann, |said| said.contains(&message(report))).await;
 
     // A sidebar of the player's own takes the slot until it is cleared.
-    let own = run(&mut ann, "own").await;
-    assert!(own.contains(&Seen::Sidebar("Mine".into())), "{own:?}");
-    let back = run(&mut ann, "back").await;
-    assert!(back.contains(&sidebar), "{back:?}");
+    ann.command("own").await.unwrap();
+    see(&mut ann, |own| own.contains(&Seen::Sidebar("Mine".into()))).await;
+    ann.command("back").await.unwrap();
+    see(&mut ann, |back| back.contains(&sidebar)).await;
 
-    let dropped = run(&mut ann, "drop").await;
-    assert!(
-        dropped.contains(&Seen::Scoreboard(SeenScoreboard::ObjectiveRemoved(
-            "kills".into()
-        ))),
-        "{dropped:?}"
-    );
+    ann.command("drop").await.unwrap();
+    let removed = SeenScoreboard::ObjectiveRemoved("kills".into());
+    let removed = Seen::Scoreboard(removed);
+    see(&mut ann, |dropped| dropped.contains(&removed)).await;
     assert_eq!(
         console.run("tag @a[scores={kills=3}] add gone").await,
         "No entity was found"
@@ -86,10 +87,10 @@ async fn a_plugin_sets_the_criterion_number_formats_and_display_name_of_scores()
     let dir = common::packages::packages_of(&["orewyn_test_scoreboard"]);
     let instance = common::plugins::start(&dir, "").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    run(&mut ann, "setup").await;
+    ann.command("setup").await.unwrap();
 
-    let decorated = run(&mut ann, "decorate").await;
-    for wanted in [
+    ann.command("decorate").await.unwrap();
+    let wanted = [
         SeenScoreboard::FormattedObjective("kills".into(), "Slain".into(), "blank".into()),
         SeenScoreboard::LookedScore(
             "kills".into(),
@@ -98,17 +99,16 @@ async fn a_plugin_sets_the_criterion_number_formats_and_display_name_of_scores()
             "Queen Ann".into(),
             "fixed [gold]many".into(),
         ),
-    ] {
-        let wanted = Seen::Scoreboard(wanted);
-        assert!(decorated.contains(&wanted), "{wanted:?}: {decorated:?}");
-    }
+    ]
+    .map(Seen::Scoreboard);
+    see(&mut ann, |got| wanted.iter().all(|w| got.contains(w))).await;
 
     let report = concat!(
         r#"Some(("Slain", "playerKillCount", Some(Blank), true)) "#,
         r#"Some((Some("Queen Ann"), Some("many")))"#
     );
-    let said = run(&mut ann, "looks").await;
-    assert!(said.contains(&message(report)), "{said:?}");
+    ann.command("looks").await.unwrap();
+    see(&mut ann, |said| said.contains(&message(report))).await;
     instance.shutdown().await;
 }
 
@@ -132,8 +132,11 @@ async fn the_scores_the_sidebar_and_the_teams_are_there_after_a_restart() {
     let world = dir.path.join("world");
     let instance = start_saved(&dir, &world).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    run(&mut ann, "setup").await;
-    run(&mut ann, "muster").await;
+    ann.command("setup").await.unwrap();
+    ann.command("muster").await.unwrap();
+    let team = Seen::TeamJoined("team_red".into(), vec!["Ann".into(), "Bob".into()]);
+    let bob = Seen::TeamJoined("team_red".into(), vec!["Bob".into()]);
+    see(&mut ann, |got| got.contains(&bob)).await;
     drop(ann);
     instance.shutdown().await;
     assert!(world.join("data/minecraft/scoreboard.dat").exists());
@@ -142,12 +145,9 @@ async fn the_scores_the_sidebar_and_the_teams_are_there_after_a_restart() {
     let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
     assert!(console.login("eight888").await.unwrap());
     let (mut ann, _) = join(&instance, "Ann").await;
-    let shown = seen(&mut ann, 800).await;
     let sidebar = Seen::Scoreboard(SeenScoreboard::Display(1, "kills".into()));
-    let team = Seen::TeamJoined("team_red".into(), vec!["Ann".into(), "Bob".into()]);
-    for wanted in [score("Ann", 3), sidebar, team] {
-        assert!(shown.contains(&wanted), "{wanted:?}: {shown:?}");
-    }
+    let wanted = [score("Ann", 3), sidebar, team];
+    see(&mut ann, |shown| wanted.iter().all(|w| shown.contains(w))).await;
     assert_eq!(
         console.run("tag @a[scores={kills=3}] add found").await,
         "Added tag 'found' to Ann"
@@ -157,6 +157,15 @@ async fn the_scores_the_sidebar_and_the_teams_are_there_after_a_restart() {
         "Added tag 'red' to Ann"
     );
     instance.shutdown().await;
+}
+
+/// Waits until Ann's vote is the five that its trigger added.
+async fn voted(console: &mut Rcon) {
+    let deadline = clock::now() + PATIENCE;
+    let line = "tag @a[scores={vote=5}] add voted";
+    while console.run(line).await != "Added tag 'voted' to Ann" {
+        assert!(clock::now() < deadline, "no vote");
+    }
 }
 
 async fn see(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {

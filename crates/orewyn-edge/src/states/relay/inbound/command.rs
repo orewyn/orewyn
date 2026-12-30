@@ -47,7 +47,7 @@ impl Relay {
                     signature: Some(signature),
                 };
                 Some(Box::new(
-                    sign(chain, &body, last_seen).map_err(|_| UNSIGNED)?,
+                    sign(chain, &body, last_seen, ctx.clock.wall()).map_err(|_| UNSIGNED)?,
                 ))
             }
             _ if ctx.enforces_secure_chat() => return Err(UNSIGNED),

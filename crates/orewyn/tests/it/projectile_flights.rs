@@ -5,6 +5,7 @@ use orewyn::kernel::combat::{
 };
 use orewyn::kernel::projectiles::{Flight, Hit};
 use orewyn::model::item::PotionContents;
+use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 use serde_json::Value;
 
@@ -47,8 +48,79 @@ fn read(kind: &str, name: &str) -> Value {
     serde_json::from_str(&text).expect("JSON")
 }
 
+/// The filled boxes of a case.
+fn area(case: &Value, registry: &BlockRegistry) -> Area {
+    let blocks = case["blocks"].as_array().expect("blocks").iter();
+    Area {
+        blocks: blocks
+            .map(|b| {
+                let corner = |key: &str| {
+                    let values = serde_json::from_value(b[key].clone());
+                    values.expect("three whole numbers")
+                };
+                let name = b["state"].as_str().expect("a state");
+                let state = registry.state_id_or_default(name, &[]).expect("a state");
+                (corner("from"), corner("to"), state)
+            })
+            .collect(),
+    }
+}
+
+/// The flight of one throw, at its start.
+fn thrown(throw: &Value) -> Flight {
+    let (position, velocity) = (three(&throw["position"]), three(&throw["velocity"]));
+    match throw["kind"].as_str() {
+        Some("wind_charge") => Flight::wind(position, velocity),
+        Some("small_fireball") => Flight::fireball(position, velocity),
+        Some("firework_rocket") => {
+            let angled = throw["angled"].as_bool().unwrap_or(false);
+            Flight::rocket(position, velocity, angled)
+        }
+        Some("arrow") => Flight::arrow(position, velocity),
+        Some("trident") => Flight::trident(position, velocity),
+        Some("splash_potion" | "lingering_potion") => Flight::potion(position, velocity),
+        Some("experience_bottle") => Flight::bottle(position, velocity),
+        _ => Flight::thrown(position, velocity),
+    }
+}
+
+/// Flies one throw and compares each tick with what vanilla recorded.
+fn follow(
+    name: &str,
+    throw: &Value,
+    flight: &Value,
+    area: &Area,
+    physics: &VanillaPhysics,
+    targets: &[Aabb],
+) {
+    let arrow = throw["kind"] == "arrow" || throw["kind"] == "trident";
+    let rocket = throw["kind"] == "firework_rocket";
+    let starred = throw["stars"].as_u64().is_some_and(|n| n > 0);
+    let mut ours = thrown(throw);
+    let ticks = flight.as_array().expect("ticks");
+    let trident = throw["kind"] == "trident";
+    // A trident hits one entity, then nothing.
+    let mut spent = false;
+    for (tick, at) in ticks.iter().enumerate() {
+        let in_the_way = if spent { &[][..] } else { targets };
+        let hit: Option<Hit> = ours.advance(area, physics, in_the_way);
+        let bounced = trident && matches!(hit, Some(Hit::Entity(_)));
+        spent |= bounced;
+        let at = floats(at);
+        // An arrow or a trident stays in a block and a rocket without stars flies on;
+        // all else that hits is gone.
+        let stays = arrow || (rocket && !starred);
+        let gone = !bounced && hit.is_some_and(|h| !(stays && matches!(h, Hit::Block(_))));
+        let mut seen = ours.position.to_vec();
+        if !gone {
+            seen.extend(ours.velocity);
+        }
+        assert_eq!(seen, at, "{name}, {throw}, tick {}", tick + 1);
+        assert_eq!(gone, at.len() == 3, "{name}, {throw}, tick {}", tick + 1);
+    }
+}
+
 #[test]
-// complexity: 24, from before the limit (#1446)
 fn flights_match_vanilla_tick_for_tick() {
     let registry = flat::registry();
     let report = vanilla::dir().join("reports/collision.json");
@@ -67,70 +139,20 @@ fn flights_match_vanilla_tick_for_tick() {
     ] {
         let case = read("cases", name);
         let recording = read("recordings", name);
-        let blocks = case["blocks"].as_array().expect("blocks").iter();
-        let area = Area {
-            blocks: blocks
-                .map(|b| {
-                    let corner = |key: &str| {
-                        let values = serde_json::from_value(b[key].clone());
-                        values.expect("three whole numbers")
-                    };
-                    let name = b["state"].as_str().expect("a state");
-                    let state = registry.state_id_or_default(name, &[]).expect("a state");
-                    (corner("from"), corner("to"), state)
-                })
-                .collect(),
-        };
+        let area = area(&case, &registry);
         // Armour stands.
         let targets: Vec<Aabb> = case["targets"]
             .as_array()
             .expect("targets")
             .iter()
-            .map(|t| Aabb::of_entity(three(t), f64::from(0.5_f32), f64::from(1.975_f32)))
+            .map(|t| Aabb::of_entity(three(t).into(), f64::from(0.5_f32), f64::from(1.975_f32)))
             .collect();
         let throws = case["throws"].as_array().expect("throws");
         for (throw, flight) in throws
             .iter()
             .zip(recording["flights"].as_array().expect("flights"))
         {
-            let (position, velocity) = (three(&throw["position"]), three(&throw["velocity"]));
-            let arrow = throw["kind"] == "arrow" || throw["kind"] == "trident";
-            let rocket = throw["kind"] == "firework_rocket";
-            let starred = throw["stars"].as_u64().is_some_and(|n| n > 0);
-            let mut ours = match throw["kind"].as_str() {
-                Some("wind_charge") => Flight::wind(position, velocity),
-                Some("small_fireball") => Flight::fireball(position, velocity),
-                Some("firework_rocket") => {
-                    let angled = throw["angled"].as_bool().unwrap_or(false);
-                    Flight::rocket(position, velocity, angled)
-                }
-                Some("arrow") => Flight::arrow(position, velocity),
-                Some("trident") => Flight::trident(position, velocity),
-                Some("splash_potion" | "lingering_potion") => Flight::potion(position, velocity),
-                Some("experience_bottle") => Flight::bottle(position, velocity),
-                _ => Flight::thrown(position, velocity),
-            };
-            let ticks = flight.as_array().expect("ticks");
-            let trident = throw["kind"] == "trident";
-            // A trident hits one entity, then nothing.
-            let mut spent = false;
-            for (tick, at) in ticks.iter().enumerate() {
-                let in_the_way = if spent { &[][..] } else { &targets };
-                let hit: Option<Hit> = ours.advance(&area, &physics, in_the_way);
-                let bounced = trident && matches!(hit, Some(Hit::Entity(_)));
-                spent |= bounced;
-                let at = floats(at);
-                // An arrow or a trident stays in a block and a rocket without stars flies on;
-                // all else that hits is gone.
-                let stays = arrow || (rocket && !starred);
-                let gone = !bounced && hit.is_some_and(|h| !(stays && matches!(h, Hit::Block(_))));
-                let mut seen = ours.position.to_vec();
-                if !gone {
-                    seen.extend(ours.velocity);
-                }
-                assert_eq!(seen, at, "{name}, {throw}, tick {}", tick + 1);
-                assert_eq!(gone, at.len() == 3, "{name}, {throw}, tick {}", tick + 1);
-            }
+            follow(name, throw, flight, &area, &physics, &targets);
         }
     }
 }
@@ -149,9 +171,9 @@ fn splashes_give_what_vanilla_gives() {
             ..PotionContents::default()
         };
         let potion = Potion::of(contents, if lingering { 0.25 } else { 1.0 });
-        let burst = Aabb::of_entity(three(&result["burst"]), 0.25, 0.25);
+        let burst = Aabb::of_entity(three(&result["burst"]).into(), 0.25, 0.25);
         let pig = Aabb::of_entity(
-            three(&shot["target"]),
+            three(&shot["target"]).into(),
             f64::from(0.9_f32),
             f64::from(0.9_f32),
         );

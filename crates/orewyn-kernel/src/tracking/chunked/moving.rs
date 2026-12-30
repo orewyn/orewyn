@@ -68,17 +68,19 @@ impl State {
                 let Some(mut placed) = placed else {
                     return false;
                 };
-                let from = chunk_at(placed.position);
-                let rotation = rotation.unwrap_or(placed.rotation);
-                let still = placed.position.map(f64::to_bits) == position.map(f64::to_bits)
-                    && placed.rotation.map(f32::to_bits) == rotation.map(f32::to_bits);
+                let from = chunk_at(placed.position.into());
+                let rotation = rotation.unwrap_or_else(|| placed.rotation.into());
+                let turn = |r: [f32; 2]| r.map(f32::to_bits);
+                let still = <[f64; 3]>::from(placed.position).map(f64::to_bits)
+                    == position.map(f64::to_bits)
+                    && turn(placed.rotation.into()) == turn(rotation);
                 if still {
                     return true;
                 }
-                (placed.position, placed.rotation) = (position, rotation);
+                (placed.position, placed.rotation) = (position.into(), rotation.into());
                 match &mut placed.body {
-                    PlacedBody::Frame(frame) => frame.block = block_of(position),
-                    PlacedBody::Painting { block, .. } => *block = block_of(position),
+                    PlacedBody::Frame(frame) => frame.block = block_of(position).into(),
+                    PlacedBody::Painting { block, .. } => *block = block_of(position).into(),
                     PlacedBody::Stand(_)
                     | PlacedBody::Crystal { .. }
                     | PlacedBody::Cushion { .. } => {}

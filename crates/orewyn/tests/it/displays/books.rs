@@ -1,16 +1,14 @@
 //! Books by hand: a book and quill is written and signed, the written book opens when it is
 //! used, is copied on the crafting grid and survives a restart.
 
-use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::VarInt;
-use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::EditBook;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, start, state_of, world};
 use crate::common::inventory::{Player, some};
 use crate::give_components::components;
 use crate::statistics::Screen;
@@ -47,13 +45,10 @@ async fn edit(player: &mut Player, pages: &[&str], title: Option<&str>) {
 
 /// Uses the item in `hand` in the air, and returns the pages of each book that opens.
 async fn read(player: &mut Player, hand: InteractionHand) -> Vec<Vec<String>> {
+    player.heard.written.clear();
     player.client.use_item(hand, (0.0, 0.0), 99).await.unwrap();
-    let seen = player.client.seen_in(Duration::from_millis(1000)).await;
-    let books = seen.unwrap().into_iter().filter_map(|s| match s {
-        Seen::WrittenBook(pages) => Some(pages),
-        _ => None,
-    });
-    books.collect()
+    player.synced().await;
+    std::mem::take(&mut player.heard.written)
 }
 
 /// Gives Ann a book and quill, which she signs as "Mine" with two pages.
@@ -87,17 +82,18 @@ async fn a_signed_book_opens_when_it_is_used_and_another_player_reads_it() {
     assert_eq!(books.len(), 1, "{books:?}");
     assert!(books[0].concat().contains("second"), "{books:?}");
     assert!(read(&mut ann, InteractionHand::OffHand).await.is_empty());
-    let stats = Screen::ask(&mut ann.client).await;
+    let stats = Screen::after(&mut ann).await;
     assert_eq!(stats.item("used", "written_book"), Some(1));
 
     instance.command("gamemode spectator Ann");
-    ann.wait(300).await;
+    ann.until(|a| a.heard.mode == Some(3)).await;
     assert!(read(&mut ann, InteractionHand::MainHand).await.is_empty());
     instance.command("gamemode survival Ann");
 
     let mut bob = Player::new(joined(&instance, "Bob").await);
     instance.command("setblock 1 63 1 lectern");
-    ann.wait(600).await;
+    ann.until(|a| a.client.block_at(1, 63, 1) != state_of("air"))
+        .await;
     ann.use_on(LECTERN).await;
     ann.until(|a| a.own.at(36).is_none()).await;
     bob.use_on(LECTERN).await;
@@ -117,12 +113,11 @@ async fn copy(instance: &Instance, ann: &mut Player, source: i16, to: i16) {
     for slot in [source, 1, quill, 2, 0, to] {
         ann.pick(slot).await;
     }
-    ann.wait(500).await;
     // The source stays on the grid: it goes back to where it was.
     for slot in [1, source] {
         ann.pick(slot).await;
     }
-    ann.wait(500).await;
+    ann.synced().await;
 }
 
 #[tokio::test]

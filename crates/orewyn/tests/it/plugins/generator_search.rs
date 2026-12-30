@@ -1,6 +1,7 @@
 //! `test:landmarks`: what a plugin generator does beyond making terrain
 //! ([ADR-0558](../../../../../docs/adr/ADR-0558-plugin-generators-answer-searches.md)).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::model::world_storage::WorldStorage;
@@ -31,8 +32,8 @@ async fn answer(client: &mut TestClient, line: &str) -> String {
 /// Reads until the client has what `done` looks for. It gives up after [`PATIENCE`], and the
 /// assertion that follows fails: a busy machine answers later than any fixed window.
 async fn wait_until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while !done(client) && tokio::time::Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while !done(client) && clock::now() < deadline {
         client.next_seen(Duration::from_millis(100)).await.unwrap();
     }
 }
@@ -74,6 +75,9 @@ async fn a_plugin_generator_is_searched_places_its_structure_and_fills_its_chunk
         said.contains("minecraft:plains") && said.contains("32"),
         "{said}"
     );
+
+    let said = answer(&mut ann, "seek test:tower").await;
+    assert_eq!(said, "found test:tower 32 48");
 
     let said = answer(&mut ann, "place structure test:tower 4 64 4").await;
     assert!(said.contains("test:tower"), "{said}");

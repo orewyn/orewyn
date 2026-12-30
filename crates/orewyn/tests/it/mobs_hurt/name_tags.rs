@@ -1,8 +1,9 @@
 //! A renamed name tag names a mob: clients see the name, the tag is used up, the mob stays
 //! and keeps its name over a restart, and the death message of a player that it kills says it.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{DataComponent, EntityDataValue, InteractionHand};
@@ -12,6 +13,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use crate::common;
 use common::building::{HOTBAR, item, joined, rejoined, start};
 use common::mobs::removed;
+use common::worlds::no_others_for;
 
 use super::{config, next, spawned};
 
@@ -76,8 +78,8 @@ async fn a_named_cow_shows_its_name_uses_the_tag_up_and_keeps_it_over_a_restart(
     // The one tag is gone.
     fetch(&instance, &mut ann, "pig").await;
     hand(&mut ann, pig).await;
-    let later = ann.others_in(Duration::from_secs(1)).await.unwrap();
-    assert!(!called(&later, pig, "Bessie"), "{later:#?}");
+    let named = |o: &Other| called(std::slice::from_ref(o), pig, "Bessie");
+    no_others_for(&mut ann, 1_000, named).await;
     instance.shutdown().await;
 
     let (instance, mut ann) = rejoined(&config).await;
@@ -120,9 +122,10 @@ async fn a_named_monster_never_despawns() {
 
     // More than 128 blocks above them, where a monster leaves at once.
     instance.command("tp Ann 0.5 200 0.5");
-    let mut seen = next(&mut ann, |s| removed(s, other)).await;
-    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
+    let seen = next(&mut ann, |s| removed(s, other)).await;
     assert!(!removed(&seen, named), "{seen:#?}");
+    let left = |o: &Other| removed(std::slice::from_ref(o), named);
+    no_others_for(&mut ann, 2_000, left).await;
     instance.shutdown().await;
 }
 
@@ -139,11 +142,11 @@ async fn the_death_message_names_the_named_wolf() {
 
     fetch(&instance, &mut ann, "wolf").await;
     ann.attack(wolf).await.unwrap();
-    let deadline = Instant::now() + Duration::from_secs(40);
+    let deadline = clock::now() + Duration::from_secs(40);
     let died = Fought::Died("death.attack.mob(Ann,Rex)".to_owned());
     let mut seen = Vec::new();
     while !seen.contains(&died) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;
