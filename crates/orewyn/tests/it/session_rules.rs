@@ -14,7 +14,7 @@ use crate::management::state::result;
 use crate::management::{start, table};
 use common::lists::{Lists, offline};
 use common::management::{Client, connect};
-use common::worlds::{join, seen};
+use common::worlds::{join, nothing_for, round_trip, seen_until};
 
 async fn started(lists: &Lists, keys: &str) -> (Instance, SocketAddr) {
     start(&offline(lists, &format!("{keys}\n{}", table("")))).await
@@ -37,12 +37,20 @@ fn names(status: &Value) -> Vec<&str> {
     sample.iter().map(|e| e["name"].as_str().unwrap()).collect()
 }
 
-/// Whether the client is told that it is not on the whitelist.
-async fn sent_away(client: &mut TestClient) -> bool {
+/// Waits until the client is told that it is not on the whitelist.
+async fn sent_away(client: &mut TestClient) {
     let why = "multiplayer.disconnect.not_whitelisted";
-    seen(client, 1500)
-        .await
-        .contains(&Seen::Disconnected(why.to_owned()))
+    let gone = Seen::Disconnected(why.to_owned());
+    let got = seen_until(client, |_, got| got.contains(&gone)).await;
+    assert!(got.contains(&gone), "{got:?}");
+}
+
+/// The player `name` is still there after what the settings so far do to it.
+async fn kept(client: &mut TestClient, name: &str) {
+    let got = round_trip(client, name).await;
+    let gone = |s: &Seen| matches!(s, Seen::Disconnected(_));
+    assert!(!got.iter().any(gone), "{got:?}");
+    nothing_for(client, 500, gone).await;
 }
 
 #[tokio::test]
@@ -115,19 +123,19 @@ async fn an_enforced_whitelist_sends_unlisted_players_away_at_once() {
 
     // Without enforcement, turning the whitelist on keeps everyone.
     set(&mut management, "use_allowlist", json!(true)).await;
-    assert!(!sent_away(&mut cat).await);
+    kept(&mut cat, "Cat").await;
     set(&mut management, "enforce_allowlist", json!(true)).await;
-    assert!(sent_away(&mut cat).await);
+    sent_away(&mut cat).await;
     // As in vanilla, an operator who is not listed goes too.
-    assert!(sent_away(&mut ann).await);
-    assert!(!sent_away(&mut bob).await);
+    sent_away(&mut ann).await;
+    kept(&mut bob, "Bob").await;
 
     let remove = json!([{ "name": "Bob" }]);
     result(&mut management, "allowlist/remove", remove).await;
-    assert!(sent_away(&mut bob).await);
-    assert!(!sent_away(&mut dan).await);
+    sent_away(&mut bob).await;
+    kept(&mut dan, "Dan").await;
     instance.command("whitelist remove Dan");
-    assert!(sent_away(&mut dan).await);
+    sent_away(&mut dan).await;
     instance.shutdown().await;
 }
 

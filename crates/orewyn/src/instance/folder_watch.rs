@@ -199,7 +199,9 @@ fn replace(folder: &Path, path: &Path, write: &FolderWrite) -> Result<(), String
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (String::new(), None),
         Err(e) => return Err(io(e)),
     };
-    let Some(new) = crate::config::add_key(&old, &write.key, &write.value, &write.comment)? else {
+    let Some(new) =
+        crate::config::add_key(&write.path, &old, &write.key, &write.value, &write.comment)?
+    else {
         return Ok(());
     };
     if let Some(parent) = path.parent() {
