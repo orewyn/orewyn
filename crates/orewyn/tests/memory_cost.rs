@@ -93,7 +93,7 @@ fn kept<T>(work: impl FnOnce() -> T) -> (usize, T) {
 /// files and one lit chunk keep. All but the chunk are read from an extraction.
 fn what_stays(version: &Path) -> anyhow::Result<[usize; 4]> {
     let (states, registry) = kept(|| StateRegistry::load(version));
-    assert!(registry?.len() > 20_000);
+    anyhow::ensure!(registry?.len() > 20_000, "the block states are missing");
     let report = |name: &str| std::fs::read_to_string(version.join("reports").join(name));
     let (tables, read) = kept(|| {
         let blocks = BlockRegistry::from_report(&report("blocks.json")?)?;
