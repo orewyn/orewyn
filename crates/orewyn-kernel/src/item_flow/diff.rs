@@ -143,20 +143,19 @@ fn moved(from: &Side, to: &Side) -> Cause {
     }
 }
 
-/// What a loss matches a gain of another owner, and what is left is made or destroyed.
-// complexity: 23, from before the limit (#1446)
-pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow, items: &ItemData) -> Vec<Flow> {
-    let mut flows = Vec::new();
-    for (item, change) in changes(last, now, noted) {
-        let Change {
-            mut lost,
-            mut gained,
-        } = change;
-        let pairs = |s: &Side| s.cause.is_none_or(Cause::moves);
-        for to in gained.iter_mut().filter(|s| pairs(s)) {
+/// Whether a change can be one end of a move.
+fn pairs(side: &Side) -> bool {
+    side.cause.is_none_or(Cause::moves)
+}
+
+impl Change<'_> {
+    /// Takes what a loss matches a gain of another owner out of both, as moves.
+    fn pair(&mut self, item: &Item, flows: &mut Vec<Flow>) {
+        for to in self.gained.iter_mut().filter(|s| pairs(s)) {
             // An owner in the same world first.
             for same_world in [true, false] {
-                let from = lost
+                let from = self
+                    .lost
                     .iter_mut()
                     .filter(|s| pairs(s) && (s.owner.world == to.owner.world) == same_world);
                 for from in from {
@@ -169,7 +168,11 @@ pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow, items: &ItemD
                 }
             }
         }
-        for from in lost.iter().filter(|s| s.count > 0) {
+    }
+
+    /// What no move accounts for was destroyed or made.
+    fn unpaired(&self, item: &Item, flows: &mut Vec<Flow>) {
+        for from in self.lost.iter().filter(|s| s.count > 0) {
             // Nothing but use takes from a player without saying so: placing a block,
             // eating, shooting.
             let unsaid = match from.holder {
@@ -179,10 +182,19 @@ pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow, items: &ItemD
             let cause = from.cause.unwrap_or(unsaid);
             flows.push(Flow::new(item, from.count, Some(from), None, cause));
         }
-        for to in gained.iter().filter(|s| s.count > 0) {
+        for to in self.gained.iter().filter(|s| s.count > 0) {
             let cause = to.cause.unwrap_or(Cause::Other);
             flows.push(Flow::new(item, to.count, None, Some(to), cause));
         }
+    }
+}
+
+/// What a loss matches a gain of another owner, and what is left is made or destroyed.
+pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow, items: &ItemData) -> Vec<Flow> {
+    let mut flows = Vec::new();
+    for (item, mut change) in changes(last, now, noted) {
+        change.pair(item, &mut flows);
+        change.unpaired(item, &mut flows);
     }
     name_made(&mut flows, noted, items);
     flows

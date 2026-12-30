@@ -2,7 +2,9 @@
 //! a time.
 
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::Arc;
+
+use orewyn_model::clock::{Clock, SystemClock};
 
 use crate::model::world_upgrade::{UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_OLDEST};
 
@@ -21,6 +23,7 @@ pub struct RegionJob {
     upgrade: Upgrade,
     current: i32,
     compression: Compression,
+    clock: Arc<dyn Clock>,
 }
 
 /// What a [`RegionJob`] did.
@@ -46,6 +49,13 @@ impl RegionJob {
         self
     }
 
+    /// Dates the upgraded chunks by `clock`.
+    #[must_use]
+    pub(crate) fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
+        self.clock = clock;
+        self
+    }
+
     /// One job for each region file of the world at `world`, in path order. The terrain is
     /// in files of `format`; entities and points of interest are Anvil's.
     pub(crate) fn all(
@@ -67,6 +77,7 @@ impl RegionJob {
                 upgrade: upgrade.clone(),
                 current,
                 compression: Compression::Zlib,
+                clock: Arc::new(SystemClock),
             })
             .collect())
     }
@@ -88,9 +99,7 @@ impl RegionJob {
     pub fn run(&self) -> Result<RegionReport, AnvilError> {
         let mut region = (self.format.open)(&self.file, Access::Write)?;
         let mut report = RegionReport::default();
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
+        let now = crate::stamp::seconds(&*self.clock);
         let mut upgraded = Vec::new();
         for (x, z) in region.chunks()? {
             report.chunks += 1;

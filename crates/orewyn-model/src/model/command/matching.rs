@@ -57,7 +57,6 @@ fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, Stop> {
 }
 
 /// The arguments at the start of a line and the words that they took.
-// complexity: 21, from before the limit (#1446)
 fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize), Stop> {
     let words = words(line);
     let mut args = BTreeMap::new();
@@ -82,34 +81,44 @@ fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize
                 at += words.iter().skip(at).take_while(|(w, _)| *w < end).count();
             }
             Part::Arg { name, kind, .. } => {
-                let take = match kind {
-                    ArgKind::Position | ArgKind::BlockPos => 3,
-                    ArgKind::Rotation | ArgKind::Vec2 | ArgKind::ColumnPos => 2,
-                    k if k.greedy() => words.len().saturating_sub(at).max(1),
-                    _ => 1,
-                };
-                let found = words.get(at..at + take).ok_or((at, None))?;
-                let bad = match kind {
-                    ArgKind::Position | ArgKind::BlockPos => vector(kind, found),
-                    _ => found.iter().position(|(_, w)| !fits(kind, w)),
-                };
-                if let Some(bad) = bad {
-                    let why = found.get(bad).and_then(|(_, w)| why(kind, w));
-                    return Err((at + bad, why));
-                }
-                let value = match (kind, found.first()) {
-                    // The text keeps its spaces.
-                    (k, Some((start, _))) if k.greedy() => {
-                        line.get(*start..).unwrap_or_default().to_owned()
-                    }
-                    _ => found.iter().map(|(_, w)| *w).collect::<Vec<_>>().join(" "),
-                };
+                let (value, take) = counted(kind, line, &words, at)?;
                 args.insert(name.clone(), value);
                 at += take;
             }
         }
     }
     Ok((args, at))
+}
+
+/// The text of an argument that takes a set number of words from `at`, or all that
+/// are left, and that number.
+fn counted(
+    kind: &ArgKind,
+    line: &str,
+    words: &[(usize, &str)],
+    at: usize,
+) -> Result<(String, usize), Stop> {
+    let take = match kind {
+        ArgKind::Position | ArgKind::BlockPos => 3,
+        ArgKind::Rotation | ArgKind::Vec2 | ArgKind::ColumnPos => 2,
+        k if k.greedy() => words.len().saturating_sub(at).max(1),
+        _ => 1,
+    };
+    let found = words.get(at..at + take).ok_or((at, None))?;
+    let bad = match kind {
+        ArgKind::Position | ArgKind::BlockPos => vector(kind, found),
+        _ => found.iter().position(|(_, w)| !fits(kind, w)),
+    };
+    if let Some(bad) = bad {
+        let why = found.get(bad).and_then(|(_, w)| why(kind, w));
+        return Err((at + bad, why));
+    }
+    let value = match (kind, found.first()) {
+        // The text keeps its spaces.
+        (k, Some((start, _))) if k.greedy() => line.get(*start..).unwrap_or_default().to_owned(),
+        _ => found.iter().map(|(_, w)| *w).collect::<Vec<_>>().join(" "),
+    };
+    Ok((value, take))
 }
 
 /// Finds the first syntax that fits the arguments, the line after the name.

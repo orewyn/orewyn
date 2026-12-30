@@ -29,7 +29,10 @@ impl AnvilStorage {
         self.current_level(&folder)?;
         let jobs = RegionJob::all(folder.root(), upgrade, self.codec.data_version, self.format)?
             .into_iter()
-            .map(|job| job.with_compression(self.compression))
+            .map(|job| {
+                job.with_compression(self.compression)
+                    .with_clock(Arc::clone(&self.clock))
+            })
             .collect();
         Ok((jobs, session))
     }

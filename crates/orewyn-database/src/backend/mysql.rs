@@ -1,13 +1,17 @@
 use orewyn_shared::world::db::{Output, Statement, Value};
+use std::sync::Arc;
+
 use sqlx::mysql::{MySqlArguments, MySqlConnectOptions, MySqlPoolOptions, MySqlRow, MySqlSslMode};
 use sqlx::query::Query;
 use sqlx::{AssertSqlSafe, MySql, MySqlPool, Row as _, TypeInfo as _, ValueRef as _};
 
 use super::relay::{self, Relay};
 use super::{Abandon, run_batch};
+use orewyn_model::clock::Clock;
+
 use crate::error::Error;
+use crate::limits::Limits;
 use crate::namespace::Namespace;
-use crate::service::Limits;
 use crate::url::Kind;
 
 /// Connects to the database of the URL, or creates and uses the database `schema`.
@@ -15,8 +19,9 @@ pub(super) async fn open(
     url: &str,
     schema: Option<&str>,
     limits: &Limits,
+    clock: &Arc<dyn Clock>,
 ) -> Result<(MySqlPool, Option<Relay>), Error> {
-    let (options, relay) = relay::mysql(options(url)?, limits.timeout)?;
+    let (options, relay) = relay::mysql(options(url)?, limits.timeout, clock)?;
     match connect(options, schema, limits).await {
         Ok(pool) => Ok((pool, relay)),
         Err(error) => Err(match relay {

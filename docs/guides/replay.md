@@ -36,4 +36,10 @@ A tick differs when a plugin depends on something that the inputs do not hold: a
 
 ## Failed tests
 
-The integration tests of `orewyn` record every instance in memory. When a test fails, the harness writes `target/replays/<test name>.orewynrpl`, the config as `<test name>.toml` and a copy of the plugin packages in `<test name>-plugins/`, and prints the command that replays them. Tests that use native plugins print a note: the command line cannot start those.
+The integration tests of `orewyn` record every instance in memory. When a test fails, the harness writes `target/replays/<test name>.orewynrpl`, the config as `<test name>.toml` and a copy of the plugin packages in `<test name>-plugins/`, and prints the command that replays them. Tests that use native plugins print a note instead: the command line cannot start those. nextest also prints the command that runs the failed test again, with its seed ([testing](../design/testing.md#a-failed-test)):
+
+```sh
+PROPTEST_RNG_SEED=0 cargo nextest run -p orewyn --all-features --test it -E 'test(=replay::<test>)'
+```
+
+A failed scenario of the [plugin test harness](sdk/testing.md) prints `cargo orewyn test --replay <file>`.

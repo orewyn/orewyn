@@ -88,6 +88,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `held-use` | `#[orewyn::hold_use]`, `#[orewyn::held_use]` and `#[orewyn::held_use_ended]` ([held use](#hold-an-item-on-a-block)) | |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `bone-meal` | `#[orewyn::bone_meal]`, returns `true` to take the bone meal | |
+| `grow-tree` | `#[orewyn::grow_tree]`, returns `true` if something grew | |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 | `moving-tick` | `#[orewyn::moving_tick]` | |
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
@@ -99,6 +100,8 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
 A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
+
+A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin in place of the core ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 

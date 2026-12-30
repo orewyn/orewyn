@@ -1,8 +1,8 @@
 //! The log over OTLP: one log record for each line of the console, with the
 //! types of its attributes kept.
 
+use crate::clock::{Clock as _, SystemClock};
 use std::fmt;
-use std::time::SystemTime;
 
 use opentelemetry::logs::{AnyValue, LogRecord as _, Logger as _, Severity};
 use opentelemetry_sdk::logs::{SdkLogRecord, SdkLogger};
@@ -27,7 +27,7 @@ impl<S: Subscriber> Layer<S> for Records {
     fn on_event(&self, event: &Event<'_>, _: Context<'_, S>) {
         let meta = event.metadata();
         let mut record = self.logger.create_log_record();
-        record.set_timestamp(SystemTime::now());
+        record.set_timestamp(SystemClock.wall());
         record.set_severity_number(severity(*meta.level()));
         record.set_severity_text(meta.level().as_str());
         record.set_target(meta.target());

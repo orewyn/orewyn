@@ -114,21 +114,13 @@ impl FoodData {
 
     /// One tick: spends exhaustion, then heals or starves `living`.
     /// `natural_regeneration` is the game rule.
-    // complexity: 21, from before the limit (#1446)
     pub fn tick(
         &mut self,
         living: &mut Living,
         difficulty: Difficulty,
         natural_regeneration: bool,
     ) -> Option<Starve> {
-        if self.exhaustion > 4.0 {
-            self.exhaustion -= 4.0;
-            if self.saturation > 0.0 {
-                self.saturation = (self.saturation - 1.0).max(0.0);
-            } else if difficulty != Difficulty::Peaceful {
-                self.food = self.food.saturating_sub(1);
-            }
-        }
+        self.spend_exhaustion(difficulty);
         let heals = natural_regeneration && living.can_heal();
         if heals && self.saturation > 0.0 && self.food >= 20 {
             if self.count_to(10) {
@@ -142,18 +134,26 @@ impl FoodData {
                 self.exhaust(6.0);
             }
         } else if self.food == 0 {
-            let lethal = match difficulty {
-                Difficulty::Hard => true,
-                Difficulty::Normal => living.health > 1.0,
-                Difficulty::Peaceful | Difficulty::Easy => false,
-            };
-            if self.count_to(80) && (living.health > 10.0 || lethal) {
+            if self.count_to(80) && starves(living.health, difficulty) {
                 return Some(Starve(1.0));
             }
         } else {
             self.timer = 0;
         }
         None
+    }
+
+    /// Takes a point of saturation, or else of food, for every 4 of exhaustion.
+    fn spend_exhaustion(&mut self, difficulty: Difficulty) {
+        if self.exhaustion <= 4.0 {
+            return;
+        }
+        self.exhaustion -= 4.0;
+        if self.saturation > 0.0 {
+            self.saturation = (self.saturation - 1.0).max(0.0);
+        } else if difficulty != Difficulty::Peaceful {
+            self.food = self.food.saturating_sub(1);
+        }
     }
 
     /// Counts a tick; true, and restarts, at `target`.
@@ -165,6 +165,16 @@ impl FoodData {
         }
         reached
     }
+}
+
+/// Whether starvation still hurts a player with this much `health`.
+fn starves(health: f32, difficulty: Difficulty) -> bool {
+    let lethal = match difficulty {
+        Difficulty::Hard => true,
+        Difficulty::Normal => health > 1.0,
+        Difficulty::Peaceful | Difficulty::Easy => false,
+    };
+    health > 10.0 || lethal
 }
 
 /// The extra recovery of a player on peaceful, only while the game rule

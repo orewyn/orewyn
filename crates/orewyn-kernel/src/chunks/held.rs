@@ -106,14 +106,18 @@ impl WorldChunks {
         out
     }
 
-    /// Loads the chunks that writes wait for before it returns, for a save that cannot wait
-    /// for later ticks.
+    /// Loads the chunks that writes wait for before it returns, and has the generator finish
+    /// those that wait for it, for a save that cannot wait for later ticks.
     pub(crate) fn load_held(&mut self, pool: &Pool) {
         if self.held.chunks.is_empty() {
             return;
         }
         let held: Vec<ChunkPos> = self.held.chunks.keys().copied().collect();
         self.load_now(pool, &held);
+        let made: Vec<ChunkPos> = self.held.pinned.iter().copied().collect();
+        if !made.is_empty() {
+            self.settle(pool, &made);
+        }
     }
 
     /// Whether a write waits for this chunk, so that it must not leave.

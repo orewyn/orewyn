@@ -1,5 +1,6 @@
 //! Waiting for the instance and the players, with a limit: a run that hangs fails.
 
+use crate::clock;
 use std::time::Duration;
 
 /// The longest wait. A reload compiles the plugin inside it, which is slow in a debug build.
@@ -14,7 +15,7 @@ const POLL: Duration = Duration::from_millis(2);
 pub async fn until(what: &str, mut done: impl FnMut() -> bool) -> Result<(), String> {
     let wait = async {
         while !done() {
-            tokio::time::sleep(POLL).await;
+            clock::sleep(POLL).await;
         }
     };
     tokio::time::timeout(LIMIT, wait)

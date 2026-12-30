@@ -84,6 +84,10 @@ interface behaviour {
   /// its particles.
   bone-meal: func(target: world-handle, seed: u64, at: u64) -> result<bool, string>;
 
+  /// A plugin asks `host:blocks/write.grow-tree` for the tree of a claimed block. True if
+  /// something grew.
+  grow-tree: func(target: world-handle, seed: u64, at: u64) -> result<bool, string>;
+
   /// A player or a dispenser sets a block with the claim `build`, which may complete a pattern
   /// such as that of a golem. `head` is its state; a dispenser has not set it yet, so `at` may
   /// still hold air. `player` is who set it, none for a dispenser. True if the plugin took it,

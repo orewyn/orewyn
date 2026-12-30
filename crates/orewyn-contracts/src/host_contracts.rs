@@ -135,6 +135,9 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         return false;
     }
     // Queued for the end of the tick, and answered later.
+    if contract == "host:blocks/write" && matches!(function, "bone-meal" | "grow-tree") {
+        return false;
+    }
     if contract == "host:inventory/read" && function == "slots" {
         return false;
     }

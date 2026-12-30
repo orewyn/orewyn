@@ -7,6 +7,7 @@ use std::time::Duration;
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
+use super::answers::heard;
 use super::worlds::seen;
 
 /// A directory with the four vanilla lists, where Ann is an operator.
@@ -74,6 +75,12 @@ pub async fn stops(instance: &orewyn::instance::Instance) -> bool {
 pub async fn run(client: &mut TestClient, line: &str) -> Vec<Seen> {
     client.command(line).await.unwrap();
     seen(client, 800).await
+}
+
+/// Runs a command and returns what the client sees until its answer, which says `words`.
+pub async fn told(client: &mut TestClient, line: &str, words: &str) -> Vec<Seen> {
+    client.command(line).await.unwrap();
+    heard(client, words).await
 }
 
 pub fn may(client: &TestClient, start: &str) -> bool {
