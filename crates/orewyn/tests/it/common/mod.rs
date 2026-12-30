@@ -57,6 +57,7 @@ pub mod craters;
 pub mod dimensions;
 pub mod edit;
 pub mod farm;
+pub mod fights;
 pub mod flat;
 pub mod folders;
 pub mod holds;

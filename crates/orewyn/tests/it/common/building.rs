@@ -147,6 +147,17 @@ pub async fn seen_until_ack(client: &mut TestClient, sequence: i32) -> Vec<Seen>
     got
 }
 
+/// Waits until the client's own inventory holds `name` in `slot`, as after a `give`.
+pub async fn until_holds(client: &mut TestClient, slot: i16, name: &str) {
+    let (slot, item) = (usize::try_from(slot).unwrap(), item(name));
+    let there = |s: &Seen| {
+        matches!(s, Seen::Screen(s)
+            if s.window == 0 && s.at(slot).is_some_and(|held| held.item == item))
+    };
+    let got = super::answers::seen_until(client, |got| got.iter().any(there)).await;
+    assert!(got.iter().any(there), "{name} in {slot}: {got:?}");
+}
+
 pub async fn dig(client: &mut TestClient, stage: PlayerActionKind, at: [i32; 3], sequence: i32) {
     client
         .dig(stage, at, BlockFace::Up, sequence)
