@@ -145,7 +145,8 @@ pub enum MetadataValue {
     },
     /// The entity that a fishing bobber hangs on, or none.
     Hooked(Option<Hooked>),
-    /// The entity that the beam of a guardian reaches, or none.
+    /// The entity that the beam of a guardian reaches or that a head of the Wither looks at,
+    /// or none.
     Beam(Option<Hooked>),
     /// The entity that the tongue of a frog reaches, or none.
     Tongue(Option<Hooked>),

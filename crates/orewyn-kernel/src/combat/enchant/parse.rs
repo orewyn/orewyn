@@ -4,7 +4,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{Entry, Linear, tools};
+use super::{Entry, Linear, Target, tools};
 use crate::kernel::combat::data::{DataError, content};
 use crate::kernel::combat::source::DamageTag;
 
@@ -25,6 +25,13 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
             }
         }
     }
+    let smitten = &first("minecraft:damage")["requirements"]["predicate"]["minecraft:entity_type"];
+    entry.against = match smitten.as_str() {
+        Some("#minecraft:sensitive_to_smite") => Some(Target::Undead),
+        Some("#minecraft:sensitive_to_bane_of_arthropods") => Some(Target::Arthropod),
+        Some("#minecraft:sensitive_to_impaling") => Some(Target::Aquatic),
+        _ => None,
+    };
     for (key, slot) in [
         ("minecraft:damage", &mut entry.damage),
         ("minecraft:knockback", &mut entry.knockback),
@@ -47,19 +54,20 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
             let damage = &after["effect"]["effects"][0];
             if damage["damage_type"] == "minecraft:thorns" {
                 entry.thorns_chance = linear(path, &after["requirements"]["chance"]["amount"])?;
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "vanilla reads them as floats"
-                )]
-                let number = |key: &str| damage[key].as_f64().map(|v| v as f32);
-                let range = number("min_damage").zip(number("max_damage"));
-                entry.thorns_damage = range.ok_or_else(|| content(path, "no thorns damage"))?;
+                entry.thorns_damage = (
+                    linear(path, &damage["min_damage"])?,
+                    linear(path, &damage["max_damage"])?,
+                );
             }
         }
         _ => {}
     }
-    let attribute = first("minecraft:attributes");
-    if attribute["attribute"] == "minecraft:sweeping_damage_ratio" {
+    let attributes = effects["minecraft:attributes"].as_array();
+    let sweeping = attributes
+        .into_iter()
+        .flatten()
+        .find(|a| a["attribute"] == "minecraft:sweeping_damage_ratio");
+    if let Some(attribute) = sweeping {
         entry.sweep_numerator = linear(path, &attribute["amount"]["numerator"])?;
         entry.sweep_denominator = linear(path, &attribute["amount"]["denominator"])?;
     }
@@ -70,6 +78,17 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
 }
 
 pub(super) fn linear(path: &Path, value: &Value) -> Result<Linear, DataError> {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "vanilla reads them as floats"
+    )]
+    // A plain number is the same at every level.
+    if let Some(same) = value.as_f64() {
+        return Ok(Linear {
+            base: same as f32,
+            per_level: 0.0,
+        });
+    }
     #[expect(
         clippy::cast_possible_truncation,
         reason = "vanilla reads them as floats"
