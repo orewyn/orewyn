@@ -83,6 +83,7 @@
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
         { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },
+        { "title": "A plugin that takes a click on a claimed block wears or uses up the held item", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava carry primed TNT", "status": "built" },
         { "title": "Water and lava", "status": "built" },

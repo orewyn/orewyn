@@ -1,10 +1,10 @@
-//! `dispense-cost` of `orewyn:block/behaviour`, apart from the copy of the plugin: its name
+//! `item-cost` of `orewyn:block/behaviour`, apart from the copy of the plugin: its name
 //! would shadow the trait that the derive asks for.
 
 use orewyn_shared::world::behaviour::Held;
 use wasmtime::component::{ComponentType, Lift};
 
-/// What the dispenser pays.
+/// What the use costs.
 #[derive(ComponentType, Lift)]
 #[component(variant)]
 pub(super) enum WitCost {

@@ -104,10 +104,10 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::bone_meal]` | when bone meal reaches the block | none `-> bool` |
 /// | `#[orewyn::grow_tree]` | when a plugin asks for the tree of the block | none `-> bool` |
 /// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
-/// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
+/// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> Option<ItemCost>` |
 /// | `#[orewyn::built]` | when a player or a dispenser sets a block with the claim `build` | `head: BlockState, player: Option<PlayerHandle>` `-> bool` |
 /// | `#[orewyn::struck]` | when a projectile hits the block | `strike: &Strike` `-> StrikeOutcome` |
-/// | `#[orewyn::dispensed]` | when a dispenser that faces the block gives out an item | `facing: u8, item: &str` `-> Option<DispenseCost>` |
+/// | `#[orewyn::dispensed]` | when a dispenser that faces the block gives out an item | `facing: u8, item: &str` `-> Option<ItemCost>` |
 /// | `#[orewyn::hold_use]` | when a player right-clicks the block, claim `held-use` | `used: BlockUse, item: &str` `-> u32` (ticks to hold) |
 /// | `#[orewyn::held_use]` | in each tick that a player still holds | `held: HeldUse, item: &str` `-> u32` (wear) |
 /// | `#[orewyn::held_use_ended]` | when a hold ended | `held: HeldUse, item: &str` |
