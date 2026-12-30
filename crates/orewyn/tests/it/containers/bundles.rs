@@ -1,7 +1,7 @@
 //! Bundles: filling one by clicks, scrolling in it, emptying it by use and what a destroyed
 //! one leaves (#1335).
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
@@ -14,6 +14,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, InteractionHand, PlayerActionKind,
 };
 use orewyn::tools::testclient::{Dropped, Seen, Stack};
+use orewyn_model::clock::{Clock, SystemClock};
 
 /// A survival player with the items in its hotbar, from slot 36.
 async fn with_items(instance: &Instance, items: &[&str]) -> Player {
@@ -49,10 +50,10 @@ async fn fill(ann: &mut Player, slots: &[i16]) {
 
 /// The stacks that appear on the ground until `done` holds.
 async fn dropped(ann: &mut Player, done: impl Fn(&Player, &[Stack]) -> bool) -> Vec<Stack> {
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = SystemClock.now() + PATIENCE;
     let mut stacks = Vec::new();
     while !done(ann, &stacks) {
-        assert!(Instant::now() < deadline, "{stacks:?} {:?}", ann.own);
+        assert!(SystemClock.now() < deadline, "{stacks:?} {:?}", ann.own);
         let arrived = ann.client.seen_for(Duration::from_millis(100)).await;
         for event in arrived.unwrap() {
             match event {

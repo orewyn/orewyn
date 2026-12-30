@@ -1,15 +1,12 @@
 //! Plugins and containers: a plugin cancels a click in a chest, and a menu never moves an item
 //! of the player (milestone 0.2.2).
 
-use std::time::Instant;
-
 use crate::common;
 
 use super::survivor;
 use common::building::{start_plugins, world};
 use common::clients::only;
 use common::inventory::{Player, some};
-use common::movement::PATIENCE;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
@@ -35,7 +32,9 @@ async fn a_plugin_cancels_a_click_in_a_chest() {
     ann.client.close_window(window).await.unwrap();
     ann.pick(37).await;
     let passed = "click 37 ClickMode::Pickup None";
-    let messages = said_until(&mut ann, passed).await;
+    let messages = ann
+        .until_said(|_, said| said.iter().any(|m| m == passed))
+        .await;
     // The plugin heard nothing react, the chest is empty and the client has its stone back.
     let first = messages.iter().find(|m| m.starts_with("click"));
     assert_eq!(first.map(String::as_str), Some(passed), "{messages:?}");
@@ -43,17 +42,6 @@ async fn a_plugin_cancels_a_click_in_a_chest() {
     assert_eq!(ann.screen().at(55), some("stone", 3));
     ann.until(|p| p.own.cursor == some("stone", 3)).await;
     instance.shutdown().await;
-}
-
-/// The chat messages up to and with `last`; the player keeps what else arrives.
-async fn said_until(ann: &mut Player, last: &str) -> Vec<String> {
-    let deadline = Instant::now() + PATIENCE;
-    let mut said = Vec::new();
-    while !said.iter().any(|m| m == last) {
-        assert!(Instant::now() < deadline, "{said:?}");
-        said.extend(ann.wait(100).await);
-    }
-    said
 }
 
 #[tokio::test]

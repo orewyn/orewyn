@@ -1,10 +1,9 @@
 //! Waits for what the instance answers to a click or a command.
 
-use std::time::Instant;
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
+use orewyn_model::clock::{Clock, SystemClock};
 
 use super::inventory::Player;
 use super::movement::PATIENCE;
@@ -14,10 +13,10 @@ impl Player {
     /// Takes in what arrives until `done` holds for the player and what it was told
     /// meanwhile. Returns those chat messages.
     pub async fn until_said(&mut self, done: impl Fn(&Self, &[String]) -> bool) -> Vec<String> {
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = SystemClock.now() + PATIENCE;
         let mut said = Vec::new();
         while !done(self, &said) {
-            let late = Instant::now() >= deadline;
+            let late = SystemClock.now() >= deadline;
             assert!(
                 !late,
                 "{said:?} {:?} {:?} {:#?}",
