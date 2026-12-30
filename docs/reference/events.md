@@ -789,6 +789,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/used-recipe`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/vehicle-move`
 
 Raised with a world: yes.

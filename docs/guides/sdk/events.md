@@ -504,6 +504,7 @@ These events tell what has happened, also with `vanilla:statistics` off, so a pl
 |---|---|---|---|
 | `orewyn:player/used` | `PlayerUsed` | `item` | an item was used and did something |
 | `orewyn:player/crafted` | `PlayerCrafted` | `item`, `count` | a crafting slot, a station or a furnace gave something out, by a shift click too |
+| `orewyn:player/used-recipe` | `PlayerUsedRecipe` | `recipe` | a crafting grid or a furnace gave out what a recipe of the recipe book made; once for each recipe that a furnace counted |
 | `orewyn:player/dropped` | `PlayerDropped` | `item`, `count` | a stack left as a drop: thrown, lost at death, or thrown out of a screen or a full inventory |
 | `orewyn:player/picked-up` | `PlayerPickedUp` | `item`, `count` | a stack went into the inventory; `count` is the whole stack, also when only a part fit |
 | `orewyn:player/mined` | `PlayerMined` | `block` | a block broken in survival dropped |
@@ -1266,6 +1267,8 @@ The values that are text become typed ones with `orewyn::values`, which needs `h
 | `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
 
 A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")])` resolves its selectors, positions and rotations for a source that the plugin changed; the call returns a `Ticket`, and the values reach `#[orewyn::resolved]` in `resolved.answer`. `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2. One call takes at most 128 words, which match at most 65,536 entities and players together; past a limit the result is an error.
+
+**Listing commands:** `cmd.fetch_commands(ctx, &source)`, or `ctx.fetch_commands` outside a command, asks for the commands that a source may run, those of every plugin among them, as `help` shows them. The call returns a `Ticket`, and a method with `#[orewyn::fetched_commands]` gets a `Listed` whose `answer` holds each command's `name`, `aliases`, `description` and `ways`. A way is the words after the name, such as `<player> [reason]`. A source without a player gets no way that needs one. Keep the command open with `cmd.later` to answer it from there. It needs `host:commands/run`, and a plugin gets at most 64 lists in a tick.
 
 A predicate reads what vanilla's `clear` reads: every test, every sub-predicate after `~`, and the item's default components. The instance matches it, so `predicate.matches(ctx, &item)` is one host call for each item.
 

@@ -19,6 +19,8 @@ pub use ask::{AskKind, Asked};
 const FROM: &str = "host:commands/run";
 /// The sender of the message that answers words to resolve.
 const RESOLVED: &str = "host:commands/resolve";
+/// The sender of the message that lists the commands of a source.
+const LISTED: &str = "host:commands/list";
 /// How deep a command that runs commands goes.
 const MAX_DEPTH: u32 = 32;
 /// The most lines that plugins run in a tick.
@@ -44,6 +46,8 @@ pub(crate) struct Runs {
     count: u32,
     /// The plugin commands that each plugin's lines ran in this tick.
     pub(super) calls: BTreeMap<String, u32>,
+    /// The command lists that each plugin got in this tick.
+    pub(super) listed: BTreeMap<String, u32>,
     /// The answers that each plugin got in this tick.
     pub(super) answered: BTreeMap<String, u32>,
     /// The answers of each plugin over that, in the order of their lines. No line of a
@@ -187,6 +191,7 @@ impl State {
         if self.asked.tick != self.tick {
             (self.asked.tick, self.asked.count) = (self.tick, 0);
             self.asked.calls.clear();
+            self.asked.listed.clear();
         }
         let waiting = self.asked.waiting.get(&ask.plugin);
         let full = waiting.is_some_and(|w| w.len() >= MAX_RUNS as usize);
@@ -208,6 +213,9 @@ impl State {
         if ask.kind == AskKind::Resolve {
             let answer = self.resolve_words(&by, ask);
             self.answer_asked(ask, RESOLVED, answer);
+        } else if ask.kind == AskKind::List {
+            let answer = self.list_commands(&by, ask);
+            self.answer_asked(ask, LISTED, answer);
         } else if let AskKind::Return(value) = ask.kind {
             self.return_from(value);
         } else if ask.kind == AskKind::ReturnRun {

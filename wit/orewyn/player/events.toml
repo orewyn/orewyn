@@ -94,6 +94,9 @@ world = true
 [event."orewyn:player/crafted"]
 world = true
 
+[event."orewyn:player/used-recipe"]
+world = true
+
 [event."orewyn:player/dropped"]
 world = true
 

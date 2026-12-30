@@ -11,6 +11,8 @@ pub enum AskKind {
     Line,
     /// Resolve its words for the source (`resolve`).
     Resolve,
+    /// Say which commands the source may run (`list`). There is no line.
+    List,
     /// It is a function or tag and its arguments: run it as the built-in `function` does.
     Function,
     /// End the function that runs the plugin's command with what the line gives.

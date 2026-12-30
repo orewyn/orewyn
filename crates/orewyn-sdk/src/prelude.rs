@@ -54,10 +54,10 @@ pub use crate::events::{
     PlayerShoot, PlayerSignAnswer, PlayerSleep, PlayerStepOnBlock, PlayerSwapHands, PlayerSwing,
     PlayerSwitch, PlayerTakeLecternBook, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide,
     PlayerToggleSneak, PlayerToggleSprint, PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem,
-    PlayerUseItemOnBlock, PlayerUseOnBlock, PlayerUsed, PlayerVehicleMove, PlayerWake, PortalKind,
-    ProjectileHit, Reaction, RecipeLoad, SampleEntry, StandAction, StatisticChange, StatusPing,
-    StatusView, Step, TargetEntity, TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
-    WorldSetting,
+    PlayerUseItemOnBlock, PlayerUseOnBlock, PlayerUsed, PlayerUsedRecipe, PlayerVehicleMove,
+    PlayerWake, PortalKind, ProjectileHit, Reaction, RecipeLoad, SampleEntry, StandAction,
+    StatisticChange, StatusPing, StatusView, Step, TargetEntity, TeleportCause, Value, WakeReason,
+    WorldEvent, WorldEventKind, WorldSetting,
 };
 pub use crate::handles::{PlayerHandle, WorldHandle};
 pub use crate::hooks::StateHooks;

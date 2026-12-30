@@ -58,6 +58,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::command_ran]` | when a line that the plugin ran has a result | `ran: &Ran` |
 /// | `#[orewyn::test_ended]` | when a game test that the plugin ran ended | `ended: &Ended` |
 /// | `#[orewyn::resolved]` | with the values that `Ctx::resolve` asked for | `resolved: &Resolved` |
+/// | `#[orewyn::fetched_commands]` | with the commands that `Ctx::fetch_commands` asked for | `listed: &Listed` |
 /// | `#[orewyn::database]` | with the answer of the database | `reply: &Answer<Vec<db::Output>>` |
 /// | `#[orewyn::http]` | when an HTTP request for the plugin arrives | `request: &Incoming` |
 /// | `#[orewyn::http_reply]` | with the answer to an HTTP request of the plugin | `reply: &Answer<http::Response>` |
