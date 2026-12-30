@@ -1,15 +1,11 @@
 //! What a player takes from a mob with shears, a brush, a bucket or a bowl in hand, as the
 //! player and others see it.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
-use orewyn::tools::testclient::Seen;
-
 use crate::common;
-use common::building::{HOTBAR, item};
+use common::building::{HOTBAR, inventory, item};
 use common::farm::{acting_farm, farm, farm_with, has, led, untied};
 use common::mobs::{byte, dropped, spawned};
+use common::worlds::seen_until;
 
 mod worn;
 
@@ -104,12 +100,12 @@ async fn creative_mode_keeps_the_bucket_and_gets_one_milk() {
     farm.click().await;
     // The inventory is shown again when it changes.
     farm.instance.command("give Ann stone");
-    let got = farm.ann.seen_in(Duration::from_secs(1)).await.unwrap();
-    let screen = got.iter().rev().find_map(|s| match s {
-        Seen::Screen(s) if s.window == 0 => Some(s),
-        _ => None,
-    });
-    let screen = screen.unwrap();
+    let stone = item("stone");
+    let got = seen_until(&mut farm.ann, |_, got| {
+        inventory(got).is_some_and(|s| s.total(stone) > 0)
+    })
+    .await;
+    let screen = inventory(&got).unwrap();
     assert_eq!(screen.total(item("bucket")), 1, "{screen:?}");
     assert_eq!(screen.total(item("milk_bucket")), 1, "{screen:?}");
     farm.instance.shutdown().await;

@@ -5,7 +5,7 @@ use orewyn_contracts::EventDef;
 
 use super::{Applied, Chain, Driver, New, Raise};
 use crate::kernel::events::decision::Outcome;
-use crate::kernel::events::resolve::resolve;
+use crate::kernel::events::resolve::{drop_winners, resolve};
 use crate::kernel::events::state::{Applying, Event, Raised};
 use crate::kernel::events::wire::Body;
 
@@ -47,34 +47,16 @@ impl<D: Driver> Chain<'_, D> {
     /// Drops the decisions that won on the fields that name `check`, and
     /// merges again. False if nothing is left to try.
     fn drop_winners(&mut self, def: &EventDef, e: &mut Event<Applying>, check: &str) -> bool {
-        let mut any = false;
-        let mut left = false;
-        for f in def
-            .fields
-            .iter()
-            .filter(|f| f.check.as_deref() == Some(check))
-        {
-            let winners = e
-                .work
-                .resolution
-                .winners
-                .get(&f.name)
-                .cloned()
-                .unwrap_or_default();
-            for i in winners {
-                e.work.dropped.insert(i, check.to_owned());
-                any = true;
-            }
-            left |= e
-                .work
-                .decided
-                .iter()
-                .enumerate()
-                .any(|(i, d)| d.decision.field == f.name && !e.work.dropped.contains_key(&i));
-        }
-        if !any {
+        let work = &mut e.work;
+        let Some(left) = drop_winners(
+            def,
+            check,
+            &work.decided,
+            &work.resolution,
+            &mut work.dropped,
+        ) else {
             return false;
-        }
+        };
         let again = resolve(def, &e.work.decided, &e.work.dropped, &e.work.defaults);
         e.work.resolution = again;
         let records = &e.work.resolution.records;

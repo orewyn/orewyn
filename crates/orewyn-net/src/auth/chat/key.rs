@@ -22,10 +22,18 @@ pub struct ChatSession {
 impl ChatSession {
     /// Whether `signature` is this session's key over the message.
     pub(super) fn signed(&self, link: &Link, body: &Body<'_>, signature: &Signature) -> bool {
-        UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, &self.key)
-            .verify(&signed_data(link, body), signature)
-            .is_ok()
+        rsa_sha256_signed(&self.key, &signed_data(link, body), signature)
     }
+}
+
+/// Whether `signature` is an RSA PKCS#1 v1.5 SHA-256 signature of `message`
+/// by `key`, as a player signs chat. `key` is an `RSAPublicKey` or a
+/// `SubjectPublicKeyInfo` in DER, of 2048 to 8192 bits.
+#[must_use]
+pub fn rsa_sha256_signed(key: &[u8], message: &[u8], signature: &[u8]) -> bool {
+    UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, key)
+        .verify(message, signature)
+        .is_ok()
 }
 
 /// Whether one of Mojang's `service_keys` signed `key` as the chat key of

@@ -59,7 +59,7 @@ impl State {
                 .filter(|a| self.members.contains_key(a))
                 .map(|a| self.handles.ensure(a)),
             attacker_mob,
-            kind: format!("minecraft:{}", data.damage_type(blow.source.kind)?.name),
+            kind: data.damage_type(blow.source.kind)?.id(),
             seq,
             damage: milli(s.damage),
             armor: milli(s.armor),
