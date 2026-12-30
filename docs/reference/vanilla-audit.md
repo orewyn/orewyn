@@ -55,14 +55,14 @@ The registry `minecraft:game_rule`. Rows: 12 done in Fallow, 1 not built by anyb
 
 ## Commands
 
-The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 32 open in Fallow, 10 done in Orewyn, 4 not built by anybody in Orewyn.
+The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fallow, 4 not built by anybody in Fallow, 41 open in Fallow, 1 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
 | `advancement` | Fallow | open: [fallow#222](https://github.com/orewyn/fallow/issues/222) |  |
 | `attribute` | Fallow | open: [fallow#215](https://github.com/orewyn/fallow/issues/215) |  |
-| `ban`, `ban-ip`, `kick` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
-| `banlist` | Orewyn | done | `crates/orewyn-kernel/src/commands/moderation.rs` |
+| `ban`, `ban-ip`, `kick` | Fallow | open: [fallow#643](https://github.com/orewyn/fallow/issues/643) | Only Orewyn's own command |
+| `banlist` | Fallow | open: [fallow#643](https://github.com/orewyn/fallow/issues/643) | Only Orewyn's own command |
 | `bossbar` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/bossbar.rs` |
 | `clear` | Fallow | open: [fallow#518](https://github.com/orewyn/fallow/issues/518) | Takes an item ID only, no item predicate |
 | `clone` | Fallow | open: [fallow#437](https://github.com/orewyn/fallow/issues/437) | Waiting block ticks are not copied |
@@ -70,9 +70,9 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `damage`, `kill` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/harm.rs` |
 | `data` | Fallow | open: [fallow#216](https://github.com/orewyn/fallow/issues/216) |  |
 | `datapack` | Fallow | open: [fallow#227](https://github.com/orewyn/fallow/issues/227) | No command, `create` among the forms |
-| `debug` | Orewyn | nobody builds it | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost |
+| `debug` | Fallow | nobody builds it | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost |
 | `defaultgamemode`, `fillbiome` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs` |
-| `deop`, `op`, `pardon`, `whitelist` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
+| `deop`, `op`, `pardon`, `whitelist` | Fallow | open: [fallow#643](https://github.com/orewyn/fallow/issues/643) | Only Orewyn's own command |
 | `dialog` | Fallow | open: [fallow#525](https://github.com/orewyn/fallow/issues/525) | Only Orewyn's own, which takes no written dialog |
 | `difficulty`, `gamemode`, `gamerule`, `seed`, `stopsound`, `tellraw`, `weather`, `worldborder` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/commands.rs` |
 | `effect` | Fallow | open: [fallow#517](https://github.com/orewyn/fallow/issues/517) | Players only, and no effect tags |
@@ -84,27 +84,27 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `forceload`, `locate`, `recipe`, `return`, `spectate`, `tag`, `waypoint` | Fallow | open: [fallow#22](https://github.com/orewyn/fallow/issues/22) | Only Orewyn's own command |
 | `function` | Fallow | open: [fallow#228](https://github.com/orewyn/fallow/issues/228) | No `with block`, `with entity` or `with storage` |
 | `give` | Fallow | open: [fallow#518](https://github.com/orewyn/fallow/issues/518) | Takes no item components |
-| `help` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
+| `help` | Fallow | open: [fallow#642](https://github.com/orewyn/fallow/issues/642) | Only Orewyn's own command |
 | `item`, `loot` | Fallow | open: [fallow#525](https://github.com/orewyn/fallow/issues/525) | Takes no written item modifier or loot table |
-| `jfr` | Orewyn | nobody builds it | Java Flight Recorder profiles a Java process |
-| `list` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs` |
+| `jfr` | Fallow | nobody builds it | Java Flight Recorder profiles a Java process |
+| `list` | Fallow | open: [fallow#642](https://github.com/orewyn/fallow/issues/642) | Only Orewyn's own command |
 | `me`, `msg`, `say`, `tell`, `teammsg`, `tm`, `w` | Fallow | open: [orewyn#2623](https://github.com/orewyn/orewyn/issues/2623) | The message goes out without the player's signature |
 | `particle` | Fallow | open: [fallow#219](https://github.com/orewyn/fallow/issues/219) |  |
-| `perf` | Orewyn | nobody builds it | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn |
+| `perf` | Fallow | nobody builds it | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn |
 | `place` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/place.rs` |
 | `playsound` | Fallow | open: [fallow#523](https://github.com/orewyn/fallow/issues/523) | No `minVolume` |
 | `posteffect` | Fallow | open: [fallow#529](https://github.com/orewyn/fallow/issues/529) | No command |
-| `publish`, `unpublish` | Orewyn | nobody builds it | Opens and closes a single-player world for the LAN; an instance always listens |
+| `publish`, `unpublish` | Fallow | nobody builds it | Opens and closes a single-player world for the LAN; an instance always listens |
 | `random` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/random.rs` |
 | `reload`, `schedule` | Fallow | open: [fallow#227](https://github.com/orewyn/fallow/issues/227) | No command |
 | `ride` | Fallow | open: [fallow#225](https://github.com/orewyn/fallow/issues/225) |  |
 | `rotate` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/rotate.rs` |
-| `save-all`, `save-off`, `save-on`, `setidletimeout` | Orewyn | done | `crates/orewyn/tests/it/admin_commands.rs` |
+| `save-all`, `save-off`, `save-on`, `setidletimeout` | Fallow | open: [fallow#642](https://github.com/orewyn/fallow/issues/642) | Only Orewyn's own command |
 | `scoreboard` | Fallow | open: [fallow#521](https://github.com/orewyn/fallow/issues/521) | No number formats, `displayautoupdate`, `players display` or several criteria |
 | `setworldspawn` | Fallow | open: [fallow#524](https://github.com/orewyn/fallow/issues/524) | No rotation |
 | `spawnpoint` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/spawn.rs` |
 | `spreadplayers` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/spread.rs` |
-| `stop` | Orewyn | done | `crates/orewyn/tests/it/operations.rs` |
+| `stop` | Fallow | open: [fallow#642](https://github.com/orewyn/fallow/issues/642) | Only Orewyn's own command |
 | `stopwatch` | Fallow | open: [fallow#530](https://github.com/orewyn/fallow/issues/530) | No command |
 | `summon` | Fallow | open: [fallow#526](https://github.com/orewyn/fallow/issues/526) | Only mobs and lightning |
 | `swing` | Fallow | open: [fallow#528](https://github.com/orewyn/fallow/issues/528) | No command |
@@ -114,9 +114,9 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `tick` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/tick.rs` |
 | `time` | Fallow | open: [fallow#520](https://github.com/orewyn/fallow/issues/520) | Only `set`, `add` and `query`; no `of`, `pause`, `resume`, `rate` or timelines |
 | `title` | Fallow | open: [fallow#22](https://github.com/orewyn/fallow/issues/22) | Only Orewyn's own command |
-| `transfer` | Orewyn | done | `crates/orewyn/tests/it/plugins/travel.rs` |
+| `transfer` | Fallow | open: [fallow#642](https://github.com/orewyn/fallow/issues/642) | Only Orewyn's own command |
 | `trigger` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/scoreboard.rs` |
-| `pardon-ip` | Orewyn | done | `crates/orewyn/tests/it/management/lists.rs` |
+| `pardon-ip` | Fallow | open: [fallow#643](https://github.com/orewyn/fallow/issues/643) | Only Orewyn's own command |
 | `version` | Orewyn | done | `crates/orewyn/tests/it/admin_commands/version.rs`, with Orewyn's own lines |
 
 ## Entity types: bodies
