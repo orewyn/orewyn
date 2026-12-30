@@ -98,6 +98,8 @@ hooks! {
     Conduit = "conduit" => "conduit",
     /// Bone meal reaches the block.
     BoneMeal = "bone-meal" => "bone-meal",
+    /// A plugin asks for the whole tree of the block.
+    GrowTree = "grow-tree" => "grow-tree",
     /// The block is the head that a player or a dispenser sets to build something of blocks.
     Build = "build" => "build",
     /// A container that has a loot table is about to be filled. A claim may name a cart or a

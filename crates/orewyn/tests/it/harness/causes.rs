@@ -46,6 +46,8 @@ fn a_plugin_causes_what_vanilla_causes() {
                     "minecraft:oak_log[axis=y]",
                     // The explosion that takes no blocks.
                     "minecraft:oak_planks",
+                    // Whether each bone meal and tree grew.
+                    "wheat true, oak true, glass false, planks false",
                 ]
             );
         });
