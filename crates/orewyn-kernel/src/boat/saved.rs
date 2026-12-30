@@ -32,7 +32,7 @@ impl Vehicle for Boat {
             motion: self.velocity.into(),
             rotation: [self.yaw, self.pitch].into(),
             nbt: self.nbt.clone(),
-            leash: self.tied.map(Into::into),
+            leash: self.tied,
         }
     }
 
@@ -43,7 +43,7 @@ impl Vehicle for Boat {
             pitch,
             nbt: saved.nbt.clone(),
             gravity: Gravity::stored(&saved.nbt),
-            tied: saved.leash.map(Into::into),
+            tied: saved.leash,
             ..Self::at(saved.kind, saved.position.into(), yaw)
         }
     }

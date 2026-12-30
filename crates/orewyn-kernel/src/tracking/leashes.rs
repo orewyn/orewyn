@@ -40,22 +40,21 @@ impl State {
             if !scene.sources.contains_key(&id) {
                 continue;
             }
-            let holder = leash.and_then(|h| self.leash_holder(h));
+            let holder = leash.map(|h| self.leash_holder(h));
             for &client in tracker.watchers(id) {
-                let knot_appeared = leash.is_some_and(|h| appeared.contains(&(h, client)));
-                if changed || knot_appeared || appeared.contains(&(id, client)) {
+                let holder_appeared = leash.is_some_and(|h| appeared.contains(&(h, client)));
+                if changed || holder_appeared || appeared.contains(&(id, client)) {
                     out.then(client, Tracked::Leash { id: id.0, holder });
                 }
             }
         }
     }
 
-    fn leash_holder(&self, holder: EntityId) -> Option<LeashHolder> {
-        if self.entities.knots.contains(&holder) {
-            return Some(LeashHolder::Knot(holder.0));
-        }
+    fn leash_holder(&self, holder: EntityId) -> LeashHolder {
         let mut players = self.players.iter();
         let found = players.find(|&(_, &entity)| entity == holder);
-        found.map(|(&uuid, _)| LeashHolder::Player(uuid))
+        found.map_or(LeashHolder::Entity(holder.0), |(&uuid, _)| {
+            LeashHolder::Player(uuid)
+        })
     }
 }

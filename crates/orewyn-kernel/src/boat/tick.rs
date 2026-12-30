@@ -8,6 +8,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::chunk_at;
 use crate::model::DismountReason;
+use orewyn_shared::world::SavedLeash;
 
 /// Ticks under water until a boat throws its riders off.
 const DROWNS_AFTER: u32 = 60;
@@ -131,11 +132,14 @@ impl State {
         }
     }
 
-    /// Ties a boat that was saved tied to a fence to a knot there again.
+    /// Ties a boat that was saved tied to a fence to a knot there again, or waits for the mob
+    /// that held it.
     fn tie_boat(&mut self, world: &str, number: u64, id: EntityId) {
         let boat = self.chunks.get(world).and_then(|c| c.boats.get(number));
-        if let Some(fence) = boat.filter(|b| b.leash.is_none()).and_then(|b| b.tied) {
-            self.tie_again(world, id, fence);
+        match boat.filter(|b| b.leash.is_none()).and_then(|b| b.tied) {
+            Some(SavedLeash::Fence(fence)) => self.tie_again(world, id, fence.into()),
+            Some(SavedLeash::Entity(holder)) => self.await_holder(id, holder),
+            None => {}
         }
     }
 

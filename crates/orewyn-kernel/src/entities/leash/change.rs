@@ -17,6 +17,8 @@ pub(crate) enum Tie {
     Player,
     /// A knot on the fence at this block, which is made if there is none.
     Fence(Pos),
+    /// A mob or a boat.
+    Entity(EntityId),
 }
 
 /// One change of a leash that a player makes.
@@ -78,7 +80,14 @@ impl State {
                 target,
                 fence: match to {
                     Tie::Fence(pos) => Some(pos),
-                    Tie::Player => None,
+                    Tie::Player | Tie::Entity(_) => None,
+                },
+                holder: match to {
+                    Tie::Entity(id) => match self.target_in(&world, id.0)? {
+                        HitTarget::Entity(holder) => Some(holder),
+                        HitTarget::Player(_) => None,
+                    },
+                    Tie::Player | Tie::Fence(_) => None,
                 },
             },
         };
@@ -151,6 +160,7 @@ impl State {
         let (holder, made) = match change.to {
             None => return Ok(None),
             Some(Tie::Player) => (player, false),
+            Some(Tie::Entity(holder)) => (holder, false),
             Some(Tie::Fence(pos)) => {
                 if !self.is_fence(world, pos) {
                     return Err("there is no fence");
@@ -173,7 +183,7 @@ impl State {
         Ok(Some(holder))
     }
 
-    fn drop_empty_knot(&mut self, holder: Option<EntityId>) {
+    pub(super) fn drop_empty_knot(&mut self, holder: Option<EntityId>) {
         let knot = holder.filter(|h| self.entities.knots.contains(h));
         if let Some(knot) = knot.filter(|&k| self.led_by(k).is_empty()) {
             self.remove_knot(knot);

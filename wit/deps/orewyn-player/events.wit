@@ -626,13 +626,16 @@ interface events {
     entity(target-entity),
   }
 
-  /// A player about to tie a lead to an entity, or to move its leash to a fence: the body of
+  /// A player about to tie a lead to an entity, or to move its leash to a fence, a mob or a
+  /// boat: the body of
   /// `orewyn:player/leash-entity`.
   record leash-request {
     player: player-handle,
     target: target-entity,
-    /// The fence that the leash goes to; empty when the player takes it.
+    /// The fence that the leash goes to.
     fence: option<block-position>,
+    /// The mob or boat that the leash goes to. Without it and `fence`, the player takes it.
+    holder: option<target-entity>,
   }
 
   /// A player about to take a lead off an entity: the body of `orewyn:player/unleash-entity`.

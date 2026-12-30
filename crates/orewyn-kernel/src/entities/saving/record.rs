@@ -3,7 +3,7 @@
 use orewyn_shared::world::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, SavedState};
 
 use super::exposure;
-use crate::kernel::drops::{CONTENT, Content, Loose, block_of};
+use crate::kernel::drops::{CONTENT, Content, Loose};
 use crate::kernel::entities::camel;
 use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::store::EntityId;
@@ -57,7 +57,7 @@ impl State {
             rotation: e.rotation.into(),
             on_ground: e.on_ground,
             persistent: is_mob(kind) && e.natural.is_none(),
-            leash: self.tied_to(e).map(Into::into),
+            leash: self.saved_leash(id, e.leash),
             life: e.life,
             tame: e.tame,
             health: e.wounds.health,
@@ -71,12 +71,6 @@ impl State {
             passengers,
             nbt: kept.nbt,
         })
-    }
-
-    /// The fence of the knot that holds it.
-    fn tied_to(&self, e: &Entity) -> Option<[i32; 3]> {
-        let holder = e.leash.filter(|h| self.entities.knots.contains(h))?;
-        Some(block_of(self.entities.all.get(&holder)?.position))
     }
 
     fn record_state(&self, id: EntityId, e: &Entity) -> SavedState {

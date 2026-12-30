@@ -62,7 +62,7 @@ impl State {
             return true;
         }
         // Nobody takes what another player leads.
-        if holder.is_some_and(|h| !self.entities.knots.contains(&h)) {
+        if holder.is_some_and(|h| self.members.contains_key(&h)) {
             return false;
         }
         let lead = self

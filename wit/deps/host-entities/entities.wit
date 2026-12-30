@@ -282,7 +282,8 @@ interface write {
 /// applies after the plugin calls of this tick, in the order asked, and does
 /// nothing when no entity has the UUID by then. NPCs are not found this way.
 /// Minecarts, boats and placed entities take `teleport`, `turn`, `remove`, `kill`,
-/// `push`, `equip`, `swing`, `mount`, `dismount` and the tags as each says; the other calls
+/// `push`, `equip`, `swing`, `mount`, `dismount`, `leash`, `unleash` and the tags as each
+/// says; the other calls
 /// do nothing to them.
 ///
 /// orewyn:contract host
@@ -318,6 +319,16 @@ interface any {
   /// `damage ... by ... from` does. They differ for a shot thing and its shooter,
   /// and are otherwise the same UUID. Nothing happens when nobody has one of them.
   damage-by: func(uuid: string, kind: string, amount: f32, by: string, cause: string) -> result<_, string>;
+
+  /// Ties the leash of a mob or boat to `holder`, a player, mob or boat within 12 blocks,
+  /// in place of whoever held it. No lead is spent or dropped. `by` is the player in whose
+  /// name it happens, or empty: with one, the plugins can refuse it as
+  /// `orewyn:player/leash-entity`, and `holder` cannot be another player.
+  leash: func(uuid: string, holder: string, by: string) -> result<_, string>;
+
+  /// Takes the leash off a mob or boat, without a drop. `by` is as for `leash`, with
+  /// `orewyn:player/unleash-entity`.
+  unleash: func(uuid: string, by: string) -> result<_, string>;
 
   /// Gives the entity a velocity in blocks per tick, each from -3.9 to 3.9. A placed
   /// entity has none.

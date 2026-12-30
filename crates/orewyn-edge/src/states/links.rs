@@ -58,7 +58,7 @@ impl Others {
         };
         let dest = match holder {
             Some(LeashHolder::Player(uuid)) => ctx.roster.get(uuid).map(|m| m.entity_id),
-            Some(LeashHolder::Knot(knot)) => self.shown.get(&knot).map(|&(id, _)| id),
+            Some(LeashHolder::Entity(holder)) => self.shown.get(&holder).map(|&(id, _)| id),
             None => Some(0),
         };
         if let Some(dest) = dest {

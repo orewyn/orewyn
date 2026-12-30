@@ -1,7 +1,7 @@
 //! A boat or raft as chunk data holds it.
 
 use crate::world::prelude::*;
-use crate::world::{BlockPos, Rotation, Vec3};
+use crate::world::{Rotation, SavedLeash, Vec3};
 
 /// Every boat and raft of the game, by entity type, which is also the item that places it.
 pub const BOATS: [&str; 22] = [
@@ -79,8 +79,8 @@ pub struct SavedBoat {
     /// Every other field of the entity as network NBT, written back as it was. It is empty for a
     /// boat that the running world made. A chest boat keeps its items here.
     pub nbt: Vec<u8>,
-    /// The fence block whose knot holds its leash, as vanilla's `leash`.
-    pub leash: Option<BlockPos>,
+    /// What holds its leash.
+    pub leash: Option<SavedLeash>,
 }
 
 /// By the bits of the numbers, so that a chunk stays `Eq`.

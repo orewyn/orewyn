@@ -5,7 +5,7 @@ use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::{SavedEntity, SavedLoose};
 
 use super::{MARK, cloud, effects, shot, state, tame};
-use crate::convert::bad;
+use crate::convert::{bad, leash};
 use crate::entity::{Entity, ExperienceOrb, Family, Item};
 use crate::error::AnvilError;
 
@@ -66,7 +66,7 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
         rotation: entity.base.rotation.unwrap_or_default().into(),
         on_ground: entity.base.on_ground.unwrap_or_default(),
         persistent: matches!(nbt.get(PERSISTENT), Some(Nbt::Byte(1))),
-        leash: fence(nbt).map(Into::into),
+        leash: leash::read(nbt),
         life,
         tame: tame::read(nbt),
         // An item and an orb have a `Health` of their own, which is a short.
@@ -140,12 +140,7 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
     }
     effects::write(&mut out, saved);
     cloud::write(saved.cloud.as_deref(), &mut out);
-    // A leash to another entity has another form, which is written back as it was.
-    if let Some(pos) = saved.leash {
-        out.insert(LEASH, Nbt::IntArray(<[i32; 3]>::from(pos).to_vec()));
-    } else if matches!(out.get(LEASH), Some(Nbt::IntArray(_))) {
-        out.remove(LEASH);
-    }
+    leash::write(&mut out, saved.leash);
     out.remove(MARK);
     if let Some(state) = &saved.state {
         let mut mark = state::write(state, what)?;
@@ -165,13 +160,6 @@ fn write_life(out: &mut NbtCompound, saved: &SavedEntity) {
         if !own && (value != 0 || out.get(key).is_some()) {
             out.insert(key, Nbt::Int(value));
         }
-    }
-}
-
-pub(crate) fn fence(nbt: &NbtCompound) -> Option<[i32; 3]> {
-    match nbt.get(LEASH) {
-        Some(Nbt::IntArray(pos)) => pos.as_slice().try_into().ok(),
-        _ => None,
     }
 }
 
