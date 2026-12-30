@@ -26,7 +26,7 @@ pub(super) struct Special {
 
 impl EnchantmentValues {
     fn special(&self, on: Enchantment) -> Option<&Special> {
-        self.0.get(on.kind as usize).map(|e| &e.special)
+        self.get(on.kind).map(|e| &e.special)
     }
 
     /// The damage that one enchantment adds to a smash for each block fallen.

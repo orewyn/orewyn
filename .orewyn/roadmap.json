@@ -33,6 +33,8 @@
         { "title": "Periodic saves off the tick", "status": "built" },
         { "title": "Stored chunks load off the tick", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
+        { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
+        { "title": "Chunks of a plugin generator cost little more than its own work", "status": "open" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
@@ -159,7 +161,8 @@
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
         { "title": "Particles of the potion death effects", "status": "open" },
-        { "title": "Enchantments and damage types that plugins add", "status": "built" }
+        { "title": "Enchantments and damage types that plugins add", "status": "built" },
+        { "title": "Looting and fortune that count for an added enchantment", "status": "open" }
       ]
     },
     {
@@ -215,7 +218,7 @@
         { "title": "Compiling plugins before a start", "status": "built" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },
-        { "title": "Plugins write JSON settings", "status": "open" },
+        { "title": "Plugins write JSON and YAML settings", "status": "built" },
         { "title": "The time of each tick step", "status": "built" }
       ]
     },

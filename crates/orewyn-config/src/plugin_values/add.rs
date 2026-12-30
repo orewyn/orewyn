@@ -1,37 +1,52 @@
-//! The keys that a plugin adds to a TOML file of its folder.
+//! The keys that a plugin adds to a TOML, JSON or YAML file of its folder
+//! ([ADR-2817](../../../../docs/adr/ADR-2817-plugins-add-keys-to-json-and-yaml.md)).
+//! The value is TOML for each format.
 
-use crate::toml_error::told;
+use orewyn_shared::world::config::{ConfigNode, ConfigValue};
+use orewyn_shared::world::db::encode;
+
+use super::{Format, json, plugin_tree, yaml};
+pub(super) use render::quoted;
+
+mod render;
+#[cfg(test)]
+mod tests;
+mod toml_file;
 
 /// The most bytes of a key that a plugin adds.
 const MAX_KEY: usize = 256;
 /// The most parts of such a key.
 const MAX_PARTS: usize = 16;
 
-/// `text` with `value`, written as TOML, at the dotted `key` when nothing is
-/// there, under `comment`; `None` when the key is set. Everything that the
-/// admin wrote stays, comments included.
+/// The key to add and what goes with it.
+pub(super) struct Added<'a> {
+    pub(super) key: &'a str,
+    pub(super) parts: Vec<&'a str>,
+    pub(super) value: toml_edit::Value,
+    pub(super) comment: &'a str,
+}
+
+/// `text`, the file at `path`, with `value`, written as TOML, at the dotted
+/// `key` when nothing is there, under `comment` where the format has comments;
+/// `None` when the key is set. Everything that the admin wrote stays.
 ///
 /// # Errors
 ///
-/// Fails when the text or the value is not TOML, the key is not one, or a part
-/// of it is set to something that is not a table.
+/// Fails when the text is not of its format, the value is not TOML, the key is
+/// not one, a part of it is set to something that is not a table, or the key
+/// cannot be added without changing what is there.
 pub fn add_key(
+    path: &str,
     text: &str,
     key: &str,
     value: &str,
     comment: &str,
 ) -> Result<Option<String>, String> {
-    let mut doc: toml_edit::DocumentMut = text
-        .parse()
-        .map_err(|e: toml_edit::TomlError| told(e.message(), e.span(), text))?;
     let value: toml_edit::Value = value.trim().parse().map_err(|e: toml_edit::TomlError| {
-        let why = told(e.message(), e.span(), value.trim());
+        let why = crate::toml_error::told(e.message(), e.span(), value.trim());
         format!("the value of `{key}` is not TOML: {why}")
     })?;
     let parts: Vec<&str> = key.split('.').collect();
-    let Some((last, tables)) = parts.split_last() else {
-        return Err("an empty key".to_owned());
-    };
     // A table for each part, written one inside another: a long key would
     // overflow the stack and write a header for each part.
     if key.len() > MAX_KEY || parts.len() > MAX_PARTS || parts.iter().any(|p| p.is_empty()) {
@@ -39,49 +54,113 @@ pub fn add_key(
             "a key is at most {MAX_PARTS} parts joined by `.`, {MAX_KEY} bytes in all"
         ));
     }
-    let mut table: &mut dyn toml_edit::TableLike = doc.as_table_mut();
-    for part in tables {
-        table = table
-            .entry(part)
-            .or_insert_with(|| toml_edit::Item::Table(toml_edit::Table::new()))
-            .as_table_like_mut()
-            .ok_or_else(|| format!("`{part}` of `{key}` is not a table"))?;
+    let added = Added {
+        key,
+        parts,
+        value,
+        comment,
+    };
+    match Format::of(path) {
+        Format::Toml => toml_file::add(text, added),
+        format => add_as_text(path, format, text, &added),
     }
-    if table.contains_key(last) {
-        return Ok(None);
-    }
-    table.insert(last, toml_edit::Item::Value(value));
-    // An inline table holds no comments.
-    let decor = table.key_mut(last);
-    if let (Some(mut name), false) = (decor, comment.is_empty()) {
-        let mut lines = String::new();
-        for line in comment.lines() {
-            let line = line.replace(|c: char| c.is_control(), " ");
-            lines.extend(["# ", &line, "\n"]);
-        }
-        name.leaf_decor_mut().set_prefix(lines);
-    }
-    Ok(Some(doc.to_string()))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_key_is_added_once_and_the_comments_stay() {
-        let text = "# mine\nspeed = 2 # fast\n";
-        let added = add_key(text, "arena.size", "8", "Players in an arena.");
-        assert_eq!(
-            added,
-            Ok(Some(
-                "# mine\nspeed = 2 # fast\n\n[arena]\n# Players in an arena.\nsize = 8\n"
-                    .to_owned()
-            ))
-        );
-        assert_eq!(add_key(text, "speed", "9", ""), Ok(None));
-        assert!(add_key(text, "speed.x", "9", "").is_err());
-        assert!(add_key(text, &"a.".repeat(100), "1", "").is_err());
-        assert!(add_key(text, "a", "not toml", "").is_err());
+/// Adds lines to a JSON or YAML file, then reads it again: the file must hold
+/// what it held and the new key, and nothing else.
+fn add_as_text(
+    path: &str,
+    format: Format,
+    text: &str,
+    added: &Added<'_>,
+) -> Result<Option<String>, String> {
+    // A file that is not there.
+    let text = match format {
+        Format::Json if text.is_empty() => "{}\n",
+        _ => text,
+    };
+    let mut want = plugin_tree(path, text)?;
+    if is_set(&want, added)? {
+        return Ok(None);
     }
+    let value = render::json(&added.value)?;
+    let new = match format {
+        Format::Json => json::add::insert(text, added, &value)?,
+        _ => yaml::add::insert(text, added, &value)?,
+    };
+    let read = json::tree(&format!("{{\"value\": {value}}}"))?;
+    let read = read.get("value").cloned();
+    put(&mut want, &added.parts, read.ok_or("the value is not set")?);
+    let got = plugin_tree(path, &new).ok().map(|tree| content(&tree));
+    if got != Some(content(&want)) {
+        return Err(format!(
+            "`{}` cannot be added without changing what the file holds",
+            added.key
+        ));
+    }
+    Ok(Some(new))
+}
+
+/// Whether the key is in the tree.
+fn is_set(tree: &ConfigNode, added: &Added<'_>) -> Result<bool, String> {
+    let mut node = tree;
+    for part in &added.parts {
+        let ConfigValue::Table(entries) = &node.value else {
+            return Err(format!("a part of `{}` is not a table", added.key));
+        };
+        match entries.iter().find(|(k, _)| k == part) {
+            Some((_, next)) => node = next,
+            None => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
+/// Puts `value` at `parts`, after what each table holds.
+fn put(node: &mut ConfigNode, parts: &[&str], value: ConfigNode) {
+    let (ConfigValue::Table(entries), Some((first, rest))) = (&mut node.value, parts.split_first())
+    else {
+        return;
+    };
+    if rest.is_empty() {
+        entries.push(((*first).to_owned(), value));
+        return;
+    }
+    let at = entries.iter().position(|(k, _)| k == first);
+    let at = at.unwrap_or_else(|| {
+        let empty = ConfigNode {
+            line: 0,
+            value: ConfigValue::Table(Vec::new()),
+        };
+        entries.push(((*first).to_owned(), empty));
+        entries.len() - 1
+    });
+    if let Some((_, table)) = entries.get_mut(at) {
+        put(table, rest, value);
+    }
+}
+
+/// The tree without its lines, as bytes: a `.nan` of the file equals itself.
+fn content(tree: &ConfigNode) -> Vec<u8> {
+    fn strip(node: &ConfigNode) -> ConfigNode {
+        let value = match &node.value {
+            ConfigValue::List(items) => ConfigValue::List(items.iter().map(strip).collect()),
+            ConfigValue::Table(entries) => {
+                ConfigValue::Table(entries.iter().map(|(k, v)| (k.clone(), strip(v))).collect())
+            }
+            value => value.clone(),
+        };
+        ConfigNode { line: 0, value }
+    }
+    encode(&strip(tree))
+}
+
+/// The lines of a comment, with no character that would end one early.
+pub(super) fn comment_lines(comment: &str) -> impl Iterator<Item = String> {
+    comment.lines().map(|line| {
+        line.replace(
+            |c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'),
+            " ",
+        )
+    })
 }
