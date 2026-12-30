@@ -39,8 +39,8 @@ impl MobMind for Swimmer {
             let item = Some(item);
             senses.players.iter().find(|p| p.held[0].as_deref() == item)
         };
-        let [x, y, z] = senses.feet;
-        let wet = world.water([floor(x), floor(y), floor(z)]);
+        let [x, y, z] = senses.feet.into();
+        let wet = world.water([floor(x), floor(y), floor(z)].into());
         let pace = if held("minecraft:compass").is_some() {
             // On land it flops, and dries out where it is.
             if wet { self.ahead } else { PACE }
@@ -58,8 +58,7 @@ impl MobMind for Swimmer {
                 speed: PACE,
                 ..float
             },
-            aims: held("minecraft:bamboo")
-                .map_or(MobTarget::Nobody, |p| MobTarget::Entity(p.id)),
+            aims: held("minecraft:bamboo").map_or(MobTarget::Nobody, |p| MobTarget::Entity(p.id)),
             ..MobAction::facing(0.0)
         }
     }

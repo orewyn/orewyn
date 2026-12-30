@@ -34,7 +34,7 @@ impl MobMind for Bronco {
             health: f32::midpoint(a.health, b.health),
             strength: 0,
         });
-        let found = if senses.feet[0] < EAST { SLOW } else { FAST };
+        let found = if senses.feet.x < EAST { SLOW } else { FAST };
         let mate = (senses.peers.iter())
             .find(|p| senses.in_love && p.in_love && p.id != senses.id)
             .map(|p| p.id);

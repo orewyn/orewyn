@@ -16,8 +16,8 @@ impl MobMind for Axolotl {
             let item = Some(item);
             senses.players.iter().any(|p| p.held[0].as_deref() == item)
         };
-        let [x, y, z] = senses.feet;
-        let wet = world.water([floor(x), floor(y), floor(z)]);
+        let [x, y, z] = senses.feet.into();
+        let wet = world.water([floor(x), floor(y), floor(z)].into());
         let goes = held("minecraft:compass") && (wet || senses.on_ground);
         // In water it swims as fast as a fish, on land it walks.
         let pace = match (goes, wet) {

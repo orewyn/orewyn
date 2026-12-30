@@ -25,7 +25,7 @@ fn steps<'a>(
 fn runner(x: f64, frightening: bool) -> [MobPlayer; 1] {
     [MobPlayer {
         id: 1,
-        feet: [x, 63.0, 0.5],
+        feet: [x, 63.0, 0.5].into(),
         eye_y: 64.62,
         held: [None, None],
         frightening,
@@ -68,7 +68,7 @@ fn a_walking_player_and_a_runner_far_off_leave_it_open() {
 
 #[test]
 fn an_undead_mob_and_a_hit_roll_it_up_and_water_and_a_lead_open_it() {
-    let undead = [[3.5, 63.0, 0.5]];
+    let undead = [[3.5, 63.0, 0.5].into()];
     let near = MobSenses {
         undead: &undead,
         ..alone()
@@ -82,7 +82,7 @@ fn an_undead_mob_and_a_hit_roll_it_up_and_water_and_a_lead_open_it() {
         let mut ground = Floor::default();
         assert_eq!(mind.tick(senses, &mut ground).curl, Some(Curl::Rolls));
         let held = MobSenses {
-            leash: Some([0.5, 63.0, 0.5]),
+            leash: Some([0.5, 63.0, 0.5].into()),
             ..senses
         };
         assert_eq!(mind.tick(held, &mut ground).curl, Some(Curl::Stands));

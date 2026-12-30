@@ -1,5 +1,7 @@
 //! The steps that a mind takes over several ticks.
 
+use crate::world::Vec3;
+
 /// A step of a mob that eats grass, as vanilla does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Graze {
@@ -15,7 +17,7 @@ pub enum Jet {
     /// Its tentacles start a new stroke, which its clients must hear of.
     Starts,
     /// It pushes off with this velocity.
-    Push([f64; 3]),
+    Push(Vec3),
     /// It glides and slows down.
     Glide,
 }

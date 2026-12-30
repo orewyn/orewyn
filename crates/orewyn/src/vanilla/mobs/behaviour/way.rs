@@ -41,7 +41,7 @@ impl Path {
 impl Mind {
     /// Finds the path that a goal asked for.
     pub(super) fn plan(&mut self, senses: &MobSenses<'_>, world: &mut dyn MobWorld) {
-        let in_water = world.water(block_of(senses.feet));
+        let in_water = world.water(block_of(senses.feet.into()).into());
         // A mob that falls waits for the ground.
         let flies = self.flight.is_some();
         if !flies && !senses.on_ground && !in_water {
@@ -124,7 +124,8 @@ impl Mind {
 
     /// The inputs that take a mob that flies straight to `to`.
     fn straight_to(&self, senses: &MobSenses<'_>, to: [f64; 3], speed: f32) -> (f32, Drive) {
-        let [x, y, z] = std::array::from_fn(|i| to[i] - senses.feet[i]);
+        let feet = <[f64; 3]>::from(senses.feet);
+        let [x, y, z] = std::array::from_fn(|i| to[i] - feet[i]);
         #[allow(clippy::cast_possible_truncation, reason = "an angle and a part of 1")]
         let (yaw, climb) = (
             z.atan2(x).to_degrees() as f32 - 90.0,

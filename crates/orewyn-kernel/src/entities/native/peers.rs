@@ -15,7 +15,7 @@ impl State {
             if let Some(kind) = e.kind.info() {
                 peers.entry(kind.name).or_default().push(MobPeer {
                     id: e.uuid.as_u128(),
-                    feet: e.position,
+                    feet: e.position.into(),
                     baby: e.life.is_baby(),
                     in_love: e.life.love > 0,
                 });

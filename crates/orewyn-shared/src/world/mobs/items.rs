@@ -1,6 +1,7 @@
 //! What the mind of a mob is told of items and clicks, and what it does about them
 //! ([ADR-0735](../../../../../docs/adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md)).
 
+use crate::world::Vec3;
 use alloc::string::String;
 
 /// How far a mob is told of loose items that its type wants.
@@ -25,7 +26,7 @@ pub struct MobItem {
     /// The ID of its entity, which [`MobAction::take`](super::MobAction::take) names.
     pub id: u128,
     /// Where it lies.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// The item, as `namespace:name`.
     pub item: String,
     /// How many.

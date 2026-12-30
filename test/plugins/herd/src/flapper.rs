@@ -31,7 +31,7 @@ impl MobMind for Flapper {
             return self.dresser.tick(senses, world);
         }
         // The steps of vanilla's bat: it halves its climb, then steers towards its spot.
-        let [x, y, z] = senses.velocity;
+        let [x, y, z] = senses.velocity.into();
         let y = y * 0.6;
         let velocity = [x + (0.5 - x) * 0.1, y + (0.7 - y) * 0.1, z - z * 0.1];
         let mut action = MobAction::facing(-90.0);
@@ -39,7 +39,7 @@ impl MobMind for Flapper {
             ahead: 0.5,
             ..Drive::default()
         };
-        action.jet = Some(Jet::Push(velocity));
+        action.jet = Some(Jet::Push(velocity.into()));
         action.level_event = (!self.flies).then_some(TAKEOFF);
         self.flies = true;
         action

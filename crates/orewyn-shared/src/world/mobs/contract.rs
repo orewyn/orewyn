@@ -20,6 +20,15 @@ pub use action::MobAnswer;
 pub use senses::{MobBatch, MobSense};
 pub use spawns::{ListedMob, SpawnList, SpawnPlace};
 
+/// The `max_health` of a type.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MobHealth {
+    /// That of a wild one, or of any that cannot be tamed.
+    pub wild: f32,
+    /// That of a tamed one.
+    pub tamed: f32,
+}
+
 /// What a provider answers for one type of mob that it runs.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MobType {
@@ -27,8 +36,8 @@ pub struct MobType {
     pub kind: String,
     /// The items that a mob of the type breeds and grows by.
     pub eats: Vec<String>,
-    /// Its `max_health`, then that of a tamed one. `None` is for one that cannot be hurt.
-    pub health: Option<(f32, f32)>,
+    /// Its `max_health`. `None` is for one that cannot be hurt.
+    pub health: Option<MobHealth>,
     /// The `attack_damage` of a mob that turns on whoever hurts it.
     pub bite: Option<f32>,
     /// What it has as a monster.

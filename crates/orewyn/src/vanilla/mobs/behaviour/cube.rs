@@ -84,10 +84,8 @@ impl CubeMind {
 impl MobMind for CubeMind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
         let feet = senses.feet;
-        let target = senses
-            .target
-            .filter(|at| (at[1] - feet[1]).abs() <= SIGHT_Y);
-        let yaw = self.face(feet, target);
+        let target = senses.target.filter(|at| (at.y - feet.y).abs() <= SIGHT_Y);
+        let yaw = self.face(feet.into(), target.map(Into::into));
         let size = (senses.size[0] / SMALLEST).round();
         let speed = 0.2 + 0.1 * size;
         let jumps = senses.on_ground && self.jumps(target.is_some());
@@ -95,12 +93,12 @@ impl MobMind for CubeMind {
         let drive = Drive {
             ahead: if moves { speed } else { 0.0 },
             speed: if moves { speed } else { 0.0 },
-            jump: jumps || world.water(block_of(feet)),
+            jump: jumps || world.water(block_of(feet.into()).into()),
             floats: true,
             ..Drive::default()
         };
         // The smallest slime touches without harm; the kernel gives it no damage.
-        let bites = target.is_some_and(|at| reaches(feet, senses.size, at));
+        let bites = target.is_some_and(|at| reaches(feet.into(), senses.size, at.into()));
         MobAction {
             drive,
             // The kernel sounds the jump.

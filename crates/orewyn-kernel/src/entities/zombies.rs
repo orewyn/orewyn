@@ -73,7 +73,7 @@ impl State {
             self.entities.doors.remove(&id);
         } else {
             let stage = u8::try_from(ticks * 10 / DOOR_BREAKS_IN).unwrap_or(9);
-            self.entities.doors.insert(id, (at, stage));
+            self.entities.doors.insert(id, (at.into(), stage));
         }
         let hostile = SoundCategory::Hostile;
         if ticks >= DOOR_BREAKS_IN {
@@ -82,9 +82,9 @@ impl State {
             let Some(chunks) = self.chunks.get_mut(&world) else {
                 return;
             };
-            if chunks.state(at).is_some() {
+            if chunks.state(at.into()).is_some() {
                 let changed = self.blocks.changed.entry(world).or_default();
-                Editor::new(chunks, changed).remove_broken(at);
+                Editor::new(chunks, changed).remove_broken(at.into());
             }
         } else if ticks % KNOCK == 1 {
             let sound = "entity.zombie.attack_wooden_door";
