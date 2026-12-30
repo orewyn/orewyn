@@ -121,11 +121,7 @@ pub(crate) struct ItemsOnBlocks;
 #[orewyn::handlers(id = "test:item-on-block")]
 impl ItemsOnBlocks {
     #[orewyn::on("orewyn:player/use-item-on-block")]
-    fn decide(
-        &mut self,
-        _: &mut Ctx,
-        e: &PlayerUseItemOnBlock,
-    ) -> Decisions<PlayerUseItemOnBlock> {
+    fn decide(&mut self, _: &mut Ctx, e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
         match e.item.as_str() {
             "minecraft:cobblestone" => Decisions::new().cancel(),
             "minecraft:honeycomb" => Decisions::new().take(ItemCost::UseOne),
