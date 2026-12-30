@@ -206,6 +206,7 @@ pub(super) fn item(name: &str, id: i32, c: &Value, songs: &Songs) -> anyhow::Res
         .and_then(Value::as_str)
         .map(str::to_owned);
     item.food = food(c);
+    item.kinetic = super::kinetic::of(c)?;
     item.resists = resists(c);
     item.modifiers = super::modifiers::of(c)?;
     item.remainder = REMAINDERS

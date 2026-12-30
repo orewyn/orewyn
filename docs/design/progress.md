@@ -38,7 +38,7 @@ Counted:
 - Blocks mined, and items crafted (also taken from a furnace), used, broken, picked up and dropped.
 - Time played, time since rest, sleeping in a bed, sneaking time, jumps, leaving the game, and the distances walked, sprinted, crouched, swum, on and under water, climbed, flown and glided.
 - Deaths, the time since the last one, and who killed whom between players.
-- Damage, in tenths of a health point: dealt by a swing or a spear stab (not a sweep or a shot), taken, blocked by a shield, resisted and absorbed. The counters for what the resistance or absorption of a target took from the attacker's hit stay at zero, as vanilla counts them only against mobs.
+- Damage, in tenths of a health point: dealt by a swing, a spear stab or a spear charge (not a sweep or a shot), taken, blocked by a shield, resisted and absorbed. The counters for what the resistance or absorption of a target took from the attacker's hit stay at zero, as vanilla counts them only against mobs.
 - Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
 - Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 - Fish caught with a fishing rod.

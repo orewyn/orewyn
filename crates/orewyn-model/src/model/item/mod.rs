@@ -38,6 +38,7 @@ mod gear;
 mod hive;
 mod kept;
 mod kind;
+mod kinetic;
 mod maps;
 mod modifier;
 mod ops;
@@ -76,6 +77,7 @@ pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, in
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, Instrument, ItemKind, Song};
+pub use kinetic::{Kinetic, KineticCondition};
 pub use limits::keeps_components;
 pub use maps::{MapChange, MapStore, MapTarget, Maps, NewMap};
 pub use modifier::ItemModifier;

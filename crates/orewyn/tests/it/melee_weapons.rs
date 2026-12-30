@@ -1,5 +1,7 @@
 //! The smash of a mace and the stab of a spear, with their enchantments (issue #704).
 
+mod spear;
+
 use crate::common::building::handled;
 use std::time::Duration;
 

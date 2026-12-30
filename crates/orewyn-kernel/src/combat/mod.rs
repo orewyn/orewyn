@@ -32,6 +32,7 @@ mod stages;
 
 pub use crate::model::{Effect, EffectInstance, Effects, INFINITE};
 pub use crate::model::{Experience, points_for_next_level};
+pub(crate) use attack::enchanted;
 pub use attack::{
     ATTACK_EXHAUSTION, Aabb, AttackState, Swing, in_sweep_range, sweep_damage, swing,
 };

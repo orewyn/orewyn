@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use crate::model::full_health;
 use crate::model::{EffectChange, EquipmentSlot, Hand};
 
-use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
+use crate::kernel::combat::{Exposure, Living, Traits, fall_damage};
 use crate::kernel::effects::Shown;
 use crate::kernel::entities::{Dying, Fallen};
 use crate::kernel::hunger::Hunger;
@@ -61,6 +61,8 @@ pub(crate) struct Fighter {
     shown: Shown,
     /// The square of the horizontal distance of the last move.
     speed_sq: f64,
+    /// What a spear reads: the way of the last move and the spear that is held up.
+    spear: spear::Held,
     /// Fire, air, cold and the fall so far.
     exposure: Exposure,
     pub(crate) hunger: Hunger,
@@ -94,6 +96,7 @@ impl Default for Fighter {
             disabled: 0,
             peak: None,
             speed_sq: 0.0,
+            spear: spear::Held::default(),
             exposure: Exposure::default(),
             hunger: Hunger::default(),
             held_use: None,
@@ -199,20 +202,6 @@ impl State {
             self.fighter(player).living.tick_invulnerability();
             self.sync_held(player);
         }
-    }
-
-    /// Follows a move for the fall and the speed that a swing reads.
-    pub(crate) fn melee_moved(
-        &mut self,
-        player: EntityId,
-        from: [f64; 3],
-        to: [f64; 3],
-        ground: bool,
-    ) {
-        let fighter = self.fighter(player);
-        fighter.speed_sq = (to[0] - from[0]).powi(2) + (to[2] - from[2]).powi(2);
-        let falls = !fighter.living.has(Effect::SlowFalling);
-        fighter.peak = (!ground && falls).then(|| fighter.peak.unwrap_or(from[1]).max(to[1]));
     }
 
     /// A swing of the arm restarts the cooldown, as in vanilla.

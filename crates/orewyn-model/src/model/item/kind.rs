@@ -66,6 +66,9 @@ pub struct ItemKind {
     /// The `instrument` component: the name of what a goat horn plays.
     #[serde(default)]
     pub instrument: Option<String>,
+    /// The `kinetic_weapon` component: what a charge with it does.
+    #[serde(default)]
+    pub kinetic: Option<super::Kinetic>,
     /// The default `attribute_modifiers` component.
     #[serde(default)]
     pub modifiers: Vec<super::ItemModifier>,
@@ -110,6 +113,7 @@ impl ItemKind {
             trim_material: None,
             instrument: None,
             food: None,
+            kinetic: None,
             modifiers: Vec::new(),
             resists: Resists::default(),
             remainder: None,

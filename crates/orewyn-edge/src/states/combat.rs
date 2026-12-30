@@ -121,7 +121,7 @@ impl Control {
                 })
                 .await
             }
-            CombatCommand::Totem(event) => gestures::status(io, self.entity_id, event).await,
+            CombatCommand::Status(event) => gestures::status(io, self.entity_id, event).await,
             CombatCommand::TotemOf { slot, item, held } => {
                 totem::show(io, ctx, self.entity_id, slot, &item, held.as_deref()).await
             }
