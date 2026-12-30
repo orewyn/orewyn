@@ -48,13 +48,19 @@ impl Tags<'_> {
 
     /// The names that an ID, a `#tag` or a list of those means.
     fn expand(&self, value: &Value) -> anyhow::Result<BTreeSet<String>> {
+        let names = self.names(value)?.into_iter();
+        Ok(names.map(str::to_owned).collect())
+    }
+
+    /// As [`Tags::expand`], without a copy of each name. The recipes ask this for every slot.
+    fn names<'a>(&'a self, value: &'a Value) -> anyhow::Result<BTreeSet<&'a str>> {
         let mut out = BTreeSet::new();
         for entry in one_or_many(value) {
             let entry = entry.as_str().context("an entry of a set is no string")?;
             if entry.starts_with('#') {
-                out.extend(self.members(entry)?.iter().cloned());
+                out.extend(self.members(entry)?.iter().map(String::as_str));
             } else {
-                out.insert(entry.to_owned());
+                out.insert(entry);
             }
         }
         Ok(out)
