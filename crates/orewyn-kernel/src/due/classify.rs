@@ -104,6 +104,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Cooldown(..)
         | C::OpenBook(_)
         | C::ReadBook(_)
+        | C::DeleteChat(_)
         | C::PostEffects(_) => return IfFull::Keep,
     })
 }

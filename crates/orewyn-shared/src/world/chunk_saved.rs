@@ -19,7 +19,7 @@ impl Chunk {
             nbt::read_unnamed(&self.opaque)?
         };
         edit(&mut saved);
-        self.opaque = nbt::write_unnamed(&saved);
+        self.opaque = nbt::write_unnamed(&saved).into();
         Ok(())
     }
 

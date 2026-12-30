@@ -20,7 +20,7 @@ pub use orewyn_config as config;
 pub use orewyn_edge as edge;
 #[cfg(feature = "instance")]
 pub use orewyn_kernel as kernel;
-pub use orewyn_model::{extraction, model, secret, version, wire};
+pub use orewyn_model::{clock, extraction, model, secret, version, wire};
 #[cfg(feature = "net")]
 pub use orewyn_net as net;
 #[cfg(feature = "java")]

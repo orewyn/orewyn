@@ -58,6 +58,8 @@ pub struct Worlds {
     pub(crate) storages: Arc<crate::kernel::nbt_data::SharedStorages>,
     /// The dialogs that plugins show by their ID.
     dialogs: Table<Option<DialogIds>>,
+    /// What `host:tests/run` checks a run against.
+    tests: Arc<testing::Tests>,
     /// The storage of each world that has one, for `host:old-chunks`.
     old_chunks: Arc<old_chunks::Storages>,
     /// The advancements and statistics that plugins reach.
@@ -171,6 +173,7 @@ mod row;
 mod scoreboard;
 mod sensors;
 pub(super) mod table;
+mod testing;
 mod timers;
 pub(crate) mod vibrations;
 mod view;
@@ -235,6 +238,7 @@ pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use sender::Sender;
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;
+pub(crate) use testing::IN_ENVIRONMENT;
 pub use view::Reading;
 mod world_settings;
 pub use world_settings::{Setting, WeatherKind, WorldState};

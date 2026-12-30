@@ -1,4 +1,5 @@
-//! Sending a player's message of a command on, with their signature.
+//! The messages of players: sending one of a command on with its signature,
+//! and removing a signed one from the chat.
 //!
 //! A command with an `<x:message>` argument gets the ID of the message from
 //! [`crate::cmd::Command::message`], and `Ctx::send_player_message` shows it
@@ -63,9 +64,22 @@ mod calls {
     use crate::handles::PlayerHandle;
     use crate::text::Text;
     use crate::uuid::Uuid;
+    use crate::world::host::chat::moderate;
     use crate::world::host::players::message as players;
 
     impl Ctx {
+        /// Removes a signed chat message from the chat of every player of the
+        /// instance who got it signed. `message` is the ID of
+        /// [`crate::events::PlayerChat`] or [`crate::cmd::Command::message`].
+        /// Needs `host:chat/moderate`.
+        ///
+        /// # Errors
+        ///
+        /// When the message is unsigned, unknown or too old.
+        pub fn delete_chat_message(&mut self, message: &str) -> Result<(), Error> {
+            Ok(moderate::delete(message)?)
+        }
+
         /// Shows `reader` the message of a command, such as the one of a
         /// private message. `message` is [`crate::cmd::Command::message`].
         /// Needs `host:players/message`.

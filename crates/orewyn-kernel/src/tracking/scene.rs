@@ -180,6 +180,9 @@ impl State {
             if std::mem::take(&mut e.pushed) {
                 i.flags = i.flags | Flags::SYNC_VELOCITY;
             }
+            if std::mem::take(&mut e.needs_sync) {
+                i.flags = i.flags | Flags::NEEDS_SYNC;
+            }
             scenes
                 .entry(e.world().clone())
                 .or_default()

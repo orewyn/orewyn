@@ -8,10 +8,12 @@
 
 extern crate alloc;
 
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
+use orewyn::blocks::Nearest;
 use orewyn::chunks::Preset;
 use orewyn::chunks::behaviour::Built;
 use orewyn::chunks::codec::{
@@ -23,6 +25,7 @@ use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::chunks::{BlockEntity, BlockPos, ChunkPos, HeightmapKind, Status, StatusPlan};
 use orewyn::nbt;
 use orewyn::old_chunks;
+use orewyn::prelude::*;
 use orewyn::world::host::blocks::read;
 use orewyn::world::host::types::handles::WorldHandle;
 
@@ -37,10 +40,35 @@ const HAMLET: i64 = 4;
 const HEIGHT: u16 = 127;
 
 #[orewyn::plugin]
-struct Landmarks;
+#[derive(Default)]
+struct Landmarks {
+    /// Who asked for the search that runs.
+    seeker: Option<PlayerHandle>,
+}
 
 #[orewyn::handlers]
-impl Landmarks {}
+impl Landmarks {
+    #[orewyn::command("seek <structure:text>")]
+    fn seek(&mut self, ctx: &mut Ctx, cmd: &Command, structure: &str) -> Result<(), Error> {
+        let world = ctx.world(cmd.world())?;
+        ctx.find_structure(world, structure, [0, 64, 0])?;
+        self.seeker = Some(cmd.player()?);
+        Ok(())
+    }
+
+    #[orewyn::located_nearest]
+    fn found(&mut self, ctx: &mut Ctx, reply: &Answer<Option<Nearest>>) -> Result<(), Error> {
+        let told = match &reply.result {
+            Ok(Some(found)) => format!("found {} {} {}", found.id, found.at.x, found.at.z),
+            Ok(None) => "found nothing".to_string(),
+            Err(e) => e.message().to_string(),
+        };
+        if let Some(player) = self.seeker.take() {
+            ctx.tell(player, &told)?;
+        }
+        Ok(())
+    }
+}
 
 fn entry(key: &str, value: Tag) -> Compound {
     Compound::from([(key.to_string(), value)])
@@ -123,7 +151,7 @@ impl Landmarks {
             chunk.set_block(pos.x, pos.y, pos.z, chest);
             let data = entry("id", Tag::String("minecraft:chest".into()));
             let nbt = nbt::write_unnamed(&data);
-            chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
+            chunk.block_entities.make_mut().insert(pos, BlockEntity { pos, nbt });
             let stand = standing("minecraft:armor_stand", 8.5, 10.5);
             chunk.add_entity(stand).map_err(|e| e.to_string())?;
         }

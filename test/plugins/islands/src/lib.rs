@@ -84,7 +84,7 @@ impl Islands {
             if (chunk.pos.x, chunk.pos.z) == (0, 0) {
                 let pos = BlockPos { x: 1, y: Y, z: 0 };
                 let nbt = CHEST.to_vec();
-                chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
+                chunk.block_entities.make_mut().insert(pos, BlockEntity { pos, nbt });
             }
         } else {
             place(&mut chunk, &mut heights, "minecraft:glowstone", 0, Y)?;

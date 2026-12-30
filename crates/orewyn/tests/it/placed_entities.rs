@@ -9,11 +9,11 @@ use crate::common;
 mod named;
 mod stands;
 
-use common::building::{HOTBAR, acked, item, joined, place, start, world};
+use common::building::{HOTBAR, ack_of, item, joined, place, start, world};
 use common::inventory::{Player, some};
 use common::plugins;
 use common::templates::{ANVIL, Format, SLIME};
-use common::worlds::{entity_kind as kind, join, seen};
+use common::worlds::{entity_kind as kind, join, seen, stays};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, EntityDataValue};
 use orewyn::tools::testclient::{ShownEntity, TestClient};
@@ -28,17 +28,17 @@ pub(crate) async fn put(
 ) {
     client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
     client.use_item_on(at, face, sequence).await.unwrap();
-    assert_eq!(acked(client, 500).await, Some(sequence), "{name}");
+    assert_eq!(ack_of(client, sequence).await, Some(sequence), "{name}");
 }
 
-/// Reads until the client shows `n` entities, and then for a while, so that one too many shows.
+/// Reads until the client shows `n` entities, and then for a while, in which no more may show.
 pub(crate) async fn shown(client: &mut TestClient, n: usize) -> Vec<ShownEntity> {
     let deadline = Instant::now() + Duration::from_secs(30);
     while client.entities().count() < n {
         assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
         seen(client, 100).await;
     }
-    seen(client, 500).await;
+    stays(client, 500, |c| c.entities().count() == n).await;
     let mut all: Vec<ShownEntity> = client.entities().cloned().collect();
     all.sort_by_key(|e| e.kind);
     assert_eq!(all.len(), n, "{all:#?}");
@@ -61,7 +61,7 @@ async fn build_wall(client: &mut TestClient) {
             place(client, "stone", [x, y, 3], sequence).await;
         }
     }
-    assert_eq!(acked(client, 800).await, Some(sequence));
+    assert_eq!(ack_of(client, sequence).await, Some(sequence));
 }
 
 fn assert_placed(all: &[ShownEntity]) {

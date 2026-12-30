@@ -4,6 +4,7 @@ use super::reader::Reader;
 use crate::world::error::WorldError;
 use crate::world::light::{ChunkLight, LIGHT_BYTES, SectionLight};
 use crate::world::prelude::*;
+use alloc::sync::Arc;
 
 /// The light of a chunk as bytes. Each layer (sky, block) is a count, then entries.
 /// Each entry is a tag (0 unlit, 1 uniform with a level byte, 2 data with 2048 bytes).
@@ -45,9 +46,9 @@ pub fn decode_light(bytes: &[u8]) -> Result<ChunkLight, WorldError> {
                     _ => return Err(WorldError::Invalid("a light level above 15".to_owned())),
                 },
                 2 => {
-                    let mut d = Box::new([0u8; LIGHT_BYTES]);
+                    let mut d = [0u8; LIGHT_BYTES];
                     d.copy_from_slice(r.take(LIGHT_BYTES)?);
-                    SectionLight::Data(d)
+                    SectionLight::Data(Arc::new(d))
                 }
                 _ => return Err(WorldError::Malformed("unknown light tag")),
             });

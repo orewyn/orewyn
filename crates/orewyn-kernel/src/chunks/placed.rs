@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::{Chunk, ChunkPos, SavedPlaced, Status};
+use orewyn_shared::world::{Chunk, ChunkPos, SavedPlaced, Shared, Status};
 
 use super::world::WorldChunks;
 use super::writes::square;
@@ -44,7 +44,9 @@ impl WorldChunks {
     pub(crate) fn update_placed(&mut self, entity: SavedPlaced) {
         let pos = chunk_at(entity.position.into());
         let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
-        let Some(placed) = chunk.and_then(|c| Arc::make_mut(c).placed.as_mut()) else {
+        let Some(placed) =
+            chunk.and_then(|c| Arc::make_mut(c).placed.as_mut().map(Shared::make_mut))
+        else {
             return;
         };
         if let Some(old) = placed.iter_mut().find(|p| p.uuid == entity.uuid) {
@@ -61,7 +63,7 @@ impl WorldChunks {
             return false;
         };
         let placed = &mut Arc::make_mut(chunk).placed;
-        placed.get_or_insert_default().push(entity);
+        placed.get_or_insert_default().make_mut().push(entity);
         self.placed.insert(pos);
         self.touch(pos);
         true
@@ -70,7 +72,9 @@ impl WorldChunks {
     /// Takes away the placed entity `uuid` of the chunk at `pos`.
     pub(crate) fn remove_placed(&mut self, pos: ChunkPos, uuid: [u8; 16]) {
         let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
-        let Some(placed) = chunk.and_then(|c| Arc::make_mut(c).placed.as_mut()) else {
+        let Some(placed) =
+            chunk.and_then(|c| Arc::make_mut(c).placed.as_mut().map(Shared::make_mut))
+        else {
             return;
         };
         placed.retain(|p| p.uuid != uuid);
