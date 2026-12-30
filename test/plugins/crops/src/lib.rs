@@ -273,6 +273,13 @@ impl Crops {
         }
     }
 
+    /// A struck block is marked, and only weathered copper takes the strike.
+    #[orewyn::lightning_struck]
+    fn shocked(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {
+        mark(ctx, level, at, "minecraft:lapis_block");
+        level.get(at) == ctx.block_state("minecraft:weathered_copper").ok()
+    }
+
     #[orewyn::bone_meal]
     fn fed(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {
         mark(ctx, level, at, "minecraft:waxed_copper_block");

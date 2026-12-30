@@ -1,11 +1,11 @@
-//! What a mob does when it breeds, is tamed, healed or armoured, is sheared, eats grass or lays. The core keeps
+//! What a mob does when it breeds, is tamed, healed or armoured, is sheared or brushed, eats grass or lays. The core keeps
 //! the body. In a world whose mobs are a plugin's, these are the rules of that plugin
 //! ([ADR-0730](../../../../../docs/adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md)).
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MAX_TYPE_ITEMS, SpawnGear};
+use super::{GearSlot, MAX_TYPE_ITEMS, SpawnGear};
 
 /// The longest name of a loot table, sound, item or type in a rule.
 const LONGEST: usize = 256;
@@ -30,6 +30,8 @@ pub struct MobRules {
     pub tamed_food: bool,
     /// Shears take something from it.
     pub shearing: Option<Shearing>,
+    /// A brush takes something from it.
+    pub brushing: Option<Brushing>,
     /// What a bite of grass does.
     pub grazing: Option<Grazing>,
     /// What it drops when its mind says that it lays.
@@ -122,10 +124,32 @@ impl BodyArmor {
 /// they are shorn and give no more until they are not.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shearing {
-    /// The loot table that is rolled for the mob.
+    /// The loot table that is rolled for the mob. Not used with `worn`.
     pub table: String,
     /// The type, without `minecraft:`, that the mob turns into, as a mooshroom does.
     pub becomes: Option<String>,
+    /// The shears take what the mob wears instead, as the poppy of a copper golem.
+    pub worn: Option<Worn>,
+}
+
+/// A piece of the gear of a mob that shears take off it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Worn {
+    /// Where the mob wears it.
+    pub slot: GearSlot,
+    /// Only this item, as `namespace:name`, comes off. `None` takes whatever is there.
+    pub item: Option<String>,
+}
+
+/// What a brush takes from a grown mob of a type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Brushing {
+    /// The item, as `namespace:name`, that drops.
+    pub item: String,
+    /// The sound of it, as `entity.armadillo.brush`. Empty for none.
+    pub sound: String,
+    /// The durability that it costs the brush.
+    pub wear: u32,
 }
 
 /// What a mob of a type gets from the grass that its mind bites.
@@ -173,10 +197,16 @@ impl MobRules {
                 && t.one_in > 0
         }) && self.healing.len() <= MAX_TYPE_ITEMS
             && self.healing.iter().all(|h| fits(&h.item) && h.health > 0)
+            && self.shearing.as_ref().is_none_or(|s| {
+                s.worn
+                    .as_ref()
+                    .map_or_else(|| fits(&s.table), |w| w.item.as_deref().is_none_or(fits))
+                    && s.becomes.as_deref().is_none_or(fits)
+            })
             && self
-                .shearing
+                .brushing
                 .as_ref()
-                .is_none_or(|s| fits(&s.table) && s.becomes.as_deref().is_none_or(fits))
+                .is_none_or(|b| fits(&b.item) && b.sound.len() <= LONGEST)
             && self
                 .laying
                 .as_ref()

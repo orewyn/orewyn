@@ -12,6 +12,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::EquipmentSlot;
 use crate::model::item::{GEAR_SLOTS, Gear, ItemStack, index_of};
+use orewyn_shared::world::mobs::GearSlot;
 
 impl State {
     /// The gear that the NBT of an entity of type `kind` gives it.
@@ -85,5 +86,19 @@ impl State {
     pub(crate) fn gear_slots(&self, id: EntityId) -> [Option<ItemStack>; GEAR_SLOTS.len()] {
         let gear = self.entities.all.get(&id).and_then(|e| e.gear.as_deref());
         gear.map(|g| g.items.clone()).unwrap_or_default()
+    }
+}
+
+/// The slot of the gear that the rules of a mob name.
+pub(super) const fn equipment(slot: GearSlot) -> EquipmentSlot {
+    match slot {
+        GearSlot::MainHand => EquipmentSlot::MainHand,
+        GearSlot::OffHand => EquipmentSlot::OffHand,
+        GearSlot::Feet => EquipmentSlot::Feet,
+        GearSlot::Legs => EquipmentSlot::Legs,
+        GearSlot::Chest => EquipmentSlot::Chest,
+        GearSlot::Head => EquipmentSlot::Head,
+        GearSlot::Body => EquipmentSlot::Body,
+        GearSlot::Saddle => EquipmentSlot::Saddle,
     }
 }

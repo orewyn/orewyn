@@ -127,6 +127,17 @@ pub fn grow_tree(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
     })
 }
 
+/// `lightning-strike` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn lightning_strike(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
+    with_level(world, seed, |inst, ctx, level| {
+        inst.lightning_struck(ctx, level, pos(at))
+    })
+}
+
 /// `build` of the behaviour export.
 ///
 /// # Errors

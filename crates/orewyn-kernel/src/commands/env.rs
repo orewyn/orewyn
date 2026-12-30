@@ -21,8 +21,11 @@ pub struct CommandEnv {
     pub functions: Arc<crate::model::function::Functions>,
     /// The config's `function-permission-level`; `None` is vanilla's default of 2.
     pub function_level: Option<u8>,
-    /// Built-in commands that are turned off, by name.
+    /// The commands that the admin turned off, by name, whoever provides them.
     pub disabled: BTreeSet<String>,
+    /// The built-in commands that this instance does not have. A plugin may still
+    /// provide one.
+    pub absent: BTreeSet<String>,
     /// Levels that the admin gives named permissions.
     pub permissions: BTreeMap<String, u8>,
     /// The operators, bans and whitelist.
