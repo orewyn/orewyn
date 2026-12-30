@@ -1,0 +1,151 @@
+# Releases what main holds once a week, and when someone starts the workflow by
+# hand. The labels of the merged pull requests decide the version, and their titles
+# are the notes. The rules: docs/guides/github-actions.md#releases.
+name: Release
+
+on:
+  schedule:
+    # Friday, one o'clock at night.
+    - cron: "0 1 * * 5"
+      timezone: Europe/London
+  # Temporary: proves the builds on this branch.
+  push:
+    branches: [claude/project-thread-r4z3bx]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Build everything and publish nothing
+        type: boolean
+        default: false
+
+# Each job asks for what it needs. Only `publish` may write, and it runs no code
+# of the repository.
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Version and notes
+    # While the repository is private nothing runs, because its minutes are paid.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read # Asks which commit passed its tests.
+      contents: read
+      pull-requests: read # Reads the labels.
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # A dry run on a branch takes the branch as it is.
+      - name: Decide the version and write the notes
+        id: plan
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          CHECKS: ${{ github.ref == 'refs/heads/main' && 'full-sweep.yml' || '' }}
+        run: |
+          .github/scripts/release.sh plan release "$CHECKS" | tee -a "$GITHUB_OUTPUT"
+          if [ -f release/notes.md ]; then cat release/notes.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: steps.plan.outputs.version != ''
+        with:
+          name: notes
+          path: release/notes.md
+          retention-days: 7
+          if-no-files-found: error
+
+  build:
+    name: Build for ${{ matrix.target }}
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04 }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm }
+          # Built on Linux: a macOS runner is slow to get.
+          - { target: x86_64-apple-darwin, runner: ubuntu-24.04 }
+          - { target: aarch64-apple-darwin, runner: ubuntu-24.04 }
+          - { target: x86_64-pc-windows-msvc, runner: windows-2025 }
+          - { target: aarch64-pc-windows-msvc, runner: windows-11-arm }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - name: Build and pack
+        env:
+          CARGO_INCREMENTAL: "0"
+          # Windows has no assembler for the cryptography.
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+          VERSION: ${{ needs.plan.outputs.version }}
+          TARGET: ${{ matrix.target }}
+        run: .github/scripts/build-release.sh "$VERSION" "$TARGET" orewyn cargo-orewyn
+      # Without the data of Minecraft it starts, reads its config and its plugins.
+      - name: Start the instance program
+        if: ${{ !endsWith(matrix.target, 'apple-darwin') }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir "$RUNNER_TEMP/start"
+          program=$PWD/target/$TARGET/release/orewyn
+          cd "$RUNNER_TEMP/start"
+          "$program" --check-plugins
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.target }}
+          path: release/*
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [plan, build]
+    if: >-
+      needs.plan.outputs.version != '' && github.ref == 'refs/heads/main' &&
+      !inputs.dry-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # Makes the tag and the release.
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          mv release/notes.md .
+          cd release
+          files=(*)
+          if [ -e "${files[0]}" ]; then
+            sha256sum -- "${files[@]}" > SHA256SUMS
+            files+=(SHA256SUMS)
+          else
+            files=()
+          fi
+          gh release create "v$VERSION" --target "$COMMIT" --title "v$VERSION" \
+            --notes-file ../notes.md "${files[@]}"
