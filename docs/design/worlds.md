@@ -69,7 +69,7 @@ Redstone ore and deepslate redstone ore light when a player hits them at the sta
 
 Not built: other entities that step on the ore, and a click with a held item that is no block also uses the item.
 
-Plugins read blocks from the published view, not from the chunks that the tick changes ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)). A chunk that a view still holds is copied before its next change.
+Plugins read blocks from the published view, not from the chunks that the tick changes ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)). A chunk that a view still holds is copied before its next change; the copy shares its parts, and only the part that changes is copied ([performance](performance.md#the-view-that-plugins-read)).
 
 ## Sounds and block effects
 

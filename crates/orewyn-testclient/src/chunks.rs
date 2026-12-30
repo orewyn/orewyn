@@ -157,8 +157,9 @@ impl TestClient {
                 let pos = ChunkPos { x: p.x.0, z: p.z.0 };
                 if let Some(chunk) = self.view.chunks.get_mut(&pos) {
                     let new = decode::light(&p.light, chunk.sections.len(), false);
-                    decode::merge(&mut chunk.light.sky, new.sky);
-                    decode::merge(&mut chunk.light.block, new.block);
+                    let light = chunk.light.make_mut();
+                    decode::merge(&mut light.sky, new.sky);
+                    decode::merge(&mut light.block, new.block);
                 }
             }
             _ => self.view.update(packet),

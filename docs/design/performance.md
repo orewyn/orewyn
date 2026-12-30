@@ -63,7 +63,25 @@ Two players join a running creative instance, one breaks blocks, and the time un
 
 ## The view that plugins read
 
-Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once. A kept view costs the tick a count of its chunks every 20 ticks.
+Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
+
+| One block change in a chunk that a reader holds | Before | After | Budget |
+|---|---|---|---|
+| Below the top block of its column | 54,952 bytes | 3,656 bytes | 4 KB |
+| With four new heightmaps | — | 5,768 bytes | 6 KB |
+
+[Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour measures block changes of players (it takes the place of `world:block-edit`): 200 players in a flat world, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs, release build, 4 cores, with the players on the same machine.
+
+| | Before | After |
+|---|---|---|
+| CPU time, user and system | 71.2 s | 71.2 s |
+| Tick duration, 99th percentile | 30 ms | 30 ms |
+| Block acknowledgement, median and 99th percentile | 5.3 ms, 35 ms | 5.4 ms, 35 ms |
+| Resident memory | 200 MB | 194 MB |
+
+The runs differ by more than the two builds do. A chunk of a flat world holds little to copy, so this shows no cost of the sharing and no gain from it.
+
+A kept view costs the tick a count of its chunks every 20 ticks.
 
 ## Measured unit costs
 
