@@ -42,7 +42,10 @@ fn shows(ann: &TestClient, want: &[([i32; 3], Option<u32>)]) -> bool {
 }
 
 /// Reads what Ann sees of others until `done` holds for it and for her blocks.
-async fn settle(ann: &mut TestClient, done: impl Fn(&TestClient, &[Other]) -> bool) -> Vec<Other> {
+pub(crate) async fn settle(
+    ann: &mut TestClient,
+    done: impl Fn(&TestClient, &[Other]) -> bool,
+) -> Vec<Other> {
     let deadline = Instant::now() + PATIENCE;
     let mut got = Vec::new();
     while !done(ann, &got) {
@@ -54,27 +57,16 @@ async fn settle(ann: &mut TestClient, done: impl Fn(&TestClient, &[Other]) -> bo
 
 /// Checks that the entities of `got` are those of `want`, and that no other comes in the next
 /// second and a half.
-async fn only(ann: &mut TestClient, got: &[Other], want: &[i32]) {
+pub(crate) async fn only(ann: &mut TestClient, got: &[Other], want: &[i32]) {
     assert_eq!(kinds(got), want);
     no_others_for(ann, 1_500, |o| matches!(o, Other::Spawned { .. })).await;
 }
 
 /// Waits for the one entity of `kind` and for the blocks that building it leaves.
-async fn built(ann: &mut TestClient, kind: &str, blocks: &[([i32; 3], Option<u32>)]) {
+pub(crate) async fn built(ann: &mut TestClient, kind: &str, blocks: &[([i32; 3], Option<u32>)]) {
     let got = settle(ann, |ann, got| !kinds(got).is_empty() && shows(ann, blocks)).await;
     only(ann, &got, &[entity_kind(kind)]).await;
     assert_blocks(ann, blocks);
-}
-
-/// The kinds of the entities that appear in the next second and a half.
-pub(crate) async fn appeared(ann: &mut TestClient) -> Vec<i32> {
-    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
-    got.iter()
-        .filter_map(|o| match o {
-            Other::Spawned { kind, .. } => Some(*kind),
-            _ => None,
-        })
-        .collect()
 }
 
 #[tokio::test]
