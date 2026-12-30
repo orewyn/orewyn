@@ -17,6 +17,7 @@ mod locks;
 mod modules;
 mod naming;
 mod orphans;
+mod ratchets;
 mod releases;
 mod rustdoc;
 mod sdk;
@@ -47,11 +48,13 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
          complexity, copied code, twin functions, twin types, unused code, repeated allows, unreached files, long \
          forms, test layout, fixed waits in tests, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
-         the oldest link version, conflict markers)"
+         the oldest link version, conflict markers, ratchets)"
     );
     let mut problems = Vec::new();
     let sources = sources::read(root)?;
     let words = unused::words(&sources);
+    let shipped = unused::outside(&sources);
+    let outside_tests = unused::words_outside_tests(&shipped);
     for member in members {
         let dir = root.join(&member.dir);
         let manifest = read(&dir.join("Cargo.toml"))?;
@@ -61,7 +64,14 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
         problems.extend(deps::problems(&member.name, &manifest));
         copies::check(&sources, &member.dir, &mut problems);
         twins::check(&sources, &member.dir, &mut problems)?;
-        unused::items(&sources, &member.dir, &manifest, &words, &mut problems);
+        unused::items(
+            &shipped,
+            &member.dir,
+            &manifest,
+            &words,
+            &outside_tests,
+            &mut problems,
+        );
         unused::dependencies(
             &sources,
             &member.name,
@@ -89,6 +99,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     telemetry::check(root, members, &mut problems)?;
     waits::check(root, &sources, &mut problems)?;
     naming::check(root, &mut problems)?;
+    ratchets::check(root, &sources, &mut problems)?;
     independence::check(root, &mut problems)?;
     releases::check(root, full, &mut problems)?;
     let found = crate::markers::find(root)?;

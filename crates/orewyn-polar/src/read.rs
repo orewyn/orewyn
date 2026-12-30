@@ -3,6 +3,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::wire::{Nbt, NbtCompound, encode_to_vec, read_varint, take};
 use orewyn_shared::world::{
@@ -194,7 +195,7 @@ pub(super) fn decode(
     for _ in 0..count {
         let chunk = reader.chunk(input)?;
         let pos = chunk.pos;
-        if chunks.insert(pos, chunk).is_some() {
+        if chunks.insert(pos, Arc::new(chunk)).is_some() {
             return Err(format!("chunk ({}, {}) is there twice", pos.x, pos.z));
         }
     }

@@ -138,7 +138,7 @@ With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-
 
 The functions need no `ctx`, so a world generator and a job call them too, and decide may. A file is at most 16 MiB. A link that leaves its pack is an error.
 
-A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla. An item modifier and a dialog may also be [written out](#written-out-values):
+A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla. A predicate, an item modifier and a dialog may also be [written out](#written-out-values):
 
 | Call | Does | Permission |
 |---|---|---|
@@ -151,11 +151,12 @@ The context is that of `ctx.roll_loot_with`. A condition on a block reads it aro
 
 #### Written out values
 
-As vanilla's arguments, these take the value itself as SNBT or JSON in place of an ID ([ADR-2859](../../adr/ADR-2859-plugins-write-out-loot-data-and-dialogs.md)). A text that starts with `{` or `[` is a value, of at most 64 KiB.
+As vanilla's arguments, these take the value itself as SNBT or JSON in place of an ID ([ADR-2859](../../adr/ADR-2859-plugins-write-out-loot-data-and-dialogs.md), [ADR-3167](../../adr/ADR-3167-plugins-write-out-predicates.md)). A text that starts with `{` or `[` is a value, of at most 64 KiB.
 
 | Call | Value |
 |---|---|
 | `ctx.roll_loot_with`, `roll_loot`, `roll_fishing` | a loot table, such as `{pools:[{rolls:1,entries:[{type:item,name:apple}]}]}` |
+| `ctx.test_predicate` | a predicate, such as `{type:location_check,offsetY:-1,predicate:{block:{blocks:stone}}}` |
 | `ctx.modify_item` | an item modifier, such as `[{type:set_count,count:3}]` |
 | `ctx.show_named_dialog` | a dialog, such as `{type:notice,title:"Hi"}`, which may lead to the dialogs of packs |
 
@@ -231,6 +232,8 @@ This gives the plugin `acme:arena` the enchantment `acme:zap`.
 
 A plugin with a wrong file does not load, and the log names the file and the reason. Two plugins that add the same entry stop the start. A data pack with an entry of the same ID wins over the plugin's.
 
+An added enchantment or damage type [counts in a fight](../worlds.md#added-entries-in-a-fight) as one of vanilla's with the same data does.
+
 The entries hold until the instance stops, also when you turn the plugin off. A reload of new code with the same files works; a reload that changes an entry or a tag is refused, and needs a restart. The section of the files is at most 1 MiB and 1024 files.
 
 A native plugin returns the same files from `NativePlugin::data`.
@@ -275,7 +278,7 @@ The function needs no `ctx`, so a world generator and a job call it too, and dec
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml`, `config.json`, `config.yml` or `config.yaml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists, and `ctx.config_tree("kits/pvp.json")` does the same for a JSON file, or a `.yml` or `.yaml` one; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
 
-With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. It writes TOML only: while the admin has `config.json` or a YAML file, a key of `config.toml` that their file does not set is an error, so read a setting with a default. The key is there from the next tick, when `settings_changed` runs.
+With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks, to a TOML, JSON or YAML file. The value is TOML text for each format. It returns `false` when the key is set. Name `config.toml`: the key goes to whichever settings file the admin has. The comment goes above the key; JSON has no comments, so it is left out there. The key is there from the next tick, when `settings_changed` runs. The call fails and changes nothing when the key needs a YAML table written as `{...}`, or when the key or a table of it is `null` or has no value, so decide whether such a file should stop your plugin ([ADR-2817](../../adr/ADR-2817-plugins-add-keys-to-json-and-yaml.md)).
 
 A change on disk runs `#[orewyn::settings_changed]`, and every read then gives the new values.
 
@@ -1653,7 +1656,7 @@ A frame holds at most 8192 dots and 64 different particles; `Frame::dropped` cou
 
 ## Formatted text
 
-`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
+`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`, and the calls of `Ctx` among them also a plain string. [Cooper](https://github.com/orewyn/cooper) reads it from tags and `&` codes.
 
 ## Clicks, hovers, translations and fonts
 

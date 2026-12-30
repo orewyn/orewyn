@@ -3,16 +3,40 @@
 //!
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
-//! where they are: those that fly but the allay, the bat, the bee, the ender dragon and the
-//! parrot
-//! and the armour stand. Upgrade path: the movement of each, with its mob.
+//! where they are: the armour stand. Upgrade path: its movement.
+
+use orewyn_shared::world::physics::Aloft;
 
 use orewyn_shared::world::physics::Swim;
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
 /// ignore,
 /// [`Drive::flight`](orewyn_shared::world::physics::Drive::flight).
-pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "ender_dragon", "parrot"];
+pub(super) const FLYERS: &[&str] = &["allay", "bat", "bee", "ender_dragon", "parrot", "wither"];
+
+/// How a mob of this type goes through the air, as in 26.4.1.
+pub(super) fn aloft(name: &str) -> Aloft {
+    match name {
+        // As `aiStep` of the dragon.
+        "ender_dragon" => Aloft::Ghosts {
+            speed: 0.06,
+            drag: 0.91,
+            drag_y: 0.91,
+        },
+        "ghast" => Aloft::Soars(0.02),
+        // Five thirds of its flying speed attribute of 0.05.
+        "happy_ghast" => Aloft::Soars(0.05 * 5.0 / 3.0),
+        "phantom" => Aloft::Soars(0.2),
+        // What its move control adds to its speed, and the drag of the air without gravity.
+        "vex" => Aloft::Ghosts {
+            speed: 0.05,
+            drag: 0.91,
+            drag_y: 0.98,
+        },
+        "wither" => Aloft::Damps,
+        _ => Aloft::Plain,
+    }
+}
 
 /// The flyers that stay where they are until a mind drives them: gravity would take them
 /// out of the air.
@@ -90,7 +114,9 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("bat", 0.6),
     // Flies, by the vertical input of its drive.
     ("bee", 0.6),
+    ("blaze", 0.6),
     ("bogged", 0.6),
+    ("breeze", 0.6),
     ("camel", 1.5),
     ("camel_husk", 1.5),
     ("cat", 0.6),
@@ -113,10 +139,12 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("fox", 0.6),
     ("frog", 1.0),
     ("frostbite", 0.6),
+    ("ghast", 0.6),
     ("giant", 0.6),
     ("glow_squid", 0.6),
     ("goat", 0.6),
     ("guardian", 0.6),
+    ("happy_ghast", 0.6),
     ("hoglin", 0.6),
     ("horse", 1.0),
     ("husk", 0.6),
@@ -134,6 +162,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("parched", 0.6),
     // Flies as a bee does, and falls as slowly as a chicken when nothing drives it.
     ("parrot", 0.6),
+    ("phantom", 0.6),
     ("pig", 0.6),
     ("piglin", 0.6),
     ("piglin_brute", 0.6),
@@ -161,11 +190,13 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("trader_llama", 1.0),
     ("tropical_fish", 0.6),
     ("turtle", 1.0),
+    ("vex", 0.6),
     ("villager", 0.6),
     ("vindicator", 0.6),
     ("wandering_trader", 0.6),
     ("warden", 0.6),
     ("witch", 0.6),
+    ("wither", 0.6),
     ("wither_skeleton", 0.6),
     ("wolf", 0.6),
     ("zoglin", 0.6),

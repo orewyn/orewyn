@@ -219,7 +219,7 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 - **Tags.** The `tags` of every registry add up with those of vanilla and of other packs. `"replace": true` drops what lies below. Every reader gets the same tags: block behaviour, loot, advancements, commands, plugins and the clients that join, also through a [proxy](clusters.md).
 - **Recipes.** A recipe of a pack is new, or wins over the one with its ID. Players see it in the recipe book when they craft it, or when an advancement or `recipe give` unlocks it. A plugin's recipe edit wins over a pack.
 - **Loot.** The `loot_table`, `predicate` and `item_modifier` files of a pack are new, or win over the one with their ID. Broken blocks, containers, mobs and fishing roll them, and plugins see and edit them.
-- **Advancements.** An `advancement` of a pack is new, or wins over the one with its name, vanilla's too. Its rewards are vanilla's: experience, loot, recipes and a [function](commands.md#functions). Progress of a pack's own advancement stays in the player's file while the pack is away, and counts again when it is back. As in vanilla, progress on a criterion that a replacement renames or drops is lost.
+- **Advancements.** An `advancement` of a pack is new, or wins over the one with its name, vanilla's too. Under `minecraft:`, it also wins over a [plugin's](sdk/events.md#advancements), and so does a filter. Its rewards are vanilla's: experience, loot, recipes and a [function](commands.md#functions). Progress of a pack's own advancement stays in the player's file while the pack is away, and counts again when it is back. As in vanilla, progress on a criterion that a replacement renames or drops is lost.
 - **Broken advancements.** An advancement is left out, with its name in the log, if a condition of it cannot be checked, its icon is no item or does not fit in a stack, or its title or description is more than `text` or `translate` with a colour, styles, `with` and `extra`. A vanilla advancement that it replaces does not come back, and what hangs below a missing one is left out too. An icon shows without its item components.
 - **Broken loot files.** A loot file that cannot be read, or uses a condition, function or key that Orewyn does not know, is named in the log with that word and left out. Nothing is under its name: a table gives no items, a predicate is never true and an item modifier changes nothing, also in the vanilla tables that name it. See [loot](../design/loot.md#conditions) for what Orewyn knows.
 - **Registry entries.** A pack can add entries to `banner_pattern`, `damage_type`, `enchantment`, `instrument`, `jukebox_song`, `painting_variant`, `trim_material`, `trim_pattern` and `worldgen/biome`, at the paths and in the form of vanilla. Clients get them after vanilla's, with their data, and tags can name them. See [added entries](#added-entries).
@@ -252,10 +252,16 @@ Plugins add entries to the same registries [from their package](sdk/data.md#add-
 
 - **Checks.** A client disconnects on an entry that it cannot read, so Orewyn checks each entry and what it names. It knows the keys and variants that vanilla's own entries use, and some more. An entry with another is named in the log and left out, also when vanilla would read it.
 - **Left out.** An entry that has the ID of a vanilla one, or is of another registry, such as `wolf_variant`, is named in the log and left out. So is an entry that names a left out one.
-- **What works.** The client shows the entry, and items, worlds and player files store its name. What an added enchantment or damage type does in a fight is not built yet ([#2620](https://github.com/orewyn/orewyn/issues/2620)). Of a biome, the client gets the climate, colours and ambience; its features, carvers and spawns are not run.
+- **What works.** The client shows the entry, and items, worlds and player files store its name. An added enchantment or damage type [counts in a fight](#added-entries-in-a-fight). Of a biome, the client gets the climate, colours and ambience; its features, carvers and spawns are not run.
 - **Proxies.** A game instance behind a [proxy](clusters.md) sends it the added entries.
 - **Removing a pack.** A chunk with its biome does not load, and the log names the biome, so nothing overwrites it. An item keeps its enchantment in the saved form, and clients do not show it.
 - **Limits.** 1024 added entries in all, and 1 MiB of one registry as sent.
+
+#### Added entries in a fight
+
+- **Damage types.** Damage of an added type has its exhaustion, scaling, death message and tags, such as `bypasses_armor`.
+- **Enchantments.** An effect runs when it has the form and the requirements of an effect of one of vanilla's enchantments, with numbers of its own. For example, a `minecraft:damage` effect as Sharpness has it, or as Smite has it, adds damage, and a `minecraft:damage_protection` against one damage type tag takes damage off. It works in the `slots` of the enchantment.
+- **Effects that do not run.** The start names each of them in the log, and the rest of the enchantment works. A component holds one effect where the core reads one, such as `damage`: a second one is named. `tick`, `equipment_drops`, `mob_experience` and `apply_mob_effect` do not run. A plugin gives them their behaviour through events.
 
 ## Links inside a world
 
@@ -550,13 +556,13 @@ spawn    = [0.5, 64.0, 0.5]
 
 - Orewyn reads Slime versions 9 to 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps of SlimeWorldManager and AdvancedSlimePaper from 1.18 to 1.21 and of builds for 26.3 ([ADR-0682](../adr/ADR-0682-slime-versions-9-to-11.md)). A version 9 map does not record its exact release: one from 1.19 is upgraded as 1.18.2, except one from 1.19.1. The next save writes version 13, which the old server cannot read, so keep the original.
 - The file does not keep the seed or spawn point, so set `spawn`.
-- The whole world is in memory and every save rewrites the file: use it for small maps.
+- The whole world is in memory and the file is written whole, once for each save interval and at the stop: use it for small maps.
 - Files are checked in both directions against the library of AdvancedSlimePaper ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; Orewyn always writes them.
 - Convert with `orewyn convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
 
 ## Polar worlds
 
-`polar:storage` keeps a whole world in one [Polar](https://github.com/hollow-cube/polar) file. It suits small worlds such as lobbies and arenas: the world is in memory while it runs, and every save writes the whole file.
+`polar:storage` keeps a whole world in one [Polar](https://github.com/hollow-cube/polar) file. It suits small worlds such as lobbies and arenas: the world is in memory while it runs, and the file is written whole, once for each save interval and at the stop.
 
 ```toml
 [worlds."orewyn:lobby"]

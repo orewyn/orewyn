@@ -1,32 +1,42 @@
 //! `ctx.players` and the broadcasts of the SDK.
 
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{Seen, TestClient};
 
+use crate::commands::replies::reply;
 use crate::commands::{ann_and_bob, with_commands};
 use crate::common;
-use common::lists::run;
-use common::worlds::{message, seen};
+use common::answers::{answered, seen_until};
+use common::worlds::{message, nothing_for};
 use orewyn::tools::testclient::auth::offline_uuid;
 
-/// Which of the two clients got the message.
-async fn heard(ann: &mut TestClient, bob: &mut TestClient, text: &str) -> (bool, bool) {
+/// Ann gets the message, and Bob gets it too or, if `both` is false, does not.
+async fn heard(ann: &mut TestClient, bob: &mut TestClient, text: &str, both: bool) {
     let wanted = message(text);
-    let (a, b) = (seen(ann, 600).await, seen(bob, 600).await);
-    (a.contains(&wanted), b.contains(&wanted))
+    seen_until(ann, |got| got.contains(&wanted)).await;
+    if both {
+        seen_until(bob, |got| got.contains(&wanted)).await;
+    } else {
+        nothing_for(bob, 600, |s| *s == wanted).await;
+    }
+}
+
+/// Teleports Bob as Ann, and waits until both are told.
+async fn teleport_bob(ann: &mut TestClient, bob: &mut TestClient, to: &str) {
+    answered(ann, &format!("tp Bob {to}")).await;
+    let moved = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Teleport { .. }));
+    seen_until(bob, moved).await;
 }
 
 #[tokio::test]
 async fn a_plugin_finds_a_player_by_name_and_uuid_with_their_place() {
     let (_lists, _dir, instance) = with_commands("find").await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
-    ann.command("tp Bob 10 70 10 90 45").await.unwrap();
-    seen(&mut bob, 800).await;
-    seen(&mut ann, 200).await;
+    teleport_bob(&mut ann, &mut bob, "10 70 10 90 45").await;
     let uuid = offline_uuid("Bob");
     let expected = [message(&format!("Bob {uuid} at 10.5 70.0 10.5 90 45 true"))];
-    assert_eq!(run(&mut ann, "whereis bOB").await, expected);
-    assert_eq!(run(&mut ann, &format!("whereis {uuid}")).await, expected);
-    assert_eq!(run(&mut ann, "whereis Zed").await, [message("no Zed")]);
+    assert_eq!(reply(&mut ann, "whereis bOB").await, expected);
+    assert_eq!(reply(&mut ann, &format!("whereis {uuid}")).await, expected);
+    assert_eq!(reply(&mut ann, "whereis Zed").await, [message("no Zed")]);
     instance.shutdown().await;
 }
 
@@ -34,25 +44,17 @@ async fn a_plugin_finds_a_player_by_name_and_uuid_with_their_place() {
 async fn a_broadcast_reaches_all_a_world_or_those_near() {
     let (_lists, _dir, instance) = with_commands("shout").await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
-    ann.command("tp Bob 20 64 0").await.unwrap();
-    seen(&mut bob, 800).await;
-    seen(&mut ann, 200).await;
+    teleport_bob(&mut ann, &mut bob, "20 64 0").await;
     ann.command("hail 5").await.unwrap();
-    assert_eq!(
-        heard(&mut ann, &mut bob, "to the near").await,
-        (true, false)
-    );
+    heard(&mut ann, &mut bob, "to the near", false).await;
     ann.command("hail 30").await.unwrap();
-    assert_eq!(heard(&mut ann, &mut bob, "to the near").await, (true, true));
+    heard(&mut ann, &mut bob, "to the near", true).await;
     ann.command("relocate Bob orewyn:arena").await.unwrap();
-    seen(&mut bob, 1500).await;
-    seen(&mut ann, 200).await;
+    let arrived = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Respawn { .. }));
+    seen_until(&mut bob, arrived).await;
     ann.command("hail 0").await.unwrap();
-    assert_eq!(
-        heard(&mut ann, &mut bob, "to the world").await,
-        (true, false)
-    );
+    heard(&mut ann, &mut bob, "to the world", false).await;
     ann.command("hail").await.unwrap();
-    assert_eq!(heard(&mut ann, &mut bob, "to all").await, (true, true));
+    heard(&mut ann, &mut bob, "to all", true).await;
     instance.shutdown().await;
 }

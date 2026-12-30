@@ -7,6 +7,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use self::behaviour::Behaviour;
 use super::holder::Holder;
 use super::{Store, composter, craft, hopper};
+use crate::kernel::blocks::side_named;
 use crate::kernel::inventory::container::Kind;
 use crate::model::item::ItemStack;
 
@@ -117,15 +118,9 @@ pub(super) const fn data(facing: Side) -> i32 {
     }
 }
 
+/// The side that a dispenser, a dropper or a crafter faces: east for a name it does not know.
 pub(super) fn side(name: &str) -> Side {
-    match name {
-        "down" => Side::Down,
-        "up" => Side::Up,
-        "north" => Side::North,
-        "south" => Side::South,
-        "west" => Side::West,
-        _ => Side::East,
-    }
+    side_named(name).unwrap_or(Side::East)
 }
 
 pub(super) const fn level(event: i32, data: i32) -> Effect {

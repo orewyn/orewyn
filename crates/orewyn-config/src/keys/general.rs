@@ -36,6 +36,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Check players with the Mojang session server. `false` is for development only.",
     },
     Key {
+        name: "prevent-proxy-connections",
+        doc: "Refuse a login from another IP address than the one the player joined Mojang from, as vanilla's property of this name does: it shuts out many players behind a VPN or proxy. It has no effect with `online-mode = false` or with `forwarding.mode = \"velocity\"`. Behind a load balancer set `proxy-protocol-trusted`, so that the player's own address is compared. Read at start.",
+    },
+    Key {
         name: "compression-threshold",
         doc: "Compress packets of at least this many bytes. `-1` turns compression off.",
     },
@@ -78,6 +82,14 @@ pub(super) const KEYS: &[Key] = &[
     Key {
         name: "max-packets-per-second",
         doc: "Packets a second that a client in play may send on average. A burst of up to 7 seconds of packets passes; a client that sends more is disconnected with `disconnect.spam`.",
+    },
+    Key {
+        name: "chat-spam-threshold-seconds",
+        doc: "How fast a player may chat before the instance disconnects them with `disconnect.spam`, as vanilla's property of the same name. Each message counts as one second, and the count falls in real time. A player whose count reaches this number is disconnected: with `10`, the tenth message sent at once. `0` is no limit. Operators are never disconnected.",
+    },
+    Key {
+        name: "command-spam-threshold-seconds",
+        doc: "The same limit for commands, which count apart from chat.",
     },
     Key {
         name: "services-discovery-url",

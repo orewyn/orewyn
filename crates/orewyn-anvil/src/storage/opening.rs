@@ -8,6 +8,7 @@ use orewyn_shared::world::DimensionType;
 
 use super::old_regions::OldRegions;
 use super::{AnvilStorage, Open, lock};
+use crate::compression::Compression;
 use crate::container::RegionFormat;
 use crate::error::AnvilError;
 use crate::read_only::open_session;
@@ -27,6 +28,13 @@ impl AnvilStorage {
     #[must_use]
     pub fn with_allowed_links(mut self, allowed: Vec<PathBuf>) -> Self {
         self.allowed_links = allowed;
+        self
+    }
+
+    /// Compresses the chunks that are written to region files with `compression`.
+    #[must_use]
+    pub const fn with_compression(mut self, compression: Compression) -> Self {
+        self.compression = compression;
         self
     }
 
@@ -77,9 +85,10 @@ impl AnvilStorage {
         } else {
             folder.dimension(&dimension.id, true)?
         }
-        .with_format(self.format);
+        .with_format(self.format)
+        .with_compression(self.compression);
         regions.refuse_other_format()?;
-        let sidecars = Sidecars::open(&folder, &dimension.id, read_only)?;
+        let sidecars = Sidecars::open(&folder, &dimension.id, read_only, self.compression)?;
         let overworld = dimension.id == DimensionType::OVERWORLD;
         let spawn = if overworld {
             info.spawn.map(|spawn| (spawn, info.spawn_rotation))

@@ -21,7 +21,7 @@ macro_rules! sources {
 }
 
 /// Every file that decides what `extract-data` writes; a test holds the list complete.
-const SOURCES: [(&str, &str); 17] = sources![
+const SOURCES: [(&str, &str); 16] = sources![
     "../../orewyn/src/bin/xtask/extract_data/copy.rs",
     "../../orewyn/src/bin/xtask/extract_data/generator.rs",
     "../../orewyn/src/bin/xtask/extract_data/light.rs",
@@ -29,7 +29,6 @@ const SOURCES: [(&str, &str); 17] = sources![
     "../../orewyn/src/bin/xtask/extract_data/mojang.rs",
     "../../orewyn/src/bin/xtask/extract_data/network.rs",
     "../../orewyn/src/bin/xtask/extract_data/structures.rs",
-    "../../orewyn/src/bin/xtask/extract_data/typed.rs",
     "../../orewyn/java/BehaviourReport.java",
     "../../orewyn/java/BlockEntityReport.java",
     "../../orewyn/java/BlockReport.java",

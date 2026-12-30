@@ -3,6 +3,7 @@
 use orewyn_shared::world::behaviour::{BlockView as _, Pos, Side};
 use orewyn_shared::world::game_rules::BLOCK_EXPLOSION_DROP_DECAY;
 
+use crate::kernel::blocks::horizontal_side_named;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::tick::State;
@@ -22,21 +23,17 @@ impl State {
             .is_some_and(|name| name.ends_with("_bed"))
     }
 
-    pub(super) fn property_at(&self, world: &str, pos: Pos, property: &str) -> Option<String> {
+    /// The value of a property of the block at `pos`.
+    pub(crate) fn property(&self, world: &str, pos: Pos, name: &str) -> Option<&str> {
         let chunks = self.chunks.get(world)?;
         let state = chunks.registry()?.state(chunks.state(pos)?)?;
-        let found = state.pairs().find(|p| p.0 == property)?;
-        Some(found.1.to_owned())
+        let found = state.pairs().find(|p| p.0 == name);
+        found.map(|p| p.1)
     }
 
     pub(super) fn facing_at(&self, world: &str, pos: Pos) -> Option<Side> {
-        Some(match self.property_at(world, pos, "facing")?.as_str() {
-            "north" => Side::North,
-            "south" => Side::South,
-            "west" => Side::West,
-            "east" => Side::East,
-            _ => return None,
-        })
+        self.property(world, pos, "facing")
+            .and_then(horizontal_side_named)
     }
 
     /// Changes one property of the block at `pos`, without its neighbours reacting.

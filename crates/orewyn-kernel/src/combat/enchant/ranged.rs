@@ -4,7 +4,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{Enchantment, EnchantmentValues, Linear, tools};
+use super::{Enchantment, EnchantmentValues, Linear};
 use crate::kernel::combat::data::DataError;
 
 /// Seconds that a crossbow takes to load without Quick Charge.
@@ -16,7 +16,7 @@ pub(super) struct Ranged {
     damage: Option<Linear>,
     knockback: Option<Linear>,
     /// The seconds that what it shoots burns.
-    ignite: Option<f32>,
+    ignite: Option<Linear>,
     keeps_arrows: bool,
     projectiles: Option<Linear>,
     spread: Option<Linear>,
@@ -90,17 +90,17 @@ impl EnchantmentValues {
     pub fn shooting(&self, on: &[Enchantment]) -> Shooting {
         let sum = |of: fn(&Ranged) -> Option<Linear>| -> f32 {
             let values = on.iter().filter_map(|e| {
-                let ranged = &self.0.get(e.kind as usize)?.ranged;
+                let ranged = &self.get(e.kind)?.ranged;
                 Some(of(ranged)?.at(e.level))
             });
             values.sum()
         };
         let any = |has: fn(&Ranged) -> bool| {
-            let mut all = on.iter().filter_map(|e| self.0.get(e.kind as usize));
+            let mut all = on.iter().filter_map(|e| self.get(e.kind));
             all.any(|e| has(&e.ranged))
         };
         let riptide = on.iter().find(|e| {
-            let entry = self.0.get(e.kind as usize);
+            let entry = self.get(e.kind);
             entry.is_some_and(|entry| entry.ranged.riptide)
         });
         let ticks = ((LOAD_SECONDS + sum(|r| r.charge)) * 20.0).floor();
@@ -144,7 +144,7 @@ pub(super) fn parse(path: &Path, effects: &Value) -> Result<Ranged, DataError> {
     };
     let spawned = &effects["minecraft:projectile_spawned"][0]["effect"];
     let ignite = match spawned["type"].as_str() {
-        Some("minecraft:ignite") => Some(tools::number(path, &spawned["duration"])?),
+        Some("minecraft:ignite") => Some(super::parse::linear(path, &spawned["duration"])?),
         _ => None,
     };
     let struck = &effects["minecraft:post_attack"][0]["effect"]["effects"][0];

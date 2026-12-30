@@ -3,11 +3,13 @@
 //! have, and a pufferfish puffs up. A panda takes its dress off again while a player holds a bone.
 //! A shulker sits on a wall and opens, and shuts for a bone.
 //! A shut shulker turns arrows away until it opens. For a clock it shuts and asks to turn a cow
-//! away, which is no projectile. A sniffer digs, and rises for a bone. In love, it names another sniffer in love as its mate.
+//! away, which is no projectile. For a stick it shuts and throws arrows back. A sniffer digs, and rises for a bone. In love, it names another sniffer in love as its mate.
 
 use alloc::vec::Vec;
 
-use orewyn::chunks::mobs::{MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld};
+use orewyn::chunks::mobs::{
+    MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld, ThrowBack,
+};
 use orewyn::chunks::physics::Drive;
 
 #[derive(Debug)]
@@ -34,7 +36,12 @@ impl Dresser {
                 .name("variant", "siamese")
                 .name("collar_color", "blue")
                 .flag("tamed", true)
-                .flag("sitting", true),
+                .flag("sitting", true)
+                .flag("lying", true)
+                .flag("relaxed", true),
+            "bee" => looks.flag("angry", true).flag("stung", true),
+            "creaking" => looks.flag("active", true).flag("crumbling", true),
+            "warden" => looks.number("anger", 80),
             "creeper" => looks.flag("charged", true),
             "evoker" => looks.name("spell", "fangs").flag("celebrating", true),
             "piglin" => looks
@@ -53,6 +60,16 @@ impl Dresser {
             _ => return None,
         };
         let undressed = match kind {
+            "bee" => MobLooks::default()
+                .flag("angry", false)
+                .flag("stung", false),
+            "cat" => MobLooks::default()
+                .flag("lying", false)
+                .flag("relaxed", false),
+            "creaking" => MobLooks::default()
+                .flag("active", false)
+                .flag("crumbling", false),
+            "warden" => MobLooks::default().number("anger", 0),
             "panda" => panda(false),
             "shulker" => MobLooks::default().number("peek", 0),
             "sniffer" => MobLooks::default().name("state", "rising"),
@@ -91,6 +108,12 @@ impl MobMind for Dresser {
             } else if holds("minecraft:clock") {
                 action.looks = self.undressed.clone();
                 action.turns_away = Some(Vec::from(["arrow".into(), "cow".into()]));
+            } else if holds("minecraft:stick") {
+                action.looks = self.undressed.clone();
+                action.throws_back = Some(ThrowBack {
+                    projectiles: Vec::from(["arrow".into()]),
+                    sound: "entity.breeze.deflect".into(),
+                });
             }
         }
         action

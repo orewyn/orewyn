@@ -23,6 +23,18 @@ pub struct Held {
 }
 
 impl Held {
+    /// Whether [`Self::apply`] would change `chunk`.
+    #[must_use]
+    pub fn changes(&self, chunk: &Chunk) -> bool {
+        self.ticks.as_ref().is_some_and(|t| *t != chunk.ticks)
+            || self
+                .inhabited_time
+                .is_some_and(|t| t != chunk.inhabited_time())
+            || self.falling.is_some() && self.falling != chunk.falling
+            || self.minecarts.is_some() && self.minecarts != chunk.minecarts
+            || self.boats.is_some() && self.boats != chunk.boats
+    }
+
     /// Writes what is stated into `chunk`.
     pub fn apply(&self, chunk: &mut Chunk) {
         if let Some(ticks) = &self.ticks {
@@ -54,6 +66,16 @@ pub struct Saving {
 }
 
 impl Saving {
+    /// The chunk with everything written into it: shared, unless that changes it.
+    #[must_use]
+    pub fn shared(&self) -> Arc<Chunk> {
+        if self.held.changes(&self.chunk) {
+            Arc::new(self.whole())
+        } else {
+            Arc::clone(&self.chunk)
+        }
+    }
+
     /// A copy of the chunk with everything written into it, for a storage that keeps chunks.
     #[must_use]
     pub fn whole(&self) -> Chunk {

@@ -20,7 +20,7 @@ pub use cache::{CACHE_SLOTS, SignatureCache};
 #[cfg(feature = "instance")]
 pub use chain::{Chain, ChatError};
 #[cfg(feature = "instance")]
-pub use key::{ChatSession, session_key_is_signed};
+pub use key::{ChatSession, rsa_sha256_signed, session_key_is_signed};
 pub use last_seen::{LastSeen, LastSeenError, MAX_TRACKED, WINDOW, checksum};
 
 /// The signature of one chat message: RSA with a 2048-bit key.

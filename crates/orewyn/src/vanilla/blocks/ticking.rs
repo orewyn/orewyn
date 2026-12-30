@@ -162,6 +162,7 @@ impl VanillaBlocks {
     /// The family of a block, as `coverage.txt` names it: the Java class that picks its rules,
     /// or `plain`. `None` for an unknown block.
     #[must_use]
+    // test surface: tests hold `coverage.txt` to the rules that run.
     pub fn family_of(&self, block: &str) -> Option<&'static str> {
         let state = self.data.states.default_state(block)?;
         let row = families::of(&self.data.families, state);

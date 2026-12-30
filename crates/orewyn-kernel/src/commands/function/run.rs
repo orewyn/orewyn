@@ -14,6 +14,8 @@ use super::super::{Heard, Source};
 
 /// The most that `max_command_sequence_length` counts for, sixteen times its default.
 const CEILING: usize = 1 << 20;
+/// Vanilla's level of a function's sender: `function` and what runs by itself have it at least.
+const SENDER_LEVEL: u8 = 2;
 /// How deep `execute if function` and `return run` may nest, which run on the program's
 /// stack.
 pub(super) const MAX_DEPTH: u32 = 32;
@@ -141,11 +143,20 @@ impl State {
         self.end_runner();
     }
 
+    /// The level whose commands a function may hold.
+    pub(super) fn read_level(&self) -> u8 {
+        self.commands.function_level.unwrap_or(SENDER_LEVEL)
+    }
+
+    /// The level that a function runs at, at least.
+    pub(super) fn run_level(&self) -> u8 {
+        self.read_level().max(SENDER_LEVEL)
+    }
+
     pub(super) fn start_runner(&mut self, level: u8, world: &str) {
         let rule = self.rules_of(world).int(MAX_COMMAND_SEQUENCE_LENGTH);
         let most = usize::try_from(rule).unwrap_or(0).min(CEILING);
-        // A function runs at least at level 2.
-        let level = level.max(2);
+        let level = level.max(self.run_level());
         self.functions.specs = Some((level, self.specs(level)));
         self.functions.runner = Some(Runner {
             left: most,

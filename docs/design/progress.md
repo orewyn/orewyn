@@ -9,7 +9,7 @@
 
 ## Data pack advancements
 
-The `advancement` folders of the default world's [data packs](../guides/worlds.md#data-packs) are read once, at the start, and lie over vanilla's ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)). A pack adds an advancement, or replaces one by its name, vanilla's too. A filter of a pack takes advancements away. Turning `vanilla:advancements` off removes vanilla's and keeps the packs'. A plugin's advancement wins over a pack's of the same name.
+The `advancement` folders of the default world's [data packs](../guides/worlds.md#data-packs) are read at the start and at each reload, and lie over vanilla's ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)). A pack adds an advancement, or replaces one by its name, vanilla's too. A filter of a pack takes advancements away. Turning `vanilla:advancements` off removes vanilla's and keeps the packs'. A plugin's advancement wins over a pack's of the same name, except under `minecraft:`. There the packs win, whether they give the name or a filter takes it away, so that a pack changes a plugin's vanilla tree as it changes vanilla's ([ADR-3184](../adr/ADR-3184-data-packs-win-over-plugins-under-vanillas-names.md)).
 
 A pack's advancement passes the checks of a plugin's: every condition can be checked, and the icon and texts are ones that a client reads. One that fails is named in the log and left out, and the vanilla advancement of its name does not come back. So does an advancement with a part that is not checked. An advancement whose parent is not there is left out too.
 

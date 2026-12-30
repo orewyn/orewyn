@@ -2,14 +2,17 @@
 
 use std::path::Path;
 
+mod level;
+
 use crate::common;
 
-use common::building::{joined, start, state, world};
+use common::answers::{answered, up_to_now};
+use common::building::{joined, passes, start, world};
 use common::folders::pack_meta;
 use common::lists::Lists;
 use common::logs;
 use common::rcon::Rcon;
-use common::worlds::{message, seen};
+use common::worlds::message;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -84,16 +87,21 @@ async fn served(folder: &Path, name: &str) -> (Instance, TestClient, Rcon) {
     let extra = lists.toml() + &world("creative", 0.5, Some(folder)) + rcon;
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 600).await;
+    up_to_now(&instance, &mut ann).await;
     let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
     assert!(console.login("eight888").await.unwrap());
     (instance, ann, console)
 }
 
 /// What the console is told, and what the player hears then.
-async fn run(console: &mut Rcon, ann: &mut TestClient, line: &str) -> (String, Vec<Seen>) {
+async fn run(
+    instance: &Instance,
+    console: &mut Rcon,
+    ann: &mut TestClient,
+    line: &str,
+) -> (String, Vec<Seen>) {
     let answer = console.run(line).await;
-    let mut heard = seen(ann, 400).await;
+    let mut heard = up_to_now(instance, ann).await;
     heard.retain(|s| matches!(s, Seen::Message(_)));
     (answer, heard)
 }
@@ -188,12 +196,12 @@ async fn functions_run_return_and_take_macros() {
     let folder = tempfile::tempdir().unwrap();
     let (instance, mut ann, mut console) = served(folder.path(), "functions").await;
     for &(line, answer, heard) in CASES {
-        let (got, chat) = run(&mut console, &mut ann, line).await;
+        let (got, chat) = run(&instance, &mut console, &mut ann, line).await;
         // Who a function speaks as is who called it.
         assert_eq!((got.as_str(), chat), (answer, said(heard)), "{line}");
     }
     // `execute as` makes the function speak as the one it runs as.
-    let (_, chat) = run(&mut console, &mut ann, "function t:fan").await;
+    let (_, chat) = run(&instance, &mut console, &mut ann, "function t:fan").await;
     assert_eq!(chat, [message("[Ann] plain"), message("[Rcon] done")]);
     assert!(logs::has_line(&[
         "a function is left out",
@@ -211,26 +219,24 @@ async fn load_and_tick_run_and_the_sequence_limit_ends_a_runaway() {
         got,
         "Gamerule minecraft:max_command_forks is currently set to: 1234"
     );
-    assert_eq!(ann.block_at(0, 66, 0), state("stone"));
+    passes(&mut ann, [0, 66, 0], "stone").await;
 
     console.run("gamerule max_command_sequence_length 5").await;
     // The call, `say`, the next call, `say`, the next call.
-    let (_, chat) = run(&mut console, &mut ann, "function t:round").await;
+    let (_, chat) = run(&instance, &mut console, &mut ann, "function t:round").await;
     assert_eq!(chat, said(&["round", "round"]));
 
     // A player who is an operator calls one as themselves.
-    ann.command("function t:plain").await.unwrap();
     assert_eq!(
-        seen(&mut ann, 400).await,
+        answered(&mut ann, "function t:plain").await,
         [message("Unknown or incomplete command: function")]
     );
     console.run("op Ann").await;
     console
         .run("gamerule max_command_sequence_length 100")
         .await;
-    seen(&mut ann, 400).await;
-    ann.command("function t:plain").await.unwrap();
-    let mut got = seen(&mut ann, 600).await;
+    up_to_now(&instance, &mut ann).await;
+    let mut got = answered(&mut ann, "function t:plain").await;
     got.retain(|s| matches!(s, Seen::Message(_)));
     assert_eq!(
         got,

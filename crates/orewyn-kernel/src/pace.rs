@@ -52,11 +52,13 @@ impl Pace {
 
     /// From now on no scheduled or random tick of a block runs, and their clock stands still,
     /// as in vanilla's `/tick freeze`. Players and plugins still act.
+    // test surface: tests hold the block ticks to step them.
     pub fn freeze_block_ticks(&self) {
         self.frozen.store(true, Ordering::SeqCst);
     }
 
     /// Lets one more tick of blocks run while they are frozen.
+    // test surface: tests hold the block ticks to step them.
     pub fn step_block_ticks(&self) {
         self.block_steps.fetch_add(1, Ordering::SeqCst);
     }

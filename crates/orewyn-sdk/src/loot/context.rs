@@ -95,8 +95,9 @@ impl Ctx {
     }
 
     /// Whether the predicate `predicate` of vanilla or a data pack holds for `context`, as
-    /// `execute if predicate` tests it. A condition on a block reads it from `world`
-    /// around [`LootContext::at`].
+    /// `execute if predicate` tests it. `predicate` is an ID, or is written out as SNBT or
+    /// JSON, such as `{type:'minecraft:random_chance',chance:0.5}`. A condition on a block
+    /// reads it from `world` around [`LootContext::at`].
     ///
     /// ```
     /// use orewyn::loot::LootContext;
@@ -114,8 +115,8 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When there is no such predicate or block state, the world handle is stale or the
-    /// permission is missing.
+    /// When there is no such predicate or block state, a written one is wrong, the world
+    /// handle is stale or the permission is missing.
     pub fn test_predicate(
         &self,
         world: WorldHandle,

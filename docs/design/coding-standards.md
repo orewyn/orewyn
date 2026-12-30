@@ -33,6 +33,7 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR-0162](../adr/ADR-0162-plugin-builds-deny-warnings.md)) |
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
+| Ratchets | `cargo xtask check`, step "coding standards" | No folder holds more `unsafe`, `#[allow]` or `map_err(\|_\|)` than `ratchets.toml` pins, and no pin is above its count ([Ratchets](#ratchets)) |
 | Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR-0207](../adr/ADR-0207-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-0671-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). On a pull request, the number of a new one is that of an issue it closes or its own ([ADR-2564](../adr/ADR-2564-an-adr-takes-the-number-of-its-issue.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
@@ -42,7 +43,7 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Complexity | `cargo xtask check`, step "coding standards" | A complexity of 20 per hand-written function ([Simplicity](#simplicity), [ADR-0538](../adr/ADR-0538-limit-the-complexity-of-a-function.md)) |
 | Copies | `cargo xtask check`, step "coding standards" | No block of 12 or more equal lines of code in two places of a crate ([Simplicity](#simplicity), [ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md)) |
-| Unused code | `cargo xtask check`, step "coding standards" | No `pub` item and no dependency that nothing names ([Simplicity](#simplicity), [ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md)) |
+| Unused code | `cargo xtask check`, step "coding standards" | No `pub` item and no dependency that nothing names, and no `pub` item that only tests name ([Simplicity](#simplicity), [ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md), [ADR-2480](../adr/ADR-2480-refuse-public-items-that-only-tests-name.md)) |
 | Twin functions | `cargo xtask check`, step "coding standards" | No two functions with the same body of three or more lines in the source of a crate, or in its tests and benches ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
 | Twin types | `cargo xtask check`, step "coding standards" | No enum with the same variants and no struct with the same fields under one name in two of `orewyn-sdk`, `orewyn-model` and `orewyn-shared` ([Simplicity](#simplicity)) |
 | Repeated allows | `cargo xtask check`, step "coding standards" | No file allows a lint for all of itself that the modules above it allow already ([Lint exceptions](#lint-exceptions), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
@@ -59,6 +60,31 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
 | Test scope | `cargo xtask check` | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)) |
 | Merges | The ruleset of main, `cargo xtask merge` | A squash merge after `Result` passed on the pull request; every test then runs on main ([ADR-3057](../adr/ADR-3057-pull-requests-merge-without-a-queue-and-main-runs-every-test.md)) |
+
+## Ratchets
+
+A ratchet is a rule that the code breaks already. `ratchets.toml` pins how often each folder breaks it, and the number only falls ([ADR-3261](../adr/ADR-3261-ratchets-pin-counts-that-only-fall.md)). A folder is a crate, or a folder below `test/`. Only hand-written Rust counts, and no comment or string does.
+
+| Ratchet | What it counts |
+|---|---|
+| `unsafe` | The keyword `unsafe` |
+| `allow` | The `allow`s of attributes, also inside `cfg_attr`; an `expect` does not count ([Lint exceptions](#lint-exceptions)) |
+| `dropped-errors` | `map_err(\|_\| ...)`: keep the source in the error type |
+
+`cargo xtask check` fails when:
+
+- a folder has more than its pin. Remove the new ones. A folder without a pin has a pin of zero.
+- a folder has fewer than its pin. Lower the pin in the same change, or remove the line at zero.
+- the pins of a ratchet add up to more than where the branch left main. One pin may rise when as much leaves another, so that code can move between crates. The pins may also rise to what the code of main already has, because merges side by side can leave main above its pins ([ADR-3290](../adr/ADR-3290-ratchet-pins-take-what-main-has.md)).
+
+To add a ratchet:
+
+1. Add its name and its count to `RATCHETS` in `crates/orewyn/src/bin/xtask/standards/ratchets.rs`, with the count in `ratchets/count.rs` and a test.
+2. Add an empty table of that name to `ratchets.toml`.
+3. Run `cargo xtask check --changed --fast`. Each problem names a folder and its count: add them to the table.
+4. Add it to the table above.
+
+A ratchet whose table is empty is a hard rule: no folder has a pin, so one breach fails. Then, where the compiler or clippy has a lint for it, turn that on in `[workspace.lints]` and remove the ratchet.
 
 ## Lint exceptions
 
@@ -111,7 +137,7 @@ Plugin authors read the rustdoc of `orewyn-sdk`, `orewyn-macros`, `orewyn-shared
 
 One idea has one form in the public API of `orewyn-sdk`, so that a plugin author who knows one call can guess the next ([ADR-0671](../adr/ADR-0671-the-api-of-the-sdk-has-one-form-for-each-idea.md)). The name in brackets is the rule that the check prints.
 
-- **`cargo xtask check`** (`position`): a block is a `BlockPos`, a chunk column a `ChunkPos`, a point, offset or velocity a `Vec3`, and a direction a `Rotation`. No array or tuple of numbers stands for one. A call takes `impl Into<BlockPos>` and so on, so that `[x, y, z]` works as an argument. A call that needs x and z only takes the same types and does not count `y`. The check also reads what the SDK re-exports from `orewyn-shared` by name, such as `PathQuery`, `Ray` and `Walk`. It does not read `orewyn::chunks` ([#2506](https://github.com/orewyn/orewyn/issues/2506)).
+- **`cargo xtask check`** (`position`): a block is a `BlockPos`, a chunk column a `ChunkPos`, a point, offset or velocity a `Vec3`, and a direction a `Rotation`. No array or tuple of numbers stands for one. A call takes `impl Into<BlockPos>` and so on, so that `[x, y, z]` works as an argument. A call that needs x and z only takes the same types and does not count `y`. The check also reads what the SDK re-exports from `orewyn-shared` by name, such as `PathQuery`, `Ray` and `Walk`. A module that the SDK re-exports whole, such as `orewyn::chunks`, is read too. `crates/orewyn-sdk/conventions.toml` lists the items that are still arrays.
 - **`cargo xtask check`** (`uuid`): a UUID is a `Uuid`, not a string or a number.
 - **`cargo xtask check`** (`ticket`): a call whose answer comes later returns the one `Ticket`, and the answer is an `Answer<T>` with the `ticket` and a `result: Result<T, Error>`.
 - **`cargo xtask check`** (`text`): a call that shows a text to someone takes `impl Into<Text>`. There is no second call for plain strings.
@@ -134,6 +160,7 @@ The items that broke a rule before it existed are in `crates/orewyn-sdk/conventi
 - **`cargo xtask check`**: a question has one form. Whether a collection is empty is `is_empty()` and how many it holds is `len()`, never `.iter().next().is_none()`, `.iter().next().is_some()` or `.iter().count()`. Give a collection of our own these methods.
 - **`cargo xtask check`**: every Rust file is compiled. A file that no `mod`, `#[path]` or `include_str!` names is removed, or named in the module above it.
 - **`cargo xtask check`**: nothing stands in the code that nothing uses. The compiler warns of unused private items; the check finds a `pub` item whose name stands nowhere else, and a dependency that the crate never names. Remove it: git keeps it. A crate for plugin authors has `public-api = true` in `[package.metadata.standards]`, and `unnamed-dependencies` in the same table gives the reason for a dependency that no code names.
+- **`cargo xtask check`**: a test does not keep code alive. A `pub` item that only tests name is private, moved to the tests or removed. Tests are the files of `test/`, `tests/` and `benches/`, those named `tests.rs`, and what stands under `#[cfg(test)]`. What is for tests on purpose says why: `// test surface: <reason>` on the line above an item, `//! test surface: <reason>` in the module docs of a file, or `test-surface = "<reason>"` in `[package.metadata.standards]` of a crate. A mark that excuses nothing fails.
 - **lint** (`branches_sharing_code`, `equatable_if_let`, `single_option_map`, `unused_peekable`, `trait_duplication_in_bounds`, `type_repetition_in_bounds`): no line that stands in both branches, no pattern where a comparison does, no function that only maps an `Option` its caller could map, and no bound stated twice.
 - **review**: the simplest design that meets the need ([principles](principles.md#principles)): no option, trait, layer or parameter for a use that does not exist yet.
 
@@ -208,9 +235,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 | No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`, `orewyn::plugin::host`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
-| No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn::protocol`, `orewyn::net` and `orewyn::edge`, through a crate-level attribute |
-| No `pub` item that only tests name | a word count apart from tests in the unused code check | 47 | Move each to the tests, or mark the ones that are a test surface on purpose, such as the `sim` module of `orewyn-kernel`; then count the words of tests apart |
 | The same lints for the other `test/plugins/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 
 ## Sources

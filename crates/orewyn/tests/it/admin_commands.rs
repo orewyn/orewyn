@@ -5,17 +5,17 @@ mod argument_forms;
 mod version;
 
 use std::path::Path;
-use std::time::Duration;
 
 use orewyn::tools::testclient::Seen;
 use serde_json::json;
 
 use crate::common;
 use crate::world_settings::{CREATIVE, get, joined, started};
+use common::answers::{seen_until, up_to_now};
 use common::lists::Lists;
 use common::management::connect;
 use common::rcon::{self, CONFIG};
-use common::worlds::seen;
+use common::worlds::stays;
 
 #[tokio::test]
 async fn save_off_stops_saving_and_save_all_still_writes_the_world() {
@@ -31,11 +31,11 @@ async fn save_off_stops_saving_and_save_all_still_writes_the_world() {
     assert_eq!(off, "Automatic saving is now disabled");
     assert_eq!(rcon.run("save-off").await, "Saving is already turned off");
     assert_eq!(get(&mut management, "autosave").await, json!(false));
-    let (_ann, _) = joined(&instance, "Ann").await;
+    let (mut ann, _) = joined(&instance, "Ann").await;
     // Two save intervals.
-    tokio::time::sleep(Duration::from_secs(2)).await;
     let region = Path::new(&store).join("dimensions/minecraft/overworld/region/r.0.0.mca");
-    assert!(!region.exists(), "saved while saving was off");
+    // Saved while saving was off, if the file comes.
+    stays(&mut ann, 2000, |_| !region.exists()).await;
 
     // The answer comes once the files are written.
     let saved = "Saving the game (this may take a moment!)\nSaved the game";
@@ -78,10 +78,13 @@ async fn default_creative(force: bool) -> (bool, u8) {
         .run("defaultgamemode creative")
         .await;
     assert_eq!(answer, "The default game mode is now Creative Mode");
-    let switched = seen(&mut ann, 800)
-        .await
-        .iter()
-        .any(|s| matches!(s, Seen::GameMode(CREATIVE)));
+    let creative = |s: &Seen| matches!(s, Seen::GameMode(CREATIVE));
+    let got = if force {
+        seen_until(&mut ann, |got| got.iter().any(creative)).await
+    } else {
+        up_to_now(&instance, &mut ann).await
+    };
+    let switched = got.iter().any(creative);
     let (_bob, bob) = joined(&instance, "Bob").await;
     instance.shutdown().await;
     (switched, bob)
