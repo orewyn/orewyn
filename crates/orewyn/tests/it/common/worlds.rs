@@ -92,6 +92,13 @@ pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen)
     assert!(found.is_empty(), "{found:?}");
 }
 
+/// [`nothing_for`] for what the client sees of others.
+pub async fn no_others_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Other) -> bool) {
+    // One window, so that `during` checks the tick rate over all of it.
+    let got = others(client, ms);
+    got.await.iter().for_each(|o| assert!(!wrong(o), "{o:?}"));
+}
+
 /// Waits `ms` milliseconds in which the client must go on to see what `holds`, such as a
 /// block that nothing may change.
 pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient) -> bool) {

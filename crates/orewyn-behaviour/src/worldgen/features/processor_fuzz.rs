@@ -30,7 +30,11 @@ fn library() -> Result<Library, DataError> {
         },
     });
     let flags = json!([flag::AIR, flag::LAVA, 0, 0]);
-    let registry = StateRegistry::from_reports(&report, &flags, &Value::Null, &Value::Null)?;
+    let report = serde_json::from_value(report).map_err(|source| {
+        let path = "blocks.json".into();
+        DataError::Parse { path, source }
+    })?;
+    let registry = StateRegistry::from_reports(report, &flags, &Value::Null, &Value::Null)?;
     let nowhere = Path::new("/nonexistent/orewyn-fuzz");
     let blocks = Tags::of(&orewyn_datapack::Tags::default(), "block");
     let shared = Shared {

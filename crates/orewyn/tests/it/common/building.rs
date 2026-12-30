@@ -112,13 +112,21 @@ pub async fn joined(instance: &Instance, name: &str) -> TestClient {
 
 /// The highest sequence number that the instance acknowledged in the next `ms` milliseconds.
 pub async fn acked(client: &mut TestClient, ms: u64) -> Option<i32> {
-    let got = seen(client, ms).await;
-    got.iter()
+    highest_ack(&seen(client, ms).await)
+}
+
+fn highest_ack(seen: &[Seen]) -> Option<i32> {
+    seen.iter()
         .filter_map(|s| match s {
             Seen::BlockAck(n) => Some(*n),
             _ => None,
         })
         .max()
+}
+
+/// The highest sequence number acknowledged once the instance acknowledged `sequence`.
+pub async fn ack_of(client: &mut TestClient, sequence: i32) -> Option<i32> {
+    highest_ack(&seen_until_ack(client, sequence).await)
 }
 
 /// What the client sees until the instance acknowledges `sequence`. That tick can take long:

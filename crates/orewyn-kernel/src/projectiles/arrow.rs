@@ -121,6 +121,9 @@ impl State {
         shot.flight.velocity = shot.flight.velocity.map(|v| v * -0.2);
         shot.left_owner = true;
         self.keep_shot(id, shot);
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.needs_sync = true;
+        }
     }
 }
 

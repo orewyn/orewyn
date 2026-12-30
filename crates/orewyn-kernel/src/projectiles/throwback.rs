@@ -41,7 +41,7 @@ impl State {
         self.keep_shot(id, shot);
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.rotation = [yaw + turn, pitch];
-            (e.velocity, e.pushed) = (velocity, true);
+            (e.velocity, e.pushed, e.needs_sync) = (velocity, true, true);
         }
         if let Some(sound) = sound {
             self.sound_near(&world, at, &sound, SoundCategory::Hostile, (1.0, 1.0));
