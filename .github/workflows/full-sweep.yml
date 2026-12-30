@@ -126,6 +126,30 @@ jobs:
           data: ${{ needs.gate.outputs.data }}
           recordings: ${{ needs.gate.outputs.key }}
 
+  # The shards run on seed 0. These run the tests that take a seed on others, so
+  # a failure that needs another seed shows, and the job names it (ADR-3262).
+  seeds:
+    name: Seeded tests (seed ${{ matrix.seed }})
+    needs: [gate, build, plugins]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      needs.plugins.result == 'success' &&
+      needs.build.outputs.shards != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3]
+    steps:
+      - uses: $/.github/actions/run-shard
+        with:
+          seed: ${{ matrix.seed }}
+          data: ${{ needs.gate.outputs.data }}
+          recordings: ${{ needs.gate.outputs.key }}
+
   # The tests that run cargo, which no shard runs. It runs whenever the tests do.
   cargo:
     name: Tests that run cargo
@@ -170,7 +194,7 @@ jobs:
   result:
     name: Result
     if: ${{ always() && !github.event.repository.private }}
-    needs: [gate, lint, build, plugins, test, cargo, examples]
+    needs: [gate, lint, build, plugins, test, seeds, cargo, examples]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

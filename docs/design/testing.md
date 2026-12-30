@@ -17,7 +17,7 @@ Rules:
 - An exact value is asserted only when a player observes that value. Examples: the damage a player takes, the blocks that world generation makes.
 - Tests use only public interfaces: the protocol, contracts and events. Thus a refactor does not break a test.
 - Property tests check rules that apply to all inputs. Examples: the order of decisions does not change a merge result; a codec round trip gives the same packet.
-- Tests are deterministic: fixed seed, fixed tick count. A failed test saves a replay.
+- Tests are deterministic: fixed seed, fixed tick count. A failed test saves a replay and prints how to run it again ([below](#a-failed-test)).
 - Tier 1 tests are integration tests.
 - The SDK test harness (`orewyn::test`) lets each plugin ship its own integration tests. A scenario holds inputs only and the result is an observation log ([ADR-0072](../adr/ADR-0072-the-observation-log.md)). `.keep_players()` saves the default world of a run, so that a plugin can test what it stores on a player ([ADR-0519](../adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)). The examples are tested by `cargo xtask examples`. Guide: [testing plugins](../guides/sdk/testing.md).
 
@@ -65,9 +65,27 @@ A test waits until what it expects is there, and gives up only after a long limi
 | That something does not come | `worlds::nothing_for`, `no_others_for`, `none_in` for another reader |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
+The check lets `none_in`, which `nothing_for` and `no_others_for` use, and `stays` of that folder assert after a fixed wait, because that wait is what they are for ([ADR-3042](../adr/ADR-3042-the-shared-window-helpers-may-assert-after-a-fixed-wait.md)). `seen_until_ack`, `Player::use_side`, `Player::until_acked` and `Player::close` also end in a short fixed wait, which promises nothing: after one of them, wait for what you assert with a helper of this table.
+
 To expect that something does not come, first wait for the last thing that does, then call `nothing_for`, `no_others_for` or `stays`. Never make a fixed wait longer to make a test pass.
 
 When you change a test in a file that a list in `crates/orewyn/src/bin/xtask/standards/waits/old/` names, lower its count there.
+
+## A failed test
+
+nextest prints one command below the output of every failed test ([ADR-3262](../adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md)). For a property test of `orewyn-nbt` it looks like this:
+
+```sh
+PROPTEST_RNG_SEED=2 cargo nextest run -p orewyn-nbt --all-features --lib -E 'test(=snbt::tests::<test>)'
+```
+
+The same seed gives the same cases and shrinks to the same case. proptest also prints that case (`minimal failing input`). An integration test of `orewyn` also prints the command that [replays its recording](../guides/replay.md#failed-tests).
+
+The seed is 0 unless `PROPTEST_RNG_SEED` says otherwise. The full sweep also runs the tests that take a seed on seeds 1, 2 and 3: the unit tests, the property tests of `tests/it` and the swarm tests. The job is named after its seed. To run them all on one seed:
+
+```sh
+PROPTEST_RNG_SEED=2 cargo nextest run --profile seeds --workspace --all-features
+```
 
 ## Published test vectors
 

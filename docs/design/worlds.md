@@ -170,7 +170,7 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Saving and exporting from plugins ([ADR-0230](../adr/ADR-0230-exporting-and-writing-worlds.md))
 
-`host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick. It holds the writes that were asked for before it: the tick first reads the chunks that writes wait for ([ADR-3303](../adr/ADR-3303-an-export-reads-the-chunks-that-writes-wait-for.md)). The crate [`orewyn-schematic`](../../crates/orewyn-schematic/README.md) makes a `schem` export.
+`host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick. It holds the writes that were asked for before it: the tick first reads the chunks that writes wait for ([ADR-3303](../adr/ADR-3303-an-export-reads-the-chunks-that-writes-wait-for.md)) and has the generator finish those that wait for it, as `save-template` does ([ADR-3311](../adr/ADR-3311-a-saved-template-holds-the-writes-that-wait.md)). The crate [`orewyn-schematic`](../../crates/orewyn-schematic/README.md) makes a `schem` export.
 
 ## Templates and copies
 

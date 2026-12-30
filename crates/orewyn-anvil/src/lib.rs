@@ -34,6 +34,7 @@ mod read_only;
 mod region;
 mod saved;
 mod sidecar;
+mod stamp;
 mod statistics;
 mod storage;
 mod structures;

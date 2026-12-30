@@ -3,7 +3,9 @@
 use crate::plugin::logs::{self, Quote};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use orewyn_model::clock::{Clock, SystemClock};
 
 use orewyn_shared::world::db::{Output, Reply, Request};
 use tokio::runtime::Handle;
@@ -11,6 +13,7 @@ use tokio::sync::{OnceCell, mpsc};
 
 use crate::backend::{Pool, unverified_host};
 use crate::error::Error;
+use crate::limits::Limits;
 use crate::migrate::migrate;
 use crate::namespace::Namespace;
 use crate::telemetry::Instruments;
@@ -19,33 +22,6 @@ use crate::url::Kind;
 use tracing::Instrument as _;
 use tracing::field::Empty;
 
-/// What bounds the database use of an instance.
-#[derive(Debug, Clone, Copy)]
-pub struct Limits {
-    /// Connections for each schema.
-    pub connections: u32,
-    /// The longest one batch may take. Migrations may take ten times as long.
-    pub timeout: Duration,
-    /// The most rows in one reply.
-    pub rows: usize,
-    /// The most bytes of values in one reply.
-    pub bytes: usize,
-    /// The most requests of one plugin that can wait.
-    pub waiting: usize,
-}
-
-impl Default for Limits {
-    fn default() -> Self {
-        Self {
-            connections: 8,
-            timeout: Duration::from_secs(10),
-            rows: 10_000,
-            bytes: 4 * 1024 * 1024,
-            waiting: 256,
-        }
-    }
-}
-
 /// One database and its pools, one for each schema in use.
 pub struct Database {
     url: String,
@@ -53,6 +29,7 @@ pub struct Database {
     limits: Limits,
     runtime: Handle,
     instruments: Instruments,
+    clock: Arc<dyn Clock>,
     pools: Mutex<BTreeMap<Option<String>, Arc<OnceCell<Pool>>>>,
     /// The schemas of the plugins that have a queue, connected or not.
     schemas: Mutex<BTreeSet<String>>,
@@ -99,10 +76,11 @@ impl Database {
     ///
     /// A URL of no supported database.
     pub fn new(url: String, limits: Limits, runtime: Handle) -> Result<Arc<Self>, Error> {
-        Self::measured(url, limits, runtime, Instruments::default())
+        let clock = Arc::new(SystemClock);
+        Self::measured(url, limits, runtime, Instruments::default(), clock)
     }
 
-    /// Like [`Database::new`], and records each request with `instruments`.
+    /// Like [`Database::new`], and records each request with `instruments`, timed by `clock`.
     ///
     /// # Errors
     ///
@@ -112,6 +90,7 @@ impl Database {
         limits: Limits,
         runtime: Handle,
         instruments: Instruments,
+        clock: Arc<dyn Clock>,
     ) -> Result<Arc<Self>, Error> {
         let kind = Kind::of(&url)?;
         if let Some(host) = unverified_host(&url, kind) {
@@ -127,6 +106,7 @@ impl Database {
             limits,
             runtime,
             instruments,
+            clock,
             pools: Mutex::default(),
             schemas: Mutex::default(),
         }))
@@ -187,7 +167,7 @@ impl Database {
             Request::Batch(_) => ("batch", self.limits.timeout),
             Request::Migrate(_) => ("migrate", self.migration_time()),
         };
-        let started = Instant::now();
+        let started = self.clock.now();
         let system = self.kind.system();
         let span = tracing::info_span!(
             parent: None,
@@ -209,7 +189,7 @@ impl Database {
             Err(_) => Some("timeout"),
         };
         self.instruments
-            .db(started.elapsed(), system, operation, error);
+            .db(self.clock.since(started), system, operation, error);
         spans::failed(&span, error);
         answer
             .map_err(|_| format!("the database did not answer in {time:?}"))?
@@ -228,7 +208,9 @@ impl Database {
             Arc::clone(pools.entry(key).or_default())
         };
         let pool = cell
-            .get_or_try_init(|| Pool::open(&self.url, self.kind, ns.schema(), &self.limits))
+            .get_or_try_init(|| {
+                Pool::open(&self.url, self.kind, ns.schema(), &self.limits, &self.clock)
+            })
             .await?;
         let done = match request {
             Request::Batch(statements) => pool.batch(ns, statements, &self.limits).await,

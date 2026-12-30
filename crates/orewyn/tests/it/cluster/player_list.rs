@@ -1,10 +1,9 @@
 //! A proxy shows the players of all its game instances in one player list
 //! ([ADR-0470](../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::hurry;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
-use std::time::Duration;
 
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
@@ -13,8 +12,10 @@ use super::play::join;
 use super::switch::ask;
 use crate::common::clients::only;
 use crate::common::lists::{Lists, offline};
+use crate::common::worlds::others_until;
 
 /// The player list of one client, kept up to date.
+#[derive(Clone)]
 struct List {
     /// Whose it is: the client has this entry from its join.
     own: &'static str,
@@ -31,31 +32,57 @@ impl List {
         }
     }
 
-    /// Reads what the client is told for a while.
-    async fn watch(&mut self, client: &mut TestClient) -> &BTreeSet<String> {
-        let all = client.others_in(Duration::from_secs(3)).await.unwrap();
-        for seen in all {
+    /// Reads until the client lists just `wanted`.
+    async fn until(&mut self, client: &mut TestClient, wanted: &BTreeSet<String>) {
+        let done = |got: &[Other]| self.after(got).shown == *wanted;
+        let got = others_until(client, done).await;
+        *self = self.after(&got);
+        assert_eq!(&self.shown, wanted, "{got:?}");
+    }
+
+    /// As [`Self::until`], but first waits for a new entry of `name`, which is listed
+    /// already: the client is told of them again once they are on another instance.
+    async fn until_again(
+        &mut self,
+        client: &mut TestClient,
+        name: &str,
+        wanted: &BTreeSet<String>,
+    ) {
+        let known = self.names.iter().find(|(_, known)| known == name);
+        let id = known.expect("they were listed").0;
+        let again = |o: &Other| matches!(o, Other::Listed { uuid, .. } if *uuid == id);
+        let done = |got: &[Other]| got.iter().any(again) && self.after(got).shown == *wanted;
+        let got = others_until(client, done).await;
+        assert!(got.iter().any(again), "{got:?}");
+        *self = self.after(&got);
+        assert_eq!(&self.shown, wanted, "{got:?}");
+    }
+
+    /// The list once the client is told `all`.
+    fn after(&self, all: &[Other]) -> Self {
+        let mut list = self.clone();
+        for seen in all.iter().cloned() {
             match seen {
                 Other::Listed { uuid, name, .. } => {
                     if let Some(name) = name {
-                        self.names.retain(|(known, _)| *known != uuid);
-                        self.names.push((uuid, name));
+                        list.names.retain(|(known, _)| *known != uuid);
+                        list.names.push((uuid, name));
                     }
-                    let known = self.names.iter().find(|(known, _)| *known == uuid);
+                    let known = list.names.iter().find(|(known, _)| *known == uuid);
                     // An update without a profile is of the client's own entry.
-                    let name = known.map_or(self.own, |(_, name)| name.as_str());
-                    self.shown.insert(name.to_owned());
+                    let name = known.map_or(list.own, |(_, name)| name.as_str());
+                    list.shown.insert(name.to_owned());
                 }
                 Other::Unlisted(gone) => {
-                    let named = self.names.iter().filter(|(uuid, _)| gone.contains(uuid));
+                    let named = list.names.iter().filter(|(uuid, _)| gone.contains(uuid));
                     for (_, name) in named {
-                        self.shown.remove(name);
+                        list.shown.remove(name);
                     }
                 }
                 _ => {}
             }
         }
-        &self.shown
+        list
     }
 }
 
@@ -83,7 +110,7 @@ async fn a_proxy_lists_the_players_of_all_its_game_instances() {
     let (mut bobs, mut anns) = (List::of("Bob"), List::of("Ann"));
     let mut bob = join(proxy.local_addr(), "Bob").await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
-    assert_eq!(bobs.watch(&mut bob).await, &both);
+    bobs.until(&mut bob, &both).await;
 
     // Another instance: each still lists the other, and the client that
     // was reconfigured starts with an empty list.
@@ -91,17 +118,17 @@ async fn a_proxy_lists_the_players_of_all_its_game_instances() {
     ask(&mut ann, "instance game-2", moved).await;
     // Not `wait_for_chunks`, which would drop the player list's packets.
     ann.reconfigure().await.unwrap();
-    assert_eq!(anns.watch(&mut ann).await, &both);
-    assert_eq!(bobs.watch(&mut bob).await, &both);
+    anns.until(&mut ann, &both).await;
+    bobs.until_again(&mut bob, "Ann", &both).await;
 
     // A plugin of one instance unlists a player for everyone, also on the other.
     ann.command("vis vanish").await.unwrap();
-    assert_eq!(bobs.watch(&mut bob).await, &names(&["Bob"]));
+    bobs.until(&mut bob, &names(&["Bob"])).await;
     ann.command("vis back").await.unwrap();
-    assert_eq!(bobs.watch(&mut bob).await, &both);
+    bobs.until(&mut bob, &both).await;
 
     drop(ann);
-    assert_eq!(bobs.watch(&mut bob).await, &names(&["Bob"]));
+    bobs.until(&mut bob, &names(&["Bob"])).await;
 
     proxy.shutdown().await;
     for game in games {
