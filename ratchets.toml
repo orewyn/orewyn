@@ -7,7 +7,7 @@
 
 [allow]
 "crates/orewyn" = 115
-"crates/orewyn-anvil" = 21
+"crates/orewyn-anvil" = 20
 "crates/orewyn-behaviour" = 17
 "crates/orewyn-codegen" = 2
 "crates/orewyn-config" = 12
@@ -57,6 +57,6 @@
 "test/plugins" = 2
 
 [builtin-commands]
-"crates/orewyn" = 2352
+"crates/orewyn" = 2351
 "crates/orewyn-kernel" = 1
 "test/plugins" = 12

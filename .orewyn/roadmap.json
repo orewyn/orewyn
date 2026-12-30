@@ -98,6 +98,7 @@
         { "title": "Chests, barrels and shulker boxes", "status": "built" },
         { "title": "Blocked chests and shulker boxes stay shut", "status": "built" },
         { "title": "The crafting grid", "status": "built" },
+        { "title": "Crafting stations are run by plugins alone", "status": "built" },
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },

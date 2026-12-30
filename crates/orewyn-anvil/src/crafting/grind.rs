@@ -25,7 +25,7 @@ impl Grinding for Grind {
     fn takes(&self, stack: &ItemStack) -> bool {
         let components = components(stack);
         let levels = components.get(held_in(stack)).and_then(Nbt::as_compound);
-        let enchanted = levels.is_some_and(|l| l.iter().next().is_some());
+        let enchanted = levels.is_some_and(|l| !l.is_empty());
         enchanted || stack.kind.max_damage > 0 && components.get("minecraft:unbreakable").is_none()
     }
 }

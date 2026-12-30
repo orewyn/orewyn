@@ -21,3 +21,17 @@ fn a_key_of_world_or_region_scope_is_refused_and_says_to_delete_it() {
         );
     }
 }
+
+#[test]
+fn the_crafting_switch_is_refused_and_names_the_plugin_to_install() {
+    for text in [
+        "[plugins]\n\"vanilla:crafting\" = false\n",
+        "[plugins.\"vanilla:crafting\"]\nenabled = true\n",
+    ] {
+        let why = Config::from_toml(text).unwrap_err().to_string();
+        assert!(
+            why.contains("install the plugin `fallow:crafting`"),
+            "{text}: {why}"
+        );
+    }
+}
