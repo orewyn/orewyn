@@ -46,6 +46,10 @@ impl ContainerFormat for VanillaContainers {
         stored::check(nbt)
     }
 
+    fn debug_property(&self, components: &[u8], block: &str) -> Option<String> {
+        washing::debug_property(components, block)
+    }
+
     fn loaded(&self, components: &[u8]) -> Option<LoadedProjectile> {
         crossbow::loaded(components)
     }

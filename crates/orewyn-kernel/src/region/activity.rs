@@ -23,6 +23,8 @@ pub(crate) struct Activity {
     kept: BTreeMap<String, BTreeSet<Section>>,
     /// The sections in the footprint of a player or a ticket, by world, as of the last update.
     footprints: BTreeMap<String, BTreeSet<Section>>,
+    /// Rises each time the footprints are made again.
+    revision: u64,
     /// The footprints and the circuits that reach into them, as of the last update.
     active: BTreeMap<String, BTreeSet<Section>>,
     /// The footprints as columns of blocks, for the entities in them.
@@ -106,6 +108,16 @@ impl Activity {
         &self.columns
     }
 
+    /// The footprint of a world, as of the last update.
+    pub(crate) fn footprint(&self, world: &str) -> Option<&BTreeSet<Section>> {
+        self.footprints.get(world)
+    }
+
+    /// Which update the footprints are of.
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision
+    }
+
     /// The sections that the players of `members` and the tickets keep active, by world.
     fn footprints_of(
         &self,
@@ -134,6 +146,7 @@ impl Activity {
         let of_worlds = self.footprints.iter();
         let columns = of_worlds.map(|(w, s)| (w.clone(), Columns::of_sections(s)));
         self.columns = columns.collect();
+        self.revision += 1;
         self.active = self.footprints.clone();
         for (world, sections) in &mut self.active {
             if let Some(circuits) = self.circuits.get(world) {
