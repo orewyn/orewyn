@@ -6,8 +6,10 @@
 
 mod adr;
 mod allows;
+mod clock;
 mod complexity;
 mod copies;
+mod counts;
 mod deps;
 mod file_length;
 mod idioms;
@@ -48,7 +50,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
          complexity, copied code, twin functions, twin types, unused code, repeated allows, unreached files, long \
-         forms, test layout, fixed waits in tests, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
+         forms, test layout, fixed waits in tests, direct clock reads, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
          the oldest link version, seeded tests, conflict markers, ratchets)"
     );
     let mut problems = Vec::new();
@@ -100,6 +102,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     seeds::check(root, members, &mut problems)?;
     telemetry::check(root, members, &mut problems)?;
     waits::check(root, &sources, &mut problems)?;
+    clock::check(root, &sources, &mut problems)?;
     naming::check(root, &mut problems)?;
     ratchets::check(root, &sources, &mut problems)?;
     independence::check(root, &mut problems)?;

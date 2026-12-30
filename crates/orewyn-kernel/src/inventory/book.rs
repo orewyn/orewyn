@@ -26,6 +26,13 @@ impl State {
         inventory.map(|i| i.book.clone()).unwrap_or_default()
     }
 
+    /// Lets plugins read which recipes `player` has unlocked, as they are now.
+    fn publish_recipes(&mut self, player: EntityId) {
+        let known = Arc::new(self.inventory(player).book.known.clone());
+        self.worlds
+            .set_client(player, |row| row.recipes = Arc::clone(&known));
+    }
+
     /// Takes the recipes that plugins edited since the last tick, and shows them to players.
     pub(crate) fn apply_recipe_edits(&mut self) {
         let edits = self.inventories.data.edits.as_ref();
@@ -57,6 +64,7 @@ impl State {
         if let Some(saved) = saved {
             self.inventory(player).book = saved.clone();
         }
+        self.publish_recipes(player);
         let data = Arc::clone(&self.inventories.data);
         let book = &self.inventory(player).book;
         let entries = book
@@ -112,6 +120,9 @@ impl State {
             })
             .collect();
         let new = entries.len();
+        if new > 0 {
+            self.publish_recipes(player);
+        }
         let unlocked: Vec<String> = entries.iter().map(|e| e.1.name.to_string()).collect();
         if new > 0 {
             self.tell_book(
@@ -146,6 +157,7 @@ impl State {
             .collect();
         let gone = ids.len();
         if gone > 0 {
+            self.publish_recipes(player);
             self.tell_book(player, BookUpdate::Remove(ids));
         }
         gone
