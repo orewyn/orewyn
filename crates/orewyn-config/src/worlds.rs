@@ -35,6 +35,9 @@ pub struct WorldsFile {
     /// Ticks that a chunk with no player near it stays loaded.
     #[serde(rename = "unload-delay")]
     pub unload_delay: u32,
+    /// Most neighbour updates of one chain; 0 for no limit.
+    #[serde(rename = "max-chained-neighbor-updates")]
+    pub max_chained_neighbor_updates: u32,
     /// Whether a full upgrade keeps the originals of the older files.
     #[serde(rename = "keep-upgrade-backup")]
     pub keep_upgrade_backup: bool,
@@ -59,6 +62,7 @@ impl Default for WorldsFile {
             view_distance: 10,
             save_interval: 6000,
             unload_delay: 600,
+            max_chained_neighbor_updates: 1_000_000,
             keep_upgrade_backup: true,
             region_file_compression: RegionCompression::Deflate,
             allowed_links: Vec::new(),
@@ -89,6 +93,8 @@ pub struct WorldSettings {
     pub save_interval: u32,
     /// Ticks before an unwatched chunk unloads.
     pub unload_delay: u32,
+    /// Most neighbour updates of one chain; 0 for no limit.
+    pub max_chained_neighbor_updates: u32,
     /// Whether a full upgrade keeps the originals.
     pub keep_upgrade_backup: bool,
     /// How chunks written to region files are compressed.
@@ -236,6 +242,7 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         view_distance: f.view_distance,
         save_interval: f.save_interval,
         unload_delay: f.unload_delay,
+        max_chained_neighbor_updates: f.max_chained_neighbor_updates,
         keep_upgrade_backup: f.keep_upgrade_backup,
         region_file_compression: f.region_file_compression,
         allowed_links: f.allowed_links.into_iter().map(PathBuf::from).collect(),

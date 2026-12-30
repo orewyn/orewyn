@@ -13,10 +13,11 @@ use orewyn::tools::testclient::{Other, Seen};
 
 use crate::common;
 use crate::common::clock::InGame;
+use common::answers::seen_until;
 use common::building::{item, joined, start, world};
 use common::inventory::Player;
 use common::mobs::{dropped, removed};
-use common::worlds::{entity_kind, no_others_for, nothing_for, others_until, seen_until};
+use common::worlds::{entity_kind, no_others_for, nothing_for, others_until};
 
 /// What Bob saw of one hit of Ann's, until `done` holds for it. No item appears after that.
 async fn hit(

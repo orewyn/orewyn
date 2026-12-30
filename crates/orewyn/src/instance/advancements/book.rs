@@ -68,6 +68,9 @@ impl Book {
         let version = self.version();
         if state.built_at != version {
             let added = state.added.iter();
+            // Under vanilla's names, the packs win: a plugin brings vanilla's tree, and a
+            // pack changes that tree as it changes vanilla's.
+            let added = added.filter(|(id, _)| !(is_vanillas(id) && state.source.packs_say(id)));
             let added = added.filter_map(|(id, by)| Some((id, by.values().next_back()?)));
             // Each was checked when it was added. A reload may have taken away a tag that
             // one names, and that one alone is left out.
