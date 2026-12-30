@@ -129,8 +129,10 @@ pub async fn ack_of(client: &mut TestClient, sequence: i32) -> Option<i32> {
     highest_ack(&seen_until_ack(client, sequence).await)
 }
 
-/// What the client sees until the instance acknowledges `sequence`, and 300 ms more for what
-/// the same tick shows. That tick can take long: the first use of a loot table reads them all.
+/// What the client sees until the instance acknowledges `sequence`. That tick can take long:
+/// the first use of a loot table reads them all. The 300 ms more for what the same tick shows
+/// promise nothing: a caller that asserts anything but the acknowledgement waits for it, as
+/// with [`passes`] or [`seen_until`](super::answers::seen_until).
 pub async fn seen_until_ack(client: &mut TestClient, sequence: i32) -> Vec<Seen> {
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut got = Vec::new();

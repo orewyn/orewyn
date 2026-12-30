@@ -5,7 +5,7 @@ use crate::common;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use common::{decide_event, decides, manifest, plugin, set, start_full, until};
+use common::{decide_event, decides, manifest, plugin, set, start_full, ticks_pass, until};
 use orewyn_kernel::events::wire::{Datum, Verdict};
 use orewyn_kernel::{Command, EventSettings, TickOutput};
 use orewyn_model::model::WorldSet;
@@ -45,6 +45,16 @@ fn texts(run: &common::Running, needle: &str) -> Vec<String> {
         .collect()
 }
 
+/// The takes that were dropped because the stock was empty.
+fn dropped(run: &common::Running) -> usize {
+    let inspector = run.kernel.stats();
+    let records = inspector.inspector().unwrap().records();
+    records
+        .iter()
+        .filter(|r| r["decision"]["outcome"] == "dropped" && r["decision"]["why"] == "stock")
+        .count()
+}
+
 async fn chain(max_depth: u32) -> (u32, Vec<String>) {
     let applies = Arc::new(AtomicU32::new(0));
     let (count, once) = (Arc::clone(&applies), AtomicBool::new(false));
@@ -70,7 +80,8 @@ async fn chain(max_depth: u32) -> (u32, Vec<String>) {
     };
     let run = start_full(vec![slot], WorldSet::default(), 3, settings);
     until(|| applies.load(Ordering::Relaxed) >= max_depth).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    until(|| !texts(&run, "max-child-depth").is_empty()).await;
+    ticks_pass(&run.kernel, 3).await;
     let notes = texts(&run, "max-child-depth");
     run.kernel.shutdown();
     (applies.load(Ordering::Relaxed), notes)
@@ -137,18 +148,11 @@ async fn a_take_that_fails_its_check_at_apply_is_dropped() {
     );
     let run = start_full(vec![slot], WorldSet::default(), 3, EventSettings::default());
     until(|| stock.load(Ordering::Relaxed) == 0).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    let dropped = run
-        .kernel
-        .stats()
-        .inspector()
-        .unwrap()
-        .records()
-        .iter()
-        .filter(|r| r["decision"]["outcome"] == "dropped" && r["decision"]["why"] == "stock")
-        .count();
+    until(|| dropped(&run) > 0).await;
+    ticks_pass(&run.kernel, 3).await;
     assert_eq!(
-        dropped, 1,
+        dropped(&run),
+        1,
         "the first take wins and the second is dropped at apply"
     );
     assert_eq!(stock.load(Ordering::Relaxed), 0);
@@ -211,7 +215,7 @@ async fn a_decide_call_cannot_raise_events() {
     );
     let run = start_full(vec![slot], WorldSet::default(), 3, EventSettings::default());
     until(|| applies.load(Ordering::Relaxed) >= 1).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    ticks_pass(&run.kernel, 3).await;
     assert_eq!(
         applies.load(Ordering::Relaxed),
         1,
