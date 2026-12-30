@@ -8,8 +8,9 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use common::building::{joined, mob_world, passes, start};
+use common::holds::given;
 use common::mobs::shown;
-use common::worlds::{given, others_until, stays, until};
+use common::worlds::{others_until, stays, until};
 use orewyn::tools::testclient::Seen;
 
 /// A flat stone world in which only spawners make mobs, at noon.

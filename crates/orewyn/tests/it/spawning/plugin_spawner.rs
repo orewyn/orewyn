@@ -10,10 +10,11 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use common::building::{joined, passes, world};
+use common::holds::{given, until_holds};
 use common::mobs::shown;
 use common::movement::teleport;
 use common::plugins;
-use common::worlds::{given, others_until, stays, until, until_holds};
+use common::worlds::{others_until, stays, until};
 
 /// An instance with the plugin, whose own spawners are off, and the herd that moves its mobs.
 async fn instance(storage: &Path) -> (Instance, TestClient) {

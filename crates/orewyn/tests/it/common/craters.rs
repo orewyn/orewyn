@@ -2,8 +2,22 @@
 
 use orewyn::tools::testclient::{Other, TestClient};
 
-use super::building::{item, state};
+use orewyn::instance::Instance;
+
+use super::building::{item, passes, state};
 use super::mobs::dropped_stacks;
+
+/// Makes room above the floor of a bed and waits until the client sees all of it: a count of
+/// its ground before then would have the blocks that are still on their way to go.
+pub async fn cleared(instance: &Instance, client: &mut TestClient) {
+    instance.command("fill -3 63 -5 7 64 5 air");
+    for x in -3..=7 {
+        for z in -5..=5 {
+            passes(client, [x, 63, z], "air").await;
+            passes(client, [x, 64, z], "air").await;
+        }
+    }
+}
 
 /// How many blocks of `ground` the client sees around `x z`, those above the floor too.
 pub fn ground_around(client: &TestClient, [x, z]: [i32; 2], ground: &str) -> i32 {

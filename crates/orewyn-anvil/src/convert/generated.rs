@@ -2,6 +2,7 @@
 //! chunk model as loading the saved chunk would, so that they run at once.
 
 use orewyn_shared::world::Chunk;
+use orewyn_shared::world::Shared;
 
 use crate::ENTITIES_KEY;
 use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
@@ -38,7 +39,11 @@ pub fn take_entities(chunk: &mut Chunk) {
     };
     rest.insert(ENTITIES_KEY, Nbt::List(named));
     if let Some(found) = entities::read(&mut rest) {
-        chunk.entities.get_or_insert_default().extend(found);
+        chunk
+            .entities
+            .get_or_insert_default()
+            .make_mut()
+            .extend(found);
     }
     if let Some(found) = minecart::read(&mut rest) {
         chunk.minecarts.get_or_insert_default().extend(found);
@@ -47,15 +52,19 @@ pub fn take_entities(chunk: &mut Chunk) {
         chunk.boats.get_or_insert_default().extend(found);
     }
     if let Some(found) = placed::read(&mut rest) {
-        chunk.placed.get_or_insert_default().extend(found);
+        chunk
+            .placed
+            .get_or_insert_default()
+            .make_mut()
+            .extend(found);
     }
     if matches!(rest.get(ENTITIES_KEY), Some(Nbt::List(left)) if left.items().is_empty()) {
         rest.remove(ENTITIES_KEY);
     }
     let empty = rest.is_empty();
     chunk.opaque = if empty {
-        Vec::new()
+        Shared::default()
     } else {
-        encode_to_vec(&rest)
+        encode_to_vec(&rest).into()
     };
 }

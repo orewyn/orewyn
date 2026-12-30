@@ -8,8 +8,9 @@ use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common::building::{HOTBAR, item, joined, mob_world, seen_until_ack, start};
+use crate::common::holds::{given, until_holds};
 use crate::common::mobs::shown;
-use crate::common::worlds::{entity_kind, given, others_until, stays, until, until_holds};
+use crate::common::worlds::{entity_kind, others_until, stays, until};
 use crate::dispensers::data::named_bella;
 use crate::saved_looks::described;
 

@@ -58,7 +58,7 @@ A test waits until what it expects is there, and gives up only after a long limi
 |---|---|
 | Something the client sees | `worlds::until`, `others_until`, `messages_until`, `next_seen` |
 | A block | `building::passes`, `templates::expect` |
-| Something the client shows now, such as an entity | `worlds::until_holds` |
+| Something the client shows now, such as an entity | `holds::until_holds` |
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
 | That something does not come | `worlds::nothing_for`, `others_nothing_for`, `none_in` for another reader |
