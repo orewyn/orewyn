@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 151 done in Orewyn, 23 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 152 done in Orewyn, 22 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -434,7 +434,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 151 
 | `milk_bucket` | Orewyn | done | Drunk, it clears effects and leaves the bucket, which a cake recipe also leaves: `crates/orewyn-kernel/src/combat/foods.rs`, `crates/orewyn-kernel/src/inventory/consume.rs`, `crates/orewyn/src/instance/item_data/items.rs` |
 | `armor_stand` | Orewyn | open: [orewyn#2868](https://github.com/orewyn/orewyn/issues/2868) | Placed by hand and dispenser and dressed (`crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/dispensers.rs`); no hit breaks it, it does not fall or swap, and the data and name of its item are lost |
 | `item_frame`, `glow_item_frame` | Fallow | open: [fallow#552](https://github.com/orewyn/fallow/issues/552) | Hung, filled, turned, emptied and broken, and a map in it is marked (`crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/hanging_drops/breaks.rs`, `crates/orewyn/tests/it/containers/maps.rs`); no comparator reads its rotation |
-| `painting` | Orewyn | open: [orewyn#3146](https://github.com/orewyn/orewyn/issues/3146) | Hung and broken (`crates/orewyn/tests/it/hanging_drops/breaks.rs`); an item with a `painting/variant` component hangs a random painting instead (`crates/orewyn-kernel/src/blocks/hang/mod.rs`) |
+| `painting` | Orewyn | done | Hung and broken (`crates/orewyn/tests/it/hanging_drops/breaks.rs`), and the variant of the item is hung where it fits (`crates/orewyn/tests/it/placed_entities/variants.rs`) |
 | `end_crystal` | Fallow | open: [fallow#313](https://github.com/orewyn/fallow/issues/313) | Placed on obsidian or bedrock and explodes (`crates/orewyn/tests/it/end_crystals.rs`); four on the exit portal do not respawn the dragon |
 | `lead` | Orewyn | open: [orewyn#3147](https://github.com/orewyn/orewyn/issues/3147) | Leads mobs with a mind and boats, ties them to fences (`crates/orewyn/tests/it/mobs_leash.rs`); what a player leads cannot be tied to another entity, and no entity hangs from four leashes (`crates/orewyn-kernel/src/entities/leash/mod.rs`) |
 | `name_tag` | Orewyn | open: [orewyn#2868](https://github.com/orewyn/orewyn/issues/2868) | A renamed tag names a mob, which then stays (`crates/orewyn/tests/it/mobs_hurt/name_tags.rs`); an armour stand takes no name (`crates/orewyn-kernel/src/entities/naming.rs`) |
