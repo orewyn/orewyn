@@ -7,13 +7,20 @@
 use std::time::Duration;
 
 /// Bytes of physical memory in use.
+#[cfg(target_os = "linux")]
 pub(super) fn memory() -> Option<usize> {
     let pages = std::fs::read_to_string("/proc/self/statm").ok()?;
     let resident: usize = pages.split_whitespace().nth(1)?.parse().ok()?;
     Some(resident.saturating_mul(rustix::param::page_size()))
 }
 
+#[cfg(not(target_os = "linux"))]
+pub(super) const fn memory() -> Option<usize> {
+    None
+}
+
 /// Processor time so far, by the mode of the conventions.
+#[cfg(target_os = "linux")]
 pub(super) fn cpu_time() -> Vec<(&'static str, Duration)> {
     let stat = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();
     // The second field is the name, in parentheses, which can hold spaces.
@@ -29,6 +36,11 @@ pub(super) fn cpu_time() -> Vec<(&'static str, Duration)> {
             Some((mode, Duration::from_millis(ticks * 1000 / each.max(1))))
         })
         .collect()
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(super) const fn cpu_time() -> Vec<(&'static str, Duration)> {
+    Vec::new()
 }
 
 #[cfg(all(test, target_os = "linux"))]

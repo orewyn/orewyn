@@ -65,6 +65,16 @@ async fn started_known(world: &Path) -> (Instance, TestClient, i32) {
     (instance, ann, joined.entity_id)
 }
 
+/// Takes what Ann holds, and waits until that is done: a shutdown right after the command
+/// can drop it, and the saved Ann would then still hold it.
+async fn clear(instance: &Instance, ann: &mut TestClient) {
+    instance.command("clear Ann");
+    next(ann, |_| {
+        logs::has_line(&["Removed", "item(s) from player Ann"])
+    })
+    .await;
+}
+
 /// Where the mob was last told to be.
 pub(crate) fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
     seen.iter().rev().find_map(|o| match o {
@@ -155,7 +165,7 @@ async fn every_client_sees_the_looks_that_the_plugin_set_also_after_a_restart() 
     next(&mut bob, dressed).await;
 
     // With no feather held, the plugin says nothing, so the looks are what was saved.
-    instance.command("clear Ann");
+    clear(&instance, &mut ann).await;
     drop((ann, bob));
     instance.shutdown().await;
     let (instance, mut ann) = started(&world).await;

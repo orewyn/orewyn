@@ -5,7 +5,7 @@
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
-use super::{started, value};
+use super::{clear, started, value};
 use crate::mobs_hurt::{next, spawned};
 
 /// The indices of what an enderman carries and whether its mouth is open.
@@ -46,7 +46,7 @@ async fn a_client_sees_what_an_enderman_carries_and_its_open_mouth() {
     next(&mut ann, |s| carries(s, mob, GRASS) && angry(s, mob, true)).await;
 
     // With no feather held, the plugin says nothing, so the looks are what was saved.
-    instance.command("clear Ann");
+    clear(&instance, &mut ann).await;
     drop(ann);
     instance.shutdown().await;
     let (instance, mut ann) = started(&world).await;
