@@ -112,7 +112,7 @@ impl Worlds {
                         .as_ref()
                         .ok_or_else(|| format!("world `{world}` has no physics"))?;
                     physics
-                        .trace(&blocks, ray.from.into(), ray.to.into(), what)
+                        .trace(&blocks, ray.from, ray.to, what)
                         .map(|hit| (share(ray, hit.point.into()), RayHit::Block(hit)))
                 }
                 None => None,

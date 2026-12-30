@@ -1,5 +1,6 @@
 //! What a search for a structure or a biome asks and answers.
 
+use crate::world::BlockPos;
 use crate::world::prelude::*;
 
 /// What a search looks for: an ID (`namespace:name`), or a tag written with `#`.
@@ -17,5 +18,5 @@ pub struct Found {
     /// The ID of the structure or biome, which a tag does not say.
     pub id: String,
     /// Where it is.
-    pub at: [i32; 3],
+    pub at: BlockPos,
 }

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, Status, StatusPlan};
 
 use super::mock::{Memory, Test};
 use super::{Providers, run, settings, world};
@@ -38,7 +38,7 @@ impl WorldGenerator for Flaky {
         self.inner.generate(ctx, chunk, status, neighbours)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.inner.spawn(ctx)
     }
 

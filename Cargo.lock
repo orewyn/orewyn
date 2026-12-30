@@ -2265,6 +2265,7 @@ dependencies = [
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
+ "orewyn-prepared",
  "orewyn-protocol",
  "orewyn-registry",
  "orewyn-schematic",
@@ -2275,6 +2276,7 @@ dependencies = [
  "orewyn-testclient",
  "orewyn-witgen",
  "png",
+ "postcard",
  "proc-macro2",
  "prometheus",
  "proptest",
@@ -2291,6 +2293,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1",
+ "sha2 0.11.3",
  "sqlx",
  "stats_alloc",
  "syn 2.0.119",
@@ -2497,6 +2500,7 @@ name = "orewyn-kernel"
 version = "0.0.1"
 dependencies = [
  "arc-swap",
+ "criterion",
  "getrandom 0.4.4",
  "imbl",
  "libm",
@@ -2627,6 +2631,17 @@ dependencies = [
  "orewyn-shared",
  "orewyn-storage",
  "proptest",
+]
+
+[[package]]
+name = "orewyn-prepared"
+version = "0.0.1"
+dependencies = [
+ "orewyn-storage",
+ "proptest",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
@@ -2764,6 +2779,7 @@ dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
  "num-bigint",
+ "orewyn-model",
  "orewyn-net",
  "orewyn-protocol",
  "orewyn-shared",

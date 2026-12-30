@@ -51,9 +51,9 @@ impl Sections {
 
     /// Those that may touch `area`, and more, in the order of their IDs.
     fn around(&self, area: &Aabb) -> Vec<EntityId> {
-        let [x, y, z] = area.min;
+        let [x, y, z] = <[f64; 3]>::from(area.min);
         let min = [x - HALF_WIDTH, y - HEIGHT, z - HALF_WIDTH];
-        let [x, y, z] = area.max;
+        let [x, y, z] = <[f64; 3]>::from(area.max);
         let max = [x + HALF_WIDTH, y, z + HALF_WIDTH];
         let mut ids: Vec<EntityId> = self.large.iter().copied().collect();
         self.grid.visit_box(min, max, |id, _| ids.push(id));
@@ -81,7 +81,8 @@ fn touches(entity: &Entity, area: &Aabb) -> bool {
     let [x, y, z] = entity.position;
     let min = [x - half, y, z - half];
     let max = [x + half, y + height, z + half];
-    (0..3).all(|a| min[a] <= area.max[a] && max[a] >= area.min[a])
+    let [low, high] = [area.min, area.max].map(<[f64; 3]>::from);
+    (0..3).all(|a| min[a] <= high[a] && max[a] >= low[a])
 }
 
 impl Table {

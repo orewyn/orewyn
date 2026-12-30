@@ -7,15 +7,12 @@ mod fireballs;
 mod gear;
 mod shears;
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use crate::common;
 
-use common::building::{assert_blocks, joined, start, state_of, world};
+use common::building::{assert_blocks, joined, passes, start, state_of, world};
 use common::mobs::spawned;
-use common::worlds::{entity_kind, seen};
-use orewyn::tools::testclient::{Fought, Other, Seen};
+use common::worlds::{entity_kind, nothing_for, until, watch};
+use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 const DISPENSER: (i32, i32, i32) = (2, 63, 0);
 
@@ -29,6 +26,15 @@ fn events(seen: &[Seen]) -> Vec<(i32, i32)> {
         .collect()
 }
 
+/// The first `n` level events at the dispenser. No more of them follow.
+async fn events_until(client: &mut TestClient, n: usize) -> Vec<(i32, i32)> {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(client, read, |got| events(got).len() >= n).await;
+    let more = |s: &Seen| matches!(s, Seen::LevelEvent(_, DISPENSER, ..));
+    nothing_for(client, 1_000, more).await;
+    events(&got)
+}
+
 #[tokio::test]
 async fn a_second_player_hears_a_dispense_and_an_empty_one() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
@@ -37,17 +43,17 @@ async fn a_second_player_hears_a_dispense_and_an_empty_one() {
     instance.command("setblock 2 63 0 dispenser[facing=up]");
     instance.command("setblock 3 63 0 redstone_block");
     // Empty: the click of an empty one, and nothing else.
-    assert_eq!(events(&seen(&mut bob, 1_000).await), [(1001, 0)]);
+    assert_eq!(events_until(&mut bob, 1).await, [(1001, 0)]);
 
     instance.command("setblock 3 63 0 air");
     instance.command("setblock 2 63 0 air");
     instance.command(
         "setblock 2 63 0 dropper[facing=up]{Items:[{Slot:0b,id:\"minecraft:dirt\",count:1}]}",
     );
-    seen(&mut bob, 500).await;
+    passes(&mut bob, [2, 63, 0], "dropper[facing=up]").await;
     instance.command("setblock 3 63 0 redstone_block");
     // The click and the smoke upwards.
-    assert_eq!(events(&seen(&mut bob, 1_000).await), [(1000, 0), (2000, 1)]);
+    assert_eq!(events_until(&mut bob, 2).await, [(1000, 0), (2000, 1)]);
     instance.shutdown().await;
 }
 
@@ -79,11 +85,11 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
             "setblock {x} 63 0 dispenser[facing=up]{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1}}]}}"
         ));
     }
-    bob.others_in(Duration::from_millis(500)).await.unwrap();
+    passes(&mut bob, [28, 63, 0], "dispenser[facing=up]").await;
     for (i, (item, kind)) in cases.iter().enumerate() {
         let x = 2 + 2 * i32::try_from(i).unwrap();
         instance.command(&format!("setblock {x} 63 1 redstone_block"));
-        let got = bob.others_in(Duration::from_millis(800)).await.unwrap();
+        let got = watch(&instance, &mut bob, |got| spawned(got, kind) > 0).await;
         assert_eq!(spawned(&got, kind), 1, "{item}: {got:?}");
     }
     instance.shutdown().await;
@@ -105,19 +111,22 @@ async fn a_spawn_egg_puts_its_mob_on_a_block_in_front_and_keeps_a_monster_from_p
     instance.command(
         "setblock 6 63 0 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:zombie_spawn_egg\",count:1}]}",
     );
-    bob.others_in(Duration::from_millis(500)).await.unwrap();
+    passes(&mut bob, [6, 63, 0], "dispenser[facing=up]").await;
     instance.command("setblock 2 63 1 redstone_block");
     instance.command("setblock 6 63 1 redstone_block");
-    let got = bob.others_in(Duration::from_millis(1_500)).await.unwrap();
-    let spawned: Vec<(i32, f64)> = got
+    // The cow that `watch` summons last is not of this test.
+    let got = watch(&instance, &mut bob, |got| spawned(got, "pig") > 0).await;
+    let appeared: Vec<(i32, f64)> = got
         .iter()
         .filter_map(|o| match o {
-            Other::Spawned { kind, position, .. } => Some((*kind, position.1)),
+            Other::Spawned { kind, position, .. } if *kind != entity_kind("cow") => {
+                Some((*kind, position.1))
+            }
             _ => None,
         })
         .collect();
     // The pig stands on the stone, and no zombie appears.
-    assert_eq!(spawned, [(entity_kind("pig"), 64.0)], "{got:?}");
+    assert_eq!(appeared, [(entity_kind("pig"), 64.0)], "{got:?}");
     instance.shutdown().await;
 }
 
@@ -146,12 +155,14 @@ async fn a_second_player_sees_mud_powder_snow_and_an_emptied_hive() {
             "setblock {x} 63 1 dispenser[facing=north]{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1{components}}}]}}"
         ));
     }
-    bob.others_in(Duration::from_millis(500)).await.unwrap();
+    passes(&mut bob, [6, 63, 1], "dispenser[facing=north]").await;
     for i in 0..cases.len() {
         let [x, ..] = front(i);
         instance.command(&format!("setblock {x} 63 2 redstone_block"));
     }
-    seen(&mut bob, 1_000).await;
+    for (i, case) in cases.iter().enumerate() {
+        passes(&mut bob, front(i), case.3).await;
+    }
     let wanted: Vec<_> = cases
         .iter()
         .enumerate()
@@ -170,14 +181,12 @@ async fn a_dispensed_splash_potion_hurts_the_player_that_it_bursts_on() {
     instance.command(&format!(
         "setblock 2 63 0 dispenser[facing=west]{{Items:[{{Slot:0b,id:\"minecraft:splash_potion\",count:1,{harming}}}]}}"
     ));
-    bob.fought_in(Duration::from_millis(500)).await.unwrap();
+    passes(&mut bob, [2, 63, 0], "dispenser[facing=west]").await;
     instance.command("setblock 3 63 0 redstone_block");
-    let got = bob.fought_in(Duration::from_millis(1_500)).await.unwrap();
-    assert!(
-        got.iter()
-            .any(|f| matches!(f, Fought::Health(h) if *h < 20.0)),
-        "{got:?}"
-    );
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
+    let got = until(&mut bob, read, |got| got.iter().any(hurt)).await;
+    assert!(got.iter().any(hurt), "{got:?}");
     instance.shutdown().await;
 }
 
@@ -203,10 +212,15 @@ async fn a_dispenser_lets_the_mob_of_a_bucket_out_into_its_water() {
             x(i)
         ));
     }
-    bob.others_in(Duration::from_millis(500)).await.unwrap();
+    passes(
+        &mut bob,
+        [x(BUCKETS.len() - 1), 63, 0],
+        "dispenser[facing=up]",
+    )
+    .await;
     for (i, kind) in BUCKETS.iter().enumerate() {
         instance.command(&format!("setblock {} 63 1 redstone_block", x(i)));
-        let got = bob.others_in(Duration::from_millis(800)).await.unwrap();
+        let got = watch(&instance, &mut bob, |got| spawned(got, kind) > 0).await;
         assert_eq!(spawned(&got, kind), 1, "{kind}: {got:?}");
         assert_blocks(&bob, &[([x(i), 64, 0], state_of("water"))]);
     }

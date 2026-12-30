@@ -27,8 +27,8 @@ impl Flight {
         let from = self.position;
         let to = add(from, self.velocity);
         let mut hit = physics
-            .clip(blocks, from, to)
-            .map(|point| Hit::Block(Struck::at(from, point)));
+            .clip(blocks, from.into(), to.into())
+            .map(|point| Hit::Block(Struck::at(from, point.into())));
         let end = match hit {
             Some(Hit::Block(struck)) => struck.point,
             _ => to,
@@ -36,7 +36,8 @@ impl Flight {
         if let Some((_, index)) = self.entity_on_way(blocks, physics, from, end, targets) {
             hit = Some(Hit::Entity(index));
         }
-        let moved = physics.collide(blocks, self.body(), self.velocity, 0.0, false);
+        let motion = self.velocity.into();
+        let moved = <[f64; 3]>::from(physics.collide(blocks, self.body(), motion, 0.0, false));
         self.pressed = [0, 2]
             .iter()
             .any(|&a| (moved[a] - self.velocity[a]).abs() > 1.0e-7);

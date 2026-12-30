@@ -45,7 +45,7 @@ impl State {
         let (width, height, _) = living_size(kind)?;
         let mob = NewMob {
             kind: kind.to_owned(),
-            position,
+            position: position.into(),
             yaw,
             width: width.into(),
             height: height.into(),

@@ -133,14 +133,14 @@ impl State {
     pub(crate) fn break_hanging(&mut self, world: &str, placed: &SavedPlaced, creative: bool) {
         let at = placed.position;
         if let Some(chunks) = self.chunks.get_mut(world) {
-            let pos = crate::kernel::chunks::chunk_of(at[0], at[2]);
+            let pos = crate::kernel::chunks::chunk_of(at.x, at.z);
             chunks.remove_placed(pos, placed.uuid);
         }
         let drops = self.rules_of(world).bool(ENTITY_DROPS);
         let kind = super::kind(&placed.body);
         // As in vanilla, a painting that leaves nothing also breaks without a sound.
         if drops || kind != "painting" {
-            self.hanging_sound(world, at, &format!("{kind}.break"));
+            self.hanging_sound(world, at.into(), &format!("{kind}.break"));
         }
         if !drops || creative {
             return;
@@ -159,10 +159,10 @@ impl State {
             _ => None,
         };
         if let Some(own) = own {
-            self.making(Cause::Loot, |st| st.drop_from_entity(world, at, own));
+            self.making(Cause::Loot, |st| st.drop_from_entity(world, at.into(), own));
         }
         if let Some(held) = held {
-            self.drop_from_entity(world, at, held);
+            self.drop_from_entity(world, at.into(), held);
         }
     }
 

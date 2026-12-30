@@ -7,6 +7,7 @@
 //! count changes the time of a phase and never its result. The threads of the plugins are
 //! apart from the workers.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::io;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, OnceLock};
@@ -17,11 +18,11 @@ use rayon::prelude::*;
 
 mod pace;
 mod plugins;
+mod throttle;
 
 pub use pace::Pace;
 
 use super::beside::{Beside, Kind};
-use crate::kernel::replay::clock;
 
 /// Starts a named thread. Every thread of the kernel and the host starts
 /// here, so clippy's `disallowed-methods` can reject `std::thread::spawn`
@@ -61,6 +62,8 @@ pub struct Pool {
     share_small: bool,
     /// Those threads, from the first work for them on; `None` when they did not start.
     beside: OnceLock<Option<Beside>>,
+    /// How many steps run there at once, from the first step or tick on.
+    throttle: OnceLock<Arc<throttle::Throttle>>,
 }
 
 impl Pool {
@@ -92,6 +95,7 @@ impl Pool {
             beside: OnceLock::new(),
             plugins: OnceLock::new(),
             plugin_threads: None,
+            throttle: OnceLock::new(),
         })
     }
 
@@ -106,6 +110,7 @@ impl Pool {
             beside: OnceLock::new(),
             plugins: OnceLock::new(),
             plugin_threads: None,
+            throttle: OnceLock::new(),
         }
     }
 
@@ -151,6 +156,7 @@ impl Pool {
 
     /// Ends the threads beside the ticks: what is queued is left out, what runs is waited for.
     pub(crate) fn stop_beside(&mut self) {
+        self.drop_held_steps();
         drop(self.beside.take());
     }
 
@@ -190,9 +196,9 @@ impl Pool {
             if self.share_small {
                 pace::stagger(&shared);
             }
-            let start = clock::now();
+            let start = SystemClock.now();
             let result = f(unit);
-            (start.elapsed(), result)
+            (SystemClock.since(start), result)
         };
         let done: Vec<(Duration, R)> = if self.share_small || pace.worth_sharing(units.len()) {
             self.map(units, timed)

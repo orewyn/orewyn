@@ -33,12 +33,12 @@ impl WorldChunks {
             physics: &*physics,
         };
         let wet = |pos| physics.water_height(&sea, pos).is_some();
-        let lift = if wet(front) {
+        let lift = if wet(front.into()) {
             1.0
         } else {
             let air = self.state(front).zip(self.registry());
             let air = air.is_some_and(|(id, r)| r.is_air(id));
-            if !air || !wet(Side::Down.from(front)) {
+            if !air || !wet(Side::Down.from(front).into()) {
                 return false;
             }
             0.0

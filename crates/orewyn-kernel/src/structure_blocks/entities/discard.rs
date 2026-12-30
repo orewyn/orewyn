@@ -17,8 +17,8 @@ pub(super) const REACH: i32 = 1;
 pub(super) fn area_of(origin: Pos, size: [i32; 3]) -> Aabb {
     let min = origin.map(f64::from);
     Aabb {
-        min,
-        max: [0, 1, 2].map(|i| min[i] + f64::from(size[i])),
+        min: min.into(),
+        max: [0, 1, 2].map(|i| min[i] + f64::from(size[i])).into(),
     }
 }
 
@@ -41,7 +41,8 @@ impl State {
             .filter(|(_, e)| {
                 let kind = e.kind.info().map_or("", |k| k.name);
                 let (width, height) = target_size(kind, e).unwrap_or_default();
-                e.world() == world && Aabb::of_entity(e.position, width, height).intersects(&area)
+                e.world() == world
+                    && Aabb::of_entity(e.position.into(), width, height).intersects(&area)
             })
             .map(|(&id, _)| id)
             .collect();

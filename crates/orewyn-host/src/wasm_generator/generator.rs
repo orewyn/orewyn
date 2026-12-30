@@ -9,7 +9,7 @@ use orewyn_shared::world::codec::{
 use orewyn_shared::world::provider::{
     Found, NeighbourRef, Sought, WorldCtx, WorldGenerator, one_by_one,
 };
-use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan, Step};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, Status, StatusPlan, Step};
 
 use super::WasmGenerator;
 
@@ -141,19 +141,19 @@ impl WorldGenerator for WasmGenerator {
         &self,
         world: &WorldCtx,
         sought: Sought<'_>,
-        from: [i32; 3],
+        from: BlockPos,
     ) -> Result<Option<Found>, String> {
-        self.find_one(world, sought, from)
+        self.find_one(world, sought, from.into())
     }
 
     fn locate_structure(
         &self,
         world: &WorldCtx,
         structure: &str,
-        from: [i32; 3],
+        from: BlockPos,
         radius: i32,
-    ) -> Result<Option<[i32; 3]>, String> {
-        self.locate_one(world, structure, from, radius)
+    ) -> Result<Option<BlockPos>, String> {
+        self.locate_one(world, structure, from.into(), radius)
     }
 
     fn slow(&self) -> bool {
@@ -164,16 +164,16 @@ impl WorldGenerator for WasmGenerator {
         &self,
         world: &WorldCtx,
         structure: &str,
-        at: [i32; 3],
+        at: BlockPos,
     ) -> Result<Option<(ChunkPos, ChunkPos)>, String> {
-        self.area_of(world, structure, at)
+        self.area_of(world, structure, at.into())
     }
 
     fn place_structure(
         &self,
         _world: &WorldCtx,
         _structure: &str,
-        _at: [i32; 3],
+        _at: BlockPos,
         _view: &dyn BlockView,
     ) -> Result<Option<Built>, String> {
         Err("a plugin places a structure from a copy of the chunks".into())
@@ -183,13 +183,13 @@ impl WorldGenerator for WasmGenerator {
         &self,
         world: &WorldCtx,
         structure: &str,
-        at: [i32; 3],
+        at: BlockPos,
         around: &Snapshot,
     ) -> Result<Option<Built>, String> {
-        self.place_one(world, structure, at, around)
+        self.place_one(world, structure, at.into(), around)
     }
 
-    fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, world: &WorldCtx) -> Option<BlockPos> {
         let about = encode_world(world);
         let bytes = self
             .call(world, |api, h| api.spawn(h, about.clone()))

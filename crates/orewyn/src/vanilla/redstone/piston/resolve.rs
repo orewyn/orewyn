@@ -136,9 +136,8 @@ impl<H: Host> Resolver<'_, H> {
 
     /// The line through `start`, with what sticks behind it and what it pushes ahead. False if the
     /// piston cannot move.
-    // complexity: 24, from before the limit (#1446)
     fn line(&mut self, start: BlockPos, connection: Direction) -> bool {
-        let mut state = self.h.state(start);
+        let state = self.h.state(start);
         if state == self.engine.air
             || !self.pushable(start, false, connection)
             || start == self.piston
@@ -146,6 +145,17 @@ impl<H: Host> Resolver<'_, H> {
         {
             return true;
         }
+        let Some(line) = self.behind(start, state) else {
+            return false;
+        };
+        let added = line.len();
+        self.out.push.extend(line.into_iter().rev());
+        self.ahead(start, added)
+    }
+
+    /// `start`, whose block is `state`, and what sticks behind it, or `None` if that makes too
+    /// many blocks.
+    fn behind(&self, start: BlockPos, mut state: u32) -> Option<Vec<BlockPos>> {
         let back = self.push.opposite();
         let mut line = vec![start];
         let mut behind = start;
@@ -162,14 +172,15 @@ impl<H: Host> Resolver<'_, H> {
             state = next;
             line.push(behind);
             if line.len() + self.out.push.len() > LIMIT {
-                return false;
+                return None;
             }
         }
-        if line.len() + self.out.push.len() > LIMIT {
-            return false;
-        }
-        let mut added = line.len();
-        self.out.push.extend(line.into_iter().rev());
+        (line.len() + self.out.push.len() <= LIMIT).then_some(line)
+    }
+
+    /// Goes on from `start`, the front of the last line of `added` blocks, to what that line
+    /// pushes. False if the piston cannot move.
+    fn ahead(&mut self, start: BlockPos, mut added: usize) -> bool {
         let mut at = start;
         loop {
             at = offset(at, self.push);

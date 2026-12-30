@@ -81,7 +81,7 @@ impl State {
                     return None;
                 }
                 let feet = self.activity.positions.get(&player)?.block();
-                let body = Aabb::of_entity(feet, PLAYER.0, PLAYER.1);
+                let body = Aabb::of_entity(feet.into(), PLAYER.0, PLAYER.1);
                 let hit = impact(blast, chunks, physics.as_ref(), feet, PLAYER.2, body)?;
                 let share = multiplier * self.player_push_share(player);
                 Some((player, hit.push.map(|v| v * share)))
@@ -110,7 +110,7 @@ impl State {
 
     /// Vanilla does not push a player who flies in creative mode or spectates.
     fn flies(&self, player: EntityId) -> bool {
-        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let mode = self.worlds.with_row(player, |c| c.mode);
         match mode {
             Some(GameMode::Spectator) => true,
             Some(GameMode::Creative) => self.bodies.get(&player).is_some_and(|b| !b.on_ground),

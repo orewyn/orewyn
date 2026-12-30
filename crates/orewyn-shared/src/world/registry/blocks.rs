@@ -11,7 +11,11 @@ use crate::world::palette::ceil_log2;
 #[cfg(feature = "report")]
 use crate::world::registry::report::Report;
 
+#[cfg(feature = "report")]
+mod build;
 mod entities;
+#[cfg(feature = "report")]
+mod stored;
 
 /// The properties of a block state as name and value, sorted by name. States with equal properties
 /// share one list, and every name and value is stored once. The report has 37,840 states, 6,496
@@ -63,29 +67,6 @@ struct Tables {
 const AIR: u8 = 1;
 const FLUID: u8 = 2;
 
-/// Blocks that hold water or lava in every state, though no property says so.
-#[cfg(feature = "report")]
-const ALWAYS_FLUID: [&str; 7] = [
-    "minecraft:bubble_column",
-    "minecraft:kelp",
-    "minecraft:kelp_plant",
-    "minecraft:lava",
-    "minecraft:seagrass",
-    "minecraft:tall_seagrass",
-    "minecraft:water",
-];
-
-#[cfg(feature = "report")]
-fn kind_of(name: &str, state: &StateInfo) -> u8 {
-    let air = matches!(
-        name,
-        "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
-    );
-    let waterlogged = state.pairs().any(|pair| pair == ("waterlogged", "true"));
-    let fluid = waterlogged || ALWAYS_FLUID.contains(&name);
-    (u8::from(air) * AIR) | (u8::from(fluid) * FLUID)
-}
-
 impl BlockRegistry {
     /// Reads the block report: an object of block names, each with `states` that have an `id`,
     /// an optional `default` flag and optional `properties`.
@@ -95,7 +76,6 @@ impl BlockRegistry {
     /// Fails if the JSON has another shape, or the state IDs are not 0 to n-1 with no gaps.
     #[cfg(feature = "report")]
     pub fn from_report(json: &str) -> Result<Self, WorldError> {
-        let bad = |m: &str| WorldError::Registry(m.to_owned());
         let Report { names, slots } =
             serde_json::from_str(json).map_err(|e| WorldError::Registry(e.to_string()))?;
         let mut states = Vec::with_capacity(slots.len());
@@ -107,29 +87,7 @@ impl BlockRegistry {
             }
             states.push(info);
         }
-        let mut by_block = vec![Vec::new(); names.len()];
-        for (id, s) in states.iter().enumerate() {
-            by_block[s.block as usize].push(u32::try_from(id).map_err(|_| bad("too many states"))?);
-        }
-        let by_name = names
-            .iter()
-            .enumerate()
-            .map(|(i, n)| (n.clone(), u32::try_from(i).unwrap_or(0)))
-            .collect();
-        let kinds = states
-            .iter()
-            .map(|s| kind_of(&names[s.block as usize], s))
-            .collect();
-        Ok(Self {
-            entities: Arc::default(),
-            inner: Arc::new(Tables {
-                names,
-                by_name,
-                states,
-                by_block,
-                kinds,
-            }),
-        })
+        Self::from_parts(names, states)
     }
 
     /// The number of block states.

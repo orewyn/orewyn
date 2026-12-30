@@ -8,6 +8,7 @@
 
 #![allow(clippy::many_single_char_names, reason = "tests fail loudly")]
 
+use orewyn_model::clock::Clock as _;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -208,9 +209,9 @@ fn orewyn_lights_random_worlds_like_vanilla() {
             ..Dimension::OVERWORLD
         };
         let scene = read_scene(&std::fs::read(path).unwrap(), dimension);
-        let start = std::time::Instant::now();
+        let start = orewyn_model::clock::SystemClock.now();
         let result = compare(&scene, &lighting);
-        spent += start.elapsed();
+        spent += orewyn_model::clock::SystemClock.since(start);
         if let Err(e) = result {
             failures.push(format!("{}: {e}", path.display()));
         }

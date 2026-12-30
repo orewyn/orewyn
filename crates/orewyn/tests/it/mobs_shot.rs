@@ -10,7 +10,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::bows::shoot;
 use crate::common::building::{joined, start};
 use crate::common::mobs::removed;
-use crate::mobs_hurt::{config, next, spawned};
+use crate::mobs_hurt::{config, next, spawned, until};
 
 /// Towards positive x and down at the body of the cow, three blocks away.
 const AT_THE_COW: (f32, f32) = (-90.0, 12.0);
@@ -43,7 +43,14 @@ async fn arrows_kill_a_cow_which_drops_what_it_has() {
         shoot(&mut ann, AT_THE_COW, 1100).await;
         seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
     }
-    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
+    until(&mut ann, &mut seen, |s| {
+        s.contains(&Other::Damaged(cow))
+            && s.contains(&Other::Signalled(cow, 3))
+            && removed(s, cow)
+            && !spawned(s, "item").is_empty()
+            && !spawned(s, "experience_orb").is_empty()
+    })
+    .await;
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
     assert!(removed(&seen, cow), "{seen:#?}");

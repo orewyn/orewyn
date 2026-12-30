@@ -57,7 +57,7 @@ impl WorldGenerator for With {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 

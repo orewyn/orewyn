@@ -22,7 +22,7 @@ fn pos(r: &mut Reader<'_>) -> Result<[i32; 3], WorldError> {
 pub fn encode_found(found: Option<&Found>) -> Vec<u8> {
     let mut out = Vec::new();
     if let Some(found) = found {
-        put_pos(&mut out, found.at);
+        put_pos(&mut out, found.at.into());
         put_blob(&mut out, found.id.as_bytes());
     }
     out
@@ -38,7 +38,7 @@ pub fn decode_found(bytes: &[u8]) -> Result<Option<Found>, WorldError> {
         return Ok(None);
     }
     let mut r = Reader::new(bytes);
-    let at = pos(&mut r)?;
+    let at = pos(&mut r)?.into();
     let id = core::str::from_utf8(r.blob()?)
         .map_err(|_| WorldError::Malformed("an ID is not UTF-8"))?
         .into();

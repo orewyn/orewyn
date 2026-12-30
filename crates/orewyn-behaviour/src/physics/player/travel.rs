@@ -42,13 +42,14 @@ impl Step<'_> {
         let turn = self.body.yaw * DEGREE;
         let (s, c) = (f64::from(sin(turn)), f64::from(cos(turn)));
         self.body.velocity = add(
-            self.body.velocity,
+            self.body.velocity.into(),
             [
                 input[0] * c - input[2] * s,
                 input[1],
                 input[2] * c + input[0] * s,
             ],
-        );
+        )
+        .into();
     }
 
     pub(super) fn jump(&mut self) {
@@ -57,11 +58,11 @@ impl Step<'_> {
             return;
         }
         let v = &mut self.body.velocity;
-        v[1] = v[1].max(f64::from(power));
+        v.y = v.y.max(f64::from(power));
         if self.body.sprinting {
             let turn = self.body.yaw * DEGREE;
-            v[0] += f64::from(-sin(turn)) * 0.2;
-            v[2] += f64::from(cos(turn)) * 0.2;
+            v.x += f64::from(-sin(turn)) * 0.2;
+            v.z += f64::from(cos(turn)) * 0.2;
         }
     }
 
@@ -82,15 +83,15 @@ impl Step<'_> {
         if self.climbing() {
             self.body.fall = 0.0;
             let most = f64::from(0.15_f32);
-            let [x, y, z] = self.body.velocity;
+            let [x, y, z]: [f64; 3] = self.body.velocity.into();
             let mut y = y.max(-most);
             if y < 0.0 && self.body.keys.sneak && !self.on_scaffolding() {
                 y = 0.0;
             }
-            self.body.velocity = [x.clamp(-most, most), y, z.clamp(-most, most)];
+            self.body.velocity = [x.clamp(-most, most), y, z.clamp(-most, most)].into();
         }
-        self.shift(self.body.velocity);
-        let [x, mut y, z] = self.body.velocity;
+        self.shift(self.body.velocity.into());
+        let [x, mut y, z]: [f64; 3] = self.body.velocity.into();
         if (self.body.wall || self.body.keys.jump) && self.climbing() {
             y = 0.2;
         }
@@ -103,7 +104,7 @@ impl Step<'_> {
             0.98
         };
         let across = f64::from(friction * drag(0.91));
-        self.body.velocity = [x * across, y * f64::from(drag(down)), z * across];
+        self.body.velocity = [x * across, y * f64::from(drag(down)), z * across].into();
     }
 
     /// The pull of a fluid on a body that does not sprint and that gravity pulls.
@@ -111,63 +112,45 @@ impl Step<'_> {
         if self.body.sprinting || gravity == 0.0 {
             return;
         }
-        let y = &mut self.body.velocity[1];
+        let y = &mut self.body.velocity.y;
         let slow = falling && (*y - 0.005).abs() >= 0.003 && (*y - gravity / 16.0).abs() < 0.003;
         *y = if slow { -0.003 } else { *y - gravity / 16.0 };
     }
 
-    /// Against a wall at the surface, a swimmer hops out.
-    fn hop_out(&mut self, from: f64) {
-        if !(self.body.keys.jump || self.body.swimming) || !self.body.wall {
-            return;
-        }
-        let [x, y, z] = self.body.velocity;
-        let there = self
-            .bounds()
-            .moved([x, y + f64::from(0.6_f32) - self.body.pos[1] + from, z]);
-        if self
-            .physics
-            .no_collision(self.blocks, there, Some(self.who()))
-            && !self.liquid_in(there)
-        {
-            self.body.velocity[1] = f64::from(0.3_f32);
-        }
-    }
-
     fn water(&mut self, input: [f32; 2]) {
-        let falling = self.body.velocity[1] <= 0.0;
-        let gravity = self.gravity(self.body.velocity[1]);
-        let from = self.body.pos[1];
+        let falling = self.body.velocity.y <= 0.0;
+        let gravity = self.gravity(self.body.velocity.y);
+        let from = self.body.pos.y;
         let slow = self.water_drag();
         self.push(0.02, input);
-        self.shift(self.body.velocity);
+        self.shift(self.body.velocity.into());
         if self.body.wall && self.climbing() {
-            self.body.velocity[1] = 0.2;
+            self.body.velocity.y = 0.2;
         }
         let drag = [slow, 0.8, slow].map(f64::from);
-        self.body.velocity = times(self.body.velocity, drag);
+        self.body.velocity = times(self.body.velocity.into(), drag).into();
         self.settle(falling, gravity);
         self.hop_out(from);
     }
 
     fn lava(&mut self, input: [f32; 2]) {
-        let falling = self.body.velocity[1] <= 0.0;
-        let gravity = self.gravity(self.body.velocity[1]);
-        let from = self.body.pos[1];
+        let falling = self.body.velocity.y <= 0.0;
+        let gravity = self.gravity(self.body.velocity.y);
+        let from = self.body.pos.y;
         self.push(0.02, input);
-        self.shift(self.body.velocity);
+        self.shift(self.body.velocity.into());
         let eyes = size(self.body, self.body.pose).1;
         if self
             .wet
             .lava_deeper_than(if eyes < 0.4 { 0.0 } else { 0.4 })
         {
-            self.body.velocity = self.body.velocity.map(|v| v * 0.5);
+            self.body.velocity = <[f64; 3]>::from(self.body.velocity).map(|v| v * 0.5).into();
         } else {
             let drag = [0.5_f32, 0.8, 0.5].map(f64::from);
-            self.body.velocity = times(self.body.velocity, drag);
+            self.body.velocity = times(self.body.velocity.into(), drag).into();
             self.settle(falling, gravity);
         }
-        self.body.velocity[1] -= gravity / 4.0;
+        self.body.velocity.y -= gravity / 4.0;
         self.hop_out(from);
     }
 
@@ -204,20 +187,20 @@ impl Step<'_> {
             self.body.gliding = false;
             return;
         }
-        self.body.velocity = self.lift(self.body.velocity);
-        self.shift(self.body.velocity);
+        self.body.velocity = self.lift(self.body.velocity.into()).into();
+        self.shift(self.body.velocity.into());
     }
 
     /// Swimming follows the look, up and down.
     fn dive(&mut self) {
         let [_, way, _] = look(self.body.yaw, self.body.pitch);
-        let [x, y, z] = self.body.pos;
+        let [x, y, z]: [f64; 3] = self.body.pos.into();
         let above = [floor(x), floor(y + 1.0 - 0.1), floor(z)];
         let state = self.blocks.block(above[0], above[1], above[2]);
         let covered = self.physics.traits_of(state).fluid.is_some();
         if way <= 0.0 || self.body.keys.jump || covered {
             let pull = if way < -0.2 { 0.085 } else { 0.06 };
-            self.body.velocity[1] += (way - self.body.velocity[1]) * pull;
+            self.body.velocity.y += (way - self.body.velocity.y) * pull;
         }
     }
 
@@ -229,7 +212,7 @@ impl Step<'_> {
         if self.body.swimming && !self.body.flying {
             self.dive();
         }
-        let rise = self.body.velocity[1];
+        let rise = self.body.velocity.y;
         if self.in_fluid() && !self.body.flying {
             if let Some(swim) = self.body.swim.filter(|_| self.wet.in_water()) {
                 self.swim(swim, input);
@@ -244,7 +227,7 @@ impl Step<'_> {
             self.air(input);
         }
         if self.body.flying {
-            self.body.velocity[1] = rise * 0.6;
+            self.body.velocity.y = rise * 0.6;
         }
     }
 }

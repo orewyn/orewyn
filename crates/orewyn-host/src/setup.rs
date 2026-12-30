@@ -1,6 +1,7 @@
 //! Pieces of the start that `prepare` puts together: the plan, the engine,
 //! the kernel config and what the reload watcher knows.
 
+use orewyn_model::clock::SharedClock;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -62,11 +63,13 @@ pub(crate) fn make_engine(
     settings: &PluginSettings,
     graph: &crate::plugin::Resolved,
     spares: usize,
+    time: SharedClock,
 ) -> Result<Arc<HostEngine>, BootError> {
     let copies = graph.enabled.len() + spares + crate::plugin::host::jobs::THREADS;
-    HostEngine::new(copies, &settings.cache_dir)
-        .map(Arc::new)
-        .map_err(|e| BootError::Engine(format!("{e:#}")))
+    let mut engine = HostEngine::new(copies, &settings.cache_dir)
+        .map_err(|e| BootError::Engine(format!("{e:#}")))?;
+    engine.time = time;
+    Ok(Arc::new(engine))
 }
 
 pub(crate) fn kernel_config(

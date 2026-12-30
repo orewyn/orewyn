@@ -62,8 +62,9 @@ impl State {
     fn eyes_to(&self, player: EntityId, hit: Aabb) -> Option<f64> {
         let (from, _, eye) = self.box_of(player)?;
         let eye = [from.x, from.y + eye, from.z];
+        let [low, high] = [hit.min, hit.max].map(<[f64; 3]>::from);
         let squared: f64 = (0..3)
-            .map(|i| (eye[i] - eye[i].clamp(hit.min[i], hit.max[i])).powi(2))
+            .map(|i| (eye[i] - eye[i].clamp(low[i], high[i])).powi(2))
             .sum();
         Some(squared.sqrt())
     }

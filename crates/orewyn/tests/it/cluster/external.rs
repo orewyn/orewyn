@@ -16,10 +16,11 @@ use super::messages::{WAIT, games_of, start_proxy};
 use super::play::join;
 use crate::common;
 use crate::common::ports::reserved;
-use common::lists::{Lists, offline, run};
+use common::answers::heard;
+use common::lists::{Lists, offline, told};
 use common::packages::package_of;
 use common::plugins::Dir;
-use common::worlds::seen;
+use common::worlds::{nothing_for, seen};
 
 pub(super) async fn external(extra: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
@@ -106,16 +107,14 @@ async fn a_player_of_a_proxy_plays_on_an_external_instance() {
     seen(&mut ann, 400).await;
     seen(&mut lou, 400).await;
     // Each is on their own instance, and packets cross both ways.
-    let on_lobby = format!("{:?}", run(&mut lou, "list").await);
+    let on_lobby = format!("{:?}", told(&mut lou, "list", "players online").await);
     assert!(
         on_lobby.contains("Lou") && !on_lobby.contains("Ann"),
         "{on_lobby}"
     );
     lou.say("hello lobby").await.unwrap();
-    let heard = format!("{:?}", seen(&mut lou, 800).await);
-    assert!(heard.contains("hello lobby"), "{heard}");
-    let elsewhere = format!("{:?}", seen(&mut ann, 400).await);
-    assert!(!elsewhere.contains("hello lobby"), "{elsewhere}");
+    heard(&mut lou, "hello lobby").await;
+    nothing_for(&mut ann, 400, |s| format!("{s:?}").contains("hello lobby")).await;
 
     // What the external instance says to a login reaches the player.
     let full = refused(front, "Lea").await;

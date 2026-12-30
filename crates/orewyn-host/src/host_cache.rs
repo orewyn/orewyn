@@ -3,6 +3,7 @@
 //! It needs no world, so a job has it too. The values change nothing that anyone sees, so a
 //! decide handler may use it.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use wasmtime::StoreContextMut;
 use wasmtime::component::LinkerInstance;
 
@@ -45,7 +46,7 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 let data = cx.data();
                 // Half of what is left of the call, so that it can still compute the value.
                 let limit = data.shared.limits.hard_deadline;
-                let limit = limit.saturating_sub(data.started.elapsed()) / 2;
+                let limit = limit.saturating_sub(SystemClock.since(data.started)) / 2;
                 let waited = checked(&key).map(|()| {
                     let value = data.shared.cache.wait(data.holder, &key, limit);
                     value.map(|value| value.to_vec())

@@ -52,7 +52,7 @@ pub(super) fn size(body: &Mover, pose: Pose) -> (f32, f32) {
 impl Step<'_> {
     pub(super) fn who(&self) -> Who {
         Who {
-            bottom: self.body.pos[1],
+            bottom: self.body.pos.y,
             descending: self.body.keys.sneak,
             fall: self.body.fall,
             strides: self.body.strides,
@@ -71,7 +71,7 @@ impl Step<'_> {
 
     /// The block that the feet are in.
     pub(super) fn feet(&self) -> [i32; 3] {
-        self.body.pos.map(floor)
+        <[f64; 3]>::from(self.body.pos).map(floor)
     }
 
     fn fits(&self, pose: Pose) -> bool {
@@ -134,7 +134,7 @@ impl Step<'_> {
         if self.wet.deeper_than(threshold) {
             // Only a player or a mob that floats swims up softly.
             let sinks = self.body.drive.is_some_and(|d| !d.floats);
-            self.body.velocity[1] += if sinks { 0.3 } else { f64::from(0.04_f32) };
+            self.body.velocity.y += if sinks { 0.3 } else { f64::from(0.04_f32) };
         } else if self.body.on_ground && self.body.jump_delay == 0 {
             self.jump();
             self.body.jump_delay = 10;
@@ -144,7 +144,7 @@ impl Step<'_> {
     /// What is left of the speed, the keys, and the move.
     fn advance(&mut self, keys: Keys) {
         self.body.jump_delay = self.body.jump_delay.saturating_sub(1);
-        let [x, y, z] = self.body.velocity;
+        let [x, y, z]: [f64; 3] = self.body.velocity.into();
         // A player stops when the whole horizontal speed is small, others axis by axis.
         let still = x * x + z * z < 9.0e-6;
         let small = |v: f64| {
@@ -158,11 +158,12 @@ impl Step<'_> {
             if small(x) { 0.0 } else { x },
             if y.abs() < 0.003 { 0.0 } else { y },
             if small(z) { 0.0 } else { z },
-        ];
+        ]
+        .into();
         let input = self.input(keys);
         self.jump_or_swim(keys);
         if self.body.gliding {
-            if self.body.velocity[1] > -0.5 && self.body.fall > 1.0 {
+            if self.body.velocity.y > -0.5 && self.body.fall > 1.0 {
                 self.body.fall = 1.0;
             }
             self.body.gliding = !self.body.on_ground && !self.body.flying && self.body.glider;

@@ -2,6 +2,7 @@
 //! reload set after `debounce-ms` without a new change.
 
 use crate::plugin::logs;
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,7 +10,6 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime};
 
 use crate::kernel::reload::{Outcome, ReloadRequest};
-use crate::kernel::replay::clock;
 
 use super::{Context, Live, build, checks};
 
@@ -56,12 +56,12 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
         "watching the plugin directory and the config file for changes"
     );
     let mut changed_at = None;
-    let mut polled = clock::now();
+    let mut polled = SystemClock.now();
     while !stop.load(Ordering::Relaxed) {
         // `Reloader` unparks this thread to stop it.
         std::thread::park_timeout(wait(ctx, polled, changed_at));
-        if polled.elapsed() >= ctx.settings.poll {
-            polled = clock::now();
+        if SystemClock.since(polled) >= ctx.settings.poll {
+            polled = SystemClock.now();
             let now = fingerprint(ctx.config_path.as_deref(), &dir);
             if now != seen {
                 seen = now;
@@ -69,10 +69,10 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
                     file.path = %dir.display(),
                     "a change to the plugin files or the config was seen"
                 );
-                changed_at = Some(clock::now());
+                changed_at = Some(SystemClock.now());
             }
         }
-        if changed_at.is_some_and(|t| t.elapsed() >= ctx.settings.debounce) {
+        if changed_at.is_some_and(|t| SystemClock.since(t) >= ctx.settings.debounce) {
             changed_at = None;
             reload(ctx, &mut live, stop);
         }
@@ -81,8 +81,8 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
 
 /// The time to the next poll or, if a change waits, to the end of its debounce.
 fn wait(ctx: &Context, polled: Instant, changed_at: Option<Instant>) -> Duration {
-    let poll = ctx.settings.poll.saturating_sub(polled.elapsed());
-    let settle = changed_at.map(|t| ctx.settings.debounce.saturating_sub(t.elapsed()));
+    let poll = ctx.settings.poll.saturating_sub(SystemClock.since(polled));
+    let settle = changed_at.map(|t| ctx.settings.debounce.saturating_sub(SystemClock.since(t)));
     settle.map_or(poll, |s| s.min(poll))
 }
 
@@ -127,13 +127,13 @@ fn reload(ctx: &Context, live: &mut Live, stop: &AtomicBool) {
 /// runs, so there is no next set before its answer. `false` when `stop` is set or the
 /// kernel is gone.
 fn applied(answer: &Receiver<Outcome>, stop: &AtomicBool) -> bool {
-    let sent = clock::now();
+    let sent = SystemClock.now();
     let mut told = false;
     while !stop.load(Ordering::Relaxed) {
         match answer.recv_timeout(Duration::from_millis(100)) {
             Ok(outcome) => return outcome.is_ok(),
             Err(RecvTimeoutError::Disconnected) => return false,
-            Err(RecvTimeoutError::Timeout) if !told && sent.elapsed() >= LATE => {
+            Err(RecvTimeoutError::Timeout) if !told && SystemClock.since(sent) >= LATE => {
                 told = true;
                 tracing::warn!("the kernel has not answered a reload, so the next one waits");
             }

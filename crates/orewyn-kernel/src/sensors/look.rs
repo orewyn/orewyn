@@ -21,7 +21,7 @@ impl Ground<'_> {
         rules::in_sight(from, to)
             && self
                 .physics
-                .is_none_or(|p| p.clip(blocks, from, to).is_none())
+                .is_none_or(|p| p.clip(blocks, from.into(), to.into()).is_none())
     }
 }
 

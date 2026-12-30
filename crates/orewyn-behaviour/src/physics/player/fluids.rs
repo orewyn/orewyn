@@ -87,12 +87,12 @@ impl Fluids<'_> {
         let boxes = state.map_or(&[][..], |s| self.physics.shape(s));
         boxes.iter().any(|b| {
             let face = match (dx, dz) {
-                (1, _) => b.max[0] >= 1.0 && b.min[2] <= 0.0 && b.max[2] >= 1.0,
-                (-1, _) => b.min[0] <= 0.0 && b.min[2] <= 0.0 && b.max[2] >= 1.0,
-                (_, 1) => b.max[2] >= 1.0 && b.min[0] <= 0.0 && b.max[0] >= 1.0,
-                _ => b.min[2] <= 0.0 && b.min[0] <= 0.0 && b.max[0] >= 1.0,
+                (1, _) => b.max.x >= 1.0 && b.min.z <= 0.0 && b.max.z >= 1.0,
+                (-1, _) => b.min.x <= 0.0 && b.min.z <= 0.0 && b.max.z >= 1.0,
+                (_, 1) => b.max.z >= 1.0 && b.min.x <= 0.0 && b.max.x >= 1.0,
+                _ => b.min.z <= 0.0 && b.min.x <= 0.0 && b.max.x >= 1.0,
             };
-            face && b.min[1] <= 0.0 && b.max[1] >= 1.0
+            face && b.min.y <= 0.0 && b.max.y >= 1.0
         })
     }
 
@@ -143,43 +143,49 @@ impl Fluids<'_> {
         state.is_none_or(|s| self.physics.shape(s).is_empty())
     }
 
-    /// How the body in `bounds` with its eyes at `eyes` touches fluids.
-    // complexity: 24, from before the limit (#1446)
-    fn survey(&self, bounds: Aabb, eyes: [f64; 3]) -> Wet {
-        let feet = bounds.min[1];
-        let area = bounds.shrunk(0.001);
+    /// Adds the fluid of the block at `at`, if the body reaches down to its surface at `low`.
+    fn soak(&self, wet: &mut Wet, at: [i32; 3], [low, feet]: [f64; 2], eyes: [f64; 3]) {
+        let [x, y, z] = at;
+        let state = self.blocks.block(x, y, z);
+        let Some(fluid) = self.physics.traits_of(state).fluid else {
+            return;
+        };
+        let bottom = f64::from(y);
+        let above = self.amount([x, y + 1, z], fluid.lava);
+        let top = bottom + fluid.height(above.is_some_and(|a| a > 0));
+        if top < low {
+            return;
+        }
         let [at_x, eye, at_z] = eyes;
         let column = [floor(at_x), floor(at_z)];
+        if !fluid.lava && [x, z] == column && eye >= bottom && eye <= top {
+            wet.eyes_in_water = true;
+        }
+        let pool = if fluid.lava {
+            &mut wet.lava
+        } else {
+            &mut wet.water
+        };
+        pool.height = (top - feet).max(pool.height);
+        let mut flow = self.flow(at, fluid.lava, fluid.amount, fluid.falling);
+        if pool.height < 0.4 {
+            flow = flow.map(|v| v * pool.height);
+        }
+        pool.current = add(pool.current, flow);
+        pool.count += 1;
+    }
+
+    /// How the body in `bounds` with its eyes at `eyes` touches fluids.
+    fn survey(&self, bounds: Aabb, eyes: [f64; 3]) -> Wet {
+        let feet = bounds.min.y;
+        let area = bounds.shrunk(0.001);
         let mut wet = Wet::default();
-        let cells = |a: usize| floor(area.min[a])..=floor(area.max[a].ceil() - 1.0);
+        let [low, high] = [area.min, area.max].map(<[f64; 3]>::from);
+        let cells = |a: usize| floor(low[a])..=floor(high[a].ceil() - 1.0);
         for x in cells(0) {
             for y in cells(1) {
                 for z in cells(2) {
-                    let state = self.blocks.block(x, y, z);
-                    let Some(fluid) = self.physics.traits_of(state).fluid else {
-                        continue;
-                    };
-                    let bottom = f64::from(y);
-                    let above = self.amount([x, y + 1, z], fluid.lava);
-                    let top = bottom + fluid.height(above.is_some_and(|a| a > 0));
-                    if top < area.min[1] {
-                        continue;
-                    }
-                    if !fluid.lava && [x, z] == column && eye >= bottom && eye <= top {
-                        wet.eyes_in_water = true;
-                    }
-                    let pool = if fluid.lava {
-                        &mut wet.lava
-                    } else {
-                        &mut wet.water
-                    };
-                    pool.height = (top - feet).max(pool.height);
-                    let mut flow = self.flow([x, y, z], fluid.lava, fluid.amount, fluid.falling);
-                    if pool.height < 0.4 {
-                        flow = flow.map(|v| v * pool.height);
-                    }
-                    pool.current = add(pool.current, flow);
-                    pool.count += 1;
+                    self.soak(&mut wet, [x, y, z], [area.min.y, feet], eyes);
                 }
             }
         }

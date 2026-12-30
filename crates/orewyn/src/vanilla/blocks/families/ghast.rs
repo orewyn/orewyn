@@ -39,7 +39,7 @@ fn step(w: &World<'_>, pos: Pos, state: State) -> Reaction {
     let water = w.data.states.default_state("minecraft:water");
     Reaction {
         blocks: water.map(|s| (pos, s)).into_iter().collect(),
-        spawns: vec![("happy_ghast", [x + 0.5, y, z + 0.5], yaw)],
+        spawns: vec![("happy_ghast", [x + 0.5, y, z + 0.5].into(), yaw)],
         effects: w.heard(pos, "entity.ghastling.spawn"),
         ..Reaction::default()
     }

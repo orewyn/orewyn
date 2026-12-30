@@ -13,6 +13,29 @@ pub trait Clock: fmt::Debug + Send + Sync {
 
     /// The wall time, for what leaves the process or is read by a person.
     fn wall(&self) -> SystemTime;
+
+    /// How long ago `earlier` was.
+    fn since(&self, earlier: Instant) -> Duration {
+        self.now().saturating_duration_since(earlier)
+    }
+}
+
+/// A clock as a part of a struct holds it: the [`SystemClock`] unless another is given.
+#[derive(Debug, Clone)]
+pub struct SharedClock(pub Arc<dyn Clock>);
+
+impl Default for SharedClock {
+    fn default() -> Self {
+        Self(Arc::new(SystemClock))
+    }
+}
+
+impl std::ops::Deref for SharedClock {
+    type Target = dyn Clock;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
 }
 
 /// The clock of a running instance. Its monotonic time is tokio's, so it stands still and
@@ -28,6 +51,28 @@ impl Clock for SystemClock {
     fn wall(&self) -> SystemTime {
         SystemTime::now()
     }
+}
+
+/// Waits for `duration` of tokio's time, which a paused test moves.
+pub async fn sleep(duration: Duration) {
+    tokio::time::sleep(duration).await;
+}
+
+/// Waits until tokio's time reaches `deadline`, a time of [`SystemClock`]. With a clock that
+/// a test moves, wait for `deadline - clock.now()` instead: this would not move with it.
+pub async fn sleep_until(deadline: Instant) {
+    tokio::time::sleep_until(deadline.into()).await;
+}
+
+/// Blocks the thread for `duration`. For a thread that has no runtime.
+pub fn sleep_blocking(duration: Duration) {
+    std::thread::sleep(duration);
+}
+
+/// A timer of tokio's time whose first tick is after `every`.
+#[must_use]
+pub fn ticks(every: Duration) -> tokio::time::Interval {
+    tokio::time::interval_at(tokio::time::Instant::now() + every, every)
 }
 
 /// A clock that moves only when a test moves it.

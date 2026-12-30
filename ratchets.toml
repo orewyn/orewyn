@@ -15,8 +15,8 @@
 "crates/orewyn-database" = 2
 "crates/orewyn-datapack" = 1
 "crates/orewyn-edge" = 17
-"crates/orewyn-host" = 17
-"crates/orewyn-kernel" = 104
+"crates/orewyn-host" = 14
+"crates/orewyn-kernel" = 103
 "crates/orewyn-linear" = 1
 "crates/orewyn-macros" = 1
 "crates/orewyn-model" = 19

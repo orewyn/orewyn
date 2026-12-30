@@ -42,8 +42,8 @@ impl State {
         self.blocks.held.remove(&seq)
     }
 
-    /// Loads the chunks that writes of a world wait for and applies the writes that waited for it, for a
-    /// save that cannot wait for later ticks.
+    /// Loads or generates the chunks that writes of a world wait for and applies those writes,
+    /// for a save that cannot wait for later ticks.
     pub(crate) fn finish_loads(&mut self, world: &str) {
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.load_held(&self.pool);

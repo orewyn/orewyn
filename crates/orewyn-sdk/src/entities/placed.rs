@@ -58,8 +58,8 @@ impl Placed {
         Ok(Self {
             uuid: Uuid(row.uuid),
             kind: row.kind,
-            position: row.position.into(),
-            rotation: row.rotation.into(),
+            position: row.position,
+            rotation: row.rotation,
             turn: row.turn,
             color: row.color.and_then(DyeColor::from_number),
             items: unpack(&row.items)?,

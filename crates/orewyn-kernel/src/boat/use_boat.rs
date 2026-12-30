@@ -33,7 +33,7 @@ impl State {
     fn boat_box(&self, player: EntityId, world: &str, number: u64) -> Option<Aabb> {
         let same = self.members.get(&player).is_some_and(|w| w == world);
         let boat = self.chunks.get(world)?.boats.get(number)?;
-        same.then(|| Aabb::of_entity(boat.position, WIDTH, HEIGHT))
+        same.then(|| Aabb::of_entity(boat.position.into(), WIDTH, HEIGHT))
     }
 
     /// Whether the player is near enough to the boat to keep its screen open.

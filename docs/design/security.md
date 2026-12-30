@@ -13,7 +13,7 @@ Each row says what the model requires and what checks it. A check named `x.rs` w
 | A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience | [Bytes from outside](#bytes-from-outside), [Resources](#resources-and-denial-of-service): `hostile.rs`, `proxy_protocol.rs`, fuzz targets |
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give | `hostile.rs`, `chat.rs`, `movement_range.rs`, `movement_budget.rs` |
 | A plugin (WebAssembly) | Its own code and memory; the lines, SQL, requests and names it hands to host imports | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits | [Plugins](#plugins): `orewyn::plugin::host`, `orewyn-database/tests/it/database_files.rs`, `kernel/hostile.rs` |
-| A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder | Fuzz targets, `storage/anvil/link_tests.rs`, `orewyn-storage/src/whole/tests.rs` |
+| A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package, `prepared.bin` | A panic, memory without a bound, a path outside its folder | Fuzz targets, `storage/anvil/link_tests.rs`, `orewyn-storage/src/whole/tests.rs` |
 | The session service and its network | Answers to the discovery, verify and profile requests | A login without a verified profile; memory without a bound; a downgrade from TLS | `net/auth_session.rs` in `crates/orewyn-net/tests/it` |
 | Anyone who reaches `cluster.listen` | Bytes before and during TLS | A link without a certificate of the cluster | `cluster/certs.rs` |
 | A proxy (its key) | Who each player of its links is, and their client data and actions on each game instance that it dials | A token used twice, altered, expired or signed for another instance | `cluster/identity.rs`, `orewyn::net::link` |
@@ -63,6 +63,8 @@ None.
 - **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
 - **review**: a number from outside is finite and in range before it reaches the kernel. Use checked arithmetic on outside values.
 - **test** (`crates/orewyn/tests/it/movement_range.rs`, [ADR-0534](../adr/ADR-0534-refuse-a-position-outside-the-world.md)): `Acted::new` drops a position of a player or a vehicle that is not finite or is outside vanilla's range (3.0E7 blocks across, 2.0E7 up and down), also in a world without a physics provider.
+
+- **test** (`orewyn-prepared/tests/it/file.rs`, fuzz target `prepared_file`, [ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)): the prepared data file is at most 128 MiB with at most 64 sections, no length that it states reserves memory, and a missing, cut, altered or foreign file is made again. **lint**: `orewyn-prepared` denies `indexing_slicing` and `string_slice`. **review**: its SHA-256 finds damage, not an attacker: who can write to the data folder is trusted, as with the JSON files.
 
 ### Resources and denial of service
 
@@ -243,7 +245,7 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 The threads that generate and light chunks, and the queue in front of them ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)). The [six questions](#before-you-merge-a-change):
 
 - **test** (`kernel/chunks/tests/beside.rs`): the queue has a bound. A world has at most 32 steps for each thread out, one for each chunk, and starts from 2 for each thread. What it can be asked for is bounded by the tickets: the view of each player.
-- **test** (the same file): a tick waits for no step, so a player who flies as fast as the move check lets them costs the instance the cores that generation may use (`tick.generation-threads`) and not its tick rate. The threads stand back for the ticks on Linux.
+- **test** (the same file): a tick waits for no step, so a player who flies as fast as the move check lets them costs the instance the cores that generation may use (`tick.generation-threads`) and not its tick rate. The threads stand back for the ticks on Linux, and fewer steps run at once while ticks are late, never fewer than half of the threads, so that late ticks do not stop the chunks.
 - **review**: chunks are handed out by the distance to the nearest player, so one who flies takes chunks from the others only where they are as near; every player's own surroundings go first.
 - **review**: a step reads no input of a client but the position of the chunk. A generator plugin runs in its sandbox with the deadline of a job, and a provider that panics fails one chunk, which is logged with its world and position.
 - **review**: nothing weaker is on by default, and no secret is involved.

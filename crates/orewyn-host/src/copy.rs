@@ -1,9 +1,9 @@
 //! One copy of a plugin: a store, an instance and its entry point.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Instant;
 
 use crate::kernel::{PluginFault, TickInput, TickOutput, Worlds};
 use wasmtime::component::Instance;
@@ -63,11 +63,7 @@ impl Copy {
                 sends: false,
                 job_raised: Vec::new(),
                 holder: shared_cache::next_holder(),
-                #[allow(
-                    clippy::disallowed_methods,
-                    reason = "bounds a wait for a cached value, which decides no output"
-                )]
-                started: Instant::now(),
+                started: SystemClock.now(),
                 spans: OpenSpans::default(),
                 level: None,
                 reading: crate::kernel::Reading::default(),

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
 
-use super::{config, next, spawned};
+use super::{config, next, spawned, until};
 use crate::common;
 use common::building::{joined, start};
 
@@ -62,7 +62,8 @@ async fn a_player_pushes_the_animal_beside_it_away() {
     instance.command("summon llama 0.8 63 0.5");
     let mut seen = next(&mut ann, |s| !spawned(s, "llama").is_empty()).await;
     let llama = spawned(&seen, "llama")[0];
-    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
+    let pushed = |s: &[Other]| x_of(s, llama).is_some_and(|x| x > 1.0);
+    until(&mut ann, &mut seen, pushed).await;
     assert!(x_of(&seen, llama).unwrap() > 1.0, "{seen:#?}");
     instance.shutdown().await;
 }

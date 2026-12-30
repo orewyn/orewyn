@@ -54,8 +54,9 @@ impl Asked {
             Ok(None) => return Text::plain(self.nothing()),
             Ok(Some(found)) => found,
         };
-        let [x, y, z] = found.at;
-        let gap = |a: usize| (f64::from(found.at[a]) - f64::from(from[a])).powi(2);
+        let at: [i32; 3] = found.at.into();
+        let [x, y, z] = at;
+        let gap = |a: usize| (f64::from(at[a]) - f64::from(from[a])).powi(2);
         // Only a biome is found at a height: vanilla shows `~` for the others.
         let (height, squared) = if *what == What::Biome {
             (y.to_string(), gap(0) + gap(1) + gap(2))
@@ -177,7 +178,7 @@ impl State {
             } else {
                 Sought::Structure(&name)
             };
-            generator.find(&ctx, sought, from)
+            generator.find(&ctx, sought, from.into())
         }))
     }
 
@@ -220,7 +221,7 @@ mod tests {
         let found = || {
             Ok(Some(Found {
                 id: "minecraft:x".to_owned(),
-                at: [3, 70, 4],
+                at: [3, 70, 4].into(),
             }))
         };
         for (what, command) in [

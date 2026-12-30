@@ -1,6 +1,7 @@
 //! `worldborder`: asks and sets the border of the sender's world, with vanilla's messages.
 
 use crate::model::command::Invocation;
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::border::{Border, MAX_CENTER, MAX_SIZE};
 
 use super::Source;
@@ -76,7 +77,7 @@ fn resize(border: &mut Border, size: f64, time: i64) -> Result<String, String> {
 }
 
 fn center(border: &mut Border, x: f64, z: f64) -> Result<String, String> {
-    if border.center() == (x, z) {
+    if border.center() == Vec3::new(x, 0.0, z) {
         return Err("Nothing changed. The world border is already centered there".to_owned());
     }
     if x.abs() > MAX_CENTER || z.abs() > MAX_CENTER {

@@ -1,5 +1,6 @@
 //! The entities of a box: every list of a chunk that holds some.
 
+use orewyn_shared::world::BlockPos;
 use std::collections::BTreeMap;
 
 use orewyn_shared::schematic::Entity;
@@ -40,7 +41,10 @@ fn things(chunk: &Chunk) -> impl Iterator<Item = StructureThing> {
 }
 
 fn entity(mut thing: StructureThing, min: [i32; 3], blocks: &BlockRegistry) -> Option<Entity> {
-    let from_min = |block: &mut [i32; 3]| *block = [0, 1, 2].map(|i| block[i] - min[i]);
+    let from_min = |block: &mut BlockPos| {
+        let at = <[i32; 3]>::from(*block);
+        *block = [0, 1, 2].map(|i| at[i] - min[i]).into();
+    };
     thing.moved(|p| [0, 1, 2].map(|i| p[i] - f64::from(min[i])));
     if let StructureThing::Placed(placed) = &mut thing {
         match &mut placed.body {

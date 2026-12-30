@@ -29,7 +29,7 @@ fn the_type_table_is_sorted_and_has_vanillas_tickets() {
 #[test]
 fn occupancy_reads_the_tickets() {
     let meeting = |free_tickets| Point {
-        pos: [0, 0, 0],
+        pos: [0, 0, 0].into(),
         kind: poi_type("meeting").unwrap(),
         free_tickets,
     };
@@ -50,7 +50,7 @@ fn the_points_of_a_chunk_follow_its_blocks_and_keep_their_claims() {
         free_tickets,
     };
     let point = |x, kind, free_tickets| Point {
-        pos: [x, 0, 0],
+        pos: [x, 0, 0].into(),
         kind: poi_type(kind).unwrap(),
         free_tickets,
     };

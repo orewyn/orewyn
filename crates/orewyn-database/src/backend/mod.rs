@@ -14,12 +14,16 @@ mod sqlite;
 pub(crate) use abandon::Abandon;
 pub(crate) use sqlite::deadline;
 
+use std::sync::Arc;
+
 use orewyn_shared::world::db::{Output, Statement};
+
+use orewyn_model::clock::Clock;
 
 use crate::config::is_loopback;
 use crate::error::Error;
+use crate::limits::Limits;
 use crate::namespace::Namespace;
-use crate::service::Limits;
 use crate::url::Kind;
 use relay::Relay;
 
@@ -37,7 +41,7 @@ pub(crate) fn unverified_host(url: &str, kind: Kind) -> Option<String> {
 
 /// The connections to one schema of one database.
 pub(crate) enum Pool {
-    Sqlite(sqlx::SqlitePool),
+    Sqlite(sqlx::SqlitePool, Arc<dyn Clock>),
     MySql(sqlx::MySqlPool, Option<Relay>),
     Postgres(sqlx::PgPool, Option<Relay>),
 }
@@ -48,15 +52,19 @@ impl Pool {
         kind: Kind,
         schema: Option<&str>,
         limits: &Limits,
+        clock: &Arc<dyn Clock>,
     ) -> Result<Self, Error> {
         Ok(match kind {
-            Kind::Sqlite => Self::Sqlite(sqlite::open(url, schema, limits).await?),
+            Kind::Sqlite => {
+                let pool = sqlite::open(url, schema, limits, &**clock).await?;
+                Self::Sqlite(pool, Arc::clone(clock))
+            }
             Kind::MySql => {
-                let (pool, relay) = mysql::open(url, schema, limits).await?;
+                let (pool, relay) = mysql::open(url, schema, limits, clock).await?;
                 Self::MySql(pool, relay)
             }
             Kind::Postgres => {
-                let (pool, relay) = postgres::open(url, schema, limits).await?;
+                let (pool, relay) = postgres::open(url, schema, limits, clock).await?;
                 Self::Postgres(pool, relay)
             }
         })
@@ -78,7 +86,7 @@ impl Pool {
         limits: &Limits,
     ) -> Result<Vec<Output>, Error> {
         match self {
-            Self::Sqlite(p) => sqlite::batch(p, ns, statements, limits).await,
+            Self::Sqlite(p, clock) => sqlite::batch(p, ns, statements, limits, clock).await,
             Self::MySql(p, _) => mysql::batch(p, ns, statements, limits).await,
             Self::Postgres(p, _) => postgres::batch(p, ns, statements, limits).await,
         }

@@ -79,7 +79,7 @@ impl State {
     ) -> bool {
         let hit = self.entities.all.get(&mob).and_then(|e| {
             let (width, height) = mob_size(e)?;
-            Some(Aabb::of_entity(e.position, width, height))
+            Some(Aabb::of_entity(e.position.into(), width, height))
         });
         self.members.get(&player).is_some_and(|w| w == world)
             && self.mount_screen(world, mob) == Some(kind)

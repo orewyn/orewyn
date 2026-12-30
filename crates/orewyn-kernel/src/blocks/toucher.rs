@@ -26,8 +26,8 @@ pub(crate) struct Toucher {
 impl Toucher {
     pub(crate) const fn arrow(body: Aabb) -> Self {
         Self {
-            min: body.min,
-            max: body.max,
+            min: [body.min.x, body.min.y, body.min.z],
+            max: [body.max.x, body.max.y, body.max.z],
             living: false,
             minecart: false,
             arrow: true,

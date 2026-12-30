@@ -29,16 +29,16 @@ fn clip(boxes: &[Aabb], body: &Aabb, axis: usize, mut d: f64) -> f64 {
             return 0.0;
         }
         let overlaps = (0..3).filter(|a| *a != axis).all(|a| {
-            at(body.min, a) + EPSILON < at(shape.max, a)
-                && at(body.max, a) - EPSILON > at(shape.min, a)
+            at(body.min.into(), a) + EPSILON < at(shape.max.into(), a)
+                && at(body.max.into(), a) - EPSILON > at(shape.min.into(), a)
         });
         if !overlaps {
             continue;
         }
-        if d > 0.0 && at(body.max, axis) - EPSILON <= at(shape.min, axis) {
-            d = d.min(at(shape.min, axis) - at(body.max, axis));
-        } else if d < 0.0 && at(body.min, axis) + EPSILON >= at(shape.max, axis) {
-            d = d.max(at(shape.max, axis) - at(body.min, axis));
+        if d > 0.0 && at(body.max.into(), axis) - EPSILON <= at(shape.min.into(), axis) {
+            d = d.min(at(shape.min.into(), axis) - at(body.max.into(), axis));
+        } else if d < 0.0 && at(body.min.into(), axis) + EPSILON >= at(shape.max.into(), axis) {
+            d = d.max(at(shape.max.into(), axis) - at(body.min.into(), axis));
         }
     }
     d
@@ -74,7 +74,7 @@ fn slide(boxes: &[Aabb], mut body: Aabb, motion: [f64; 3]) -> [f64; 3] {
             continue;
         }
         let d = clip(boxes, &body, axis, want);
-        body = body.moved(along(axis, d));
+        body = body.moved(along(axis, d).into());
         if let Some(slot) = done.get_mut(axis) {
             *slot = d;
         }
@@ -99,8 +99,8 @@ impl VanillaPhysics {
         mut visit: impl FnMut([i32; 3], &[Aabb], [f64; 3]),
     ) {
         let range = |a: usize, below: i32| {
-            let lo = floor(at(area.min, a) - EPSILON).saturating_sub(below);
-            let hi = floor(at(area.max, a) + EPSILON);
+            let lo = floor(at(area.min.into(), a) - EPSILON).saturating_sub(below);
+            let hi = floor(at(area.max.into(), a) + EPSILON);
             lo..=hi.min(lo.saturating_add(MAX_SPAN))
         };
         for y in range(1, 1) {
@@ -128,7 +128,10 @@ impl VanillaPhysics {
     ) -> bool {
         let mut free = true;
         self.around(blocks, body, who, |_, shape, origin| {
-            free = free && !shape.iter().any(|b| b.moved(origin).intersects(&body));
+            free = free
+                && !shape
+                    .iter()
+                    .any(|b| b.moved(origin.into()).intersects(&body));
         });
         free
     }
@@ -145,11 +148,11 @@ impl VanillaPhysics {
         let boxes = |area| {
             let mut found = Vec::new();
             self.around(blocks, area, who, |_, shape, origin| {
-                found.extend(shape.iter().map(|b| b.moved(origin)));
+                found.extend(shape.iter().map(|b| b.moved(origin.into())));
             });
             found
         };
-        let near = boxes(body.expanded(motion));
+        let near = boxes(body.expanded(motion.into()));
         let flat = slide(&near, body, motion);
         let [mx, my, mz] = motion;
         let [fx, fy, fz] = flat;
@@ -160,20 +163,20 @@ impl VanillaPhysics {
             return flat;
         }
         let base = if lands {
-            body.moved([0.0, fy, 0.0])
+            body.moved([0.0, fy, 0.0].into())
         } else {
             body
         };
-        let mut area = base.expanded([mx, f64::from(step), mz]);
+        let mut area = base.expanded([mx, f64::from(step), mz].into());
         if !lands {
-            area = area.expanded([0.0, -f64::from(1.0e-5_f32), 0.0]);
+            area = area.expanded([0.0, -f64::from(1.0e-5_f32), 0.0].into());
         }
         let all = boxes(area);
-        let heights = step_heights(&all, at(base.min, 1), step, fy);
+        let heights = step_heights(&all, at(base.min.into(), 1), step, fy);
         for h in heights {
             let [x, y, z] = slide(&all, base, [mx, f64::from(h), mz]);
             if horizontal([x, y, z]) > horizontal(flat) {
-                return [x, y - (at(body.min, 1) - at(base.min, 1)), z];
+                return [x, y - (at(body.min.into(), 1) - at(base.min.into(), 1)), z];
             }
         }
         flat
@@ -190,7 +193,7 @@ impl VanillaPhysics {
 fn step_heights(boxes: &[Aabb], feet: f64, step: f32, fallen: f64) -> Vec<f32> {
     let mut heights: Vec<f32> = boxes
         .iter()
-        .flat_map(|b| [at(b.min, 1), at(b.max, 1)])
+        .flat_map(|b| [at(b.min.into(), 1), at(b.max.into(), 1)])
         .map(|y| (y - feet) as f32)
         .filter(|&h| h >= 0.0 && h <= step && h != fallen as f32)
         .collect();
