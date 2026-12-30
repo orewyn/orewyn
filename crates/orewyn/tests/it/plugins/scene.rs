@@ -138,6 +138,8 @@ async fn a_scene_places_and_changes_mobs() {
         mob(c, "cow") == Some((4.5, 63.0, 4.5))
     })
     .await;
+    scene::item(&instance, [1, 62, 1], "stick");
+    shows(&mut ann, "the item lies", |c| mob(c, "item").is_some()).await;
     scene::kill(&instance, "@e[type=pig]");
     shows(&mut ann, "the pig is gone", |c| mob(c, "pig").is_none()).await;
 

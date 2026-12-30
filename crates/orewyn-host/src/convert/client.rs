@@ -36,7 +36,7 @@ fn hand(h: Hand) -> pe::Hand {
     }
 }
 
-fn face(f: Face) -> pe::BlockFace {
+pub(super) fn face(f: Face) -> pe::BlockFace {
     match f {
         Face::Down => pe::BlockFace::Down,
         Face::Up => pe::BlockFace::Up,

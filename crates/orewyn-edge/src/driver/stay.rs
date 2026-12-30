@@ -8,10 +8,12 @@ use crate::protocol::{Uuid, marker};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 
+mod listed;
+
+use self::listed::list;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::roster::Member;
 use crate::edge::sessions::Session;
 use crate::edge::states::external::{self, Carried, Relayed};
 use crate::edge::states::handover::Handover;
@@ -66,6 +68,14 @@ pub(super) async fn run(
         connection,
     };
     let result = loop {
+        // A proxy names its instances, and moves its players between them.
+        let here = match &at {
+            At::Game(_) => stay.ctx.game.clone(),
+            At::External(relayed) => Some(relayed.name().to_owned()),
+        };
+        if let Some(here) = here {
+            stay.session.at(&profile.name, &here);
+        }
         let moving = match at {
             At::Game(there) => on_game(*there, &mut stay, profile).await.map(Some),
             At::External(relayed) => on_external(*relayed, &mut stay, profile).await,
@@ -120,6 +130,7 @@ async fn on_game(there: Game, stay: &mut Stay<'_>, profile: &Profile) -> Result<
         commands,
         replaced: stay.session.replaced(),
         handover,
+        asked: &mut stay.session.asked,
     };
     let moved = play::run(
         &mut io,
@@ -146,32 +157,13 @@ async fn on_external(
         profile,
         connection: &mut stay.connection,
         replaced: stay.session.replaced(),
+        asked: &mut stay.session.asked,
     };
     let moving = external::relay(relayed, &stay.ctx, carried).await?;
     if moving.is_some() {
         stay.session.leave(|| {});
     }
     Ok(moving.map(|(io, next)| (io, next, None)))
-}
-
-/// Puts the player in the roster, before the kernel can name them to others,
-/// and returns their entity ID.
-/// A player who stays in play keeps the ID: only a login packet changes it.
-fn list(
-    ctx: &EdgeContext,
-    profile: &Profile,
-    connection: &ConnectionInfo,
-    keep: Option<i32>,
-) -> i32 {
-    let entity_id = keep.unwrap_or_else(|| ctx.shared.entity_id());
-    ctx.roster.add(Member {
-        entity_id,
-        profile: profile.clone(),
-        skin_parts: connection.client.skin_parts,
-        allows_listing: connection.client.allows_listing,
-        vanished: false,
-    });
-    entity_id
 }
 
 /// Takes a player who left one instance to the next.

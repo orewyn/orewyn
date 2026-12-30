@@ -38,3 +38,14 @@ pub(crate) fn effect(
     who.iter()
         .try_for_each(|e| ctx.add_effect_any(e.uuid, effect, amplifier, ticks, true))
 }
+
+/// One item at the middle of a block, with the pickup delay that never ends.
+pub(crate) fn item(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    at: BlockPos,
+    item: &Item,
+) -> Result<(), Error> {
+    let [x, y, z] = [at.x, at.y, at.z].map(f64::from);
+    ctx.spawn_item(world, [x + 0.5, y, z + 0.5], [0.0; 3], item, 32_767)
+}

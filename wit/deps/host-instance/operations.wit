@@ -1,0 +1,115 @@
+package host:instance@0.1.0;
+
+/// The backups of the instance, which copy what is saved, as `backup.interval`
+/// does. Needs the permission `host:instance/backups`. Decide cannot call them.
+///
+/// orewyn:contract host
+interface backups {
+  /// The backups as they stood when the tick began.
+  record state {
+    /// Whether the instance makes backups.
+    available: bool,
+    /// Whether one is asked for or runs.
+    running: bool,
+    /// How many have ended since the start, well or not. A plugin that started
+    /// one waits until this grows.
+    ended: u64,
+    /// How the last one ended: its name, or why it failed.
+    last: option<result<string, string>>,
+    /// The complete backups, the oldest first.
+    names: list<string>,
+  }
+
+  /// Starts a backup at the end of the tick. It is copied beside the ticks,
+  /// and `status` tells how it ended.
+  start: func() -> result<_, string>;
+
+  /// The backups.
+  status: func() -> result<state, string>;
+}
+
+/// Pre-generation runs, one for each world. Needs the permission
+/// `host:instance/pregeneration`. Decide cannot call them. A change applies at
+/// the end of the call's phase of the tick, and `runs` shows it from the next
+/// tick. A run goes on after a restart.
+///
+/// orewyn:contract host
+interface pregeneration {
+  /// How far the run of one world is.
+  record run {
+    /// The ID of the world.
+    %world: string,
+    /// The chunks that are done.
+    done: u64,
+    /// The chunks of its area.
+    total: u64,
+    /// The chunks that could not be loaded or generated.
+    missing: u64,
+    /// Whether it is paused.
+    paused: bool,
+  }
+
+  /// Generates the square that reaches `radius` blocks from the spawn.
+  start-around-spawn: func(%world: string, radius: u32) -> result<_, string>;
+
+  /// Generates the square that reaches `radius` blocks from a column.
+  start-around: func(%world: string, x: f64, z: f64, radius: u32) -> result<_, string>;
+
+  /// Generates what the world border holds.
+  start-border: func(%world: string) -> result<_, string>;
+
+  /// Pauses the run of a world.
+  pause: func(%world: string) -> result<_, string>;
+
+  /// Resumes a paused run.
+  resume: func(%world: string) -> result<_, string>;
+
+  /// Cancels the run of a world.
+  cancel: func(%world: string) -> result<_, string>;
+
+  /// The runs, sorted by world. A finished one goes once its chunks are saved.
+  runs: func() -> result<list<run>, string>;
+}
+
+/// The profiler, which times the tick calls of every plugin. Needs the
+/// permission `host:instance/profiler`. Decide cannot call it.
+///
+/// orewyn:contract host
+interface profiler {
+  /// What one plugin cost.
+  record row {
+    /// Its ID.
+    plugin: string,
+    /// The time of all its calls, in microseconds.
+    total-micros: u64,
+    /// The time of its longest call, in microseconds.
+    longest-micros: u64,
+    /// How many calls.
+    calls: u64,
+    /// The bytes its copies held at the end.
+    memory-bytes: u64,
+    /// Its traps in the run.
+    traps: u32,
+  }
+
+  /// A run that ended.
+  record summary {
+    /// The ticks that it lasted.
+    ticks: u64,
+    /// One row for each plugin, the one that took the most time first.
+    rows: list<row>,
+  }
+
+  /// Starts it at the end of the call's phase of the tick.
+  start: func() -> result<_, string>;
+
+  /// Stops it at the end of the call's phase of the tick. `report` has the
+  /// result from the next tick.
+  stop: func() -> result<_, string>;
+
+  /// Whether it runs.
+  running: func() -> result<bool, string>;
+
+  /// The report of the last run that ended, also of one that `/profiler` ran.
+  report: func() -> result<option<summary>, string>;
+}

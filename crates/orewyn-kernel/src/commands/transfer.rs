@@ -1,10 +1,11 @@
-//! `transfer`, and `instance`: the proxy moves players to another game instance
-//! ([ADR-0294](../../../../docs/adr/ADR-0294-switching-instances.md)).
+//! `transfer`: sends players to another address. The `instance` command is the
+//! proxy's, and a game instance only says so to its console
+//! ([ADR-3424](../../../../docs/adr/ADR-3424-the-proxy-provides-the-instance-command.md)).
 
 use crate::model::command::Invocation;
 use crate::model::{PlayerCommand, Travel};
 
-use super::Source;
+use super::{Connections, Source};
 use crate::kernel::tick::State;
 
 /// The port when none is given.
@@ -38,11 +39,17 @@ pub(super) fn transfer(st: &mut State, by: &Source, i: &Invocation) {
     }
 }
 
-pub(super) fn switch(st: &mut State, by: &Source, i: &Invocation) {
-    let name = i.arg("name");
-    let instance = name.to_owned();
-    // The proxy knows the instances, so it tells each player how it went.
-    if let Some(who) = send(st, by, i, &Travel::Switch { instance }) {
-        st.say_to(by, &format!("Asked the proxy to move {who} to {name}"));
+impl State {
+    /// Runs a line of a console. A game instance without a command of this
+    /// name says who has the proxy's.
+    pub(super) fn run_unless_proxys(&mut self, console: &Source, line: &str) {
+        let name = line.strip_prefix('/').unwrap_or(line).split(' ').next();
+        let proxys = self.commands.connections == Connections::Proxy && name == Some("instance");
+        if proxys && self.parse_command(console, line).is_err() {
+            self.reply(console, "The proxy has /instance");
+        } else {
+            // Why it did not run is part of what it said.
+            let _ = self.run_from(console, line);
+        }
     }
 }

@@ -107,6 +107,11 @@ pub fn fill(stage: &impl Stage, first: [i32; 3], opposite: [i32; 3], text: &str)
     );
 }
 
+/// Lays one item on a block, which no player picks up.
+pub fn item(stage: &impl Stage, position: [i32; 3], name: &str) {
+    stage.arrange("item", &format!("{} {name}", words(position)));
+}
+
 /// Summons a mob or a lightning bolt, with `data` as SNBT or with none when it is empty.
 pub fn summon(stage: &impl Stage, kind: &str, [x, y, z]: [f64; 3], data: &str) {
     stage.arrange("summon", &format!("{kind} {x} {y} {z} {data}"));

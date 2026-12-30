@@ -1,5 +1,6 @@
 //! The test plugins of `orewyn:player/break-block` and `place-block`.
 
+use orewyn::blocks::ItemCost;
 use orewyn::prelude::*;
 
 /// Keeps every block as it is.
@@ -108,5 +109,30 @@ impl ChangeDrops {
         without_drops(e)
             .add_drop(BlockDrop::new("minecraft:diamond", 2))
             .set_experience(7)
+    }
+}
+
+/// Says each item that is used on a block, stops cobblestone and takes the use of a
+/// honeycomb and an iron axe.
+#[orewyn::plugin(id = "test:item-on-block")]
+#[derive(Default)]
+pub(crate) struct ItemsOnBlocks;
+
+#[orewyn::handlers(id = "test:item-on-block")]
+impl ItemsOnBlocks {
+    #[orewyn::on("orewyn:player/use-item-on-block")]
+    fn decide(&mut self, _: &mut Ctx, e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+        match e.item.as_str() {
+            "minecraft:cobblestone" => Decisions::new().cancel(),
+            "minecraft:honeycomb" => Decisions::new().take(ItemCost::UseOne),
+            "minecraft:iron_axe" => Decisions::new().take(ItemCost::Damage(1)),
+            _ => Decisions::new(),
+        }
+    }
+
+    #[orewyn::react("orewyn:player/use-item-on-block")]
+    fn heard(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUseItemOnBlock>) {
+        let e = &r.event;
+        let _ = ctx.tell(e.player, &format!("on {} {}", e.item, e.block_id));
     }
 }

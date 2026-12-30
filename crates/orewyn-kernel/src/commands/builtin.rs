@@ -150,10 +150,6 @@ builtins! {
         "<hostname:word> <port:int(1..65535)>",
         "<hostname:word> <port:int(1..65535)> <targets:players>"
     ];
-    "instance" [] 2 transfer::switch, "Moves players to another instance of the cluster", [
-        "<name:word>",
-        "<name:word> <targets:players>"
-    ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
     "version" [] 0 info::version, "Shows the versions that the instance runs", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [

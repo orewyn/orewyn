@@ -63,6 +63,20 @@ impl Scene {
         blocks::set(ctx, world, from, to, state)
     }
 
+    /// Lays an item on a block, which nobody picks up.
+    #[orewyn::command("scene item <in:world> <at:block_pos> <item:text>")]
+    fn item(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        at: BlockPos,
+        item: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        entities::item(ctx, world, at, &items::parse(ctx, item)?)
+    }
+
     #[orewyn::command("scene give <who:players> <count:int(1..99)> <item:text>")]
     fn give(
         &mut self,

@@ -90,6 +90,7 @@ fn level(
         ("container", "host:inventory/read"),
         ("set-container", "host:inventory/write"),
         ("count-entities", "host:entities/read"),
+        ("entities-on", "host:entities/read"),
         ("spawn-natural", "host:entities/write"),
     ];
     let others = of_others.iter().filter(|p| functions.contains(&p.0));
