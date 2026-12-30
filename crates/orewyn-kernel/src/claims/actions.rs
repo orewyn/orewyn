@@ -1,6 +1,6 @@
 //! What a claim does beside setting blocks: scheduling ticks, block events and effects.
 
-use orewyn_shared::world::behaviour::{BlockView, Effect};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Pressing, TouchBox};
 use orewyn_shared::world::packed;
 use orewyn_shared::world::ticks::TickPriority;
 
@@ -12,6 +12,24 @@ impl Level {
     pub(super) fn state_at(&self, at: u64) -> Result<u32, String> {
         let state = self.chunks.state(packed::block_at(at).into());
         state.ok_or_else(|| "the block is not loaded".to_owned())
+    }
+
+    /// How many entities of `kind` press the box `area` of the block at `at`.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's.
+    pub fn entities_on(
+        &mut self,
+        world: Handle,
+        at: u64,
+        area: TouchBox,
+        kind: Pressing,
+    ) -> Result<u32, String> {
+        self.check(world)?;
+        Ok(self
+            .chunks
+            .pressing(packed::block_at(at).into(), area, kind))
     }
 
     /// Schedules a tick for the block that is at `at`, `delay` ticks from now.
