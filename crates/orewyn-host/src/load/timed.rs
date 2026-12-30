@@ -1,5 +1,7 @@
 //! How long the start of one plugin took.
 
+use orewyn_model::clock::{Clock, SystemClock};
+
 use crate::plugin::Manifest;
 use crate::plugin::logs::{self, Held};
 
@@ -14,10 +16,13 @@ pub(super) fn timed(
 ) -> (Started, Held) {
     logs::held(|| {
         let _load = span.enter();
-        let from = crate::kernel::replay::clock::now();
+        let from = SystemClock.now();
         let started = start();
         if started.is_ok() {
-            let (plugin, secs) = (manifest.id.clone(), from.elapsed().as_secs_f64());
+            let (plugin, secs) = (
+                manifest.id.clone(),
+                SystemClock.now().duration_since(from).as_secs_f64(),
+            );
             logs::in_turn(move || {
                 tracing::info!(
                     plugin.id = %plugin,
