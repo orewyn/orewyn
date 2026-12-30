@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use orewyn_model::clock::{Clock, sleep};
 use tempfile::TempDir;
 use tokio::net::UnixListener;
 use tokio::task::AbortHandle;
@@ -37,12 +38,18 @@ pub(crate) struct Relay {
     directory: TempDir,
     reason: Arc<Reason>,
     accept: AbortHandle,
+    clock: Arc<dyn Clock>,
 }
 
 impl Relay {
     /// Listens on the socket `file` in a directory of its own. `timeout` is
     /// how long a connection waits for a server that is not up yet.
-    fn open(server: Server, file: &str, timeout: Duration) -> Result<Self, Error> {
+    fn open(
+        server: Server,
+        file: &str,
+        timeout: Duration,
+        clock: Arc<dyn Clock>,
+    ) -> Result<Self, Error> {
         use std::os::unix::fs::PermissionsExt as _;
 
         let directory = tempfile::Builder::new()
@@ -52,11 +59,18 @@ impl Relay {
             .map_err(io_error)?;
         let listener = UnixListener::bind(directory.path().join(file)).map_err(io_error)?;
         let reason = Arc::new(Reason::default());
-        let accept = tokio::spawn(accept(listener, server, timeout, Arc::clone(&reason)));
+        let accept = tokio::spawn(accept(
+            listener,
+            server,
+            timeout,
+            Arc::clone(&reason),
+            Arc::clone(&clock),
+        ));
         Ok(Self {
             directory,
             reason,
             accept: accept.abort_handle(),
+            clock,
         })
     }
 
@@ -78,7 +92,7 @@ impl Relay {
         }
         let mut reason = self.reason.lock().unwrap_or_else(PoisonError::into_inner);
         match reason.take() {
-            Some((at, why)) if at.elapsed() < FRESH => why,
+            Some((at, why)) if self.clock.since(at) < FRESH => why,
             _ => error,
         }
     }
@@ -100,24 +114,26 @@ async fn accept(
     server: Server,
     timeout: Duration,
     reason: Arc<Reason>,
+    clock: Arc<dyn Clock>,
 ) -> ! {
     let server = Arc::new(server);
     loop {
         // The host can be out of files for a moment.
         let Ok((mut driver, _)) = listener.accept().await else {
-            tokio::time::sleep(RETRY).await;
+            sleep(RETRY).await;
             continue;
         };
         let (server, reason) = (Arc::clone(&server), Arc::clone(&reason));
+        let clock = Arc::clone(&clock);
         tokio::spawn(async move {
-            let done = match server.connect(timeout).await {
+            let done = match server.connect(timeout, &*clock).await {
                 Ok(stream) => pass(&mut driver, stream, server.limit()).await,
                 Err(why) => Err(why),
             };
             // The driver sees the end only after the reason is there.
             if let Err(why) = done {
                 let mut reason = reason.lock().unwrap_or_else(PoisonError::into_inner);
-                *reason = Some((Instant::now(), why));
+                *reason = Some((clock.now(), why));
             }
             drop(driver);
         });

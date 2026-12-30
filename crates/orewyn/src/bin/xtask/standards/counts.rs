@@ -22,8 +22,8 @@ pub(super) struct Ratchet {
     pub(super) what: &'static str,
     /// What to write instead.
     pub(super) instead: &'static str,
-    /// The lines of a file that break the rule.
-    pub(super) find: fn(&str) -> syn::Result<Vec<usize>>,
+    /// The lines of a file that break the rule, from its path and its text.
+    pub(super) find: fn(&str, &str) -> syn::Result<Vec<usize>>,
 }
 
 impl Ratchet {
@@ -42,7 +42,7 @@ impl Ratchet {
         }
         let mut found = BTreeMap::new();
         for Source { path, text } in sources {
-            let lines = (self.find)(text).with_context(|| format!("parsing {path}"))?;
+            let lines = (self.find)(path, text).with_context(|| format!("parsing {path}"))?;
             if !lines.is_empty() {
                 found.insert(path.clone(), lines);
             }
@@ -115,7 +115,7 @@ impl Ratchet {
             let Some(text) = super::git_text(root, &["show", &format!("{base}:{path}")])? else {
                 continue;
             };
-            let there = (self.find)(&text)
+            let there = (self.find)(path, &text)
                 .with_context(|| format!("parsing {path} of main"))?
                 .len();
             if there > before {

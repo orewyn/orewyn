@@ -1,5 +1,6 @@
 use std::io;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::task::{Context, Poll, ready};
 use std::time::Duration;
 
@@ -9,6 +10,8 @@ use sqlx_core::net::tls::{CertificateInput, TlsConfig, TlsConnector, connector, 
 use sqlx_core::net::{Socket, SocketIntoBox};
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _, ReadBuf};
 use tokio::sync::OnceCell;
+
+use orewyn_model::clock::Clock;
 
 use super::connect::{Address, Server, Stream};
 use super::{Relay, io_error};
@@ -21,11 +24,12 @@ const SSL_REQUEST: [u8; 8] = [0, 0, 0, 8, 0x04, 0xd2, 0x16, 0x2f];
 pub(in super::super) fn postgres(
     options: PgConnectOptions,
     timeout: Duration,
+    clock: &Arc<dyn Clock>,
 ) -> Result<(PgConnectOptions, Option<Relay>), Error> {
     // The driver looks for this name in the directory that it is given.
     let file = format!(".s.PGSQL.{}", options.get_port());
     let server = server(&options, &file);
-    let relay = Relay::open(server, &file, timeout)?;
+    let relay = Relay::open(server, &file, timeout, Arc::clone(clock))?;
     let options = options
         .socket(relay.directory())
         .ssl_mode(PgSslMode::Disable);
