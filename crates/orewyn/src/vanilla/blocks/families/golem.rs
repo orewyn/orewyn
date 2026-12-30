@@ -169,7 +169,7 @@ impl Head<'_> {
             0.0
         };
         let feet = [px + 0.5, py + above, pz + 0.5];
-        reaction.spawns.push((shape.mob, feet, yaw));
+        reaction.spawns.push((shape.mob, feet.into(), yaw));
         reaction
     }
 

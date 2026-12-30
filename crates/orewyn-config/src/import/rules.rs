@@ -17,6 +17,7 @@ const FLAGS: &[(&str, &[&str])] = &[
     ("hide-online-players", &["hide-online-players"]),
     ("log-ips", &["log", "player-addresses"]),
     ("online-mode", &["online-mode"]),
+    ("prevent-proxy-connections", &["prevent-proxy-connections"]),
     ("white-list", &["white-list"]),
 ];
 
@@ -71,15 +72,7 @@ const WITHOUT: &[(&str, &str)] = &[
         "key-rotation-period-seconds",
         "Orewyn has no key rotation setting",
     ),
-    (
-        "max-chained-neighbor-updates",
-        "a chain of neighbour updates is always cut at vanilla's default of 1000000",
-    ),
     ("max-world-size", "set the world border with `worldborder`"),
-    (
-        "prevent-proxy-connections",
-        "Orewyn does not compare the address with Mojang's",
-    ),
     (
         "status-contact-details",
         "Orewyn does not send contact details",
@@ -115,8 +108,23 @@ fn region_compression(draft: &mut Draft) {
     }
 }
 
+/// A negative number is no limit in vanilla, and Orewyn says that with 0. Vanilla's 0 runs no
+/// update at all: 1 is the nearest that Orewyn has.
+fn chained_updates(draft: &mut Draft) {
+    if let Some(n) = draft.number("max-chained-neighbor-updates", ANY) {
+        let n = match n {
+            0 => 1,
+            n => n.clamp(0, i64::from(u32::MAX)),
+        };
+        draft.set(
+            "max-chained-neighbor-updates",
+            &["worlds", "max-chained-neighbor-updates"],
+            n,
+        );
+    }
+}
+
 /// Carries the plain properties, and names every property that is left.
-// complexity: 21, from before the limit (#1446)
 pub(super) fn apply(draft: &mut Draft) {
     for (name, path) in FLAGS {
         if let Some(flag) = draft.flag(name) {
@@ -153,6 +161,7 @@ pub(super) fn apply(draft: &mut Draft) {
             draft.set(name, &[key], n.clamp(0, i64::from(u32::MAX)));
         }
     }
+    chained_updates(draft);
     if let Some(n) = draft.number("network-compression-threshold", -1..=i64::from(i32::MAX)) {
         draft.set(
             "network-compression-threshold",
@@ -166,6 +175,11 @@ pub(super) fn apply(draft: &mut Draft) {
     {
         draft.set("rate-limit", &["max-packets-per-second"], n);
     }
+    name_the_rest(draft);
+}
+
+/// Names the properties that Orewyn has no key for, then those that it does not know.
+fn name_the_rest(draft: &mut Draft) {
     for (name, why) in WITHOUT {
         if draft.take(name).is_some() {
             draft.note(name, *why);

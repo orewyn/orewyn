@@ -52,7 +52,8 @@ impl State {
         }
         self.physics_of(player).is_some_and(|physics| {
             let blocks = self.loaded(player);
-            let fits = |height| physics.is_free(&blocks, Aabb::of_entity(p.block(), WIDTH, height));
+            let fits =
+                |height| physics.is_free(&blocks, Aabb::of_entity(p.block().into(), WIDTH, height));
             !fits(HEIGHTS[1]) && fits(HEIGHTS[2])
         })
     }

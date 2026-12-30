@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use orewyn::chunks::mobs::{
     ClickAnswer, EMPTY_HAND, MobAction, MobLooks, MobMind, MobSenses, MobWorld,
 };
+use orewyn::chunks::{BlockPos, Vec3};
 
 /// What the allay keeps from tick to tick.
 #[derive(Debug, Default)]
@@ -31,9 +32,9 @@ impl MobMind for Fetcher {
             self.dancing = !self.dancing;
             action.looks = MobLooks::default().flag("dancing", self.dancing);
         }
-        let note = senses
-            .note
-            .map(|[x, y, z]| [f64::from(x) + 0.5, f64::from(y + 1), f64::from(z) + 0.5]);
+        let note = senses.note.map(|BlockPos { x, y, z }| {
+            Vec3::new(f64::from(x) + 0.5, f64::from(y + 1), f64::from(z) + 0.5)
+        });
         action.teleport = note.or_else(|| senses.items.first().map(|item| item.feet));
         action
     }

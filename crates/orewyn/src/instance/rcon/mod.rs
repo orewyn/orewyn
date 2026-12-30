@@ -8,6 +8,7 @@
 
 pub(super) mod protocol;
 
+use crate::clock::{self, Clock};
 use crate::instance::admin::accept;
 use std::io;
 use std::net::IpAddr;
@@ -49,6 +50,7 @@ struct Rcon {
 pub(crate) async fn serve(
     listener: TcpListener,
     password: String,
+    clock: Arc<dyn Clock>,
     console: EdgeLink,
     stop: CancellationToken,
     tasks: TaskTracker,
@@ -56,7 +58,7 @@ pub(crate) async fn serve(
     let rcon = Arc::new(Rcon {
         password,
         console,
-        guard: Guard::default(),
+        guard: Guard::new(clock),
         stop: stop.clone(),
     });
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
@@ -145,7 +147,7 @@ impl Rcon {
                 // Held with the places, so that a guess costs this time also
                 // when its client does not wait for the answer.
                 tokio::select! {
-                    () = tokio::time::sleep(self.guard.failed(address)) => {}
+                    () = clock::sleep(self.guard.failed(address)) => {}
                     () = self.stop.cancelled() => return Ok(()),
                 }
             }

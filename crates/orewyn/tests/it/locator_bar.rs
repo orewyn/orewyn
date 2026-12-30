@@ -2,6 +2,7 @@
 //! what `/waypoint` changes (issue 416).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::InGame;
 
 use std::time::Duration;
@@ -40,8 +41,8 @@ fn told(seen: &[Seen]) -> Vec<Told> {
 /// What the client is told until there are `count` changes, plus what follows shortly.
 async fn next(client: &mut TestClient, count: usize) -> Vec<Told> {
     let mut got = told(&seen(client, 300).await);
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while got.len() < count && tokio::time::Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while got.len() < count && clock::now() < deadline {
         got.extend(told(&seen(client, 200).await));
     }
     got
@@ -81,8 +82,8 @@ async fn run(instance: &Instance, client: &mut TestClient, line: &str, count: us
 async fn a_client_follows_another_player_at_every_distance() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    assert!(told(&seen(&mut ann, 300).await).is_empty(), "nobody else");
     let mut bob = joined(&instance, "Bob").await;
+    // This is the first that Ann is told: there is no waypoint while nobody else is there.
     assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, block(0))]);
 
     let tp = |x: &str| format!("tp Bob {x} 63 0.5");

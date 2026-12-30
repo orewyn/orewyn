@@ -2,35 +2,33 @@
 //! after another on the threads of the plugins
 //! ([ADR-0790](../../../../docs/adr/ADR-0790-plugins-run-on-threads-with-inboxes.md)).
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::any::Any;
-use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::mpsc::{Receiver, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use crate::kernel::replay::clock;
 use crate::kernel::tick::beside::Beside;
+
+mod inbox;
+#[cfg(test)]
+mod model;
+
+use inbox::Inbox;
 
 type Letter = Box<dyn FnOnce() + Send>;
 
 #[derive(Default)]
-struct Inbox {
-    letters: VecDeque<(u64, Letter)>,
-    /// The letter that runs now.
-    running: Option<u64>,
-    /// Whether a thread is taking the letters.
-    draining: bool,
-    /// The letter that ran when the tick stopped waiting, until it ends.
-    stalled: Option<u64>,
-    posted: u64,
+struct Held {
+    inbox: Inbox<Letter>,
     /// The panic of a letter, until a thread of the kernel takes it on.
     panic: Option<Box<dyn Any + Send>>,
 }
 
 /// One lane of plugins.
 #[derive(Default)]
-pub(crate) struct Lane(Mutex<Inbox>);
+pub(crate) struct Lane(Mutex<Held>);
 
 /// The answer of a posted letter, to wait for.
 pub(crate) struct Ticket<R> {
@@ -40,18 +38,18 @@ pub(crate) struct Ticket<R> {
 }
 
 impl Lane {
-    fn inbox(&self) -> MutexGuard<'_, Inbox> {
+    fn held(&self) -> MutexGuard<'_, Held> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Whether a call that the tick gave up still runs.
     pub(crate) fn stalled(&self) -> bool {
-        self.inbox().stalled.is_some()
+        self.held().inbox.stalled()
     }
 
     /// Goes on with the panic of a letter, if there was one, in the calling thread.
     fn resume(&self) {
-        let panic = self.inbox().panic.take();
+        let panic = self.held().panic.take();
         if let Some(panic) = panic {
             resume_unwind(panic);
         }
@@ -73,16 +71,10 @@ impl Lane {
             match catch_unwind(AssertUnwindSafe(work)) {
                 // Nobody listens when the tick gave the call up.
                 Ok(done) => drop(tx.send(done)),
-                Err(panic) => lane.inbox().panic = Some(panic),
+                Err(panic) => lane.held().panic = Some(panic),
             }
         });
-        let (id, idle) = {
-            let mut inbox = self.inbox();
-            inbox.posted += 1;
-            let id = inbox.posted;
-            inbox.letters.push_back((id, letter));
-            (id, !std::mem::replace(&mut inbox.draining, true))
-        };
+        let (id, idle) = self.held().inbox.post(letter);
         if idle {
             let lane = Arc::clone(self);
             threads.run(move || lane.drain());
@@ -97,29 +89,14 @@ impl Lane {
     /// Runs the letters until none is left.
     fn drain(&self) {
         loop {
-            let (id, letter) = {
-                let mut inbox = self.inbox();
-                let Some((id, letter)) = inbox.letters.pop_front() else {
-                    inbox.draining = false;
-                    return;
-                };
-                inbox.running = Some(id);
-                (id, letter)
+            // A statement of its own, so that the lock is free while the letter runs.
+            let next = self.held().inbox.take();
+            let Some((id, letter)) = next else {
+                return;
             };
             letter();
-            let mut inbox = self.inbox();
-            inbox.running = None;
-            if inbox.stalled == Some(id) {
-                inbox.stalled = None;
-            }
+            self.held().inbox.finished(id);
         }
-    }
-
-    /// Takes a letter out of the inbox. What runs meanwhile stalls the lane until it ends.
-    fn give_up(&self, id: u64) {
-        let mut inbox = self.inbox();
-        inbox.letters.retain(|(letter, _)| *letter != id);
-        inbox.stalled = inbox.running.or(inbox.stalled);
     }
 }
 
@@ -129,10 +106,10 @@ impl<R> Ticket<R> {
     /// the lane goes on in this thread.
     pub(crate) fn wait(self, until: Option<Instant>) -> Option<R> {
         let answer = if let Some(until) = until {
-            let left = until.saturating_duration_since(clock::now());
+            let left = until.saturating_duration_since(SystemClock.now());
             let answer = self.answer.recv_timeout(left).ok();
             if answer.is_none() {
-                self.lane.give_up(self.id);
+                self.lane.held().inbox.give_up(self.id);
             }
             answer
         } else {
@@ -175,7 +152,7 @@ mod tests {
     use crate::kernel::tick::beside::Kind;
 
     fn soon() -> Instant {
-        clock::now() + Duration::from_millis(20)
+        SystemClock.now() + Duration::from_millis(20)
     }
 
     #[test]
@@ -207,7 +184,7 @@ mod tests {
             resume_unwind(Box::new("late"))
         });
         runs.recv().unwrap();
-        assert!(bomb.wait(Some(clock::now())).is_none());
+        assert!(bomb.wait(Some(SystemClock.now())).is_none());
         release.send(()).unwrap();
         while lane.stalled() {
             std::thread::yield_now();

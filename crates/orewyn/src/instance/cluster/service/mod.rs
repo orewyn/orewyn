@@ -13,14 +13,14 @@ mod providers;
 mod sqlite;
 mod storage;
 
+use crate::clock::{Clock, SystemClock};
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Context as _;
 use tokio::sync::{broadcast, watch};
-use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -105,10 +105,12 @@ impl Service {
         let links = linked.clone();
         metrics.of_links(move || links.borrow().len());
         metrics.serve(endpoint, &shutdown, &tasks);
+        let clock = Arc::new(SystemClock);
         let held = Held {
             linked: set,
             storage: Arc::clone(&storage),
-            started: Instant::now(),
+            started: clock.now(),
+            clock,
             lost: Arc::default(),
             changed: broadcast::channel(CHANGES).0,
             calls,
@@ -180,6 +182,7 @@ impl Service {
 struct Held {
     linked: Linked,
     storage: Arc<dyn ServiceStorage>,
+    clock: Arc<dyn Clock>,
     started: Instant,
     /// When each game instance lost a link.
     lost: Arc<Mutex<BTreeMap<String, Instant>>>,
@@ -197,6 +200,6 @@ impl Held {
     fn gone(&self, game: &str) -> bool {
         let lost = self.lost.lock().unwrap_or_else(PoisonError::into_inner);
         let since = lost.get(game).unwrap_or(&self.started);
-        since.elapsed() >= RELINK && !self.linked.borrow().iter().any(|name| name == game)
+        self.clock.since(*since) >= RELINK && !self.linked.borrow().iter().any(|name| name == game)
     }
 }

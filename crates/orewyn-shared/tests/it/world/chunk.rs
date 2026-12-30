@@ -49,9 +49,9 @@ fn a_new_chunk_is_not_lit_and_that_differs_from_all_zero() {
     let mut c = chunk();
     assert!(!c.light.is_lit());
     assert_eq!(c.light_at(true, -45, 0, 120), None);
-    c.light.sky[5] = SectionLight::Uniform(0);
+    c.light.make_mut().sky[5] = SectionLight::Uniform(0);
     assert_eq!(c.light_at(true, -45, 0, 120), Some(0), "lit and dark");
-    c.light.sky[5].set(3, 3, 3, 12);
+    c.light.make_mut().sky[5].set(3, 3, 3, 12);
     assert_eq!(c.light.sky[5].get(3, 3, 3), Some(12));
     assert_eq!(c.light.sky[5].get(4, 3, 3), Some(0));
 }
@@ -71,14 +71,14 @@ fn busy_chunk() -> Chunk {
     c.heightmaps
         .set_map(HeightmapKind::MotionBlocking, [71; 256]);
     c.heightmaps.set_map(HeightmapKind::WorldSurface, [72; 256]);
-    c.light.sky[3] = SectionLight::Uniform(15);
-    c.light.block[4].set(1, 2, 3, 7);
+    c.light.make_mut().sky[3] = SectionLight::Uniform(15);
+    c.light.make_mut().block[4].set(1, 2, 3, 7);
     let p = BlockPos {
         x: -40,
         y: 70,
         z: 115,
     };
-    c.block_entities.insert(
+    c.block_entities.make_mut().insert(
         p,
         BlockEntity {
             pos: p,
@@ -93,7 +93,7 @@ fn busy_chunk() -> Chunk {
     };
     c.ticks.blocks = vec![tick.clone()];
     c.ticks.fluids = vec![tick];
-    c.opaque = vec![10, 0, 0];
+    c.opaque = vec![10, 0, 0].into();
     c
 }
 
@@ -151,7 +151,7 @@ fn the_small_tables_survive_their_bytes() {
     );
     assert_eq!(decode_spawn(&encode_spawn(None)).ok(), Some(None));
     assert_eq!(
-        decode_spawn(&encode_spawn(Some((1, -2, 3)))).ok(),
-        Some(Some((1, -2, 3)))
+        decode_spawn(&encode_spawn(Some([1, -2, 3].into()))).ok(),
+        Some(Some([1, -2, 3].into()))
     );
 }

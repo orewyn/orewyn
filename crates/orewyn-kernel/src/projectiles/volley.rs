@@ -87,7 +87,8 @@ impl State {
         let eyes = f64::from(eyes * e.scale()) - BELOW_EYES;
         let mut start = [feet[0], feet[1] + eyes, feet[2]];
         let goes_for = e.anger.map(|a| a.at);
-        let way = [0, 1, 2].map(|i| shot.at[i] - start[i]);
+        let aim = <[f64; 3]>::from(shot.at);
+        let way = [0, 1, 2].map(|i| aim[i] - start[i]);
         let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
         let kind = kind_of(shot.projectile);
         let Some(entity) = EntityKind::by_name(kind.entity()) else {

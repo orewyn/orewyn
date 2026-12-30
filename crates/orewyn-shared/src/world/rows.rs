@@ -3,13 +3,15 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::vec3::Vec3;
+
 /// One loose item.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LooseItemRow {
     /// Its UUID, which names it in the calls that take from it.
     pub uuid: u128,
     /// Where it lies.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Its stack, packed as [`crate::world::item_stacks`] says, in slot 0.
     pub item: Vec<u8>,
 }
@@ -22,9 +24,9 @@ pub struct CartRow {
     /// Its type, without `minecraft:`.
     pub kind: String,
     /// Its feet.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// In blocks per tick.
-    pub velocity: [f64; 3],
+    pub velocity: Vec3,
 }
 
 /// One living mob.
@@ -35,5 +37,5 @@ pub struct NearMobRow {
     /// Its type, without `minecraft:`.
     pub kind: String,
     /// Its feet.
-    pub position: [f64; 3],
+    pub position: Vec3,
 }

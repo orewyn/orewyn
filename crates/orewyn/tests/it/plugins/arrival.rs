@@ -1,6 +1,7 @@
 //! A plugin reads when inside its tick each client message arrived, and a
 //! replay gives it the same values (ADR-0486).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::instance::replay::run;
@@ -14,7 +15,7 @@ use crate::common::worlds::{TWO_WORLDS, join, seen};
 /// The tick and the arrival of two swings that are 5 ms apart.
 async fn two_swings(ann: &mut TestClient) -> Vec<(u64, u64)> {
     ann.swing().await.unwrap();
-    tokio::time::sleep(Duration::from_millis(5)).await;
+    clock::sleep(Duration::from_millis(5)).await;
     ann.swing().await.unwrap();
     seen(ann, 300).await;
     ann.custom_payload("test:arrivals", b"").await.unwrap();

@@ -2,6 +2,7 @@
 //! and a structure file that vanilla saved, which a client opens (milestone 0.2.1).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use common::building::{joined, providers, state, state_of, world};
@@ -9,7 +10,7 @@ use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
 use orewyn::instance::Instance;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 #[tokio::test]
 async fn a_plugin_builds_over_a_tick_limit_and_places_filled_chests() {
@@ -35,14 +36,14 @@ async fn a_plugin_builds_over_a_tick_limit_and_places_filled_chests() {
         ((0, 63, 2), state_of("chest[facing=east]")),
         ((-1, 64, 2), state_of("oak_stairs[facing=west]")),
     ];
-    let started = Instant::now();
+    let started = clock::now();
     let mut messages = Vec::new();
     while !built
         .iter()
         .all(|&((x, y, z), block)| ann.client.block_at(x, y, z) == block)
     {
         assert!(
-            started.elapsed() < Duration::from_secs(180)
+            clock::since(started) < Duration::from_secs(180)
                 && !common::logs::has_line(&["the plugin trapped"]),
             "{messages:?} {:#?}",
             common::logs::lines()

@@ -57,7 +57,7 @@ async fn run(
         && !ctx
             .shared
             .logins
-            .allow(connection.remote_ip, std::time::Instant::now())
+            .allow(connection.remote_ip, ctx.clock.now())
     {
         let reason = plain("You are logging in too often. Wait a moment and try again.");
         return Err(disconnect(&mut io, reason).await);
@@ -77,7 +77,9 @@ async fn run(
             name,
             properties: Vec::new(),
         },
-        Auth::Online(service) => online::run(&mut io, name, service, ctx).await?,
+        Auth::Online(service) => {
+            online::run(&mut io, name, service, ctx, connection.remote_ip).await?
+        }
         Auth::Forwarded(secret) => {
             let player = forwarded::run(&mut io, secret, ctx).await?;
             forwarded_ip = Some(player.address);

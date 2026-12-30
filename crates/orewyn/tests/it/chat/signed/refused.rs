@@ -1,12 +1,13 @@
 //! What vanilla refuses of signed chat, and how.
 
+use crate::common::clock;
 use orewyn::tools::testclient::protocol::VarInt;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::ChatAck;
 use orewyn::tools::testclient::{Seen, StubSessionService, Tamper, TestClient};
 
 use super::{ANN, BOB, from_now, lines, signer, start};
 use crate::common::movement::PATIENCE;
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::{hears_only, message, seen};
 
 /// The translation key that the instance disconnects the client with.
 async fn disconnected(client: &mut TestClient) -> String {
@@ -21,8 +22,7 @@ async fn disconnected(client: &mut TestClient) -> String {
 /// Says `text` with `tamper`, and expects the red line `key` and nothing else.
 async fn refused(client: &mut TestClient, (text, tamper): (&str, Tamper), key: &str) {
     client.say_tampered(text, tamper).await.unwrap();
-    let red = message(&format!("[red]{key}"));
-    assert_eq!(seen(client, 800).await, [red], "{text}");
+    hears_only(client, &message(&format!("[red]{key}"))).await;
 }
 
 #[tokio::test]
@@ -38,11 +38,11 @@ async fn a_wrong_signature_or_an_older_time_breaks_the_chain() {
         seen(&mut bob, 300).await;
         bob.take_chat();
         ann.say("first").await.unwrap();
-        assert_eq!(lines(&mut ann).await.len(), 1);
+        assert_eq!(lines(&mut ann, 1).await.len(), 1);
         refused(&mut ann, ("wrong", tamper), key).await;
         let broken = "chat.disabled.chain_broken";
         refused(&mut ann, ("after", Tamper::No), broken).await;
-        assert_eq!(lines(&mut bob).await.len(), 1, "only the first");
+        assert_eq!(lines(&mut bob, 1).await.len(), 1, "only the first");
         drop(ann);
         seen(&mut bob, 500).await;
     }
@@ -57,7 +57,7 @@ async fn an_expired_key_cannot_chat() {
     let key = stub.player_key(ANN, from_now(-1)).unwrap();
     // A later expiry than none: the first session of the connection is taken.
     drop(ann);
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    clock::sleep(std::time::Duration::from_millis(500)).await;
     let (client, _) = super::enter(instance.local_addr(), &stub, ("Ann", ANN)).await;
     ann = client;
     ann.chat_session(key).await.unwrap();

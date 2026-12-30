@@ -52,7 +52,7 @@ impl SquidMind {
             self.way = way.map(f64::from);
         }
         if let Some(from) = senses.threat.filter(|_| swims) {
-            self.flee(senses.feet, from, world);
+            self.flee(senses.feet.into(), from.into(), world);
         }
     }
 
@@ -60,8 +60,8 @@ impl SquidMind {
         let off: [f64; 3] = std::array::from_fn(|i| feet[i] - from[i]);
         let far = off.iter().map(|v| v * v).sum::<f64>().sqrt();
         let at = block_of(std::array::from_fn(|i| feet[i] + off[i]));
-        let water = world.water(at);
-        if far >= FEARS || (!water && world.solid(at)) {
+        let water = world.water(at.into());
+        if far >= FEARS || (!water && world.solid(at.into())) {
             return;
         }
         let speed = FLEE - (far - EASES).max(0.0) / EASES;
@@ -85,7 +85,7 @@ impl SquidMind {
         let jet = if self.beat >= PI {
             Some(Jet::Glide)
         } else {
-            (self.beat > PI * 0.75).then_some(Jet::Push(self.way))
+            (self.beat > PI * 0.75).then_some(Jet::Push(self.way.into()))
         };
         jet.filter(|_| swims)
     }
@@ -114,7 +114,7 @@ fn face(yaw: f32, way: [f64; 3]) -> f32 {
 
 impl MobMind for SquidMind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
-        let swims = world.water(block_of(senses.feet));
+        let swims = world.water(block_of(senses.feet.into()).into());
         self.choose(&senses, world, swims);
         let jet = self.beat(swims);
         let yaw = if swims {

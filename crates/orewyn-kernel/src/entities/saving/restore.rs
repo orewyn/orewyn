@@ -10,8 +10,8 @@ use crate::model::{EffectInstance, MetadataValue};
 
 /// Gives a new entity what was stored.
 pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
-    entity.velocity = saved.motion;
-    entity.rotation = saved.rotation;
+    entity.velocity = saved.motion.into();
+    entity.rotation = saved.rotation.into();
     entity.on_ground = saved.on_ground;
     entity.keep(saved.nbt.clone());
     if let Some(state) = &saved.state {

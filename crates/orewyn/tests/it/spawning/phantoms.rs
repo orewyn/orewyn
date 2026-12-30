@@ -1,11 +1,11 @@
 //! The game rule `spawn_phantoms`, as a client sees it.
 
+use crate::common::clock;
 use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
-use tokio::time::Instant;
 
 use crate::common;
 use common::building::{joined, providers, world};
@@ -44,13 +44,13 @@ async fn sprint(ann: &mut TestClient, ticks: i64) -> bool {
     let phantom = entity_kind("phantom");
     let end = ann.time().unwrap().0 + ticks;
     ann.command(&format!("dash {ticks}")).await.unwrap();
-    let (mut last, mut moved) = (0, Instant::now());
+    let (mut last, mut moved) = (0, clock::now());
     while ann.time().unwrap().0 < end {
         let now = ann.time().unwrap().0;
         if now != last {
-            (last, moved) = (now, Instant::now());
+            (last, moved) = (now, clock::now());
         }
-        assert!(moved.elapsed() < STILL, "the sprint stands still");
+        assert!(clock::since(moved) < STILL, "the sprint stands still");
         let got = ann.others_for(Duration::from_millis(200)).await.unwrap();
         let came = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == phantom);
         if got.iter().any(came) {

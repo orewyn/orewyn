@@ -6,7 +6,7 @@ use orewyn_shared::world::{normal, widening};
 use crate::kernel::chunks::WorldChunks;
 
 pub(super) fn step([x, y, z]: Pos, face: u8, by: i32) -> Pos {
-    let [dx, dy, dz] = normal(face);
+    let [dx, dy, dz] = <[i32; 3]>::from(normal(face));
     [x + dx * by, y + dy * by, z + dz * by]
 }
 

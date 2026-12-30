@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use orewyn_model::clock::sleep_blocking;
 use std::time::Duration;
 
 use orewyn_model::model::{
@@ -13,7 +14,7 @@ fn a_login_survives_a_tick_that_is_later_than_the_status_wait() {
     let status_wait = Duration::from_millis(5);
     let (link, events) = edge_channel(4, 4, status_wait);
     let kernel = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(100));
+        sleep_blocking(Duration::from_millis(100));
         for login in events.drain_login(1) {
             login.reply.send(LoginDecision::Allow).unwrap();
         }

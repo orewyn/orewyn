@@ -52,12 +52,12 @@ impl Entity {
         let out = (0.5 - turn.sin() * 0.5) * f64::from(self.scale());
         // Away from the side that it sits on: down, up, north, south, west and east.
         match self.shown(FACE) {
-            Some(MetadataValue::Direction(1)) => body.min[1] -= out,
-            Some(MetadataValue::Direction(2)) => body.max[2] += out,
-            Some(MetadataValue::Direction(3)) => body.min[2] -= out,
-            Some(MetadataValue::Direction(4)) => body.max[0] += out,
-            Some(MetadataValue::Direction(5)) => body.min[0] -= out,
-            _ => body.max[1] += out,
+            Some(MetadataValue::Direction(1)) => body.min.y -= out,
+            Some(MetadataValue::Direction(2)) => body.max.z += out,
+            Some(MetadataValue::Direction(3)) => body.min.z -= out,
+            Some(MetadataValue::Direction(4)) => body.max.x += out,
+            Some(MetadataValue::Direction(5)) => body.min.x -= out,
+            _ => body.max.y += out,
         }
         body
     }
@@ -94,14 +94,17 @@ mod tests {
     }
 
     fn opened(e: &Entity) -> Aabb {
-        e.opened(Aabb::of_entity(e.position, 1.0, 1.0))
+        e.opened(Aabb::of_entity(e.position.into(), 1.0, 1.0))
     }
 
     #[test]
     fn a_closed_one_has_its_armour_and_the_box_of_its_type() {
         let closed = shulker(&[]);
         assert_eq!(closed.shell_armor().to_bits(), COVERED.to_bits());
-        assert_eq!(opened(&closed), Aabb::of_entity(closed.position, 1.0, 1.0));
+        assert_eq!(
+            opened(&closed),
+            Aabb::of_entity(closed.position.into(), 1.0, 1.0)
+        );
     }
 
     #[test]
@@ -121,7 +124,8 @@ mod tests {
             ]);
             let body = opened(&open);
             let low = [1, 3, 5].contains(&face);
-            let far = if low { body.min[axis] } else { body.max[axis] };
+            let edge = if low { body.min } else { body.max };
+            let far = <[f64; 3]>::from(edge)[axis];
             assert!((far - end).abs() < 1e-9, "{face}: {body:?}");
             assert_eq!(open.shell_armor().to_bits(), 0.0_f64.to_bits());
         }

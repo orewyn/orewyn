@@ -3,7 +3,6 @@
 
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
-use std::time::Duration;
 
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::{
@@ -49,9 +48,7 @@ fn writer() {
             file.write_chunks(&[(i % 4, i / 4, &bytes)], Compression::Zlib, 1)
                 .unwrap();
             // Only now is there a file to kill the writer over: Linear creates none on open.
-            if (round, i) == (0, 0) {
-                println!("started");
-            }
+            println!("wrote");
         }
     }
 }
@@ -66,7 +63,7 @@ fn a_killed_writer_leaves_every_chunk_readable() {
 fn kill_writers(format: RegionFormat) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join(format!("r.0.0.{}", format.extension));
-    for delay in [20, 50, 90, 140] {
+    for writes in [20, 50, 90, 140] {
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([this_test("writer").as_str(), "--exact", "--nocapture"])
             .env("OREWYN_CRASH_FILE", &path)
@@ -75,11 +72,12 @@ fn kill_writers(format: RegionFormat) {
             .unwrap();
         let mut out = BufReader::new(child.stdout.take().unwrap());
         let mut line = String::new();
-        while !line.contains("started") {
+        let mut wrote = 0;
+        while wrote < writes {
             line.clear();
             assert!(out.read_line(&mut line).unwrap() > 0);
+            wrote += usize::from(line.contains("wrote"));
         }
-        std::thread::sleep(Duration::from_millis(delay));
         child.kill().unwrap();
         child.wait().unwrap();
         let mut file = open(&path, false);

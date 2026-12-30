@@ -1,5 +1,6 @@
 //! The tables of one instance with the edits of its plugins.
 
+use orewyn_shared::world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -195,8 +196,9 @@ impl LootBook for Book {
         self.with(|state| state.roll_with(loot))
     }
 
-    fn offsets(&self, what: Named, name: &str) -> Result<Vec<[i32; 3]>, Refused> {
-        self.with(|state| state.offsets(what, name))
+    fn offsets(&self, what: Named, name: &str) -> Result<Vec<BlockPos>, Refused> {
+        let offsets = self.with(|state| state.offsets(what, name))?;
+        Ok(offsets.into_iter().map(BlockPos::from).collect())
     }
 
     fn test(&self, loot: AskedLoot<'_>) -> Result<bool, Refused> {

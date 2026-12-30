@@ -66,7 +66,7 @@ async fn a_writer_defines_a_component_and_a_reader_sees_it() {
         if online == 2 {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        orewyn_model::clock::sleep(std::time::Duration::from_millis(5)).await;
     }
     assert_eq!(online, 2, "B reads the rows that A wrote");
     run.kernel.shutdown();
@@ -104,7 +104,7 @@ async fn a_write_outside_the_query_is_refused() {
     });
     let run = start(vec![a, b], 3);
     join(&run.link, "Alex");
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    orewyn_model::clock::sleep(std::time::Duration::from_millis(100)).await;
     assert_eq!(
         ping(&run.link).await.online,
         Some(0),

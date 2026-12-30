@@ -1,5 +1,6 @@
 //! The simulated clients: players that join and watch, and the server list.
 
+use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -108,9 +109,25 @@ async fn perform(
     Ok(false)
 }
 
+/// Looks at the entities around the player for each step that one of `ticks` closes.
+fn close_steps(
+    client: &TestClient,
+    shared: &Shared,
+    name: &str,
+    grid: &Grid,
+    ticks: RangeInclusive<u64>,
+) {
+    // Everything of the step's ticks has arrived before the mark of its last one.
+    // A full queue drops marks, so a mark also closes the steps of those before it.
+    for step in ticks.filter_map(|t| grid.closes(t)) {
+        if shared.persona.watches_entities {
+            sighting::note(client, shared, name, step);
+        }
+    }
+}
+
 /// A player. It logs in, waits for `go` and joins. Then it reads what the instance shows and does
 /// what the script says, until the mark of the last tick of the run.
-// complexity: 21, from before the limit (#1446)
 pub async fn player(
     name: String,
     addr: std::net::SocketAddr,
@@ -132,7 +149,6 @@ pub async fn player(
     client.join().await.map_err(|e| e.to_string())?;
     shared.joined.fetch_add(1, Ordering::Relaxed);
     let mut pending: Vec<Pending> = Vec::new();
-    let watches = shared.persona.watches_entities;
     let mut script = Scripted::default();
     loop {
         if let Some(due) = script.due(&mut commands, shared.grid.get(), over)
@@ -160,13 +176,7 @@ pub async fn player(
             Some(Seen::Ping(id)) if marked_tick(id).is_some() => {
                 let before = over;
                 over = marked_tick(id).unwrap_or(over);
-                // Everything of the step's ticks has arrived before the mark of its last one.
-                // A full queue drops marks, so a mark also closes the steps of those before it.
-                for step in (before + 1..=over).filter_map(|t| grid.closes(t)) {
-                    if watches {
-                        sighting::note(&client, &shared, &name, step);
-                    }
-                }
+                close_steps(&client, &shared, &name, grid, before + 1..=over);
                 if over >= grid.end() {
                     break;
                 }

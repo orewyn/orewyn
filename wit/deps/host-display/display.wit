@@ -59,8 +59,20 @@ interface write {
   /// A title and a subtitle; the times are in ticks.
   title: func(player: player-handle, title: list<u8>, subtitle: list<u8>, fade-in: u32, stay: u32, fade-out: u32) -> result<_, string>;
 
-  /// Takes the title off the screen.
+  /// Takes the title off the screen and sets the times back, as `/title reset` does.
   clear-title: func(player: player-handle) -> result<_, string>;
+
+  /// Takes the title off the screen and keeps the times, as `/title clear` does.
+  hide-title: func(player: player-handle) -> result<_, string>;
+
+  /// Shows a title alone, with the subtitle and the times that the player has.
+  set-title: func(player: player-handle, title: list<u8>) -> result<_, string>;
+
+  /// Sets the subtitle of the title that shows next.
+  set-subtitle: func(player: player-handle, subtitle: list<u8>) -> result<_, string>;
+
+  /// Sets the times of titles, in ticks.
+  title-times: func(player: player-handle, fade-in: u32, stay: u32, fade-out: u32) -> result<_, string>;
 
   /// Shows a boss bar, or changes the one with this number. Each plugin
   /// numbers its own bars. `progress` is in thousandths (0 to 1000);

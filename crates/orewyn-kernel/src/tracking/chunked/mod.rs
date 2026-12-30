@@ -72,8 +72,8 @@ impl State {
             world: world.to_owned(),
             kind: crate::kernel::placed::kind(&placed.body),
             uuid: Uuid::from_bytes(placed.uuid),
-            position: placed.position,
-            rotation: placed.rotation,
+            position: placed.position.into(),
+            rotation: placed.rotation.into(),
             size: placed_size(placed, self.hanging_size(placed)),
         }
     }

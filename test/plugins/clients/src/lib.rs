@@ -46,7 +46,7 @@ use board::{Board, Particles, Scores, TeamMove};
 use building::{ChangeDrops, KeepBlocks, NoDrops, SeeBlocks};
 use builds::Builds;
 use changes::{SeeChanges, StopChanges};
-use chat::Chat;
+use chat::{Chat, Held};
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use dialog::Form;
@@ -283,6 +283,25 @@ impl Config {
     }
 }
 
+/// Adds a key to its settings file, under the TOML name, and to a JSON and a
+/// YAML file, and says what each call gave to each player who joins.
+#[orewyn::plugin(id = "test:add-settings")]
+struct AddSettings;
+
+#[orewyn::handlers(id = "test:add-settings")]
+impl AddSettings {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !joined(event) {
+            return;
+        }
+        for path in ["config.toml", "kits.json", "kits.yml"] {
+            let added = ctx.add_setting(path, "arena.size", "8", "Players in an arena.");
+            let _ = ctx.tell(event.player, &format!("{path} {added:?}"));
+        }
+    }
+}
+
 /// Says its JSON settings and the errors of its files to each player who joins,
 /// and again when a file changes.
 #[orewyn::plugin(id = "test:json-settings")]
@@ -376,7 +395,7 @@ impl Display {
         }
         let p = event.player;
         let hi = text!("Hi").color("gold").bold().then(Text::plain(" there"));
-        let _ = ctx.tell_styled(p, &hi);
+        let _ = ctx.tell(p, &hi);
         let _ = ctx.action_bar(p, &text!("{} online", 3));
         let title = text!("Welcome").color("gold");
         let _ = ctx.title(p, &title, &Text::plain("to the lobby"), [5, 40, 5]);
@@ -478,6 +497,7 @@ orewyn::export!(
     Info,
     Settings,
     JsonSettings,
+    AddSettings,
     YamlSettings,
     ChildSettings,
     Config,
@@ -498,6 +518,7 @@ orewyn::export!(
     Form,
     Hands,
     Chat,
+    Held,
     Commands,
     Guide,
     Builds,

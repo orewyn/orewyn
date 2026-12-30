@@ -32,7 +32,7 @@ impl<'a> Met<'a> {
     }
 
     pub(super) fn body(&self) -> Aabb {
-        Aabb::of_entity(self.entity.position, self.width, self.height)
+        Aabb::of_entity(self.entity.position.into(), self.width, self.height)
     }
 
     /// What is left of `motion` in this tick: a tall mob that two blocks meet, one above the

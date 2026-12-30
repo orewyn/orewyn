@@ -135,7 +135,7 @@ impl Run<'_> {
             let feet = feet_of([x, y, z]);
             let players = self.cycle.players.iter();
             let nearest = players
-                .map(|p| distance_sq(*p, feet))
+                .map(|p| distance_sq((*p).into(), feet))
                 .min_by(f64::total_cmp);
             let Some(nearest) = nearest.filter(|&d| self.far_enough(chunk, [x, y, z], d)) else {
                 continue;
@@ -183,7 +183,7 @@ impl Run<'_> {
         let at = ChunkPos::of_block(pos[0], pos[2]);
         let centre = feet_of(pos);
         let kept_clear = self.cycle.spawn_point.is_some_and(|s| {
-            let middle = [s[0].floor() + 0.5, s[1].floor() + 0.5, s[2].floor() + 0.5];
+            let middle = [s.x.floor() + 0.5, s.y.floor() + 0.5, s.z.floor() + 0.5];
             distance_sq(middle, centre) < 576.0
         });
         nearest_sq > 576.0 && !kept_clear && (at == chunk || self.simulated(at))

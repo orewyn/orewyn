@@ -94,7 +94,7 @@ impl State {
         // Creative and spectator may fly; the client decides nothing here.
         let may = matches!(new.mode, GameMode::Creative | GameMode::Spectator);
         if new.flying != old.flying
-            && let Some(mut abilities) = self.worlds.client_of(entity).map(|c| c.abilities)
+            && let Some(mut abilities) = self.worlds.with_row(entity, |c| c.abilities)
             && (abilities.may_fly || may)
         {
             abilities.flying = new.flying;

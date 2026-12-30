@@ -1,6 +1,8 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use super::*;
+use crate::clock::ManualClock;
+use crate::model::management::{IpBanRecord, ListCall};
 
 /// The files that a vanilla server writes.
 const BANNED: &str = r#"[{"uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Notch","created":"2025-01-01 10:00:00 +0100","source":"Server","expires":"forever","reason":"Banned by an operator."}]"#;
@@ -60,4 +62,24 @@ fn a_level_over_four_is_refused() {
     std::fs::write(dir.join("ops.json"), OPS.replace(":4,", ":5,")).unwrap();
     assert!(Access::load(files(&dir), Arc::default()).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_ban_ends_when_the_clock_of_the_lists_passes_its_end() {
+    let clock = ManualClock::new(std::time::SystemTime::UNIX_EPOCH);
+    let access = Access::default().with_clock(SharedClock(Arc::<ManualClock>::clone(&clock)));
+    let here = IpAddr::from([10, 0, 0, 1]);
+    access.edit_ip_bans(ListCall::Set(vec![IpBanRecord {
+        ip: here,
+        reason: "x".to_owned(),
+        source: "Server".to_owned(),
+        expires: Some("1970-01-01T01:00:00Z".to_owned()),
+    }]));
+    assert_eq!(
+        access.banned(Uuid::nil(), Some(here)),
+        Some("multiplayer.disconnect.ip_banned")
+    );
+    clock.advance(std::time::Duration::from_secs(3600));
+    clock.advance(std::time::Duration::from_secs(1));
+    assert_eq!(access.banned(Uuid::nil(), Some(here)), None);
 }

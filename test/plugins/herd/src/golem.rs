@@ -2,7 +2,6 @@
 //! three in its hand, which it keeps. While a player holds a feather it shows that it has
 //! weathered and drops an item. A player with a stick kills it.
 
-
 use orewyn::chunks::db::decode;
 use orewyn::chunks::mobs::{MobAction, MobBatch, MobLooks, MobMind, MobSenses, MobWorld};
 use orewyn::items::EquipmentSlot;
@@ -16,7 +15,11 @@ impl MobMind for Golem {
     fn tick(&mut self, senses: MobSenses<'_>, _: &mut dyn MobWorld) -> MobAction {
         let feather = Some("minecraft:feather");
         let mut looks = MobLooks::default();
-        if senses.players.iter().any(|p| p.held[0].as_deref() == feather) {
+        if senses
+            .players
+            .iter()
+            .any(|p| p.held[0].as_deref() == feather)
+        {
             looks = looks
                 .name("weather_state", "weathered")
                 .name("state", "dropping_item");

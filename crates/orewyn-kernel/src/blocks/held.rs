@@ -1,4 +1,4 @@
-//! Writes the blocks that waited for the generator.
+//! Writes the blocks that waited for storage or the generator.
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::chunks::Write;
@@ -42,7 +42,16 @@ impl State {
         self.blocks.held.remove(&seq)
     }
 
-    /// Applies the writes whose chunks the generator finished since they were asked for.
+    /// Loads or generates the chunks that writes of a world wait for and applies those writes,
+    /// for a save that cannot wait for later ticks.
+    pub(crate) fn finish_loads(&mut self, world: &str) {
+        if let Some(chunks) = self.chunks.get_mut(world) {
+            chunks.load_held(&self.pool);
+        }
+        self.write_held();
+    }
+
+    /// Applies the writes whose chunks are ready since they were asked for.
     pub(crate) fn write_held(&mut self) {
         let due: Vec<(String, Vec<Write>)> = self
             .chunks

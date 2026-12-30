@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
+use orewyn_model::clock::{Clock, SystemClock};
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
@@ -65,6 +66,8 @@ pub struct AnvilStorage {
     locks: Mutex<BTreeMap<PathBuf, Weak<SessionLock>>>,
     /// The folders outside a world that its linked folders may lead into.
     allowed_links: Vec<PathBuf>,
+    /// Dates the chunks that are written.
+    clock: Arc<dyn Clock>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -84,7 +87,15 @@ impl AnvilStorage {
             worlds: Mutex::new(BTreeMap::new()),
             locks: Mutex::new(BTreeMap::new()),
             allowed_links: Vec::new(),
+            clock: Arc::new(SystemClock),
         }
+    }
+
+    /// Dates written chunks by `clock` instead of the clock of the system.
+    #[must_use]
+    pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
+        self.clock = clock;
+        self
     }
 
     fn world(&self, id: &str) -> Result<Arc<Open>, String> {
@@ -180,14 +191,20 @@ impl WorldStorage for AnvilStorage {
         let open = self.world(world)?;
         writable(open.lock.as_ref(), world)?;
         let held = Held::default();
-        open.save(self.format, chunks.iter().map(|c| (c, &held)).collect())
+        let now = crate::stamp::seconds(&*self.clock);
+        open.save(
+            self.format,
+            now,
+            chunks.iter().map(|c| (c, &held)).collect(),
+        )
     }
 
     fn save_shared(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
         let open = self.world(world)?;
         writable(open.lock.as_ref(), world)?;
         let chunks = chunks.iter().map(|s| (&*s.chunk, &s.held)).collect();
-        open.save(self.format, chunks)
+        let now = crate::stamp::seconds(&*self.clock);
+        open.save(self.format, now, chunks)
     }
 
     fn world_ready(

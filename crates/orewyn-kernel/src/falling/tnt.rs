@@ -119,8 +119,9 @@ impl Editor<'_> {
         tnt.time = tnt.time.saturating_add(1);
         tnt.velocity[1] -= tnt.gravity.of(GRAVITY);
         let way = tnt.velocity;
-        let body = Aabb::of_entity(tnt.position, SIZE, SIZE);
-        let done = physics.collide(&Blocks(self.chunks), body, way, 0.0, false);
+        let body = Aabb::of_entity(tnt.position.into(), SIZE, SIZE);
+        let done =
+            <[f64; 3]>::from(physics.collide(&Blocks(self.chunks), body, way.into(), 0.0, false));
         tnt.position = std::array::from_fn(|a| tnt.position[a] + done[a]);
         let stopped: [bool; 3] = std::array::from_fn(|a| (done[a] - way[a]).abs() > BLOCKED);
         for (v, stopped) in tnt.velocity.iter_mut().zip(stopped) {
@@ -135,8 +136,9 @@ impl Editor<'_> {
         // As vanilla: a current takes TNT that goes on, for its next move. Falling blocks
         // look for none.
         if fuse > 0 {
-            let body = Aabb::of_entity(tnt.position, SIZE, SIZE);
-            let by = physics.current(&Blocks(self.chunks), body, tnt.velocity);
+            let body = Aabb::of_entity(tnt.position.into(), SIZE, SIZE);
+            let by =
+                <[f64; 3]>::from(physics.current(&Blocks(self.chunks), body, tnt.velocity.into()));
             tnt.velocity = std::array::from_fn(|a| tnt.velocity[a] + by[a]);
         }
         let (position, owner) = (tnt.position, tnt.owner);

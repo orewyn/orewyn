@@ -2,8 +2,9 @@
 //! one hits twice as far, griefing keeps or
 //! takes the blocks, and a cat drives one off.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, count_ticks, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -12,10 +13,13 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::statistics::Screen;
-use common::building::{joined, providers, start, state};
+use common::building::{joined, passes, providers, start, state};
 use common::clients::only;
+use common::mobs::removed;
 use common::plugins;
+use common::worlds::stays;
 
+use crate::mobs_anger::fight;
 use crate::mobs_hurt::{config, next, spawned};
 
 /// The metadata of `Creeper`: the way that its fuse runs, and that it was lit.
@@ -63,29 +67,33 @@ async fn ignite(instance: &Instance, ann: &mut TestClient, creeper: i32) -> Vec<
     ann.use_entity(creeper, InteractionHand::MainHand)
         .await
         .unwrap();
-    let seen = next(ann, |s| !described(s, creeper, SWELL).is_empty()).await;
+    let seen = next(ann, |s| {
+        !described(s, creeper, SWELL).is_empty() && !described(s, creeper, IGNITED).is_empty()
+    })
+    .await;
     instance.command(BACK_OFF);
     instance.command("gamemode survival Ann");
     seen
 }
 
 /// Lights the creeper, and returns what Ann sees of it until then, and of herself while its
-/// fuse runs out and it goes off.
+/// fuse runs out and it goes off, until `done` holds for that.
 async fn light(
     instance: &Instance,
     ann: &mut TestClient,
     creeper: i32,
+    done: impl Fn(&[Fought]) -> bool,
 ) -> (Vec<Other>, Vec<Fought>) {
     let seen = ignite(instance, ann, creeper).await;
-    // The fuse takes a second and a half.
-    let fought = ann.fought_in(Duration::from_secs(4)).await.unwrap();
+    let fought = fight(ann, done).await;
     (seen, fought)
 }
 
 #[tokio::test]
 async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
     let (instance, mut ann, creeper) = beside("", &[]).await;
-    let (seen, fought) = light(&instance, &mut ann, creeper).await;
+    let hurts = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
+    let (seen, fought) = light(&instance, &mut ann, creeper, |s| s.iter().any(hurts)).await;
 
     let swells = described(&seen, creeper, SWELL);
     let swelling =
@@ -104,7 +112,8 @@ async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
 #[tokio::test]
 async fn a_charged_creeper_explodes_twice_as_far() {
     let (instance, mut ann, creeper) = beside("{powered:1b}", &[]).await;
-    let (_, fought) = light(&instance, &mut ann, creeper).await;
+    let dies = |f: &Fought| matches!(f, Fought::Died(_));
+    let (_, fought) = light(&instance, &mut ann, creeper, |s| s.iter().any(dies)).await;
 
     let message = fought.iter().find_map(|f| match f {
         Fought::Died(message) => Some(message.as_str()),
@@ -117,9 +126,9 @@ async fn a_charged_creeper_explodes_twice_as_far() {
 
 /// What the death screen says, once it comes.
 async fn died(client: &mut TestClient) -> String {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
-        assert!(Instant::now() < deadline, "no death");
+        assert!(clock::now() < deadline, "no death");
         let got = client.fought_in(Duration::from_millis(100)).await.unwrap();
         let message = got.into_iter().find_map(|f| match f {
             Fought::Died(message) => Some(message),
@@ -160,22 +169,30 @@ async fn a_death_that_plugins_decide_names_the_creeper() {
     }
 }
 
-/// Whether the dirt beside the creeper is still there after it went off.
-async fn dirt_stays(rules: &[&str]) -> bool {
+/// Lights a creeper with dirt beside it, under the `rules`, and waits until it went off.
+async fn beside_dirt(rules: &[&str]) -> (Instance, TestClient) {
     let (instance, mut ann, creeper) = beside("", rules).await;
     instance.command("setblock 2 63 0 dirt");
-    light(&instance, &mut ann, creeper).await;
-    ann.others_in(Duration::from_millis(500)).await.unwrap();
-    let kept = ann.block_at(2, 63, 0) == state("dirt");
-    instance.shutdown().await;
-    kept
+    passes(&mut ann, [2, 63, 0], "dirt").await;
+    let seen = ignite(&instance, &mut ann, creeper).await;
+    // It is gone once it went off, and the blocks of the blast would be with it.
+    if !removed(&seen, creeper) {
+        next(&mut ann, |s| removed(s, creeper)).await;
+    }
+    (instance, ann)
 }
 
 #[tokio::test]
 async fn a_creeper_takes_blocks_unless_mobs_may_not_grief() {
     hurry();
-    assert!(!dirt_stays(&[]).await);
-    assert!(dirt_stays(&["mob_griefing false"]).await);
+    let (instance, mut ann) = beside_dirt(&[]).await;
+    passes(&mut ann, [2, 63, 0], "air").await;
+    instance.shutdown().await;
+
+    let (instance, mut ann) = beside_dirt(&["mob_griefing false"]).await;
+    let dirt = state("dirt");
+    stays(&mut ann, 500, |ann| ann.block_at(2, 63, 0) == dirt).await;
+    instance.shutdown().await;
 }
 
 /// How far from Ann the creeper was when it last moved.

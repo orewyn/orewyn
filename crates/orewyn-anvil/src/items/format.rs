@@ -120,6 +120,10 @@ impl ContainerFormat for VanillaContainers {
         loot::take(decode(nbt))
     }
 
+    fn has_loot(&self, nbt: &[u8]) -> bool {
+        loot::table(&decode(nbt)).is_some()
+    }
+
     fn loot_stack(
         &self,
         table: &ItemTable,

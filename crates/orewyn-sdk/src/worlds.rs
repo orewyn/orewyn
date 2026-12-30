@@ -1,4 +1,4 @@
-//! Looking up worlds, moving players between them and telling them things
+//! Looking up worlds, and moving players between them
 //! (`world-plugin` or `stateful-world-plugin`).
 
 #[cfg(orewyn_worlds)]
@@ -11,10 +11,7 @@ mod calls {
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
-    use crate::world::host::{
-        players::message as players,
-        worlds::{manage, read},
-    };
+    use crate::world::host::worlds::{manage, read};
 
     impl Ctx {
         /// Looks up a world by name.
@@ -143,15 +140,6 @@ mod calls {
                 y,
                 z,
             )?)
-        }
-
-        /// Sends a plain system message to a player. Needs `host:players/message`.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale.
-        pub fn tell(&mut self, player: PlayerHandle, text: &str) -> Result<(), Error> {
-            Ok(players::send(player.to_wit(), text)?)
         }
     }
 }

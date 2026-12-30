@@ -164,6 +164,7 @@ impl State {
             self.functions.outcome.take(),
         );
         self.functions.in_environment = true;
+        self.worlds.set_in_test_environment(true);
         self.function_scope(&by, |st| {
             if let Err(why) = st.call_function(&by, id, None, None) {
                 tracing::warn!(
@@ -174,6 +175,7 @@ impl State {
             }
         });
         self.functions.in_environment = false;
+        self.worlds.set_in_test_environment(false);
         (
             self.functions.runner,
             self.functions.specs,

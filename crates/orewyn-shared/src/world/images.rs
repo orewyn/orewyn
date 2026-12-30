@@ -1,6 +1,7 @@
 //! What crosses between a plugin and the host for `host:images/render`: the view to draw and
 //! the answer.
 
+use crate::world::Vec3;
 use crate::world::prelude::{String, Vec};
 
 /// The bytes of a [`View`].
@@ -25,7 +26,7 @@ pub enum Projection {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct View {
     /// Where the camera is.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Degrees, as a player's: 0 looks south (+z), 90 west.
     pub yaw: f32,
     /// Degrees, -90 (up) to 90 (down).
@@ -49,7 +50,7 @@ impl View {
     ///
     /// What is out of range.
     pub fn check(&self) -> Result<(), &'static str> {
-        let [x, y, z] = self.position;
+        let Vec3 { x, y, z } = self.position;
         if ![x, z].iter().all(|v| (-BORDER..=BORDER).contains(v))
             || !(-BORDER..=BORDER).contains(&y)
         {
@@ -85,7 +86,11 @@ impl View {
             Projection::Orthographic(span) => (1, span),
         };
         let mut out = Vec::with_capacity(VIEW_BYTES);
-        out.extend(self.position.iter().flat_map(|v| v.to_le_bytes()));
+        out.extend(
+            <[f64; 3]>::from(self.position)
+                .iter()
+                .flat_map(|v| v.to_le_bytes()),
+        );
         for v in [self.yaw, self.pitch, zoom, self.distance] {
             out.extend(v.to_le_bytes());
         }
@@ -115,7 +120,7 @@ impl View {
             _ => return None,
         };
         Some(Self {
-            position: at,
+            position: at.into(),
             yaw: f32::from_le_bytes(*yaw),
             pitch: f32::from_le_bytes(*pitch),
             projection,
@@ -158,7 +163,7 @@ mod tests {
 
     fn view() -> View {
         View {
-            position: [1.5, -2.0, 3.0e7],
+            position: [1.5, -2.0, 3.0e7].into(),
             yaw: 45.0,
             pitch: 30.0,
             projection: Projection::Orthographic(64.0),
@@ -201,7 +206,7 @@ mod tests {
                 ..view()
             },
             View {
-                position: [f64::INFINITY, 0.0, 0.0],
+                position: [f64::INFINITY, 0.0, 0.0].into(),
                 ..view()
             },
             View {

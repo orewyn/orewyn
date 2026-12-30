@@ -52,7 +52,7 @@ impl MobMind for Strider {
             ..Drive::default()
         };
         let (yaw, drive) = if held("minecraft:map") {
-            self.follow(senses.feet, world)
+            self.follow(senses.feet.into(), world)
         } else {
             (0.0, straight)
         };

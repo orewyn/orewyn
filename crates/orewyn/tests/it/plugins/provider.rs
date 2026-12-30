@@ -1,6 +1,7 @@
 //! A plugin that provides contracts and hears events, beside a native one.
 
 use crate::common;
+use crate::common::clock;
 use crate::plugin::graph::Listed;
 
 use std::time::Duration;
@@ -24,7 +25,7 @@ async fn wait_for(instance: &orewyn::instance::Instance, part: &str) -> String {
         if last.contains(part) {
             return last;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     panic!("the server list never had `{part}`; last was `{last}`");
 }
@@ -51,7 +52,7 @@ async fn disabling_the_plugin_makes_both_contracts_unavailable() {
     let dir = dir(|m| m).toggle(ENGINE, false);
     let instance = plugins::start(&dir, "").await;
     let _player = join(&instance, "Ann").await.0;
-    tokio::time::sleep(Duration::from_millis(800)).await;
+    clock::sleep(Duration::from_millis(800)).await;
     let seen = list(&instance).await;
     // The caller still runs (its contracts are optional), but every call fails.
     assert!(!seen.contains("speed 4"), "{seen}");

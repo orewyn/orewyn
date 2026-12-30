@@ -127,7 +127,7 @@ impl State {
     fn cart_box(&self, player: EntityId, world: &str, number: u64) -> Option<Aabb> {
         let same = self.members.get(&player).is_some_and(|w| w == world);
         let cart = self.chunks.get(world)?.carts.get(number)?;
-        same.then(|| Aabb::of_entity(cart.position, WIDTH, HEIGHT))
+        same.then(|| Aabb::of_entity(cart.position.into(), WIDTH, HEIGHT))
     }
 
     /// Whether the player is near enough to the cart to keep its screen open.
@@ -165,7 +165,7 @@ impl State {
                 let world = self.members.get(&player)?;
                 let p = self.activity.positions.get(&player)?;
                 let at = [p.x, p.y, p.z];
-                let body = Aabb::of_entity(at, 0.6, self.player_height(player));
+                let body = Aabb::of_entity(at.into(), 0.6, self.player_height(player));
                 (self.mode_of(player) != GameMode::Spectator).then(|| (world.clone(), at, body))
             })
             .collect();

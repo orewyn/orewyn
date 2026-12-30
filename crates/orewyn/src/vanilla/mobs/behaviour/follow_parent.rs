@@ -36,11 +36,11 @@ impl Goal<Body> for FollowParent {
         }
         let [x, y, z] = body.feet;
         let parent = body.nearest_peer(|p| {
-            let [px, py, pz] = p.feet;
+            let [px, py, pz] = p.feet.into();
             !p.baby && (px - x).abs() <= SIDE && (pz - z).abs() <= SIDE && (py - y).abs() <= HEIGHT
         });
         self.parent = parent
-            .filter(|p| body.distance_sq(p.feet) >= NEAR_SQ)
+            .filter(|p| body.distance_sq(p.feet.into()) >= NEAR_SQ)
             .map(|p| p.id);
         self.parent.is_some()
     }
@@ -48,7 +48,7 @@ impl Goal<Body> for FollowParent {
     fn can_continue(&mut self, body: &mut Body) -> bool {
         let parent = self.parent.and_then(|id| body.peer(id));
         let far = |d: f64| (NEAR_SQ..=FAR_SQ).contains(&d);
-        body.baby && parent.is_some_and(|p| !p.baby && far(body.distance_sq(p.feet)))
+        body.baby && parent.is_some_and(|p| !p.baby && far(body.distance_sq(p.feet.into())))
     }
 
     fn start(&mut self, _: &mut Body) {
@@ -67,7 +67,7 @@ impl Goal<Body> for FollowParent {
         }
         self.wait = reduced_tick_delay(REPATH);
         if let Some(parent) = self.parent.and_then(|id| body.peer(id)) {
-            body.wanted = Some(Wanted::Follow(parent.feet, self.speed));
+            body.wanted = Some(Wanted::Follow(parent.feet.into(), self.speed));
         }
     }
 }

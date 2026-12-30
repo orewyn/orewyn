@@ -46,7 +46,13 @@ impl Inbound {
         let mut left = PACKETS_PER_WAKE;
         let mut read = self.burst.wake(heard);
         while let Some(packet) = next {
-            within_budget(io, (&mut self.rate, &mut self.idle), &packet, heard).await?;
+            within_budget(
+                io,
+                (&mut self.rate, &mut self.idle),
+                &packet,
+                (heard, ctx.clock.now()),
+            )
+            .await?;
             health::count(&mut read, &packet, io.read_bytes());
             if let Serverbound::CookieResponse(c) = &packet {
                 moves.cookie(c);
@@ -77,7 +83,7 @@ impl Inbound {
             };
         }
         if left == 0 {
-            self.burst.cut(&read);
+            self.burst.cut(&read, ctx.clock.now());
         }
         read.budget_used = self.rate.used_percent();
         self.meter.read(&read);

@@ -54,12 +54,13 @@ impl Access {
     /// The message key of the ban of a player or of their address, if one holds.
     #[must_use]
     pub fn banned(&self, player: Uuid, address: Option<IpAddr>) -> Option<&'static str> {
+        let now = self.clock.wall();
         self.read(|l| {
-            if l.banned.get(&player).is_some_and(|b| b.entry.active()) {
+            if l.banned.get(&player).is_some_and(|b| b.entry.active(now)) {
                 return Some("multiplayer.disconnect.banned");
             }
             let ip = address.and_then(|ip| l.banned_ips.get(&ip));
-            ip.is_some_and(|b| b.entry.active())
+            ip.is_some_and(|b| b.entry.active(now))
                 .then_some("multiplayer.disconnect.ip_banned")
         })
     }
@@ -67,11 +68,12 @@ impl Access {
     /// Why a player at an address may not join, if so. Operators pass the whitelist.
     #[must_use]
     pub fn refusal(&self, player: Uuid, address: IpAddr) -> Option<Refusal> {
+        let now = self.clock.wall();
         self.read(|l| {
-            if let Some(b) = l.banned.get(&player).filter(|b| b.entry.active()) {
+            if let Some(b) = l.banned.get(&player).filter(|b| b.entry.active(now)) {
                 return Some(Refusal::Banned(b.entry.reason.clone()));
             }
-            if let Some(b) = l.banned_ips.get(&address).filter(|b| b.entry.active()) {
+            if let Some(b) = l.banned_ips.get(&address).filter(|b| b.entry.active(now)) {
                 return Some(Refusal::BannedAddress(b.entry.reason.clone()));
             }
             let listed = l.whitelist.contains_key(&player) || l.ops.contains_key(&player);

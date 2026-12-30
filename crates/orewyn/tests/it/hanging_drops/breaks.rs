@@ -130,32 +130,32 @@ async fn an_explosion_reaches(drops: bool) {
 
 #[tokio::test]
 async fn what_loses_its_support_drops() {
-    support_goes(true).await;
+    Box::pin(support_goes(true)).await;
 }
 
 #[tokio::test]
 async fn what_loses_its_support_without_entity_drops_leaves_nothing() {
-    support_goes(false).await;
+    Box::pin(support_goes(false)).await;
 }
 
 #[tokio::test]
 async fn a_snowball_empties_a_frame_and_breaks_what_hangs() {
-    a_snowball_meets(true).await;
+    Box::pin(a_snowball_meets(true)).await;
 }
 
 #[tokio::test]
 async fn a_snowball_without_entity_drops_leaves_nothing() {
-    a_snowball_meets(false).await;
+    Box::pin(a_snowball_meets(false)).await;
 }
 
 #[tokio::test]
 async fn an_explosion_breaks_what_hangs() {
-    an_explosion_reaches(true).await;
+    Box::pin(an_explosion_reaches(true)).await;
 }
 
 #[tokio::test]
 async fn an_explosion_without_entity_drops_leaves_nothing() {
-    an_explosion_reaches(false).await;
+    Box::pin(an_explosion_reaches(false)).await;
 }
 
 #[tokio::test]

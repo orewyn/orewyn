@@ -2,8 +2,9 @@
 //! proxy reads only the few that [`Watch`] names; each side compresses with
 //! its own threshold.
 
+use orewyn_model::clock::Clock;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
 
@@ -86,7 +87,7 @@ async fn carry(
     name: &str,
     player: &mut Carried<'_>,
 ) -> Result<Option<Next>, EdgeError> {
-    let mut budget = PacketBudget::new(ctx.settings.max_packets_per_second, Instant::now());
+    let mut budget = PacketBudget::new(ctx.settings.max_packets_per_second, ctx.clock.now());
     let mut switching: Option<Switching> = None;
     loop {
         // Where a side asked to move to.
@@ -94,7 +95,8 @@ async fn carry(
         tokio::select! {
             frame = client.read_frame() => {
                 let level = ctx.settings.access.level(player.profile.id);
-                let sent = forward(frame?, client, instance, Some(&mut budget), |frame| {
+                let counted = Some((&mut budget, &*ctx.clock));
+                let sent = forward(frame?, client, instance, counted, |frame| {
                     match watch.client_sent(frame, level, &mut player.connection.client) {
                         Some(Said::Cookie(c)) => !switching.as_ref().is_some_and(|s| s.cookie(&c)),
                         Some(Said::Instance(to)) => {
@@ -181,13 +183,13 @@ async fn forward(
     first: Vec<u8>,
     from: &mut Connection,
     to: &mut Connection,
-    mut budget: Option<&mut PacketBudget>,
+    mut budget: Option<(&mut PacketBudget, &dyn Clock)>,
     mut carried: impl FnMut(&[u8]) -> bool,
 ) -> Result<(), EdgeError> {
     let mut frame = Some(first);
     while let Some(payload) = frame {
-        if let Some(budget) = budget.as_deref_mut()
-            && !budget.take(Instant::now())
+        if let Some((budget, clock)) = budget.as_mut()
+            && !budget.take(clock.now())
         {
             return Err(EdgeError::Flood {
                 per_second: budget.per_second(),

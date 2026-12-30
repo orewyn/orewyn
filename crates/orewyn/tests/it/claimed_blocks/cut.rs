@@ -5,6 +5,7 @@
 
 mod notes;
 
+use crate::common::clock;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -143,7 +144,7 @@ async fn clock_cost() {
         let _ = stats.take_tick_ns();
         let mut ticks = Vec::new();
         while ticks.len() < 1000 {
-            tokio::time::sleep(Duration::from_millis(100)).await;
+            clock::sleep(Duration::from_millis(100)).await;
             seen(&mut ann, 10).await;
             ticks.extend(stats.take_tick_ns());
         }

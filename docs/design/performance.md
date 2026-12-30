@@ -63,7 +63,54 @@ Two players join a running creative instance, one breaks blocks, and the time un
 
 ## The view that plugins read
 
-Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once. A kept view costs the tick a count of its chunks every 20 ticks.
+Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
+
+| One block change in a chunk that a reader holds | Before | After | Budget |
+|---|---|---|---|
+| Below the top block of its column | 54,952 bytes | 3,656 bytes | 4 KB |
+| With four new heightmaps | — | 5,768 bytes | 6 KB |
+
+[Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour measures block changes of players (it takes the place of `world:block-edit`): 200 players in a flat world, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs, release build, 4 cores, with the players on the same machine.
+
+| | Before | After |
+|---|---|---|
+| CPU time, user and system | 71.2 s | 71.2 s |
+| Tick duration, 99th percentile | 30 ms | 30 ms |
+| Block acknowledgement, median and 99th percentile | 5.3 ms, 35 ms | 5.4 ms, 35 ms |
+| Resident memory | 200 MB | 194 MB |
+
+The runs differ by more than the two builds do. A chunk of a flat world holds little to copy, so this shows no cost of the sharing and no gain from it.
+
+A kept view costs the tick a count of its chunks every 20 ticks.
+
+## Finding who answers for a block
+
+The kernel asks who answers for a block state, and what the state is, at least 13 times for each block that is set, and with every tick of a block. A world reads this once for each state, when it is made and when a reload replaces providers, and keeps two bytes for each state: the place of its facts among the few that differ. A lookup compares no name (`cargo bench -p orewyn-kernel`, 4 cores, 28,000 states and one provider):
+
+| One lookup | Before | After |
+|---|---|---|
+| The provider of a state | 5.5 ns | 2.3 ns |
+| Its traits | 10.1 ns | 2.2 ns |
+
+[`block_edit`](#block-writes), median of 5 runs of each build, the two taking turns, on 4 shared cores. It takes the place of `world:block-edit`:
+
+| For each changed block | Before | After |
+|---|---|---|
+| Time | 2.39 µs | 2.35 µs |
+| Allocations and bytes | 1.24, 524 | 1.24, 524 |
+
+The runs of one build differ by up to 0.25 µs, so this shows no clear gain: the lookups are a small part of a block write.
+
+[Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour, as above but measured on 4 cores on another day, so compare the columns and not the two tables: 200 players, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs.
+
+| | Before | After |
+|---|---|---|
+| CPU time, user and system | 76.4 s | 72.7 s |
+| Tick duration, 99th percentile | 30 ms | 30 ms |
+| Block acknowledgement, median and 99th percentile | 5.3 ms, 33 ms | 3.8 ms, 29 ms |
+| Resident memory under load | 206 MB | 213 MB |
+
+An idle instance holds the same memory before and after. The 7 MB under load showed in all three runs and is not explained: the tables of a world are under 100 KB.
 
 ## Measured unit costs
 
@@ -269,6 +316,23 @@ Generation speed shows when the players ask for more than the machine makes. The
 
 The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the simulated players on the same cores, so generation has what the machine gives. More steps in the queue of each thread (4 in place of 2) did not make it faster. Terrain speed is what is left ([`vanilla:overworld`](#vanillaoverworld)).
 
+### Plugin generators
+
+What Orewyn and WebAssembly add to a chunk of `fallow:world-gen`. Release build on a 4-core cloud x86-64 machine, one generation thread, 32 by 32 chunks, about 16 ms of CPU for each chunk in all:
+
+| Part | CPU for each chunk |
+|---|---|
+| Epoch checks, compared with a build without them | about 1.4 ms |
+| Encoding, decoding and copying at the boundary, both sides | about 0.7 ms |
+| Bounds checks | none expected: guard pages do the check |
+
+The epoch checks stay, and the time of the generator's own code belongs to the plugin ([ADR-3318](../adr/ADR-3318-a-generators-own-time-belongs-to-its-plugin.md)). Two ways to compile the plugin better saved too little to keep, 10 runs each on another machine:
+
+| Change | CPU for each chunk, before and after | Cost |
+|---|---|---|
+| Inlining in Cranelift | 13.41 ms, 13.33 ms | A start takes about 3.9 s, not 2.0 s |
+| `wasm-opt -O3` on the core module | 13.39 ms, 13.13 ms | `cargo orewyn build` would need binaryen |
+
 ### Saving
 
 `world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR-0202](../adr/ADR-0202-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats:
@@ -288,7 +352,20 @@ What the tick pays for a save, measured in the kernel alone with a storage that 
 | 841 | 1.20 ms | 0.25 ms |
 | 1,521 | 2.02 ms | 0.39 ms |
 
-That is about 0.3 µs of tick time for each changed chunk. A tick can still wait for a disk: a chunk that loads from a region file that the writer is writing waits for that write, and a chunk that changed again while it left memory is written on the tick.
+That is about 0.3 µs of tick time for each changed chunk. A tick can still wait for a disk: a chunk that changed again while it left memory is written on the tick.
+
+### Loading
+
+A tick does not read stored chunks. It asks for those that entered memory, nearest to a player first, in batches of 16 on the chunk threads, and the end of a later tick applies the batches that are read, in chunk position order ([ADR-3231](../adr/ADR-3231-stored-chunks-load-beside-the-ticks.md)). A read that meets a write of the same region file waits on its own thread.
+
+One player joins a world that the vanilla server made and saved, read by `vanilla:anvil` with no generator. Release build without link-time optimisation, 4 shared cores, three runs each, from the tick histogram of the metrics endpoint over the 6 seconds after the bot of [gauge](https://github.com/orewyn/gauge) connects (about 120 ticks). "Before" is `main` without this change:
+
+| View distance, chunks | Ticks over 10 ms, before | Longest tick, before | Ticks over 10 ms, after | Longest tick, after |
+|---|---|---|---|---|
+| 8, 289 | 1 | 100–250 ms | 0 to 1 | under 20 ms |
+| 16, 1,089 | 1 to 2 | 250–500 ms | 6 to 7 | under 50 ms |
+
+At view distance 16 the 99th percentile of the ticks that apply chunks is still over 10 ms.
 
 ### CPU and memory of the tick
 
@@ -316,6 +393,14 @@ One void world, no plugin, release build of 4a4ef3d, 4-core x86-64 cloud machine
 | Tags and recipe files (`Content::load`) | 0.19 G | 4 % |
 | The rest: behaviour, light and shape reports, registries, tables made from tags | 1.33 G | 25 % |
 
+The block registry is the first table in that file. Release builds of 22d8a27 without and with it, the same start on the same kind of machine, measured the same way (under callgrind the start ends at the plugin host, which valgrind cannot map the memory for):
+
+| | From `blocks.json` | From `prepared.bin` |
+|---|---|---|
+| Instructions of the block registry (`read_blocks`) | 727 M | 36 M |
+| Instructions up to the start of the plugin host | 3.74 G | 3.05 G |
+| Time until the instance listens (median of nine starts) | 569 ms | 505 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
@@ -329,6 +414,18 @@ What a format can save, on the same files (median of seven, one thread; "tree" i
 | Other reports, `network.json` and biomes, 77 files | 0.7 ms | 43.7 ms | 42.1 ms | 20.1 ms | 0.5 ms |
 
 All of it is 16 ms of reading and 91 ms of parsing when each file is parsed once. The rest of the start is parsing a file again and building the tables. The start is to listen within 100 ms, with the tables in a prepared file ([ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
+
+### The reports that the start reads
+
+`blocks.json` (7.8 MB) and `reports/behaviour.json` (1.9 MB) were each parsed into a tree of the whole file, the second one twice. They are now read into typed values as they go, one block or one state at a time, and the keys that no reader needs are skipped ([ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
+
+One void world, no plugin, release build of 30b6cfc without link-time optimisation, 4-core x86-64 Linux, `MALLOC_ARENA_MAX=2`. The heap is the peak of the bytes asked of the allocator, from one `heaptrack` run. Resident memory is from `/proc/<pid>/status` 8 s after the start, the median of five starts.
+
+| What | Before | After |
+|---|---|---|
+| Heap, peak | 86 MB | 63 MB |
+| Resident | 141 MB | 122 MB |
+| Resident, anonymous (`RssAnon`) | 95 MB | 76 MB |
 
 ### Memory
 
@@ -388,6 +485,20 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
+
+### Block writes
+
+`cargo bench -p orewyn --bench block_edit` (after `cargo xtask extract-data`): a native plugin places or removes 1,024 glowstone blocks on flat stone in every tick, 16 in each of 64 chunks, with neighbour updates, while one player watches. The numbers are what a changed block costs above an idle tick. Measured on 4 shared cores, one run each. "Before" is the chunk sharing of [ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md) alone:
+
+| For each changed block | Before | After |
+|---|---|---|
+| Time | 3.9 µs | 2.0 µs |
+| Allocations | 6.5 | 1.2 |
+| Bytes | 2,536 | 524 |
+
+- A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
+- The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
+- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)). Their provider is [found by the state number](#finding-who-answers-for-a-block).
 
 ### Entities that plugins read
 

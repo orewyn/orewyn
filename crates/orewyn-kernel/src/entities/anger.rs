@@ -5,6 +5,7 @@
 //! `anger_end_time` and `angry_at` of the entity.
 
 use crate::kernel::entities::{Cube, Role};
+use orewyn_shared::world::Vec3;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::mobs::{MobPlayer, Monster};
@@ -200,12 +201,12 @@ impl State {
         &self,
         ids: &[EntityId],
         players: &[MobPlayer],
-    ) -> BTreeMap<EntityId, [f64; 3]> {
+    ) -> BTreeMap<EntityId, Vec3> {
         ids.iter()
             .filter_map(|&id| {
                 let at = self.entities.all.get(&id)?.anger?.at;
                 let Some((uuid, _)) = self.players.iter().find(|(_, e)| **e == at) else {
-                    return Some((id, self.entities.all.get(&at)?.position));
+                    return Some((id, self.entities.all.get(&at)?.position.into()));
                 };
                 let player = players.iter().find(|p| p.id == uuid.as_u128())?;
                 Some((id, player.feet))

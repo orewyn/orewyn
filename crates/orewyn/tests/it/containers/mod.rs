@@ -15,7 +15,8 @@ mod safety;
 mod station_events;
 mod stations;
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 
@@ -42,13 +43,13 @@ async fn place_and_open(player: &mut Player) {
 /// way off where its block stood, so it can be out of reach from any one spot.
 async fn collect(player: &mut Player, done: impl Fn(&Player) -> bool) {
     let corners = [[1.5, -0.5], [1.5, 1.5], [3.5, 1.5], [3.5, -0.5]];
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     for [x, z] in corners.into_iter().cycle() {
         player.client.move_to(x, 63.0, z).await.unwrap();
         player.wait(500).await;
         if done(player) {
             return;
         }
-        assert!(Instant::now() < deadline, "{:#?}", lines());
+        assert!(clock::now() < deadline, "{:#?}", lines());
     }
 }

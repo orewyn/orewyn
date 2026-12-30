@@ -40,6 +40,7 @@ lz4_flex = { version = "0.11", default-features = false }
 md-5 = "0.11.0"
 miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 png = "0.18.1"
+postcard = { version = "1.2.0", default-features = false, features = ["alloc"] }
 proc-macro2 = "1.0.107"
 opentelemetry = { version = "0.33.1", default-features = false }
 opentelemetry-http = { version = "0.33.1", default-features = false }
@@ -50,6 +51,7 @@ opentelemetry_sdk = { version = "0.33.1", default-features = false }
 prometheus = { version = "0.14.0", default-features = false }
 prost = "0.14.1"
 proptest = "1.12.0"
+stateright = "0.31.0"
 quote = "1.0.47"
 rayon = "=1.12.0"
 rcgen = { version = "0.14.12", default-features = false }
@@ -97,6 +99,7 @@ wit-bindgen-core = "0.64.1"
 wit-bindgen-rust = "0.64.1"
 wit-parser = "0.264.0"
 x25519-dalek = "3.0.0"
+x509-parser = "0.18.1"
 xxhash-rust = "0.8"
 zstd = "0.14"
 

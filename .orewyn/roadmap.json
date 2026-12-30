@@ -8,6 +8,8 @@
         { "title": "Server list entry", "status": "built" },
         { "title": "Login with compression and encryption", "status": "built" },
         { "title": "Online and offline mode", "status": "built" },
+        { "title": "Login cryptography passes published test vectors", "status": "built" },
+        { "title": "Refusing logins from another address", "status": "built" },
         { "title": "Every packet encoded and decoded", "status": "built" },
         { "title": "Resource packs and forms", "status": "built" },
         { "title": "Answering a ping during play", "status": "open" },
@@ -29,9 +31,18 @@
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
+        { "title": "Stored chunks load off the tick", "status": "built" },
+        { "title": "Fewer chunk steps run at once while ticks are late", "status": "built" },
+        { "title": "Taking in new chunks costs the tick less", "status": "built" },
+        { "title": "Full speed while land is generated for flying players", "status": "open" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
+        { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
+        { "title": "Handing over a chunk of a plugin generator costs under 1 ms", "status": "built" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
+        { "title": "A block change copies one chunk section", "status": "built" },
+        { "title": "A block change writes its heightmaps in place", "status": "built" },
+        { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -61,10 +72,12 @@
       "items": [
         { "title": "Breaking and placing", "status": "built" },
         { "title": "Neighbour and shape updates", "status": "built" },
+        { "title": "The kernel finds who answers for a block with one read", "status": "built" },
         { "title": "Light updates", "status": "built" },
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
+        { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
         { "title": "Water and lava carry primed TNT", "status": "built" },
         { "title": "Water and lava", "status": "built" },
@@ -116,6 +129,7 @@
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Swimming guardians, turtles, frogs, tadpoles and nautiluses for plugins", "status": "built" },
+        { "title": "Heads of the Wither that plugins turn", "status": "built" },
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Ender dragon that flies, with hit parts and phases for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
@@ -155,7 +169,8 @@
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
         { "title": "Particles of the potion death effects", "status": "open" },
-        { "title": "Enchantments and damage types that plugins add", "status": "built" }
+        { "title": "Enchantments and damage types that plugins add", "status": "built" },
+        { "title": "Looting and fortune that count for an added enchantment", "status": "open" }
       ]
     },
     {
@@ -163,6 +178,7 @@
       "summary": "Talking, and running commands.",
       "items": [
         { "title": "Chat", "status": "built" },
+        { "title": "Chat that waits for a plugin that does not answer", "status": "built" },
         { "title": "The command tree", "status": "built" },
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
@@ -171,12 +187,13 @@
         { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
+        { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
         { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "built" },
-        { "title": "Removing a signed chat message", "status": "open" },
+        { "title": "Removing a signed chat message", "status": "built" },
         { "title": "Signatures of /msg and its kin", "status": "built" },
         { "title": "Chat and command spam limits that the admin sets", "status": "built" },
         { "title": "Spam limits that plugins change for a player", "status": "open" }
@@ -192,6 +209,8 @@
         { "title": "Shared player data", "status": "built" },
         { "title": "One player list and chat", "status": "built" },
         { "title": "Draining an instance and rolling upgrades", "status": "built" },
+        { "title": "Link certificate checks pass published test cases", "status": "built" },
+        { "title": "An expired cluster CA opens no link", "status": "open" },
         { "title": "Restart guidance for service managers", "status": "open" }
       ]
     },
@@ -207,9 +226,13 @@
         { "title": "A large plugin compiles on all cores", "status": "built" },
         { "title": "Many plugins compile at the same time", "status": "built" },
         { "title": "Compiling plugins before a start", "status": "built" },
+        { "title": "Plugins start side by side", "status": "built" },
+        { "title": "A start keeps the block registry in a prepared file", "status": "built" },
+        { "title": "Plugins get the block registry without parsing the report", "status": "built" },
+        { "title": "A start keeps every vanilla table in the prepared file", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },
-        { "title": "Plugins write JSON settings", "status": "open" },
+        { "title": "Plugins write JSON and YAML settings", "status": "built" },
         { "title": "The time of each tick step", "status": "built" }
       ]
     },

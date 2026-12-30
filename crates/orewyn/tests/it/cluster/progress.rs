@@ -1,7 +1,8 @@
 //! A player's advancements and statistics follow them across game instances
 //! ([ADR-0459](../../../../docs/adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -23,7 +24,7 @@ async fn moves(ann: &mut TestClient, to: &str, check: bool) {
     // A command sent right after a join can be lost. `ask` would wait two
     // seconds to send it again, which a thousand switches cannot afford.
     let command = format!("instance {to}");
-    let started = Instant::now();
+    let started = clock::now();
     'moving: loop {
         ann.command(&command).await.unwrap();
         while let Some(seen) = ann.next_seen(RESEND).await.unwrap() {
@@ -34,7 +35,7 @@ async fn moves(ann: &mut TestClient, to: &str, check: bool) {
                 _ => {}
             }
         }
-        assert!(started.elapsed() < WAIT, "nothing came of `{command}`");
+        assert!(clock::since(started) < WAIT, "nothing came of `{command}`");
     }
     ann.reconfigure().await.unwrap();
     // Waiting for the chunks takes a second, so only the checked switches do.

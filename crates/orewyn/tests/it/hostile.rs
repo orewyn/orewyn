@@ -3,6 +3,7 @@
 //! ([security standards](../../../../docs/design/security.md)).
 
 use crate::common;
+use crate::common::clock;
 
 mod log_flood;
 
@@ -104,7 +105,7 @@ async fn a_client_that_never_finishes_configuration_is_dropped_and_frees_its_pla
             dropped = true;
             break;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     assert!(dropped, "the connection stayed open for 5 seconds");
     // The place that the staller held is free again.

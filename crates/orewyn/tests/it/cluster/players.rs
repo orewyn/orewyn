@@ -2,6 +2,7 @@
 //! share a service instance
 //! ([ADR-0458](../../../../docs/adr/ADR-0458-a-game-instance-holds-its-players.md)).
 
+use crate::common::clock;
 use crate::common::clock::hurry;
 use std::fmt::Write as _;
 use std::path::Path;
@@ -173,11 +174,11 @@ async fn a_stopped_instance_gives_its_players_to_the_others_at_once() {
     run(&mut ann, "give Ann diamond 4").await;
     cluster.games.remove(0).shutdown().await;
     drop(ann);
-    let started = std::time::Instant::now();
+    let started = clock::now();
     let mut ann = join(cluster.proxy.local_addr(), "Ann").await;
     carries(&mut ann, 4).await;
     // Released, not taken over, which takes 25 seconds.
-    assert!(started.elapsed() < Duration::from_secs(20));
+    assert!(clock::since(started) < Duration::from_secs(20));
     cluster.stop().await;
 }
 

@@ -2,6 +2,7 @@
 //! left (milestone 0.2.0).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
@@ -11,11 +12,11 @@ use common::clients::only;
 use common::flat::{Flat, flat, registry};
 use common::movement::{PATIENCE, setbacks, teleport, walk, walk_until};
 use common::plugins::Dir;
-use common::worlds::{join, message, seen};
+use common::worlds::{join, message, nothing_for, round_trip, seen_until};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 /// The flat world with its surface at y = 63, and at the spawn point a wall
 /// to the east, a slab to the west and a stair to the north.
@@ -48,7 +49,7 @@ impl WorldGenerator for Course {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 
@@ -84,21 +85,31 @@ async fn walker(instance: &Instance) -> TestClient {
     let (mut ann, _) = join(instance, "Ann").await;
     // Only loaded blocks stop a move.
     assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
-    seen(&mut ann, 500).await;
+    // The client has read what the join sends, such as where it stands.
+    round_trip(&mut ann, "Ann").await;
     ann
+}
+
+/// Walks `path` and then jumps too far. The one setback goes to the end of the path: no
+/// step of it was refused.
+async fn walks(client: &mut TestClient, path: &[[f64; 3]]) {
+    let [x, y, z] = *path.last().unwrap();
+    let jump = [path, &[[x, y, 97.5]]].concat();
+    let got = walk_until(client, &jump, teleport).await;
+    assert_eq!(setbacks(client, &got).await, [(x, y, z)], "{got:?}");
 }
 
 /// Walks to one point and repeats the move until the plugin says it applied.
 async fn step(client: &mut TestClient, to: [f64; 3]) {
     let applied = Seen::Message(format!("moved {} {} {} ground true", to[0], to[1], to[2]));
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     loop {
         let got = walk(client, &[to]).await;
         if got.contains(&applied) {
             return;
         }
         setbacks(client, &got).await;
-        assert!(tokio::time::Instant::now() < deadline, "{got:?}");
+        assert!(clock::now() < deadline, "{got:?}");
     }
 }
 
@@ -121,19 +132,10 @@ async fn a_wall_and_a_long_jump_set_back_and_a_slab_and_a_stair_do_not() {
         [-1.5, 63.0, 0.5],
         [0.5, 63.0, 0.5],
     ];
-    let got = walk(&mut ann, &slab).await;
-    assert_eq!(setbacks(&mut ann, &got).await, [], "{got:?}");
+    walks(&mut ann, &slab).await;
     // Up both steps of the stair to the north.
     let stair = [[0.5, 63.0, -1.5], [0.5, 63.5, -2.1], [0.5, 64.0, -2.6]];
-    let got = walk(&mut ann, &stair).await;
-    assert_eq!(setbacks(&mut ann, &got).await, [], "{got:?}");
-
-    let got = walk_until(&mut ann, &[[0.5, 64.0, 97.5]], teleport).await;
-    assert_eq!(
-        setbacks(&mut ann, &got).await,
-        [(0.5, 64.0, -2.6)],
-        "{got:?}"
-    );
+    walks(&mut ann, &stair).await;
     instance.shutdown().await;
 }
 
@@ -177,11 +179,12 @@ async fn a_plugin_that_decides_a_move_asks_how_far_a_player_gets_and_what_it_doe
     let (instance, _dir) = start("test:moves", WORLD).await;
     let mut ann = walker(&instance).await;
     ann.sneak(true).await.unwrap();
-    seen(&mut ann, 200).await;
+    // The instance has taken the sneak before the turn that asks about it.
+    round_trip(&mut ann, "Ann").await;
     ann.look(10.0, 0.0).await.unwrap();
     // The wall is at x = 3, and a player is 0.6 wide.
     let answer = message("gets 2.2 0.0 0.0 sneaking true");
-    let got = seen(&mut ann, 500).await;
+    let got = walk_until(&mut ann, &[], |s| *s == answer).await;
     assert!(got.contains(&answer), "{got:?}");
     instance.shutdown().await;
 
@@ -193,12 +196,9 @@ async fn a_plugin_that_decides_a_move_asks_how_far_a_player_gets_and_what_it_doe
     let (instance, _dir) = start("test:moves", &void).await;
     let mut ann = walker(&instance).await;
     ann.look(10.0, 0.0).await.unwrap();
-    let got = seen(&mut ann, 500).await;
-    assert!(
-        got.iter()
-            .any(|s| matches!(s, Seen::Message(m) if m.contains("has no physics"))),
-        "{got:?}"
-    );
+    let why = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("has no physics"));
+    let got = walk_until(&mut ann, &[], why).await;
+    assert!(got.iter().any(why), "{got:?}");
     instance.shutdown().await;
 }
 
@@ -212,20 +212,21 @@ async fn position_rotation_and_game_mode_survive_a_restart() {
     };
     let (instance, _dir) = start("", &world("game-mode = \"creative\"")).await;
     let mut ann = walker(&instance).await;
-    let got = walk(&mut ann, &[[-1.5, 63.0, 2.5]]).await;
-    assert_eq!(setbacks(&mut ann, &got).await, []);
+    walks(&mut ann, &[[-1.5, 63.0, 2.5]]).await;
     drop(ann);
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    clock::sleep(Duration::from_millis(300)).await;
     instance.shutdown().await;
 
     let (instance, _dir) = start("", &world("")).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = seen(&mut ann, 1000).await;
+    let restored = |got: &[Seen]| got.contains(&Seen::GameMode(1)) && got.iter().any(teleport);
+    let got = seen_until(&mut ann, |_, got| restored(got)).await;
     assert!(got.contains(&Seen::GameMode(1)), "{got:?}");
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(-1.5, 63.0, 2.5)],
         "{got:?}"
     );
+    nothing_for(&mut ann, 1000, teleport).await;
     instance.shutdown().await;
 }

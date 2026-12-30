@@ -116,7 +116,8 @@ impl Relay {
                     salt: chat.salt,
                     signature: chat.signature.as_ref().map(|s| &s.bytes),
                 };
-                Some(Box::new(sign(chain, &message, last_seen)?))
+                let now = ctx.clock.wall();
+                Some(Box::new(sign(chain, &message, last_seen, now)?))
             }
             _ if ctx.enforces_secure_chat() => return Err("chat.disabled.missingProfileKey"),
             _ => None,
@@ -149,8 +150,9 @@ fn sign(
     chain: &mut Chain,
     message: &Signing<'_>,
     last_seen: &[Signature],
+    wall: SystemTime,
 ) -> Result<SignedChat, &'static str> {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    let now = wall.duration_since(UNIX_EPOCH);
     let now = now.map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
     let body = Body {
         timestamp: message.timestamp,

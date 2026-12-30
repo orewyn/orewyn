@@ -5,7 +5,6 @@ version = "0.5.0"
 
 [plugin.permissions]
 request = [
-    "host:players/message",
     "host:players/state",
     "host:players/change",
     "host:inventory/read",

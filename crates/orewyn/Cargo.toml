@@ -22,6 +22,7 @@ java = ["net", "dep:orewyn-edge", "dep:orewyn-protocol"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
+    "dep:orewyn-host",
     "dep:orewyn-kernel",
     "dep:arc-swap",
     "dep:async-trait",
@@ -36,8 +37,9 @@ instance = [
     "dep:opentelemetry-prometheus",
     "dep:opentelemetry_sdk",
     "dep:png",
+    "dep:postcard",
+    "dep:orewyn-prepared",
     "dep:prometheus",
-    "dep:rayon",
     "dep:rcgen",
     "dep:reqwest",
     "dep:rustls",
@@ -51,7 +53,6 @@ instance = [
     "dep:tokio-util",
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
-    "dep:wasmtime",
     "orewyn-behaviour/instance",
     "orewyn-contracts/instance",
     "orewyn-model/instance",
@@ -84,11 +85,13 @@ orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
 orewyn-database = { path = "../orewyn-database", optional = true }
 orewyn-edge = { path = "../orewyn-edge", optional = true }
+orewyn-host = { path = "../orewyn-host", optional = true }
 orewyn-kernel = { path = "../orewyn-kernel", optional = true }
 orewyn-linear = { path = "../orewyn-linear" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
 orewyn-polar = { path = "../orewyn-polar" }
+orewyn-prepared = { path = "../orewyn-prepared", optional = true }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-schematic = { path = "../orewyn-schematic" }
 orewyn-shared = { path = "../orewyn-shared" }
@@ -113,7 +116,6 @@ opentelemetry-prometheus = { workspace = true, optional = true }
 opentelemetry_sdk = { workspace = true, features = ["internal-logs", "logs", "metrics", "trace"], optional = true }
 prometheus = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
-rayon = { workspace = true, optional = true }
 rustix = { workspace = true, features = ["fs", "param", "process"] }
 rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
@@ -136,6 +138,7 @@ http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, features = ["http1", "server"], optional = true }
 hyper-util = { workspace = true, features = ["tokio"], optional = true }
 png = { workspace = true, optional = true }
+postcard = { workspace = true, optional = true }
 # The line of a function, for the complexity check of xtask.
 proc-macro2 = { workspace = true, features = ["span-locations"], optional = true }
 quote = { workspace = true, optional = true }
@@ -158,7 +161,9 @@ tokio-util = { workspace = true, features = ["rt"], optional = true }
 tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
-wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache", "parallel-compilation"], optional = true }
+
+[build-dependencies]
+sha2 = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
 # The console reads the terminal.
@@ -183,7 +188,7 @@ serde_json = { workspace = true, features = ["float_roundtrip", "std"] }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
 # Components written as text, to import what no generated binding would.
-wasmtime = { workspace = true, features = ["wat"] }
+wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "std", "wat"] }
 # The same text as bytes, for a package file of a hostile plugin.
 wat = { workspace = true }
 
@@ -204,6 +209,10 @@ required-features = ["xtask"]
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "block_edit"
+harness = false
 
 [[bench]]
 name = "calls"

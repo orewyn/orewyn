@@ -4,6 +4,10 @@ xtask = "run --quiet --package orewyn --no-default-features --features xtask --b
 # The compile-fail tests of orewyn-sdk have no orewyn.toml of their own: the
 # macros fall back to this file when the crate has none.
 [env]
+# The seed of the property tests and of the swarm tests, so that every run is the
+# same. A value of the environment wins: the full sweep runs them on other seeds
+# (docs/adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md).
+PROPTEST_RNG_SEED = "0"
 OREWYN_MANIFEST = { value = "crates/orewyn-sdk/tests/ui/orewyn.toml", relative = true }
 # The longest text, bytes or row that SQLite builds: 4 MiB, the budget of a
 # database answer. It can be set only when SQLite is compiled

@@ -1,8 +1,9 @@
 //! A client that repeats the moves of a recorded [walk](super::traces).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::play::serverbound::{
     MovePlayerPos, MovePlayerPosRot, MovePlayerRot, MovePlayerStatusOnly,
@@ -28,12 +29,12 @@ pub async fn walk_as_vanilla(client: &mut TestClient, moves: &[Tick]) -> Vec<(us
     let mut got = Vec::new();
     let mut last: Option<Tick> = None;
     let (mut sent, mut quiet) = ([f64::NAN; 3], 0);
-    let mut due = Instant::now();
+    let mut due = clock::now();
     for (i, t) in moves.iter().enumerate() {
         // A client that was held up does not send what it missed in one burst:
         // that many moves in a tick look like a player who is too fast.
-        due = (due + PACE).max(Instant::now() + PACE);
-        let left = due.saturating_duration_since(Instant::now());
+        due = (due + PACE).max(clock::now() + PACE);
+        let left = due.saturating_duration_since(clock::now());
         let seen = client.seen_in(left).await.unwrap();
         got.extend(seen.into_iter().map(|s| (i, s)));
         let was = last.unwrap_or(Tick {

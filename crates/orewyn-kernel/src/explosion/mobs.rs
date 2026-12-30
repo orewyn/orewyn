@@ -56,7 +56,7 @@ impl State {
             .filter_map(|id| {
                 let e = self.entities.all.get(&id)?;
                 let (width, height) = mob_size(e)?;
-                let body = Aabb::of_entity(e.position, width, height);
+                let body = Aabb::of_entity(e.position.into(), width, height);
                 let hit = impact(blast, chunks, physics, e.position, height * EYES, body)?;
                 let mut blow = blow_of(blast, kind, id, hit.damage);
                 blow.blaster.clone_from(&blaster);

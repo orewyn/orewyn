@@ -39,6 +39,13 @@ macro_rules! __export_blocks {
             ) -> Result<bool, $crate::__private::String> {
                 $crate::rt::blocks::bone_meal(target, seed, at)
             }
+            fn grow_tree(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::grow_tree(target, seed, at)
+            }
             fn build(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

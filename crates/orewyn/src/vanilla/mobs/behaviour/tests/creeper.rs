@@ -25,7 +25,7 @@ fn fuses(mind: &mut Mind, far: f64, seen: bool, ticks: u32) -> Vec<Fuse> {
     let mut floor = Floor::default();
     let fuse = (0..ticks).filter_map(|_| {
         let mut senses = alone();
-        senses.target = Some([0.5 + far, 63.0, 0.5]);
+        senses.target = Some([0.5 + far, 63.0, 0.5].into());
         senses.sees_target = seen;
         mind.tick(senses, &mut floor).fuse
     });
@@ -74,7 +74,7 @@ fn a_lit_one_explodes_with_nobody_near() {
 fn it_runs_from_a_cat() {
     let mut mind = Mind::new(CREEPER, 2);
     let mut floor = Floor::default();
-    let cat = [[2.5, 63.0, 0.5]];
+    let cat = [[2.5, 63.0, 0.5].into()];
     for _ in 0..4 {
         let mut senses = alone();
         senses.feared = &cat;

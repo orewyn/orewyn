@@ -38,7 +38,7 @@ pub(crate) const SENDER: &str = "host:structures";
 /// yourself.
 pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Option<BlockPos>> {
     let result = match decode_located(bytes) {
-        Some(answer) => answer.map(|at| at.map(BlockPos::from)).map_err(Error::from),
+        Some(answer) => answer.map_err(Error::from),
         None => Err(Error::new(
             "the answer of the structure search is not valid",
         )),
@@ -85,6 +85,29 @@ mod calls {
                 &from,
                 radius,
             )?))
+        }
+
+        /// Asks for the nearest structure as `/locate structure` does. `structure` is an ID,
+        /// or a tag with `#` such as `"#minecraft:village"`. The answer says the ID of the
+        /// structure that it found. It arrives at `#[orewyn::located_nearest]`. A plugin has
+        /// at most 4 searches open.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, the world has no generator or the position is out of
+        /// range. Also when 4 searches are open or the permission is missing.
+        pub fn find_structure(
+            &mut self,
+            world: WorldHandle,
+            structure: &str,
+            from: impl Into<BlockPos>,
+        ) -> Result<Ticket, Error> {
+            let from: BlockPos = from.into();
+            let from: Vec<u8> = <[i32; 3]>::from(from)
+                .iter()
+                .flat_map(|v| v.to_le_bytes())
+                .collect();
+            Ok(Ticket(query::find(world.to_wit(), structure, &from)?))
         }
     }
 }

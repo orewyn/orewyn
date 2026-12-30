@@ -186,7 +186,7 @@ mod tests {
     fn references_keep_their_chunks_and_junk_has_no_structures() {
         let data = ChunkStructures {
             starts: Vec::new(),
-            references: vec![("minecraft:fortress".to_owned(), vec![(-3, 7)])],
+            references: vec![("minecraft:fortress".to_owned(), vec![[-3, 7].into()])],
         };
         let read = decode(&structures_opaque(&data));
         assert_eq!(read.references[0].1, [ChunkPos { x: -3, z: 7 }]);

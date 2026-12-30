@@ -22,7 +22,7 @@ pub(crate) fn sitting_cat(e: &Entity) -> Option<Aabb> {
     let body = e.living.as_ref()?;
     let [height, ..] = body.build.heights;
     let width = f64::from(body.build.width);
-    Some(Aabb::of_entity(e.position, width, f64::from(height)))
+    Some(Aabb::of_entity(e.position.into(), width, f64::from(height)))
 }
 
 impl State {
@@ -49,7 +49,7 @@ impl State {
 
     /// Whether a cat sits in the block over `pos`.
     fn cat_sits_on(&mut self, world: &str, [x, y, z]: Pos) -> bool {
-        let area = Aabb::of_block([x, y + 1, z]);
+        let area = Aabb::of_block([x, y + 1, z].into());
         let near = self.entities.all.near(world, &area);
         near.iter().any(|id| {
             let cat = self.entities.all.get(id).and_then(sitting_cat);
@@ -66,7 +66,7 @@ impl State {
         let shulker = near.iter().any(|id| {
             self.entities.all.get(id).is_some_and(|e| {
                 e.kind.info().is_some_and(|k| k.name == "shulker")
-                    && Aabb::of_entity(e.position, 1.0, 1.0).intersects(&lid)
+                    && Aabb::of_entity(e.position.into(), 1.0, 1.0).intersects(&lid)
             })
         });
         let Some(chunks) = self.chunks.get(world) else {
@@ -75,7 +75,7 @@ impl State {
         let boat = chunks
             .boats
             .iter()
-            .any(|(_, b)| Aabb::of_entity(b.position, WIDTH, HEIGHT).intersects(&lid));
+            .any(|(_, b)| Aabb::of_entity(b.position.into(), WIDTH, HEIGHT).intersects(&lid));
         let physics = chunks.providers.physics.as_deref();
         !shulker && !boat && physics.is_none_or(|p| p.is_free(&Loaded(Some(chunks)), lid))
     }
@@ -95,13 +95,18 @@ impl State {
             "east" => (0, true),
             _ => return None,
         };
-        let mut lid = Aabb::of_block(pos);
-        let (min, max) = (lid.min.get_mut(axis)?, lid.max.get_mut(axis)?);
+        let lid = Aabb::of_block(pos.into());
+        let [mut low, mut high] = [lid.min, lid.max].map(<[f64; 3]>::from);
+        let (min, max) = (low.get_mut(axis)?, high.get_mut(axis)?);
         (*min, *max) = if up {
             (*max, *max + LID)
         } else {
             (*min - LID, *min)
         };
-        Some(lid.shrunk(TOUCH))
+        let swept = Aabb {
+            min: low.into(),
+            max: high.into(),
+        };
+        Some(swept.shrunk(TOUCH))
     }
 }

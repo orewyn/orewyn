@@ -74,11 +74,11 @@ impl Sea<'_> {
     /// The water cells of the layers `low..high` across the box, with the height of each
     /// surface and whether it is a source.
     fn water(&self, body: Aabb, low: i32, high: i32) -> impl Iterator<Item = (f64, bool)> {
-        let xs = floor(body.min[0])..ceil(body.max[0]);
+        let xs = floor(body.min.x)..ceil(body.max.x);
         xs.flat_map(move |x| {
             (low..high).flat_map(move |y| {
-                (floor(body.min[2])..ceil(body.max[2])).filter_map(move |z| {
-                    let (height, source) = self.physics.water_height(self, [x, y, z])?;
+                (floor(body.min.z)..ceil(body.max.z)).filter_map(move |z| {
+                    let (height, source) = self.physics.water_height(self, [x, y, z].into())?;
                     Some((f64::from(y) + height, source))
                 })
             })
@@ -87,16 +87,16 @@ impl Sea<'_> {
 
     /// Looks what the boat is in now.
     pub(super) fn feel(&self, boat: &mut Boat) {
-        let body = Aabb::of_entity(boat.position, WIDTH, HEIGHT);
+        let body = Aabb::of_entity(boat.position.into(), WIDTH, HEIGHT);
         boat.water.before = boat.water.status;
-        let top = body.max[1] + 0.001;
+        let top = body.max.y + 0.001;
         let over: Vec<bool> = self
-            .water(body, floor(body.max[1]), ceil(top))
+            .water(body, floor(body.max.y), ceil(top))
             .filter(|&(surface, _)| top < surface)
             .map(|(_, source)| source)
             .collect();
         if !over.is_empty() {
-            boat.water.level = body.max[1];
+            boat.water.level = body.max.y;
             boat.water.status = if over.iter().all(|&source| source) {
                 Status::UnderWater
             } else {
@@ -105,11 +105,11 @@ impl Sea<'_> {
             return;
         }
         let level = self
-            .water(body, floor(body.min[1]), ceil(body.min[1] + 0.001))
+            .water(body, floor(body.min.y), ceil(body.min.y + 0.001))
             .map(|(surface, _)| surface)
             .fold(f64::MIN, f64::max);
         boat.water.level = level;
-        if body.min[1] < level {
+        if body.min.y < level {
             boat.water.status = Status::InWater;
             return;
         }
@@ -124,8 +124,8 @@ impl Sea<'_> {
 
     /// The surface of the water above a boat that just fell in.
     fn surface_above(&self, boat: &Boat) -> f64 {
-        let body = Aabb::of_entity(boat.position, WIDTH, HEIGHT);
-        let (low, high) = (floor(body.max[1]), ceil(body.max[1] - boat.water.fall));
+        let body = Aabb::of_entity(boat.position.into(), WIDTH, HEIGHT);
+        let (low, high) = (floor(body.max.y), ceil(body.max.y - boat.water.fall));
         for y in low..high {
             let surface = self
                 .water(body, y, y + 1)
@@ -149,7 +149,7 @@ impl Sea<'_> {
             let [x, _, z] = boat.position;
             if self
                 .physics
-                .is_free(self, Aabb::of_entity([x, target, z], WIDTH, HEIGHT))
+                .is_free(self, Aabb::of_entity([x, target, z].into(), WIDTH, HEIGHT))
             {
                 boat.position[1] = target;
                 boat.velocity[1] = 0.0;
@@ -190,12 +190,13 @@ impl Sea<'_> {
     pub(super) fn drift(&self, boat: &mut Boat) {
         self.buoy(boat);
         boat.water.fall = boat.velocity[1];
-        let body = Aabb::of_entity(boat.position, WIDTH, HEIGHT);
+        let body = Aabb::of_entity(boat.position.into(), WIDTH, HEIGHT);
         let moved = self
             .physics
-            .collide(self, body, boat.velocity, 0.0, boat.on_ground);
+            .collide(self, body, boat.velocity.into(), 0.0, boat.on_ground);
         let mut below = false;
-        let axes = boat.position.iter_mut().zip(&mut boat.velocity).zip(moved);
+        let axes = boat.position.iter_mut().zip(&mut boat.velocity);
+        let axes = axes.zip(<[f64; 3]>::from(moved));
         for (axis, ((position, velocity), got)) in axes.enumerate() {
             *position += got;
             if (*velocity - got).abs() >= BLOCKED {

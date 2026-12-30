@@ -1,8 +1,9 @@
 //! The vanilla animals: a client sees one follow its food, walk about on its own, and stay
 //! where it is when `[plugins]` turns it off. A bee does so in the air.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -26,8 +27,8 @@ async fn animal_and_player(animal: &str, extra: &str) -> (Instance, TestClient, 
     let mut ann = joined(&instance, "Ann").await;
     instance.command(&format!("summon {animal} 8.5 63 0.5"));
     let wanted = registry_id("entity_type", animal);
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while Instant::now() < deadline {
+    let deadline = clock::now() + Duration::from_secs(10);
+    while clock::now() < deadline {
         for seen in ann.others_in(Duration::from_millis(100)).await.unwrap() {
             if let Other::Spawned { id, kind, .. } = seen
                 && kind == wanted
@@ -46,9 +47,9 @@ async fn places(
     time: Duration,
     done: impl Fn((f64, f64, f64)) -> bool,
 ) -> Vec<(f64, f64, f64)> {
-    let deadline = Instant::now() + time;
+    let deadline = clock::now() + time;
     let mut places = Vec::new();
-    while Instant::now() < deadline && !places.last().is_some_and(|&p| done(p)) {
+    while clock::now() < deadline && !places.last().is_some_and(|&p| done(p)) {
         for seen in client.others_in(Duration::from_millis(100)).await.unwrap() {
             if let Other::Moved { id, position, .. } = seen
                 && id == of
@@ -158,9 +159,9 @@ async fn a_cow_turns_its_head_to_a_player_near_it() {
     ann.set_creative_slot(HOTBAR, item("wheat")).await.unwrap();
 
     // The player is west of it, which is a yaw of 90.
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut turned = false;
-    while !turned && Instant::now() < deadline {
+    while !turned && clock::now() < deadline {
         let seen = ann.others_in(Duration::from_millis(100)).await.unwrap();
         turned = seen.iter().any(
             |o| matches!(o, Other::HeadTurned(id, yaw) if *id == cow && (yaw - 90.0).abs() < 10.0),

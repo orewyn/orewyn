@@ -6,8 +6,9 @@ use common::building::{joined, start_plugins, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
-use common::worlds::join;
+use common::worlds::{join, nothing_for};
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 /// The hotbar's first slot below a menu of one row.
@@ -36,15 +37,29 @@ fn flat() -> String {
 impl Player {
     async fn left(&mut self, slot: i16) -> Vec<String> {
         let window = self.window();
-        self.click(window, slot, 0, ContainerInput::Pickup).await;
-        self.wait(400).await
+        self.click_shown(window, slot, 0, ContainerInput::Pickup)
+            .await
     }
 
     async fn shift(&mut self, slot: i16) -> Vec<String> {
         let window = self.window();
-        self.click(window, slot, 0, ContainerInput::QuickMove).await;
-        self.wait(400).await
+        self.click_shown(window, slot, 0, ContainerInput::QuickMove)
+            .await
     }
+
+    /// Clicks the button that reads the open slots, and returns what the plugin says.
+    async fn read_slots(&mut self) -> Vec<String> {
+        let mut said = self.left(0).await;
+        if said.is_empty() {
+            said = self.until_said(|_, said| !said.is_empty()).await;
+        }
+        said
+    }
+}
+
+/// How many items Ann's own window holds below the crafting grid.
+fn back(ann: &Player) -> i32 {
+    (9..45).filter_map(|i| ann.own.at(i)).map(|s| s.count).sum()
 }
 
 /// How much stone Ann has in the own slots below the menu and in its slots 3 and 4.
@@ -61,7 +76,7 @@ async fn a_player_fills_an_open_slot_that_the_plugin_reads() {
     ann.left(HOTBAR).await;
     ann.left(3).await;
     assert_eq!(ann.screen().at(3), some("stone", 5));
-    assert_eq!(ann.left(0).await, ["held [3=5]"]);
+    assert_eq!(ann.read_slots().await, ["held [3=5]"]);
     // The button stayed where it is, and nothing was made or lost.
     assert_eq!(ann.screen().at(0).map(|s| s.count), Some(1));
     assert_eq!(stone(&ann), 5);
@@ -74,6 +89,8 @@ async fn a_locked_slot_takes_and_gives_nothing() {
     let button = ann.screen().at(7);
     // Nothing to take, with a click or a shift click.
     ann.left(8).await;
+    // The plugin opens the menu again for that button: its answer comes after that.
+    assert_eq!(ann.read_slots().await, ["held []"]);
     let window = ann.window();
     ann.shift(0).await;
     assert_eq!(ann.screen().cursor, None);
@@ -86,8 +103,7 @@ async fn a_locked_slot_takes_and_gives_nothing() {
     assert_eq!(ann.screen().at(7), button);
     // A number key moves nothing into a locked slot either.
     ann.left(HOTBAR).await;
-    ann.click(window, 1, 0, ContainerInput::Swap).await;
-    ann.wait(400).await;
+    ann.click_shown(window, 1, 0, ContainerInput::Swap).await;
     assert_eq!(ann.screen().at(1), None);
     assert_eq!(
         ann.screen().at(HOTBAR.unsigned_abs().into()),
@@ -101,10 +117,13 @@ async fn closing_the_screen_gives_the_items_back() {
     let (instance, mut ann, _dir) = ann_at_the_menu(&flat()).await;
     ann.shift(HOTBAR).await;
     assert_eq!(ann.screen().at(3), some("stone", 5));
+    // What the window held before the menu says nothing about what comes back.
+    ann.own.slots.clear();
     ann.client.close_window(ann.window()).await.unwrap();
-    assert_eq!(ann.wait(600).await, ["closed"]);
-    let back: i32 = (9..45).filter_map(|i| ann.own.at(i)).map(|s| s.count).sum();
-    assert_eq!(back, 5);
+    let said = ann
+        .until_said(|p, said| !said.is_empty() && back(p) == 5)
+        .await;
+    assert_eq!(said, ["closed"]);
     instance.shutdown().await;
 }
 
@@ -114,19 +133,23 @@ async fn a_plugin_that_changes_or_closes_the_menu_gives_the_items_back() {
     // Three stone into slot 3 and two into slot 4.
     ann.left(HOTBAR).await;
     let window = ann.window();
-    ann.click(window, 4, 1, ContainerInput::Pickup).await;
-    ann.click(window, 4, 1, ContainerInput::Pickup).await;
+    ann.click_shown(window, 4, 1, ContainerInput::Pickup).await;
+    ann.click_shown(window, 4, 1, ContainerInput::Pickup).await;
     ann.left(3).await;
-    assert_eq!(ann.left(0).await, ["held [3=3 4=2]"]);
+    assert_eq!(ann.read_slots().await, ["held [3=3 4=2]"]);
     // Slot 4 is no longer open: its stone goes back, that of slot 3 stays.
     ann.left(8).await;
-    assert_eq!(ann.left(0).await, ["held [3=3]"]);
+    ann.until(|p| p.screen().at(4).is_none()).await;
+    assert_eq!(ann.read_slots().await, ["held [3=3]"]);
     assert_eq!(ann.screen().at(4), None);
     assert_eq!(stone(&ann), 5);
     // The plugin's own close raises no `menu-closed`.
-    assert_eq!(ann.left(7).await, Vec::<String>::new());
-    let back: i32 = (9..45).filter_map(|i| ann.own.at(i)).map(|s| s.count).sum();
-    assert_eq!(back, 5);
+    ann.own.slots.clear();
+    let window = ann.window();
+    ann.click(window, 7, 0, ContainerInput::Pickup).await;
+    let said = ann.until_said(|p, _| back(p) == 5).await;
+    assert_eq!(said, Vec::<String>::new());
+    nothing_for(&mut ann.client, 600, |s| matches!(s, Seen::Message(_))).await;
     instance.shutdown().await;
 }
 

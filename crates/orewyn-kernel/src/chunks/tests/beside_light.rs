@@ -1,9 +1,10 @@
 //! A block that changes while the chunk beside it is being lit.
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx};
@@ -101,7 +102,7 @@ impl Session {
         if lamp {
             assert!(self.chunks.set_block(LAMP, 1).is_some());
         }
-        self.chunks.relight(&self.pool);
+        self.chunks.relight(&self.pool, true);
         let [_, y, _] = LAMP;
         let home = self.chunks.full(HOME);
         self.light
@@ -114,11 +115,14 @@ impl Session {
     }
 
     fn until(&mut self, viewer: ChunkPos, done: impl Fn(&Self) -> bool) {
-        let started = Instant::now();
+        let started = SystemClock.now();
         while !done(self) {
-            assert!(started.elapsed() < Duration::from_secs(30), "no end");
+            assert!(
+                SystemClock.since(started) < Duration::from_secs(30),
+                "no end"
+            );
             self.tick(viewer, false);
-            std::thread::sleep(Duration::from_millis(1));
+            sleep_blocking(Duration::from_millis(1));
         }
     }
 }

@@ -1,13 +1,13 @@
 //! A plugin seats players and entities on each other through `host:entities/any`, and clients
 //! see the riders (ADR-0768).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
-use tokio::time::Instant;
 
 use crate::common::building::{HOTBAR, item, start_plugins};
 use crate::common::plugins;
@@ -21,11 +21,11 @@ pub(crate) async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders
         vehicle,
         riders: riders.to_vec(),
     };
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut heard = Vec::new();
     while !heard.contains(&expected) {
         assert!(
-            Instant::now() < deadline,
+            clock::now() < deadline,
             "{step}: wanted {expected:?}, heard {heard:?}"
         );
         let seen = who.others_in(Duration::from_millis(100)).await.unwrap();
@@ -51,7 +51,7 @@ pub(crate) async fn carries(
 /// Asks `line` until the answer that `who` hears has every part of `parts`: a read sees the
 /// last tick, and the command that seats may still be queued.
 pub(crate) async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut last = String::new();
     loop {
         instance.command(line);
@@ -67,7 +67,7 @@ pub(crate) async fn reads(instance: &Instance, who: &mut TestClient, line: &str,
             return;
         }
         assert!(
-            Instant::now() < deadline,
+            clock::now() < deadline,
             "{line}: wanted {parts:?}, heard {last:?}"
         );
     }

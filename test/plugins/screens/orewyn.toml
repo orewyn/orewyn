@@ -6,7 +6,7 @@ version = "0.0.1"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:dialogs/write", "host:display/write", "host:players/message"]
+request = ["host:dialogs/write", "host:display/write"]
 
 [plugin.events."orewyn:player/sign-answer"]
 react = true

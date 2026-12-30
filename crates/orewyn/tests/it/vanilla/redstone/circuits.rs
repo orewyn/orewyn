@@ -40,14 +40,8 @@ pub fn moving(block: Option<Moving>, describe: impl Fn(u32) -> String) -> Value 
     .into()
 }
 
-/// The first difference from the recording, if any. `skip` names watches to leave out.
-// complexity: 33, from before the limit (#1446)
-pub fn run(
-    w: &mut impl Rig,
-    case: &Value,
-    recording: &Value,
-    skip: &dyn Fn(&Value) -> bool,
-) -> Option<String> {
+/// Places the blocks of a case, each as often as its count says, with what they hold.
+fn lay(w: &mut impl Rig, case: &Value) {
     for block in case["blocks"].as_array().unwrap() {
         let state = w.parse(block["state"].as_str().unwrap());
         let from = pos(&block["at"]);
@@ -76,6 +70,39 @@ pub fn run(
             at = offset(at, step);
         }
     }
+}
+
+/// The first watch of a tick that shows other than `want`, if any.
+fn differs(
+    w: &mut impl Rig,
+    watch: &[Value],
+    want: &Value,
+    skip: &dyn Fn(&Value) -> bool,
+) -> Option<String> {
+    for (i, item) in watch.iter().enumerate() {
+        if skip(item) {
+            continue;
+        }
+        let (kind, at) = item.as_object().unwrap().iter().next().unwrap();
+        let got = match at.as_u64() {
+            Some(number) if kind == "cart_slots" => w.cart_slots(usize::try_from(number).unwrap()),
+            _ => w.observe(kind, pos(at)),
+        };
+        if got != want[i] {
+            return Some(format!("{item}: got {got}, vanilla {}", want[i]));
+        }
+    }
+    None
+}
+
+/// The first difference from the recording, if any. `skip` names watches to leave out.
+pub fn run(
+    w: &mut impl Rig,
+    case: &Value,
+    recording: &Value,
+    skip: &dyn Fn(&Value) -> bool,
+) -> Option<String> {
+    lay(w, case);
     let watch = case["watch"].as_array().unwrap();
     let ticks = recording["ticks"].as_array().unwrap();
     assert_eq!(
@@ -97,23 +124,8 @@ pub fn run(
             Some(watch.len()),
             "a stale recording"
         );
-        for (i, item) in watch.iter().enumerate() {
-            if skip(item) {
-                continue;
-            }
-            let (kind, at) = item.as_object().unwrap().iter().next().unwrap();
-            let got = match at.as_u64() {
-                Some(number) if kind == "cart_slots" => {
-                    w.cart_slots(usize::try_from(number).unwrap())
-                }
-                _ => w.observe(kind, pos(at)),
-            };
-            if got != want[i] {
-                return Some(format!(
-                    "tick {tick}, {item}: got {got}, vanilla {}",
-                    want[i]
-                ));
-            }
+        if let Some(difference) = differs(w, watch, want, skip) {
+            return Some(format!("tick {tick}, {difference}"));
         }
     }
     None

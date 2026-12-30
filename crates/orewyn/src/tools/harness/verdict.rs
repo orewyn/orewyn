@@ -42,5 +42,8 @@ fn trapped(run: &RunResult, staged: &Staged, test: &str) -> Result<(), String> {
         return Ok(());
     };
     let replay = compare::save(test, "trap", run, staged);
-    Err(format!("{what}\nreplay: {}", replay.display()))
+    Err(format!(
+        "{what}\nreplay it with: cargo orewyn test --replay {}",
+        replay.display()
+    ))
 }

@@ -18,7 +18,7 @@ use common::clients::only;
 use common::flat::Flat;
 use common::inventory::Player;
 use common::plugins;
-use common::worlds::{join, seen};
+use common::worlds::{join, seen, until};
 
 /// The floor block that Ann digs, and where Ann builds with it.
 const DUG: [i32; 3] = [1, 62, 0];
@@ -92,10 +92,9 @@ async fn dig_and_keep(at: [i32; 3], client: TestClient) -> Player {
     // Over the hole, down into it and out again.
     ann.client.move_to(1.5, 63.0, 0.5).await.unwrap();
     ann.client.move_to(1.5, 62.0, 0.5).await.unwrap();
-    ann.wait(1_500).await;
+    ann.until(|p| p.own.total(item("dirt")) > 0).await;
     ann.client.move_to(1.5, 63.0, 0.5).await.unwrap();
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    ann.wait(300).await;
     ann
 }
 
@@ -156,7 +155,8 @@ async fn fight(ann: &mut TestClient, mut bob: TestClient, bob_id: i32) {
     }
     assert!(got.contains(&Fought::Health(0.0)), "{got:?}");
     bob.respawn().await.unwrap();
-    let got = seen(&mut bob, 1_500).await;
     let back = |s: &Seen| matches!(s, Seen::Respawn { .. });
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut bob, read, |got| got.iter().any(back)).await;
     assert!(got.iter().any(back), "{got:?}");
 }

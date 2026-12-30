@@ -1,9 +1,10 @@
 //! An instance that reloads: a config file on disk, a plugin directory that
 //! the test changes while the instance runs, and short polling.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
@@ -102,14 +103,14 @@ impl Running {
     ///
     /// If it does not show within a minute, with the last description.
     pub async fn wait_for(&self, text: &str) {
-        let until = Instant::now() + RELOAD_BOUND;
+        let until = clock::now() + RELOAD_BOUND;
         let mut last = String::new();
-        while Instant::now() < until {
+        while clock::now() < until {
             last = self.motd().await;
             if last.contains(text) {
                 return;
             }
-            tokio::time::sleep(Duration::from_millis(30)).await;
+            clock::sleep(Duration::from_millis(30)).await;
         }
         let log: Vec<String> = super::logs::lines()
             .into_iter()
@@ -127,12 +128,12 @@ impl Running {
     ///
     /// If none does within a minute.
     pub async fn wait_for_log(&self, parts: &[&str]) {
-        let until = Instant::now() + RELOAD_BOUND;
-        while Instant::now() < until {
+        let until = clock::now() + RELOAD_BOUND;
+        while clock::now() < until {
             if super::logs::has_line(parts) {
                 return;
             }
-            tokio::time::sleep(Duration::from_millis(30)).await;
+            clock::sleep(Duration::from_millis(30)).await;
         }
         panic!(
             "no log line with {parts:?}; the log:\n{}",
@@ -148,8 +149,8 @@ impl Running {
     ///
     /// If the reload neither applies nor rolls back within ten seconds.
     pub async fn reload_applied(&self, from: usize, id: &str) -> bool {
-        let until = Instant::now() + Duration::from_secs(10);
-        while Instant::now() < until {
+        let until = clock::now() + Duration::from_secs(10);
+        while clock::now() < until {
             let lines = super::logs::lines();
             let new = lines.get(from..).unwrap_or_default();
             let about = |what: &str| new.iter().any(|l| l.contains(what) && l.contains(id));
@@ -159,7 +160,7 @@ impl Running {
             if about("rolled back") {
                 return false;
             }
-            tokio::time::sleep(Duration::from_millis(30)).await;
+            clock::sleep(Duration::from_millis(30)).await;
         }
         panic!(
             "the reload of {id} did not end; the log:\n{}",

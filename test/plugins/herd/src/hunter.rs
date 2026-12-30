@@ -12,6 +12,7 @@ use alloc::string::ToString;
 use alloc::vec::Vec;
 
 use orewyn::chunks::StatusEffect;
+use orewyn::chunks::Vec3;
 use orewyn::chunks::mobs::{
     MobAction, MobAttack, MobHit, MobMind, MobPlayer, MobProjectile, MobSenses, MobShot, MobTarget,
     MobWorld,
@@ -38,18 +39,20 @@ impl MobMind for Hunter {
     fn tick(&mut self, senses: MobSenses<'_>, _: &mut dyn MobWorld) -> MobAction {
         let player = senses.players.first();
         let held = player.and_then(|p| p.held[0].as_deref());
-        let near = |at: [f64; 3]| {
-            let far: f64 = (0..3)
-                .map(|i| (at[i] - senses.feet[i]) * (at[i] - senses.feet[i]))
-                .sum();
+        let near = |at: Vec3| {
+            let (x, y, z) = (
+                at.x - senses.feet.x,
+                at.y - senses.feet.y,
+                at.z - senses.feet.z,
+            );
+            let far = x * x + y * y + z * z;
             far <= REACH
         };
         let (target, at) = match (held, player) {
             (
                 Some(
                     "minecraft:carrot" | "minecraft:bamboo" | "minecraft:feather" | SPIDER_EYE
-                    | FIRE_CHARGE | SKULL | STAR | BREATH | ROD
-                    | SHELL,
+                    | FIRE_CHARGE | SKULL | STAR | BREATH | ROD | SHELL,
                 ),
                 Some(p),
             ) => (MobTarget::Entity(p.id), Some(p.feet)),
@@ -77,7 +80,7 @@ impl MobMind for Hunter {
             Some(BREATH) => player.map(|p| shot_at(p, MobProjectile::DragonFireball, 0.6)),
             Some(ROD) => player.map(|p| shot_at(p, MobProjectile::BreezeWindCharge, 0.7)),
             Some(SHELL) => player.map(|p| shot(p, MobProjectile::ShulkerBullet)),
-            _ => near(at).then(hit),
+            _ => near(at.into()).then(hit),
         });
         if attack.is_some() {
             self.wait = BETWEEN;
@@ -96,10 +99,10 @@ fn shot(player: &MobPlayer, projectile: MobProjectile) -> MobAttack {
 }
 
 fn shot_at(player: &MobPlayer, projectile: MobProjectile, speed: f32) -> MobAttack {
-    let [x, _, z] = player.feet;
+    let [x, _, z] = player.feet.into();
     MobAttack::Shoot(MobShot {
         projectile,
-        at: [x, player.eye_y - 0.4, z],
+        at: [x, player.eye_y - 0.4, z].into(),
         speed,
         spread: 0.0,
         damage: 0.0,

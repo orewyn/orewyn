@@ -73,6 +73,9 @@ forwarded! {
     /// See [`BlockHandlers::bone_meal`].
     #[cfg(orewyn_blocks)]
     fn bone_meal(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos) -> bool;
+    /// See [`BlockHandlers::grow_tree`].
+    #[cfg(orewyn_blocks)]
+    fn grow_tree(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos) -> bool;
     /// See [`BlockHandlers::built`].
     #[cfg(orewyn_blocks)]
     fn built(

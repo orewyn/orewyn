@@ -9,9 +9,12 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::building::{joined, world};
+use common::building::{joined, passes, world};
+use common::holds::{given, until_holds};
+use common::mobs::shown;
+use common::movement::teleport;
 use common::plugins;
-use common::worlds::{others, others_until};
+use common::worlds::{others_until, stays, until};
 
 /// An instance with the plugin, whose own spawners are off, and the herd that moves its mobs.
 async fn instance(storage: &Path) -> (Instance, TestClient) {
@@ -56,16 +59,19 @@ async fn a_plugins_spawner_brings_a_mob_that_the_world_moves_and_keeps() {
     // The herd walks its cows ahead.
     others_until(&mut ann, |got| moved(got, cow)).await;
     // The limit holds, by the count of the instance.
-    let later = others(&mut ann, 1_000).await;
-    assert!(spawned(&later, "cow").is_empty(), "{later:#?}");
+    stays(&mut ann, 1_000, |c| shown(c, "cow") == 1).await;
     server.command("setblock 4 63 0 air");
-    let [x, y, z] = last_place(&others(&mut ann, 500).await, cow);
+    passes(&mut ann, [4, 63, 0], "air").await;
+    let after = others_until(&mut ann, |got| moved(got, cow)).await;
+    let [x, y, z] = last_place(&after, cow);
     server.shutdown().await;
 
     let (server, mut ann) = instance(storage.path()).await;
     // The client is told of the mobs around it anew where it comes.
     server.command("tp Ann 1000.5 63 0.5");
-    others(&mut ann, 1_000).await;
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    until(&mut ann, read, |got| got.iter().any(teleport)).await;
+    until_holds(&mut ann, |c| shown(c, "cow") == 0).await;
     server.command(&format!("tp Ann {x} {y} {z}"));
     next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     server.shutdown().await;
@@ -87,8 +93,8 @@ async fn a_plugins_spawn_keeps_the_rules_of_the_type_and_takes_its_data() {
     let (server, mut ann) = instance(storage.path()).await;
     // A monster needs the dark.
     place(&server, "husk", "");
-    let seen = others(&mut ann, 2_000).await;
-    assert!(spawned(&seen, "husk").is_empty(), "{seen:#?}");
+    passes(&mut ann, [4, 63, 0], "spawner").await;
+    stays(&mut ann, 2_000, |c| shown(c, "husk") == 0).await;
     server.command("time set midnight");
     next(&mut ann, |s| !spawned(s, "husk").is_empty()).await;
     server.shutdown().await;
@@ -105,13 +111,16 @@ async fn without_its_own_spawners_the_instance_spawns_nothing_and_takes_an_egg()
     server.command("time set midnight");
     let mut ann = joined(&server, "Ann").await;
     place(&server, "silverfish", "");
-    let seen = others(&mut ann, 3_000).await;
-    assert!(spawned(&seen, "silverfish").is_empty(), "{seen:#?}");
-    server.command("give Ann cow_spawn_egg");
-    others(&mut ann, 500).await;
+    passes(&mut ann, [4, 63, 0], "spawner").await;
+    stays(&mut ann, 3_000, |c| shown(c, "silverfish") == 0).await;
+    given(&server, &mut ann, "Ann", "cow_spawn_egg").await;
     let up = orewyn::protocol::generated::types::BlockFace::Up;
     ann.use_item_on([4, 63, 0], up, 1).await.unwrap();
-    common::worlds::seen(&mut ann, 1_000).await;
+    until_holds(&mut ann, |c| {
+        let entity = c.block_entity_at(4, 63, 0);
+        entity.is_some_and(|(_, data)| format!("{data:?}").contains("minecraft:cow"))
+    })
+    .await;
     let (_, data) = ann.block_entity_at(4, 63, 0).expect("the block entity");
     assert!(format!("{data:?}").contains("minecraft:cow"), "{data:?}");
     server.shutdown().await;

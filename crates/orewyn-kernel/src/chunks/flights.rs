@@ -76,6 +76,7 @@ impl WorldChunks {
     /// Makes the next tick hand out and take in these steps, whatever the threads do.
     pub(crate) fn replay_jobs(&mut self, jobs: ChunkJobs) {
         self.offtick.counted = Some(jobs.written);
+        self.loads.follow(jobs.loaded.clone());
         self.flights.script = Some(jobs);
     }
 
@@ -113,7 +114,7 @@ impl WorldChunks {
             let engines = Arc::clone(&self.engines);
             let finished = Arc::downgrade(&self.flights.finished);
             // One run for each step handed out, so that every step is taken.
-            pool.beside(move || {
+            pool.step(move || {
                 if finished.strong_count() == 0 {
                     return;
                 }

@@ -7,6 +7,7 @@ mod exchange;
 #[cfg(any(test, feature = "fuzz"))]
 pub(in crate::instance) mod fuzz;
 
+use crate::clock::Clock;
 use crate::instance::admin::accept;
 use std::convert::Infallible;
 use std::net::SocketAddr;
@@ -39,12 +40,13 @@ pub(crate) async fn serve(
     listener: TcpListener,
     address: SocketAddr,
     per_address: usize,
-    link: EdgeLink,
+    (link, clock): (EdgeLink, Arc<dyn Clock>),
     stop: CancellationToken,
     tasks: TaskTracker,
 ) {
     let exchange = Arc::new(Exchange {
         link,
+        clock,
         local_only: address.ip().is_loopback(),
     });
     let places = Places::new(MAX_CONNECTIONS, per_address);

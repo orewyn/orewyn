@@ -71,11 +71,11 @@ impl State {
             chunks,
             physics: &*physics,
         };
-        let Some(hit) = physics.trace(&sea, eyes, end, &what) else {
+        let Some(hit) = physics.trace(&sea, eyes.into(), end.into(), &what) else {
             return false;
         };
         let point = <[f64; 3]>::from(hit.point);
-        if !physics.is_free(&sea, Aabb::of_entity(point, WIDTH, HEIGHT)) {
+        if !physics.is_free(&sea, Aabb::of_entity(point.into(), WIDTH, HEIGHT)) {
             return false;
         }
         let number = chunks.boats.add(Boat::at(kind, point, yaw).with_name(name));

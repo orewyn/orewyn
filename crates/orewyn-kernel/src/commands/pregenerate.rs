@@ -87,7 +87,9 @@ fn start(st: &mut State, by: &Source, i: &Invocation) -> Result<String, String> 
         saved: 0,
         paused: false,
     };
-    st.pregeneration.all.insert(world.clone(), Active::new(run));
+    st.pregeneration
+        .all
+        .insert(world.clone(), Active::new(run, st.events.clock()));
     Ok(format!("Pregenerating {} chunks of {world}", area.count()))
 }
 

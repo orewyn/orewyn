@@ -1,6 +1,7 @@
 //! The vanilla settings of what ticks, what is shown and what is saved
 //! (`config/play.rs`), as a client of the game sees them.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
@@ -25,7 +26,7 @@ async fn the_worlds_stand_still_while_nobody_is_online() {
     };
     let first = time("Ann").await;
     // Four seconds empty: one runs, three stand still.
-    tokio::time::sleep(Duration::from_secs(4)).await;
+    clock::sleep(Duration::from_secs(4)).await;
     let second = time("Bob").await;
     let passed = second - first;
     assert!(passed < 100, "{first} {second}");
@@ -65,7 +66,7 @@ async fn a_smaller_broadcast_range_shows_players_less_far() {
     while x < 60.0 {
         x += 8.0;
         bob.move_to(x, 63.0, 0.5).await.unwrap();
-        tokio::time::sleep(Duration::from_millis(60)).await;
+        clock::sleep(Duration::from_millis(60)).await;
     }
     assert_eq!(shown(&mut ann).await, 1, "vanilla's range");
     // 32 chunks at 10 percent are 51 blocks.
@@ -89,13 +90,13 @@ async fn nothing_is_saved_between_ticks_while_autosave_is_off() {
     let (mut ann, _) = joined(&instance, "Ann").await;
     assert!(places(&mut ann, 3, 1).await);
     // Two save intervals.
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    clock::sleep(Duration::from_secs(2)).await;
     let region = Path::new(&store).join("dimensions/minecraft/overworld/region/r.0.0.mca");
     assert!(!region.exists(), "saved while autosave was off");
     set(&mut management, "autosave", json!(true)).await;
     let saved = async {
         while !region.exists() {
-            tokio::time::sleep(Duration::from_millis(100)).await;
+            clock::sleep(Duration::from_millis(100)).await;
         }
     };
     tokio::time::timeout(Duration::from_secs(10), saved)

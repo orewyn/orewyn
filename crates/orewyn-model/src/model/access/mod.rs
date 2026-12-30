@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use uuid::Uuid;
 
+use crate::clock::SharedClock;
 use crate::model::{LiveSettings, Setting};
 
 use bans::{Ban, IpBan};
@@ -42,6 +43,8 @@ struct Lists {
 /// The access lists of an instance.
 #[derive(Debug, Default)]
 pub struct Access {
+    /// Times the bans.
+    clock: SharedClock,
     files: Option<AccessFiles>,
     lists: RwLock<Lists>,
     notices: Notices,
@@ -60,6 +63,7 @@ impl Access {
     pub fn load(files: AccessFiles, live: Arc<LiveSettings>) -> Result<Self, AccessError> {
         let lists = files.read()?;
         Ok(Self {
+            clock: SharedClock::default(),
             files: Some(files),
             lists: RwLock::new(lists),
             notices: Notices::default(),
@@ -68,10 +72,18 @@ impl Access {
         })
     }
 
+    /// The same lists with the bans timed by `clock`.
+    #[must_use]
+    pub fn with_clock(mut self, clock: SharedClock) -> Self {
+        self.clock = clock;
+        self
+    }
+
     /// The same lists with no files behind them: changes are not written.
     #[must_use]
     pub fn detached(&self) -> Self {
         Self {
+            clock: self.clock.clone(),
             files: None,
             lists: RwLock::new(self.read(Clone::clone)),
             notices: Notices::default(),
@@ -127,8 +139,9 @@ impl Access {
 
     /// Bans a player.
     pub fn ban(&self, player: Uuid, name: &str, by: BanBy<'_>) {
+        let now = self.clock.wall();
         self.change(|l| {
-            l.banned.insert(player, Ban::new(player, name, by));
+            l.banned.insert(player, Ban::new(player, name, by, now));
         });
     }
 
@@ -143,8 +156,9 @@ impl Access {
 
     /// Bans an address.
     pub fn ban_address(&self, address: IpAddr, by: BanBy<'_>) {
+        let now = self.clock.wall();
         self.change(|l| {
-            l.banned_ips.insert(address, IpBan::new(address, by));
+            l.banned_ips.insert(address, IpBan::new(address, by, now));
         });
     }
 
@@ -156,9 +170,10 @@ impl Access {
     /// The names of the banned players and the banned addresses.
     #[must_use]
     pub fn bans(&self) -> (Vec<String>, Vec<String>) {
+        let now = self.clock.wall();
         self.read(|l| {
-            let players = l.banned.values().filter(|b| b.entry.active());
-            let ips = l.banned_ips.values().filter(|b| b.entry.active());
+            let players = l.banned.values().filter(|b| b.entry.active(now));
+            let ips = l.banned_ips.values().filter(|b| b.entry.active(now));
             (
                 players.map(|b| b.name.clone()).collect(),
                 ips.map(|b| b.ip.clone()).collect(),

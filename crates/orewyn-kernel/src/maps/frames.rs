@@ -69,7 +69,7 @@ impl State {
                     let entity = entity.and_then(|e| i32::try_from(e.0).ok()).unwrap_or(0);
                     let frames = found.entry((world.clone(), id)).or_default();
                     frames.push(MapFrame {
-                        pos: frame.block,
+                        pos: frame.block.into(),
                         rotation: turned(frame.facing),
                         entity,
                     });

@@ -80,6 +80,10 @@ impl PacketBudget {
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+
+    use orewyn_model::clock::{Clock as _, ManualClock};
+
     use super::*;
 
     fn taken(budget: &mut PacketBudget, at: Instant, tries: u64) -> u64 {
@@ -88,7 +92,7 @@ mod tests {
 
     #[test]
     fn a_burst_passes_and_a_flood_does_not() {
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         let mut budget = PacketBudget::new(100, start);
         // The burst is seven seconds of packets; the rest is refused.
         assert_eq!(taken(&mut budget, start, 1000), 100 * BURST_SECONDS);
@@ -97,7 +101,7 @@ mod tests {
 
     #[test]
     fn the_budget_refills_at_the_rate() {
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         let mut budget = PacketBudget::new(100, start);
         taken(&mut budget, start, 1000);
         let later = start + Duration::from_millis(250);
@@ -112,7 +116,7 @@ mod tests {
 
     #[test]
     fn a_long_pause_gives_no_more_than_the_burst() {
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         let mut budget = PacketBudget::new(10, start);
         let later = start + Duration::from_hours(1);
         assert_eq!(taken(&mut budget, later, 1000), 10 * BURST_SECONDS);
@@ -120,7 +124,7 @@ mod tests {
 
     #[test]
     fn a_slow_trickle_keeps_its_fractions() {
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         let mut budget = PacketBudget::new(1, start);
         taken(&mut budget, start, 100);
         // One packet a second refills a thousandth each millisecond.

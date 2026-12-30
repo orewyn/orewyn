@@ -1,6 +1,7 @@
 //! `host:http/send`: a plugin sends requests to the hosts that the config lists for it
 //! (`cargo xtask plugins` builds the plugin).
 
+use crate::common::clock;
 use crate::common::clock::{count_ticks, hurry};
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -47,7 +48,7 @@ async fn serve(mut stream: TcpStream) {
         "/away" => answer("302 Found", "Location: http://unlisted.invalid/\r\n", ""),
         "/big" => answer("200 OK", "", &"x".repeat(1024 * 1024 + 1)),
         "/slow" => {
-            tokio::time::sleep(Duration::from_secs(60)).await;
+            clock::sleep(Duration::from_secs(60)).await;
             return;
         }
         _ => answer("404 Not Found", "", ""),

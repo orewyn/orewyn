@@ -101,7 +101,7 @@ impl State {
         // stands that fall and are pushed.
         if let Some(e) = self.entities.all.get_mut(&target).filter(|_| free) {
             if let Some(mob) = e.living.as_mut() {
-                mob.velocity = [0, 1, 2].map(|a| mob.velocity[a] + way[a]);
+                mob.velocity = mob.velocity + way.into();
             }
             e.velocity = [0, 1, 2].map(|a| e.velocity[a] + way[a]);
             // A thing in flight moves by the speed of its flight.

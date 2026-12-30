@@ -6,6 +6,7 @@ mod row;
 pub use row::PlacedEntity;
 
 use crate::world::prelude::{Box, String, Vec};
+use crate::world::{BlockPos, Rotation, Vec3};
 
 /// Vanilla's distance from the middle of a block to the middle of what hangs in it.
 const DEPTH: f64 = 0.468_75;
@@ -22,8 +23,8 @@ const NORMALS: [[i32; 3]; 6] = [
 
 /// The step out of `face`. There is none for a number that is no face.
 #[must_use]
-pub fn normal(face: u8) -> [i32; 3] {
-    *NORMALS.get(usize::from(face)).unwrap_or(&[0; 3])
+pub fn normal(face: u8) -> BlockPos {
+    BlockPos::from(*NORMALS.get(usize::from(face)).unwrap_or(&[0; 3]))
 }
 
 /// The face counterclockwise of a side, which a painting grows towards. Up and down have
@@ -40,28 +41,29 @@ pub const fn widening(face: u8) -> u8 {
 
 /// The middle of a hanging entity of this size in `block`, which is where it is saved.
 #[must_use]
-pub fn hanging_middle(block: [i32; 3], face: u8, [width, height]: [u8; 2]) -> [f64; 3] {
+pub fn hanging_middle(block: BlockPos, face: u8, [width, height]: [u8; 2]) -> Vec3 {
     let even = |size: u8| if size.is_multiple_of(2) { 0.5 } else { 0.0 };
-    let out = normal(face).map(f64::from);
-    let side = normal(widening(face)).map(f64::from);
-    let mut at = block.map(|v| f64::from(v) + 0.5);
+    let step = |face| <[i32; 3]>::from(normal(face)).map(f64::from);
+    let out = step(face);
+    let side = step(widening(face));
+    let mut at = <[i32; 3]>::from(block).map(|v| f64::from(v) + 0.5);
     for ((a, n), s) in at.iter_mut().zip(out).zip(side) {
         *a += s * even(width) - n * DEPTH;
     }
     at[1] += even(height);
-    at
+    at.into()
 }
 
-/// `[yaw, pitch]` of an entity that faces this way.
+/// The rotation of an entity that faces this way.
 #[must_use]
-pub const fn hanging_rotation(face: u8) -> [f32; 2] {
+pub const fn hanging_rotation(face: u8) -> Rotation {
     match face {
-        0 => [0.0, 90.0],
-        1 => [0.0, -90.0],
-        2 => [180.0, 0.0],
-        4 => [90.0, 0.0],
-        5 => [270.0, 0.0],
-        _ => [0.0, 0.0],
+        0 => Rotation::new(0.0, 90.0),
+        1 => Rotation::new(0.0, -90.0),
+        2 => Rotation::new(180.0, 0.0),
+        4 => Rotation::new(90.0, 0.0),
+        5 => Rotation::new(270.0, 0.0),
+        _ => Rotation::new(0.0, 0.0),
     }
 }
 
@@ -71,9 +73,9 @@ pub struct SavedPlaced {
     /// Its UUID.
     pub uuid: [u8; 16],
     /// Where it is saved: the feet of a stand, the middle of a hanging entity.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub position: Vec3,
+    /// The way it faces.
+    pub rotation: Rotation,
     /// What it is.
     pub body: PlacedBody,
     /// The whole entity as network NBT, written back as it was. It is empty for one that the
@@ -93,7 +95,7 @@ pub enum PlacedBody {
     /// A painting.
     Painting {
         /// The block it occupies, the lower middle one of a large painting.
-        block: [i32; 3],
+        block: BlockPos,
         /// The side it faces, 0 (down) to 5 (east).
         facing: u8,
         /// The variant, such as `minecraft:kebab`.
@@ -104,7 +106,7 @@ pub enum PlacedBody {
         /// Whether it stands on a plate of bedrock, as the ones of the End do.
         show_bottom: bool,
         /// The block that its beam points at. `None` is for no beam.
-        beam: Option<[i32; 3]>,
+        beam: Option<BlockPos>,
     },
     /// A cushion.
     Cushion {
@@ -145,7 +147,7 @@ pub struct Frame {
     /// Whether it glows.
     pub glowing: bool,
     /// The block it occupies.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// The side it faces, 0 (down) to 5 (east).
     pub facing: u8,
     /// The stack in it as network NBT. It is empty for none.
@@ -159,7 +161,7 @@ pub struct Frame {
 impl SavedPlaced {
     /// The block that a hanging entity occupies. `None` is for one that does not hang.
     #[must_use]
-    pub const fn hangs(&self) -> Option<([i32; 3], u8)> {
+    pub const fn hangs(&self) -> Option<(BlockPos, u8)> {
         match &self.body {
             PlacedBody::Stand(_) | PlacedBody::Crystal { .. } | PlacedBody::Cushion { .. } => None,
             PlacedBody::Frame(f) => Some((f.block, f.facing)),

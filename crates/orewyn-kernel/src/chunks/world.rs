@@ -37,7 +37,7 @@ pub struct WorldChunks {
     pub(super) ctx: WorldCtx,
     pub(crate) providers: Providers,
     pub(super) pipeline: Pipeline,
-    pub(super) settings: Settings,
+    pub(crate) settings: Settings,
     /// Whether changed chunks are saved between ticks.
     pub(crate) autosave: bool,
     /// A backup copies the files: nothing is written until it is done.
@@ -107,12 +107,16 @@ pub struct WorldChunks {
     /// Draws what vanilla draws from the random source of a level for explosions.
     pub(crate) blasts: orewyn_random::LegacyRandom,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
+    /// What each block state is and who answers for it.
+    pub(super) states: super::states::States,
     /// The loaded chunks with circuit blocks.
     pub(super) circuits: super::circuits::Circuits,
     /// The writes that wait for the generator.
     pub(super) held: super::held::Held,
     /// What the steps run with.
     pub(super) engines: Arc<super::jobs::Engines>,
+    /// The reads of storage under way.
+    pub(super) loads: super::loads::Loads,
     /// The steps that run beside the ticks.
     pub(super) flights: super::flights::Flights,
     /// The saves under way.
@@ -174,14 +178,17 @@ impl WorldChunks {
             populated: BTreeMap::new(),
             blasts: orewyn_random::LegacyRandom::new(seed),
             live: crate::kernel::blocks::live::LiveState::default(),
+            states: super::states::States::default(),
             circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),
             engines,
+            loads: super::loads::Loads::default(),
             flights: super::flights::Flights::default(),
             offtick: super::offtick::Offtick::default(),
             save_failures: 0,
             view_changed: false,
         };
+        world.find_states();
         world.find_random_states();
         world.find_circuit_states();
         world
@@ -205,8 +212,8 @@ impl WorldChunks {
     }
 
     /// One tick. `viewers` are the chunks that players stand in; each holds the tickets of its
-    /// view square. What is saved and loaded is so when this returns; chunks are generated and
-    /// lit beside the ticks if [`Settings::beside_ticks`] says so.
+    /// view square. Chunks are loaded, generated and lit beside the ticks, and saved there too,
+    /// if [`Settings::beside_ticks`] says so; otherwise all of it is so when this returns.
     pub fn tick(&mut self, pool: &Pool, viewers: &[ChunkPos]) -> Report {
         let (mut report, gone) = self.advance_tick(pool, viewers);
         self.unload_and_save(pool, gone, &mut report);
@@ -225,6 +232,7 @@ impl WorldChunks {
         self.load(pool);
         self.advance(pool);
         self.collect_writes();
+        self.take_loads(pool);
         let report = Report {
             ready: std::mem::take(&mut self.ready).into_iter().collect(),
             unloaded: Vec::new(),

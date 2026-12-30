@@ -83,8 +83,7 @@ fn illegal(text: &str) -> bool {
 }
 
 impl ChatGate {
-    pub(crate) fn new(chat_seconds: u32, command_seconds: u32) -> Self {
-        let now = Instant::now();
+    pub(crate) fn new(chat_seconds: u32, command_seconds: u32, now: Instant) -> Self {
         Self {
             chat: Throttle::new(COST, limit(chat_seconds), now),
             commands: Throttle::new(COST, limit(command_seconds), now),
@@ -94,7 +93,12 @@ impl ChatGate {
 
     /// Screens a packet; `None` for one that is not typed text. Operators are
     /// not throttled.
-    pub(crate) fn screen(&mut self, packet: &Serverbound, operator: bool) -> Option<Screened> {
+    pub(crate) fn screen(
+        &mut self,
+        packet: &Serverbound,
+        operator: bool,
+        now: Instant,
+    ) -> Option<Screened> {
         let (throttle, text, action) = match packet {
             Serverbound::Chat(c) => {
                 let message = ChatMessage::plain(c.message.as_str());
@@ -130,7 +134,7 @@ impl ChatGate {
                     GameType::Spectator => "spectator",
                 };
                 let line = format!("gamemode {mode}");
-                let kick = Self::check(&mut self.commands, &line, operator, Instant::now());
+                let kick = Self::check(&mut self.commands, &line, operator, now);
                 return Some(kick.map_or_else(
                     || Screened::Act(ClientAction::Command(line.into())),
                     Screened::Kick,
@@ -147,7 +151,7 @@ impl ChatGate {
             _ => return None,
         };
         Some(
-            Self::check(throttle, text, operator, Instant::now())
+            Self::check(throttle, text, operator, now)
                 .map_or_else(|| Screened::Act(action), Screened::Kick),
         )
     }
@@ -167,13 +171,15 @@ impl ChatGate {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
+    use std::time::{Duration, SystemTime};
+
+    use orewyn_model::clock::{Clock as _, ManualClock};
 
     use super::*;
 
     #[test]
     fn the_tenth_message_at_once_is_spam_and_time_forgives() {
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         let mut t = Throttle::new(COST, limit(10), start);
         assert!((0..9).all(|_| t.add(start)));
         assert!(!t.add(start));

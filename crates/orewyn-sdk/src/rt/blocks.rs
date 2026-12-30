@@ -68,8 +68,7 @@ pub(super) fn with_level<R>(
 }
 
 pub(super) fn pos(at: u64) -> BlockPos {
-    let [x, y, z] = packed::block_at(at);
-    BlockPos::new(x, y, z)
+    packed::block_at(at)
 }
 
 /// A batch function of the behaviour export.
@@ -112,6 +111,17 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
 pub fn bone_meal(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
     with_level(world, seed, |inst, ctx, level| {
         inst.bone_meal(ctx, level, pos(at))
+    })
+}
+
+/// `grow-tree` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn grow_tree(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
+    with_level(world, seed, |inst, ctx, level| {
+        inst.grow_tree(ctx, level, pos(at))
     })
 }
 

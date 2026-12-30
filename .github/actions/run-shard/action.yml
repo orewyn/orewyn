@@ -1,10 +1,13 @@
 name: Run a shard
-description: Runs one shard of what build-tests built (docs/guides/github-actions.md#the-shards)
+description: Runs a shard, or a seed, of what build-tests built (docs/guides/github-actions.md#the-shards)
 
 inputs:
   shard:
     description: The number of the shard
-    required: true
+    default: ""
+  seed:
+    description: A seed, to run the tests that take one in place of a shard
+    default: ""
   data:
     description: The key of the cache with the vanilla data
     required: true
@@ -26,12 +29,16 @@ runs:
     - uses: actions/download-artifact@v8.0.2
       with:
         name: plugins
+    - name: Fetch the published test vectors
+      shell: bash
+      run: .github/scripts/test-vectors.sh
     - name: Run the shard
       shell: bash
       env:
         # As in build-tests.
         RECORDED: ${{ steps.prepare.outputs.data == inputs.recordings }}
         SHARD: ${{ inputs.shard }}
+        SEED: ${{ inputs.seed }}
       run: |
         # A test whose recording is missing then fails instead of passing.
         if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
@@ -39,5 +46,11 @@ runs:
         mkdir -p target/tmp
         all=(--no-fail-fast)
         if [ "$GITHUB_EVENT_NAME" = pull_request ]; then all=(); fi
+        if [ -n "$SEED" ]; then
+          export PROPTEST_RNG_SEED="$SEED"
+          tests=(--profile seeds)
+        else
+          tests=(-E "$(cat "shards/shard-$SHARD")")
+        fi
         cargo nextest run --archive-file shards/tests.tar.zst --extract-to . --extract-overwrite \
-          "${all[@]}" -E "$(cat "shards/shard-$SHARD")"
+          "${all[@]}" "${tests[@]}"

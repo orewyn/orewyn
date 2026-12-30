@@ -56,6 +56,8 @@ pub(crate) struct TickQueue {
     next: i64,
     /// The chunks whose ticks changed since [`TickQueue::take_changed`].
     changed: BTreeSet<ChunkPos>,
+    /// The chunks that have ticks waiting, so that a tick looks at no other.
+    busy: BTreeSet<ChunkPos>,
 }
 
 impl TickQueue {
@@ -73,6 +75,11 @@ impl TickQueue {
             let at = now.saturating_add(i64::from(tick.delay));
             queue.add((at, tick.priority, order), due);
         }
+        if queue.ticks.is_empty() {
+            self.busy.remove(&chunk);
+        } else {
+            self.busy.insert(chunk);
+        }
         self.chunks.insert(chunk, queue);
         self.changed.insert(chunk);
     }
@@ -80,6 +87,7 @@ impl TickQueue {
     /// Drops the ticks of a chunk that leaves memory.
     pub(crate) fn close(&mut self, chunk: ChunkPos) {
         self.chunks.remove(&chunk);
+        self.busy.remove(&chunk);
         self.changed.insert(chunk);
     }
 
@@ -146,6 +154,7 @@ impl TickQueue {
         self.next += i64::from(added);
         if added {
             self.changed.insert(chunk);
+            self.busy.insert(chunk);
         }
         added
     }
@@ -159,8 +168,10 @@ impl TickQueue {
         limit: usize,
         active: &BTreeSet<ChunkPos>,
     ) -> Collected {
-        let mut heads: BinaryHeap<Reverse<((TickPriority, i64), ChunkPos)>> = active
+        let mut heads: BinaryHeap<Reverse<((TickPriority, i64), ChunkPos)>> = self
+            .busy
             .iter()
+            .filter(|c| active.contains(c))
             .filter_map(|&c| Some(Reverse((self.chunks.get(&c)?.head(now)?, c))))
             .collect();
         let mut out = Collected::default();
@@ -175,6 +186,9 @@ impl TickQueue {
                 continue;
             };
             queue.waiting.remove(&(due.pos, due.name.clone()));
+            if queue.ticks.is_empty() {
+                self.busy.remove(&chunk);
+            }
             if let Some(head) = queue.head(now) {
                 heads.push(Reverse((head, chunk)));
             }

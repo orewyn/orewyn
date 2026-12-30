@@ -2,9 +2,10 @@
 //! crashes costs a status answer, never a connected player.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use common::plugins::{self, pings, stage};
 use common::worlds::join;
@@ -48,9 +49,9 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
     // This one asks for none, so the hang is still stopped at `HANG_DEADLINE`.
     let dir = hang_and_max().set("test:fields/max", "raise-limits = true");
     let instance = plugins::start(&dir, &format!("{KEEP_ALIVE}{}", plugins::HANG_TRAP)).await;
-    let started = Instant::now();
+    let started = clock::now();
     let s = status(&instance).await;
-    let took = started.elapsed();
+    let took = clock::since(started);
     assert!(
         took >= plugins::HANG_DEADLINE,
         "the hang did not run: {took:?}"
@@ -68,11 +69,11 @@ async fn a_plugin_is_paused_after_the_trap_limit_and_the_others_continue() {
     let mut player = join(&instance, "Ann").await.0;
     // Not a fixed number of pings: one that comes while the plugin still runs an earlier one
     // passes it by, so on a busy machine some pings cause no trap.
-    let started = Instant::now();
+    let started = clock::now();
     while instance.kernel_stats().pauses().is_empty() {
-        assert!(started.elapsed() < Duration::from_secs(60), "no pause");
+        assert!(clock::since(started) < Duration::from_secs(60), "no pause");
         status(&instance).await;
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     let off = instance.kernel_stats().pauses();
     assert_eq!(off.len(), 1, "{off:?}");
@@ -84,9 +85,9 @@ async fn a_plugin_is_paused_after_the_trap_limit_and_the_others_continue() {
         "test:hang",
         "plugin paused"
     ]));
-    let started = Instant::now();
+    let started = clock::now();
     assert_eq!(status(&instance).await["players"]["max"], 42);
-    assert!(started.elapsed() < Duration::from_millis(250));
+    assert!(clock::since(started) < Duration::from_millis(250));
     still_connected(&mut player).await;
     instance.shutdown().await;
 }

@@ -1,8 +1,9 @@
 //! Drowned run by the plugin of a world's mobs (`test:herd`): a client sees them swim, walk on
 //! land and on the floor of water, and throw a trident that hurts and kills in their name.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, Pose};
@@ -14,6 +15,7 @@ use crate::mobs_hurt::{next, spawned};
 use crate::mobs_provider_looks::at;
 use common::building::{joined, state};
 use common::plugins;
+use common::worlds::no_others_for;
 
 /// The metadata index of the pose.
 const POSE: u8 = 6;
@@ -57,9 +59,9 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
     let walker = spawned(&seen, "drowned")[0];
     // A pool east of the spawn, four blocks deep, with its floor at 59.
     instance.command("fill 3 59 -2 7 62 30 water");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(5, 61, 0) != state("water") {
-        assert!(Instant::now() < deadline, "the pool was not filled");
+        assert!(clock::now() < deadline, "the pool was not filled");
         seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.command("summon drowned 5.5 60 0.5");
@@ -72,12 +74,8 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
     );
     let swimmer = spawned(&seen, "drowned")[1];
     // Longer than a land mob lasts under water.
-    let quiet = ann.others_in(Duration::from_secs(22)).await.unwrap();
-    let harmed = quiet.iter().any(|o| match o {
-        Other::Damaged(id) => *id == walker || *id == swimmer,
-        _ => false,
-    });
-    assert!(!harmed, "{quiet:#?}");
+    let harmed = |o: &Other| matches!(o, Other::Damaged(id) if *id == walker || *id == swimmer);
+    let quiet = no_others_for(&mut ann, 22_000, harmed).await;
 
     instance.command("give Ann compass");
     let gone_south = |got: &[Other]| {

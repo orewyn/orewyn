@@ -9,7 +9,7 @@ Purpose: the kernel. The entity and component store, the 20 TPS tick loop on its
 
 Public API: `Store`, `Kernel`, `KernelParts`, `KernelConfig`, `KernelStats`, `PluginSlot`, `PluginInstance`, `TickInput`, `TickOutput`, `SharedHandles`, `matching_rows`, `pack_column`, `Registry` (re-exported from `orewyn::plugin::contracts`).
 
-Notes: the kernel thread is the only writer of the store and of the handle table; the steps of a world write them through `State::staged`. Benchmark: `cargo bench -p orewyn` (column packing at 1, 100 and 10,000 rows).
+Notes: the kernel thread is the only writer of the store and of the handle table; the steps of a world write them through `State::staged`. Benchmarks: `cargo bench -p orewyn` (column packing at 1, 100 and 10,000 rows) and `cargo bench -p orewyn-kernel` ([finding who answers for a block](../../docs/design/performance.md#finding-who-answers-for-a-block)).
 
 `orewyn` re-exports the crate as `orewyn::kernel` (feature `instance`).
 
