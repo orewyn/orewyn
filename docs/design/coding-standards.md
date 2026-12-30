@@ -75,7 +75,7 @@ A ratchet is a rule that the code breaks already. `ratchets.toml` pins how often
 
 - a folder has more than its pin. Remove the new ones. A folder without a pin has a pin of zero.
 - a folder has fewer than its pin. Lower the pin in the same change, or remove the line at zero.
-- the pins of a ratchet add up to more than where the branch left main. One pin may rise when as much leaves another, so that code can move between crates.
+- the pins of a ratchet add up to more than where the branch left main. One pin may rise when as much leaves another, so that code can move between crates. The pins may also rise to what the code of main already has, because merges side by side can leave main above its pins ([ADR-3290](../adr/ADR-3290-ratchet-pins-take-what-main-has.md)).
 
 To add a ratchet:
 

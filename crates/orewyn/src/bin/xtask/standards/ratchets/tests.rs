@@ -53,10 +53,8 @@ fn a_count_above_or_below_its_pin_fails() {
 #[test]
 fn pins_may_move_but_never_add_up_to_more() {
     let rose = |before: &str, after: &str| {
-        let mut problems = Vec::new();
         let read = |text| parse(text).expect("the pins parse");
-        rises(&read(before), &read(after), &mut problems);
-        problems
+        rises(&read(before), &Ratchets::new(), &read(after))
     };
     let main = "[allow]\n\"crates/a\" = 3\n";
     let moved = "[allow]\n\"crates/a\" = 1\n\"crates/b\" = 2\n";
@@ -68,4 +66,58 @@ fn pins_may_move_but_never_add_up_to_more() {
         ["ratchets.toml: the pins of [allow] add up to 4, and to 3 on main: a pin never rises"]
     );
     assert_eq!(rose("[allow]\n", main).len(), 1);
+}
+
+#[test]
+fn pins_may_rise_to_what_the_code_of_main_has() {
+    let dir = tempfile::tempdir().expect("a folder");
+    let root = dir.path();
+    let write = |path: &str, text: &str| {
+        let path = root.join(path);
+        fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
+        fs::write(path, text).expect("a file");
+    };
+    let git = |args: &str| {
+        let identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+        let status = crate::standards::git(root)
+            .args(identity)
+            .args(args.split(' '))
+            .status()
+            .expect("git runs");
+        assert!(status.success(), "git {args}");
+    };
+    let pins = |n: usize| {
+        let folder = if n == 0 {
+            String::new()
+        } else {
+            format!("\"crates/a\" = {n}\n")
+        };
+        write(
+            FILE,
+            &format!("[unsafe]\n{folder}[allow]\n[dropped-errors]\n"),
+        );
+    };
+    let problems = |code: &str| {
+        let mut problems = Vec::new();
+        let sources = [source("crates/a/src/lib.rs", code)];
+        write(&sources[0].path, code);
+        check(root, &sources, &mut problems).expect("the check runs");
+        problems
+    };
+    // Two merges side by side left main with a use that no pin names.
+    let main = "unsafe fn f() {}";
+    git("init -q");
+    pins(0);
+    write("crates/a/src/lib.rs", main);
+    git("add -A");
+    git("commit -q --no-verify -m main");
+    git("update-ref refs/remotes/origin/main HEAD");
+
+    pins(1);
+    assert_eq!(problems(main), Vec::<String>::new());
+    pins(2);
+    assert_eq!(
+        problems("unsafe fn f() {} unsafe fn g() {}"),
+        ["ratchets.toml: the pins of [unsafe] add up to 2, and to 1 on main: a pin never rises"]
+    );
 }
