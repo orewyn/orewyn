@@ -50,7 +50,10 @@ async fn a_plugin_moves_items_into_blocks_without_a_screen() {
         .toggle("test:editor", false);
     let folder = dir.path.join("world");
     recipes::pack(&folder);
-    let stored = format!("{WORLD}storage = \"vanilla:anvil\"\npath = {folder:?}\n");
+    let stored = format!(
+        "{WORLD}storage = \"vanilla:anvil\"\npath = {:?}\n",
+        folder.display()
+    );
     let instance = start_plugins(&dir, &stored).await;
     let (client, _) = join(&instance, "Ann").await;
     let mut ann = Player::new(client);

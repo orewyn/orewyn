@@ -33,6 +33,9 @@ pub fn given(config: &str) -> (TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     pack(&folder);
-    let config = format!("{config}storage = \"vanilla:anvil\"\npath = {folder:?}\n");
+    let config = format!(
+        "{config}storage = \"vanilla:anvil\"\npath = {:?}\n",
+        folder.display()
+    );
     (dir, config)
 }
