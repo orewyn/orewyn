@@ -141,15 +141,7 @@ impl BlockLevel for Editor<'_> {
     }
 
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32 {
-        let there = self.chunks.live.touching.get(&pos).into_iter().flatten();
-        let count = match kind {
-            Pressing::Arrows => there.filter(|t| t.arrow && t.reaches(pos, area)).count(),
-            Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
-            Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
-            Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
-            Pressing::Standing => there.filter(|t| t.stands(pos, area)).count(),
-        };
-        u32::try_from(count).unwrap_or(u32::MAX)
+        self.chunks.pressing(pos, area, kind)
     }
 
     fn openers(&self, pos: Pos) -> u32 {

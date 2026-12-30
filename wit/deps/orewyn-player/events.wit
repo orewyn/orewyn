@@ -778,6 +778,22 @@ interface events {
     item: string,
   }
 
+  /// A player about to use an item on a block whose own use took nothing: the body of
+  /// `orewyn:player/use-item-on-block`.
+  record item-on-block-request {
+    player: player-handle,
+    /// The clicked block.
+    block: block-position,
+    /// The clicked face.
+    face: block-face,
+    /// Where on the block, from its lowest corner.
+    cursor: position,
+    /// The ID of the held item.
+    item: string,
+    /// The ID of the clicked block.
+    block-id: string,
+  }
+
   /// How healthy one player's connection was since the last tick that had any
   /// figures: the body of `orewyn:player/connection`. Every count saturates.
   record connection-health {

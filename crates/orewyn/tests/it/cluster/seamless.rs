@@ -31,7 +31,10 @@ async fn a_proxy_plugin_moves_a_player_without_a_loading_screen() {
     let nether = "type = \"minecraft:the_nether\"\n";
     let games = [(&*extra, ""), (&extra, ""), (&extra, ""), (&extra, nether)];
     let (games, addresses) = games_with(dir.path(), &games).await;
-    let proxy = start_proxy(dir.path(), "proxy-1", &addresses, &plugins).await;
+    let proxy = {
+        let extra = format!("{}{plugins}", ops.toml());
+        start_proxy(dir.path(), "proxy-1", &addresses, &extra).await
+    };
     linked_games(&proxy, games.len()).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");

@@ -36,6 +36,7 @@ pub(crate) mod handshake;
 mod health;
 mod idle;
 mod inbound;
+pub(crate) mod instance;
 mod interact;
 mod items;
 mod jigsaw_block;

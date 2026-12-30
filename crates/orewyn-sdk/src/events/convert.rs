@@ -174,6 +174,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Change(r) => super::change::change(r),
         t::Body::UseBucket(r) => super::use_item::use_bucket(r),
         t::Body::Ignite(r) => super::use_item::ignite(r),
+        t::Body::UseItemOnBlock(r) => super::use_item::use_item_on_block(r),
         t::Body::Act(a) => super::act_wit::act(a),
         t::Body::LeashEntity(r) => super::entity_acts::leash(r),
         t::Body::UnleashEntity(r) => super::entity_acts::unleash(r),

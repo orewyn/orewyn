@@ -87,7 +87,7 @@ impl State {
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::Access(call) => self.access_asked(*call),
                 Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
-                Op::Ticks(change) => self.change_ticks(change),
+                Op::Instance(op) => self.operate_asked(op),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Points(op) => self.points_asked(op),

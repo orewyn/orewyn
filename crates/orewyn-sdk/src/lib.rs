@@ -81,6 +81,7 @@ pub mod nbt_data;
 pub mod npcs;
 #[cfg(orewyn_worlds)]
 pub mod old_chunks;
+pub mod operations;
 mod outcome;
 pub mod particles;
 pub mod paths;

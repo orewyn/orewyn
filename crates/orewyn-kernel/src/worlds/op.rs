@@ -22,8 +22,8 @@ pub enum Op {
     Scoreboard(Box<crate::model::scoreboard::ScoreChange>),
     /// A change of the operators, the bans or the whitelist, from `host:access/write`.
     Access(Box<crate::model::ManagementCall>),
-    /// The tick rate, a freeze, a step or a sprint.
-    Ticks(crate::kernel::ticking::TickChange),
+    /// The ticks, backups, pregeneration or the profiler.
+    Instance(crate::kernel::ticking::InstanceOp),
     /// The completions that a plugin has for an argument of its command.
     Suggest {
         /// The plugin that answers.

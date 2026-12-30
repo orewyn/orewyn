@@ -3,7 +3,7 @@
 
 use crate::kernel::events::wire::{BuildAct, BuildCall};
 
-use super::client::block as position;
+use super::client::{block as position, face as side};
 use super::events::{drops_to_wit, handle_to_wit};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
@@ -35,6 +35,23 @@ pub(super) fn build_to_wit(call: &BuildCall) -> wit::Body {
         }),
         BuildAct::Bucket { item } => wit::Body::UseBucket(use_to_wit(player, updates, item)),
         BuildAct::Ignite { item } => wit::Body::Ignite(use_to_wit(player, updates, item)),
+        BuildAct::ItemOnBlock {
+            block,
+            face,
+            cursor,
+            item,
+            block_id,
+        } => {
+            let [x, y, z] = cursor.map(|bits| f64::from(f32::from_bits(bits)));
+            wit::Body::UseItemOnBlock(pe::ItemOnBlockRequest {
+                player,
+                block: position(*block),
+                face: side(*face),
+                cursor: pe::Position { x, y, z },
+                item: item.clone(),
+                block_id: block_id.clone(),
+            })
+        }
         BuildAct::Place { against, item } => wit::Body::PlaceBlock(pe::PlaceRequest {
             player,
             against: position(*against),

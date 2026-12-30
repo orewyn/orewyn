@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use orewyn::tools::testclient::{Joined, Seen, TestClient};
 
-use super::messages::{WAIT, cluster_of};
+use super::messages::{WAIT, cluster_with};
 use super::play::join;
 use crate::common;
 use common::answers::heard;
@@ -64,7 +64,7 @@ async fn a_player_switches_instances_and_keeps_the_connection() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("switch");
     let extra = offline(&ops, "");
-    let (games, proxy) = cluster_of(dir.path(), &[&extra, &extra]).await;
+    let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra], &ops.toml()).await;
     // `Ann` is an operator, `Bob` stays on the first instance and watches.
     let mut bob = join(proxy.local_addr(), "Bob").await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
@@ -118,7 +118,7 @@ async fn a_player_that_an_instance_refuses_stays_where_they_are() {
     let nobody = Lists::new("switch-nobody");
     nobody.write("ops.json", "[]");
     let closed = offline(&nobody, "white-list = true\n");
-    let (games, proxy) = cluster_of(dir.path(), &[&extra, &closed]).await;
+    let (games, proxy) = cluster_with(dir.path(), &[&extra, &closed], &ops.toml()).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     seen(&mut ann, 400).await;
     ask(&mut ann, "instance game-2", |seen| {
@@ -145,7 +145,7 @@ async fn a_plugin_moves_a_player_with_their_cookies_there_and_back() {
         package.path.display().to_string()
     );
     let extra = offline(&ops, &plugins);
-    let (games, proxy) = cluster_of(dir.path(), &[&extra, &extra]).await;
+    let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra], &ops.toml()).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     seen(&mut ann, 400).await;
     let got = told(&mut ann, "brought", "brought [").await;

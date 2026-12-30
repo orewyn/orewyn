@@ -19,6 +19,10 @@ impl Missing {
         }
     }
 
+    pub(super) const fn count(&self) -> u64 {
+        self.count
+    }
+
     /// Appends them to the progress of the run.
     pub(super) fn tell(&self, out: &mut String) {
         if self.count == 0 {

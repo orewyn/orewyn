@@ -116,7 +116,7 @@ Every server that has the secret can log in as any player on the others, so give
 
 There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
 
-A player moves to and from an external instance on the same connection, as between game instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)). On a game instance, `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance. On an external instance, the proxy takes `/instance <name>` itself from a player whom the **proxy's** `ops.json` lists with level 2 or higher; everyone else's command goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
+A player moves to and from an external instance on the same connection, as between game instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)). `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance, and `/instance` works on an external instance too. Without level 2 in the proxy's `ops.json`, the line goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
 
 ```java
 ByteArrayDataOutput out = ByteStreams.newDataOutput();
@@ -256,14 +256,14 @@ Each connection to the game port must then come from a listed address and start 
 
 ## Move players
 
-An operator of level 2 moves players to another game instance, by its name in `cluster.games`:
+The proxy provides `/instance`. An operator whom the **proxy's** `ops.json` lists with level 2 or higher moves players to another instance, by its name in `cluster.games` or `cluster.external`:
 
 ```text
 /instance game-2
 /instance game-2 Alex
 ```
 
-The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world, unless a proxy plugin [skips the screen](#move-with-no-loading-screen). The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
+The client completes the names. The second form takes a player's name or UUID, `@s` or `@p` for the sender, or `@a` for everyone on the sender's instance. The game instance never gets the line, and its `ops.json` does not count. `commands.disabled = ["instance"]` on the proxy turns the command off ([ADR-3424](../adr/ADR-3424-the-proxy-provides-the-instance-command.md)). A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world, unless a proxy plugin [skips the screen](#move-with-no-loading-screen). The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
 
 ### Move with no loading screen
 

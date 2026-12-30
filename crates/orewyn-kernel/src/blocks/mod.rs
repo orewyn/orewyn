@@ -37,6 +37,7 @@ mod golem;
 mod hang;
 mod held;
 pub(crate) mod held_back;
+mod item_on_block;
 pub(crate) mod live;
 mod live_state;
 mod live_use;

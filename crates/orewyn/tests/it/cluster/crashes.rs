@@ -8,7 +8,9 @@ use orewyn::instance::Instance;
 
 use super::messages::{WAIT, linked_games, start_game};
 use super::play::join;
-use super::players::{carries, certificates, proxy_of, served, service_linked, start_linked};
+use super::players::{
+    carries, certificates, proxy_of, proxy_with, served, service_linked, start_linked,
+};
 use super::service::service_at;
 use super::switch::switch;
 use crate::common::lists::{Lists, offline, run};
@@ -41,7 +43,12 @@ async fn a_killed_instance_loses_and_doubles_nothing_that_was_saved() {
     let extra = offline(&ops, "");
     let (killed, first) = killable(dir.path(), "game-1", &extra, &address).await;
     let second = start_linked(dir.path(), "game-2", &extra, &address, "").await;
-    let proxy = proxy_of(dir.path(), &[("game-1", &first), ("game-2", &second)]).await;
+    let proxy = proxy_with(
+        dir.path(),
+        &[("game-1", &first), ("game-2", &second)],
+        &ops.toml(),
+    )
+    .await;
 
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
