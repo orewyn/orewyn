@@ -245,7 +245,7 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 The threads that generate and light chunks, and the queue in front of them ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)). The [six questions](#before-you-merge-a-change):
 
 - **test** (`kernel/chunks/tests/beside.rs`): the queue has a bound. A world has at most 32 steps for each thread out, one for each chunk, and starts from 2 for each thread. What it can be asked for is bounded by the tickets: the view of each player.
-- **test** (the same file): a tick waits for no step, so a player who flies as fast as the move check lets them costs the instance the cores that generation may use (`tick.generation-threads`) and not its tick rate. The threads stand back for the ticks on Linux.
+- **test** (the same file): a tick waits for no step, so a player who flies as fast as the move check lets them costs the instance the cores that generation may use (`tick.generation-threads`) and not its tick rate. The threads stand back for the ticks on Linux, and fewer steps run at once while ticks are late, never fewer than half of the threads, so that late ticks do not stop the chunks.
 - **review**: chunks are handed out by the distance to the nearest player, so one who flies takes chunks from the others only where they are as near; every player's own surroundings go first.
 - **review**: a step reads no input of a client but the position of the chunk. A generator plugin runs in its sandbox with the deadline of a job, and a provider that panics fails one chunk, which is logged with its world and position.
 - **review**: nothing weaker is on by default, and no secret is involved.

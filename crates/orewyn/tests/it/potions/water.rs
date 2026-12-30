@@ -1,7 +1,6 @@
 //! A thrown water bottle on the strider of `test:herd`, a mob that water hurts (issue #2648).
 
-use std::time::Duration;
-
+use crate::common::worlds::no_others_for;
 use orewyn::tools::testclient::Other;
 
 use super::{DOWN, hold, throw};
@@ -10,6 +9,7 @@ use crate::mobs_provider_looks::started;
 use common::building::HOTBAR;
 
 use crate::common;
+use common::worlds::others_until;
 
 #[tokio::test]
 async fn a_thrown_water_bottle_hurts_a_strider_and_no_cow() {
@@ -25,13 +25,11 @@ async fn a_thrown_water_bottle_hurts_a_strider_and_no_cow() {
         let (strider, cow) = (spawned(&seen, "strider")[0], spawned(&seen, "cow")[0]);
         instance.command("tp @e[type=cow,limit=1] 1.5 63 0.5");
         throw(&mut ann, DOWN).await;
-        seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
-        let hurt = |id| {
-            seen.iter()
-                .any(|o| matches!(o, Other::Damaged(hit) if *hit == id))
-        };
-        assert!(hurt(strider), "{kind}: {seen:#?}");
-        assert!(!hurt(cow), "{kind}: {seen:#?}");
+        let hurt = |s: &[Other], id: i32| s.contains(&Other::Damaged(id));
+        seen.extend(others_until(&mut ann, |s| hurt(s, strider)).await);
+        assert!(hurt(&seen, strider), "{kind}: {seen:#?}");
+        assert!(!hurt(&seen, cow), "{kind}: {seen:#?}");
+        no_others_for(&mut ann, 1_000, |o| *o == Other::Damaged(cow)).await;
         instance.shutdown().await;
     }
 }

@@ -200,7 +200,7 @@ impl State {
             self.deaths.put_out(entity);
         }
         if saved.flying
-            && let Some(mut abilities) = self.worlds.client_of(entity).map(|c| c.abilities)
+            && let Some(mut abilities) = self.worlds.with_row(entity, |c| c.abilities)
             && abilities.may_fly
             && !abilities.flying
         {

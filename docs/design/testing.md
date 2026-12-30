@@ -61,8 +61,12 @@ A test waits until what it expects is there, and gives up only after a long limi
 | Something the client shows now, such as an entity | `holds::until_holds` |
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
+| What happens in a fight or to the client's own player | `worlds::fought_until`, `fights::effects_until` |
+| What the instance says in chat, or what it sends after a click | `Player::until_said`, `click_shown` |
+| A change of game mode | `clicks::game_mode` |
+| A timer of the game that nothing shows, such as a cooldown | `clock::ticks_pass`, or `fights::fought_for_ticks` when the client must go on reading |
 | That the instance handled what the player sent | `Player::synced` |
-| That something does not come | `worlds::nothing_for`, `no_others_for`, `none_in` for another reader |
+| That something does not come | `worlds::nothing_for`, `no_others_for`, `fights::no_effect_for`, `no_fight_for`, `worlds::none_in` for another reader |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
 The check lets `none_in`, which `nothing_for` and `no_others_for` use, and `stays` of that folder assert after a fixed wait, because that wait is what they are for ([ADR-3042](../adr/ADR-3042-the-shared-window-helpers-may-assert-after-a-fixed-wait.md)). `seen_until_ack`, `Player::use_side`, `Player::until_acked` and `Player::close` also end in a short fixed wait, which promises nothing: after one of them, wait for what you assert with a helper of this table.

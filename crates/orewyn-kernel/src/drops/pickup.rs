@@ -26,7 +26,7 @@ impl State {
     ) -> impl Iterator<Item = (uuid::Uuid, EntityId, [f64; 3])> + 'a {
         self.players.iter().filter_map(move |(&uuid, &entity)| {
             let here = self.members.get(&entity).is_some_and(|w| w == world);
-            let mode = self.worlds.client_of(entity).map(|c| c.mode);
+            let mode = self.worlds.with_row(entity, |c| c.mode);
             let at = self.activity.positions.get(&entity)?.block();
             let takes = mode != Some(GameMode::Spectator) && !self.deaths.is_dead(entity);
             (here && takes).then_some((uuid, entity, at))

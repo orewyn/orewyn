@@ -16,7 +16,7 @@ impl State {
         let peaceful = self.difficulty_of(world) == Difficulty::Peaceful;
         let mut players = Vec::new();
         for (&uuid, &entity) in &self.players {
-            let mode = self.worlds.client_of(entity).map(|c| c.mode);
+            let mode = self.worlds.with_row(entity, |c| c.mode);
             if self.members.get(&entity).is_none_or(|w| w != world)
                 || mode == Some(GameMode::Spectator)
                 || self.deaths.is_gone(entity, self.tick)

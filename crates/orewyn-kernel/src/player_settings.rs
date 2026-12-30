@@ -98,7 +98,7 @@ impl State {
     }
 
     fn give_game_mode(&mut self, entity: EntityId, mode: GameMode) {
-        let now = self.worlds.client_of(entity).map(|c| c.mode);
+        let now = self.worlds.with_row(entity, |c| c.mode);
         // Who died in a hardcore world stays a spectator.
         if now == Some(GameMode::Spectator) && self.deaths.is_out(entity) {
             return;

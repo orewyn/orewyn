@@ -239,6 +239,7 @@ interface api {
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.
 - The timeout result of the field applies to the decision of that call.
 - `traps-before-pause` traps within a minute pause the plugin and alert the admin: 1 second, doubling to 30 seconds for each further trap. The paused plugin keeps what it made, and its events wait. A critical plugin only raises the alert.
+- A plugin that sets `hold = true` on its `orewyn:player/chat` subscription is not paused either. A chat line that it did not answer about waits, with every later line, and is tried again each second. The queue takes 256 lines, and the oldest line is given up after 30 tries; its sender is told ([ADR-3216](../adr/ADR-3216-chat-waits-for-a-plugin-that-holds-it.md)).
 - A plugin is critical while a loaded world uses a behaviour that it provides: the generator of a world, or a claim on blocks or stations while a world is loaded. A plugin that a critical one requires is critical too. Nothing turns it off while the instance runs: each failure ends one copy, a new copy that does not start is tried again after 1 second, doubling to 1 minute, and a changed toggle or a removed package applies at the next start. A chunk step that failed is tried again the same way ([ADR-0592](../adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
 ## Hot reload

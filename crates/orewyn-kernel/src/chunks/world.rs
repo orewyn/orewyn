@@ -107,6 +107,8 @@ pub struct WorldChunks {
     /// Draws what vanilla draws from the random source of a level for explosions.
     pub(crate) blasts: orewyn_random::LegacyRandom,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
+    /// What each block state is and who answers for it.
+    pub(super) states: super::states::States,
     /// The loaded chunks with circuit blocks.
     pub(super) circuits: super::circuits::Circuits,
     /// The writes that wait for the generator.
@@ -176,6 +178,7 @@ impl WorldChunks {
             populated: BTreeMap::new(),
             blasts: orewyn_random::LegacyRandom::new(seed),
             live: crate::kernel::blocks::live::LiveState::default(),
+            states: super::states::States::default(),
             circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),
             engines,
@@ -185,6 +188,7 @@ impl WorldChunks {
             save_failures: 0,
             view_changed: false,
         };
+        world.find_states();
         world.find_random_states();
         world.find_circuit_states();
         world
