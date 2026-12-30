@@ -14,6 +14,7 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::clock::Clock;
 use crate::model::EdgeLink;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
@@ -49,6 +50,7 @@ struct Rcon {
 pub(crate) async fn serve(
     listener: TcpListener,
     password: String,
+    clock: Arc<dyn Clock>,
     console: EdgeLink,
     stop: CancellationToken,
     tasks: TaskTracker,
@@ -56,7 +58,7 @@ pub(crate) async fn serve(
     let rcon = Arc::new(Rcon {
         password,
         console,
-        guard: Guard::default(),
+        guard: Guard::new(clock),
         stop: stop.clone(),
     });
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));

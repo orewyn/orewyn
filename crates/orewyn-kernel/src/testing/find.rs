@@ -6,6 +6,14 @@ use super::place::{OFFSET, around};
 use crate::kernel::tick::State;
 use crate::model::{MAX_STRUCTURE_SIDE, TestInstance};
 
+/// Whether the block at `pos` and the box of a structure of `size` there, with its
+/// barriers, are all `loaded`.
+pub(crate) fn loaded_with(pos: Pos, size: [i32; 3], loaded: impl Fn(Pos) -> bool) -> bool {
+    std::iter::once(pos)
+        .chain(around(pos, size, true))
+        .all(loaded)
+}
+
 /// The squared distance between two blocks.
 fn distance(a: Pos, b: Pos) -> i64 {
     (0..3).map(|i| i64::from(a[i].abs_diff(b[i])).pow(2)).sum()
@@ -37,11 +45,9 @@ impl State {
     /// Whether the block at `pos` and the box of a structure of `size` there, with its
     /// barriers, are in loaded chunks.
     pub(crate) fn test_fits(&self, world: &str, pos: Pos, size: [i32; 3]) -> bool {
-        self.chunks.get(world).is_some_and(|c| {
-            std::iter::once(pos)
-                .chain(around(pos, size, true))
-                .all(|p| c.state(p).is_some())
-        })
+        self.chunks
+            .get(world)
+            .is_some_and(|c| loaded_with(pos, size, |p| c.state(p).is_some()))
     }
 
     /// Takes away the test instance block at `pos`, its barriers and what stands in its

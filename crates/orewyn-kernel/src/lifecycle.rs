@@ -56,6 +56,8 @@ impl State {
         self.worlds.set_names(&self.commands);
         self.share_item_data();
         self.worlds
+            .set_game_tests(self.player_settings.tests.clone());
+        self.worlds
             .set_player_store(self.player_settings.store.clone());
     }
 
