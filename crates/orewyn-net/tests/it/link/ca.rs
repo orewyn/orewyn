@@ -1,7 +1,7 @@
 //! A cluster CA outside its dates opens no link and issues nothing.
 
 use orewyn_model::clock::{Clock as _, SystemClock};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use crate::link::common::{listener, open, speaking};
 use orewyn_net::link::{Identity, InstanceName, Limits, LinkError, Role, certs};

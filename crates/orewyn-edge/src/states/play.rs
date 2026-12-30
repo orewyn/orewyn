@@ -1,6 +1,6 @@
 //! The play state: the world, keep-alives and what ends it.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::model::{BlockPlace, CombatCommand, ConnectionInfo, PlayerCommand};
 
