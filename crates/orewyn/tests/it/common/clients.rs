@@ -14,6 +14,7 @@ const ALL: [&str; 69] = [
     "test:yaml-settings",
     "test:settings/child",
     "test:config",
+    "test:add-settings",
     "test:display",
     "test:richtext",
     "test:richevents",

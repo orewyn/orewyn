@@ -2,6 +2,7 @@
 
 use crate::common::clock::count_ticks;
 use std::path::Path;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
@@ -17,7 +18,7 @@ pub use super::setups::{
     give_ann, hold_in_survival, inventory, mob_world, rejoined, settles, standing, start_plugins,
     with_mobs,
 };
-use super::worlds::{join, seen};
+use super::worlds::{join, seen, seen_until};
 
 /// The first hotbar slot of the inventory.
 pub const HOTBAR: i16 = 36;
@@ -111,13 +112,21 @@ pub async fn joined(instance: &Instance, name: &str) -> TestClient {
 
 /// The highest sequence number that the instance acknowledged in the next `ms` milliseconds.
 pub async fn acked(client: &mut TestClient, ms: u64) -> Option<i32> {
-    let got = seen(client, ms).await;
-    got.iter()
+    highest_ack(&seen(client, ms).await)
+}
+
+fn highest_ack(seen: &[Seen]) -> Option<i32> {
+    seen.iter()
         .filter_map(|s| match s {
             Seen::BlockAck(n) => Some(*n),
             _ => None,
         })
         .max()
+}
+
+/// The highest sequence number acknowledged once the instance acknowledged `sequence`.
+pub async fn ack_of(client: &mut TestClient, sequence: i32) -> Option<i32> {
+    highest_ack(&seen_until_ack(client, sequence).await)
 }
 
 /// What the client sees until the instance acknowledges `sequence`, and 300 ms more for what
@@ -158,6 +167,26 @@ pub async fn passes(client: &mut TestClient, at: [i32; 3], want: &str) {
     let time = Duration::from_secs(30);
     let got = client.wait_for_block(at, state, time).await.unwrap();
     assert!(got, "{want} at {at:?} {:#?}", logs::lines());
+}
+
+/// Sends a dig that changes nothing and waits for its acknowledgement: the instance has then
+/// handled all that the client sent before, and the client has read what that showed.
+pub async fn handled(client: &mut TestClient) -> Vec<Seen> {
+    // Far above the sequence numbers that the tests count themselves.
+    static SEQUENCE: AtomicI32 = AtomicI32::new(1_000);
+    let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let stage = PlayerActionKind::AbortDestroyBlock;
+    dig(client, stage, [0, 0, 0], sequence).await;
+    seen_until_ack(client, sequence).await
+}
+
+/// Waits until the client sees all of `want` at once, and checks that it does.
+pub async fn sees(client: &mut TestClient, want: &[([i32; 3], Option<u32>)]) {
+    let holds = |([x, y, z], state): &([i32; 3], Option<u32>), c: &TestClient| {
+        c.block_at(*x, *y, *z) == *state
+    };
+    seen_until(client, |c, _| want.iter().all(|w| holds(w, c))).await;
+    assert_blocks(client, want);
 }
 
 pub fn assert_blocks(client: &TestClient, want: &[([i32; 3], Option<u32>)]) {

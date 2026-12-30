@@ -8,7 +8,7 @@
 
 pub mod address;
 pub mod auth;
-mod cipher;
+pub mod cipher;
 mod connection;
 pub mod counters;
 mod error;

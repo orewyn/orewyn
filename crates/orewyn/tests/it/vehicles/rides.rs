@@ -1,7 +1,6 @@
 //! A plugin hears who gets on and off a boat and each move of it, and refuses one
 //! (issue #1568).
 
-use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -12,7 +11,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common::building::{HOTBAR, item};
 use crate::common::plugins;
-use crate::common::worlds::{TWO_WORLDS, join, others_until, seen};
+use crate::common::worlds::{TWO_WORLDS, join, no_others_for, nothing_for, others_until, seen};
 use crate::minecarts::spawned;
 use crate::plugins::changes::lines as messages;
 
@@ -91,16 +90,15 @@ async fn moves(ann: &mut TestClient, bob: &mut TestClient, boat: i32, at: (f64, 
     ann.move_vehicle((8.0, at.1, at.2), -90.0).await.unwrap();
     let back = put_back(ann).await;
     assert!((back.0 - at.0 - 1.0).abs() < 0.01, "{back:?}");
-    let got = bob.others_in(Duration::from_millis(500)).await.unwrap();
-    assert!(
-        !got.iter()
-            .any(|o| matches!(o, Other::Moved { id, .. } if *id == boat)),
-        "{got:?}"
-    );
+    no_others_for(
+        bob,
+        500,
+        |o| matches!(o, Other::Moved { id, .. } if *id == boat),
+    )
+    .await;
     // A move that was on its way still counts for nothing.
     ann.move_vehicle(x(1.5), -90.0).await.unwrap();
-    let got = seen(ann, 500).await;
-    assert!(messages(&got).is_empty(), "{got:?}");
+    nothing_for(ann, 500, |s| matches!(s, Seen::Message(_))).await;
     // The client answers from where it was put, as vanilla's does, and moves again.
     ann.move_vehicle(back, -90.0).await.unwrap();
     heard(ann, "timed true").await;

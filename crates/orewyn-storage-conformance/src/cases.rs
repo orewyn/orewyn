@@ -82,7 +82,7 @@ pub(crate) fn a_second_save_replaces_a_chunk(subject: &Subject<'_>) {
     folder.keep(subject, &first);
     let mut changed = first[0].clone();
     changed.set_block(3, 100, 3, subject.blocks[1]);
-    changed.block_entities.clear();
+    changed.block_entities.make_mut().clear();
     folder.keep(subject, std::slice::from_ref(&changed));
 
     let (storage, _) = folder.open(subject);

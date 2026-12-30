@@ -27,8 +27,8 @@ fn with_entity(id: &str) -> Chunk {
     let codec = codec(VERSION);
     let mut chunk = stone_chunk(&codec, 0, 0);
     // A chunk with no light is read as one that still has to be lit, not as a finished one.
-    chunk.light.sky.fill(SectionLight::Uniform(15));
-    chunk.light.block.fill(SectionLight::Uniform(0));
+    chunk.light.make_mut().sky.fill(SectionLight::Uniform(15));
+    chunk.light.make_mut().block.fill(SectionLight::Uniform(0));
     let mut nbt = codec.encode(&chunk).unwrap();
     let pos = [0.5, -63.0, 0.5].map(Nbt::Double).to_vec();
     let stone = NbtCompound::new().with("Name", Nbt::String("minecraft:stone".into()));
