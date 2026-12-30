@@ -2,6 +2,7 @@
 //! own name and in a player's. A leash that a mob holds is still there after a restart.
 
 use std::path::Path;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
@@ -9,8 +10,9 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use super::linked;
 use crate::common::building::{HOTBAR, item, joined};
-use crate::common::logs;
+use crate::common::clock::InGame;
 use crate::common::plugins;
+use crate::common::worlds::messages_until;
 use crate::mobs_hurt::{next, spawned};
 
 /// A creative world with the plugins that tie leashes and hear of them.
@@ -55,11 +57,15 @@ async fn a_plugin_ties_a_leash_to_a_cow_and_to_a_boat_and_takes_it_off() {
     let (a, b) = cows(&instance, &mut ann).await;
 
     // In Ann's name, so the plugins are asked and hear of it.
+    let mut bob = joined(&instance, "Bob").await;
     instance.command("tie-for Ann @e[tag=a] @e[tag=b]");
-    next(&mut ann, |s| {
-        linked(s, a) == Some(b) && logs::has_line(&["leash entity"])
-    })
-    .await;
+    next(&mut bob, |s| linked(s, a) == Some(b)).await;
+    let said = messages_until(&mut ann, "leash entity", Duration::from_secs(10)).await;
+    assert_eq!(
+        said.last().map(String::as_str),
+        Some("leash entity"),
+        "{said:?}"
+    );
 
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
         .await
@@ -97,6 +103,10 @@ async fn a_cow_that_a_cow_holds_is_still_held_after_a_restart() {
 
     let instance = plugins::start(&dir, &config).await;
     let mut ann = joined(&instance, "Ann").await;
+    // Away and back, so that the cows are shown anew.
+    instance.command("tp Ann 1000.5 63 0.5");
+    ann.others_in(Duration::from_secs(2)).await.unwrap();
+    instance.command("tp Ann 0.5 63 0.5");
     next(&mut ann, held_again).await;
     instance.shutdown().await;
 }

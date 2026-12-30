@@ -1369,9 +1369,27 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
 | `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
+| `leash_any`, `unleash_any` | Ties the leash of a mob or boat to a holder, or takes it off. [Leashes](#leashes) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `play_swing_any` (armour stands), `mount_any`, `dismount_any`, `riding_any` and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `play_swing_any` (armour stands), `mount_any`, `dismount_any`, `riding_any`, `leash_any` and `unleash_any` (boats) and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
+
+### Leashes
+
+`leash_any` ties the leash of a mob or boat to a player, a mob or a boat within 12 blocks, in place of whoever held it. `unleash_any` takes it off. Neither spends or drops a lead: your plugin does that with the items. The instance pulls, breaks, saves and shows the leash as it does one from a player's click ([ADR-3147](../../adr/ADR-3147-mobs-and-boats-hold-leashes.md)).
+
+Give the player in whose name you do it as `by`. The other plugins can then refuse it, as `orewyn:player/leash-entity` or `unleash-entity`. The event names a mob or boat that is to hold the leash, so `holder` cannot be another player then.
+
+```rust
+use orewyn::Uuid;
+use orewyn::prelude::*;
+
+fn pass_on(ctx: &mut Ctx, led: Uuid, to: Uuid, player: Uuid) -> Result<(), Error> {
+    ctx.leash_any(led, to, Some(player))
+}
+```
+
+A leash that a mob holds is saved with what it holds. A leash that a boat or a player holds is not saved.
 
 ### Eyes
 

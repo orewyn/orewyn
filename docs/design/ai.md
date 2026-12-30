@@ -321,7 +321,7 @@ Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only o
 
 A player uses a lead on an animal to lead it, and uses the animal again to take the lead back, which drops it unless the player is in creative. Nobody takes what another player leads. A led animal walks to within 2 blocks of its holder, whatever its goals ask. A leash longer than 6 blocks, less the widths of both ends, pulls, and one longer than 12 breaks and drops the lead, as does one whose holder dies or leaves; the game rule `entity_drops` turns the drop off.
 
-A sneaking player who leads animals and uses a mob that can be led, but for a young one, or a boat, passes on to it those that are within reach of it, and it holds them; a lead takes one back, and the old lead drops. A boat, horse, donkey, mule, camel or sniffer that a ghast or happy ghast holds hangs from four leashes, with vanilla's springs. A leash of a ghast or happy ghast pulls past 10 blocks and breaks past 16. A leash to a mob is saved as the UUID of the mob, and the lead drops if the mob has not loaded 100 ticks after what it holds ([ADR-3147](../adr/ADR-3147-mobs-and-boats-hold-leashes.md)).
+A plugin can tie the leash of a mob or a boat to a player, a mob or a boat (`host:entities/any`), and a lead takes it back, which drops the old lead. A leash to a mob is saved as the UUID of the mob, and the lead drops if the mob has not loaded 100 ticks after what it holds ([ADR-3147](../adr/ADR-3147-mobs-and-boats-hold-leashes.md)). A sneaking click passes nothing on by itself: that is for a plugin.
 
 A player who leads animals and uses a fence ties them to a knot on it. Using a knot takes them over, or passes on the ones that the player leads. A knot goes when a player hits it, when its fence is broken and when nothing is tied to it. A leashed animal does not despawn. A tied animal saves the position of its fence and never the knot, which is made again when the animal loads ([ADR-0394](../adr/ADR-0394-leash-knots-come-with-leashing.md)). The kernel keeps the leash, and the mind only hears where the holder is.
 
@@ -401,7 +401,7 @@ Not as in vanilla:
 - A wolf fights for nobody, and only players anger it. Its anger is not saved, it does not leap at its target, it bites through a corner, and no plugin hears of its bite's attacker. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player or a boat holds is not saved, so it is gone after a crash; a tie to a fence or a mob is saved with the animal, as `leash`.
-- But for the four leashes on a ghast, a taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only those with a mind can be led. Spawn eggs and `/summon` give grown animals only.
+- A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only those with a mind can be led. Spawn eggs and `/summon` give grown animals only.
 - A stroll takes the first block that will do, not the one that the mob likes best.
 - Line of sight, sneaking and invisibility do not change what a mob notices.
 - Minds are not saved, and the movement is in no replay.
