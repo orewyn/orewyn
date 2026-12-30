@@ -1,8 +1,7 @@
 //! Squids: a client sees them swim in pulses, squirt ink and flee when hit, a glow squid go
 //! dark, both suffocate on land and drop their ink, and `[plugins]` turns one off alone.
 
-use crate::common::clock::{InGame, hurry};
-use std::time::Duration;
+use crate::common::clock::hurry;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::VarInt;
@@ -13,6 +12,7 @@ use crate::common;
 use common::building::{joined, registry_id, start};
 use common::mobs::removed;
 use common::mobs::{dropped, spawned as count};
+use common::worlds::{nothing_for, others_nothing_for, until};
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -73,10 +73,12 @@ async fn a_hit_squid_squirts_ink_and_flees() {
     instance.command("tp @e[type=squid] 2.5 63 0.5");
 
     ann.attack(squid).await.unwrap();
-    let seen = ann.seen_in(Duration::from_secs(1)).await.unwrap();
-
-    let ink = |s: &&Seen| matches!(s, Seen::Particles(name, ..) if name == "SquidInk");
-    assert_eq!(seen.iter().filter(ink).count(), 30, "{seen:#?}");
+    let ink = |s: &Seen| matches!(s, Seen::Particles(name, ..) if name == "SquidInk");
+    let ink_count = |got: &[Seen]| got.iter().filter(|s| ink(s)).count();
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let seen = until(&mut ann, read, |got| ink_count(got) >= 30).await;
+    assert_eq!(ink_count(&seen), 30, "{seen:#?}");
+    nothing_for(&mut ann, 1_000, ink).await;
     let far = |&(x, _, z): &(f64, f64, f64)| (x - 0.5).hypot(z - 0.5) > 5.0;
     next(&mut ann, |s| way(s, squid).iter().any(far)).await;
     instance.shutdown().await;
@@ -125,14 +127,12 @@ async fn a_squid_that_is_turned_off_does_not_swim() {
     let off = "\n[plugins]\n\"vanilla:mobs/squid\" = false\n";
     let (instance, mut ann, squid) = pool("squid", off, 14.5).await;
 
-    let seen = ann.others_in(Duration::from_secs(5)).await.unwrap();
-
-    for (x, _, z) in way(&seen, squid) {
-        assert!((x - 14.5).abs() < 0.01 && (z - 0.5).abs() < 0.01, "{x} {z}");
-    }
-    assert!(
-        !seen.contains(&Other::Signalled(squid, STROKE)),
-        "{seen:#?}"
-    );
+    let swims = |o: &Other| {
+        let still =
+            |&(x, _, z): &(f64, f64, f64)| (x - 14.5).abs() < 0.01 && (z - 0.5).abs() < 0.01;
+        *o == Other::Signalled(squid, STROKE)
+            || !way(std::slice::from_ref(o), squid).iter().all(still)
+    };
+    others_nothing_for(&mut ann, 5_000, swims).await;
     instance.shutdown().await;
 }

@@ -63,12 +63,45 @@ pub async fn until<T>(
     got
 }
 
-/// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
-/// that is `wrong`. There is nothing to wait for, so this wait is a fixed one.
-pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
-    let got = seen(client, ms).await;
-    let found: Vec<&Seen> = got.iter().filter(|s| wrong(s)).collect();
+/// Waits `ms` milliseconds for what must not come: a test fails when `read` gathers something
+/// that is `wrong`. There is nothing to wait for, so this wait is a fixed one. Returns all
+/// that it gathered.
+pub async fn none_in<T: std::fmt::Debug>(
+    client: &mut TestClient,
+    ms: u64,
+    read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
+    wrong: impl Fn(&T) -> bool,
+) -> Vec<T> {
+    let got = super::clock::during(client, ms, read).await;
+    let found: Vec<&T> = got.iter().filter(|s| wrong(s)).collect();
     assert!(found.is_empty(), "{found:?}");
+    got
+}
+
+/// [`none_in`] for what the client sees, apart from what [`seen`] leaves out.
+pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    none_in(client, ms, read, |s: &Seen| !unasked(s) && wrong(s)).await;
+}
+
+/// [`none_in`] for what the client sees of others.
+pub async fn others_nothing_for(
+    client: &mut TestClient,
+    ms: u64,
+    wrong: impl Fn(&Other) -> bool,
+) -> Vec<Other> {
+    let read = async |c: &mut TestClient, time| c.others_for(time).await;
+    none_in(client, ms, read, wrong).await
+}
+
+/// Every other player shows on the locator bar; `locator_bar` reads those itself.
+/// Advancements and the recipes they reward follow from what a test gives a player or does
+/// with it; the tests of those read them themselves.
+fn unasked(s: &Seen) -> bool {
+    matches!(
+        s,
+        Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
+    )
 }
 
 /// Waits `ms` milliseconds in which the client must go on to see what `holds`, such as a
@@ -79,6 +112,26 @@ pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient)
         seen(client, 100).await;
         assert!(holds(client), "it did not stay: {:#?}", logs::lines());
     }
+}
+
+/// Waits until what the client shows `holds`, such as an entity that appears.
+pub async fn until_holds(client: &mut TestClient, holds: impl Fn(&TestClient) -> bool) {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while !holds(client) {
+        let late = tokio::time::Instant::now() >= deadline;
+        assert!(!late, "it did not come: {:#?}", logs::lines());
+        client.seen_for(Duration::from_millis(100)).await.unwrap();
+    }
+}
+
+/// Gives `name` one `item` and waits until it is in the first slot of its hotbar.
+pub async fn given(instance: &Instance, client: &mut TestClient, name: &str, item: &str) {
+    instance.command(&format!("give {name} {item}"));
+    let want = super::inventory::some(item, 1);
+    let held = |s: &Seen| matches!(s, Seen::Screen(s) if s.window == 0 && s.at(36) == want);
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(client, read, |got| got.iter().any(held)).await;
+    assert!(got.iter().any(held), "{item} did not come: {got:?}");
 }
 
 /// What the client sees of others until `done` holds for all of it.
@@ -112,15 +165,7 @@ pub async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let mut got = super::clock::during(client, ms, read).await;
-    // Every other player shows on the locator bar; `locator_bar` reads those itself.
-    // Advancements and the recipes they reward follow from what a test gives a player or
-    // does with it; the tests of those read them themselves.
-    got.retain(|s| {
-        !matches!(
-            s,
-            Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
-        )
-    });
+    got.retain(|s| !unasked(s));
     got
 }
 

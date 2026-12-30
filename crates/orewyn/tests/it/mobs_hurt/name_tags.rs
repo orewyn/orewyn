@@ -12,6 +12,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use crate::common;
 use common::building::{HOTBAR, item, joined, rejoined, start};
 use common::mobs::removed;
+use common::worlds::others_nothing_for;
 
 use super::{config, next, spawned};
 
@@ -76,8 +77,8 @@ async fn a_named_cow_shows_its_name_uses_the_tag_up_and_keeps_it_over_a_restart(
     // The one tag is gone.
     fetch(&instance, &mut ann, "pig").await;
     hand(&mut ann, pig).await;
-    let later = ann.others_in(Duration::from_secs(1)).await.unwrap();
-    assert!(!called(&later, pig, "Bessie"), "{later:#?}");
+    let named = |o: &Other| called(std::slice::from_ref(o), pig, "Bessie");
+    others_nothing_for(&mut ann, 1_000, named).await;
     instance.shutdown().await;
 
     let (instance, mut ann) = rejoined(&config).await;
@@ -120,9 +121,10 @@ async fn a_named_monster_never_despawns() {
 
     // More than 128 blocks above them, where a monster leaves at once.
     instance.command("tp Ann 0.5 200 0.5");
-    let mut seen = next(&mut ann, |s| removed(s, other)).await;
-    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
+    let seen = next(&mut ann, |s| removed(s, other)).await;
     assert!(!removed(&seen, named), "{seen:#?}");
+    let left = |o: &Other| removed(std::slice::from_ref(o), named);
+    others_nothing_for(&mut ann, 2_000, left).await;
     instance.shutdown().await;
 }
 

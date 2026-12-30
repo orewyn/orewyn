@@ -7,11 +7,11 @@ use crate::common;
 
 use common::building::{item, registry_id, start, world};
 use common::inventory::{Player, some};
-use common::worlds::{entity_kind, join, others_until};
+use common::worlds::{entity_kind, join, others_until, until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::clientbound::MerchantOffers;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, InteractionHand};
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 /// A farmer one trade short of level 2, whose one offer is sought after: 20 wheat cost 40.
 const FARMER: &str = r#"{Xp:8,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:2,xp:2,priceMultiplier:0.05f,demand:20}]}}"#;
@@ -99,11 +99,11 @@ async fn a_farmer_sells_at_its_price_until_the_offer_locks_and_keeps_that() {
     ann.client.select_trade(0).await.unwrap();
     ann.until(|p| p.screen().at(2) == some("emerald", 1)).await;
     ann.click(window, 2, 0, ContainerInput::Pickup).await;
-    ann.until(|p| offers(p).offers[0].out_of_stock).await;
+    ann.until(|p| offers(p).offers[0].out_of_stock && p.screen().at(2).is_none())
+        .await;
     assert_eq!(ann.screen().cursor, some("emerald", 2));
     ann.client.select_trade(0).await.unwrap();
-    ann.wait(500).await;
-    assert_eq!(ann.screen().at(2), None);
+    ann.stays(500, |p| p.screen().at(2).is_none()).await;
     ann.close().await;
     drop(ann);
     instance.shutdown().await;
@@ -148,8 +148,9 @@ async fn a_villager_without_a_job_opens_no_screen() {
         .await
         .unwrap();
     let mut ann = Player::new(ann);
-    ann.wait(1000).await;
-    assert_eq!(ann.opened, None);
+    // The instance takes this click after that on the villager.
+    ann.use_on([0, 62, 0]).await;
+    ann.stays(1000, |p| p.opened.is_none()).await;
     instance.shutdown().await;
 }
 
@@ -162,10 +163,14 @@ async fn a_spectator_selects_no_trade() {
     instance.command(&format!("summon villager 2.5 63 0.5 {FARMER}"));
     let mut ann = trade(ann).await;
     instance.command("gamemode spectator Ann");
-    ann.wait(300).await;
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let spectates = |s: &Seen| matches!(s, Seen::GameMode(3));
+    let got = until(&mut ann.client, read, |got| got.iter().any(spectates)).await;
+    assert!(got.iter().any(spectates), "{got:?}");
+    ann.take(got);
 
     ann.client.select_trade(0).await.unwrap();
-    ann.wait(500).await;
-    assert_eq!((ann.screen().at(0), ann.screen().at(2)), (None, None));
+    let unpaid = |p: &Player| (p.screen().at(0), p.screen().at(2)) == (None, None);
+    ann.stays(500, unpaid).await;
     instance.shutdown().await;
 }

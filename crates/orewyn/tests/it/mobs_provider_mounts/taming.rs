@@ -2,9 +2,8 @@
 //! finds it its own again after a restart, sees and rides each at its own speed, and breeds a
 //! foal with values from both parents.
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::hurry;
 use std::path::Path;
-use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -13,7 +12,8 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use super::{appears, click, empty_hand, hold, refused, riders, seen_at, until_seen};
 use crate::common::building::registry_id;
 use crate::common::plugins::{self, Dir};
-use crate::common::worlds::{entity_kind, join, others_until};
+use crate::common::worlds::{entity_kind, join, others_nothing_for, others_until};
+use crate::mobs_anger::fight;
 
 /// The entity events of a rider who is thrown off a wild mount, and of a mount that is tamed.
 const SMOKE: i8 = 6;
@@ -130,11 +130,8 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     // A wild one takes no saddle.
     hold(&mut ann, "saddle").await;
     click(&mut ann, donkey).await;
-    let got = ann.others_in(Duration::from_millis(500)).await.unwrap();
-    assert!(
-        !got.iter().any(|o| matches!(o, Other::Equipped { .. })),
-        "{got:?}"
-    );
+    let saddled = |o: &Other| matches!(o, Other::Equipped { .. });
+    others_nothing_for(&mut ann, 500, saddled).await;
 
     empty_hand(&mut ann).await;
     click(&mut ann, donkey).await;
@@ -162,12 +159,9 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     // Only the owner of a tamed animal is told how it died.
     instance.command("setblock 5 63 5 lava");
     instance.command("tp @e[type=donkey] 5.5 63 5.5");
-    let told = ann.fought_in(Duration::from_secs(8)).await.unwrap();
-    assert!(
-        told.iter()
-            .any(|f| matches!(f, Fought::Translated(m) if m.starts_with("death.attack."))),
-        "{told:?}"
-    );
+    let death = |f: &Fought| matches!(f, Fought::Translated(m) if m.starts_with("death.attack."));
+    let told = fight(&mut ann, |s| s.iter().any(death)).await;
+    assert!(told.iter().any(death), "{told:?}");
     instance.shutdown().await;
 }
 

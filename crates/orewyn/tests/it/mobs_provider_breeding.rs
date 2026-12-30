@@ -2,9 +2,6 @@
 //! mule born. A horse and a cow, which the plugin names as mates with no baby, have none. Its
 //! sniffers drop an egg instead of a baby.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
@@ -14,7 +11,7 @@ use crate::looting::dropped;
 use crate::mobs_hurt::spawned;
 use crate::statistics::Screen;
 use common::plugins;
-use common::worlds::{join, others_until};
+use common::worlds::{join, others_nothing_for, others_until};
 
 /// The index of the baby flag, and the entity event of the hearts.
 const BABY: u8 = 16;
@@ -81,7 +78,11 @@ async fn a_horse_and_a_donkey_of_a_plugin_have_a_mule() {
 async fn a_pair_with_no_baby_of_the_plugin_has_none() {
     let (instance, mut ann) = world().await;
     let mut seen = fed(&instance, &mut ann, "cow").await;
-    seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
+    let born = |o: &Other| {
+        let of = |kind| !spawned(std::slice::from_ref(o), kind).is_empty();
+        ["horse", "cow", "mule"].into_iter().any(of)
+    };
+    seen.extend(others_nothing_for(&mut ann, 3_000, born).await);
     for kind in ["horse", "cow"] {
         assert_eq!(spawned(&seen, kind).len(), 1, "{seen:#?}");
     }
@@ -103,10 +104,16 @@ async fn two_sniffers_of_a_plugin_drop_an_egg_and_have_no_baby() {
             .unwrap();
     }
     let before = seen.clone();
+    let hearts = |got: &[Other], parent| {
+        let hearts = Other::Signalled(parent, HEARTS);
+        got.iter().filter(|&o| *o == hearts).count()
+    };
     seen.extend(
         others_until(&mut ann, |got| {
             let all = [&before, got].concat();
-            dropped(&all, "sniffer_egg") > 0 && !spawned(&all, "experience_orb").is_empty()
+            dropped(&all, "sniffer_egg") > 0
+                && !spawned(&all, "experience_orb").is_empty()
+                && parents.iter().all(|&parent| hearts(&all, parent) >= 2)
         })
         .await,
     );
@@ -116,18 +123,19 @@ async fn two_sniffers_of_a_plugin_drop_an_egg_and_have_no_baby() {
             .await
             .unwrap();
     }
-    seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
+    let more = |o: &Other| {
+        let one = std::slice::from_ref(o);
+        dropped(one, "sniffer_egg") > 0
+            || !spawned(one, "sniffer").is_empty()
+            || parents.iter().any(|&parent| hearts(one, parent) > 0)
+    };
+    seen.extend(others_nothing_for(&mut ann, 3_000, more).await);
 
     assert_eq!(dropped(&seen, "sniffer_egg"), 1, "{seen:#?}");
     assert_eq!(spawned(&seen, "sniffer").len(), 2, "{seen:#?}");
     // Hearts when fed, and hearts again with the egg.
     for &parent in &parents {
-        let hearts = Other::Signalled(parent, HEARTS);
-        assert_eq!(
-            seen.iter().filter(|&o| *o == hearts).count(),
-            2,
-            "{seen:#?}"
-        );
+        assert_eq!(hearts(&seen, parent), 2, "{seen:#?}");
     }
     let statistics = Screen::ask(&mut ann).await;
     assert_eq!(statistics.custom("animals_bred"), Some(1));

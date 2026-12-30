@@ -6,9 +6,6 @@ mod armor;
 mod healing;
 mod trust;
 
-use std::time::Duration;
-
-use crate::common::clock::InGame;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -18,7 +15,7 @@ use crate::mobs_taming;
 use common::building::item;
 use common::mobs::dropped;
 use common::plugins;
-use common::worlds::{entity_kind, join, others_until};
+use common::worlds::{entity_kind, join, others_nothing_for, others_until};
 
 async fn world(mobs: &str) -> (Instance, TestClient) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
@@ -94,7 +91,9 @@ async fn no_mob_of_the_fall_immune_tag_is_hurt_by_a_fall() {
     .await;
     let cow = spawned(&seen, "cow").unwrap();
     seen.extend(others_until(&mut ann, |got| got.contains(&Other::Damaged(cow))).await);
-    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
+    let immune = IMMUNE.map(|kind| spawned(&seen, kind));
+    let hurt = |o: &Other| matches!(o, Other::Damaged(id) if immune.contains(&Some(*id)));
+    seen.extend(others_nothing_for(&mut ann, 1_000, hurt).await);
     for kind in IMMUNE {
         let id = spawned(&seen, kind).unwrap();
         assert!(!seen.contains(&Other::Damaged(id)), "{kind}: {seen:#?}");

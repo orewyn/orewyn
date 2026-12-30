@@ -19,7 +19,7 @@ use crate::mobs_taming;
 use common::logs;
 use common::mobs::byte;
 use common::plugins;
-use common::worlds::join;
+use common::worlds::{join, none_in};
 
 /// The metadata of `Mob`: its flags, of which 4 is the raised arms.
 const MOB_FLAGS: u8 = 15;
@@ -80,8 +80,9 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
     })
     .await;
     // Longer than the time between two hits.
-    let later = ann.fought_in(Duration::from_secs(3)).await.unwrap();
-    assert_eq!(hurt_by(&later, skeleton), None, "{later:#?}");
+    let hits = |f: &Fought| hurt_by(std::slice::from_ref(f), skeleton).is_some();
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    none_in(&mut ann, 3_000, read, hits).await;
     instance.shutdown().await;
 }
 

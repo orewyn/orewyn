@@ -13,8 +13,9 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::building::{joined, rejoined, start, with_mobs, world};
+use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::removed;
+use common::worlds::others_nothing_for;
 
 const FENCE: [i32; 3] = [2, 63, 2];
 
@@ -101,8 +102,9 @@ async fn a_cow_tied_to_a_fence_stays_until_the_knot_or_the_fence_goes() {
 
     // A fence does nothing with a lead for one who leads nothing.
     ann.use_item_on(FENCE, BlockFace::Up, 1).await.unwrap();
-    let quiet = ann.others_in(Duration::from_secs(1)).await.unwrap();
-    assert!(spawned(&quiet, "leash_knot").is_empty(), "{quiet:#?}");
+    let kind = registry_id("entity_type", "leash_knot");
+    let knotted = |o: &Other| matches!(o, Other::Spawned { kind: k, .. } if *k == kind);
+    others_nothing_for(&mut ann, 1_000, knotted).await;
 
     let holder = lead(&mut ann, cow).await;
     ann.use_item_on(FENCE, BlockFace::Up, 2).await.unwrap();

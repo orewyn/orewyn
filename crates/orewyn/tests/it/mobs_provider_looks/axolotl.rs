@@ -15,7 +15,7 @@ use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use common::building::{inventory, item, state};
 use common::plugins;
-use common::worlds::{join, others_until};
+use common::worlds::{join, others_nothing_for, others_until};
 
 /// The indices of the variant of an axolotl and of whether it plays dead.
 const VARIANT: u8 = 18;
@@ -52,13 +52,13 @@ pub(super) async fn pool(instance: &Instance, client: &mut TestClient) {
     }
 }
 
-/// Waits until the hand of the client holds a water bucket, which feeding `mob` leaves.
-async fn water_left(client: &mut TestClient, mob: i32) {
+/// Waits until the hand of the client holds a `bucket`, for the feeding of `mob`.
+async fn holds(client: &mut TestClient, bucket: &str, mob: i32) {
     let deadline = Instant::now() + Duration::from_secs(30);
-    let water = Some(item("water_bucket"));
+    let bucket = Some(item(bucket));
     let mut seen = Vec::new();
-    while inventory(&seen).and_then(|s| s.at(HELD)).map(|s| s.item) != water {
-        assert!(Instant::now() < deadline, "{mob} left no water: {seen:#?}");
+    while inventory(&seen).and_then(|s| s.at(HELD)).map(|s| s.item) != bucket {
+        assert!(Instant::now() < deadline, "{mob}: {seen:#?}");
         seen.extend(client.seen_in(Duration::from_millis(100)).await.unwrap());
     }
 }
@@ -102,13 +102,12 @@ async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
     );
     let swimmer = spawned(&seen, "axolotl")[1];
     // Longer than a land mob lasts under water, or a fish out of it.
-    let quiet = ann.others_in(Duration::from_secs(22)).await.unwrap();
-    let harmed = quiet.iter().any(|o| match o {
+    let harmed = |o: &Other| match o {
         Other::Damaged(_) => true,
         Other::Removed(ids) => ids.contains(&walker) || ids.contains(&swimmer),
         _ => false,
-    });
-    assert!(!harmed, "{quiet:#?}");
+    };
+    others_nothing_for(&mut ann, 22_000, harmed).await;
 
     instance.command("give Ann compass");
     let gone_south = |got: &[Other]| {
@@ -173,11 +172,12 @@ async fn two_axolotls_fed_tropical_fish_breed_and_the_water_stays() {
     for parent in &parents {
         instance.command("clear Ann");
         instance.command("give Ann tropical_fish_bucket");
-        ann.seen_in(Duration::from_millis(500)).await.unwrap();
+        holds(&mut ann, "tropical_fish_bucket", *parent).await;
         ann.use_entity(*parent, InteractionHand::MainHand)
             .await
             .unwrap();
-        water_left(&mut ann, *parent).await;
+        // Feeding leaves the water.
+        holds(&mut ann, "water_bucket", *parent).await;
     }
     // Who joins now sees the baby beside its parents.
     let (mut bob, _) = join(&instance, "Bob").await;

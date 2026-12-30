@@ -1,17 +1,15 @@
 //! Monster spawners: mobs appear around one while a player is near, by the settings that its
 //! block entity holds (ADR-0505).
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::building::{joined, mob_world, start};
-use common::worlds::seen;
+use common::building::{joined, mob_world, passes, start};
+use common::mobs::shown;
+use common::worlds::{given, others_until, stays, until};
 use orewyn::tools::testclient::Seen;
 
 /// A flat stone world in which only spawners make mobs, at noon.
@@ -33,16 +31,11 @@ fn place(instance: &Instance, x: i32, kind: &str, more: &str) {
     ));
 }
 
-async fn watch(ann: &mut TestClient, seconds: u64) -> Vec<Other> {
-    ann.others_in(Duration::from_secs(seconds)).await.unwrap()
-}
-
 #[tokio::test]
 async fn a_spawner_spawns_around_itself_up_to_its_limit() {
     let (instance, mut ann) = arena("creative").await;
     place(&instance, 4, "silverfish", ",MaxNearbyEntities:3");
-    let mut seen = next(&mut ann, |s| !spawned(s, "silverfish").is_empty()).await;
-    seen.extend(watch(&mut ann, 4).await);
+    let seen = others_until(&mut ann, |s| spawned(s, "silverfish").len() >= 3).await;
     assert_eq!(spawned(&seen, "silverfish").len(), 3, "{seen:#?}");
     for o in &seen {
         if let Other::Spawned { position, .. } = o {
@@ -50,6 +43,7 @@ async fn a_spawner_spawns_around_itself_up_to_its_limit() {
             assert!((x - 4.5).abs() <= 4.0 && z.abs() <= 4.5, "{x} {y} {z}");
         }
     }
+    stays(&mut ann, 4_000, |c| shown(c, "silverfish") == 3).await;
     let (_, data) = ann.block_entity_at(4, 63, 0).expect("the block entity");
     let data = format!("{data:?}");
     assert!(data.contains("minecraft:silverfish"), "{data}");
@@ -60,10 +54,12 @@ async fn a_spawner_spawns_around_itself_up_to_its_limit() {
 async fn a_spawn_shows_smoke_and_starts_the_spinning_mob_again() {
     let (instance, mut ann) = arena("creative").await;
     place(&instance, 4, "silverfish", "");
-    let heard = seen(&mut ann, 3_000).await;
     let smoke = |s: &Seen| matches!(s, Seen::LevelEvent(2004, (4, 63, 0), ..));
-    assert!(heard.iter().any(smoke), "{heard:#?}");
     let reset = |s: &Seen| matches!(s, Seen::BlockEvent((4, 63, 0), 1, 0, _));
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let both = |got: &[Seen]| got.iter().any(smoke) && got.iter().any(reset);
+    let heard = until(&mut ann, read, both).await;
+    assert!(heard.iter().any(smoke), "{heard:#?}");
     assert!(heard.iter().any(reset), "{heard:#?}");
     instance.shutdown().await;
 }
@@ -72,8 +68,8 @@ async fn a_spawn_shows_smoke_and_starts_the_spinning_mob_again() {
 async fn a_spawner_rests_until_a_player_is_in_its_range() {
     let (instance, mut ann) = arena("creative").await;
     place(&instance, 10, "silverfish", ",RequiredPlayerRange:4");
-    let seen = watch(&mut ann, 2).await;
-    assert!(spawned(&seen, "silverfish").is_empty(), "{seen:#?}");
+    passes(&mut ann, [10, 63, 0], "spawner").await;
+    stays(&mut ann, 2_000, |c| shown(c, "silverfish") == 0).await;
     instance.command("tp Ann 8.5 63 0.5");
     next(&mut ann, |s| !spawned(s, "silverfish").is_empty()).await;
     instance.shutdown().await;
@@ -84,8 +80,8 @@ async fn the_game_rule_stops_spawners() {
     let (instance, mut ann) = arena("creative").await;
     instance.command("gamerule spawner_blocks_work false");
     place(&instance, 4, "silverfish", "");
-    let seen = watch(&mut ann, 2).await;
-    assert!(spawned(&seen, "silverfish").is_empty(), "{seen:#?}");
+    passes(&mut ann, [4, 63, 0], "spawner").await;
+    stays(&mut ann, 2_000, |c| shown(c, "silverfish") == 0).await;
     instance.command("gamerule spawner_blocks_work true");
     next(&mut ann, |s| !spawned(s, "silverfish").is_empty()).await;
     instance.shutdown().await;
@@ -95,8 +91,8 @@ async fn the_game_rule_stops_spawners() {
 async fn a_spawned_monster_needs_the_dark() {
     let (instance, mut ann) = arena("creative").await;
     place(&instance, 4, "zombie", "");
-    let seen = watch(&mut ann, 3).await;
-    assert!(spawned(&seen, "zombie").is_empty(), "{seen:#?}");
+    passes(&mut ann, [4, 63, 0], "spawner").await;
+    stays(&mut ann, 3_000, |c| shown(c, "zombie") == 0).await;
     instance.command("time set midnight");
     next(&mut ann, |s| !spawned(s, "zombie").is_empty()).await;
     instance.shutdown().await;
@@ -107,8 +103,7 @@ async fn a_spawn_egg_changes_what_a_spawner_spawns() {
     let (instance, mut ann) = arena("survival").await;
     instance.command("gamerule spawner_blocks_work false");
     place(&instance, 2, "cow", "");
-    instance.command("give Ann silverfish_spawn_egg");
-    watch(&mut ann, 1).await;
+    given(&instance, &mut ann, "Ann", "silverfish_spawn_egg").await;
     instance.command("gamerule spawner_blocks_work true");
     ann.use_item_on([2, 63, 0], BlockFace::Up, 1).await.unwrap();
     let seen = next(&mut ann, |s| !spawned(s, "silverfish").is_empty()).await;
