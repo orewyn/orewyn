@@ -94,13 +94,17 @@ impl State {
                 yaw: at.yaw,
                 thrust: true,
             });
-            hit |= self.strike_if_hurts(Blow {
+            let blow = Blow {
                 attacker: Some(attacker),
                 push,
                 exhausts: true,
                 weapon: wielded.clone(),
                 ..Blow::new(target, source, swing.damage)
-            });
+            };
+            if !self.strike_if_hurts(blow.clone()) {
+                self.shove(attacker, &blow);
+            }
+            hit = true;
         }
         self.fighter(attacker).reset = Some(tick);
         if hit {

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use orewyn_shared::world::physics::Aabb;
 
+use crate::kernel::boat::drive::TOO_FAST;
 use crate::kernel::combat::Effect;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -36,7 +37,11 @@ impl State {
     /// Keeps the way of a move of a player or of the vehicle that it steers.
     pub(crate) fn note_motion(&mut self, player: EntityId, from: [f64; 3], to: [f64; 3]) {
         let tick = self.tick;
-        self.fighter(player).spear.motion = (std::array::from_fn(|a| to[a] - from[a]), tick);
+        let way: [f64; 3] = std::array::from_fn(|a| to[a] - from[a]);
+        // As vanilla, which refuses a farther move: without physics nothing else does here.
+        let far = way.iter().map(|v| v * v).sum::<f64>();
+        let kept = if far <= TOO_FAST { way } else { [0.0; 3] };
+        self.fighter(player).spear.motion = (kept, tick);
     }
 
     /// The blocks that a player went with its last move. None once it moved no more: the
@@ -84,11 +89,7 @@ impl State {
             max: at.map(|v| v + AROUND).into(),
         };
         let mut near = self.entities.all.near(world, &area);
-        let riders: Vec<EntityId> = near
-            .iter()
-            .copied()
-            .chain(self.players.values().copied())
-            .collect();
+        let riders: Vec<EntityId> = near.iter().copied().chain(self.players_of(world)).collect();
         near.extend(
             riders
                 .iter()

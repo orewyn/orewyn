@@ -6,12 +6,12 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common::building::{handled, joined, start};
 use crate::common::clock::InGame;
 use crate::common::fights::fought_for_ticks;
-use crate::common::worlds::others_until;
+use crate::common::worlds::{fought_until, others_until};
 use crate::melee::{Duel, duel, health, rest};
 use crate::melee_enchanted::equip;
 use crate::mobs_hurt::{config, next, spawned};
@@ -19,6 +19,7 @@ use crate::mobs_hurt::{config, next, spawned};
 /// The first hotbar slot in the player's window, and a number in the enchantment registry.
 const HELD: i16 = 36;
 const SHARPNESS: i32 = 34;
+const OFF_HAND: i16 = 45;
 
 /// Ann with a diamond spear in hand, looking towards positive x, ready to stab.
 async fn armed() -> Duel {
@@ -124,4 +125,25 @@ async fn a_jab_hurts_a_mob() {
         .unwrap();
     hurts(&mut ann, cow).await;
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_jab_knocks_back_through_a_raised_shield() {
+    let mut d = armed().await;
+    d.bob.move_to(3.5, 64.0, 0.5).await.unwrap();
+    handled(&mut d.bob).await;
+    equip(&mut d, "Bob", OFF_HAND, "shield", SHARPNESS, 0).await;
+    d.bob.look(90.0, 0.0).await.unwrap();
+    let hand = InteractionHand::OffHand;
+    d.bob.use_item(hand, (90.0, 0.0), 1).await.unwrap();
+    rest(&mut d, 20).await;
+    d.ann
+        .dig(PlayerActionKind::Stab, [0, 0, 0], BlockFace::Down, 0)
+        .await
+        .unwrap();
+    let pushed = |f: &Fought| matches!(f, Fought::Velocity { velocity, .. } if velocity.0 > 0.3);
+    let got = fought_until(&mut d.bob, |got| got.iter().any(pushed)).await;
+    assert!(got.iter().any(pushed), "{got:?}");
+    assert!(health(&got).iter().all(|h| *h >= 20.0), "{got:?}");
+    d.instance.shutdown().await;
 }

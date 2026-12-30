@@ -113,6 +113,11 @@ impl State {
         let stack = self.held_in(player, charge.hand, charge.hotbar);
         let kinetic = stack.and_then(|s| s.kind.kinetic.clone());
         let used = self.tick.saturating_sub(charge.since);
+        // Past its last condition a spear does nothing more, however long it stays up.
+        if kinetic.as_ref().is_some_and(|k| used > lasts(k)) {
+            charge.seen.clear();
+            return;
+        }
         let ticks = kinetic
             .as_ref()
             .and_then(|k| used.checked_sub(u64::from(k.delay)));
@@ -164,4 +169,11 @@ impl State {
         };
         (contact.damage.is_some() || contact.knockback || contact.dismount).then_some(contact)
     }
+}
+
+/// The last tick of a use at which a charge does anything.
+fn lasts(kinetic: &Kinetic) -> u64 {
+    let conditions = [kinetic.dismount, kinetic.knockback, kinetic.damage];
+    let most = conditions.into_iter().flatten().map(|c| c.max_ticks).max();
+    u64::from(kinetic.delay) + u64::from(most.unwrap_or(0))
 }

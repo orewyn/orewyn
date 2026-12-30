@@ -170,6 +170,8 @@ impl State {
             e.rotation = [to.yaw % 360.0, to.pitch.clamp(-90.0, 90.0)];
             e.head = Some(e.rotation[0]);
         }
+        // Only a move that counts is a speed, which a spear reads.
+        self.note_motion(player, from, to.position);
         // The kernel does not move it, so its falls are followed here.
         if mount.flight.is_none() {
             self.mob_fell(mob, from[1] - to.position[1]);

@@ -71,14 +71,17 @@ impl State {
         };
         let own = self.entities.riding.vehicle_of(attacker);
         let mut met = Vec::new();
-        let players: Vec<EntityId> = self.players.values().copied().collect();
-        for target in players {
+        for target in self.players_of(&world) {
             let safe = matches!(
                 self.mode_of(target),
                 GameMode::Creative | GameMode::Spectator
             );
             let body = self.box_of(target).map(|(_, body, _)| body);
-            if !safe && body.is_some_and(meets) && self.may_hurt(attacker, target) {
+            if !safe
+                && !self.deaths.is_dead(target)
+                && body.is_some_and(meets)
+                && self.may_hurt(attacker, target)
+            {
                 met.push(target);
             }
         }
@@ -93,6 +96,12 @@ impl State {
             }
         }
         met
+    }
+
+    /// The players of one world.
+    pub(super) fn players_of(&self, world: &str) -> Vec<EntityId> {
+        let here = |p: &EntityId| self.members.get(p).is_some_and(|w| w == world);
+        self.players.values().copied().filter(here).collect()
     }
 
     /// A player or mob that was met, as a living entity.

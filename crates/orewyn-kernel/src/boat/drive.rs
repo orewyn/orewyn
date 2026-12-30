@@ -75,7 +75,10 @@ impl State {
         boat.on_ground = to.on_ground;
         chunks.touch(from);
         chunks.touch(chunk_at(to.position));
+        let was = boat.velocity;
         chunks.boats.put(number, boat);
+        // Only a move that counts is a speed, which a spear reads.
+        self.note_motion(player, [0.0; 3], was);
     }
 
     /// Whether a move of a vehicle counts, with the vehicle added to it: its sender steers,
@@ -89,7 +92,6 @@ impl State {
             Some(&back) if squared(sent.to.position, back) > WRONG => false,
             _ => {
                 self.actions.ride_held.remove(&player);
-                self.note_motion(player, sent.ride.position, sent.to.position);
                 true
             }
         }

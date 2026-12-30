@@ -54,8 +54,7 @@ impl State {
             self.unmount(target);
         }
         if !hurt && (push.is_some() || dismounted) {
-            self.jolt(&Blow { push, ..blow });
-            self.exhaust(attacker, Exertion::Attack, ATTACK_EXHAUSTION);
+            self.shove(attacker, &Blow { push, ..blow });
         }
         hurt || push.is_some() || dismounted
     }
@@ -89,8 +88,9 @@ impl State {
         })
     }
 
-    /// The knockback of a blow that does not hurt.
-    fn jolt(&mut self, blow: &Blow) {
+    /// The knockback of a blow that does not hurt, which tires and wears as a hit does.
+    pub(super) fn shove(&mut self, attacker: EntityId, blow: &Blow) {
+        self.exhaust(attacker, Exertion::Attack, ATTACK_EXHAUSTION);
         self.wear_weapon(blow);
         if let Some(mob) = self.mob_at(blow.target) {
             let struck = Struck {

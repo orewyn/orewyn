@@ -95,7 +95,8 @@ impl State {
             fighter.raised = None;
             fighter.disabled = tick + u64::from(disable);
         }
-        let push = blow.push.filter(|_| outcome.success);
+        // A spear knocks back through a raised shield too.
+        let push = blow.push.filter(|p| outcome.success || p.thrust);
         let shove = blow.shove.filter(|_| outcome.success);
         if outcome.knockback || push.is_some() || shove.is_some() {
             self.knock(blow, outcome.knockback, push);
