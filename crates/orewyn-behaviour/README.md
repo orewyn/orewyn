@@ -76,6 +76,7 @@ Public API:
 - `fill(stacks, free_slots, random)`: where vanilla puts the stacks in a container.
 - `Book`: the tables with the edits of plugins, as `orewyn_shared::world::loot::LootBook` ([ADR-0246](../../docs/adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 - `LootTables::put` and `remove`: change one table after the load.
+- `Items`: what loot knows of each item. `Items::load(vanilla_dir)` is public for the test of its memory budget ([ADR-2687](../../docs/adr/ADR-2687-loot-keeps-item-defaults-as-text.md)).
 - `ItemStack`, `Components`, `Id`: the neutral result ([ADR-0123](../../docs/adr/ADR-0123-the-loot-crate-and-its-item-stack.md)).
 
 Data: `cargo xtask extract-data` writes `data/minecraft/loot_table/`, `predicate/`, `recipe/` and `reports/items/`. A checkout with older data must run it again. Without the loot tables the tests say so and pass.
