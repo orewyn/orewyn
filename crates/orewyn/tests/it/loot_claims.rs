@@ -17,7 +17,7 @@ use orewyn::protocol::{Encode, Nbt, NbtCompound};
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Dropped, Seen, Stack};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{CartKind, Chunk, SavedCart, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, CartKind, Chunk, SavedCart, Status, StatusPlan};
 
 use crate::vehicles::minecarts::{others, spawned};
 
@@ -128,9 +128,9 @@ impl WorldGenerator for WithCart {
                 .encode(&mut nbt);
             chunk.minecarts = Some(vec![SavedCart {
                 kind: CartKind::Chest,
-                position: [2.5, 63.0, 1.5],
-                motion: [0.0; 3],
-                rotation: [0.0; 2],
+                position: [2.5, 63.0, 1.5].into(),
+                motion: [0.0; 3].into(),
+                rotation: [0.0; 2].into(),
                 flipped: false,
                 nbt,
             }]);
@@ -138,7 +138,7 @@ impl WorldGenerator for WithCart {
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.0.spawn(ctx)
     }
 

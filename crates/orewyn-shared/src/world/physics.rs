@@ -5,6 +5,7 @@ mod mover;
 
 use crate::world::behaviour::Side;
 use crate::world::rays::{BlockHit, Blocks};
+use crate::world::{BlockPos, Vec3};
 
 pub use mover::{Aloft, BUOYANCY, Build, Drive, Keys, MoveEffects, Mover, Pose, Swim};
 
@@ -12,73 +13,69 @@ pub use mover::{Aloft, BUOYANCY, Build, Drive, Keys, MoveEffects, Mover, Pose, S
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Aabb {
     /// The corner with the smallest x, y and z.
-    pub min: [f64; 3],
+    pub min: Vec3,
     /// The corner with the largest x, y and z.
-    pub max: [f64; 3],
+    pub max: Vec3,
 }
 
 impl Aabb {
     /// The box of an entity whose feet are centred on `at`.
     #[must_use]
-    pub fn of_entity([x, y, z]: [f64; 3], width: f64, height: f64) -> Self {
+    pub fn of_entity(at: Vec3, width: f64, height: f64) -> Self {
         let half = width / 2.0;
         Self {
-            min: [x - half, y, z - half],
-            max: [x + half, y + height, z + half],
+            min: Vec3::new(at.x - half, at.y, at.z - half),
+            max: Vec3::new(at.x + half, at.y + height, at.z + half),
         }
     }
 
     /// The box of the block at `pos`.
     #[must_use]
-    pub fn of_block(pos: [i32; 3]) -> Self {
-        let min = pos.map(f64::from);
+    pub fn of_block(pos: BlockPos) -> Self {
+        let min = Vec3::new(f64::from(pos.x), f64::from(pos.y), f64::from(pos.z));
         Self {
             min,
-            max: min.map(|v| v + 1.0),
+            max: min + Vec3::new(1.0, 1.0, 1.0),
         }
     }
 
     /// The box moved by `by`.
     #[must_use]
-    pub fn moved(self, by: [f64; 3]) -> Self {
-        let add = |a: [f64; 3]| [a[0] + by[0], a[1] + by[1], a[2] + by[2]];
+    pub fn moved(self, by: Vec3) -> Self {
         Self {
-            min: add(self.min),
-            max: add(self.max),
+            min: self.min + by,
+            max: self.max + by,
         }
     }
 
     /// The box stretched along `by`, so it covers the way there.
     #[must_use]
-    pub fn expanded(mut self, by: [f64; 3]) -> Self {
-        for (axis, d) in by.into_iter().enumerate() {
-            let side = if d < 0.0 {
-                &mut self.min
-            } else {
-                &mut self.max
-            };
-            if let Some(v) = side.get_mut(axis) {
-                *v += d;
-            }
+    pub fn expanded(self, by: Vec3) -> Self {
+        // Adding -0.0 leaves every number as it is. NaN is not below 0: it goes to `max`.
+        let low = |d: f64| if d < 0.0 { d } else { -0.0 };
+        let high = |d: f64| if d < 0.0 { -0.0 } else { d };
+        Self {
+            min: self.min + Vec3::new(low(by.x), low(by.y), low(by.z)),
+            max: self.max + Vec3::new(high(by.x), high(by.y), high(by.z)),
         }
-        self
     }
 
     /// Where the way from `from` to `to` first enters the box, as vanilla's `AABB.clip`. The result
     /// is the part of the way that lies before it, if the box is hit before `limit`. A way that
     /// starts inside enters nothing.
     #[must_use]
-    pub fn entered(&self, from: [f64; 3], to: [f64; 3], limit: f64) -> Option<f64> {
+    pub fn entered(&self, from: Vec3, to: Vec3, limit: f64) -> Option<f64> {
         self.entered_by(from, to, limit).map(|(t, _)| t)
     }
 
     /// As [`Aabb::entered`], with the side that the way enters by.
     #[must_use]
-    pub fn entered_by(&self, from: [f64; 3], to: [f64; 3], limit: f64) -> Option<(f64, Side)> {
+    pub fn entered_by(&self, from: Vec3, to: Vec3, limit: f64) -> Option<(f64, Side)> {
         const SLACK: f64 = 1.0e-7;
-        let [fx, fy, fz] = from;
-        let [dx, dy, dz] = [to[0] - fx, to[1] - fy, to[2] - fz];
-        let [[x0, y0, z0], [x1, y1, z1]] = [self.min, self.max];
+        let [fx, fy, fz] = <[f64; 3]>::from(from);
+        let [dx, dy, dz] = <[f64; 3]>::from(to - from);
+        let [x0, y0, z0] = <[f64; 3]>::from(self.min);
+        let [x1, y1, z1] = <[f64; 3]>::from(self.max);
         // Each axis with the two others, which must be inside the face that it crosses.
         let axes = [
             (
@@ -132,16 +129,18 @@ impl Aabb {
     /// The box shrunk by `by` on every side.
     #[must_use]
     pub fn shrunk(self, by: f64) -> Self {
+        let by = Vec3::new(by, by, by);
         Self {
-            min: self.min.map(|v| v + by),
-            max: self.max.map(|v| v - by),
+            min: self.min + by,
+            max: self.max - by,
         }
     }
 
     /// Whether the boxes share volume.
     #[must_use]
     pub fn intersects(&self, other: &Self) -> bool {
-        (0..3).all(|a| self.min.get(a) < other.max.get(a) && self.max.get(a) > other.min.get(a))
+        let below = |a: Vec3, b: Vec3| a.x < b.x && a.y < b.y && a.z < b.z;
+        below(self.min, other.max) && below(other.min, self.max)
     }
 }
 
@@ -160,10 +159,10 @@ pub trait Physics: Send + Sync {
         &self,
         blocks: &dyn BlockReader,
         body: Aabb,
-        motion: [f64; 3],
+        motion: Vec3,
         step: f64,
         on_ground: bool,
-    ) -> [f64; 3];
+    ) -> Vec3;
 
     /// Whether `body` touches no block shape.
     fn is_free(&self, blocks: &dyn BlockReader, body: Aabb) -> bool;
@@ -191,25 +190,25 @@ pub trait Physics: Send + Sync {
 
     /// How high the water in the block at `pos` stands, up to 1, and whether it is a source. `None`
     /// is without water.
-    fn water_height(&self, blocks: &dyn BlockReader, pos: [i32; 3]) -> Option<(f64, bool)>;
+    fn water_height(&self, blocks: &dyn BlockReader, pos: BlockPos) -> Option<(f64, bool)>;
 
     /// Where the way from `from` to `to` first meets a block shape, as vanilla's clip of the
     /// collision shapes does. It checks the blocks that the line crosses, in order.
-    fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]>;
+    fn clip(&self, blocks: &dyn BlockReader, from: Vec3, to: Vec3) -> Option<Vec3>;
 
     /// The first block on the way from `from` to `to` that `what` names, as vanilla's clip
     /// does.
     fn trace(
         &self,
         blocks: &dyn BlockReader,
-        from: [f64; 3],
-        to: [f64; 3],
+        from: Vec3,
+        to: Vec3,
         what: &Blocks,
     ) -> Option<BlockHit>;
 
     /// What the currents of water and lava add in one tick to the `velocity` of `body`, which
     /// is no player.
-    fn current(&self, blocks: &dyn BlockReader, body: Aabb, velocity: [f64; 3]) -> [f64; 3];
+    fn current(&self, blocks: &dyn BlockReader, body: Aabb, velocity: Vec3) -> Vec3;
 
     /// Whether the water reaches into `body`.
     fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool;

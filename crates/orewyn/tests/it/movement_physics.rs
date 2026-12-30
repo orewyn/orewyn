@@ -33,7 +33,7 @@ fn differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
     let trace = Trace::read(name);
     assert_eq!(trace.steering.len(), trace.moves.len(), "{name}");
     let blocks = Blocks::of(&trace);
-    let mut body = Mover::at(Build::PLAYER, trace.start);
+    let mut body = Mover::at(Build::PLAYER, trace.start.into());
     body.glider = trace.elytra;
     body.flying = trace.fly;
     for (tick, (steering, vanilla)) in trace.steering.iter().zip(&trace.moves).enumerate() {
@@ -41,7 +41,7 @@ fn differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
         body.effects = steering.effects;
         physics.tick(&blocks, &mut body, steering.keys);
         let got = (
-            body.pos,
+            <[f64; 3]>::from(body.pos),
             body.on_ground,
             body.wall,
             body.sprinting,
@@ -85,7 +85,7 @@ fn mob_differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
         body.yaw = steering.rot[0];
         body.effects = steering.effects;
         physics.live(&blocks, &mut body, drive(steering.keys, &trace));
-        let got = (body.pos, body.on_ground, body.wall);
+        let got = (<[f64; 3]>::from(body.pos), body.on_ground, body.wall);
         let want = (vanilla.pos, vanilla.ground, vanilla.wall);
         if got != want {
             return Some(format!("{name} tick {tick}: {got:?} is not {want:?}"));

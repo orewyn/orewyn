@@ -16,7 +16,10 @@ impl Carts {
         [min, max]: [[f64; 3]; 2],
         skip: Option<u64>,
     ) -> Option<(u64, Kind)> {
-        let area = Aabb { min, max };
+        let area = Aabb {
+            min: min.into(),
+            max: max.into(),
+        };
         let near = self.around(chunk_at(min)).filter(|&id| Some(id) != skip);
         near.filter_map(|id| {
             let cart = self.all.get(&id)?;

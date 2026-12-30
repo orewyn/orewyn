@@ -149,7 +149,7 @@ pub(super) fn closest(chunks: &WorldChunks, to: Pos, radius: i32, bounds: Bounds
     });
     let inside = found
         .into_iter()
-        .map(|p| p.pos)
+        .map(|p| <[i32; 3]>::from(p.pos))
         .filter(|[x, _, z]| bounds.contains(f64::from(*x), f64::from(*z), 0.0));
     inside.min_by_key(|p| {
         let distance: i64 = p

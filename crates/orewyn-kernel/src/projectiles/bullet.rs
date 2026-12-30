@@ -128,7 +128,7 @@ impl State {
         // One whose hit waits for the plugins is past taking down.
         let waits = shot.is_some_and(|s| s.wait.waiting);
         let (world, at) = (e.world().clone(), e.position);
-        let body = Aabb::of_entity(at, SIZE, SIZE).shrunk(-PICK);
+        let body = Aabb::of_entity(at.into(), SIZE, SIZE).shrunk(-PICK);
         let may = !waits
             && self.members.get(&player) == Some(&world)
             && self.mode_of(player) != GameMode::Spectator

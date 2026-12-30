@@ -43,7 +43,10 @@ fn normal(
             let step = if a == axis { -NUDGE } else { NUDGE };
             struck.point[a] + sign[a] * step
         });
-        physics.is_free(blocks, Aabb::of_entity(at, NUDGE / 10.0, NUDGE / 10.0))
+        physics.is_free(
+            blocks,
+            Aabb::of_entity(at.into(), NUDGE / 10.0, NUDGE / 10.0),
+        )
     };
     let axis = (0..3).filter(|&a| velocity[a] != 0.0).find(|&a| free(a));
     std::array::from_fn(|a| if Some(a) == axis { -sign[a] } else { 0.0 })

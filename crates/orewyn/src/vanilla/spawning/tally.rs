@@ -1,5 +1,6 @@
 //! The counts that cap the cycle: for the world, near each player, and the spawn costs.
 
+use orewyn_shared::world::Vec3;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::ChunkPos;
@@ -26,7 +27,7 @@ pub(super) struct Tally {
 
 impl Tally {
     pub(super) fn new(spawning: &VanillaSpawning, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Self {
-        let players: Vec<[f64; 2]> = cycle.players.iter().map(|p| [p[0], p[2]]).collect();
+        let players: Vec<[f64; 2]> = cycle.players.iter().map(|p| [p.x, p.z]).collect();
         let mut tally = Self {
             local: vec![BTreeMap::new(); players.len()],
             players,
@@ -45,7 +46,7 @@ impl Tally {
             else {
                 continue;
             };
-            let pos = mob.position.map(|c| d2i(c.floor()));
+            let pos = <[f64; 3]>::from(mob.position).map(|c| d2i(c.floor()));
             if mob.category.is_none() {
                 tally.charge(cost(spawning, view, index, pos), pos);
             }
@@ -124,10 +125,10 @@ pub(super) fn cost(
 }
 
 /// The chunks within eight of any player, which the cap of the world grows with.
-fn spawnable_chunks(players: &[[f64; 3]]) -> usize {
+fn spawnable_chunks(players: &[Vec3]) -> usize {
     let mut chunks = BTreeSet::new();
     for p in players {
-        let at = ChunkPos::of_block(d2i(p[0].floor()), d2i(p[2].floor()));
+        let at = ChunkPos::of_block(d2i(p.x.floor()), d2i(p.z.floor()));
         for x in at.x - 8..=at.x + 8 {
             chunks.extend((at.z - 8..=at.z + 8).map(|z| (x, z)));
         }

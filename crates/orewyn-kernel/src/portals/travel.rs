@@ -96,9 +96,9 @@ impl State {
                 let at = *self.activity.positions.get(&player)?;
                 let entry = Entry::new(chunks, block, at)?;
                 let [x, y, z] = scaled([at.x, at.y, at.z], chunks.dimension(), dimension);
-                let (cx, cz) = bounds.clamp(f64::from(x), f64::from(z));
+                let inside = bounds.clamp(f64::from(x), f64::from(z));
                 #[allow(clippy::cast_possible_truncation, reason = "inside the border")]
-                let ideal = [cx.floor() as i32, y, cz.floor() as i32];
+                let ideal = [inside.x.floor() as i32, y, inside.z.floor() as i32];
                 (Journey::Nether(entry), ideal, false)
             }
         };

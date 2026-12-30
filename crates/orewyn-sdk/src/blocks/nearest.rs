@@ -28,7 +28,7 @@ pub(crate) fn nearest(ticket: u64, bytes: &[u8]) -> Answer<Option<Nearest>> {
             .map(|found| {
                 found.map(|found| Nearest {
                     id: found.id,
-                    at: found.at.into(),
+                    at: found.at,
                 })
             })
             .map_err(Error::from),

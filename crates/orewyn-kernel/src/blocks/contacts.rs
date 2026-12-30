@@ -181,7 +181,7 @@ impl State {
         let mut seats = BTreeMap::<String, BTreeSet<Pos>>::new();
         for e in self.entities.all.values() {
             if let Some(body) = sitting_cat(e) {
-                let cells = blocks_in(body.min, body.max);
+                let cells = blocks_in(body.min.into(), body.max.into());
                 seats.entry(e.world().to_owned()).or_default().extend(cells);
             }
         }

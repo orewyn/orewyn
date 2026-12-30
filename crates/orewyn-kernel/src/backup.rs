@@ -2,6 +2,7 @@
 //! of a tick everything is saved, and the files are then copied beside the ticks. Until the
 //! copy is done no chunk of a copied world is written: changes wait in memory.
 
+use orewyn_model::clock::sleep_blocking;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -100,7 +101,7 @@ impl State {
         while !running.copy.is_done() {
             // The watchdog must not take the wait for a tick that is stuck.
             self.stats.liveness.beat();
-            std::thread::sleep(Duration::from_millis(50));
+            sleep_blocking(Duration::from_millis(50));
         }
         let done = running.copy.wait();
         let _in = running.span.enter();

@@ -2,13 +2,13 @@
 //! after another on the threads of the plugins
 //! ([ADR-0790](../../../../docs/adr/ADR-0790-plugins-run-on-threads-with-inboxes.md)).
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::mpsc::{Receiver, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use crate::kernel::replay::clock;
 use crate::kernel::tick::beside::Beside;
 
 mod inbox;
@@ -106,7 +106,7 @@ impl<R> Ticket<R> {
     /// the lane goes on in this thread.
     pub(crate) fn wait(self, until: Option<Instant>) -> Option<R> {
         let answer = if let Some(until) = until {
-            let left = until.saturating_duration_since(clock::now());
+            let left = until.saturating_duration_since(SystemClock.now());
             let answer = self.answer.recv_timeout(left).ok();
             if answer.is_none() {
                 self.lane.held().inbox.give_up(self.id);
@@ -152,7 +152,7 @@ mod tests {
     use crate::kernel::tick::beside::Kind;
 
     fn soon() -> Instant {
-        clock::now() + Duration::from_millis(20)
+        SystemClock.now() + Duration::from_millis(20)
     }
 
     #[test]
@@ -184,7 +184,7 @@ mod tests {
             resume_unwind(Box::new("late"))
         });
         runs.recv().unwrap();
-        assert!(bomb.wait(Some(clock::now())).is_none());
+        assert!(bomb.wait(Some(SystemClock.now())).is_none());
         release.send(()).unwrap();
         while lane.stalled() {
             std::thread::yield_now();

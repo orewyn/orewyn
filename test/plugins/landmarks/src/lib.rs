@@ -167,7 +167,7 @@ impl Landmarks {
         let world = decode_world(&about).map_err(|e| e.to_string())?;
         // A world without structures, or of another preset, has its spawn point higher.
         let up = i32::from(!world.structures) + 2 * i32::from(world.preset != Preset::Normal);
-        Ok(encode_spawn(Some((8, FLOOR + 1 + up, 8))))
+        Ok(encode_spawn(Some(BlockPos::new(8, FLOOR + 1 + up, 8))))
     }
 }
 
@@ -189,7 +189,7 @@ impl Landmarks {
         }
         let found = Found {
             id: sought,
-            at: TOWER,
+            at: TOWER.into(),
         };
         Ok(encode_found(Some(&found)))
     }
@@ -207,7 +207,7 @@ impl Landmarks {
         if structure != TOWER_ID {
             return Err("no such structure".into());
         }
-        Ok(encode_spawn(Some((TOWER[0], TOWER[1], TOWER[2]))))
+        Ok(encode_spawn(Some(TOWER.into())))
     }
 
     fn place_area(

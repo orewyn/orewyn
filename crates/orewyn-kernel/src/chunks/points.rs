@@ -69,7 +69,7 @@ impl WorldChunks {
         };
         let point = self
             .points_of(at, &registry)
-            .and_then(|points| points.iter().find(|p| p.pos == [x, y, z]).copied());
+            .and_then(|points| points.iter().find(|p| p.pos == [x, y, z].into()).copied());
         let Some(point) = point else {
             return false;
         };
@@ -151,7 +151,7 @@ fn chunks_around([x, _, z]: Pos, radius: i32) -> impl Iterator<Item = ChunkPos> 
 /// Whether a point is within `radius` blocks of `center` on both x and z.
 fn inside(point: &Point, [x, _, z]: Pos, radius: i32) -> bool {
     let radius = radius.unsigned_abs();
-    point.pos[0].abs_diff(x) <= radius && point.pos[2].abs_diff(z) <= radius
+    point.pos.x.abs_diff(x) <= radius && point.pos.z.abs_diff(z) <= radius
 }
 
 impl Survey {
@@ -165,7 +165,7 @@ impl Survey {
         let (from, reach) = (self.center, i64::from(self.radius));
         let points = self.finish()?;
         let distance = |p: &Point| -> i64 {
-            let gaps = p.pos.iter().zip(from);
+            let gaps = <Pos>::from(p.pos).into_iter().zip(from);
             gaps.map(|(a, b)| i64::from(a.abs_diff(b)).pow(2)).sum()
         };
         let near = points.iter().filter(|p| distance(p) <= reach.pow(2));

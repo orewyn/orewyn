@@ -1,8 +1,9 @@
 //! What a plugin records with the logger, the meter and the tracer of the SDK
 //! (`host:telemetry`, ADR-0545).
 
-use crate::common::clock;
 use std::time::Duration;
+
+use orewyn::clock::{Clock as _, SystemClock, sleep};
 
 use super::collector::Collector;
 use super::traces::{hex, traced};
@@ -17,15 +18,18 @@ async fn the_endpoint_serves_the_metrics_of_a_plugin() {
     let addr = instance.metrics_addr().expect("metrics are on");
     traffic(instance.local_addr()).await;
     instance.command("round solo");
-    let started = clock::now();
+    let started = SystemClock.now();
     // The job is the last to record.
     let answer = loop {
         let answer = get(addr, "/metrics").await;
         if answer.contains("test_telemetry_jobs") {
             break answer;
         }
-        assert!(clock::since(started) < Duration::from_secs(20), "{answer}");
-        clock::sleep(Duration::from_millis(50)).await;
+        assert!(
+            SystemClock.since(started) < Duration::from_secs(20),
+            "{answer}"
+        );
+        sleep(Duration::from_millis(50)).await;
     };
     let of = "plugin_id=\"test:telemetry\"";
     for (series, value) in [

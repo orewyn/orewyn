@@ -1,5 +1,6 @@
 //! A roll that a plugin asks for, with the facts that it gives.
 
+use crate::world::BlockPos;
 use orewyn_nbt::path::NbtPath;
 
 use super::LootStack;
@@ -69,10 +70,10 @@ pub struct AskedEnvironment<'a> {
 #[derive(Clone, Copy)]
 pub struct AskedOrigin<'a> {
     /// The block that holds the place.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// The biome of the cell that starts at a block, before vanilla's zoom. It is `None` if
     /// its chunk is not loaded.
-    pub cell_biome: &'a dyn Fn([i32; 3]) -> Option<alloc::string::String>,
+    pub cell_biome: &'a dyn Fn(BlockPos) -> Option<alloc::string::String>,
     /// The seed of the world, which the zoom draws from.
     pub world_seed: i64,
 }
@@ -89,7 +90,7 @@ impl core::fmt::Debug for AskedOrigin<'_> {
 #[derive(Debug, Clone)]
 pub struct AskedBlock<'a> {
     /// Its offset in blocks.
-    pub offset: [i32; 3],
+    pub offset: BlockPos,
     /// The block, such as `minecraft:wheat`.
     pub block: &'a str,
     /// Its properties.

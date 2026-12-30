@@ -58,7 +58,7 @@ impl Editor<'_> {
         #[expect(clippy::cast_possible_truncation, reason = "at most 40")]
         let damage = damage as f32;
         if damage > 0.0 {
-            let at = Aabb::of_entity(faller.position, SIZE, SIZE);
+            let at = Aabb::of_entity(faller.position.into(), SIZE, SIZE);
             self.chunks.falls.struck.push(Struck { at, kind, damage });
         }
     }

@@ -89,9 +89,9 @@ impl State {
         };
         let inside = |at| {
             let body = Aabb::of_entity(at, WIDTH, HEIGHTS[0]);
-            bounds.contains_box(body.min[0], body.min[2], body.max[0], body.max[2])
+            bounds.contains_box(body.min.x, body.min.z, body.max.x, body.max.z)
         };
-        !spectates && inside(from) && !inside(to)
+        !spectates && inside(from.into()) && !inside(to.into())
     }
 
     fn check(&mut self, player: EntityId, m: &Movement) -> Result<(), &'static str> {
@@ -134,7 +134,7 @@ impl State {
         let [x, y, z] = to;
         let motion = [x - fx, y - fy, z - fz];
         // The tallest pose and its step up, so no scan below is larger.
-        let tallest = Aabb::of_entity(from.block(), WIDTH, HEIGHTS[0] + STEP);
+        let tallest = Aabb::of_entity(from.block().into(), WIDTH, HEIGHTS[0] + STEP);
         if !moves.affords(tallest, motion) {
             return Err("moved too far in one tick");
         }
@@ -143,11 +143,12 @@ impl State {
         let height = HEIGHTS
             .into_iter()
             .skip(pose(body.stance))
-            .find(|h| physics.is_free(&blocks, Aabb::of_entity(from.block(), WIDTH, *h)))
+            .find(|h| physics.is_free(&blocks, Aabb::of_entity(from.block().into(), WIDTH, *h)))
             .unwrap_or(HEIGHTS[2]);
-        let old = Aabb::of_entity(from.block(), WIDTH, height);
-        let new = Aabb::of_entity(to, WIDTH, height);
-        let [rx, _, rz] = physics.collide(&blocks, old, motion, STEP, body.on_ground);
+        let old = Aabb::of_entity(from.block().into(), WIDTH, height);
+        let new = Aabb::of_entity(to.into(), WIDTH, height);
+        let reached = physics.collide(&blocks, old, motion.into(), STEP, body.on_ground);
+        let [rx, _, rz] = <[f64; 3]>::from(reached);
         let (dx, dz) = (motion[0] - rx, motion[2] - rz);
         // Vanilla ignores the height here, and forgives creative players.
         let wrong = dx.mul_add(dx, dz * dz) > WRONG_SQUARED && mode != Some(GameMode::Creative);

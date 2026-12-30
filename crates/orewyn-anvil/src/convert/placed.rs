@@ -45,20 +45,20 @@ fn bytes(nbt: Option<&NbtCompound>) -> Vec<u8> {
 pub(super) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
     let mut entity = Entity::decode(&compound(placed, "a structure").ok()?);
     entity.base.uuid = Some(uuid_ints(placed.uuid));
-    entity.base.pos = Some(placed.position);
-    entity.base.rotation = Some(placed.rotation);
+    entity.base.pos = Some(placed.position.into());
+    entity.base.rotation = Some(placed.rotation.into());
     match (&mut entity.family, &placed.body) {
         (Family::ItemFrame(f), PlacedBody::Frame(now)) => {
-            f.block_pos = Some(now.block);
+            f.block_pos = Some(now.block.into());
             f.facing = i8::try_from(now.facing).ok();
         }
         (Family::Painting(p), PlacedBody::Painting { block, facing, .. }) => {
-            p.block_pos = Some(*block);
+            p.block_pos = Some((*block).into());
             let flat = FLAT.iter().position(|f| f == facing);
             p.facing = flat.and_then(|f| i8::try_from(f).ok());
         }
         (Family::Cushion(c), PlacedBody::Cushion { .. }) => {
-            c.block_pos = Some(block_of(placed.position));
+            c.block_pos = Some(block_of(placed.position.into()));
         }
         _ => {}
     }
@@ -84,20 +84,20 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
         Family::ArmorStand(s) => PlacedBody::Stand(Box::new(stand(s))),
         Family::ItemFrame(f) => PlacedBody::Frame(Frame {
             glowing,
-            block: f.block_pos?,
+            block: f.block_pos?.into(),
             facing: u8::try_from(f.facing.unwrap_or_default()).ok()?,
             item: bytes(f.item.as_ref()),
             turn: u8::try_from(f.item_rotation.unwrap_or_default()).unwrap_or_default(),
             invisible: f.invisible.unwrap_or_default(),
         }),
         Family::Painting(p) => PlacedBody::Painting {
-            block: p.block_pos?,
+            block: p.block_pos?.into(),
             facing: *FLAT.get(usize::try_from(p.facing.unwrap_or_default()).ok()?)?,
             variant: p.variant.clone()?,
         },
         Family::EndCrystal(c) => PlacedBody::Crystal {
             show_bottom: c.show_bottom.unwrap_or(true),
-            beam: c.beam_target,
+            beam: c.beam_target.map(Into::into),
         },
         Family::Cushion(c) => PlacedBody::Cushion {
             color: color(c.color.as_deref()),
@@ -115,8 +115,8 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
     }
     Some(SavedPlaced {
         uuid,
-        position: entity.base.pos?,
-        rotation: entity.base.rotation.unwrap_or_default(),
+        position: entity.base.pos?.into(),
+        rotation: entity.base.rotation.unwrap_or_default().into(),
         body,
         nbt: encode_to_vec(nbt),
         values: match nbt.get(VALUES) {

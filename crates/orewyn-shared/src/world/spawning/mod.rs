@@ -2,6 +2,7 @@
 //! cycle once a tick. A provider decides what spawns and what despawns
 //! ([ADR-0275](../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 
+use crate::world::{BlockPos, Vec3};
 use alloc::sync::Arc;
 
 use crate::world::prelude::*;
@@ -94,7 +95,7 @@ pub struct Cycle<'a> {
     /// The time of day, counted on across days.
     pub day_time: u64,
     /// The feet of each player who is no spectator.
-    pub players: &'a [[f64; 3]],
+    pub players: &'a [Vec3],
     /// The mobs that count towards the caps.
     pub mobs: &'a [Counted<'a>],
     /// The rules of the plugins that see this world.
@@ -104,7 +105,7 @@ pub struct Cycle<'a> {
     /// The chunks that are simulated, where mobs can appear, in the order of x, then z.
     pub chunks: &'a [ChunkPos],
     /// The world spawn point, which mobs keep away from.
-    pub spawn_point: Option<[f64; 3]>,
+    pub spawn_point: Option<Vec3>,
     /// The world border.
     pub border: Bounds,
     /// Whether monsters spawn: the game rule `spawn_monsters`.
@@ -119,7 +120,7 @@ pub struct Counted<'a> {
     /// The category of a plugin mob. `None` takes the one of its type.
     pub category: Option<Category>,
     /// The position of its feet.
-    pub position: [f64; 3],
+    pub position: Vec3,
 }
 
 /// A mob that the cycle spawns.
@@ -128,7 +129,7 @@ pub struct NewMob {
     /// Its entity type, without `minecraft:`.
     pub kind: String,
     /// The position of its feet.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// The direction it faces, in degrees.
     pub yaw: f32,
     /// The width of its body.
@@ -185,7 +186,7 @@ pub trait Spawning: Send + Sync {
         view: &dyn SpawnView,
         kind: &str,
         category: Option<Category>,
-        position: [f64; 3],
+        position: Vec3,
     ) -> u32;
 
     /// Whether a spawner can put a mob of type `kind`, without `minecraft:`, with its feet at
@@ -197,12 +198,12 @@ pub trait Spawning: Send + Sync {
         view: &dyn SpawnView,
         cycle: &Cycle<'_>,
         kind: &str,
-        feet: [f64; 3],
+        feet: Vec3,
         custom: bool,
     ) -> bool;
 
     /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
-    fn size(&self, kind: &str) -> Option<(f64, f64)>;
+    fn size(&self, kind: &str) -> Option<[f64; 2]>;
 
     /// How a mob of type `kind` looks that is new at `pos`, decided as vanilla does. `roll` is a
     /// random number. `group` is what the mobs before it in its group or herd have in common, which
@@ -211,7 +212,7 @@ pub trait Spawning: Send + Sync {
         &self,
         _view: &dyn SpawnView,
         _kind: &str,
-        _pos: [i32; 3],
+        _pos: BlockPos,
         _roll: u64,
         _group: &mut Group,
     ) -> Looks {

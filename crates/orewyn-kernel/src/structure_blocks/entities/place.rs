@@ -1,5 +1,6 @@
 //! Where a load puts the entities of a structure.
 
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::{
@@ -24,17 +25,17 @@ fn new_uuid(random: &mut TickRandom) -> [u8; 16] {
 
 /// Whether it, and what rides it, is somewhere and goes somewhere.
 fn finite(thing: &mut StructureThing) -> bool {
-    let all = |values: &[f64]| values.iter().all(|v| v.is_finite());
+    let all = |at: Vec3| <[f64; 3]>::from(at).iter().all(|v| v.is_finite());
     match thing {
-        StructureThing::Cart(e) => all(&e.position) && all(&e.motion),
-        StructureThing::Boat(e) => all(&e.position) && all(&e.motion),
-        StructureThing::Fall(e) => all(&e.position) && all(&e.motion),
-        StructureThing::Placed(e) => all(&e.position),
+        StructureThing::Cart(e) => all(e.position) && all(e.motion),
+        StructureThing::Boat(e) => all(e.position) && all(e.motion),
+        StructureThing::Fall(e) => all(e.position) && all(e.motion),
+        StructureThing::Placed(e) => all(e.position),
         StructureThing::Entity(entity) => {
             let mut finite = true;
             each_rider(entity, &mut |e| {
-                finite &= all(&e.position) && all(&e.motion);
-                finite &= e.rotation.iter().all(|v| v.is_finite());
+                finite &= all(e.position) && all(e.motion);
+                finite &= e.rotation.yaw.is_finite() && e.rotation.pitch.is_finite();
             });
             finite
         }
@@ -113,23 +114,23 @@ impl State {
                     self.stamp_placed(world, block, placed, how);
                 }
                 StructureThing::Cart(mut cart) => {
-                    cart.rotation[0] = turned_yaw(cart.rotation[0], how);
-                    let at = chunk_of(cart.position[0], cart.position[2]);
+                    cart.rotation.yaw = turned_yaw(cart.rotation.yaw, how);
+                    let at = chunk_of(cart.position.x, cart.position.z);
                     if let Some(chunks) = self.chunks.get_mut(world) {
                         chunks.carts.add_saved(&cart);
                         chunks.touch(at);
                     }
                 }
                 StructureThing::Boat(mut boat) => {
-                    boat.rotation[0] = turned_yaw(boat.rotation[0], how);
-                    let at = chunk_of(boat.position[0], boat.position[2]);
+                    boat.rotation.yaw = turned_yaw(boat.rotation.yaw, how);
+                    let at = chunk_of(boat.position.x, boat.position.z);
                     if let Some(chunks) = self.chunks.get_mut(world) {
                         chunks.boats.add_saved(&boat);
                         chunks.touch(at);
                     }
                 }
                 StructureThing::Fall(fall) => {
-                    let at = chunk_of(fall.position[0], fall.position[2]);
+                    let at = chunk_of(fall.position.x, fall.position.z);
                     if let Some(chunks) = self.chunks.get_mut(world) {
                         chunks.falls.open(&[fall]);
                         chunks.touch(at);
@@ -138,7 +139,7 @@ impl State {
                 StructureThing::Entity(mut entity) => {
                     each_rider(&mut entity, &mut |e| {
                         e.uuid = new_uuid(&mut random);
-                        e.rotation[0] = turned_yaw(e.rotation[0], how);
+                        e.rotation.yaw = turned_yaw(e.rotation.yaw, how);
                     });
                     self.stamp_saved(world, *entity, &mut random);
                 }
@@ -153,7 +154,7 @@ impl State {
                 owner.number = self.copy_number(world, &owner.plugin, random);
             }
         });
-        let at = chunk_of(entity.position[0], entity.position[2]);
+        let at = chunk_of(entity.position.x, entity.position.z);
         if let Err(Some(kept)) = self.revive_entity(world, None, entity)
             && let Some(chunks) = self.chunks.get_mut(world)
         {
@@ -185,16 +186,16 @@ impl State {
         let size = self.hanging_size(&placed);
         match &mut placed.body {
             PlacedBody::Stand(_) | PlacedBody::Crystal { .. } | PlacedBody::Cushion { .. } => {
-                placed.rotation[0] = turned_yaw(placed.rotation[0], how);
+                placed.rotation.yaw = turned_yaw(placed.rotation.yaw, how);
             }
             PlacedBody::Frame(frame) => {
-                frame.block = block;
+                frame.block = block.into();
                 frame.facing = turned_face(frame.facing, how);
             }
             PlacedBody::Painting {
                 block: at, facing, ..
             } => {
-                *at = block;
+                *at = block.into();
                 *facing = turned_face(*facing, how);
             }
         }

@@ -20,6 +20,24 @@ pub trait Clock: fmt::Debug + Send + Sync {
     }
 }
 
+/// A clock as a part of a struct holds it: the [`SystemClock`] unless another is given.
+#[derive(Debug, Clone)]
+pub struct SharedClock(pub Arc<dyn Clock>);
+
+impl Default for SharedClock {
+    fn default() -> Self {
+        Self(Arc::new(SystemClock))
+    }
+}
+
+impl std::ops::Deref for SharedClock {
+    type Target = dyn Clock;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
 /// The clock of a running instance. Its monotonic time is tokio's, so it stands still and
 /// moves with the paused time of a test.
 #[derive(Debug, Default, Clone, Copy)]

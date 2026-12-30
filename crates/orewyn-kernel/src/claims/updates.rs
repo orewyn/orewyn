@@ -51,7 +51,7 @@ impl Level {
         self.check(world)?;
         let block = self.block_of(source)?;
         let except = except.map(side_of).transpose()?;
-        self.update(|editor| editor.update_neighbours(packed::block_at(at), block, except))
+        self.update(|editor| editor.update_neighbours(packed::block_at(at).into(), block, except))
     }
 
     /// Queues an update of the block at `at` as from a block of `source`.
@@ -62,7 +62,7 @@ impl Level {
     pub fn notify(&mut self, world: Handle, at: u64, source: u32) -> Result<Vec<u64>, String> {
         self.check(world)?;
         let block = self.block_of(source)?;
-        self.update(|editor| BlockLevel::notify(editor, packed::block_at(at), block))
+        self.update(|editor| BlockLevel::notify(editor, packed::block_at(at).into(), block))
     }
 
     /// Tells the block at `at` to take its shape from the neighbour on `side`.
@@ -73,7 +73,7 @@ impl Level {
     pub fn shape_update(&mut self, world: Handle, at: u64, side: u8) -> Result<Vec<u64>, String> {
         self.check(world)?;
         let side = side_of(side)?;
-        self.update(|editor| editor.shape_update(packed::block_at(at), side))
+        self.update(|editor| editor.shape_update(packed::block_at(at).into(), side))
     }
 
     fn update(&mut self, run: impl FnOnce(&mut Editor<'_>)) -> Result<Vec<u64>, String> {
@@ -93,7 +93,11 @@ impl Level {
         self.check(world)?;
         self.known(state)?;
         let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
-        Ok(BlockLevel::shaped(&mut editor, packed::block_at(at), state))
+        Ok(BlockLevel::shaped(
+            &mut editor,
+            packed::block_at(at).into(),
+            state,
+        ))
     }
 
     /// Drops the loot of `state` at `at`.
@@ -105,7 +109,9 @@ impl Level {
         self.check(world)?;
         self.known(state)?;
         self.count()?;
-        self.changed.broken.push((packed::block_at(at), state));
+        self.changed
+            .broken
+            .push((packed::block_at(at).into(), state));
         Ok(())
     }
 
@@ -133,7 +139,7 @@ impl Level {
             param,
             block,
         };
-        let cue = Cue::new(packed::block_at(at), effect);
+        let cue = Cue::new(packed::block_at(at).into(), effect);
         self.changed.events.push(cue);
         Ok(())
     }

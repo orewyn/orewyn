@@ -1,6 +1,7 @@
 //! The fields of `world_border.dat`.
 
 use super::{Border, MAX_CENTER};
+use crate::world::Vec3;
 
 /// The border as it is saved.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -29,12 +30,12 @@ pub struct BorderSettings {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SettingsError {
     /// The centre that is out of range.
-    pub center: (f64, f64),
+    pub center: Vec3,
 }
 
 impl core::fmt::Display for SettingsError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let (x, z) = self.center;
+        let Vec3 { x, z, .. } = self.center;
         write!(f, "world border centre ({x}, {z}) is out of range")
     }
 }
@@ -67,7 +68,7 @@ impl Border {
         let range = -MAX_CENTER..=MAX_CENTER;
         if !range.contains(&s.center_x) || !range.contains(&s.center_z) {
             return Err(SettingsError {
-                center: (s.center_x, s.center_z),
+                center: Vec3::new(s.center_x, 0.0, s.center_z),
             });
         }
         let mut border = Self {

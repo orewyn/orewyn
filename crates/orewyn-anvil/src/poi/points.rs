@@ -14,7 +14,7 @@ impl PoiChunk {
         records.filter_map(|r| {
             let kind = poi_type(&r.kind)?;
             Some(Point {
-                pos: [r.pos.x, r.pos.y, r.pos.z],
+                pos: BlockPos::new(r.pos.x, r.pos.y, r.pos.z),
                 kind,
                 free_tickets: r.free_tickets,
             })
@@ -29,8 +29,7 @@ impl PoiChunk {
             .filter_map(|p| {
                 let max = p.kind.max_tickets;
                 let taken = max.saturating_sub(p.free_tickets).clamp(0, max);
-                let [x, y, z] = p.pos;
-                (taken > 0).then_some((BlockPos { x, y, z }, taken))
+                (taken > 0).then_some((p.pos, taken))
             })
             .collect()
     }
@@ -41,7 +40,7 @@ impl PoiChunk {
     pub fn set_points(&mut self, points: &[Point]) -> bool {
         let before = self.clone();
         let wanted: BTreeSet<([i32; 3], &str)> =
-            points.iter().map(|p| (p.pos, p.kind.id)).collect();
+            points.iter().map(|p| (p.pos.into(), p.kind.id)).collect();
         for section in self.sections.values_mut() {
             section.records.retain(|_, r| {
                 poi_type(&r.kind).is_none()
@@ -49,7 +48,7 @@ impl PoiChunk {
             });
         }
         for &Point {
-            pos: [x, y, z],
+            pos: BlockPos { x, y, z },
             kind,
             free_tickets,
         } in points

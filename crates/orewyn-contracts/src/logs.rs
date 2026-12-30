@@ -10,11 +10,11 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::{self, Display};
 use std::sync::{Mutex, PoisonError};
-use std::time::Instant;
 
 use orewyn_shared::world::telemetry::Value;
 
 use crate::model::window::{Pass, Window};
+use orewyn_model::clock::{Clock as _, SystemClock};
 
 /// The target of a plugin's own lines, by which `log-level` of its table finds
 /// them.
@@ -69,7 +69,7 @@ fn admit(plugin: &str, window: u8, lines: u32) -> bool {
         .unwrap_or_else(PoisonError::into_inner)
         .entry((plugin.to_owned(), window))
         .or_default()
-        .pass(Instant::now(), lines);
+        .pass(SystemClock.now(), lines);
     if pass == Pass::FirstRefusal {
         tracing::warn!(
             plugin.id = %plugin,

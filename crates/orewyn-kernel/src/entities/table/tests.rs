@@ -102,8 +102,8 @@ fn a_box_query_finds_what_reaches_in_over_a_border_and_what_moved() {
     // Too large for the grid: a dragon is 16 blocks wide.
     table.insert(EntityId(4), at([23.0, 0.0, 0.0], "ender_dragon"));
     let area = Aabb {
-        min: [0.0, 0.0, -1.0],
-        max: [15.95, 1.0, 1.0],
+        min: [0.0, 0.0, -1.0].into(),
+        max: [15.95, 1.0, 1.0].into(),
     };
     assert_eq!(table.near(&area), [EntityId(2), EntityId(3), EntityId(4)]);
     if let Some(e) = table.get_mut(&EntityId(1)) {

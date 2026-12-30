@@ -57,13 +57,13 @@ pub(crate) struct Crowd {
 }
 
 fn width(target: &Target) -> Along {
-    Along(target.body.max[0] - target.body.min[0])
+    Along(target.body.max.x - target.body.min.x)
 }
 
 impl Crowd {
     pub(crate) fn insert(&mut self, id: EntityId, target: Target) {
         *self.widths.entry(width(&target)).or_default() += 1;
-        let at = (Along(target.body.min[0]), id);
+        let at = (Along(target.body.min.x), id);
         self.targets.insert(at, Arc::new(target));
     }
 
@@ -109,13 +109,13 @@ impl Crowd {
             .targets
             .range(start..)
             .map(|(_, target)| target.as_ref());
-        for target in near.take_while(|t| t.body.min[0] <= east + margin) {
+        for target in near.take_while(|t| t.body.min.x <= east + margin) {
             let body = target.body.shrunk(-margin);
             let limit = best.map_or(1.0, |(t, ..)| t);
             let hit = if holds(&body, from_point) {
                 Some((0.0, facing(ray)))
             } else {
-                body.entered_by(from_point, to_point, limit)
+                body.entered_by(from_point.into(), to_point.into(), limit)
             };
             // The lists of the plugin are looked through only for a box that is nearer.
             if let Some((t, face)) = hit
@@ -154,7 +154,8 @@ fn named(what: &Entities, target: &Target) -> bool {
 }
 
 fn holds(body: &Aabb, at: [f64; 3]) -> bool {
-    (0..3).all(|a| body.min.get(a) <= at.get(a) && at.get(a) < body.max.get(a))
+    let [low, high] = [body.min, body.max].map(<[f64; 3]>::from);
+    (0..3).all(|a| low.get(a) <= at.get(a) && at.get(a) < high.get(a))
 }
 
 /// The side that faces where a ray comes from, for one that starts inside a box.

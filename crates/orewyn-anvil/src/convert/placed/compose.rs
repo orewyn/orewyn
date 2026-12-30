@@ -15,7 +15,7 @@ use crate::tag::uuid_ints;
 /// plugins store on it now.
 pub(super) fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut out = unmarked(placed, what)?;
-    turned(&mut out, placed.rotation, what)?;
+    turned(&mut out, placed.rotation.into(), what)?;
     moved(&mut out, placed, what)?;
     if placed.values.is_empty() {
         out.remove(VALUES);
@@ -44,10 +44,11 @@ fn turned(out: &mut NbtCompound, rotation: [f32; 2], what: &str) -> Result<(), A
 fn moved(out: &mut NbtCompound, placed: &SavedPlaced, what: &str) -> Result<(), AnvilError> {
     let saved = Entity::decode(out).base.pos;
     // By the bits, as a turn.
-    if saved.map(|p| p.map(f64::to_bits)) == Some(placed.position.map(f64::to_bits)) {
+    let position = <[f64; 3]>::from(placed.position);
+    if saved.map(|p| p.map(f64::to_bits)) == Some(position.map(f64::to_bits)) {
         return Ok(());
     }
-    let list = NbtList::new(placed.position.map(Nbt::Double).to_vec());
+    let list = NbtList::new(position.map(Nbt::Double).to_vec());
     out.insert(
         "Pos",
         Nbt::List(list.map_err(|e| bad(what, e.to_string()))?),
@@ -55,10 +56,10 @@ fn moved(out: &mut NbtCompound, placed: &SavedPlaced, what: &str) -> Result<(), 
     let block = match &placed.body {
         PlacedBody::Frame(f) => f.block,
         PlacedBody::Painting { block, .. } => *block,
-        PlacedBody::Cushion { .. } => block_of(placed.position),
+        PlacedBody::Cushion { .. } => block_of(placed.position.into()).into(),
         PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => return Ok(()),
     };
-    out.insert("block_pos", Nbt::IntArray(block.to_vec()));
+    out.insert("block_pos", Nbt::IntArray(<[i32; 3]>::from(block).to_vec()));
     Ok(())
 }
 
@@ -74,9 +75,9 @@ fn unmarked(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError>
         ..Entity::default()
     };
     entity.base.uuid = Some(uuid_ints(placed.uuid));
-    entity.base.pos = Some(placed.position);
+    entity.base.pos = Some(placed.position.into());
     entity.base.motion = Some([0.0; 3]);
-    entity.base.rotation = Some(placed.rotation);
+    entity.base.rotation = Some(placed.rotation.into());
     Ok(entity.encode())
 }
 
@@ -96,7 +97,7 @@ fn family(placed: &SavedPlaced) -> (&'static str, Family) {
                 .then(|| NbtCompound::decode_stored(&mut f.item.as_slice()).ok())
                 .flatten();
             let frame = ItemFrame {
-                block_pos: Some(f.block),
+                block_pos: Some(f.block.into()),
                 facing: i8::try_from(f.facing).ok(),
                 item,
                 item_rotation: (f.turn != 0).then(|| f.turn.cast_signed()),
@@ -112,7 +113,7 @@ fn family(placed: &SavedPlaced) -> (&'static str, Family) {
         } => {
             let flat = FLAT.iter().position(|f| f == facing);
             let painting = Painting {
-                block_pos: Some(*block),
+                block_pos: Some((*block).into()),
                 facing: flat.and_then(|f| i8::try_from(f).ok()),
                 variant: Some(variant.clone()),
             };
@@ -121,13 +122,13 @@ fn family(placed: &SavedPlaced) -> (&'static str, Family) {
         PlacedBody::Crystal { show_bottom, beam } => {
             let crystal = EndCrystal {
                 show_bottom: Some(*show_bottom),
-                beam_target: *beam,
+                beam_target: beam.map(<[i32; 3]>::from),
             };
             (CRYSTAL, Family::EndCrystal(Box::new(crystal)))
         }
         PlacedBody::Cushion { color } => {
             let cushion = Cushion {
-                block_pos: Some(block_of(placed.position)),
+                block_pos: Some(block_of(placed.position.into())),
                 color: DYES.get(usize::from(*color)).map(|&c| c.to_owned()),
             };
             (CUSHION, Family::Cushion(Box::new(cushion)))

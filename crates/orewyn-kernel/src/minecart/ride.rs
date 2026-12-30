@@ -38,11 +38,15 @@ pub(super) struct Ride<'a> {
 impl Ride<'_> {
     /// Collides with the blocks, and stops the speed on the axes that hit.
     fn travel(&self, cart: &mut Cart, motion: [f64; 3]) {
-        let body = Aabb::of_entity(cart.position, WIDTH, HEIGHT);
-        let moved = self
-            .physics
-            .collide(&Blocks(self.chunks), body, motion, 0.0, cart.on_ground);
-        let moved = self.chunks.carts.stop_at(body, moved);
+        let body = Aabb::of_entity(cart.position.into(), WIDTH, HEIGHT);
+        let moved = self.physics.collide(
+            &Blocks(self.chunks),
+            body,
+            motion.into(),
+            0.0,
+            cart.on_ground,
+        );
+        let moved = self.chunks.carts.stop_at(body, moved.into());
         // A step too short to matter is not taken when the blocks cut the rest of it off.
         let square = |v: [f64; 3]| v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
         if square(moved) > SHORT || square(motion) - square(moved) < SHORT {

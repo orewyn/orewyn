@@ -85,8 +85,8 @@ impl State {
         let low = pos.map(|c| f64::from(c) - f64::from(range));
         let high = pos.map(|c| f64::from(c) + 1.0 + f64::from(range));
         let area = Aabb {
-            min: low,
-            max: high,
+            min: low.into(),
+            max: high.into(),
         };
         let view = self.chunks.get(world);
         view.map_or(0, |v| {

@@ -75,7 +75,7 @@ impl State {
             return;
         };
         let footstep = Footstep {
-            at: packed::block(pos),
+            at: packed::block(pos.into()),
             who,
             sneaking,
             fallen,

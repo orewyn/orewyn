@@ -21,8 +21,8 @@ fn world(count: u32) -> MeasuredEntities {
 fn boxes(c: &mut Criterion) {
     // The way of an arrow in one tick.
     let area = Aabb {
-        min: [0.0, 64.0, -2.0],
-        max: [4.0, 66.0, 2.0],
+        min: [0.0, 64.0, -2.0].into(),
+        max: [4.0, 66.0, 2.0].into(),
     };
     let mut group = c.benchmark_group("entity_box_query");
     for count in [50, 800, 5000] {

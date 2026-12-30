@@ -79,9 +79,10 @@ fn run(waiting: &Receiver<Search>, link: &EdgeLink) {
                 from,
                 radius,
             } => {
-                let found = world
-                    .generator
-                    .locate_structure(&world.ctx, &structure, from, radius);
+                let found =
+                    world
+                        .generator
+                        .locate_structure(&world.ctx, &structure, from.into(), radius);
                 reply.bytes = encode_located(&found);
                 later::deliver(reply, |reply| link.located(reply));
             }
@@ -91,14 +92,14 @@ fn run(waiting: &Receiver<Search>, link: &EdgeLink) {
                 from,
             } => {
                 let sought = Sought::Structure(&structure);
-                let found = world.generator.find(&world.ctx, sought, from);
+                let found = world.generator.find(&world.ctx, sought, from.into());
                 reply.bytes = encode_nearest(&found);
                 later::deliver(reply, |reply| link.nearest(reply));
             }
             Work::Biome { world, biome, from } => {
                 let found = world
                     .generator
-                    .find(&world.ctx, Sought::Biome(&biome), from);
+                    .find(&world.ctx, Sought::Biome(&biome), from.into());
                 reply.bytes = encode_nearest(&found);
                 later::deliver(reply, |reply| link.nearest(reply));
             }

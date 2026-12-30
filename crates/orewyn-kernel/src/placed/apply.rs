@@ -77,11 +77,11 @@ impl State {
         }
         let stack = self.read_item(&frame.item).ok_or("the item is unknown")?;
         if !creative && self.rules_of(world).bool(ENTITY_DROPS) {
-            self.drop_from_entity(world, placed.position, stack);
+            self.drop_from_entity(world, placed.position.into(), stack);
         }
         frame.item = Vec::new();
         frame.turn = 0;
-        self.hanging_sound(world, placed.position, "item_frame.remove_item");
+        self.hanging_sound(world, placed.position.into(), "item_frame.remove_item");
         self.keep_frame(world, placed, frame)
     }
 
@@ -141,7 +141,7 @@ impl State {
         };
         let at = orewyn_shared::world::hanging_middle(frame.block, frame.facing, [1, 1]);
         if let Some(world) = self.members.get(&player).cloned() {
-            self.hanging_sound(&world, at, &format!("item_frame.{sound}"));
+            self.hanging_sound(&world, at.into(), &format!("item_frame.{sound}"));
         }
         Ok(frame)
     }

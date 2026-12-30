@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep};
 use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
 
@@ -72,19 +73,19 @@ async fn a_full_status_queue_answers_with_no_decisions_at_once() {
         let link = link.clone();
         async move { link.status(request()).await }
     });
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    let started = std::time::Instant::now();
+    sleep(Duration::from_millis(50)).await;
+    let started = SystemClock.now();
     assert_eq!(link.status(request()).await, StatusDecision::default());
-    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(SystemClock.since(started) < Duration::from_secs(1));
     first.abort();
 }
 
 #[tokio::test]
 async fn a_slow_kernel_gets_no_more_than_the_wait() {
     let (link, _events) = edge_channel(4, 4, Duration::from_millis(20));
-    let started = std::time::Instant::now();
+    let started = SystemClock.now();
     assert_eq!(link.status(request()).await, StatusDecision::default());
-    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(SystemClock.since(started) < Duration::from_secs(1));
 }
 
 /// A tick that is late by more than the status wait must not refuse a login.
@@ -102,7 +103,7 @@ async fn a_login_outlasts_the_status_wait() {
         })
         .await
     });
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    sleep(Duration::from_millis(200)).await;
     for event in events.drain_login(1) {
         let _ = event.reply.send(LoginDecision::Allow);
     }

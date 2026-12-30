@@ -42,7 +42,7 @@ impl WorldChunks {
 
     /// Replaces the placed entity that has the UUID of `entity`, in the chunk that it is in.
     pub(crate) fn update_placed(&mut self, entity: SavedPlaced) {
-        let pos = chunk_at(entity.position);
+        let pos = chunk_at(entity.position.into());
         let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
         let Some(placed) =
             chunk.and_then(|c| Arc::make_mut(c).placed.as_mut().map(Shared::make_mut))
@@ -57,7 +57,7 @@ impl WorldChunks {
 
     /// Adds a placed entity to the chunk that it is in. `false` if that is not loaded.
     pub(crate) fn add_placed(&mut self, entity: SavedPlaced) -> bool {
-        let pos = chunk_at(entity.position);
+        let pos = chunk_at(entity.position.into());
         let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
         let Some(chunk) = chunk.filter(|c| c.status == Status::Full) else {
             return false;

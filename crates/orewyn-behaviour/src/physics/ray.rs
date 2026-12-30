@@ -21,15 +21,20 @@ const MAX_BLOCKS: usize = 256;
 fn meets(boxes: &[Aabb], origin: [f64; 3], from: [f64; 3], to: [f64; 3]) -> Option<(f64, Side)> {
     let way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     let start = point(from, to, INSIDE);
-    let inside =
-        |b: &Aabb| (0..3).all(|a| b.min.get(a) <= start.get(a) && start.get(a) < b.max.get(a));
-    if boxes.iter().any(|b| inside(&b.moved(origin))) {
+    let inside = |b: &Aabb| {
+        let [low, high] = [b.min, b.max].map(<[f64; 3]>::from);
+        (0..3).all(|a| low.get(a) <= start.get(a) && start.get(a) < high.get(a))
+    };
+    if boxes.iter().any(|b| inside(&b.moved(origin.into()))) {
         return Some((INSIDE, against(way)));
     }
     let mut best: Option<(f64, Side)> = None;
     for b in boxes {
         let limit = best.map_or(1.0, |(t, _)| t);
-        best = b.moved(origin).entered_by(from, to, limit).or(best);
+        best = b
+            .moved(origin.into())
+            .entered_by(from.into(), to.into(), limit)
+            .or(best);
     }
     best
 }
@@ -132,8 +137,8 @@ impl VanillaPhysics {
             .fluid;
         let height = fluid.height(above.is_some_and(|a| a.lava == fluid.lava));
         Some(Aabb {
-            min: [0.0; 3],
-            max: [1.0, height, 1.0],
+            min: [0.0; 3].into(),
+            max: [1.0, height, 1.0].into(),
         })
     }
 
@@ -144,9 +149,10 @@ impl VanillaPhysics {
             let fluid = self.traits_of(blocks.block(x, y, z)).fluid;
             fluid.filter(|f| !f.lava)
         };
+        let [low, high] = [body.min, body.max].map(<[f64; 3]>::from);
         let range = |a: usize| {
-            let lo = body.min.get(a).copied().map_or(0, floor);
-            let hi = body.max.get(a).copied().map_or(0, floor);
+            let lo = low.get(a).copied().map_or(0, floor);
+            let hi = high.get(a).copied().map_or(0, floor);
             lo..=hi.min(lo.saturating_add(4))
         };
         range(0).any(|x| {
@@ -154,7 +160,7 @@ impl VanillaPhysics {
                 range(2).any(|z| {
                     water(x, y, z).is_some_and(|f| {
                         let surface = f.height(water(x, y + 1, z).is_some());
-                        f64::from(y) + surface >= body.min[1]
+                        f64::from(y) + surface >= body.min.y
                     })
                 })
             })

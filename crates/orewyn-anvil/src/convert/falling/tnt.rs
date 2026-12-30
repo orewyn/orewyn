@@ -19,8 +19,8 @@ pub(super) fn read(blocks: &BlockRegistry, nbt: &NbtCompound, what: &str) -> Opt
     };
     Some(SavedFall {
         state: shown,
-        position: entity.base.pos?,
-        motion: entity.base.motion.unwrap_or_default(),
+        position: entity.base.pos?.into(),
+        motion: entity.base.motion.unwrap_or_default().into(),
         time: 0,
         fuse: Some(fuse),
         nbt: encode_to_vec(&entity.encode()),

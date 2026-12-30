@@ -66,7 +66,7 @@ fn reach(view: &View) -> (ChunkPos, ChunkPos) {
     };
     // An orthographic picture can be 1024 times as wide as it is high.
     let radius = (f64::from(view.distance) + beside).min(1024.0);
-    let [x, _, z] = view.position;
+    let [x, _, z] = view.position.into();
     #[allow(
         clippy::cast_possible_truncation,
         reason = "the position is inside the world border"

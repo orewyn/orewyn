@@ -154,10 +154,12 @@ impl State {
             };
         }
         // ponytail: a native layout is worked out on the tick, which one command can afford.
-        let built =
-            order
-                .generator
-                .place_structure(&order.world, &order.structure, order.at, chunks)?;
+        let built = order.generator.place_structure(
+            &order.world,
+            &order.structure,
+            order.at.into(),
+            chunks,
+        )?;
         self.placed(by, &order, built)
     }
 
