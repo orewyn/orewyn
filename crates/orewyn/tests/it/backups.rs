@@ -12,11 +12,12 @@ use orewyn::storage::backup;
 use crate::common;
 use crate::plugins::database::visit;
 use crate::saved_worlds;
+use common::answers::seen_until;
 use common::building::{joined, start, world};
 use common::logs;
 use common::plugins;
 use common::templates::expect;
-use common::worlds::{join, seen, seen_until};
+use common::worlds::{join, seen};
 use orewyn::tools::testclient::Seen;
 
 /// The flat test world in `dir`, backed up beside it.

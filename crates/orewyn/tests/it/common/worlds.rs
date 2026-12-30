@@ -73,13 +73,6 @@ pub async fn heard(client: &mut TestClient, words: &str) -> Vec<Seen> {
     got
 }
 
-/// What [`seen`] gathers of the client until `done` holds for all of it, or [`PATIENCE`]
-/// runs out.
-pub async fn seen_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
-    let read = async |c: &mut TestClient, _| Ok(seen(c, 100).await);
-    until(client, read, done).await
-}
-
 /// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
 /// that is `wrong`. There is nothing to wait for, so this wait is a fixed one.
 pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
