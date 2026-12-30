@@ -7,7 +7,8 @@ crates/orewyn/tests/it/block_cases/play.rs 1
 crates/orewyn/tests/it/block_cases/player.rs 5
 crates/orewyn/tests/it/block_drops/experience.rs 4
 crates/orewyn/tests/it/buckets.rs 2
-crates/orewyn/tests/it/chat/signed.rs 9
+crates/orewyn/tests/it/chat.rs 2
+crates/orewyn/tests/it/chat/signed.rs 11
 crates/orewyn/tests/it/chat/signed/commands.rs 1
 crates/orewyn/tests/it/chat/signed/long.rs 9
 crates/orewyn/tests/it/chat/signed/refused.rs 1
@@ -39,14 +40,15 @@ crates/orewyn/tests/it/cluster/switch.rs 4
 crates/orewyn/tests/it/commands/replies.rs 3
 crates/orewyn/tests/it/commands_tag.rs 4
 crates/orewyn/tests/it/common/answers.rs 2
+crates/orewyn/tests/it/common/beds.rs 2
 crates/orewyn/tests/it/common/building.rs 2
-crates/orewyn/tests/it/common/clock.rs 2
+crates/orewyn/tests/it/common/clock.rs 5
 crates/orewyn/tests/it/common/inventory.rs 6
 crates/orewyn/tests/it/common/movement.rs 3
 crates/orewyn/tests/it/common/reload.rs 9
 crates/orewyn/tests/it/common/replays.rs 1
 crates/orewyn/tests/it/common/setups.rs 2
-crates/orewyn/tests/it/common/status.rs 1
+crates/orewyn/tests/it/common/status.rs 4
 crates/orewyn/tests/it/common/templates.rs 2
 crates/orewyn/tests/it/common/walking.rs 3
 crates/orewyn/tests/it/common/worlds.rs 4
@@ -73,7 +75,6 @@ crates/orewyn/tests/it/kernel/replay_full_queue.rs 2
 crates/orewyn/tests/it/lightning/struck.rs 2
 crates/orewyn/tests/it/locator_bar.rs 2
 crates/orewyn/tests/it/login.rs 1
-crates/orewyn/tests/it/login_places.rs 1
 crates/orewyn/tests/it/management.rs 1
 crates/orewyn/tests/it/management/settings.rs 1
 crates/orewyn/tests/it/management/start.rs 1
@@ -108,6 +109,7 @@ crates/orewyn/tests/it/movement.rs 3
 crates/orewyn/tests/it/nbt_data.rs 2
 crates/orewyn/tests/it/operations.rs 1
 crates/orewyn/tests/it/pack_content.rs 2
+crates/orewyn/tests/it/pack_content/combat.rs 1
 crates/orewyn/tests/it/placed_entities.rs 2
 crates/orewyn/tests/it/play.rs 1
 crates/orewyn/tests/it/plugin_world_settings.rs 10
@@ -149,6 +151,7 @@ crates/orewyn/tests/it/plugins/run_fishing.rs 2
 crates/orewyn/tests/it/plugins/run_hives.rs 2
 crates/orewyn/tests/it/plugins/sent.rs 1
 crates/orewyn/tests/it/plugins/server_list.rs 1
+crates/orewyn/tests/it/plugins/settings_add.rs 1
 crates/orewyn/tests/it/plugins/status.rs 1
 crates/orewyn/tests/it/plugins/ticks.rs 5
 crates/orewyn/tests/it/plugins/views.rs 3
@@ -169,6 +172,7 @@ crates/orewyn/tests/it/reload/state.rs 4
 crates/orewyn/tests/it/replay/long_queue.rs 2
 crates/orewyn/tests/it/replay/mobs_workers.rs 4
 crates/orewyn/tests/it/replay/mobs_workers/scene.rs 6
+crates/orewyn/tests/it/respawn_points.rs 2
 crates/orewyn/tests/it/saved_entities/unloaded.rs 3
 crates/orewyn/tests/it/saved_worlds.rs 2
 crates/orewyn/tests/it/schematic_entities.rs 5
