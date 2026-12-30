@@ -8,6 +8,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{Difficulty, InteractionHand};
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
+mod chorus;
+
 use crate::common;
 use common::building::{joined, start, world};
 use common::worlds::{join, seen};

@@ -6,6 +6,8 @@ use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
 
+use crate::kernel::region::Position;
+
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::movement::{Loaded, WIDTH};
@@ -100,8 +102,8 @@ fn block(at: [f64; 3]) -> Pos {
 /// The data of the trail: how far it leads on each axis, a byte each.
 fn trail(from: Pos, to: Pos) -> i32 {
     let byte = |axis: usize| {
-        let step = to.get(axis).copied().unwrap_or_default()
-            - from.get(axis).copied().unwrap_or_default();
+        let step =
+            to.get(axis).copied().unwrap_or_default() - from.get(axis).copied().unwrap_or_default();
         step.clamp(-127, 127) + 127
     };
     byte(0) << 16 | byte(1) << 8 | byte(2)
@@ -155,7 +157,7 @@ impl State {
 
     /// Takes the player there, with the sound and the particles.
     pub(crate) fn scattered(&mut self, player: EntityId, to: &Teleport) {
-        let from = self.activity.positions.get(&player).map(|p| p.block());
+        let from = self.activity.positions.get(&player).map(Position::block);
         let op = ClientOp::Teleport {
             position: to.position,
             rotation: to.rotation,

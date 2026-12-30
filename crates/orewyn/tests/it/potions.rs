@@ -14,7 +14,7 @@ use orewyn::protocol::generated::types::{DataComponent, InteractionHand, PotionC
 use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, item, joined, registry_id, start, world};
+use common::building::{HOTBAR, item, joined, registry_id, start, use_main_hand, world};
 use common::inventory::{Player, some};
 use common::setups::fill_in_survival;
 use common::worlds::{entity_kind, others_until};
@@ -88,13 +88,6 @@ fn speed(got: &[Effected]) -> Option<(i32, i32)> {
     })
 }
 
-async fn drink(client: &mut TestClient, sequence: i32) {
-    client
-        .use_item(InteractionHand::MainHand, (0.0, 0.0), sequence)
-        .await
-        .unwrap();
-}
-
 /// Waits until the client's player has speed.
 async fn sped(client: &mut TestClient) -> Vec<Effected> {
     effects_until(client, |got| speed(got).is_some()).await
@@ -103,7 +96,7 @@ async fn sped(client: &mut TestClient) -> Vec<Effected> {
 #[tokio::test]
 async fn a_drunk_potion_gives_its_full_effect() {
     let (instance, mut ann, _bob) = pair("potion", "swiftness").await;
-    drink(&mut ann, 1).await;
+    use_main_hand(&mut ann, 1).await;
     let got = sped(&mut ann).await;
     assert_eq!(speed(&got), Some((0, 3600)), "{got:?}");
     instance.shutdown().await;
@@ -113,7 +106,7 @@ async fn a_drunk_potion_gives_its_full_effect() {
 async fn a_drunk_potion_leaves_a_glass_bottle() {
     let (instance, ann, _bob) = pair("potion", "water").await;
     let mut ann = Player::new(ann);
-    drink(&mut ann.client, 1).await;
+    use_main_hand(&mut ann.client, 1).await;
     let slot = usize::try_from(HOTBAR).unwrap();
     let bottle = some("glass_bottle", 1);
     ann.until(|a| a.own.at(slot) == bottle).await;
@@ -123,7 +116,7 @@ async fn a_drunk_potion_leaves_a_glass_bottle() {
 #[tokio::test]
 async fn a_drunk_potion_of_harming_hurts() {
     let (instance, mut ann, _bob) = pair("potion", "harming").await;
-    drink(&mut ann, 1).await;
+    use_main_hand(&mut ann, 1).await;
     let hurt =
         |got: &[Fought]| got.contains(&Fought::Health(14.0)) && got.contains(&Fought::Consumed);
     let got = fought_until(&mut ann, hurt).await;
@@ -139,11 +132,11 @@ async fn a_drink_that_kills_leaves_no_bottle_with_the_dead() {
     let (bottle, potion) = (item("glass_bottle"), item("potion"));
     // Twelve damage each: the second one kills, and empties the inventory.
     ann.client.select_slot(0).await.unwrap();
-    drink(&mut ann.client, 1).await;
+    use_main_hand(&mut ann.client, 1).await;
     ann.until(|a| a.own.total(bottle) == 1 && a.own.total(potion) == 1)
         .await;
     ann.client.select_slot(1).await.unwrap();
-    drink(&mut ann.client, 2).await;
+    use_main_hand(&mut ann.client, 2).await;
     let empty = |a: &Player| a.own.total(bottle) == 0 && a.own.total(potion) == 0;
     ann.until(empty).await;
     ann.stays(1_000, empty).await;

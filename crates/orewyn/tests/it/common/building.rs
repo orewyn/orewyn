@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn::vanilla::worldgen::features::StateRegistry;
@@ -207,4 +208,12 @@ pub fn assert_blocks(client: &TestClient, want: &[([i32; 3], Option<u32>)]) {
     for ([x, y, z], state) in want {
         assert_eq!(client.block_at(*x, *y, *z), *state, "at {x} {y} {z}");
     }
+}
+
+/// Uses what the main hand holds, such as a drink.
+pub async fn use_main_hand(client: &mut TestClient, sequence: i32) {
+    client
+        .use_item(InteractionHand::MainHand, (0.0, 0.0), sequence)
+        .await
+        .unwrap();
 }
