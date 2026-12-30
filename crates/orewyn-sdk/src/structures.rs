@@ -86,6 +86,29 @@ mod calls {
                 radius,
             )?))
         }
+
+        /// Asks for the nearest structure as `/locate structure` does. `structure` is an ID,
+        /// or a tag with `#` such as `"#minecraft:village"`. The answer says the ID of the
+        /// structure that it found. It arrives at `#[orewyn::located_nearest]`. A plugin has
+        /// at most 4 searches open.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, the world has no generator or the position is out of
+        /// range. Also when 4 searches are open or the permission is missing.
+        pub fn find_structure(
+            &mut self,
+            world: WorldHandle,
+            structure: &str,
+            from: impl Into<BlockPos>,
+        ) -> Result<Ticket, Error> {
+            let from: BlockPos = from.into();
+            let from: Vec<u8> = <[i32; 3]>::from(from)
+                .iter()
+                .flat_map(|v| v.to_le_bytes())
+                .collect();
+            Ok(Ticket(query::find(world.to_wit(), structure, &from)?))
+        }
     }
 }
 

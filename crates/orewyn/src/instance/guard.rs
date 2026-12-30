@@ -6,11 +6,10 @@
 
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv6Addr};
-use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
-use tokio::time::Instant;
-
+use crate::clock::Clock;
 use crate::net::address::network;
 
 /// Wrong passwords before an address is refused, or loopback is slowed.
@@ -24,8 +23,8 @@ const MAX_DOUBLINGS: u32 = 3;
 /// one with the fewest failures, the oldest of those.
 const MAX_ADDRESSES: usize = 1024;
 
-#[derive(Default)]
 pub(crate) struct Guard {
+    clock: Arc<dyn Clock>,
     failures: Mutex<BTreeMap<u128, (u32, Instant)>>,
 }
 
@@ -39,13 +38,22 @@ fn key(address: IpAddr) -> u128 {
 }
 
 impl Guard {
+    pub(crate) fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            clock,
+            failures: Mutex::default(),
+        }
+    }
+
     pub(crate) fn locked(&self, address: IpAddr) -> bool {
         if address.to_canonical().is_loopback() {
             return false;
         }
         let all = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
-        all.get(&key(address))
-            .is_some_and(|(n, at)| *n >= MAX_FAILURES && at.elapsed() < WINDOW)
+        let now = self.clock.now();
+        all.get(&key(address)).is_some_and(|(n, at)| {
+            *n >= MAX_FAILURES && now.saturating_duration_since(*at) < WINDOW
+        })
     }
 
     /// Counts a wrong password. Returns how long to hold back the answer, which
@@ -53,15 +61,16 @@ impl Guard {
     pub(crate) fn failed(&self, address: IpAddr) -> Duration {
         let mut all = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
         let counted = key(address);
-        all.retain(|_, (_, at)| at.elapsed() < WINDOW);
+        let now = self.clock.now();
+        all.retain(|_, (_, at)| now.saturating_duration_since(*at) < WINDOW);
         if all.len() >= MAX_ADDRESSES && !all.contains_key(&counted) {
             let least = all.iter().min_by_key(|(_, entry)| **entry).map(|(a, _)| *a);
             if let Some(a) = least {
                 all.remove(&a);
             }
         }
-        let entry = all.entry(counted).or_insert_with(|| (0, Instant::now()));
-        *entry = (entry.0.saturating_add(1), Instant::now());
+        let entry = all.entry(counted).or_insert((0, now));
+        *entry = (entry.0.saturating_add(1), now);
         match entry.0.checked_sub(MAX_FAILURES + 1) {
             Some(over) if address.to_canonical().is_loopback() => {
                 Duration::from_secs(1 << over.min(MAX_DOUBLINGS))
@@ -86,12 +95,18 @@ pub(crate) fn same(a: &[u8], b: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use std::net::Ipv4Addr;
+    use std::time::SystemTime;
 
     use super::*;
+    use crate::clock::ManualClock;
 
-    #[tokio::test]
-    async fn the_addresses_of_one_ipv6_64_are_locked_together() {
-        let guard = Guard::default();
+    fn guard_on(clock: &Arc<ManualClock>) -> Guard {
+        Guard::new(Arc::<ManualClock>::clone(clock))
+    }
+
+    #[test]
+    fn the_addresses_of_one_ipv6_64_are_locked_together() {
+        let guard = guard_on(&ManualClock::new(SystemTime::UNIX_EPOCH));
         let host = |net: u16, n: u16| IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 0, net, 0, 0, 0, n));
         for n in 0..5 {
             guard.failed(host(0, n));
@@ -100,9 +115,9 @@ mod tests {
         assert!(!guard.locked(host(1, 0)));
     }
 
-    #[tokio::test]
-    async fn loopback_is_slowed_and_never_locked() {
-        let guard = Guard::default();
+    #[test]
+    fn loopback_is_slowed_and_never_locked() {
+        let guard = guard_on(&ManualClock::new(SystemTime::UNIX_EPOCH));
         let loopback: [IpAddr; 4] = [
             Ipv4Addr::LOCALHOST.into(),
             Ipv4Addr::new(127, 9, 9, 9).into(),
@@ -119,9 +134,9 @@ mod tests {
         assert_eq!(guard.failed(loopback[1]), Duration::ZERO);
     }
 
-    #[tokio::test]
-    async fn a_full_table_keeps_a_lockout() {
-        let guard = Guard::default();
+    #[test]
+    fn a_full_table_keeps_a_lockout() {
+        let guard = guard_on(&ManualClock::new(SystemTime::UNIX_EPOCH));
         let host = |n: u32| IpAddr::from((0x0a00_0000 + n).to_be_bytes());
         for _ in 0..MAX_FAILURES {
             assert_eq!(guard.failed(host(0)), Duration::ZERO);
@@ -132,5 +147,19 @@ mod tests {
         assert!(guard.locked(host(0)));
         guard.passed(host(0));
         assert!(!guard.locked(host(0)));
+    }
+
+    #[test]
+    fn a_lockout_ends_after_its_window() {
+        let clock = ManualClock::new(SystemTime::UNIX_EPOCH);
+        let guard = guard_on(&clock);
+        let address = IpAddr::from([10, 0, 0, 1]);
+        for _ in 0..MAX_FAILURES {
+            guard.failed(address);
+        }
+        clock.advance(WINDOW.saturating_sub(Duration::from_millis(1)));
+        assert!(guard.locked(address));
+        clock.advance(Duration::from_millis(1));
+        assert!(!guard.locked(address));
     }
 }
