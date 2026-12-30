@@ -1055,7 +1055,7 @@ fn send(ctx: &mut Ctx, player: PlayerHandle, signed: &[u8]) -> Result<(), Error>
 # let _ = send;
 ```
 
-Behind a [proxy](../clusters.md), `ctx.send_to_instance(player, "arena")` moves the player to the game instance of that name in `cluster.games`, on the connection that the client has: no reconnect and no `allow-transfers`. The call succeeds when the move is asked for. If the proxy cannot make it (no such instance, the player is on it, it refuses them, or their client does not answer for its cookies), it tells the player why and they stay.
+Behind a [proxy](../clusters.md), `ctx.send_to_instance(player, "arena")` moves the player to the game instance of that name in `cluster.games`, on the connection that the client has: no reconnect and no `allow-transfers`. The call succeeds when the move is asked for. If the proxy cannot make it (no such instance, the player is on it, it refuses them, or their client does not answer for its cookies), it tells the player why and they stay. A plugin of the proxy can [skip the loading screen](../clusters.md#move-with-no-loading-screen) of the move.
 
 The client keeps a cookie through a move or a transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
 

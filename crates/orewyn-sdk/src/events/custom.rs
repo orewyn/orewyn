@@ -3,7 +3,7 @@
 use super::fact_payloads::fact;
 use super::{
     AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, Event, ItemFlow,
-    LootLoad, PlayerExertion, Raised, RecipeLoad, StatisticChange,
+    LootLoad, LootMap, PlayerExertion, Raised, RecipeLoad, StatisticChange,
 };
 use alloc::vec::Vec;
 
@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 pub(super) fn custom(event: &str, payload: Vec<u8>) -> Raised {
     let known = match event {
         LootLoad::NAME => Some(Raised::LootLoad(LootLoad)),
+        LootMap::NAME => LootMap::from_payload(&payload).map(Raised::LootMap),
         RecipeLoad::NAME => Some(Raised::RecipeLoad(RecipeLoad)),
         AdvancementLoad::NAME => Some(Raised::AdvancementLoad(AdvancementLoad)),
         AdvancementReward::NAME => {

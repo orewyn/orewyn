@@ -16,6 +16,13 @@ const FIREPROOF: &str = concat!(
     r##"components:{"minecraft:damage_resistant":{types:"#minecraft:is_fire"}}}"##,
 );
 
+/// A shulker box that holds a netherite ingot and dirt.
+const SHULKER: &str = concat!(
+    r#"{id:"minecraft:shulker_box",count:1,components:{"minecraft:container":["#,
+    r#"{slot:0,item:{id:"minecraft:netherite_ingot",count:1}},"#,
+    r#"{slot:1,item:{id:"minecraft:dirt",count:1}}]}}"#,
+);
+
 /// The walls of a well around `4 63 0`, so that what is dropped into it stays in that cell.
 const WALLS: [&str; 8] = [
     "3 63 0", "5 63 0", "4 63 -1", "4 63 1", "3 64 0", "5 64 0", "4 64 -1", "4 64 1",
@@ -162,4 +169,14 @@ async fn tnt_spares_a_nether_star_and_takes_netherite_and_dirt() {
     well.set("5 63 0", "tnt");
     well.set("6 63 0", "redstone_block");
     well.check(&ids, 1).await;
+}
+
+#[tokio::test]
+async fn a_destroyed_shulker_box_drops_what_it_held() {
+    let mut well = Well::new("stone").await;
+    let shulker = well.drop_in(SHULKER).await;
+    well.open();
+    well.set("5 63 0", "tnt");
+    well.set("6 63 0", "redstone_block");
+    well.check(&[shulker], 2).await;
 }

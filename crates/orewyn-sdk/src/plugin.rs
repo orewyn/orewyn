@@ -126,6 +126,8 @@ pub trait Handlers: BlockHandlers {
     /// A claim of a point of interest that this copy asked for was answered
     /// (`#[orewyn::point_claimed]`).
     fn point_claimed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<bool>) {}
+    /// A generator answered with biomes (`#[orewyn::fetched_biomes]`).
+    fn fetched_biomes(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<u32>>) {}
     /// Bone meal or a tree that this copy asked for was carried out (`#[orewyn::grew]`):
     /// whether the block took it.
     fn grew(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<bool>) {}

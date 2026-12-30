@@ -67,6 +67,7 @@ pub(crate) struct MapShelf {
     shelved: Mutex<Shelved>,
     /// Held while a new map takes its ID.
     making: Mutex<()>,
+    pub(crate) of_loot: super::made::OfLoot,
     /// The vanilla data that plugins name cursors with.
     pub(crate) rules: Arc<MapRules>,
 }
@@ -77,6 +78,7 @@ impl MapShelf {
             store,
             shelved: Mutex::default(),
             making: Mutex::default(),
+            of_loot: super::made::OfLoot::default(),
             rules: Arc::default(),
         }
     }

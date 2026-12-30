@@ -124,6 +124,12 @@ Raised with a world: no.
 
 No field: handlers react to it.
 
+## `orewyn:loot/map`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/attack`
 
 Raised with a world: yes.
@@ -680,6 +686,15 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/switch`
+
+Raised with a world: no.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `checks` | flag | veto | allow, cancel | open: the field keeps its default |
+| `loading-screen` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/take-lectern-book`
 

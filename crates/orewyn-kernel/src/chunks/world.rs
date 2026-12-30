@@ -76,7 +76,7 @@ pub struct WorldChunks {
     /// Blocks whose change of this tick may have changed light.
     pub(super) light_changes: Vec<Pos>,
     /// Chunks that wait to be lit as a whole.
-    pub(super) relight: BTreeSet<ChunkPos>,
+    pub(super) relight: super::waiting::Waiting,
     /// The template that this world is a copy of.
     pub(super) template: Option<Arc<Template>>,
     /// The sky darkening by the time of day; `ponytail:` always day, until growth sets it.
@@ -161,7 +161,7 @@ impl WorldChunks {
             tick: 0,
             journal: None,
             light_changes: Vec::new(),
-            relight: BTreeSet::new(),
+            relight: super::waiting::Waiting::default(),
             template: None,
             sky_darken: 0,
             weather: orewyn_shared::world::weather::WeatherLevels::default(),

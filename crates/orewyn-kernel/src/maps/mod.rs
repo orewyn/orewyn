@@ -2,6 +2,7 @@
 //! draws them is not decided here.
 
 mod frames;
+mod made;
 mod markers;
 mod marks;
 mod plugins;
@@ -15,6 +16,7 @@ use crate::model::PlayerCommand;
 use crate::model::item::MapTarget;
 use crate::model::map::{MapData, MapPatch, MapUpdate, Marker, SIDE};
 
+pub(crate) use made::LootMade;
 pub(crate) use plugins::{MapAsk, MapEdit, Overlays};
 use shelf::Area;
 pub(crate) use shelf::{MapShelf, fits};

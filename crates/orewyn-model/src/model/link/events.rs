@@ -157,6 +157,14 @@ pub enum EdgeEvent {
         /// Who.
         uuid: Uuid,
     },
+    /// A proxy is about to move a player, and asks whether the client may
+    /// stay in play.
+    Switching {
+        /// The move.
+        request: crate::model::SwitchRequest,
+        /// What the plugins decide. The edge may have stopped waiting.
+        answer: oneshot::Sender<crate::model::Transition>,
+    },
     /// An accepted login ended before play.
     LoginAbandoned {
         /// Who.
@@ -212,6 +220,8 @@ pub enum EdgeEvent {
     Located(Box<crate::model::reply::HostReply>),
     /// A search of a plugin for the nearest biome or point of interest ended.
     Nearest(Box<crate::model::reply::HostReply>),
+    /// The biomes that a generator puts at positions.
+    Biomes(Box<crate::model::reply::HostReply>),
     /// A picture of a plugin was drawn.
     Rendered(Box<crate::model::reply::HostReply>),
     /// A job of a plugin ended.

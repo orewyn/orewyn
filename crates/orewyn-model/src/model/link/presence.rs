@@ -61,7 +61,7 @@ impl EdgeLink {
     }
 
     /// Whether the queue took the event, which the kernel needs for its player list.
-    pub(super) fn presence_event(&self, event: EdgeEvent) -> bool {
+    pub(in crate::model) fn presence_event(&self, event: EdgeEvent) -> bool {
         let sent = self.queue_event(event);
         if matches!(&sent, Err(e) if matches!(**e, TrySendError::Full(_)))
             && self.acts.changes.tell_full()

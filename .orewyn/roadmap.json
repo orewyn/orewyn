@@ -98,11 +98,13 @@
         { "title": "Item entities and experience orbs", "status": "built" },
         { "title": "Water carries dropped items and experience orbs", "status": "built" },
         { "title": "Using an ominous bottle, a debug stick and a chorus fruit", "status": "open" },
-        { "title": "Elytra wear, turtle helmets and totems on mobs", "status": "open" },
+        { "title": "Elytra wear", "status": "built" },
+        { "title": "Turtle helmets and totems on mobs", "status": "open" },
         { "title": "Sweep attacks, mace smashes and spear charges against mobs", "status": "open" },
         { "title": "Leads between entities and shearing gear off mobs", "status": "open" },
         { "title": "Extending maps", "status": "open" },
         { "title": "Treasure maps of loot point at their structures", "status": "built" },
+        { "title": "Plugins hear of the maps of loot and read the generator's biomes for them", "status": "built" },
         { "title": "The biome preview of treasure and explorer maps", "status": "open" },
         { "title": "Armour trims", "status": "open" }
       ]
@@ -134,6 +136,7 @@
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Ender dragon that flies, with hit parts and phases for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
+        { "title": "Endermen that carry blocks and open their mouths for plugins", "status": "built" },
         { "title": "Plugin mobs that turn projectiles away", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "open" },
@@ -206,6 +209,22 @@
       "items": [
         { "title": "Joining through the proxy", "status": "built" },
         { "title": "Switching instances without a reconnect", "status": "built" },
+        {
+          "title": "Switching instances with no loading screen",
+          "status": "built"
+        },
+        {
+          "title": "World changes with no loading screen",
+          "status": "open"
+        },
+        {
+          "title": "External instances with no loading screen",
+          "status": "open"
+        },
+        {
+          "title": "Mixed registry data with no loading screen",
+          "status": "open"
+        },
         { "title": "Paper and vanilla instances behind the proxy", "status": "built" },
         { "title": "Shared player data", "status": "built" },
         { "title": "One player list and chat", "status": "built" },
@@ -244,7 +263,8 @@
         { "title": "The tick as an event a plugin subscribes to", "status": "built" },
         { "title": "Tick handlers that never hold the tick", "status": "open" },
         { "title": "Loot tables, item modifiers and dialogs written out by a plugin", "status": "built" },
-        { "title": "Predicates written out by a plugin", "status": "built" }
+        { "title": "Predicates written out by a plugin", "status": "built" },
+        { "title": "A styled reason when a plugin kicks a player", "status": "built" }
       ]
     }
   ]

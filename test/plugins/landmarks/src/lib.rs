@@ -17,8 +17,8 @@ use orewyn::blocks::Nearest;
 use orewyn::chunks::Preset;
 use orewyn::chunks::behaviour::Built;
 use orewyn::chunks::codec::{
-    decode_chunk, decode_chunks, decode_world, encode_area, encode_built, encode_chunk,
-    encode_found, encode_spawn,
+    decode_block_positions, decode_chunk, decode_chunks, decode_world, encode_area,
+    encode_biome_ids, encode_built, encode_chunk, encode_found, encode_spawn,
 };
 use orewyn::chunks::provider::Found;
 use orewyn::chunks::tag::{Compound, Tag};
@@ -34,6 +34,9 @@ const FLOOR: i32 = 62;
 /// Where the tower of the searches is.
 const TOWER: [i32; 3] = [32, 63, 48];
 const TOWER_ID: &str = "test:tower";
+/// The only buried treasure, far from any chunk that a test generates.
+const TREASURE: [i32; 3] = [1000, 60, 1000];
+const TREASURE_MAPS: &str = "#minecraft:on_treasure_maps";
 const MEADOW: i64 = 1;
 const HAMLET: i64 = 4;
 /// The heightmap value of the ground: blocks above the world's bottom, plus one.
@@ -171,6 +174,23 @@ impl Landmarks {
     }
 }
 
+#[orewyn::provides("orewyn:world-gen/biomes@0.2")]
+impl Landmarks {
+    fn at(
+        &mut self,
+        _world: WorldHandle,
+        _about: Vec<u8>,
+        positions: Vec<u8>,
+    ) -> Result<Vec<u8>, String> {
+        let positions = decode_block_positions(&positions).ok_or("not positions")?;
+        // Biome 1 west of the treasure and biome 2 from it to the east.
+        let biome = |at: &BlockPos| if at.x < TREASURE[0] { 1 } else { 2 };
+        Ok(encode_biome_ids(
+            &positions.iter().map(biome).collect::<Vec<_>>(),
+        ))
+    }
+}
+
 #[orewyn::provides("orewyn:world-gen/structures@0.2")]
 impl Landmarks {
     fn find(
@@ -183,6 +203,13 @@ impl Landmarks {
         _y: i32,
         _z: i32,
     ) -> Result<Vec<u8>, String> {
+        if sought == TREASURE_MAPS {
+            let found = Found {
+                id: "minecraft:buried_treasure".to_string(),
+                at: TREASURE.into(),
+            };
+            return Ok(encode_found(Some(&found)));
+        }
         let known = if biome { "minecraft:plains" } else { TOWER_ID };
         if sought != known {
             return Ok(Vec::new());

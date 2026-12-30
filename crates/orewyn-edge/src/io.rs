@@ -39,6 +39,13 @@ impl<S> Framed<S> {
     }
 }
 
+impl<S> Framed<S> {
+    /// Whether both are the same bytes on the wire.
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        self.frame == other.frame
+    }
+}
+
 impl<S> std::fmt::Debug for Framed<S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Framed({} bytes)", self.frame.len())

@@ -1,6 +1,7 @@
 //! What the kernel drains from the edge, in a form a replay can feed back
 //! ([ADR-0052](../../docs/adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md)).
 
+use crate::model::link::EdgeEvent;
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Semaphore, mpsc, oneshot};
 use uuid::Uuid;
@@ -79,6 +80,8 @@ pub enum Input {
     Login(LoginRequest),
     /// A status request waited for decisions.
     Status(StatusRequest),
+    /// A move of a proxy's player waited for decisions.
+    Switching(crate::model::SwitchRequest),
     /// The database answered a plugin; a replay needs no database.
     Database(Box<HostReply>),
     /// A structure search of a plugin ended; a replay searches nothing.
@@ -101,6 +104,8 @@ pub enum Input {
     Said(crate::model::ClusterSaid),
     /// A call of a management client.
     Management(crate::model::management::ManagementCall),
+    /// The biomes that a generator puts at positions.
+    Biomes(Box<HostReply>),
 }
 
 /// What the edge side keeps after it fed one [`Input`]: the places where the
@@ -142,6 +147,11 @@ impl EdgeLink {
             }
             Input::Login(request) => return self.feed_login(request),
             Input::Status(request) => return self.feed_status(request),
+            // Nobody waits for the answer of a replay.
+            Input::Switching(request) => {
+                let (answer, _) = oneshot::channel();
+                self.presence_event(EdgeEvent::Switching { request, answer });
+            }
             Input::Left { uuid } => self.left(uuid),
             Input::LoginAbandoned { uuid } => self.login_abandoned(uuid),
             Input::Client { uuid, change } => self.queue_change(uuid, change),
@@ -157,6 +167,7 @@ impl EdgeLink {
             Input::Database(reply) => answered(&self.database(reply), "database reply"),
             Input::Located(reply) => answered(&self.located(reply), "structure search"),
             Input::Nearest(reply) => answered(&self.nearest(reply), "nearest search"),
+            Input::Biomes(reply) => answered(&self.biomes(reply), "biomes of a generator"),
             Input::Folder(change) => {
                 if !self.folder(*change) {
                     tracing::warn!("a replayed folder change found the queue full");

@@ -22,10 +22,11 @@ use super::{
     item::PlayerDropItem, item::PlayerPickupItem, life::PlayerDeath, life::PlayerRespawn,
     menu::PlayerMenuClick, menu::PlayerMenuClosed, menu::PlayerMenuText, menu::PlayerMenuTrade,
     player::PlayerJoin, player::PlayerLogin, player::PlayerMove, player::PlayerPong,
-    portal::PlayerPortal, progress::AdvancementDone, progress::AdvancementRevoke,
-    progress::StatisticChange, resource_pack::PlayerResourcePack, rest::PlayerRespawnPoint,
-    rest::PlayerSleep, rest::PlayerWake, ride::PlayerDismount, ride::PlayerMount,
-    ride::PlayerVehicleMove, status::StatusPing, use_item::PlayerIgnite, use_item::PlayerUseBucket,
+    player::PlayerSwitch, portal::PlayerPortal, progress::AdvancementDone,
+    progress::AdvancementRevoke, progress::StatisticChange, resource_pack::PlayerResourcePack,
+    rest::PlayerRespawnPoint, rest::PlayerSleep, rest::PlayerWake, ride::PlayerDismount,
+    ride::PlayerMount, ride::PlayerVehicleMove, status::StatusPing, use_item::PlayerIgnite,
+    use_item::PlayerUseBucket,
 };
 
 /// An event of one of the types that the SDK knows.
@@ -38,6 +39,8 @@ pub enum Raised {
     StatusPing(StatusPing),
     /// A login.
     PlayerLogin(PlayerLogin),
+    /// A move of a proxy's player.
+    PlayerSwitch(PlayerSwitch),
     /// A join.
     PlayerJoin(PlayerJoin),
     /// A movement packet.
@@ -220,6 +223,8 @@ pub enum Raised {
     LightningStrike(super::lightning::LightningStrike),
     /// `orewyn:loot/load`.
     LootLoad(super::loot::LootLoad),
+    /// `orewyn:loot/map`.
+    LootMap(super::loot::LootMap),
     /// `orewyn:recipe/load`.
     RecipeLoad(super::recipe::RecipeLoad),
     /// `orewyn:advancement/load`.

@@ -48,6 +48,15 @@ impl EdgeLink {
         self.send_reply(EdgeEvent::Nearest(reply))
     }
 
+    /// Gives the kernel the biomes that a generator puts at positions.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn biomes(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Biomes(reply))
+    }
+
     /// Gives the kernel a rendered picture.
     ///
     /// # Errors
@@ -99,6 +108,7 @@ impl EdgeLink {
                 EdgeEvent::Database(reply)
                 | EdgeEvent::Located(reply)
                 | EdgeEvent::Nearest(reply)
+                | EdgeEvent::Biomes(reply)
                 | EdgeEvent::Rendered(reply)
                 | EdgeEvent::Computed(reply)
                 | EdgeEvent::Cluster(reply)
