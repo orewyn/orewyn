@@ -21,6 +21,7 @@ mod command_blocks;
 mod command_levels;
 mod command_owner;
 mod command_values;
+mod commands_off;
 mod conflicts;
 mod connection;
 mod console_commands;
