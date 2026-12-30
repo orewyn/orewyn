@@ -387,6 +387,7 @@ fn heard(heard: &[Heard]) -> usize {
 | `HitGround` | 2 | The same, landing |
 | `ProjectileLand` | 2 | A projectile that hits something |
 | `ProjectileShoot` | 3 | A projectile that a player throws or shoots |
+| `ElytraGlide` | 4 | A player who glides with an elytra, every 10 ticks |
 | `ContainerOpen` | 10 | A player who opens a chest, barrel, shulker box or ender chest |
 | `BlockDestroy` | 12 | A block that a player breaks |
 | `BlockPlace` | 13 | A block that a player places |

@@ -451,6 +451,7 @@ The figures that the gate holds (`cargo test --release -p orewyn --test memory_c
 | The generator of one more worker, with the work space of its lighting, caches empty | 5.9 MB | 1.6 MB: 0.85 MB of structures and features (0.4 MB before them; 5.4 MB with features until their library was shared) and 0.8 MB that the lighting keeps for each worker | 1.75 MB |
 | A full biome grid cache, for each worker | 12.6 MB | 0.8 MB | |
 | A generated and lit overworld chunk | 50 KB | 30 KB | 33 KB |
+| The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.5 MB, the files as text | 2.7 MB |
 | Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
 

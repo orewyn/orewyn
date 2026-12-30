@@ -14,6 +14,7 @@ use crate::common::mobs::spawned;
 use crate::common::movement::PATIENCE;
 use crate::common::worlds::{messages_until, nothing_for, others_until, until};
 use crate::common::{logs, plugins};
+mod glide;
 
 /// The directory of the package is last: the instance unloads a plugin whose package goes.
 async fn start() -> (Instance, TestClient, plugins::Dir) {

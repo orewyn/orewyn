@@ -17,8 +17,8 @@ interface files {
   /// The bytes in the file `path`.
   size: func(path: string) -> result<u64, string>;
 
-  /// The bytes of the file `path` from `offset`, at most 1 MiB of them. It is empty
-  /// at and after the end.
+  /// The bytes of the file `path` from `offset`, at most 1 MiB of them. It has
+  /// fewer only when they reach the end of the file, and it is empty at and after the end.
   read: func(path: string, offset: u64) -> result<list<u8>, string>;
 
   /// The block states of `reports/blocks.json` in the packed form of the registry that the

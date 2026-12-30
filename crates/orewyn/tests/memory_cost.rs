@@ -1,5 +1,6 @@
 //! The memory budgets, counted by the allocator: what a change of one block allocates in a
-//! chunk that readers hold (#322), and what the recipe files that stay in memory take (#2690).
+//! chunk that readers hold (#322), what the block states of features keep allocated (#2688)
+//! and what the recipe files that stay in memory take (#2690).
 //!
 //! One test only: the counting allocator counts every thread.
 
@@ -7,6 +8,7 @@ use std::alloc::System;
 use std::path::Path;
 use std::sync::Arc;
 
+use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn::version::VERSION_NAME;
 use orewyn_datapack::Content;
 use orewyn_shared::world::{
@@ -84,7 +86,7 @@ fn the_recipe_files() -> std::io::Result<(usize, usize)> {
 }
 
 #[test]
-fn what_is_kept_and_copied_stays_within_its_budget() {
+fn memory_stays_within_budget() {
     let buried = bytes_of_a_change(false);
     let top = bytes_of_a_change(true);
     println!("{buried} bytes for a block change, {top} with four new heightmaps");
@@ -94,4 +96,14 @@ fn what_is_kept_and_copied_stays_within_its_budget() {
     println!("{recipes:?}: the recipe files and their bytes");
     let within = matches!(recipes, Ok((count, bytes)) if count > 1000 && bytes <= 1_000_000);
     assert!(within, "{recipes:?}: the recipe files and their bytes");
+
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
+    let region = Region::new(ALLOC);
+    let registry = StateRegistry::load(&dir).expect("run `cargo xtask extract-data`");
+    let change = region.change();
+    assert!(registry.len() > 20_000);
+    // `stats_alloc` counts what a reallocation grows or shrinks in these two.
+    let states = change.bytes_allocated - change.bytes_deallocated;
+    println!("{states} bytes kept for the block states of features");
+    assert!(states <= 3_350_000, "{states} bytes for the block states");
 }
