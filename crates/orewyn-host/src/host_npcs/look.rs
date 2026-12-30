@@ -80,6 +80,11 @@ pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, 
                     .ok_or_else(|| refused(kind, &key))?;
                 form.data = *state;
             }
+            ("carried_block", Tag::Int(state))
+                if u32::try_from(*state).map_or(true, |s| worlds.state_name(s).is_err()) =>
+            {
+                return Err(refused(kind, &key));
+            }
             _ => match packed.key(kind, &key, &tag) {
                 Some(true) => {}
                 Some(false) => return Err(refused(kind, &key)),

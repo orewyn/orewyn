@@ -7,3 +7,8 @@ roles = ["game"]
 
 [event."orewyn:loot/load"]
 world = false
+
+# A roll of a loot table made a treasure or explorer map. No field and no player
+# (docs/adr/ADR-3208-a-plugin-draws-the-biome-preview-of-a-loot-map.md).
+[event."orewyn:loot/map"]
+world = true

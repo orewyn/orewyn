@@ -51,6 +51,21 @@ interface tiles {
   generate-tile: func(target: world-handle, about: list<u8>, region: list<u8>, status: u8, centres: list<u8>) -> result<list<u8>, string>;
 }
 
+/// The biomes of the world at positions that the caller names, also where no chunk was ever
+/// generated. A generator plugin may provide it beside `api`; without it,
+/// `host:blocks/read.fetch-biomes` answers that the generator gives none.
+///
+/// orewyn:contract engine exclusive
+interface biomes {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// The biome that the generator puts at each position, as it would when it generates the
+  /// chunk there. Positions are blocks, three little-endian `s32` (x, y, z) each. The answer
+  /// is a little-endian `u32` for each, the ID in the biome registry. It depends on the
+  /// arguments only, and reads nothing of the world.
+  at: func(target: world-handle, about: list<u8>, positions: list<u8>) -> result<list<u8>, string>;
+}
+
 /// What a generator knows beyond its chunks: structures and biomes to find, structures to
 /// place and animals of new chunks. A generator plugin may provide it beside `api`.
 ///

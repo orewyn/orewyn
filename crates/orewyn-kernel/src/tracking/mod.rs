@@ -44,6 +44,8 @@ pub(crate) struct Body {
     pub on_ground: bool,
     /// The client holds the forward key.
     pub pushing: bool,
+    /// The ticks of the glide that goes on.
+    pub glided: u32,
 }
 
 /// What tracking keeps between ticks.

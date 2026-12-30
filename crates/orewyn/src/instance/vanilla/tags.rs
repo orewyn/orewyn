@@ -182,6 +182,7 @@ fn content(
     let mut biomes = files_of(&candidates, "worldgen/biome", &vanilla);
     let mut enchantments = files_of(&candidates, "enchantment", &vanilla);
     let mut damage_types = files_of(&candidates, "damage_type", &vanilla);
+    let mut paintings = files_of(&candidates, "painting_variant", &vanilla);
     for r in added::add(candidates, sync, &vanilla, &content, blocks)? {
         if !plugins.entry_refused(&r.registry, &r.id, &r.why) {
             added::left_out(&r.registry, &r.id, &r.why);
@@ -192,9 +193,11 @@ fn content(
     keep_numbered(&mut biomes, "worldgen/biome", &vanilla);
     keep_numbered(&mut enchantments, "enchantment", &vanilla);
     keep_numbered(&mut damage_types, "damage_type", &vanilla);
+    keep_numbered(&mut paintings, "painting_variant", &vanilla);
     content.added_biomes = biomes;
     content.added_enchantments = enchantments;
     content.added_damage_types = damage_types;
+    content.added_paintings = paintings;
     if content.tags.from_packs() != 0 {
         for registry in content.tags.registries() {
             let Some(ids) = vanilla.get(registry) else {

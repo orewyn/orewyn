@@ -31,6 +31,7 @@ pub(crate) mod external;
 pub(crate) mod fakes;
 mod frames;
 mod gestures;
+pub(crate) mod handover;
 pub(crate) mod handshake;
 mod health;
 mod idle;

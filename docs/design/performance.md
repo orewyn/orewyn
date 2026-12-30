@@ -463,6 +463,15 @@ What the measurements say:
 
 Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the tick for living mobs, loose items, projectiles, despawning, wounds, effects, ageing, anger, mob pickup and riders visit only the entities with that role. The effect on the tick time of a survival world is not measured yet.
 
+### The items of loot
+
+`loot::Items` keeps each default component of the items once, as JSON text, and not as a tree of JSON values for each item ([ADR-2687](../adr/ADR-2687-loot-keeps-item-defaults-as-text.md)). `crates/orewyn-behaviour/tests/item_defaults_alloc.rs` holds what it keeps to 1 MB. The server figures are from the start measured above, at 7b53319.
+
+| What | Before | After | Budget |
+|---|---|---|---|
+| The items of loot, bytes that stay allocated | 6.6 MB | 0.65 MB | 1 MB |
+| Heap of a void world at its peak | 63.2 MB | 57.1 MB | |
+
 ### The tick under load
 
 `cargo bench -p orewyn --features metrics --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network and no recording. It prints the [time of each step](../guides/benchmarks.md#the-steps-of-a-tick) and the median tick, and the mean time that a tick spends in the plugin: packing its input, the call, and reading its output. Players stand 1,024 blocks apart. Measured on 4 shared cores, the median and the range of three runs, release build without link-time optimisation. "Before" is `b51fd49`; "after" has the changes of issues [338](https://github.com/orewyn/orewyn/issues/338), [339](https://github.com/orewyn/orewyn/issues/339) and [343](https://github.com/orewyn/orewyn/issues/343).

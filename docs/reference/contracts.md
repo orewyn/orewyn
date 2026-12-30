@@ -37,6 +37,7 @@ Version 0.2.0; implemented by the host.
 - `find-points(target: Handle, x: i32, y: i32, z: i32, radius: u32, kind: String) -> u64`
 - `locate-biome(target: Handle, x: i32, y: i32, z: i32, biome: String) -> u64`
 - `locate-point(target: Handle, x: i32, y: i32, z: i32, kind: String) -> u64`
+- `fetch-biomes(target: Handle, positions: Vec<u8>) -> u64`
 
 ## `host:blocks/write`
 
@@ -882,6 +883,12 @@ Version 0.2.0; exclusive: one provider.
 - `generate(target: Handle, about: Vec<u8>, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
 - `spawn(target: Handle, about: Vec<u8>) -> Vec<u8>`
 - `dimension-types(target: Handle, about: Vec<u8>) -> String`
+
+## `orewyn:world-gen/biomes`
+
+Version 0.2.0; exclusive: one provider.
+
+- `at(target: Handle, about: Vec<u8>, positions: Vec<u8>) -> Vec<u8>`
 
 ## `orewyn:world-gen/structures`
 

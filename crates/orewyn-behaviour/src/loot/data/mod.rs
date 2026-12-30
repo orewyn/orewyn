@@ -15,7 +15,7 @@ use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::item::Id;
 
 pub(crate) use enchantments::Enchantments;
-pub(crate) use items::Items;
+pub use items::Items;
 pub(crate) use recipes::Smelting;
 pub(crate) use tags::{Registry, Tags};
 

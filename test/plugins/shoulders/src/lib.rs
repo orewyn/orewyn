@@ -19,7 +19,10 @@ const WORLD: &str = "orewyn:world";
 
 fn first(ctx: &mut Ctx) -> Result<PlayerHandle, Error> {
     let online = ctx.online_players()?;
-    online.first().copied().ok_or_else(|| Error::new("no player"))
+    online
+        .first()
+        .copied()
+        .ok_or_else(|| Error::new("no player"))
 }
 
 #[orewyn::handlers(id = "test:shoulders")]

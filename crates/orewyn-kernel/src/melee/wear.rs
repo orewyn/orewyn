@@ -92,7 +92,7 @@ impl State {
     }
 
     /// Costs the item at a place of the inventory durability, and shows it.
-    fn wear_shown(&mut self, player: EntityId, at: usize, cost: u32) {
+    pub(crate) fn wear_shown(&mut self, player: EntityId, at: usize, cost: u32) {
         let before = self.inventory(player).own.get(at).cloned();
         self.wear_slot(player, at, cost);
         if self.inventory(player).own.get(at).cloned() != before {

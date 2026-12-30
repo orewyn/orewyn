@@ -33,6 +33,7 @@ impl State {
             self.act_events(),
             self.entity_act_events(),
             self.item_flow_events(),
+            self.loot_map_events(),
             if whole_tick {
                 self.console_events()
             } else {
