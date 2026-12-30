@@ -2,18 +2,19 @@
 //! `vanilla:sleep` and `vanilla:daylight` on or off (ADR-0589).
 
 use crate::common::clock::count_ticks;
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::hurry;
 use std::path::Path;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
-use orewyn::tools::testclient::{Fought, Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
-use common::beds::{SLEEPING, bed, poses, said, stand, teleported};
-use common::building::{providers, world};
+use common::beds::{SLEEPING, bed, died, poses, said, stand, teleported};
+use common::building::{handled, providers, seen_until_ack, world};
+use common::holds::until_holds;
 use common::plugins::{self, Dir};
-use common::worlds::seen;
+use common::worlds::{entity_kind, fought_until, nothing_for, others_until, seen_until, stays};
 
 /// Ann and Bob beside a red bed at night, with the parts in `off` turned off.
 async fn at_night(off: &[&str]) -> (Instance, Dir, TestClient, TestClient) {
@@ -36,19 +37,29 @@ async fn at_night_in(off: &[&str], path: Option<&Path>) -> (Instance, Dir, TestC
     let bob = stand(&instance, "Bob", 1.5).await;
     bed(&instance, "red_bed");
     instance.command("time set night");
-    seen(&mut ann, 300).await;
+    until_night(&mut ann).await;
     (instance, dir, ann, bob)
+}
+
+/// Waits until the client is told that it is night, as `time set night` makes it.
+async fn until_night(ann: &mut TestClient) {
+    until_holds(ann, |c| c.time().is_some_and(|(_, day)| day >= 13_000)).await;
 }
 
 /// The reply to `/nap what`.
 async fn nap(ann: &mut TestClient, what: &str) -> String {
     ann.command(&format!("nap {what}")).await.unwrap();
-    let got = seen(ann, 700).await;
-    let reply = got.iter().rev().find_map(|s| match s {
-        Seen::Message(m) => Some(m.clone()),
+    let answers = |m: &str| match what {
+        "bed" | "point" | "world" => m.starts_with(what),
+        "careful" => m == "not safe" || m == "lay down",
+        _ => m.strip_prefix("done ") == Some(what),
+    };
+    let reply = |s: &Seen| match s {
+        Seen::Message(m) if answers(m) => Some(m.clone()),
         _ => None,
-    });
-    reply.unwrap_or_else(|| panic!("no reply to {what}: {got:?}"))
+    };
+    let got = seen_until(ann, |_, got| got.iter().any(|s| reply(s).is_some())).await;
+    got.iter().find_map(reply).expect("a reply")
 }
 
 #[tokio::test]
@@ -57,26 +68,24 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
     let (instance, _dir, mut ann, mut bob) = at_night(&["vanilla:sleep"]).await;
     // A bed does nothing by itself.
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
-    let got = seen(&mut ann, 800).await;
+    let got = seen_until_ack(&mut ann, 1).await;
     assert!(!said(&got, "block.minecraft.set_spawn"), "{got:?}");
-    bob.others_in(std::time::Duration::from_millis(100))
-        .await
-        .unwrap();
+    let set_spawn = |s: &Seen| said(std::slice::from_ref(s), "block.minecraft.set_spawn");
+    nothing_for(&mut ann, 800, set_spawn).await;
 
     nap(&mut ann, "sleep").await;
     assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
-    let others = bob.others_in(std::time::Duration::from_millis(500)).await;
-    let others = others.unwrap();
+    let others = others_until(&mut bob, |o| poses(o).contains(&SLEEPING)).await;
     assert!(poses(&others).contains(&SLEEPING), "{others:?}");
 
     // Nobody counts the sleepers: the night goes on past the 100 ticks of a deep sleep.
-    let got = seen(&mut ann, 6_000).await;
-    assert!(!said(&got, "sleep.skipping_night"), "{got:?}");
+    let skips = |s: &Seen| said(std::slice::from_ref(s), "sleep.skipping_night");
+    nothing_for(&mut ann, 6_000, skips).await;
     let day = ann.time().unwrap().1;
     assert!(day < 14_000, "{day}");
 
     ann.command("nap wake").await.unwrap();
-    let got = seen(&mut ann, 800).await;
+    let got = seen_until(&mut ann, |_, got| teleported(got).is_some()).await;
     assert!(teleported(&got).is_some(), "{got:?}");
     assert_eq!(nap(&mut ann, "bed").await, "bed none");
     instance.shutdown().await;
@@ -86,12 +95,17 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
 async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
     let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:sleep"]).await;
     instance.command("summon zombie 3.5 63 0.5 {NoAI:1b}");
-    seen(&mut ann, 300).await;
+    let zombie = entity_kind("zombie");
+    until_holds(&mut ann, |c| c.entities().any(|e| e.kind == zombie)).await;
     assert_eq!(nap(&mut ann, "careful").await, "not safe");
     assert_eq!(nap(&mut ann, "bed").await, "bed none");
 
     instance.command("tp @e[type=zombie] 30 63 0");
-    seen(&mut ann, 300).await;
+    let far = |c: &TestClient| {
+        c.entities()
+            .any(|e| e.kind == zombie && e.position.0 > 29.0)
+    };
+    until_holds(&mut ann, far).await;
     assert_eq!(nap(&mut ann, "careful").await, "lay down");
     assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
     instance.shutdown().await;
@@ -101,10 +115,13 @@ async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
 async fn beds_work_while_the_day_stands_still() {
     let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:daylight"]).await;
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
-    let got = seen(&mut ann, 800).await;
+    let lines = ["block.minecraft.set_spawn", "sleep.players_sleeping(1,2)"];
+    let got = seen_until(&mut ann, |_, got| lines.iter().all(|l| said(got, l))).await;
     assert!(said(&got, "block.minecraft.set_spawn"), "{got:?}");
     assert!(said(&got, "sleep.players_sleeping(1,2)"), "{got:?}");
     assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
+    let still = |c: &TestClient| c.time().is_some_and(|(_, day)| day == 13_000);
+    stays(&mut ann, 1_500, still).await;
     assert_eq!(ann.time().unwrap().1, 13_000);
     instance.shutdown().await;
 }
@@ -121,14 +138,10 @@ async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
     );
 
     ann.command("nap die").await.unwrap();
-    let fought = ann.fought_in(std::time::Duration::from_millis(700)).await;
-    let fought = fought.unwrap();
-    assert!(
-        fought.iter().any(|f| matches!(f, Fought::Died(_))),
-        "{fought:?}"
-    );
+    let fought = fought_until(&mut ann, died).await;
+    assert!(died(&fought), "{fought:?}");
     ann.respawn().await.unwrap();
-    let got = seen(&mut ann, 1_500).await;
+    let got = seen_until(&mut ann, |_, got| teleported(got).is_some()).await;
     let at = teleported(&got).unwrap_or_else(|| panic!("no respawn: {got:?}"));
     // Beside the point, not at the world's spawn.
     assert!(
@@ -144,15 +157,14 @@ async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
 /// Dies, respawns and gives the `(yaw, pitch)` that the client is turned to.
 async fn die_and_look(ann: &mut TestClient) -> Option<(f32, f32)> {
     ann.command("nap die").await.unwrap();
-    ann.fought_in(std::time::Duration::from_millis(700))
-        .await
-        .unwrap();
+    fought_until(ann, died).await;
     ann.respawn().await.unwrap();
-    let got = seen(ann, 1_500).await;
-    got.iter().rev().find_map(|s| match s {
+    let turned = |s: &Seen| match s {
         Seen::Teleport { rotation, .. } => Some(*rotation),
         _ => None,
-    })
+    };
+    let got = seen_until(ann, |_, got| got.iter().any(|s| turned(s).is_some())).await;
+    got.iter().rev().find_map(turned)
 }
 
 #[tokio::test]
@@ -163,7 +175,7 @@ async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point_over_a_resta
     let path = saved.path().join("world");
     let (instance, _dir, mut ann, bob) = at_night_in(&[], Some(&path)).await;
     ann.look(135.0, 20.0).await.unwrap();
-    seen(&mut ann, 300).await;
+    handled(&mut ann).await;
     nap(&mut ann, "here").await;
     assert_eq!(nap(&mut ann, "point").await, POINT);
     assert_eq!(die_and_look(&mut ann).await, Some((135.0, 20.0)));

@@ -13,10 +13,12 @@ use std::path::Path;
 
 use common::building::start_plugins;
 use common::inventory::Player;
+use common::mobs::spawned;
 use common::plugins::{self, Dir};
-use common::worlds::join;
+use common::worlds::{join, others_until};
 use orewyn::instance::Instance;
 use orewyn::net::auth::offline_uuid;
+use orewyn::tools::testclient::Other;
 
 const ALL: &str = "bool int float text bytes list group";
 
@@ -42,16 +44,35 @@ async fn start_in(world: &Path, name: &str, mode: &str) -> (Instance, Player, Di
     let instance = start_plugins(&dir, &text).await;
     let (client, _) = join(&instance, name).await;
     let mut ann = Player::new(client);
-    ann.wait(500).await;
+    // The words are about the chunk, and what the join says must not be taken for an answer.
+    ann.until(|ann| ann.client.block_at(0, 62, 0).is_some())
+        .await;
+    ann.synced().await;
     (instance, ann, dir)
 }
 
-/// Says a word to the plugins and returns what they answer, if anything.
+/// Whether the instance says this on its own account, not as the chat of a player.
+fn answers(line: &str) -> bool {
+    !line.starts_with('<') && !line.starts_with("chat.type")
+}
+
+fn answered(mut told: Vec<String>) -> String {
+    told.retain(|m| answers(m));
+    told.join("\n")
+}
+
+/// Says a word to the plugins and returns what they answer.
 async fn say(ann: &mut Player, word: &str) -> String {
     ann.client.say(word).await.unwrap();
-    let mut told = ann.wait(500).await;
-    told.retain(|m| !m.starts_with('<') && !m.starts_with("chat.type"));
-    told.join("\n")
+    let done = |_: &Player, said: &[String]| said.iter().any(|m| answers(m));
+    answered(ann.until_said(done).await)
+}
+
+/// Says a word that the plugins answer only when something fails, and waits until the instance
+/// has handled it. A later answer than that is taken for the answer to the next word.
+async fn order(ann: &mut Player, word: &str) {
+    ann.client.say(word).await.unwrap();
+    assert_eq!(answered(ann.synced().await), "", "{word}");
 }
 
 fn stored(open: i64) -> String {
@@ -63,9 +84,9 @@ async fn values_of_every_kind_stay_on_their_chunk_and_block_over_a_restart() {
     let save = tempfile::tempdir().unwrap();
     let world = save.path().join("world");
     let (instance, mut ann, _dir) = start(&world).await;
-    assert_eq!(say(&mut ann, "set").await, "");
+    order(&mut ann, "set").await;
     assert_eq!(say(&mut ann, "read").await, stored(1));
-    say(&mut ann, "store").await;
+    order(&mut ann, "store").await;
     drop(ann);
     instance.shutdown().await;
 
@@ -80,7 +101,7 @@ async fn values_of_every_kind_stay_on_their_chunk_and_block_over_a_restart() {
 async fn another_plugin_changes_only_what_is_shared() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
-    say(&mut ann, "set").await;
+    order(&mut ann, "set").await;
     let answer = say(&mut ann, "try").await;
     let refused = |key| format!("`test:data/{key}` belongs to test:data, which does not share it");
     assert_eq!(
@@ -99,7 +120,7 @@ async fn another_plugin_changes_only_what_is_shared() {
 async fn a_block_that_changes_loses_its_values_and_limits_hold() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
-    say(&mut ann, "set").await;
+    order(&mut ann, "set").await;
     assert_eq!(
         say(&mut ann, "big").await,
         "a world, chunk, block, player or entity holds at most 32768 bytes"
@@ -109,7 +130,7 @@ async fn a_block_that_changes_loses_its_values_and_limits_hold() {
         "a world, chunk, block, player or entity holds at most 32768 bytes"
     );
     assert_eq!(say(&mut ann, "far").await, "the chunk is not loaded");
-    assert_eq!(say(&mut ann, "break").await, "");
+    order(&mut ann, "break").await;
     assert_eq!(
         say(&mut ann, "read").await,
         format!("chunk [{ALL}] block [] open None shared false")
@@ -121,7 +142,7 @@ async fn a_block_that_changes_loses_its_values_and_limits_hold() {
 async fn items_with_the_same_values_stack_and_others_do_not() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
-    say(&mut ann, "items").await;
+    order(&mut ann, "items").await;
     assert_eq!(say(&mut ann, "pockets").await, "2xSome(1) 1xSome(2)");
     instance.shutdown().await;
 }
@@ -135,7 +156,7 @@ async fn values_of_a_world_stay_over_a_restart() {
     let save = tempfile::tempdir().unwrap();
     let world = save.path().join("world");
     let (instance, mut ann, _dir) = start(&world).await;
-    assert_eq!(say(&mut ann, "world").await, "");
+    order(&mut ann, "world").await;
     assert_eq!(say(&mut ann, "globe").await, stored_on_world(1));
     drop(ann);
     instance.shutdown().await;
@@ -155,7 +176,7 @@ async fn values_of_a_world_stay_over_a_restart() {
 async fn a_world_keeps_its_values_from_other_plugins_and_has_a_limit() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
-    say(&mut ann, "world").await;
+    order(&mut ann, "world").await;
     let refused = |key| format!("`test:data/{key}` belongs to test:data, which does not share it");
     assert_eq!(
         say(&mut ann, "meddle").await,
@@ -177,7 +198,7 @@ async fn values_on_a_player_are_read_and_written_while_it_is_away() {
     let held = |open: i64| format!("player [{ALL}] open Some({open})");
     let (instance, mut ann, _dir) = start(&world).await;
     // Ann is new and has no file yet.
-    assert_eq!(say(&mut ann, &format!("pset {ann_id}")).await, "");
+    order(&mut ann, &format!("pset {ann_id}")).await;
     assert_eq!(say(&mut ann, &format!("pread {ann_id}")).await, held(1));
     drop(ann);
     instance.shutdown().await;
@@ -202,8 +223,10 @@ async fn values_on_a_player_are_read_and_written_while_it_is_away() {
     assert_eq!(say(&mut bob, "pread Ann").await, "`Ann` is not a UUID");
     // Ann comes back and leaves again: her save keeps the values.
     let (client, _) = join(&instance, "Ann").await;
+    others_until(&mut bob.client, |got| spawned(got, "player") > 0).await;
     drop(client);
-    bob.wait(500).await;
+    let gone = |o: &Other| matches!(o, Other::Removed(_));
+    others_until(&mut bob.client, |got| got.iter().any(gone)).await;
     assert_eq!(say(&mut bob, &format!("pread {ann_id}")).await, held(2));
     let file = world.join(format!("players/data/{ann_id}.dat"));
     std::fs::remove_file(file).unwrap();

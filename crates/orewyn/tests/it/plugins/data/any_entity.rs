@@ -8,10 +8,11 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::{Dropped, Seen};
 
-use super::{ALL, Player, say, start_in};
+use super::{ALL, Player, order, say, start_in};
 use crate::common::building::{HOTBAR, dig, item};
-use crate::common::worlds::seen;
-use crate::minecarts::{others, spawned};
+use crate::common::inventory::some;
+use crate::common::worlds::{nothing_for, others_until};
+use crate::minecarts::spawned;
 
 /// Uses the entity and returns the UUID that the plugin names it by.
 async fn mark(ann: &mut Player, entity: i32) -> String {
@@ -19,14 +20,14 @@ async fn mark(ann: &mut Player, entity: i32) -> String {
         .use_entity(entity, InteractionHand::OffHand)
         .await
         .unwrap();
-    let told = ann.wait(700).await.join("\n");
+    let told = ann.until_said(|_, said| !said.is_empty()).await.join("\n");
     let uuid = told.strip_prefix("marked ");
     uuid.unwrap_or_else(|| panic!("{told:?}")).to_owned()
 }
 
 /// The entity that appears next.
 async fn appeared(ann: &mut Player) -> i32 {
-    let got = others(&mut ann.client, 700).await;
+    let got = others_until(&mut ann.client, |got| !spawned(got).is_empty()).await;
     let [(id, _)] = spawned(&got)[..] else {
         panic!("{got:?}");
     };
@@ -86,16 +87,17 @@ async fn items_with_different_values_do_not_merge() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start_in(&save.path().join("world"), "Ann", "survival").await;
     instance.command("give Ann paper 2");
-    ann.wait(500).await;
-    say(&mut ann, "tag").await;
+    ann.until(|ann| ann.own.at(36) == some("paper", 2)).await;
+    order(&mut ann, "tag").await;
     dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
     ann.wait(1000).await;
     dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
     // Resting items look for each other every two seconds.
-    let got = seen(&mut ann.client, 6000).await;
-    let grown = got
-        .iter()
-        .any(|s| matches!(s, Seen::Dropped(Dropped::Item(_, stack)) if stack.count == 2));
-    assert!(!grown, "{got:?}");
+    nothing_for(
+        &mut ann.client,
+        6000,
+        |s| matches!(s, Seen::Dropped(Dropped::Item(_, stack)) if stack.count == 2),
+    )
+    .await;
     instance.shutdown().await;
 }

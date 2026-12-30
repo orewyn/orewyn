@@ -10,10 +10,15 @@ use orewyn::tools::testclient::{Effected, Fought, Other, Seen, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
+use crate::common::answers::up_to_now;
 use crate::enchanted_tools::{ann, equip};
 use crate::weather::flat;
 use common::building::{joined, mob_world, registry_id, start, world};
+use common::fights::fought_for_ticks;
 use common::inventory::Player;
+use common::mobs::spawned;
+use common::sky::darkens;
+use common::worlds::{fought_until, no_others_for, others_until, seen_until};
 
 /// Numbers in the enchantment registry.
 const CHANNELING: i32 = 5;
@@ -34,9 +39,20 @@ async fn channeler() -> (Instance, Player, TestClient) {
     (instance, ann, bob)
 }
 
+fn thunder(s: &Seen) -> bool {
+    matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder")
+}
+
+fn bolt(o: &Other) -> bool {
+    spawned(std::slice::from_ref(o), "lightning_bolt") > 0
+}
+
 /// The kinds of the entities that appear for `client` in the next `ms` milliseconds.
 async fn appeared(client: &mut TestClient, ms: u64) -> Vec<i32> {
-    let got = client.others_in(Duration::from_millis(ms)).await.unwrap();
+    spawned_kinds(client.others_in(Duration::from_millis(ms)).await.unwrap())
+}
+
+fn spawned_kinds(got: Vec<Other>) -> Vec<i32> {
     got.into_iter()
         .filter_map(|seen| match seen {
             Other::Spawned { kind, .. } => Some(kind),
@@ -45,43 +61,33 @@ async fn appeared(client: &mut TestClient, ms: u64) -> Vec<i32> {
         .collect()
 }
 
-/// Whether the trident's thunder is among what `client` sees next.
-async fn thunder_heard(client: &mut TestClient) -> bool {
-    let got = client.seen_in(Duration::from_millis(500)).await.unwrap();
-    got.iter().any(
-        |s| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder"),
-    )
-}
-
-/// Waits for the sky to be as dark as the console line makes it.
-async fn weather(instance: &Instance, ann: &mut Player, line: &str) {
-    instance.command(line);
-    ann.wait(7_000).await;
+/// Waits for the trident's bolt to appear for Bob and its thunder to reach Ann.
+async fn strikes(ann: &mut Player, bob: &mut TestClient) {
+    let got = others_until(bob, |got| got.iter().any(bolt)).await;
+    assert!(got.iter().any(bolt), "{got:?}");
+    seen_until(&mut ann.client, |_, got| got.iter().any(thunder)).await;
 }
 
 #[tokio::test]
 async fn a_channeling_trident_calls_lightning_on_whom_it_hits_in_a_thunderstorm() {
     let (instance, mut ann, mut bob) = channeler().await;
-    weather(&instance, &mut ann, "weather thunder 1000s").await;
-    let bolt = registry_id("entity_type", "lightning_bolt");
+    darkens(&instance, &mut ann, true).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let kinds = appeared(&mut bob, 1_500).await;
-    assert!(kinds.contains(&bolt), "{kinds:?}");
-    assert!(thunder_heard(&mut ann.client).await);
+    strikes(&mut ann, &mut bob).await;
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_channeling_trident_calls_no_lightning_without_a_thunderstorm() {
     let (instance, mut ann, mut bob) = channeler().await;
-    weather(&instance, &mut ann, "weather rain 1000s").await;
-    let bolt = registry_id("entity_type", "lightning_bolt");
+    darkens(&instance, &mut ann, false).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
-    assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
-    assert!(!thunder_heard(&mut ann.client).await);
-    let kinds = appeared(&mut bob, 500).await;
-    assert!(!kinds.contains(&bolt), "{kinds:?}");
+    let hit = Fought::Health(12.0);
+    let got = fought_until(&mut bob, |got| got.contains(&hit)).await;
+    assert!(got.contains(&hit), "{got:?}");
+    let got = up_to_now(&instance, &mut ann.client).await;
+    assert!(!got.iter().any(thunder), "{got:?}");
+    no_others_for(&mut bob, 500, bolt).await;
     instance.shutdown().await;
 }
 
@@ -90,13 +96,10 @@ async fn a_channeling_trident_calls_lightning_on_a_lightning_rod() {
     let (instance, mut ann, mut bob) = channeler().await;
     bob.move_to(0.5, 63.0, 6.5).await.unwrap();
     instance.command("setblock 1 63 0 lightning_rod");
-    weather(&instance, &mut ann, "weather thunder 1000s").await;
-    let bolt = registry_id("entity_type", "lightning_bolt");
+    darkens(&instance, &mut ann, true).await;
     // Down into the side of the rod, one block to the east.
     shoot(&mut ann.client, (-90.0, 45.0), 700).await;
-    let kinds = appeared(&mut bob, 1_500).await;
-    assert!(kinds.contains(&bolt), "{kinds:?}");
-    assert!(thunder_heard(&mut ann.client).await);
+    strikes(&mut ann, &mut bob).await;
     instance.shutdown().await;
 }
 
@@ -110,17 +113,17 @@ async fn a_riptide_trident_carries_its_thrower_in_rain() {
     bob.move_to(1.0, -60.0, 0.5).await.unwrap();
     equip(&instance, &mut ann, HAND, "trident", (RIPTIDE, 1), 0).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let dry = bob.fought_in(Duration::from_millis(600)).await.unwrap();
+    let dry = fought_for_ticks(&instance, &mut bob, 12).await;
     assert!(
         !dry.iter().any(|f| matches!(f, Fought::Health(_))),
         "{dry:?}"
     );
 
-    instance.command("weather rain 1000s");
-    ann.wait(3_000).await;
+    darkens(&instance, &mut ann, false).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    let wet = bob.fought_in(Duration::from_millis(1_000)).await.unwrap();
-    assert!(wet.contains(&Fought::Health(12.0)), "{wet:?}");
+    let hit = Fought::Health(12.0);
+    let wet = fought_until(&mut bob, |got| got.contains(&hit)).await;
+    assert!(wet.contains(&hit), "{wet:?}");
     instance.shutdown().await;
 }
 
@@ -185,7 +188,10 @@ async fn monsters_spawn_by_day_in_a_thunderstorm() {
     ]
     .map(|name| registry_id("entity_type", name));
     let monster = |kinds: &[i32]| kinds.iter().any(|k| monsters.contains(k));
-    let kinds = appeared(&mut ann, 3_000).await;
+    let stats = instance.kernel_stats();
+    let end = stats.ticks() + 60;
+    let got = others_until(&mut ann, |_| stats.ticks() >= end).await;
+    let kinds = spawned_kinds(got);
     assert!(!monster(&kinds), "{kinds:?}");
 
     instance.command("weather thunder 1000s");

@@ -5,14 +5,13 @@ use crate::common;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, seen, seen_until};
 use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
 #[tokio::test]
 async fn every_part_of_a_text_reaches_the_client() {
     let instance = plugins::start(&only("test:richtext"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let found = seen(&mut ann, 1500).await;
     let message = "<run_command /spawn><show_text Go home>run<suggest_command /msg >ask\
             <open_url https://example.org>web<copy_to_clipboard seed>copy\
             <show_item 3 minecraft:diamond>gem<insertion Ann><font minecraft:uniform>Ann\
@@ -25,17 +24,20 @@ async fn every_part_of_a_text_reaches_the_client() {
             times: (5, 40, 5),
         },
     ];
+    let parts = [
+        "container.enderchest",
+        "<show_text <font alt>Open>Map",
+        "is not an http or https address",
+        "there is no item `minecraft:no_such_item`",
+    ];
+    let found = seen_until(&mut ann, |_, got| {
+        let all = format!("{got:?}");
+        expected.iter().all(|one| got.contains(one)) && parts.iter().all(|p| all.contains(p))
+    })
+    .await;
     for one in &expected {
         assert!(found.contains(one), "{found:#?}");
     }
-    let menu = format!("{found:?}");
-    assert!(menu.contains("container.enderchest"), "{menu}");
-    assert!(menu.contains("<show_text <font alt>Open>Map"), "{menu}");
-    assert!(menu.contains("is not an http or https address"), "{menu}");
-    assert!(
-        menu.contains("there is no item `minecraft:no_such_item`"),
-        "{menu}"
-    );
     instance.shutdown().await;
 }
 
@@ -63,16 +65,16 @@ async fn the_texts_of_events_keep_their_parts() {
     let (mut ann, _) = join(&instance, "Ann").await;
     seen(&mut ann, 500).await;
     ann.say("hi").await.unwrap();
-    let found = seen(&mut ann, 1500).await;
     let format = "<run_command /msg><show_text <show_item 1 minecraft:diamond>Ann>";
     let said = Seen::Message(format!("{format}[Ann]hi"));
     let read = Seen::Message(format!("{format}[{{name}}]{{message}}"));
-    assert!(found.contains(&said), "{found:#?}");
-    assert!(found.contains(&read), "{found:#?}");
+    seen_until(&mut ann, |_, got| {
+        got.contains(&said) && got.contains(&read)
+    })
+    .await;
 
     ann.say("unknown").await.unwrap();
-    let found = seen(&mut ann, 1500).await;
     let plain = Seen::Message("<Ann> unknown".into());
-    assert!(found.contains(&plain), "{found:#?}");
+    seen_until(&mut ann, |_, got| got.contains(&plain)).await;
     instance.shutdown().await;
 }

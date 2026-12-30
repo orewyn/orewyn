@@ -152,7 +152,7 @@ pub(super) fn whole(w: &WorldChunks, pos: ChunkPos) {
     assert_eq!(chunk.block(pos.x * 16, -63, pos.z * 16), Some(1));
 }
 
-fn square(radius: i32) -> Vec<ChunkPos> {
+pub(super) fn square(radius: i32) -> Vec<ChunkPos> {
     (-radius..=radius)
         .flat_map(|x| (-radius..=radius).map(move |z| ChunkPos { x, z }))
         .collect()

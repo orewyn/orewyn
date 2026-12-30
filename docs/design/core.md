@@ -1,15 +1,23 @@
 # What the core is
 
-Orewyn is only the core: what every game needs, whatever it is. It is complete without any plugin, and it knows no plugin by name. Everything that only vanilla survival needs belongs in plugins outside this repository, built with the public SDK ([ADR-0554](../adr/ADR-0554-orewyn-is-only-the-core.md)).
+Orewyn is only the core: what every game needs, whatever it is. It is complete without any plugin, and it knows no plugin by name. Everything that only vanilla survival needs belongs in plugins outside this repository, built with the public SDK ([ADR-0554](../adr/ADR-0554-orewyn-is-only-the-core.md)). [Fallow](https://github.com/orewyn/fallow) owns vanilla behaviour, and Orewyn owns what enables it ([ADR-3375](../adr/ADR-3375-fallow-owns-vanilla-behaviour-and-orewyn-owns-what-enables-it.md)).
 
 ## Where a behaviour belongs
 
 Ask in this order. The first yes decides.
 
-1. **Does the client work it out by itself, or does the protocol need it?** Core. Movement, placing a block, swinging a boat and moving an item in a screen go wrong when the instance disagrees with the client.
-2. **Would a minigame with no survival in it miss it?** Core. Think of an arena, a race, a build contest and a bed war.
-3. **Is it an engine that several plugins need, and that only the instance can run well?** The engine is core, with no content in it. The rules and data that make it vanilla are a plugin's.
-4. Otherwise it is a plugin's.
+1. **Is it vanilla survival or gameplay behaviour?** A plugin's: [Fallow](https://github.com/orewyn/fallow) brings it. The core gives what a plugin lacks for it, and no more. Movement, physics and combat are the exceptions, and they are core.
+2. **Does it go wrong when the instance disagrees with the client?** Core. That is moving, placing a block, swinging a boat and moving an item in a screen, and what the protocol needs.
+3. **Would a minigame with no survival in it miss it?** Core. Think of an arena, a race, a build contest and a bed war.
+4. **Is it an engine that several plugins need, and that only the instance can run well?** The engine is core, with no content in it. The rules and data that make it vanilla are a plugin's.
+5. Otherwise it is a plugin's.
+
+None of these is a reason to build behaviour here ([ADR-3375](../adr/ADR-3375-fallow-owns-vanilla-behaviour-and-orewyn-owns-what-enables-it.md)):
+
+- The client knows the item or shows the act by itself.
+- The item data holds the rule.
+- Native code for it, or for a part of it, is in this repository.
+- A row of the [vanilla audit](../reference/vanilla-audit.md) names Orewyn. The line decides, and the row follows it.
 
 An engine without a plugin does nothing: the spawn cycle spawns no mob, the crafting grid matches no recipe, the food bar stays full and the sun stands still.
 
@@ -20,11 +28,11 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Clients | Protocol, login, proxy, cluster | |
 | Worlds | Storage formats, upgrades, light, templates, a flat world, the contract for generators | The vanilla generators, their structures and features |
 | Movement | Physics, collision, move checks, riding, boats, elytra | Rails and minecarts |
-| Blocks | Placing, breaking, support and shape, doors and gates by hand, signs, chests, flowing water and lava, falling blocks, TNT and explosions, the queue of block ticks | Growth, decay, fire spread, oxidation, dripstone; circuits, pistons, hoppers, dispensers |
+| Blocks | Placing, breaking, support and shape, doors and gates by hand, signs, chests, flowing water and lava, falling blocks, TNT and explosions, the queue of block ticks | What tools and hands do to blocks, such as stripping, tilling, paths, carving, composters and cauldrons; the debug stick and the click on a light block; what a projectile does to the block that it hits; growth, decay, fire spread, oxidation, dripstone; circuits, pistons, hoppers, dispensers |
 | Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, smithing tables, anvils, grindstones, looms, cartography tables and beacons; the new map of a used empty map |
-| Players | Health, using food and drink, effects, experience, death, respawn, game modes | Hunger, what food gives, healing by food, starving; beds and anchors as respawn points |
-| Combat | Damage stages, armour, enchantments in a fight, also the added enchantments and damage types as far as a fight runs vanilla's, shields, melee, projectiles and how they bounce | Which projectiles a mob turns away, and when ([ADR-3182](../adr/ADR-3182-the-mind-of-a-mob-says-which-projectiles-it-turns-away.md)) |
-| Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders; the contract for mobs, the claim `build` that makes mobs of blocks | The mind of a mob, breeding, taming, trading, hives, the patterns of golems |
+| Players | Health, using an item for its time, potions and the effects themselves, experience, death, respawn, game modes | Hunger, what food and drink give and do, such as the teleport of a chorus fruit, healing by food, starving; the totem of undying, for mobs too; beds and anchors as respawn points |
+| Combat | Damage stages, armour, enchantments in a fight, also the added enchantments and damage types as far as a fight runs vanilla's, shields, melee with swords, maces and spears, projectiles and how they bounce | Which projectiles a mob turns away, and when ([ADR-3182](../adr/ADR-3182-the-mind-of-a-mob-says-which-projectiles-it-turns-away.md)) |
+| Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, riders, and the leash: who holds it, its pull, saving and showing it; the contract for mobs, the claim `build` that makes mobs of blocks | The mind of a mob, what shears, buckets, bowls and brushes take from it, passing a lead on, breeding, taming, trading, hives, the patterns of golems |
 | Services for mobs | Paths, sensors, movement, the spawn cycle with its caps and despawning | Which mob spawns where, spawners |
 | Data packs | Finding and ordering the packs of a world, their tags, recipes, loot tables, predicates, item modifiers, advancements and structures, and reading any of their files for a plugin (tags, recipes and structures are read, the rest is decided and not built: [ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)) | World generation, dialogs and functions from packs |
 | Registries of the client | Reading, checking and sending the entries that plugins and data packs add, such as enchantments, damage types and biomes ([ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md)) | The entries; what an added enchantment does beyond the effects that the core runs |

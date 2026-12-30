@@ -3,13 +3,40 @@
 use crate::common;
 use crate::common::clock;
 
+use common::answers::{hears_all, seen_until};
+use common::movement::PATIENCE;
 use common::plugins::{self, stage, world};
-
-use common::worlds::{TWO_WORLDS, join, message, next_seen, respawn, seen};
-use orewyn::tools::testclient::KeptAlive;
+use common::worlds::{TWO_WORLDS, join, message, next_seen, respawn};
+use orewyn::tools::testclient::{KeptAlive, Seen, TestClient};
 use std::time::Duration;
 
 const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
+
+/// [`TWO_WORLDS`] with longer to answer a keep-alive, for a test in which a client is not
+/// read while it waits for something else.
+fn unread() -> String {
+    TWO_WORLDS.replace("timeout-ms = 4000", "timeout-ms = 60000")
+}
+
+/// Asks for the server list until its sample names `want`.
+async fn sampled(address: std::net::SocketAddr, want: &[&str]) {
+    let deadline = clock::now() + PATIENCE;
+    loop {
+        let mut client = TestClient::connect(address).await.unwrap();
+        let status = client.status().await.unwrap();
+        let sample = status["players"]["sample"].as_array();
+        let names: Vec<&str> = sample
+            .into_iter()
+            .flatten()
+            .map(|e| e["name"].as_str().unwrap())
+            .collect();
+        if names == want {
+            return;
+        }
+        assert!(clock::now() < deadline, "{names:?}");
+        clock::sleep(Duration::from_millis(50)).await;
+    }
+}
 
 #[tokio::test]
 async fn with_no_worlds_table_the_client_joins_orewyn_world_as_in_0_0_2() {
@@ -57,25 +84,27 @@ async fn a_plugin_that_keeps_state_for_two_worlds_keeps_each_worlds_own() {
             world("test:world-mover2-arena", ""),
         ],
     )]);
-    let instance = plugins::start(&dir, TWO_WORLDS).await;
-    let mut all = Vec::new();
+    let instance = plugins::start(&dir, &unread()).await;
+    let entered = |n: u8, world: &str| message(&format!("{n} players have entered {world}"));
+    let joins = [
+        ("Ann", vec![entered(1, "orewyn:lobby")]),
+        (
+            "Bob",
+            vec![
+                entered(2, "orewyn:lobby"),
+                respawn("orewyn:arena", ARENA),
+                entered(1, "orewyn:arena"),
+            ],
+        ),
+        ("Cat", vec![entered(3, "orewyn:lobby")]),
+    ];
     let mut clients = Vec::new();
-    for name in ["Ann", "Bob", "Cat"] {
+    for (name, want) in joins {
         let (mut c, _) = join(&instance, name).await;
-        all.push(seen(&mut c, 700).await);
+        hears_all(&mut c, &want).await;
         clients.push(c);
     }
     instance.shutdown().await;
-    assert_eq!(all[0], [message("1 players have entered orewyn:lobby")]);
-    assert_eq!(
-        all[1],
-        [
-            message("2 players have entered orewyn:lobby"),
-            respawn("orewyn:arena", ARENA),
-            message("1 players have entered orewyn:arena"),
-        ]
-    );
-    assert_eq!(all[2], [message("3 players have entered orewyn:lobby")]);
 }
 
 #[tokio::test]
@@ -91,24 +120,14 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
         ],
     )]);
     // Without the names that the instance itself puts in the sample.
-    let toml = format!("hide-online-players = true\n{TWO_WORLDS}");
+    let toml = format!("hide-online-players = true\n{}", unread());
     let instance = plugins::start(&dir, &toml).await;
     let mut clients = Vec::new();
     for name in ["Ann", "Bob", "Cat"] {
         clients.push(join(&instance, name).await.0);
-        clock::sleep(Duration::from_millis(300)).await;
     }
-    let mut c = orewyn::tools::testclient::TestClient::connect(instance.local_addr())
-        .await
-        .unwrap();
-    let status = c.status().await.unwrap();
-    let names: Vec<&str> = status["players"]["sample"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|e| e["name"].as_str().unwrap())
-        .collect();
-    assert_eq!(names, ["orewyn:arena: 1", "orewyn:lobby: 2"]);
+    let want = ["orewyn:arena: 1", "orewyn:lobby: 2"];
+    sampled(instance.local_addr(), &want).await;
     instance.shutdown().await;
 }
 
@@ -122,29 +141,24 @@ async fn a_match_maker_puts_two_players_in_a_temporary_world_that_unloads_when_b
             world("test:world-counter", ""),
         ],
     )]);
-    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let instance = plugins::start(&dir, &unread()).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    let spawn = (0.5, 64.0, 0.5);
-    let a = seen(&mut ann, 1200).await;
-    let b = seen(&mut bob, 1200).await;
-    assert!(a.contains(&respawn("test:match-1", spawn)), "{a:?} {b:?}");
-    assert!(b.contains(&respawn("test:match-1", spawn)), "{b:?}");
-    let in_match = |s: &[orewyn::tools::testclient::Seen]| {
-        s.iter().any(|m| matches!(m, orewyn::tools::testclient::Seen::Message(t) if t.ends_with("have entered test:match-1")))
+    let moved = respawn("test:match-1", (0.5, 64.0, 0.5));
+    // The plugin counts in the match world.
+    let in_match = |s: &[Seen]| {
+        s.contains(&moved)
+            && s.iter()
+                .any(|m| matches!(m, Seen::Message(t) if t.ends_with("have entered test:match-1")))
     };
-    assert!(
-        in_match(&a) && in_match(&b),
-        "the plugin counts in the match world: {a:?} {b:?}"
-    );
+    seen_until(&mut ann, in_match).await;
+    seen_until(&mut bob, in_match).await;
     drop(ann);
     drop(bob);
-    for _ in 0..40 {
-        if common::logs::has_line(&["world unloaded", "test:match-1"]) {
-            instance.shutdown().await;
-            return;
-        }
+    let deadline = clock::now() + PATIENCE;
+    while !common::logs::has_line(&["world unloaded", "test:match-1"]) {
+        assert!(clock::now() < deadline, "the match world did not unload");
         clock::sleep(Duration::from_millis(100)).await;
     }
-    panic!("the match world did not unload");
+    instance.shutdown().await;
 }

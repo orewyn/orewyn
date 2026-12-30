@@ -5,7 +5,7 @@ use crate::common;
 use common::clients::only;
 use common::plugins;
 use common::rcon::Rcon;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use common::worlds::{TWO_WORLDS, hears_only, join, message, seen};
 
 const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
 
@@ -33,7 +33,7 @@ async fn rcon_runs_a_plugin_command_and_reads_its_answer() {
     );
     // Nothing of it reaches a player, and the player's own still works.
     ann.command("kit list").await.unwrap();
-    assert_eq!(seen(&mut ann, 500).await, [message("list of kits")]);
+    hears_only(&mut ann, &message("list of kits")).await;
 
     let offered = instance.completer().complete("").await.unwrap().items;
     assert!(offered.contains(&"kit".to_owned()), "{offered:?}");

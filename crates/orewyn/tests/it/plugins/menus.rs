@@ -5,7 +5,7 @@ use crate::common;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, next_seen, seen};
+use common::worlds::{TWO_WORLDS, join, next_seen, nothing_for};
 use orewyn::tools::testclient::{Seen, ShownItem};
 
 fn opened() -> Seen {
@@ -61,7 +61,7 @@ async fn a_plugin_hears_the_player_close_a_menu() {
     ann.close_menu().await.unwrap();
     assert_eq!(next_seen(&mut ann).await, Seen::Message("closed 1".into()));
     // The plugin stopped changing the menu that the player closed.
-    assert_eq!(seen(&mut ann, 800).await, []);
+    nothing_for(&mut ann, 800, |_| true).await;
     instance.shutdown().await;
 }
 
@@ -140,7 +140,7 @@ async fn a_plugin_hears_what_is_typed_in_an_anvil() {
     // Longer than vanilla's anvil takes: not heard.
     ann.type_in_menu(&"a".repeat(51)).await.unwrap();
     next_seen(&mut ann).await;
-    assert_eq!(seen(&mut ann, 500).await, []);
+    nothing_for(&mut ann, 500, |_| true).await;
     instance.shutdown().await;
 }
 
@@ -162,7 +162,7 @@ async fn a_plugin_reads_the_operator_level_from_ops_json() {
             next_seen(&mut client).await,
             Seen::Message(format!("operator level {level}"))
         );
-        assert_eq!(seen(&mut client, 300).await, []);
+        nothing_for(&mut client, 300, |_| true).await;
     }
     instance.shutdown().await;
     std::fs::remove_file(ops).unwrap();

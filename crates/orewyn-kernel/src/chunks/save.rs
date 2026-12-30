@@ -55,6 +55,10 @@ impl WorldChunks {
 
     /// Marks the chunks whose ticks wait as changed: their delays count from the save.
     pub(super) fn touch_waiting(&mut self, chunks: &[ChunkPos]) {
+        // With nothing to save to, a save must not make a chunk look changed: it would stay.
+        if self.providers.storage.is_none() && self.template.is_none() {
+            return;
+        }
         // A copy keeps a changed chunk in memory, which the time alone is no reason for.
         if !self.never_saves() {
             self.touch_inhabited(chunks);
@@ -168,14 +172,15 @@ impl WorldChunks {
         }
         self.save_leaving(pool, &gone);
         for pos in gone {
-            // A copy or a read-only world keeps what was written since the chunk was due.
-            if self.never_saves() && self.entries.get(&pos).is_some_and(|e| e.written) {
+            // What only memory holds may have been written since the chunk was due.
+            if self.entries.get(&pos).is_some_and(|e| self.keeps(e)) {
                 continue;
             }
+            let unsaving = self.providers.storage.is_none() || self.never_saves();
             let clean = self
                 .entries
                 .get(&pos)
-                .is_some_and(|e| self.never_saves() || !e.is_unsaved());
+                .is_some_and(|e| unsaving || !e.is_unsaved());
             if !clean {
                 // Storage has not confirmed it: it is looked at again in the next tick.
                 self.leaving.insert((self.tick, pos));
