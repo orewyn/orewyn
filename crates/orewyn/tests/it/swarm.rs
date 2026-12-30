@@ -17,13 +17,21 @@ fn load(behaviour: &str, arrive: Arrival, ticks: u32, seed: u64) -> Load {
     }
 }
 
+/// The seed of this run: the full sweep runs the swarm on more than one (ADR-3262).
+fn seed() -> u64 {
+    std::env::var("PROPTEST_RNG_SEED")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or_default()
+}
+
 const LIMITS: &str = "keep-alive-interval-ms = 1000\nmax-players = 5000\nmax-connections = 5000\nmax-connections-per-address = 5000\nmax-logins-per-address-per-minute = 100000\n";
 const RAMP: Arrival = Arrival::Ramp { over_ticks: 20 };
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sixty_four_idle_players_join_and_stay_for_200_ticks() {
     let instance = common::start(&format!("online-mode = false\n{LIMITS}")).await;
-    let s = load("idle", RAMP, 200, 1);
+    let s = load("idle", RAMP, 200, seed());
     let seen = Swarm::run(instance.local_addr(), &s, 64).await.unwrap();
     assert_eq!(seen.reached_play, 64, "{seen:?}");
     assert_eq!(
@@ -40,7 +48,7 @@ async fn sixty_four_idle_players_join_and_stay_for_200_ticks() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn churning_players_are_never_refused_and_the_player_count_returns_to_zero() {
     let instance = common::start(&format!("online-mode = false\n{LIMITS}")).await;
-    let s = load("churn", RAMP, 400, 1);
+    let s = load("churn", RAMP, 400, seed());
     let seen = Swarm::run(instance.local_addr(), &s, 16).await.unwrap();
     assert!(seen.refused.is_empty(), "{:?}", seen.refused);
     assert_eq!(seen.reached_play, 16);
@@ -56,7 +64,7 @@ async fn churning_players_are_never_refused_and_the_player_count_returns_to_zero
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn thirty_two_players_decode_and_encode_every_packet_again() {
     let instance = common::start(&format!("online-mode = false\n{LIMITS}")).await;
-    let s = load("walker", RAMP, 100, 1);
+    let s = load("walker", RAMP, 100, seed());
     let seen = Swarm::new()
         .verify_codecs(true)
         .run_with(
@@ -81,7 +89,8 @@ async fn one_seed_gives_one_schedule_and_another_seed_another() {
         let addr = instance.local_addr();
         async move { Swarm::run(addr, &s, 8).await.unwrap().schedule_hash }
     };
-    let (a, b, c) = (run(1).await, run(1).await, run(2).await);
+    let (first, other) = (seed(), seed().wrapping_add(1));
+    let (a, b, c) = (run(first).await, run(first).await, run(other).await);
     assert_eq!(a, b);
     assert_ne!(a, c);
     instance.shutdown().await;
@@ -103,7 +112,7 @@ fn a_swarm_on_one_worker_with_a_large_size_is_invalid_not_failed() {
         .unwrap();
     let s = Load {
         burst: Some(40),
-        ..load("chatty-packets", Arrival::AtOnce, 60, 1)
+        ..load("chatty-packets", Arrival::AtOnce, 60, seed())
     };
     let seen = swarm_rt.block_on(Swarm::run(addr, &s, 500)).unwrap();
     let why = seen.invalid().expect("the swarm was the bottleneck");
