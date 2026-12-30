@@ -14,6 +14,16 @@ request = ["host:registry/read", "host:clients/read", "host:clients/manage", "ho
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
+id = "test:styled-kicker"
+version = "0.0.10"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:registry/read", "host:clients/read", "host:clients/manage", "host:chat/moderate", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/state", "host:players/read"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+[[plugin]]
 id = "test:setback"
 version = "0.0.10"
 roles = ["game"]

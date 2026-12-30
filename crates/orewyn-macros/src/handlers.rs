@@ -15,7 +15,7 @@ mod stations;
 mod suggests;
 use dispatch::{Role, Traits, impls};
 
-const PLAIN: [&str; 29] = [
+const PLAIN: [&str; 30] = [
     "tick",
     "timer",
     "database",
@@ -38,6 +38,7 @@ const PLAIN: [&str; 29] = [
     "fetched",
     "points_found",
     "located_nearest",
+    "fetched_biomes",
     "point_claimed",
     "grew",
     "data_read",

@@ -13,7 +13,7 @@ mod stances;
 mod views;
 mod world;
 
-pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, TICK};
+pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, TICK};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

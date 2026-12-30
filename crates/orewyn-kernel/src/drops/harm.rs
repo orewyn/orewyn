@@ -79,10 +79,35 @@ impl State {
             .any(|(danger, amount)| amount > 0.0 && loose.hurt(data, danger, amount))
     }
 
-    /// Removes a loose entity that was destroyed, and spills what a bundle held.
+    /// Removes a loose entity that was destroyed, and spills what its item held.
     pub(crate) fn destroy_loose(&mut self, id: EntityId) {
         self.entity_destroyed(id);
-        self.spill_bundle(id);
+        self.spill_contents(id);
         self.remove_entity(id);
+    }
+
+    /// Lays out what a bundle or a shulker box held where it lies. Other items keep what
+    /// they hold to themselves, as a loaded crossbow does in vanilla.
+    fn spill_contents(&mut self, id: EntityId) {
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
+        let Some(stack) = e.loose.as_ref().and_then(|l| l.item()) else {
+            return;
+        };
+        let name = &stack.kind.name;
+        if !(name.ends_with("shulker_box") || name.ends_with("bundle")) {
+            return;
+        }
+        let data = &self.inventories.data;
+        let held = data.format.as_ref();
+        let held = held.and_then(|f| f.contents(&data.table, &stack.components));
+        let Some((_, inside)) = held else {
+            return;
+        };
+        let (world, at) = (e.world().to_owned(), e.position);
+        for stack in inside {
+            self.fling_item(&world, at, [0.0, 0.2, 0.0], stack);
+        }
     }
 }

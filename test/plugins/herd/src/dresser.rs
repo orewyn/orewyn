@@ -3,7 +3,9 @@
 //! have, and a pufferfish puffs up. A panda takes its dress off again while a player holds a bone.
 //! A shulker sits on a wall and opens, and shuts for a bone.
 //! A shut shulker turns arrows away until it opens. For a clock it shuts and asks to turn a cow
-//! away, which is no projectile. For a stick it shuts and throws arrows back. A sniffer digs, and rises for a bone. In love, it names another sniffer in love as its mate.
+//! away, which is no projectile. For a stick it shuts and throws arrows back. A sniffer digs,
+//! and rises for a bone. An enderman carries a block, angry, and lets go of it for a bone. In
+//! love, it names another sniffer in love as its mate.
 
 use alloc::vec::Vec;
 
@@ -43,6 +45,8 @@ impl Dresser {
             "creaking" => looks.flag("active", true).flag("crumbling", true),
             "warden" => looks.number("anger", 80),
             "creeper" => looks.flag("charged", true),
+            // A grass block without snow.
+            "enderman" => looks.number("carried_block", 9).flag("angry", true),
             "evoker" => looks.name("spell", "fangs").flag("celebrating", true),
             "piglin" => looks.flag("dancing", true).flag("charging_crossbow", true),
             "pillager" => looks
@@ -68,6 +72,9 @@ impl Dresser {
                 .flag("active", false)
                 .flag("crumbling", false),
             "warden" => MobLooks::default().number("anger", 0),
+            "enderman" => MobLooks::default()
+                .number("carried_block", 0)
+                .flag("angry", false),
             "panda" => panda(false),
             "shulker" => MobLooks::default().number("peek", 0),
             "sniffer" => MobLooks::default().name("state", "rising"),

@@ -146,6 +146,10 @@ impl WorldGenerator for WasmGenerator {
         self.find_one(world, sought, from.into())
     }
 
+    fn biomes(&self, world: &WorldCtx, positions: &[BlockPos]) -> Result<Vec<u32>, String> {
+        self.biomes_at(world, positions)
+    }
+
     fn locate_structure(
         &self,
         world: &WorldCtx,

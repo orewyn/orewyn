@@ -19,7 +19,9 @@ impl State {
             let looks = format.as_ref().map(|f| f.appearance(&e.kind, &e.nbt));
             looks.unwrap_or_default()
         };
-        let (before, after) = (looks(old), looks(new));
+        let (mut before, mut after) = (looks(old), looks(new));
+        before.extend(self.carried_of(&old.kind, &old.nbt));
+        after.extend(self.carried_of(&new.kind, &new.nbt));
         let loose = new.loose.as_ref().and_then(|l| self.revive_loose(l));
         let gear = self.gear_of(&new.kind, &new.nbt);
         let Some(mut entity) = self.entities.all.remove(&id) else {

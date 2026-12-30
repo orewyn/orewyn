@@ -1,0 +1,12 @@
+# Draws the biome preview of each map that loot makes, for the integration tests of
+# `orewyn:loot/map` and `fetch-biomes`.
+[[plugin]]
+id = "test:preview"
+version = "1.0.0"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:blocks/read", "host:maps/write", "host:worlds/read"]
+
+[plugin.events."orewyn:loot/map"]
+react = true

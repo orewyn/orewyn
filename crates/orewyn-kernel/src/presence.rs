@@ -3,6 +3,10 @@
 mod change;
 mod join;
 
+use crate::kernel::events::chain::New;
+use crate::kernel::events::state::Reply;
+use crate::kernel::events::wire::Body;
+use crate::kernel::tick::SWITCH;
 use crate::model::{EdgeEvent, Input, Notice};
 use tokio::sync::oneshot;
 use uuid::Uuid;
@@ -105,6 +109,10 @@ impl State {
                 let sender = crate::kernel::NEAREST_SENDER;
                 self.job_reply(Input::Nearest, Job::Search, sender, reply);
             }
+            EdgeEvent::Biomes(reply) => {
+                let sender = crate::kernel::replies::BIOMES_SENDER;
+                self.job_reply(Input::Biomes, Job::Search, sender, reply);
+            }
             EdgeEvent::Rendered(reply) => {
                 let sender = crate::kernel::IMAGES_SENDER;
                 self.job_reply(Input::Rendered, Job::Render, sender, reply);
@@ -126,6 +134,15 @@ impl State {
             }
             EdgeEvent::Folder(change) => self.folder_changed(*change),
             EdgeEvent::Http(call) => self.http_request(*call),
+            EdgeEvent::Switching { request, answer } => {
+                self.note(|| Input::Switching(request.clone()));
+                self.deferred.push(New {
+                    event: SWITCH.to_owned(),
+                    world: String::new(),
+                    body: Body::Switch(request),
+                    reply: Some(Reply::Switch(answer)),
+                });
+            }
             EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
             EdgeEvent::Left { uuid } => self.quit(uuid),
         }

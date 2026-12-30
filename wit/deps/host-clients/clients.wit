@@ -73,8 +73,9 @@ interface read {
 interface manage {
   use host:types/handles@0.2.0.{player-handle};
 
-  /// Ends the player's connection; the client shows `reason`.
-  kick: func(player: player-handle, reason: string) -> result<_, string>;
+  /// Ends the player's connection; the client shows `reason`, a `text` in the
+  /// wire form of `host:display`.
+  kick: func(player: player-handle, reason: list<u8>) -> result<_, string>;
 
   /// Moves the player within its world: a setback. Until the client confirms the teleport, the host
   /// drops its moves, and the player's position is the target from this tick.

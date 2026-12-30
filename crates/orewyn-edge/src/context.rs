@@ -177,6 +177,12 @@ impl EdgeContext {
         })
     }
 
+    /// The dimension type of a world.
+    pub(crate) fn dimension_type(&self, world: &str) -> &str {
+        let kind = self.settings.dimension_types.get(world);
+        kind.map_or("minecraft:overworld", String::as_str)
+    }
+
     /// The chunks around a player that the client sees.
     #[must_use]
     pub fn view_distance(&self) -> u32 {

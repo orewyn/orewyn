@@ -3,10 +3,11 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::types::{BossEventOperation, ServerLink};
-use crate::protocol::{Either, IdOr};
+use crate::protocol::{Either, IdOr, Nbt, TextComponent};
 
 use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::packs::PackShown;
+use crate::tools::testclient::play::reason_of;
 use crate::tools::testclient::seen::Seen;
 
 mod board;
@@ -20,6 +21,14 @@ pub(crate) const fn changes(affected: &mut bool, seen: &Seen) -> bool {
     let had = *affected;
     *affected = !effects.is_empty();
     had || *affected
+}
+
+/// The key that the client translates, or the reason as [`markup`] writes it.
+fn disconnect_reason(reason: &TextComponent) -> String {
+    match reason.as_nbt() {
+        Nbt::Compound(c) if c.get("translate").is_some() => reason_of(reason).unwrap_or_default(),
+        _ => markup(reason),
+    }
 }
 
 /// What one packet shows on its own, if anything.
@@ -49,9 +58,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
         Clientbound::ClearTitles(c) => Seen::TitlesCleared(c.reset_times),
-        Clientbound::Disconnect(d) => Seen::Disconnected(
-            crate::tools::testclient::play::reason_of(&d.reason).unwrap_or_default(),
-        ),
+        Clientbound::Disconnect(d) => Seen::Disconnected(disconnect_reason(&d.reason)),
         Clientbound::PlayerPosition(p) => {
             let pos = &p.change.position;
             Seen::Teleport {
