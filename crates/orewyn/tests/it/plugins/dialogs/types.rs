@@ -5,7 +5,7 @@ use crate::common;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, next_seen, seen};
+use common::worlds::{TWO_WORLDS, join, next_seen, nothing_for};
 use orewyn::tools::testclient::{Seen, ShownDialog, TestClient};
 
 async fn shown(client: &mut TestClient) -> ShownDialog {
@@ -40,7 +40,7 @@ async fn a_plugin_shows_every_type_of_dialog() {
     ann.click_dialog(0, &[("note", "a\nb\nc\nd")])
         .await
         .unwrap();
-    assert_eq!(seen(&mut ann, 500).await, []);
+    nothing_for(&mut ann, 500, |_| true).await;
     ann.click_dialog(0, &[("note", "a\nb")]).await.unwrap();
     assert_eq!(
         next_seen(&mut ann).await,

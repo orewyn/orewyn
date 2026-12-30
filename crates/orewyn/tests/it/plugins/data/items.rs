@@ -1,6 +1,7 @@
 //! Values through what happens to their owner: an item that is dropped, picked up, split and
 //! stacked, a block that a piston moves, and a read of the wrong kind (ADR-0424).
 
+use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::play::Clientbound;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -8,9 +9,9 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::protocol::{Nbt, NbtCompound};
 
-use super::{ALL, Player, say, start, start_in};
+use super::{ALL, Player, order, say, start, start_in};
 use crate::common::building::{assert_blocks, dig, state_of};
-use crate::common::worlds::seen;
+use crate::common::holds::until_holds;
 
 /// The first slot of the hotbar in the player's own window.
 const FIRST: i16 = 36;
@@ -33,7 +34,7 @@ async fn an_item_keeps_every_value_when_dropped_picked_up_split_and_stacked() {
         let stacks: Vec<String> = counts.iter().map(|n| format!("{n}x[{ALL}]")).collect();
         stacks.join(" ")
     };
-    say(&mut ann, "full").await;
+    order(&mut ann, "full").await;
     assert_eq!(say(&mut ann, "holds").await, held(&[4]));
 
     dig(
@@ -53,6 +54,7 @@ async fn an_item_keeps_every_value_when_dropped_picked_up_split_and_stacked() {
             .unwrap();
         ann.wait(600).await;
     }
+    ann.until(|ann| ann.own.at(36).is_some()).await;
     assert_eq!(say(&mut ann, "holds").await, held(&[4]));
 
     right_click(&mut ann, FIRST).await;
@@ -132,7 +134,7 @@ async fn an_item_that_a_creative_player_moves_keeps_every_value() {
     ann.wait(300).await;
     assert_eq!(say(&mut ann, "holds").await, format!("{count}x[{ALL}]"));
     // What the plugin gives next is the same item, so the two stack.
-    say(&mut ann, "full").await;
+    order(&mut ann, "full").await;
     assert_eq!(
         say(&mut ann, "holds").await,
         format!("{}x[{ALL}]", 2 * count)
@@ -145,13 +147,16 @@ async fn a_block_that_a_piston_moves_loses_its_values() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
     instance.command("setblock 4 63 4 gold_block");
-    ann.wait(500).await;
-    say(&mut ann, "gmark").await;
+    let gold = |at: [i32; 3]| {
+        move |c: &TestClient| c.block_at(at[0], at[1], at[2]) == state_of("gold_block")
+    };
+    until_holds(&mut ann.client, gold([4, 63, 4])).await;
+    order(&mut ann, "gmark").await;
     assert_eq!(say(&mut ann, "gread").await, "[Some(1), None]");
 
     instance.command("setblock 3 63 4 piston[facing=east]");
     instance.command("setblock 2 63 4 redstone_block");
-    seen(&mut ann.client, 1000).await;
+    until_holds(&mut ann.client, gold([5, 63, 4])).await;
     assert_blocks(&ann.client, &[([5, 63, 4], state_of("gold_block"))]);
     assert_eq!(say(&mut ann, "gread").await, "[None, None]");
     instance.shutdown().await;
@@ -161,7 +166,7 @@ async fn a_block_that_a_piston_moves_loses_its_values() {
 async fn a_read_of_another_kind_or_of_no_value_gets_nothing() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
-    say(&mut ann, "set").await;
+    order(&mut ann, "set").await;
     assert_eq!(say(&mut ann, "mistype").await, "None None None");
     instance.shutdown().await;
 }
