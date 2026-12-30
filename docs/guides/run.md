@@ -19,6 +19,20 @@ cargo xtask extract-data          # add --java <path> if `java` is older than 25
 ./target/release/orewyn
 ```
 
+## Run a release
+
+A [release](https://github.com/orewyn/orewyn/releases) has `orewyn` and `cargo-orewyn` for Linux, Windows and macOS, on x86-64 and ARM64 ([platforms](../design/technology.md#platforms)). It does not hold Mojang's data, and the task that makes the data runs only in a checkout of the same version. So you still need rustup and Java once:
+
+```sh
+git clone --branch v0.1.0 --depth 1 https://github.com/orewyn/orewyn.git   # the version of the release
+cd orewyn
+cargo xtask extract-data
+```
+
+Unpack the archive, check it against `SHA256SUMS`, and start `orewyn` in the checkout, or set `data-dir` to its `data/vanilla` folder.
+
+The programs are not signed. On macOS, remove the mark of the download: `xattr -d com.apple.quarantine orewyn`. On Windows, let only the user that runs the instance read its folder: the instance does not check that there.
+
 ## Build time
 
 Almost all of Orewyn is one crate, so the build is mostly that crate and the link of the binary. On a 4-core cloud machine (Xeon 2.1 GHz), with the crates downloaded:

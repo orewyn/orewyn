@@ -14,7 +14,9 @@ Orewyn is modular. The core has what every game needs. By default, it does not h
 
 ## Run Orewyn
 
-You need [rustup](https://rustup.rs), [Java 25](https://adoptium.net) or newer, and a 26.4.1 client.
+Each week a [release](https://github.com/orewyn/orewyn/releases) has the programs for Linux, Windows and macOS. They read the vanilla data that step 2 makes, so for now you need the code of the same release too. See [run a release](docs/guides/run.md#run-a-release).
+
+To build it yourself, you need [rustup](https://rustup.rs), [Java 25](https://adoptium.net) or newer, and a 26.4.1 client.
 
 1. Get the code and build it.
 
