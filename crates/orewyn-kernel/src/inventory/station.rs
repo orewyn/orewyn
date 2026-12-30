@@ -2,7 +2,6 @@
 //! follows when a click takes from one.
 
 use orewyn_shared::world::behaviour::{Effect, Pos};
-use orewyn_shared::world::ticks::TickRandom;
 
 use crate::model::item::ItemStack;
 use crate::model::{Deed, Station};
@@ -20,8 +19,6 @@ use orewyn_contracts::BlockHook;
 const GROUND: i32 = 1042;
 /// The sound of a banner from a loom.
 const WOVEN: &str = "ui.loom.take_result";
-/// Keeps the experience of a grindstone apart from other draws.
-const SALT: u64 = 0x6772_696e;
 
 impl State {
     /// Opens a working station for a plugin, with no block: what it holds goes back to the
@@ -170,9 +167,7 @@ impl State {
             }
             Make::Grind => {
                 if let Some(open) = block {
-                    let points =
-                        answered.unwrap_or_else(|| self.ground_experience(open.used, &inputs));
-                    self.ground(&open.world, open.used, points);
+                    self.ground(&open.world, open.used, answered.unwrap_or(0));
                 }
             }
             Make::Weave => {
@@ -182,18 +177,6 @@ impl State {
             }
             Make::Smith | Make::Cut(_) | Make::Chart | Make::Anvil | Make::Trade => {}
         }
-    }
-
-    /// What vanilla pays for stripping `inputs` at the grindstone at `pos`.
-    fn ground_experience(&self, pos: Pos, inputs: &[Option<&ItemStack>]) -> u32 {
-        let grinding = self.inventories.data.recipes.grinding.as_ref();
-        let least = grinding.map_or(0, |g| g.experience(inputs));
-        if least == 0 {
-            return 0;
-        }
-        let [x, y, z] = pos.map(|v| i64::from(v).cast_unsigned());
-        let mut random = TickRandom::new(&[SALT, self.tick, x, y, z]);
-        least + random.next_below(least)
     }
 
     /// The orbs and the sound of a used grindstone.

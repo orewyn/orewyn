@@ -19,7 +19,7 @@ interface edit {
   /// Turns on the vanilla recipes of the kind `kind`, which the instance reads from its data:
   /// `crafting`, every type of the crafting grid, or `stonecutting`. They stay vanilla's, so
   /// `remove` hides one and `add` under its ID replaces it. A kind is on while at least one
-  /// plugin has it on, or `vanilla:crafting` is on.
+  /// plugin has it on.
   turn-on-vanilla: func(kind: string) -> result<_, string>;
 }
 

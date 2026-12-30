@@ -1,17 +1,17 @@
-//! Beacons and conduits: what a client sees on a beacon and which effects each gives.
+//! Beacons: what a client sees on the screen and pays there.
 
 use crate::common::clock;
-use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
 
-use common::building::{joined, registry_id, start, world};
+use common::building::{joined, registry_id, world};
 use common::inventory::{Player, some};
+use common::setups::start_claiming;
 use common::worlds::seen_until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
-use orewyn::tools::testclient::{Effected, Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 const BEACON: [i32; 3] = [2, 63, 0];
 /// A block high above the beacon.
@@ -82,35 +82,13 @@ async fn payment_kept(player: &mut Player) {
     player.until(back).await;
 }
 
-/// The amplifier, the duration and whether it is ambient, of the next start of `name`.
-async fn given(player: &mut Player, name: &str) -> (i32, i32, bool) {
-    let id = effect(name);
-    let deadline = clock::now() + Duration::from_secs(30);
-    loop {
-        let got = player.client.effected_in(Duration::from_millis(500)).await;
-        for event in got.unwrap() {
-            if let Effected::Started {
-                effect,
-                amplifier,
-                duration,
-                flags,
-            } = event
-                && effect == id
-            {
-                return (amplifier, duration, flags & 1 != 0);
-            }
-        }
-        assert!(clock::now() < deadline, "no {name}");
-    }
-}
-
 #[tokio::test]
-async fn a_paid_beacon_gives_its_power_and_keeps_it_over_a_restart() {
+async fn a_paid_beacon_keeps_its_power_over_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     // Without light every block lets a beam pass.
     let config = world("survival", 0.5, Some(&dir.path().join("world")))
         + "lighting = \"vanilla:lighting\"\n";
-    let instance = start(&config, "stone").await;
+    let (instance, _dir) = start_claiming("beacon", "beacon", &config).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     pyramid(&instance, 1);
     // Stone above stops the beam.
@@ -142,13 +120,10 @@ async fn a_paid_beacon_gives_its_power_and_keeps_it_over_a_restart() {
         .await;
     ann.until(|p| p.screen().at(0).is_none()).await;
     ann.close().await;
-    let (amplifier, duration, ambient) = given(&mut ann, "speed").await;
-    assert_eq!((amplifier, ambient), (0, true));
-    assert!((200..=220).contains(&duration), "{duration}");
     drop(ann);
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let (instance, _dir) = start_claiming("beacon", "beacon", &config).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.select_slot(8).await.unwrap();
     open_with_levels(&mut ann, 1).await;
@@ -160,7 +135,7 @@ async fn a_paid_beacon_gives_its_power_and_keeps_it_over_a_restart() {
 #[tokio::test]
 async fn a_spectator_pays_no_beacon() {
     let config = world("survival", 0.5, None) + "lighting = \"vanilla:lighting\"\n";
-    let instance = start(&config, "stone").await;
+    let (instance, _dir) = start_claiming("beacon", "beacon", &config).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     pyramid(&instance, 1);
     instance.command("setblock 2 63 0 beacon");
@@ -193,8 +168,8 @@ async fn a_spectator_pays_no_beacon() {
 }
 
 #[tokio::test]
-async fn a_full_pyramid_doubles_a_power_and_payment_left_in_it_is_dropped() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+async fn a_full_pyramid_takes_a_doubled_power_and_drops_payment_left_in_it() {
+    let (instance, _dir) = start_claiming("beacon", "beacon", &world("survival", 0.5, None)).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     pyramid(&instance, 4);
     instance.command("setblock 2 63 0 beacon");
@@ -213,32 +188,5 @@ async fn a_full_pyramid_doubles_a_power_and_payment_left_in_it_is_dropped() {
     ann.until(|p| p.screen().at(0).is_some()).await;
     ann.close().await;
     assert_eq!(ann.own.total(common::building::item("iron_ingot")), 0);
-    let (amplifier, duration, _) = given(&mut ann, "speed").await;
-    assert_eq!(amplifier, 1);
-    assert!((300..=340).contains(&duration), "{duration}");
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_framed_conduit_gives_conduit_power_to_a_player_in_water() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("fill 1 66 -1 3 68 1 water");
-    instance.command("setblock 2 67 0 conduit");
-    // The three rings of the frame, five blocks wide.
-    for a in -2_i32..=2 {
-        for b in -2_i32..=2 {
-            if a.abs() == 2 || b.abs() == 2 {
-                instance.command(&format!("setblock {} {} 0 prismarine", 2 + a, 67 + b));
-                instance.command(&format!("setblock {} 67 {b} prismarine", 2 + a));
-                instance.command(&format!("setblock 2 {} {b} prismarine", 67 + a));
-            }
-        }
-    }
-    // Ann stands in water.
-    instance.command("setblock 0 63 0 water");
-    let (amplifier, duration, ambient) = given(&mut ann, "conduit_power").await;
-    assert_eq!((amplifier, ambient), (0, true));
-    assert!((220..=260).contains(&duration), "{duration}");
     instance.shutdown().await;
 }

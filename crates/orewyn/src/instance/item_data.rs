@@ -1,8 +1,6 @@
 //! The items, tags and recipes of `data/vanilla`, as the kernel wants them
 //! ([ADR-0173](../../../docs/adr/ADR-0173-item-facts-and-recipes-from-the-data.md)).
 
-#[cfg(test)]
-mod anvil_recorded;
 mod book;
 mod brewing;
 mod edits;
@@ -100,18 +98,27 @@ fn one_or_many(value: &Value) -> Vec<&Value> {
         .map_or_else(|| vec![value], |a| a.iter().collect())
 }
 
-/// The items with vanilla's recipes and no data pack.
+/// Vanilla's data with each recipe given as a pack gives it, so that the readers are tried on
+/// every recipe of vanilla.
+#[cfg(test)]
+pub(crate) fn vanilla_content(data_dir: &Path) -> anyhow::Result<Content> {
+    let mut content = Content::vanilla(&data_dir.join(VERSION_NAME))?;
+    for recipe in content.recipes.values_mut() {
+        recipe.pack = true;
+    }
+    Ok(content)
+}
+
+/// The items with [`vanilla_content`].
 #[cfg(test)]
 pub(crate) fn load_vanilla(
     data_dir: &Path,
     ids: &BTreeMap<String, i32>,
 ) -> anyhow::Result<Arc<ItemData>> {
-    let content = Content::vanilla(&data_dir.join(VERSION_NAME))?;
-    load(data_dir, ids, true, &Arc::new(content))
+    load(data_dir, ids, &Arc::new(vanilla_content(data_dir)?))
 }
 
-/// Reads the items and recipes. `ids` is the item registry; `vanilla` is whether
-/// vanilla's recipes are read too.
+/// Reads the items and the recipes of the packs. `ids` is the item registry.
 ///
 /// # Errors
 ///
@@ -119,19 +126,17 @@ pub(crate) fn load_vanilla(
 pub(crate) fn load(
     data_dir: &Path,
     ids: &BTreeMap<String, i32>,
-    vanilla: bool,
     content: &Arc<Content>,
 ) -> anyhow::Result<Arc<ItemData>> {
     let version = data_dir.join(VERSION_NAME);
     let files = prepared::keep(data_dir, &prepared::ITEMS, || files::read(&version, ids))?;
-    build(files, &version, vanilla, content)
+    build(files, &version, content)
 }
 
 /// Applies the tags and packs of `content` to the vanilla `files`.
 fn build(
     files: ItemFiles,
     version: &Path,
-    vanilla: bool,
     content: &Arc<Content>,
 ) -> anyhow::Result<Arc<ItemData>> {
     let tags = |registry: &'static str| Tags {
@@ -142,14 +147,13 @@ fn build(
     let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
     let stations = files.stations;
     let recipes = load::recipes(
-        vanilla,
         &stations,
         &table,
         content,
         &format,
         &edits::Changes::default(),
     )?;
-    let edits = edits::Editor::new(vanilla, stations, table.clone(), Arc::clone(content));
+    let edits = edits::Editor::new(stations, table.clone(), Arc::clone(content));
     let trades = trades::load(&files.trades, &table, &content.tags, &*format)?;
     Ok(Arc::new(ItemData {
         edits: Some(edits),

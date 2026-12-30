@@ -1,6 +1,7 @@
 //! The game rules `limited_crafting`, `max_command_forks` and `global_sound_events`, as a
 //! client sees them (issue #1070).
 
+use crate::common::recipes;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{BookSeen, Seen, TestClient};
 
@@ -29,7 +30,8 @@ fn unlocked(ann: &Player) -> usize {
 
 #[tokio::test]
 async fn limited_crafting_makes_only_unlocked_recipes_and_tells_the_client() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut client = joined(&instance, "Ann").await;
     instance.command("gamerule limited_crafting true");
     let limited = Seen::LimitedCrafting(true);

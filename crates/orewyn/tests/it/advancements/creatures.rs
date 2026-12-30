@@ -2,6 +2,7 @@
 //! (issue #1191).
 
 use crate::common::clock::InGame;
+use crate::common::recipes;
 use std::path::Path;
 use std::time::Duration;
 
@@ -131,6 +132,7 @@ async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
 async fn trimming_armour_and_smoked_honey_earn_their_advancements() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    recipes::pack(&folder);
     let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let items = [

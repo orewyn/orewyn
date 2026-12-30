@@ -2,6 +2,7 @@
 //! can do the counting (issue #1619).
 
 use crate::common::clock;
+use crate::common::recipes;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -33,7 +34,9 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
         .toggle("vanilla:statistics", false)
         .toggle("vanilla:recipe-book", false);
     common::logs::capture();
-    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = standing(&instance, "Ann", 300).await;
 
     instance.command("give Ann dirt 3");

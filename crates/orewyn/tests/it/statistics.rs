@@ -1,6 +1,7 @@
 //! What a player does is counted as vanilla counts it, sent when the statistics
 //! screen asks, and kept.
 
+use crate::common::recipes;
 use std::collections::BTreeMap;
 
 use crate::common;
@@ -122,6 +123,7 @@ async fn craft_mine_walk(instance: &Instance, ann: &mut Player) {
 async fn walking_mining_and_crafting_show_on_the_screen_and_are_kept() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    recipes::pack(&folder);
     let config = world("survival", 0.5, Some(&folder));
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);

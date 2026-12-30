@@ -191,7 +191,7 @@ impl State {
             levels: offer.levels,
             lapis: offer.lapis,
             clue: self.clue(&result),
-            result: Some(result),
+            result,
         })
     }
 

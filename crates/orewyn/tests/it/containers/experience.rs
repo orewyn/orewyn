@@ -2,6 +2,7 @@
 
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use super::place_and_open;
 use common::building::{joined, start, world};
@@ -31,6 +32,7 @@ async fn smelted(instance: &Instance) -> (Player, i32) {
 async fn taking_from_a_furnace_pays_the_experience_once_and_it_is_kept() {
     hurry();
     let dir = tempfile::tempdir().unwrap();
+    recipes::pack(&dir.path().join("world"));
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let (mut ann, window) = smelted(&instance).await;
@@ -55,6 +57,7 @@ async fn taking_from_a_furnace_pays_the_experience_once_and_it_is_kept() {
 async fn a_broken_furnace_drops_the_experience_that_it_owes() {
     hurry();
     let dir = tempfile::tempdir().unwrap();
+    recipes::pack(&dir.path().join("world"));
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let (mut ann, _) = smelted(&instance).await;

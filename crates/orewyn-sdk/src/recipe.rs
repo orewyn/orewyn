@@ -1,6 +1,6 @@
 //! Recipes (`host:recipes`). With `host:recipes/write`, add crafting, cooking, stonecutting
 //! and smithing recipes, remove vanilla ones, and turn on vanilla's crafting and stonecutting
-//! recipes while `vanilla:crafting` is off. With `host:recipes/read`, ask what the
+//! recipes. With `host:recipes/read`, ask what the
 //! recipes of the instance make. Both need a world-aware plugin world.
 //!
 //! Edit in a reaction to [`orewyn:recipe/load`](crate::events::RecipeLoad). The host keeps the
@@ -118,8 +118,8 @@ mod calls {
         /// cells or 9, row by row from the top left. It is `None` if no recipe takes them.
         /// A craft takes one item of every filled cell.
         ///
-        /// Vanilla's recipes are there only while `vanilla:crafting` is on or a plugin turned
-        /// them on ([`Ctx::turn_on_vanilla_recipes`]).
+        /// Vanilla's recipes are there only when a plugin turned them on
+        /// ([`Ctx::turn_on_vanilla_recipes`]).
         ///
         /// ```
         /// use orewyn::prelude::*;
@@ -155,13 +155,13 @@ mod calls {
             }))
         }
 
-        /// Turns on the vanilla recipes of one `kind` while `vanilla:crafting` is off. The
+        /// Turns on the vanilla recipes of one `kind`. The
         /// kind `crafting` is every type of the crafting grid, with dyeing and repairing. The
         /// other kind is `stonecutting`.
         ///
         /// They stay vanilla's, so any plugin can remove one, or add another under its ID.
         /// A kind is on while at least one plugin has it on, so call this in
-        /// `orewyn:recipe/load`. With `vanilla:crafting` on it changes nothing.
+        /// `orewyn:recipe/load`.
         ///
         /// ```
         /// use orewyn::prelude::*;

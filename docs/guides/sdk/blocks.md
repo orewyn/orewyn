@@ -379,7 +379,7 @@ fn chart(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, items: &[Option
 }
 ```
 
-A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says, and `vanilla:crafting` does not have to be on.
+A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says.
 
 To claim a campfire, claim `"minecraft:campfire"` or `"minecraft:soul_campfire"` with `smelt`.
 
@@ -396,7 +396,7 @@ For the recipes of the instance, those of other plugins included, request `host:
 - A take from a claimed anvil uses up the whole input, the levels and `used` of the addition; `used: 0` keeps it. The anvil wears as usual. The levels are at least 1, and a creative player pays none. A client says "Too Expensive!" from 40 levels on, but lets the player take the result.
 - The grindstone asks at each click and each change of its screen. Give the same result for the same stacks. The experience can differ each time, for example from a random draw: a take drops the experience of the answer for that click.
 - A grindstone takes only items that wear or have an enchantment. A take uses up both slots whole and drops the experience as orbs at the block, at most 1000 points. A shift click takes the result once.
-- A grindstone that no plugin claims makes nothing while `vanilla:crafting` is off.
+- A grindstone that no plugin claims makes nothing.
 - A loom takes banners, dyes and pattern items, and offers the patterns that the client shows. It offers none for a banner with six layers. The plugin is asked about the chosen pattern only. A take uses up one banner and one dye.
 - A cartography table takes a saved map, and paper, an empty map or a glass pane. The instance keeps the maps: it shows no result for a map that the save does not hold, or that cannot be scaled or locked. A take uses up one of each.
 - The loom and the cartography table ask at each click and each change of their screen. Give the same answer for the same arguments.
@@ -437,7 +437,7 @@ impl Beacons {
 
 - A beacon asks every 80 ticks while its beam reaches the sky and it has a layer, also before a player paid. A conduit asks every 40 ticks while 16 or more frame blocks surround it in water.
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
-- A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
+- A beacon or conduit that no plugin claims gives nothing. A failed call gives nothing until the next look.
 
 ## Containers with a loot table
 
@@ -514,7 +514,7 @@ Only a block that you claim with `entity-contact` has entities to count. Ask in 
 
 In a hook, `level.container` reads a container block and `level.set_container` writes it. Both apply at once, in the order of your other writes, and comparators react. They need `host:inventory/read` and `host:inventory/write`. Use them in a hook in place of `ctx.container`, which answers as of the start of the tick.
 
-`ctx.crafting_recipe` says what a grid of 4 or 9 cells crafts and what stays in it. It needs `host:recipes/read`. Vanilla's recipes are there only while `vanilla:crafting` is on or a plugin turned them on.
+`ctx.crafting_recipe` says what a grid of 4 or 9 cells crafts and what stays in it. It needs `host:recipes/read`. Vanilla's recipes are there only when a plugin turned them on.
 
 ```toml
 [plugin.permissions]

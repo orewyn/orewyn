@@ -4,6 +4,7 @@
 use super::advancements::{Told, WORLD, heard};
 use crate::common;
 use crate::common::clock::{InGame, hurry};
+use crate::common::recipes;
 use crate::mobs_hurt::{next, spawned};
 
 use common::building::{item, joined, with_mobs};
@@ -121,7 +122,8 @@ async fn a_trade_that_a_plugin_tells_of_counts_for_villager_trade_criteria() {
 #[tokio::test]
 async fn a_plugin_gives_and_takes_the_recipes_of_the_recipe_book() {
     let dir = plugins::package_of("orewyn_test_progress");
-    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let (_world, world) = recipes::given(WORLD);
+    let extra = format!("keep-alive-interval-ms = 100\n{}{world}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
     let mut ann = Player::new(joined(&running.instance, "Ann").await);
     ann.synced().await;

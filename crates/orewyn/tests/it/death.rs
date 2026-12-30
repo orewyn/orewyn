@@ -7,11 +7,12 @@ use crate::drops::carried;
 use crate::statistics::Screen;
 use common::beds::{died, kill, player};
 use common::building::{item, joined, start, world};
-use common::inventory::{Player, some};
 use common::status::online;
-use common::worlds::{fought_until, nothing_for, others_until, seen_until};
+use common::worlds::{fought_until, others_until, seen_until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
+
+mod grid;
 
 struct Fight {
     instance: Instance,
@@ -225,26 +226,5 @@ async fn a_player_who_leaves_while_dead_comes_back_at_the_spawn_point() {
     let hurt = |got: &[Fought]| got.contains(&Fought::Health(12.0));
     let got = fought_until(&mut bob, hurt).await;
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
-    f.instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_death_with_a_full_crafting_grid_drops_no_result() {
-    let mut f = fight(&[]).await;
-    f.instance.command("clear Bob");
-    f.instance.command("give Bob oak_log");
-    let mut bob = Player::new(f.bob);
-    bob.until(|p| p.own.at(36) == some("oak_log", 1)).await;
-    // The log goes from the hotbar into the grid, which shows four planks.
-    bob.pick(36).await;
-    bob.pick(1).await;
-    bob.until(|p| p.own.total(item("oak_planks")) == 4).await;
-    assert_eq!(bob.own.total(item("oak_planks")), 4, "{:?}", bob.own);
-    f.bob = bob.client;
-    f.kill(died).await;
-    let log = |got: &[Seen]| got.iter().any(|s| lies(s, "oak_log"));
-    let got = seen_until(&mut f.ann, |_, got| log(got)).await;
-    assert!(!got.iter().any(|s| lies(s, "oak_planks")), "{got:?}");
-    nothing_for(&mut f.ann, 500, |s| lies(s, "oak_planks")).await;
     f.instance.shutdown().await;
 }

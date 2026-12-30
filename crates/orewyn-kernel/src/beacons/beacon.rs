@@ -1,8 +1,7 @@
-//! The beacon: its pyramid, its beam and the effects of its powers.
+//! The beacon: its pyramid and its beam.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
-use super::powers;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::Deed;
@@ -44,9 +43,8 @@ impl State {
             self.show_viewers(world, pos, None);
         }
         if levels > 0 {
-            match self.station(world, pos, BlockHook::Beacon) {
-                Some(owner) => self.claimed_beacon(world, pos, owner, levels, beacon),
-                None => self.give_powers(world, pos, levels, beacon),
+            if let Some(owner) = self.station(world, pos, BlockHook::Beacon) {
+                self.claimed_beacon(world, pos, owner, levels, beacon);
             }
             self.source_sound(world, pos, "beacon.ambient");
         }
@@ -100,24 +98,6 @@ impl State {
             (-r..=r).all(|dx| (-r..=r).all(|dz| base([x + dx, y - r, z + dz])))
         };
         (1..=LAYERS).take_while(complete).last().unwrap_or(0)
-    }
-
-    /// Gives the effects to the players within ten blocks for each layer and ten more, as
-    /// high up as they are.
-    fn give_powers(&mut self, world: &str, pos: Pos, levels: u8, beacon: BeaconData) {
-        let effects = powers::effects(levels, beacon.primary, beacon.secondary);
-        if effects.is_empty() {
-            return;
-        }
-        let range = f64::from(levels) * 10.0 + 10.0;
-        let [x, y, z] = pos.map(f64::from);
-        let low = [x - range, y - range, z - range];
-        let high = [x + 1.0 + range, f64::INFINITY, z + 1.0 + range];
-        for player in self.players_in(world, low, high) {
-            for effect in &effects {
-                self.give_effect_to(player, effect.clone());
-            }
-        }
     }
 
     /// Tells the advancements of the players near a pyramid that has just begun to shine.

@@ -5,7 +5,6 @@ pub(crate) use components::decode;
 pub(crate) use slots::{read_slots, write_slots};
 pub(crate) use stack::read_stack;
 
-mod anvil;
 mod appearance;
 mod beacon;
 mod book_text;

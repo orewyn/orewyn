@@ -10,7 +10,6 @@ use crate::model::item::{ItemData, MapStore};
 use crate::model::scoreboard::{Scoreboard, ScoreboardStore};
 use crate::model::statistics::Statistics;
 use crate::model::{CommandStore, PlayerStore, SavedPlayer};
-use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{
     AnvilCommandStorage, AnvilMaps, AnvilScoreboard, PlayerData, WorldFolder, player_nbt,
     player_of_nbt,
@@ -188,8 +187,7 @@ pub(crate) fn settings(
     packs: &Arc<orewyn_datapack::Packs>,
     content: &Arc<orewyn_datapack::Content>,
 ) -> anyhow::Result<PlayerSettings> {
-    let crafting = Parts::of(&config.plugins.toggles)?.on(Part::Crafting);
-    let items = crate::instance::item_data::load(&config.data_dir, ids, crafting, content)?;
+    let items = crate::instance::item_data::load(&config.data_dir, ids, content)?;
     let version = config.data_dir.join(crate::version::VERSION_NAME);
     let combat = crate::kernel::combat::CombatData::load_with(&version, content)?;
     let (scoreboard, saved_scoreboard) = scoreboard(config)?;

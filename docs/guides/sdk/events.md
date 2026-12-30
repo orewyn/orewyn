@@ -175,7 +175,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-While `vanilla:crafting` is off, the instance has only the recipes that plugins add. A plugin with `host:recipes/write` turns on vanilla's `crafting` recipes (every type of the crafting grid, dyeing and repairing included) or `stonecutting` recipes:
+The instance has only the recipes of data packs and those that plugins add. A plugin with `host:recipes/write` turns on vanilla's `crafting` recipes (every type of the crafting grid, dyeing and repairing included) or `stonecutting` recipes:
 
 ```rust
 use orewyn::events::{Reaction, RecipeLoad};
@@ -188,7 +188,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. With `vanilla:crafting` on, the call changes nothing. Cooking, smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
+They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. Cooking, smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
@@ -204,7 +204,7 @@ fn cooks(ctx: &mut Ctx) -> Result<bool, Error> {
 # let _ = cooks;
 ```
 
-The answer has the recipes of all plugins, and vanilla's cooking recipes when `vanilla:crafting` is on, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
+The answer has the recipes of all plugins, and those of data packs, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
 
 ## Advancements
 

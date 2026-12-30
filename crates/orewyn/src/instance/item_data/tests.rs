@@ -5,10 +5,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use orewyn_datapack::Content;
 use serde_json::Value;
 
-use super::{VERSION_NAME, build, files, json, load_vanilla};
+use super::{VERSION_NAME, build, files, json, load_vanilla, vanilla_content};
 use crate::instance::vanilla::items;
 use crate::model::item::{ItemData, ItemFiles, ItemStack, Merchant};
 
@@ -112,9 +111,9 @@ fn the_tables_of_the_prepared_file_equal_those_of_the_json_files() {
     let read = files::read(&version, &ids).unwrap();
     let kept: ItemFiles = postcard::from_bytes(&postcard::to_allocvec(&read).unwrap()).unwrap();
     assert_eq!(kept, read);
-    let content = Arc::new(Content::vanilla(&version).unwrap());
-    let made = build(read, &version, true, &content).unwrap();
-    let again = build(kept, &version, true, &content).unwrap();
+    let content = Arc::new(vanilla_content(data()).unwrap());
+    let made = build(read, &version, &content).unwrap();
+    let again = build(kept, &version, &content).unwrap();
     for id in ids.values() {
         assert_eq!(made.table.by_id(*id), again.table.by_id(*id));
     }

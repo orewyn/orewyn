@@ -165,6 +165,9 @@ impl Hosts {
 /// Why a config that still has a key that limits a plugin to part of an instance is refused.
 pub(crate) const RUNS_ONCE: &str = "the plugin now runs once, so delete this key";
 
+/// The switch of the crafting stations and vanilla's recipes, which left the instance.
+const CRAFTING: &str = "vanilla:crafting";
+
 /// Above any number of cores, and it bounds the threads that a typo starts.
 const MAX_THREADS: usize = 256;
 
@@ -177,6 +180,13 @@ fn threads(n: usize) -> Result<usize, ConfigError> {
 pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSettings, ConfigError> {
     if f.preset.is_some() {
         return Err(value("plugins.preset", RUNS_ONCE));
+    }
+    if f.entries.contains_key(CRAFTING) {
+        return Err(value(
+            "plugins.\"vanilla:crafting\"",
+            "Orewyn holds no crafting stations or vanilla recipes: install the plugin \
+             `fallow:crafting` for them, and delete this key",
+        ));
     }
     let mut out = PluginSettings {
         mode,

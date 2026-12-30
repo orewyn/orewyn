@@ -108,12 +108,7 @@ pub struct FishingLoot<'a> {
 ///
 /// Edits are kept for each plugin and keyed, so doing one again changes nothing.
 pub trait LootBook:
-    NumberBook
-    + super::enchanting::EnchantingTable
-    + super::anvil::AnvilBook
-    + core::fmt::Debug
-    + Send
-    + Sync
+    NumberBook + super::enchanting::EnchantingTable + core::fmt::Debug + Send + Sync
 {
     /// Reads the tables now, so that the first call of a plugin does not stall a tick.
     ///

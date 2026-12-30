@@ -1,7 +1,6 @@
 //! Screens with slots: chests, crafting grids, the furnace and the stations, as a client sees
 //! them.
 
-mod anvil;
 mod blocked;
 mod bundles;
 mod chests;

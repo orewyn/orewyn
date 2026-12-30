@@ -2,6 +2,7 @@
 //! (milestone 0.2.2).
 
 use crate::common;
+use crate::common::recipes;
 
 use super::{FLOOR, PLACED, survivor};
 use super::{collect, place_and_open};
@@ -15,6 +16,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 #[tokio::test]
 async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
     let dir = tempfile::tempdir().unwrap();
+    recipes::pack(&dir.path().join("world"));
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;

@@ -1,6 +1,7 @@
 //! The calls that a plugin needs to provide `/title`, `/recipe`, `/dialog`, `/test`,
 //! `/function` and `/return`.
 
+use crate::common::recipes;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -73,7 +74,12 @@ async fn a_plugin_that_takes_function_and_return_runs_functions_and_ends_them() 
 
 #[tokio::test]
 async fn a_plugin_sends_title_parts_counts_recipes_and_closes_dialogs() {
-    let (instance, mut ann, _folders) = ports("ports-screens").await;
+    let with_recipes = |world: &Path| {
+        packs(world);
+        recipes::pack(world);
+    };
+    let (instance, mut ann, _folders) =
+        started_with("orewyn_test_command_ports", "ports-screens", with_recipes).await;
 
     let title = Seen::Title {
         title: "Big".to_owned(),

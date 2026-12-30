@@ -1,6 +1,7 @@
 //! Reads the data packs again for a plugin, beside the ticks
 //! ([ADR-2267](../../../docs/adr/ADR-2267-plugins-reload-the-data-packs.md)).
 
+use crate::plugin::Parts as PluginParts;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -16,7 +17,6 @@ use crate::kernel::combat::CombatData;
 use crate::kernel::path::PathStates;
 use crate::model::item::ItemData;
 use crate::plugin::host::{PackFiles, PackReload};
-use crate::plugin::{Part, Parts as PluginParts};
 use crate::storage::anvil::WorldFolder;
 use crate::version::VERSION_NAME;
 
@@ -95,8 +95,7 @@ impl Reload {
         let version = config.data_dir.join(VERSION_NAME);
         let items = vanilla::items(&config.data_dir)?;
         let parts = PluginParts::of(&config.plugins.toggles).unwrap_or_default();
-        let mut items =
-            item_data::load(&config.data_dir, &items, parts.on(Part::Crafting), &content)?;
+        let mut items = item_data::load(&config.data_dir, &items, &content)?;
         // The edits of the plugins stay with the editor of the start.
         if let Some(data) = Arc::get_mut(&mut items) {
             data.edits.clone_from(&started.edits);

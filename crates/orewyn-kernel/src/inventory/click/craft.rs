@@ -51,10 +51,7 @@ impl Board<'_> {
                 Some(smithed) => smithed.made(&inputs),
                 None => self.recipes.smith(&inputs),
             },
-            Make::Grind => match &self.claimed.ground {
-                Some(ground) => ground.made(&inputs),
-                None => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
-            },
+            Make::Grind => self.claimed.ground.as_ref()?.made(&inputs),
             // The pattern item stays.
             Make::Weave => {
                 let woven = self.claimed.woven.as_ref()?.made(&inputs)?;

@@ -30,13 +30,11 @@ pub trait SpecialRecipe: Debug + Send + Sync {
     fn craft(&self, grid: &[Option<&ItemStack>], width: usize) -> Option<Made>;
 }
 
-/// The grindstone's one recipe, over its two inputs.
-pub trait Grinding: SpecialRecipe {
+/// What a client knows of a grindstone: what its two inputs take. A plugin says what comes
+/// of them.
+pub trait Grinding: Debug + Send + Sync {
     /// Whether a slot takes the stack.
     fn takes(&self, stack: &ItemStack) -> bool;
-
-    /// The experience that stripping these gives at least; up to one less comes on top.
-    fn experience(&self, grid: &[Option<&ItemStack>]) -> u32;
 }
 
 /// What a client knows of a loom: what its slots take, the patterns to choose from and the

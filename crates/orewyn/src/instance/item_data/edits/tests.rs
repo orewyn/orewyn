@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::instance::item_data::tests::{data, vanilla};
-use crate::instance::item_data::{VERSION_NAME, files};
+use crate::instance::item_data::{VERSION_NAME, files, vanilla_content};
 
 /// A shapeless recipe of one dirt whose result has these fields.
 fn of_dirt(result: &str) -> String {
@@ -83,14 +83,14 @@ fn edits_apply_once_and_leave_with_their_plugin() {
 #[test]
 fn a_plugins_edit_wins_over_a_pack() {
     let version = data().join(VERSION_NAME);
-    let mut content = Content::vanilla(&version).unwrap();
+    let mut content = vanilla_content(data()).unwrap();
     let text = of_dirt(r#"{"id":"minecraft:diamond"}"#).into();
     let packed = orewyn_datapack::Document { text, pack: true };
     content.recipes.insert("acme:gem".to_owned(), packed);
     let base = vanilla();
     let ids = crate::instance::vanilla::items(data()).unwrap();
     let stations = files::read(&version, &ids).unwrap().stations;
-    let editor = Editor::new(true, stations, base.table.clone(), Arc::new(content));
+    let editor = Editor::new(stations, base.table.clone(), Arc::new(content));
     let gems = |recipes: &Recipes, item: &str| {
         let shapeless = recipes.shapeless.iter().chain(&recipes.added.shapeless);
         shapeless.filter(|r| r.result.kind.name == item).count()
@@ -115,17 +115,6 @@ fn a_plugins_edit_wins_over_a_pack() {
         gems(&removed, "minecraft:diamond"),
         gems(&base.recipes, "minecraft:diamond")
     );
-}
-
-#[test]
-fn turning_on_a_kind_reads_nothing_again_with_vanillas_recipes_on() {
-    let data = vanilla();
-    let edits = data.edits.as_ref().unwrap();
-    assert!(edits.turn_on_vanilla("p", "crafting").is_ok());
-    assert!(edits.turn_on_vanilla("p", "stonecutting").is_ok());
-    let error = edits.turn_on_vanilla("p", "smelting").unwrap_err();
-    assert!(error.contains("`crafting` or `stonecutting`"), "{error}");
-    assert!(edits.take().is_none());
 }
 
 #[test]

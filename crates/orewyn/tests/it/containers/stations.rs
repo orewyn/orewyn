@@ -1,11 +1,11 @@
 //! The stations, the special recipes and the campfire: what a client sees at each
 //! (milestone 0.2.2).
 
-mod grindstone;
 mod unclaimed;
 
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use super::{FLOOR, PLACED, place_and_open};
 use common::building::{assert_blocks, give_ann, item, joined, start, state_of, world};
@@ -24,7 +24,8 @@ async fn ann_with(instance: &Instance, items: &[&str]) -> Player {
 
 #[tokio::test]
 async fn a_stonecutter_cuts_the_chosen_recipe() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = ann_with(&instance, &["stonecutter", "stone 10"]).await;
     place_and_open(&mut ann).await;
     let window = ann.window();
@@ -42,7 +43,8 @@ async fn a_stonecutter_cuts_the_chosen_recipe() {
 
 #[tokio::test]
 async fn a_smithing_table_trims_armour_once() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let items = [
         "smithing_table",
         "bolt_armor_trim_smithing_template 2",
@@ -76,7 +78,8 @@ async fn a_smithing_table_trims_armour_once() {
 
 #[tokio::test]
 async fn leather_armour_is_dyed_in_the_inventory_grid() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = ann_with(&instance, &["leather_chestplate", "red_dye"]).await;
     for (from, to) in [(36, 1), (37, 2)] {
         ann.pick(from).await;
@@ -94,7 +97,8 @@ async fn leather_armour_is_dyed_in_the_inventory_grid() {
 #[tokio::test]
 async fn food_cooks_on_a_campfire_and_drops_when_it_is_done() {
     hurry();
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = ann_with(&instance, &["campfire", "beef"]).await;
     ann.use_on(FLOOR).await;
     ann.client.select_slot(1).await.unwrap();

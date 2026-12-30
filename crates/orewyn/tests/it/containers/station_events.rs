@@ -2,6 +2,7 @@
 
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::recipes;
 
 use common::building::{give_ann, item, joined, start_plugins, world};
 use common::clients::only;
@@ -17,7 +18,9 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
     let dir = only("test:hands");
-    let instance = start_plugins(&dir, &world(mode, x, None)).await;
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let instance = start_plugins(&dir, &world(mode, x, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     give_ann(&instance, &mut ann, items).await;
     (instance, ann, dir)
@@ -91,7 +94,9 @@ async fn the_drop_key_crafts_and_throws_a_result() {
     hurry();
     common::logs::capture();
     let dir = only("test:hands").toggle("test:items-see", true);
-    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     give_ann(&instance, &mut ann, &["oak_log 2"]).await;
     ann.pick(36).await;
@@ -131,7 +136,9 @@ async fn the_drop_key_crafts_and_throws_a_result() {
 async fn stations(item: &str) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
     let dir = only("test:station");
-    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command(&format!("give Ann {item}"));
     ann.until(|p| p.own.at(36).is_some()).await;

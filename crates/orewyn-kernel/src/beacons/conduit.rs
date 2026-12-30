@@ -1,11 +1,6 @@
-//! The conduit: its water, its frame and Conduit Power.
-//!
-//! `ponytail:` a full frame does not attack hostile mobs, as mobs have no health yet.
-//! Upgrade path: mob combat.
+//! The conduit: its water and its frame.
 
-use crate::kernel::region::Position;
 use crate::kernel::tick::State;
-use crate::model::{Effect, EffectInstance};
 use orewyn_contracts::BlockHook;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
@@ -15,8 +10,6 @@ const EVERY: u64 = 40;
 const HUM: u64 = 80;
 /// The frame blocks that a conduit needs.
 const NEEDED: u8 = 16;
-/// How long Conduit Power lasts after a player leaves.
-const DURATION: i32 = 260;
 /// Vanilla's `#conduit_effect_block`.
 const FRAME: [&str; 4] = [
     "minecraft:prismarine",
@@ -49,11 +42,10 @@ impl State {
             } else if size == 0 && before > 0 {
                 self.source_sound(world, pos, "conduit.deactivate");
             }
-            if size > 0 {
-                match self.station(world, pos, BlockHook::Conduit) {
-                    Some(owner) => self.claimed_conduit(world, pos, owner, size),
-                    None => self.give_conduit_power(world, pos, size),
-                }
+            if size > 0
+                && let Some(owner) = self.station(world, pos, BlockHook::Conduit)
+            {
+                self.claimed_conduit(world, pos, owner, size);
             }
         }
         if size > 0 && self.tick.is_multiple_of(HUM) {
@@ -86,29 +78,6 @@ impl State {
             .count();
         let frame = u8::try_from(frame).unwrap_or(u8::MAX);
         if frame < NEEDED { 0 } else { frame }
-    }
-
-    /// Conduit Power for the players in water or rain within 16 blocks for each 7 frame blocks.
-    fn give_conduit_power(&mut self, world: &str, pos: Pos, frame: u8) {
-        let range = i32::from(frame / 7 * 16);
-        let centre = pos.map(f64::from);
-        let low = centre.map(|v| v - f64::from(range));
-        let high = centre.map(|v| v + f64::from(range) + 1.0);
-        for player in self.players_in(world, low, high) {
-            let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
-                continue;
-            };
-            // Between the blocks, as vanilla measures: the player's block to the conduit.
-            let away: f64 = (0..3).map(|i| (at[i].floor() - centre[i]).powi(2)).sum();
-            if away >= f64::from(range).powi(2) || !self.in_water_or_rain(player) {
-                continue;
-            }
-            let power = EffectInstance {
-                ambient: true,
-                ..EffectInstance::new(Effect::ConduitPower, 0, DURATION)
-            };
-            self.give_effect_to(player, power);
-        }
     }
 }
 

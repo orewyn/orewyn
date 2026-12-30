@@ -2,6 +2,7 @@
 //! a player with the screen open, and stop under a signal.
 
 use crate::common;
+use crate::common::recipes;
 
 use common::building::{assert_blocks, joined, passes, start, state_of, world};
 use common::inventory::{Player, some};
@@ -12,7 +13,8 @@ const FURNACE: [i32; 3] = [2, 63, 0];
 
 #[tokio::test]
 async fn hoppers_pick_up_drops_and_feed_a_furnace() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("setblock 2 63 0 furnace");
     instance.command("setblock 2 64 0 hopper[facing=down]");
