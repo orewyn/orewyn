@@ -14,14 +14,13 @@ impl State {
     /// Lets each monster that looks in this tick keep or find its target.
     pub(crate) fn tick_hunting(&mut self) {
         self.drop_lost_doors();
-        let looking: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|&(id, _)| (self.tick + id.0).is_multiple_of(EVERY))
+        let near = self.footprint_entities().into_iter();
+        let looking: Vec<EntityId> = near
+            .filter(|id| (self.tick + id.0).is_multiple_of(EVERY))
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| e.owner.is_none() && !e.steered && !e.wounds.is_dying())
             .filter(|(_, e)| self.simulates(e))
-            .map(|(&id, _)| id)
+            .map(|(id, _)| id)
             .collect();
         for id in looking {
             self.look_for_prey(id);

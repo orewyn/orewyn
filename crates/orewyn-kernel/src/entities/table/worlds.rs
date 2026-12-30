@@ -1,6 +1,7 @@
 //! One [`Table`] for each world, so that a step reads only its world's entities and a world's
 //! can be handed away as one value.
 
+use crate::kernel::grid::Columns;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::physics::Aabb;
@@ -84,17 +85,35 @@ impl Tables {
         table.into_iter().flatten()
     }
 
-    /// Every entity, in no order of worlds, to change what no [`Role`] reads and no order
-    /// shows.
-    pub(crate) fn iter_mut_in_place(&mut self) -> impl Iterator<Item = (&EntityId, &mut Entity)> {
-        self.slotted.iter_mut().flat_map(Table::iter_mut_in_place)
-    }
-
     /// The entities of `world` that may touch `area`, in the order of their IDs
     /// ([`Table::near`]).
     pub(crate) fn near(&mut self, world: &str, area: &Aabb) -> Vec<EntityId> {
         let slot = self.slots.get(world);
         slot.map_or_else(Vec::new, |&slot| self.slotted[slot].near(area))
+    }
+
+    /// One entity, to change what [`Table::get_mut_in_place`] may.
+    pub(crate) fn get_mut_in_place(&mut self, id: &EntityId) -> Option<&mut Entity> {
+        let slot = self.holding(id)?;
+        self.slotted.get_mut(slot)?.get_mut_in_place(id)
+    }
+
+    /// The entities of `world` in the columns of blocks `columns` ([`Table::in_columns`]).
+    pub(crate) fn in_columns(&mut self, world: &str, columns: &Columns) -> Vec<EntityId> {
+        let slot = self.slots.get(world);
+        slot.map_or_else(Vec::new, |&slot| self.slotted[slot].in_columns(columns))
+    }
+
+    /// As [`Tables::in_columns`], for a caller that may not change the tables.
+    pub(crate) fn peek_columns(&self, world: &str, columns: &Columns) -> Vec<EntityId> {
+        let slot = self.slots.get(world);
+        slot.map_or_else(Vec::new, |&slot| self.slotted[slot].peek_columns(columns))
+    }
+
+    /// How many entities of all worlds have `role`.
+    pub(crate) fn count(&mut self, role: Role) -> usize {
+        let slots = self.slots.values();
+        slots.map(|&slot| self.slotted[slot].count(role)).sum()
     }
 
     /// The entities of all worlds that have `role`.

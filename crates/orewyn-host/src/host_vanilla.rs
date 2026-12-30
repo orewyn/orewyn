@@ -4,10 +4,11 @@
 //! It needs no world, so a job has it too.
 
 use std::collections::BTreeMap;
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{Read as _, Seek as _, SeekFrom};
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use orewyn_shared::world::BlockRegistry;
 use wasmtime::component::LinkerInstance;
@@ -39,7 +40,9 @@ pub struct VanillaFiles {
 
 #[derive(Default)]
 struct Cache {
-    files: BTreeMap<PathBuf, Arc<[u8]>>,
+    /// By the path inside the data folder with its links resolved, so that no other spelling
+    /// of it takes room of its own. A plugin that asks for that path costs no system call.
+    files: BTreeMap<OsString, Arc<[u8]>>,
     bytes: u64,
 }
 
@@ -101,7 +104,7 @@ impl VanillaFiles {
             return Err(outside());
         }
         let root = self.root()?;
-        let found = root.join(path).canonicalize();
+        let found = unlinked(root, path).map_or_else(|| root.join(path).canonicalize(), Ok);
         let found = found.map_err(|_| format!("the vanilla data has no `{path}`"))?;
         if !found.starts_with(root) {
             return Err(outside());
@@ -130,18 +133,26 @@ impl VanillaFiles {
         Ok(names.join("\n"))
     }
 
+    fn cache(&self) -> MutexGuard<'_, Cache> {
+        self.cache.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn read(&self, path: &str, offset: u64) -> Result<Vec<u8>, String> {
         let why = |e: std::io::Error| format!("`{path}`: {e}");
+        if let Some(bytes) = self.cache().files.get(OsStr::new(path)) {
+            return Ok(part(bytes, offset));
+        }
         let (found, size) = self.file(path)?;
-        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(bytes) = cache.files.get(&found) {
+        let kept = found.strip_prefix(self.root()?).unwrap_or(&found);
+        let mut cache = self.cache();
+        if let Some(bytes) = cache.files.get(kept.as_os_str()) {
             return Ok(part(bytes, offset));
         }
         if cache.bytes.saturating_add(size) <= CACHE {
             let bytes: Arc<[u8]> = std::fs::read(&found).map_err(why)?.into();
             let answer = part(&bytes, offset);
             cache.bytes += bytes.len() as u64;
-            cache.files.insert(found, bytes);
+            cache.files.insert(kept.as_os_str().to_owned(), bytes);
             return Ok(answer);
         }
         drop(cache);
@@ -163,6 +174,20 @@ impl VanillaFiles {
         }
         .map_err(failed)
     }
+}
+
+/// `path` below `root`, when it is spelled as a resolved path and no part of it is a link.
+/// Only the parts below `root` are looked at, so this asks the system far less than
+/// resolving every folder from the top does. The extracted data has no links.
+fn unlinked(root: &Path, path: &str) -> Option<PathBuf> {
+    let mut at = root.to_path_buf();
+    for part in Path::new(path).components() {
+        at.push(part);
+        if at.symlink_metadata().ok()?.is_symlink() {
+            return None;
+        }
+    }
+    (at.as_os_str() == root.join(path).as_os_str()).then_some(at)
 }
 
 /// The part of `bytes` that starts at `offset`.

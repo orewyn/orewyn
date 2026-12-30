@@ -91,3 +91,27 @@ fn the_block_registry_is_that_of_the_report_or_of_the_instance() {
     let answered = BlockRegistry::from_packed(&held.blocks().unwrap()).unwrap();
     assert_eq!(answered, from_report);
 }
+
+#[test]
+fn a_kept_file_is_answered_without_the_disk_and_kept_once() {
+    let (dir, files) = data(5);
+    let path = "data/minecraft/big.bin";
+    for spelling in ["data//minecraft/big.bin", "data/minecraft/./big.bin", path] {
+        assert_eq!(files.read(spelling, 0).unwrap(), [7; 5], "{spelling}");
+    }
+    assert_eq!(files.cache().bytes, 5);
+    std::fs::remove_file(dir.path().join(crate::version::VERSION_NAME).join(path)).unwrap();
+    assert_eq!(files.read(path, 2).unwrap(), [7; 3]);
+    let not_a_file = "data/minecraft/big.bin/";
+    assert!(files.read(not_a_file, 0).is_err());
+}
+
+#[test]
+#[cfg(unix)]
+fn a_link_that_stays_inside_the_data_is_followed() {
+    let (dir, files) = data(5);
+    let version = dir.path().join(crate::version::VERSION_NAME);
+    std::os::unix::fs::symlink(version.join("data"), version.join("linked")).unwrap();
+    assert_eq!(files.read("linked/minecraft/big.bin", 0).unwrap(), [7; 5]);
+    assert_eq!(files.list("linked").unwrap(), "minecraft/");
+}

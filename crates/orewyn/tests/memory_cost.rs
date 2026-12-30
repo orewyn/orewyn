@@ -1,10 +1,14 @@
 //! What a change of one block allocates in a chunk that readers hold: one section and the
-//! spine of the chunk, not the whole chunk (#322).
+//! spine of the chunk, not the whole chunk (#322). And what the block states of features keep
+//! allocated (#2688).
 //!
 //! One test only: the counting allocator counts every thread.
 
 use std::alloc::System;
+use std::path::Path;
 use std::sync::Arc;
+
+use orewyn::vanilla::worldgen::features::StateRegistry;
 
 use orewyn_shared::world::{
     BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight,
@@ -68,10 +72,20 @@ fn bytes_of_a_change(top: bool) -> usize {
 }
 
 #[test]
-fn a_block_change_copies_one_section_of_a_chunk_that_is_read() {
+fn memory_stays_within_budget() {
     let buried = bytes_of_a_change(false);
     let top = bytes_of_a_change(true);
     println!("{buried} bytes for a block change, {top} with four new heightmaps");
     assert!(buried <= 4096, "{buried} bytes for one block change");
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
+
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
+    let region = Region::new(ALLOC);
+    let registry = StateRegistry::load(&dir).expect("run `cargo xtask extract-data`");
+    let change = region.change();
+    assert!(registry.len() > 20_000);
+    // `stats_alloc` counts what a reallocation grows or shrinks in these two.
+    let states = change.bytes_allocated - change.bytes_deallocated;
+    println!("{states} bytes kept for the block states of features");
+    assert!(states <= 3_350_000, "{states} bytes for the block states");
 }
