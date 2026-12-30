@@ -9,8 +9,9 @@ use orewyn::tools::testclient::protocol::generated::types::MoveFlags;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 use crate::common;
-use common::building::{joined, start, world};
-use common::worlds::seen;
+use common::building::{joined, passes, start, world};
+use common::fights::no_fight_for;
+use common::worlds::{fought_until, seen, seen_until};
 
 mod inside;
 
@@ -59,7 +60,10 @@ pub async fn stand_at(client: &mut TestClient, y: f64, on_ground: bool) {
 
 pub async fn teleported(instance: &Instance, client: &mut TestClient, y: f64) {
     instance.command(&format!("tp Ann 0.5 {y} 0.5"));
-    let got = seen(client, 500).await;
+    let moved = |s: &Seen| matches!(s, Seen::Teleport { .. });
+    let mut got = seen_until(client, |_, got| got.iter().any(moved)).await;
+    // What else the command brings is read before the client confirms.
+    got.extend(seen(client, 500).await);
     let id = got
         .iter()
         .find_map(|s| match s {
@@ -105,7 +109,12 @@ async fn a_lava_cauldron_burns_as_lava_does() {
 async fn fire_takes_one_and_then_shows_on_the_player() {
     let (instance, mut ann) = standing("survival").await;
     instance.command("setblock 0 63 0 fire");
-    let got = watch(&mut ann, 2000).await;
+    let shown = [
+        Fought::Health(19.0),
+        Fought::Health(18.0),
+        Fought::Burning(true),
+    ];
+    let got = fought_until(&mut ann, |got| shown.iter().all(|f| got.contains(f))).await;
     assert!(got.contains(&Fought::Health(19.0)), "{got:?}");
     assert!(got.contains(&Fought::Health(18.0)), "{got:?}");
     assert!(got.contains(&Fought::Burning(true)), "{got:?}");
@@ -131,7 +140,8 @@ async fn a_block_around_the_head_suffocates() {
 async fn glass_around_the_head_does_not_suffocate() {
     let (instance, mut ann) = standing("survival").await;
     instance.command("setblock 0 64 0 glass");
-    assert_eq!(watch(&mut ann, 1000).await, []);
+    passes(&mut ann, [0, 64, 0], "glass").await;
+    no_fight_for(&mut ann, 1000, |_| true).await;
     instance.shutdown().await;
 }
 
@@ -139,13 +149,15 @@ async fn glass_around_the_head_does_not_suffocate() {
 async fn the_air_runs_out_under_water() {
     let (instance, mut ann) = standing("survival").await;
     instance.command("fill -2 63 -2 2 64 2 water");
-    let got = watch(&mut ann, 1000).await;
-    let air = got.iter().any(|f| matches!(f, Fought::Air(a) if *a < 300));
+    let low = |f: &Fought| matches!(f, Fought::Air(a) if *a < 300);
+    let got = fought_until(&mut ann, |got| got.iter().any(low)).await;
+    let air = got.iter().any(low);
     assert!(air, "{got:?}");
     assert!(
         !got.iter().any(|f| matches!(f, Fought::Health(_))),
         "{got:?}"
     );
+    no_fight_for(&mut ann, 1000, |f| matches!(f, Fought::Health(_))).await;
     assert_eq!(hurt(&mut ann, 1).await, [18.0]);
     instance.shutdown().await;
 }
@@ -154,8 +166,9 @@ async fn the_air_runs_out_under_water() {
 async fn powder_snow_freezes_a_player() {
     let (instance, mut ann) = standing("survival").await;
     instance.command("setblock 0 63 0 powder_snow");
-    let got = watch(&mut ann, 1000).await;
-    let cold = got.iter().any(|f| matches!(f, Fought::Frozen(t) if *t > 0));
+    let freezes = |f: &Fought| matches!(f, Fought::Frozen(t) if *t > 0);
+    let got = fought_until(&mut ann, |got| got.iter().any(freezes)).await;
+    let cold = got.iter().any(freezes);
     assert!(cold, "{got:?}");
     assert_eq!(hurt(&mut ann, 1).await, [19.0]);
     instance.shutdown().await;
@@ -183,11 +196,8 @@ async fn a_falling_anvil_hurts() {
 async fn a_creative_player_is_not_hurt() {
     let (instance, mut ann) = standing("creative").await;
     instance.command("setblock 0 63 0 lava");
-    let got = watch(&mut ann, 1000).await;
-    assert!(
-        !got.iter().any(|f| matches!(f, Fought::Health(_))),
-        "{got:?}"
-    );
+    passes(&mut ann, [0, 63, 0], "lava").await;
+    no_fight_for(&mut ann, 1000, |f| matches!(f, Fought::Health(_))).await;
     instance.shutdown().await;
 }
 
@@ -195,10 +205,9 @@ async fn a_creative_player_is_not_hurt() {
 async fn lava_kills_in_the_end() {
     let (instance, mut ann) = standing("survival").await;
     instance.command("setblock 0 63 0 lava");
-    let got = watch(&mut ann, 4000).await;
-    let died = got
-        .iter()
-        .any(|f| matches!(f, Fought::Died(m) if m == "death.attack.lava(Ann)"));
+    let lava = |f: &Fought| matches!(f, Fought::Died(m) if m == "death.attack.lava(Ann)");
+    let got = fought_until(&mut ann, |got| got.iter().any(lava)).await;
+    let died = got.iter().any(lava);
     assert!(died, "{got:?}");
     instance.shutdown().await;
 }
