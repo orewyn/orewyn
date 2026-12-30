@@ -1,6 +1,6 @@
 //! `attribute-value`: an attribute with everything on it (ADR-2534).
 
-use super::{ask, body, start};
+use super::{ask, done, start};
 use crate::common::clock::hurry;
 use crate::common::worlds::seen;
 
@@ -18,12 +18,11 @@ async fn a_plugin_reads_the_full_value_of_an_attribute() {
     assert_eq!(held, "damage 6.000 speed 0.100 armor 0");
 
     // Speed II adds two fifths to the base that the plugin set.
-    body(&mut ann, "boost").await;
+    done(&mut ann, "boost").await;
     let fast = ask(&mut ann, "values").await;
     assert_eq!(fast, "damage 6.000 speed 0.350 armor 0");
 
-    ann.command("body strong").await.unwrap();
-    seen(&mut ann, 700).await;
+    done(&mut ann, "strong").await;
     let strong = ask(&mut ann, "values").await;
     assert_eq!(strong, "damage 8.000 speed 0.350 armor 0");
 

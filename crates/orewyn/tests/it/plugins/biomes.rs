@@ -7,7 +7,7 @@ use crate::common::clock::count_ticks;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{join, seen};
+use common::worlds::{join, seen, seen_until};
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -48,8 +48,12 @@ async fn a_plugin_sets_the_biomes_of_a_box_and_they_are_saved() {
     until(&mut client, |c| c.biome_at(5, 62, 5).is_some()).await;
     let before = client.biome_at(5, 62, 5);
     client.command("desert").await.unwrap();
-    let mut got = until(&mut client, |c| c.biome_at(5, 62, 5) != before).await;
-    got.extend(seen(&mut client, 500).await);
+    let answer = "desert: unknown true, over the limit true";
+    let answered = |s: &Seen| matches!(s, Seen::Message(m) if m == answer);
+    let got = seen_until(&mut client, |c, got| {
+        c.biome_at(5, 62, 5) != before && got.iter().any(answered)
+    })
+    .await;
     let desert = client.biome_at(5, 62, 5);
     // The corners of the box, then the first block past each side.
     for at in [[4, 56, 4], [7, 63, 7]] {
@@ -58,12 +62,7 @@ async fn a_plugin_sets_the_biomes_of_a_box_and_they_are_saved() {
     for at in [[3, 62, 5], [8, 62, 5], [5, 64, 5], [5, 55, 5], [5, 62, 8]] {
         assert_eq!(client.biome_at(at[0], at[1], at[2]), before, "{at:?}");
     }
-    let answer = "desert: unknown true, over the limit true";
-    assert!(
-        got.iter()
-            .any(|s| matches!(s, Seen::Message(m) if m == answer)),
-        "{got:?}"
-    );
+    assert!(got.iter().any(answered), "{got:?}");
     instance.shutdown().await;
 
     let instance = start(&config).await;
