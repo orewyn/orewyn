@@ -79,8 +79,9 @@ impl Java {
         shutdown: &CancellationToken,
         tasks: &TaskTracker,
     ) -> anyhow::Result<Listening> {
+        let clock = Arc::clone(&parts.clock);
         let ctx = self.context(config, parts, shutdown, |_| {})?;
-        let game = query::Game::new(config, Arc::clone(&ctx));
+        let game = query::Game::new(config, Arc::clone(&ctx), clock);
         let edge = move || Some(Arc::clone(&ctx));
         let (addr, accept) = listen(config, edge, shutdown, tasks).await?;
         let game = game.listening(addr);

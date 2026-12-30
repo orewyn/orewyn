@@ -148,6 +148,18 @@ pub trait BlockHandlers: StationHandlers {
         false
     }
 
+    /// A plugin asks for the tree of a claimed block with [`Ctx::grow_tree`]
+    /// (`#[orewyn::grow_tree]`, claim `grow-tree`). Return true if something grew.
+    #[cfg(orewyn_blocks)]
+    fn grow_tree(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) -> bool {
+        false
+    }
+
     /// A player or a dispenser sets a claimed block that can complete a pattern of blocks
     /// (`#[orewyn::built]`, claim `build`). `head` is its state. A dispenser has not set it
     /// yet, so read the block at `at` as `head`. `player` is who set it, `None` for a

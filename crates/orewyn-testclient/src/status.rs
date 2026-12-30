@@ -55,7 +55,7 @@ impl TestClient {
     pub async fn ping_in_play(&mut self, time: i64) -> Result<Option<i64>, ClientError> {
         let ping = play::serverbound::PingRequest { time };
         self.send_packet(&ping).await?;
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        let deadline = crate::after(Duration::from_secs(5));
         while let Some(packet) = self.next_play_by(deadline).await? {
             if let play::Clientbound::PongResponse(p) = packet {
                 return Ok(Some(p.time));

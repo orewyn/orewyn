@@ -8,13 +8,13 @@
 
 pub(super) mod protocol;
 
+use crate::clock::{self, Clock};
 use crate::instance::admin::accept;
 use std::io;
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::clock::Clock;
 use crate::model::EdgeLink;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
@@ -147,7 +147,7 @@ impl Rcon {
                 // Held with the places, so that a guess costs this time also
                 // when its client does not wait for the answer.
                 tokio::select! {
-                    () = tokio::time::sleep(self.guard.failed(address)) => {}
+                    () = clock::sleep(self.guard.failed(address)) => {}
                     () = self.stop.cancelled() => return Ok(()),
                 }
             }

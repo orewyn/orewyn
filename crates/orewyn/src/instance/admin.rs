@@ -2,11 +2,11 @@
 //! management protocol, the HTTP listener of the plugins and the Query protocol. All are off
 //! unless the config turns them on.
 
+use crate::clock::{self, Clock};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::clock::Clock;
 use crate::config::Config;
 use crate::model::{EdgeLink, Notice};
 use anyhow::Context as _;
@@ -62,7 +62,7 @@ pub(crate) async fn accept(
         if let Ok(accepted) = accepted {
             return Some(accepted);
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
 }
 
@@ -134,7 +134,7 @@ impl Listeners {
                 listener,
                 addr,
                 share,
-                console.clone(),
+                (console.clone(), Arc::clone(&self.clock)),
                 stop.clone(),
                 tasks.clone(),
             ));
