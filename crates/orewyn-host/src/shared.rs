@@ -23,7 +23,7 @@ pub struct Shared {
     /// The imports, already checked.
     pub linker: Linker<Ctx>,
     /// The plugin's manifest.
-    pub manifest: crate::plugin::Manifest,
+    pub manifest: Arc<crate::plugin::Manifest>,
     /// Time and memory limits.
     pub limits: PluginLimits,
     /// What the copies record.
@@ -54,7 +54,7 @@ impl Shared {
             engine: self.engine.clone(),
             component: self.component.clone(),
             linker,
-            manifest: self.manifest.clone(),
+            manifest: Arc::clone(&self.manifest),
             limits,
             telemetry: Arc::clone(&self.telemetry),
             clock: Arc::clone(&self.clock),

@@ -46,7 +46,7 @@ impl State {
             why.push_str(what);
             why.push_str(&worlds.join(", "));
         }
-        let loaded = self.slots.iter().map(|s| &s.manifest);
+        let loaded = self.slots.iter().map(|s| &*s.manifest);
         let critical = orewyn_contracts::critical(&self.graph, loaded, &provides);
         self.stats.set_critical(&critical);
         self.resume_critical(&critical);

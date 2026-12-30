@@ -44,7 +44,7 @@ impl Routes {
         store: &mut Store,
         threads: Option<&Arc<Beside>>,
     ) -> Self {
-        let manifests: Vec<_> = slots.iter().map(|s| &s.manifest).collect();
+        let manifests: Vec<_> = slots.iter().map(|s| &*s.manifest).collect();
         let components = crate::kernel::pipeline::components::components(&manifests);
         let mut routes = Self {
             events: vec![Listeners::default(); catalog.all().count()],

@@ -10,7 +10,7 @@ use crate::kernel::runner::KernelParts;
 /// which is their place in the schedule.
 pub(super) fn declared(parts: &mut KernelParts) -> Catalog {
     parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
-    Catalog::build(parts.slots.iter().map(|s| &s.manifest))
+    Catalog::build(parts.slots.iter().map(|s| &*s.manifest))
 }
 
 /// The workers that run plugin calls, one if the pool does not start, and the threads that make

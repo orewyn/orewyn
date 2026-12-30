@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::kernel::PluginFolder;
 use crate::plugin::{Manifest, PluginId, valid_file_path};
@@ -28,7 +29,7 @@ fn refused(path: &Path, reason: &dyn std::fmt::Display) -> BootError {
 /// The folders of `ids` and of their parents, by plugin ID.
 pub(crate) fn load<'a>(
     dir: &Path,
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     ids: impl IntoIterator<Item = &'a PluginId>,
 ) -> Result<BTreeMap<String, PluginFolder>, BootError> {
     let mut out = BTreeMap::new();
@@ -40,7 +41,7 @@ pub(crate) fn load<'a>(
                 continue;
             }
             let folder = dir.join(id.folder());
-            let manifest = manifests.iter().find(|m| m.id == id);
+            let manifest = manifests.iter().find(|m| m.id == id).map(|m| &**m);
             let defaults = defaults(&folder, manifest);
             for (path, text) in &defaults {
                 write_default(&folder.join(path), text);

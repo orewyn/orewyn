@@ -131,7 +131,7 @@ impl State {
     ) {
         self.graph = graph;
         let manifests: Vec<&orewyn_contracts::Manifest> =
-            self.slots.iter().map(|s| &s.manifest).collect();
+            self.slots.iter().map(|s| &*s.manifest).collect();
         self.catalog = std::sync::Arc::new(crate::kernel::events::Catalog::build(
             manifests.iter().copied(),
         ));

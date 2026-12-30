@@ -3,6 +3,7 @@
 //! ([ADR-0063](../../../../docs/adr/ADR-0063-component-versions-and-the-reader-rule.md)).
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use crate::plugin::{Manifest, PluginId, visible};
 
@@ -11,12 +12,13 @@ use super::Live;
 /// Refuses a set that would break a component that runs or that a reader reads.
 pub(super) fn check(
     live: &Live,
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     enabled: &BTreeSet<PluginId>,
 ) -> Result<(), String> {
     let now: Vec<&Manifest> = manifests
         .iter()
         .filter(|m| enabled.contains(&m.id) && !live.natives.contains(&m.id))
+        .map(|m| &**m)
         .collect();
     for m in &now {
         let Some(old) = live.manifests.iter().find(|o| o.id == m.id) else {
@@ -66,7 +68,7 @@ fn defined(m: &Manifest, old: &Manifest) -> Result<(), String> {
 
 /// Every plugin that reads a component reads the version that it will be at,
 /// and nobody reads a component that goes.
-fn readers(old: &[Manifest], running: &[&Manifest]) -> Result<(), String> {
+fn readers(old: &[Arc<Manifest>], running: &[&Manifest]) -> Result<(), String> {
     for reader in running {
         for (query, q) in &reader.queries {
             for component in &q.read {
