@@ -2,6 +2,7 @@
 //! crossbow (issue #646).
 
 use crate::common::fights::no_fight_for;
+use crate::common::recipes;
 use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, ContainerInput};
@@ -22,7 +23,11 @@ use common::worlds::{others_until, seen};
 const EAST: f32 = -90.0;
 /// Ann with `held` in her hand, and Bob `east` blocks from her, both on the ground.
 async fn pair(held: &str, east: f64) -> (Instance, TestClient, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    pair_in(&world("survival", 0.5, None), held, east).await
+}
+
+async fn pair_in(config: &str, held: &str, east: f64) -> (Instance, TestClient, TestClient) {
+    let instance = start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
@@ -151,7 +156,8 @@ async fn a_wind_burst_pushes_a_player_as_vanilla_does_and_does_not_hurt_them() {
 async fn a_rocket_with_stars_hurts_as_vanillas_does() {
     // The case `burst`: lit on the floor under a block, the victim two blocks east.
     let (lost, _) = vanilla("burst");
-    let (instance, mut ann, mut bob) = pair("", 2.0).await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let (instance, mut ann, mut bob) = pair_in(&config, "", 2.0).await;
     craft_starred(&instance, &mut ann, 36, 36).await;
     ann.move_to(-2.5, 63.0, 0.5).await.unwrap();
     instance.command("setblock 0 66 0 stone");
@@ -208,7 +214,8 @@ async fn a_glider_takes_the_rocket_along() {
 
 #[tokio::test]
 async fn a_crossbow_shoots_the_rocket_of_the_off_hand() {
-    let (instance, mut ann, mut bob) = pair("crossbow 1", 6.0).await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let (instance, mut ann, mut bob) = pair_in(&config, "crossbow 1", 6.0).await;
     // Slot 45 is the off hand.
     craft_starred(&instance, &mut ann, 45, 37).await;
     throw(&mut ann, (EAST, 0.0), 1).await;

@@ -83,5 +83,11 @@ async fn a_claimed_conduit_gives_what_its_plugin_says() {
     let (wet, duration) = given(&mut ann, "slow_falling", &["conduit_power"]).await;
     assert_eq!(wet, 0);
     assert!(duration > 0, "{duration}");
+    // Rain makes Ann wet too.
+    instance.command("weather rain 1000s");
+    let deadline = clock::now() + Duration::from_secs(30);
+    while given(&mut ann, "slow_falling", &["conduit_power"]).await.0 != 1 {
+        assert!(clock::now() < deadline, "rain does not reach the plugin");
+    }
     instance.shutdown().await;
 }

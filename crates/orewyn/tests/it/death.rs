@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::clock::ticks_pass;
+use crate::common::recipes;
 use crate::drops::carried;
 use crate::statistics::Screen;
 use common::beds::{died, kill, player};
@@ -230,7 +231,8 @@ async fn a_player_who_leaves_while_dead_comes_back_at_the_spawn_point() {
 
 #[tokio::test]
 async fn a_death_with_a_full_crafting_grid_drops_no_result() {
-    let mut f = fight(&[]).await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let mut f = fight_in(&config, &[]).await;
     f.instance.command("clear Bob");
     f.instance.command("give Bob oak_log");
     let mut bob = Player::new(f.bob);
