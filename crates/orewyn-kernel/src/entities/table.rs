@@ -6,79 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, btree_map};
 
-use orewyn_shared::world::mobs::Life;
-
-use crate::kernel::crowding::crowds;
 use crate::kernel::store::EntityId;
-
-/// What a step of the tick asks entities for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Role {
-    /// Moves by physics.
-    Living,
-    /// An item or orb that lies loose.
-    Loose,
-    /// Thrown, and flying.
-    Shot,
-    /// Spawned by the cycle.
-    Natural,
-    /// Has health.
-    Wounded,
-    /// Has a status effect.
-    Affected,
-    /// Has an age or love.
-    Aging,
-    /// Angry at someone.
-    Angry,
-    /// Picks up what lies loose.
-    PicksUp,
-    /// Hangs on a leash.
-    Leashed,
-    /// Carries riders.
-    Ridden,
-    /// Pushes others and is pushed.
-    Crowding,
-}
-
-const ROLES: [Role; 12] = [
-    Role::Living,
-    Role::Loose,
-    Role::Shot,
-    Role::Natural,
-    Role::Wounded,
-    Role::Affected,
-    Role::Aging,
-    Role::Angry,
-    Role::PicksUp,
-    Role::Leashed,
-    Role::Ridden,
-    Role::Crowding,
-];
-
-impl Role {
-    fn holds(self, e: &Entity) -> bool {
-        match self {
-            Self::Living => e.living.is_some(),
-            Self::Loose => e.loose.is_some(),
-            Self::Shot => e.shot.is_some(),
-            Self::Natural => e.natural.is_some(),
-            Self::Wounded => e.wounds.health.is_some(),
-            Self::Affected => !e.wounds.effects.is_empty(),
-            Self::Aging => e.life != Life::default(),
-            Self::Angry => e.anger.is_some(),
-            Self::PicksUp => e.gear.as_ref().is_some_and(|g| g.picks_up),
-            Self::Leashed => e.leash.is_some(),
-            Self::Ridden => !e.riders.is_empty(),
-            Self::Crowding => e.has_body() && e.kind.info().is_some_and(|k| crowds(k.name)),
-        }
-    }
-}
-
-/// The roles of an entity, a bit for each.
-fn roles_of(e: &Entity) -> u16 {
-    let held = ROLES.iter().filter(|r| r.holds(e));
-    held.fold(0, |mask, &r| mask | 1 << r as u16)
-}
 
 /// The entities, in the order of their IDs.
 #[derive(Debug, Default)]
@@ -135,12 +63,6 @@ impl Table {
         self.rows.iter()
     }
 
-    /// Every entity, to change what no [`Role`] reads and no plugin, such as which values
-    /// tracking has sent. What is changed here is not published (module `reads`).
-    pub(crate) fn iter_mut_in_place(&mut self) -> btree_map::IterMut<'_, EntityId, Entity> {
-        self.rows.iter_mut()
-    }
-
     /// The entities that have `role`, in the order of their IDs.
     pub(crate) fn with(&mut self, role: Role) -> Vec<EntityId> {
         self.refresh();
@@ -169,6 +91,18 @@ impl Table {
         ids.dedup();
         ids.retain(holds);
         ids
+    }
+
+    /// One entity, to change what no [`Role`] reads and no plugin, such as which values
+    /// tracking has sent. What is changed here is not published (module `reads`).
+    pub(crate) fn get_mut_in_place(&mut self, id: &EntityId) -> Option<&mut Entity> {
+        self.rows.get_mut(id)
+    }
+
+    /// How many entities have `role`.
+    pub(crate) fn count(&mut self, role: Role) -> usize {
+        self.refresh();
+        self.sets[role as usize].len()
     }
 
     /// Those that came, went or were handed out to be changed since the last call, in any
@@ -237,9 +171,12 @@ impl<'a> IntoIterator for &'a mut Table {
 mod entity;
 mod measured;
 mod near;
+mod role;
 mod worlds;
 pub(crate) use entity::Entity;
 pub use measured::MeasuredEntities;
+pub(crate) use role::Role;
+use role::{ROLES, roles_of};
 pub(crate) use worlds::Tables;
 
 #[cfg(test)]

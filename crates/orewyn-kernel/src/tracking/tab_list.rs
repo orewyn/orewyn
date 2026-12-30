@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::model::{GameMode, PlayerCommand, TabEntry, TabListing, Text, Tracked};
 use uuid::Uuid;
 
-use super::deliver::Outbox;
 use super::hidden::Hidden;
+use super::outbox::Outbox;
 use super::scene::Player;
 use super::tab_overrides::{Headers, Overrides};
 use crate::kernel::store::EntityId;
