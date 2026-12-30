@@ -17,7 +17,7 @@ pub mod flag;
 mod load;
 mod read;
 
-use self::read::read_block;
+use self::read::BlockEntry;
 
 struct BlockInfo {
     name: String,
