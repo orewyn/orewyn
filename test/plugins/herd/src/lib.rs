@@ -54,9 +54,9 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ANY_CLICK, BodyArmor, Breeding, GearSlot, Healing, ListedMob, MobAction, MobHealth, MobMind,
+    ANY_CLICK, BodyArmor, Breeding, Brushing, GearSlot, Healing, ListedMob, MobAction, MobHealth, MobMind,
     MobRules, MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList,
-    SpawnPlace, Taming,
+    SpawnPlace, Taming, Worn,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -137,6 +137,19 @@ fn taming(kind: &str) -> Option<Taming> {
     })
 }
 
+/// A sheep gives a pumpkin, and a goat what it wears on its head.
+fn shearing(kind: &str) -> Option<Shearing> {
+    let worn = (kind == "goat").then_some(Worn {
+        slot: GearSlot::Head,
+        item: None,
+    });
+    (kind == "sheep" || kind == "goat").then(|| Shearing {
+        table: "minecraft:shearing/snow_golem".to_string(),
+        becomes: None,
+        worn,
+    })
+}
+
 /// A wolf that one bone always tames and that wears wolf armor, a sheep that gives a pumpkin to shears, and a goat
 /// that every time spawns with a helmet.
 fn rules(kind: &str) -> MobRules {
@@ -149,9 +162,11 @@ fn rules(kind: &str) -> MobRules {
             experience: [1, 7],
             item: (kind == "sniffer").then(|| "minecraft:sniffer_egg".to_string()),
         }),
-        shearing: (kind == "sheep").then(|| Shearing {
-            table: "minecraft:shearing/snow_golem".to_string(),
-            becomes: None,
+        shearing: shearing(kind),
+        brushing: (kind == "goat").then(|| Brushing {
+            item: "minecraft:flint".to_string(),
+            sound: String::new(),
+            wear: 64,
         }),
         gear: (kind == "goat")
             .then(|| SpawnGear {
