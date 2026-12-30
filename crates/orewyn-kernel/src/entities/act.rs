@@ -47,6 +47,13 @@ pub enum Act {
     },
     /// What it holds and wears, by slot; `None` empties one.
     Equip(Vec<(EquipmentSlot, Option<ItemStack>)>),
+    /// Tie it to the player, mob or boat `holder`, or take its leash off.
+    Leash {
+        /// Who holds it then.
+        holder: Option<Uuid>,
+        /// The player in whose name, whom the plugins are asked about.
+        by: Option<Uuid>,
+    },
     /// Put it on the player or entity with this UUID.
     Mount(Uuid),
     /// Take it off what it rides.
@@ -96,6 +103,9 @@ impl State {
 
     /// Does nothing when no player or entity has the UUID.
     pub(crate) fn apply_any_act(&mut self, uuid: Uuid, act: Act) {
+        if let Act::Leash { holder, by } = act {
+            return self.plugin_leash(uuid, holder, by);
+        }
         let Some(id) = self.any_by_uuid(uuid) else {
             if let Some(id) = self.chunked_id(uuid) {
                 self.apply_chunked_act(id, act);
@@ -128,7 +138,7 @@ impl State {
                 self.show_swing(id, hand, animation);
             }
             // A player stays, and only what lives has an arm.
-            Act::Remove | Act::Swing { .. } => {}
+            Act::Remove | Act::Swing { .. } | Act::Leash { .. } => {}
             Act::Tag { tag, add: true } => {
                 self.entities.tags.add(id, &tag);
             }

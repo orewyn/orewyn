@@ -53,21 +53,6 @@ impl State {
         })
     }
 
-    /// The length past which the leash of `mob` breaks, and that past which it pulls, less
-    /// the widths of both ends. A ghast has a longer leash.
-    pub(super) fn leash_limits(&self, mob: EntityId) -> (f64, f64) {
-        if self.is_ghast(mob) {
-            (16.0, 10.0)
-        } else {
-            (12.0, 6.0)
-        }
-    }
-
-    pub(super) fn is_ghast(&self, id: EntityId) -> bool {
-        let kind = self.entities.all.get(&id).and_then(|e| e.kind.info());
-        kind.is_some_and(|k| matches!(k.name, "ghast" | "happy_ghast"))
-    }
-
     /// The distance between the middles of the boxes of a leashed thing and a holder.
     pub(super) fn leash_length(&self, mob: EntityId, holder: EntityId) -> Option<f64> {
         let mob = self.tether(mob)?;

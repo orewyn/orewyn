@@ -1,5 +1,5 @@
 //! Leads: a client leashes a cow, is followed by it, ties it to a fence and loses the lead
-//! when the leash breaks. `passed` passes leashes on to mobs and boats.
+//! when the leash breaks. `plugin` has a plugin tie leashes to mobs and boats.
 
 use crate::common::clock::InGame;
 use std::path::Path;
@@ -17,7 +17,7 @@ use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::removed;
 use common::worlds::no_others_for;
 
-mod passed;
+mod plugin;
 
 const FENCE: [i32; 3] = [2, 63, 2];
 

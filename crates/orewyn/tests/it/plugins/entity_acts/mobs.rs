@@ -7,7 +7,6 @@ use crate::common;
 use common::building::{HOTBAR, item};
 use common::farm::{Farm, farm_on, has, untied};
 use common::mobs::{byte, dropped};
-use common::worlds::others_until;
 
 /// The inventory slot of the first hotbar slot.
 const HELD: usize = HOTBAR as usize;
@@ -35,23 +34,6 @@ async fn a_lead_is_tied_and_taken_off_and_heard() {
     let used = farm.click().await;
     assert!(untied(&used.got), "{used:?}");
     assert!(used.told.iter().any(|m| m == "unleash"), "{used:?}");
-    farm.instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_lead_passed_on_to_a_mob_is_heard() {
-    let (mut farm, _dir) = farm("test:entity-acts-see", "cow", "", "lead").await;
-    farm.click().await;
-    farm.instance.command("summon cow 0.5 63 1.5");
-    let second = |o: &Other| match o {
-        Other::Spawned { id, .. } if *id != farm.mob => Some(*id),
-        _ => None,
-    };
-    let got = others_until(&mut farm.ann, |got| got.iter().any(|o| second(o).is_some())).await;
-    farm.mob = got.iter().find_map(second).unwrap();
-    farm.ann.sneak(true).await.unwrap();
-    let used = farm.click().await;
-    assert!(used.told.iter().any(|m| m == "leash entity"), "{used:?}");
     farm.instance.shutdown().await;
 }
 

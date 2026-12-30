@@ -1,17 +1,15 @@
 //! Leashes, as in vanilla 26.4.1: a mob follows whoever holds it, a knot on a fence holds it in
 //! place, and one pulled too far breaks. Only the fence of a knot is saved ([ADR-0394](../../../../../docs/adr/ADR-0394-leash-knots-come-with-leashing.md)).
 //!
-//! A player can also pass what they lead on to a mob or a boat, which then holds it. A boat, a
-//! horse, a camel or a sniffer on a ghast hangs from four leashes, with vanilla's springs.
+//! A plugin can also tie a leash to a mob or a boat, which then holds it.
 //!
-//! `ponytail:` any other taut leash pulls straight towards its holder, and no spring turns what
-//! it pulls. Upgrade path: vanilla's elastic springs for every leash.
+//! `ponytail:` a taut leash pulls straight towards its holder, and no spring turns what it
+//! pulls. Upgrade path: vanilla's elastic springs.
 
 mod awaited;
 mod change;
 mod holder;
-mod pass;
-mod spring;
+mod plugin;
 mod tether;
 mod tick;
 mod use_leash;
@@ -27,6 +25,10 @@ use crate::model::item::ItemStack;
 use crate::model::{NamedSound, SoundCategory};
 
 const LEAD: &str = "minecraft:lead";
+/// A leash longer than this breaks.
+const SNAP: f64 = 12.0;
+/// A leash longer than this, less the widths of both ends, pulls.
+const ELASTIC: f64 = 6.0;
 /// The box of a knot, which sits this high in its fence block.
 const KNOT_WIDTH: f64 = 0.375;
 const KNOT_HEIGHT: f64 = 0.5;

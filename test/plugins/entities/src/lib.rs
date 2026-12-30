@@ -6,6 +6,7 @@ extern crate alloc;
 
 mod any;
 mod displays;
+mod leash;
 mod made;
 mod placed;
 mod riding;
@@ -160,6 +161,29 @@ impl Stand {
         who: &[orewyn::cmd::Entity],
     ) -> Result<(), Error> {
         who.iter().try_for_each(|one| any::act(ctx, what, one))
+    }
+
+    #[orewyn::command("tie <who:entities> <to:entities>")]
+    fn tie(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+        to: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        leash::tie(ctx, who, to, &[])
+    }
+
+    #[orewyn::command("tie-for <by:entities> <who:entities> <to:entities>")]
+    fn tie_for(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        by: &[orewyn::cmd::Entity],
+        who: &[orewyn::cmd::Entity],
+        to: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        leash::tie(ctx, who, to, by)
     }
 
     #[orewyn::command("seat <who:entities> <on:entities>")]

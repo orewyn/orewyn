@@ -3,6 +3,7 @@
 
 use orewyn_shared::world::game_rules::ENTITY_DROPS;
 
+use super::{ELASTIC, SNAP};
 use crate::kernel::drops::block_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -69,24 +70,17 @@ impl State {
             return;
         };
         let (world, position, width) = (t.world.into_owned(), t.position, t.width);
-        let (snap, slack) = self.leash_limits(mob);
         let end = self.holder(holder, &world);
         let length = self.leash_length(mob, holder);
-        let (Some(end), Some(length)) = (end, length.filter(|&d| d <= snap)) else {
+        let (Some(end), Some(length)) = (end, length.filter(|&d| d <= SNAP)) else {
             if end.is_some() {
                 self.lead_sound(&world, position, "break");
             }
             self.release(mob);
             return;
         };
-        let stretch = length - (slack - end.width - width);
+        let stretch = length - (ELASTIC - end.width - width);
         if stretch <= 0.0 {
-            return;
-        }
-        if self.hangs(mob, holder) {
-            if let Some(speed) = self.spring_pull(mob, holder, slack) {
-                self.tug(mob, speed);
-            }
             return;
         }
         let toward: [f64; 3] =
