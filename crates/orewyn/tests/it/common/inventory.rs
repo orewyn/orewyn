@@ -1,6 +1,5 @@
 //! Setup of the inventory tests: what the screens of a client hold.
 
-use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -9,6 +8,7 @@ use orewyn::tools::testclient::{BookSeen, Dropped, Screen, Seen, Stack, TestClie
 
 use super::barrier::Heard;
 use super::building::item;
+use super::clock;
 use super::movement::PATIENCE;
 use super::worlds::seen;
 
