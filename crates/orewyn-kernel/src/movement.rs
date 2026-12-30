@@ -126,7 +126,7 @@ impl State {
         if limited && squared > allowed {
             return Err("moved too quickly");
         }
-        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let mode = self.worlds.with_row(player, |c| c.mode);
         if mode == Some(GameMode::Spectator) {
             return Ok(());
         }

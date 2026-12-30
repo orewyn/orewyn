@@ -39,7 +39,7 @@ impl State {
         if self.deaths.is_dead(player) {
             return;
         }
-        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let mode = self.worlds.with_row(player, |c| c.mode);
         let spared = matches!(mode, Some(GameMode::Creative | GameMode::Spectator));
         let Some(mut at) = self.surroundings(player) else {
             return;

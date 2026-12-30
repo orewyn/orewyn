@@ -41,7 +41,7 @@ impl State {
         };
         let hit: Vec<EntityId> = self.players.values().copied().filter(under).collect();
         for player in hit {
-            let mode = self.worlds.client_of(player).map(|c| c.mode);
+            let mode = self.worlds.with_row(player, |c| c.mode);
             if mode != Some(GameMode::Spectator) {
                 self.harm(player, struck.kind, struck.damage);
             }

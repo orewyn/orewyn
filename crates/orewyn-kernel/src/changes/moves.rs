@@ -74,7 +74,7 @@ impl State {
             Some(Change::GameMode { to, .. }) => Some(*to),
             _ => None,
         };
-        let from = waiting.or_else(|| self.worlds.client_of(player).map(|c| c.mode));
+        let from = waiting.or_else(|| self.worlds.with_row(player, |c| c.mode));
         match from {
             Some(from) if from != to && self.watched("orewyn:player/game-mode") => {
                 let change = Change::GameMode {

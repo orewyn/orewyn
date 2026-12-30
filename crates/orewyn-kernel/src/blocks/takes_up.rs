@@ -44,7 +44,7 @@ impl LiveState {
         }
         let spawner = name.and_then(crate::kernel::spawners::entity_of);
         if spawner.is_some() {
-            self.spawners.insert(pos, None);
+            self.spawners.insert(pos, Default::default());
         } else {
             self.spawners.remove(&pos);
         }

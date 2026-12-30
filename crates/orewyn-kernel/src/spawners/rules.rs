@@ -45,7 +45,7 @@ impl State {
             .iter()
             // The dead and spectators are in nobody's way.
             .filter(|(p, w)| {
-                let mode = self.worlds.client_of(**p).map(|c| c.mode);
+                let mode = self.worlds.with_row(**p, |c| c.mode);
                 *w == world && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(**p)
             })
             .filter_map(|(p, _)| self.activity.positions.get(p).map(Position::block))

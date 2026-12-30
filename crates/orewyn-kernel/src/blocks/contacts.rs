@@ -125,7 +125,7 @@ impl State {
             ) else {
                 continue;
             };
-            let mode = self.worlds.client_of(player).map(|c| c.mode);
+            let mode = self.worlds.with_row(player, |c| c.mode);
             if mode == Some(GameMode::Spectator) || self.deaths.is_dead(player) {
                 continue;
             }
