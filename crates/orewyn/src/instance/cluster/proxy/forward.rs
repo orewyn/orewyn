@@ -112,7 +112,6 @@ fn describe(edge: &GameEdge, message: ToProxy) -> anyhow::Result<()> {
 }
 
 /// Reads what the game instance sends.
-// complexity: 22, from before the limit (#1446)
 async fn read(
     mut receiver: LinkReceiver,
     state: &Mutex<State>,
@@ -125,53 +124,70 @@ async fn read(
             Ok(None) => return "it closed the link".to_owned(),
             Err(e) => return e.to_string(),
         };
-        match protocol::decode(&bytes) {
-            Ok(ToProxy::Command { session, command }) => {
-                let kept = queue(&mut lock(state), session, command, bytes.len());
-                if !kept && tell.try_send(Told::Left(session)).is_err() {
-                    return "too many slow players at once".to_owned();
-                }
-            }
-            Ok(ToProxy::Closed { session }) => lock(state).end(session),
-            Ok(ToProxy::Login { id, uuid, decision }) => {
-                let allowed = decision.allows();
-                let taken = lock(state).answered(id, uuid, decision);
-                // Nobody will join, so the game instance takes the place back.
-                if allowed && !taken && tell.try_send(Told::Abandoned(uuid)).is_err() {
-                    return "too many late logins at once".to_owned();
-                }
-            }
-            Ok(ToProxy::Status { id, decision }) => {
-                let reply = lock(state).statuses.remove(&id);
-                if let Some(reply) = reply {
-                    let _ = reply.send(decision);
-                }
-            }
-            Ok(ToProxy::Cookies(names)) => {
-                // A full queue drops this list; the next change sends one again.
-                let _ = tell.try_send(Told::Cookies(names));
-            }
-            Ok(message @ (ToProxy::Added { .. } | ToProxy::World(_))) => {
-                if let Err(e) = describe(edge, message) {
-                    return format!("{e:#}");
-                }
-            }
-            // Applied at once, so it is there for the commands queued after it.
-            Ok(ToProxy::Player(card)) => edge.introduce(card),
-            Ok(ToProxy::PlayerGone { uuid, stay }) => edge.forget(uuid, stay),
-            Ok(ToProxy::Listed(player)) => edge.list(player),
-            Ok(ToProxy::Unlisted { uuid }) => edge.unlist(uuid),
-            Ok(ToProxy::Draining) => {
-                // The edge goes first, so that the players see the instance as gone.
-                edge.drain();
-                let sessions = lock(state).end_all();
-                if tell.send(Told::Drained(sessions)).await.is_err() {
-                    return "the writing half ended".to_owned();
-                }
-            }
+        let message = match protocol::decode(&bytes) {
+            Ok(message) => message,
             Err(e) => return e.to_string(),
+        };
+        if let Err(why) = take_in(message, bytes.len(), state, &tell, edge).await {
+            return why;
         }
     }
+}
+
+/// Acts on one message of `length` bytes; an error says why the link ends.
+async fn take_in(
+    message: ToProxy,
+    length: usize,
+    state: &Mutex<State>,
+    tell: &mpsc::Sender<Told>,
+    edge: &GameEdge,
+) -> Result<(), String> {
+    match message {
+        ToProxy::Command { session, command } => {
+            let kept = queue(&mut lock(state), session, command, length);
+            if !kept && tell.try_send(Told::Left(session)).is_err() {
+                return Err("too many slow players at once".to_owned());
+            }
+        }
+        ToProxy::Closed { session } => lock(state).end(session),
+        ToProxy::Login { id, uuid, decision } => {
+            let allowed = decision.allows();
+            let taken = lock(state).answered(id, uuid, decision);
+            // Nobody will join, so the game instance takes the place back.
+            if allowed && !taken && tell.try_send(Told::Abandoned(uuid)).is_err() {
+                return Err("too many late logins at once".to_owned());
+            }
+        }
+        ToProxy::Status { id, decision } => {
+            let reply = lock(state).statuses.remove(&id);
+            if let Some(reply) = reply {
+                let _ = reply.send(decision);
+            }
+        }
+        ToProxy::Cookies(names) => {
+            // A full queue drops this list; the next change sends one again.
+            let _ = tell.try_send(Told::Cookies(names));
+        }
+        message @ (ToProxy::Added { .. } | ToProxy::World(_)) => {
+            if let Err(e) = describe(edge, message) {
+                return Err(format!("{e:#}"));
+            }
+        }
+        // Applied at once, so it is there for the commands queued after it.
+        ToProxy::Player(card) => edge.introduce(card),
+        ToProxy::PlayerGone { uuid, stay } => edge.forget(uuid, stay),
+        ToProxy::Listed(player) => edge.list(player),
+        ToProxy::Unlisted { uuid } => edge.unlist(uuid),
+        ToProxy::Draining => {
+            // The edge goes first, so that the players see the instance as gone.
+            edge.drain();
+            let sessions = lock(state).end_all();
+            if tell.send(Told::Drained(sessions)).await.is_err() {
+                return Err("the writing half ended".to_owned());
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Queues one message. A message that cannot be written or is too long is

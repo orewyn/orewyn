@@ -90,7 +90,6 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
 }
 
 /// The compound of an entity: what was loaded, with what the running world knows now.
-// complexity: 24, from before the limit (#1446)
 pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut entity = if saved.nbt.is_empty() {
         Entity::default()
@@ -131,13 +130,7 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
         out.remove(PERSISTENT);
     }
     if saved.loose.is_none() {
-        for (key, value) in [(AGE, saved.life.age), (LOVE, saved.life.love.into())] {
-            // A tadpole counts its age up by itself, so what it was read with stays.
-            let own = key == AGE && saved.kind == "tadpole";
-            if !own && (value != 0 || out.get(key).is_some()) {
-                out.insert(key, Nbt::Int(value));
-            }
-        }
+        write_life(&mut out, saved);
     }
     if let Some(tame) = saved.tame {
         tame::write(&mut out, &saved.kind, tame);
@@ -162,6 +155,17 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
         out.insert(MARK, Nbt::Compound(mark));
     }
     Ok(out)
+}
+
+/// Writes the age and the love of an animal; a zero only where the key is already.
+fn write_life(out: &mut NbtCompound, saved: &SavedEntity) {
+    for (key, value) in [(AGE, saved.life.age), (LOVE, saved.life.love.into())] {
+        // A tadpole counts its age up by itself, so what it was read with stays.
+        let own = key == AGE && saved.kind == "tadpole";
+        if !own && (value != 0 || out.get(key).is_some()) {
+            out.insert(key, Nbt::Int(value));
+        }
+    }
 }
 
 pub(crate) fn fence(nbt: &NbtCompound) -> Option<[i32; 3]> {
