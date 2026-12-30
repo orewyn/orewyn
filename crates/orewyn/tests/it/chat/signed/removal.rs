@@ -20,20 +20,20 @@ async fn a_plugin_removes_a_signed_message_from_every_chat() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
-    lines(&mut ann).await;
+    lines(&mut ann, 0).await;
     ann.say("rude").await.unwrap();
     let rude = "[gold][Ann] rude";
     let said = [line(ChatKind::Signed, rude, Some(ANN))];
-    assert_eq!(lines(&mut ann).await, said);
-    assert_eq!(lines(&mut bob).await, said);
+    assert_eq!(lines(&mut ann, 1).await, said);
+    assert_eq!(lines(&mut bob, 1).await, said);
     bob.command("unsay").await.unwrap();
     let removed = [line(ChatKind::Deleted, rude, Some(ANN))];
-    assert_eq!(lines(&mut ann).await, removed);
-    assert_eq!(lines(&mut bob).await, removed);
+    assert_eq!(lines(&mut ann, 1).await, removed);
+    assert_eq!(lines(&mut bob, 1).await, removed);
     // The chain and the acknowledgements go on.
     bob.say("better").await.unwrap();
     let better = [line(ChatKind::Signed, "[gold][Bob] better", Some(BOB))];
-    assert_eq!(lines(&mut ann).await, better);
+    assert_eq!(lines(&mut ann, 1).await, better);
     instance.shutdown().await;
 }
 
