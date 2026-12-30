@@ -1,6 +1,5 @@
 //! Setup for the tests of worlds.
 
-use crate::common::clock;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -10,8 +9,8 @@ use orewyn::tools::testclient::{
     ClientError, Fought, Joined, LoginOutcome, Other, Seen, TestClient,
 };
 
-use super::logs;
 use super::movement::PATIENCE;
+use super::{clock, logs};
 
 /// How long a test waits for something that needs a generated world. It only ends a hang: a
 /// dev build does not optimise the generator (ADR-0387), and the other tests share the cores.
