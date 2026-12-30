@@ -90,7 +90,10 @@ impl Shared {
 
     /// Whether the proxy's own command `name` is on.
     pub(crate) fn has_command(&self, name: &str) -> bool {
-        !self.commands_off.get().is_some_and(|off| off.contains(name))
+        !self
+            .commands_off
+            .get()
+            .is_some_and(|off| off.contains(name))
     }
 
     /// The external instance `name`.

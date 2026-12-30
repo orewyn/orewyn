@@ -69,8 +69,7 @@ impl State {
         let of_plugin = |name: &str| {
             self.manifests().any(|m| {
                 let mut ways = m.commands.values().flat_map(|c| &c.syntaxes);
-                m.commands.contains_key(name)
-                    || ways.any(|s| s.alias_of.as_deref() == Some(name))
+                m.commands.contains_key(name) || ways.any(|s| s.alias_of.as_deref() == Some(name))
             })
         };
         let disabled = self.commands.disabled.iter();
@@ -130,9 +129,8 @@ impl State {
             .filter(|b| !self.plugin_commands.iter().any(|c| c.name == b.name))
             .map(|b| {
                 let mut spec = b.spec();
-                spec.aliases.retain(|a| {
-                    !self.off(a) && !self.plugin_commands.iter().any(|c| c.name == *a)
-                });
+                spec.aliases
+                    .retain(|a| !self.off(a) && !self.plugin_commands.iter().any(|c| c.name == *a));
                 spec
             });
         let mut out: Vec<CommandSpec> = builtins
