@@ -111,10 +111,14 @@ mod calls {
                 .ok_or_else(|| Error::new("the settings tree is not valid"))
         }
 
-        /// Adds `value` at the dotted `key` of a TOML file of the folder when nothing is there,
-        /// under `comment`. The value is written as TOML: `"8"` is a number, and `"\"8\""` is a
-        /// string. The rest of the file stays. Gives `false` when the key is set. Needs
-        /// `host:settings/write`.
+        /// Adds `value` at the dotted `key` of a file of the folder when nothing is there,
+        /// under `comment`. The file is TOML, JSON or YAML, and JSON keeps no comment. The
+        /// value is written as TOML for each format: `"8"` is a number, and `"\"8\""` is a
+        /// string. The rest of the file stays. Gives `false` when the key is set.
+        ///
+        /// A call that
+        /// names a settings file, such as `config.toml`, goes to the one that the admin has.
+        /// Needs `host:settings/write`.
         ///
         /// Every copy reads the key from the next tick, when
         /// `#[orewyn::settings_changed]` runs. Thus no copy sees a folder
@@ -122,9 +126,10 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the key, the value or the file is not valid TOML, or a part of the
-        /// key is not a table. Also when the folder is full or the permission is missing.
-        /// The same for an unset key of `config.toml` while the admin has the settings in JSON or YAML.
+        /// When the file or the value does not parse, or a part of the key is not a table.
+        /// The same when the key needs a change to the file. That is a YAML table written as
+        /// `{...}`, or a `null` on the way to the key. Also when the folder is full or the
+        /// permission is missing.
         pub fn add_setting(
             &mut self,
             path: &str,

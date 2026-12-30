@@ -4,7 +4,8 @@
 //! ([ADR-0219](../../../docs/adr/ADR-0219-a-folder-for-each-plugin.md),
 //! [ADR-0373](../../../docs/adr/ADR-0373-nested-settings-and-changes.md),
 //! [ADR-2814](../../../docs/adr/ADR-2814-plugin-settings-can-be-json.md),
-//! [ADR-2816](../../../docs/adr/ADR-2816-plugin-settings-can-be-yaml.md)).
+//! [ADR-2816](../../../docs/adr/ADR-2816-plugin-settings-can-be-yaml.md),
+//! [ADR-2817](../../../docs/adr/ADR-2817-plugins-add-keys-to-json-and-yaml.md)).
 //!
 //! The extension of a file picks its reader, here and nowhere else: another
 //! format is a [`Format`], its reader and its name in [`SETTINGS_FILES`].
