@@ -1,5 +1,7 @@
 //! The enchantment values that combat reads, from the data.
 
+mod added;
+mod fishing;
 mod footing;
 mod kinds;
 mod parse;
@@ -8,7 +10,10 @@ mod special;
 mod tools;
 pub use tools::works_in;
 
+use std::collections::BTreeMap;
 use std::path::Path;
+
+use serde_json::Value;
 
 use super::data::{DataError, read_json};
 use kinds::{COUNT, FILES};
@@ -18,6 +23,14 @@ pub use ranged::Shooting;
 use tools::Rest;
 
 use super::source::{DamageTag, DamageType};
+
+/// The mobs that a damage effect is for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Target {
+    Undead,
+    Arthropod,
+    Aquatic,
+}
 
 /// `base + per_level * (level - 1)`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -47,6 +60,8 @@ struct Entry {
     /// The protection applies only to damage with this tag.
     only: Option<DamageTag>,
     damage: Linear,
+    /// The only mobs that `damage` is added against.
+    against: Option<Target>,
     knockback: Linear,
     armor_effectiveness: Linear,
     sweep_numerator: Linear,
@@ -55,7 +70,7 @@ struct Entry {
     ignite: Linear,
     /// The chance that a hit on the wearer is returned, and the damage it then does.
     thorns_chance: Linear,
-    thorns_damage: (f32, f32),
+    thorns_damage: (Linear, Linear),
     rest: Rest,
     ranged: ranged::Ranged,
     special: special::Special,
@@ -63,26 +78,57 @@ struct Entry {
 
 /// The values of every [`Enchant`].
 #[derive(Debug, Clone)]
-pub struct EnchantmentValues([Entry; COUNT]);
+pub struct EnchantmentValues {
+    /// Vanilla's in the order of [`FILES`], then the added ones.
+    entries: Vec<Entry>,
+    /// The IDs of the added ones.
+    added: Vec<String>,
+}
 
 impl Default for EnchantmentValues {
     fn default() -> Self {
-        Self(std::array::from_fn(|_| Entry::default()))
+        Self {
+            entries: vec![Entry::default(); COUNT],
+            added: Vec::new(),
+        }
     }
 }
 
 impl EnchantmentValues {
-    pub(super) fn load(dir: &Path) -> Result<Self, DataError> {
+    /// Vanilla's from `dir`, and those of `added` with the effects that the core runs.
+    pub(super) fn load(dir: &Path, added: &BTreeMap<String, Value>) -> Result<Self, DataError> {
         let mut values = Self::default();
-        for ((_, file), entry) in FILES.iter().zip(values.0.iter_mut()) {
+        let mut vanilla = Vec::new();
+        for ((_, file), entry) in FILES.iter().zip(values.entries.iter_mut()) {
             let path = dir.join(format!("{file}.json"));
-            *entry = parse(&path, &read_json(&path)?)?;
+            let json = read_json(&path)?;
+            *entry = parse(&path, &json)?;
+            vanilla.push(json);
+        }
+        let known = added::Known::new(&vanilla);
+        for (id, file) in added {
+            values.entries.push(known.entry(id, file));
+            values.added.push(id.clone());
         }
         Ok(values)
     }
 
+    /// The enchantment with the ID `id` at `level`, if a fight reads it.
+    #[must_use]
+    pub fn named(&self, id: &str, level: i32) -> Option<Enchantment> {
+        let added = self.added.binary_search_by(|a| a.as_str().cmp(id)).ok();
+        match added.and_then(|at| u16::try_from(at).ok()) {
+            Some(at) => Enchantment::of(Enchant::Added(at), level),
+            None => Enchantment::named(id, level),
+        }
+    }
+
+    fn get(&self, kind: Enchant) -> Option<&Entry> {
+        self.entries.get(kind.index())
+    }
+
     fn entry(&self, kind: Enchant) -> Entry {
-        self.0.get(kind as usize).cloned().unwrap_or_default()
+        self.get(kind).cloned().unwrap_or_default()
     }
 
     /// The protection points of one enchantment against a damage type. No
@@ -103,13 +149,13 @@ impl EnchantmentValues {
     /// (`smite`, `arthropod` and `aquatic` say which of the three tags the target has).
     #[must_use]
     pub fn damage(&self, on: Enchantment, smite: bool, arthropod: bool, aquatic: bool) -> f32 {
-        let qualifies = match on.kind {
-            Enchant::Smite => smite,
-            Enchant::BaneOfArthropods => arthropod,
-            Enchant::Impaling => aquatic,
-            _ => true,
-        };
         let entry = self.entry(on.kind);
+        let qualifies = match entry.against {
+            Some(Target::Undead) => smite,
+            Some(Target::Arthropod) => arthropod,
+            Some(Target::Aquatic) => aquatic,
+            None => true,
+        };
         if qualifies {
             entry.damage.or_zero(on.level)
         } else {
@@ -140,8 +186,11 @@ impl EnchantmentValues {
     #[must_use]
     pub fn thorns(&self, on: Enchantment) -> Option<(f32, (f32, f32))> {
         let entry = self.entry(on.kind);
-        (entry.thorns_chance != Linear::default())
-            .then(|| (entry.thorns_chance.at(on.level), entry.thorns_damage))
+        let (least, most) = entry.thorns_damage;
+        (entry.thorns_chance != Linear::default()).then(|| {
+            let damage = (least.at(on.level), most.at(on.level));
+            (entry.thorns_chance.at(on.level), damage)
+        })
     }
 
     /// The sweeping damage ratio one enchantment adds.
