@@ -8,7 +8,8 @@ mod placed;
 mod shoot;
 mod unprompted;
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 
@@ -53,10 +54,10 @@ async fn player(instance: &Instance, name: &str, x: f64) -> Player {
 /// Reads until the player is told each of `wanted`, which may come at once, and returns all
 /// that the player was told by then.
 async fn told(player: &mut Player, wanted: &[&str]) -> Vec<String> {
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = clock::now() + Duration::from_secs(60);
     let mut heard = Vec::new();
     while !wanted.iter().all(|w| heard.iter().any(|m| m == w)) {
-        assert!(Instant::now() < deadline, "no {wanted:?} in {heard:?}");
+        assert!(clock::now() < deadline, "no {wanted:?} in {heard:?}");
         heard.extend(player.wait(100).await);
     }
     heard

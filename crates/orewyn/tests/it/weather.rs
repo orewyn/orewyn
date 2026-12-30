@@ -2,6 +2,7 @@
 //! rain puts fire out, and the weather survives a restart (milestone 0.5.2).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use common::building::{joined, start, state, state_of, world};
@@ -12,7 +13,7 @@ use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::{Seen, TestClient};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Runs a console line and lets the client hear what follows.
 async fn run(instance: &Instance, client: &mut TestClient, line: &str, ms: u64) {
@@ -84,9 +85,9 @@ async fn one_who_moves_to_a_world_where_it_rains_is_told_of_the_rain() {
     seen(&mut ann, 500).await;
     instance.command("execute at Ann run weather rain 1000s");
     // The client counts the rain once its level passes 0.2.
-    let deadline = Instant::now() + Duration::from_secs(90);
+    let deadline = clock::now() + Duration::from_secs(90);
     while ann.sky().rain <= 0.3 {
-        assert!(Instant::now() < deadline, "{:?}", ann.sky());
+        assert!(clock::now() < deadline, "{:?}", ann.sky());
         seen(&mut ann, 200).await;
     }
 
@@ -118,7 +119,7 @@ pub(crate) async fn flat(biome: &str) -> Instance {
 
 /// Waits until the client sees one of the states at each position.
 async fn shows(client: &mut TestClient, want: &[([i32; 3], &[Option<u32>])]) {
-    let deadline = Instant::now() + Duration::from_secs(90);
+    let deadline = clock::now() + Duration::from_secs(90);
     while want
         .iter()
         .any(|&([x, y, z], states)| !states.contains(&client.block_at(x, y, z)))
@@ -127,7 +128,7 @@ async fn shows(client: &mut TestClient, want: &[([i32; 3], &[Option<u32>])]) {
             .iter()
             .map(|&([x, y, z], _)| client.block_at(x, y, z))
             .collect();
-        assert!(Instant::now() < deadline, "{got:?}, not {want:?}");
+        assert!(clock::now() < deadline, "{got:?}, not {want:?}");
         seen(client, 200).await;
     }
 }
@@ -164,9 +165,9 @@ async fn rain_fills_cauldrons_and_wets_farmland() {
     )
     .await;
     let filled = [1, 2, 3].map(|l| state_of(&format!("water_cauldron[level={l}]")));
-    let deadline = Instant::now() + Duration::from_secs(90);
+    let deadline = clock::now() + Duration::from_secs(90);
     while !(0..16).any(|x| (0..8).any(|z| filled.contains(&ann.block_at(x, -60, z)))) {
-        assert!(Instant::now() < deadline, "no cauldron filled");
+        assert!(clock::now() < deadline, "no cauldron filled");
         seen(&mut ann, 200).await;
     }
     // Rain is not snow, and warm ground stays bare.

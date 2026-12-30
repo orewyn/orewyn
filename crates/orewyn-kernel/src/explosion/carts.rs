@@ -27,7 +27,7 @@ fn reached_boats(chunks: &WorldChunks, blast: Blast, physics: &dyn Physics) -> V
     let boats = chunks.boats.iter();
     boats
         .filter_map(|(number, b)| {
-            let body = Aabb::of_entity(b.position, boat::WIDTH, boat::HEIGHT);
+            let body = Aabb::of_entity(b.position.into(), boat::WIDTH, boat::HEIGHT);
             let eyes = boat::HEIGHT * EYES;
             let hit = impact(blast, chunks, physics, b.position, eyes, body)?;
             Some((number, hit))

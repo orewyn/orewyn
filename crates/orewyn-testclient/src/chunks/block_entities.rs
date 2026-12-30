@@ -46,7 +46,7 @@ pub(crate) fn apply(chunks: &mut BTreeMap<ChunkPos, Chunk>, p: &BlockEntityData)
     if let Some(chunk) = chunks.get_mut(&ChunkPos::of_block(pos.x, pos.z)) {
         let data = p.data.iter().next().map(|_| Nbt::Compound(p.data.clone()));
         let entity = held(pos, p.block_entity_type.0, data);
-        chunk.block_entities.insert(pos, entity);
+        chunk.block_entities.make_mut().insert(pos, entity);
     }
 }
 

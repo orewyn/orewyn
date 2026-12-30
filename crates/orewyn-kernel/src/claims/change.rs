@@ -30,9 +30,9 @@ impl Level {
             self.count()?;
             self.known(state)?;
             self.state_at(at)?;
-            changes.push((packed::block_at(at), state));
+            changes.push((packed::block_at(at).into(), state));
         }
-        let from = packed::block_at(from);
+        let from = packed::block_at(from).into();
         let mut applied = false;
         let outdated = self.journaled(None, |editor| {
             applied = editor.caused(from, cause, changes);

@@ -21,7 +21,7 @@ pub fn structures_opaque(data: &ChunkStructures) -> Vec<u8> {
     }
     let mut references = NbtCompound::new();
     for (id, chunks) in &data.references {
-        let packed = chunks.iter().map(|&(x, z)| packed(x, z)).collect();
+        let packed = chunks.iter().map(|c| packed(c.x, c.z)).collect();
         references.insert(id.as_str(), Nbt::LongArray(packed));
     }
     let structures = NbtCompound::new()
@@ -47,8 +47,8 @@ fn start_nbt(start: &StructureStart) -> NbtCompound {
         })
         .collect();
     NbtCompound::new()
-        .with("ChunkX", Nbt::Int(start.chunk.0))
-        .with("ChunkZ", Nbt::Int(start.chunk.1))
+        .with("ChunkX", Nbt::Int(start.chunk.x))
+        .with("ChunkZ", Nbt::Int(start.chunk.z))
         .with("references", Nbt::Int(0))
         .with("Children", list(pieces))
 }
@@ -56,7 +56,7 @@ fn start_nbt(start: &StructureStart) -> NbtCompound {
 fn piece_nbt(piece: &JigsawPiece) -> NbtCompound {
     let element = serde_json::from_str(&piece.element).unwrap_or(Value::Null);
     let junctions = piece.junctions.iter().map(junction_nbt).collect();
-    let [x, y, z] = piece.position;
+    let [x, y, z] = piece.position.into();
     NbtCompound::new()
         .with("id", Nbt::String("minecraft:jigsaw".to_owned()))
         .with("BB", Nbt::IntArray(piece.bounding_box.to_vec()))
@@ -81,7 +81,7 @@ fn coded_nbt(piece: &CodedPiece) -> NbtCompound {
 }
 
 fn junction_nbt(junction: &PieceJunction) -> Nbt {
-    let [x, ground_y, z] = junction.source;
+    let [x, ground_y, z] = junction.source.into();
     let projection = if junction.rigid {
         "rigid"
     } else {

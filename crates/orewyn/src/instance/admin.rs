@@ -2,7 +2,9 @@
 //! management protocol, the HTTP listener of the plugins and the Query protocol. All are off
 //! unless the config turns them on.
 
+use crate::clock::{self, Clock};
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::config::Config;
@@ -22,6 +24,7 @@ pub(crate) use server::ManagementServer;
 
 /// The bound listeners, before the kernel runs.
 pub(crate) struct Listeners {
+    clock: Arc<dyn Clock>,
     metrics: Option<TcpListener>,
     rcon: Option<(TcpListener, String)>,
     management: Option<(TcpListener, Management)>,
@@ -59,7 +62,7 @@ pub(crate) async fn accept(
         if let Ok(accepted) = accepted {
             return Some(accepted);
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
 }
 
@@ -69,7 +72,7 @@ fn off_loopback(addr: SocketAddr) -> bool {
 }
 
 /// Binds what the config turns on, so that a taken port stops the start.
-pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
+pub(crate) async fn listen(config: &Config, clock: Arc<dyn Clock>) -> anyhow::Result<Listeners> {
     let metrics = metrics::bind(config).await?;
     let rcon = match &config.rcon {
         Some(r) => Some((bind(r.bind, "RCON").await?, r.password.clone())),
@@ -77,7 +80,7 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
     };
     let management = match &config.management {
         Some(m) => {
-            let loaded = Management::load(m)?;
+            let loaded = Management::load(m, Arc::clone(&clock))?;
             Some((bind(m.bind, "the management protocol").await?, loaded))
         }
         None => None,
@@ -98,6 +101,7 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
         None => None,
     };
     Ok(Listeners {
+        clock,
         metrics,
         rcon,
         management,
@@ -130,7 +134,7 @@ impl Listeners {
                 listener,
                 addr,
                 share,
-                console.clone(),
+                (console.clone(), Arc::clone(&self.clock)),
                 stop.clone(),
                 tasks.clone(),
             ));
@@ -155,6 +159,7 @@ impl Listeners {
             tasks.spawn(rcon::serve(
                 listener,
                 password,
+                self.clock,
                 console,
                 stop.clone(),
                 tasks.clone(),

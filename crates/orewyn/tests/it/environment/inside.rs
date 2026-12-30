@@ -1,5 +1,6 @@
 //! Wither roses and cauldrons act on who is in them (issue #2901).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
@@ -16,9 +17,9 @@ const WITHER: i32 = 19;
 
 /// Waits until the client has the block state `want` at `at`.
 async fn becomes(client: &mut TestClient, [x, y, z]: [i32; 3], want: Option<u32>) {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while client.block_at(x, y, z) != want {
-        assert!(tokio::time::Instant::now() < deadline, "no {want:?}");
+        assert!(clock::now() < deadline, "no {want:?}");
         others(client, 100).await;
     }
 }

@@ -13,11 +13,11 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Position, VarInt};
 
 use super::set_at;
-use crate::common::building::{item, joined, place, registry_id, start, state_of, world};
+use crate::common::building::{handled, item, joined, place, registry_id, start, state_of, world};
 use crate::common::folders::pack_meta;
 use crate::common::lists::Lists;
-use crate::common::worlds::seen;
-use crate::structure_blocks::{press, screen};
+use crate::common::worlds::seen_until;
+use crate::structure_blocks::{pressed, screen};
 
 /// A file of the data pack of `folder`.
 fn packed(folder: &Path, entry: &str, json: &str) {
@@ -42,13 +42,15 @@ async fn house(name: &str, framed: bool) -> (Instance, TestClient, Lists) {
     place(&mut ann, "structure_block", [1, 62, 2], 1).await;
     place(&mut ann, "gold_block", [3, 62, 2], 2).await;
     place(&mut ann, "jigsaw", [4, 62, 2], 3).await;
-    seen(&mut ann, 600).await;
+    handled(&mut ann).await;
     if framed {
         ann.set_creative_slot(36, item("item_frame")).await.unwrap();
         ann.use_item_on([3, 63, 2], BlockFace::South, 5)
             .await
             .unwrap();
-        seen(&mut ann, 600).await;
+        handled(&mut ann).await;
+        let frame = registry_id("entity_type", "item_frame");
+        seen_until(&mut ann, |c, _| c.entities().any(|e| e.kind == frame)).await;
     }
     let door = Position::new(4, 63, 2).unwrap();
     let empty = "minecraft:empty";
@@ -63,7 +65,7 @@ async fn house(name: &str, framed: bool) -> (Instance, TestClient, Lists) {
         )
     };
     save.flags.ignore_entities = false;
-    press(&mut ann, StructureUpdateType::SaveArea, &save).await;
+    pressed(&mut ann, StructureUpdateType::SaveArea, &save).await;
     packed(
         &folder,
         "worldgen/processor_list/gild.json",
@@ -86,7 +88,7 @@ async fn house(name: &str, framed: bool) -> (Instance, TestClient, Lists) {
 /// Places a jigsaw block at `[1, 63, 4]` and generates a house from it.
 async fn generate_house(ann: &mut TestClient) {
     place(ann, "jigsaw", [1, 62, 4], 4).await;
-    seen(ann, 600).await;
+    handled(ann).await;
     let pos = Position::new(1, 63, 4).unwrap();
     set_at(ann, pos, "acme:start", "acme:houses", "acme:door").await;
     let press = JigsawGenerate {
@@ -95,7 +97,8 @@ async fn generate_house(ann: &mut TestClient) {
         keep_jigsaws: false,
     };
     ann.send_packet(&press).await.unwrap();
-    seen(ann, 1500).await;
+    handled(ann).await;
+    seen_until(ann, |c, _| !diamonds(c).is_empty()).await;
 }
 
 /// The diamond blocks beside the pressed jigsaw block.
@@ -126,6 +129,8 @@ async fn the_frame_of_a_turned_piece_hangs_on_the_block_that_it_was_saved_on() {
     };
     let frame = registry_id("entity_type", "item_frame");
     let saved = (3.0, 63.0, 3.0);
+    let new = |c: &TestClient| c.entities().any(|e| e.kind == frame && e.position != saved);
+    seen_until(&mut ann, |c, _| new(c)).await;
     let built: Vec<_> = ann
         .entities()
         .filter(|e| e.kind == frame && e.position != saved)

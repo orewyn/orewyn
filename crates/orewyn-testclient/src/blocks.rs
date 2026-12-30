@@ -34,7 +34,7 @@ impl TestClient {
         state: u32,
         time: Duration,
     ) -> Result<bool, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
+        let deadline = crate::after(time);
         while self.block_at(x, y, z) != Some(state) {
             if self.next_play_by(deadline).await?.is_none() {
                 return Ok(false);
@@ -185,7 +185,10 @@ impl View {
             if let (Some(old), Some(blocks)) = (old, &self.replaced)
                 && blocks.block_name(old) != blocks.block_name(state)
             {
-                chunk.block_entities.remove(&BlockPos { x, y, z });
+                let at = BlockPos { x, y, z };
+                if chunk.block_entities.contains_key(&at) {
+                    chunk.block_entities.make_mut().remove(&at);
+                }
             }
         }
     }

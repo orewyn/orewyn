@@ -2,6 +2,7 @@
 //! hold before the password, and that a client that stops reading does not keep
 //! its own.
 
+use crate::common::clock;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
@@ -115,7 +116,7 @@ async fn a_client_that_does_not_read_is_closed() {
         }
     }
     assert!(sent < REQUESTS, "the listener never stopped reading");
-    tokio::time::sleep(PAST_WRITE).await;
+    clock::sleep(PAST_WRITE).await;
 
     // What is in the buffers arrives, then the connection ends.
     let drained =

@@ -29,7 +29,7 @@ fn id(s: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(s).map_err(|e| EdgeError::Setup(format!("bad identifier {s:?}: {e}")))
 }
 
-fn list<T>(items: Vec<T>, what: &str) -> Result<PrefixedVec<T>, EdgeError> {
+pub(crate) fn list<T>(items: Vec<T>, what: &str) -> Result<PrefixedVec<T>, EdgeError> {
     PrefixedVec::new(items).map_err(|_| EdgeError::Setup(format!("too many {what}")))
 }
 

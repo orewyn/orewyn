@@ -53,13 +53,13 @@ fn body(e: &Entity) -> Option<Aabb> {
     let (width, height, _) = living_size(e.kind.info()?.name)?;
     let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
     let [width, height] = [width, height].map(|v| f64::from(v) * scale);
-    Some(Aabb::of_entity(e.position, width, height))
+    Some(Aabb::of_entity(e.position.into(), width, height))
 }
 
 impl State {
     /// The mobs of the vanilla kinds in the block at `pos` that no plugin runs.
     pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
-        let block = Aabb::of_block(pos);
+        let block = Aabb::of_block(pos.into());
         let mobs = self.entities.all.of(world).filter(|(_, e)| {
             e.has_body() && !e.wounds.is_doomed() && body(e).is_some_and(|b| b.intersects(&block))
         });
@@ -78,7 +78,7 @@ impl State {
 
     /// The players in the block at `pos`, but for spectators.
     fn players_at(&self, world: &str, pos: Pos) -> Vec<EntityId> {
-        let block = Aabb::of_block(pos);
+        let block = Aabb::of_block(pos.into());
         let players = self.players.values().copied().filter(|p| {
             self.members.get(p).is_some_and(|w| w == world)
                 && self.mode_of(*p) != GameMode::Spectator

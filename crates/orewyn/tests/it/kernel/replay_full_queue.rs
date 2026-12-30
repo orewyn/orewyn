@@ -2,8 +2,9 @@
 //! change that was dropped comes again as the whole chunk, and a view centre, a forget or a view
 //! distance comes again as it was. A replay has no such client, and still runs the same ticks.
 
+use crate::common::clock;
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_kernel::replay::{Stepper, TickRecord};
 use orewyn_kernel::{EventSettings, PlayerSettings};
@@ -49,9 +50,9 @@ fn says(record: &TickRecord, what: &str) -> bool {
 
 /// Changes a block in view in every tick until the player is told, and records the ticks.
 fn change_until_told(stepper: &mut Stepper, link: &EdgeLink, into: &mut Vec<TickRecord>) {
-    let deadline = Instant::now() + Duration::from_mins(1);
+    let deadline = clock::now() + Duration::from_mins(1);
     loop {
-        assert!(Instant::now() < deadline, "no chunk change");
+        assert!(clock::now() < deadline, "no chunk change");
         let block = ["stone", "air"][into.len() % 2];
         link.console(format!("setblock 0 70 0 {block}"));
         into.push(stepper.step().unwrap());

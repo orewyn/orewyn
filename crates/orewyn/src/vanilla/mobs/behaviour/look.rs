@@ -43,7 +43,8 @@ impl Goal<Body> for AtPlayer {
 
     fn can_continue(&mut self, body: &mut Body) -> bool {
         let near = self.who.and_then(|id| body.player(id));
-        self.ticks > 0 && near.is_some_and(|p| body.distance_sq(p.feet) <= self.range * self.range)
+        self.ticks > 0
+            && near.is_some_and(|p| body.distance_sq(p.feet.into()) <= self.range * self.range)
     }
 
     fn start(&mut self, body: &mut Body) {
@@ -56,7 +57,7 @@ impl Goal<Body> for AtPlayer {
 
     fn tick(&mut self, body: &mut Body) {
         let near = self.who.and_then(|id| body.player(id));
-        body.look = near.map(|p| [p.feet[0], p.eye_y, p.feet[2]]);
+        body.look = near.map(|p| [p.feet.x, p.eye_y, p.feet.z]);
         self.ticks = self.ticks.saturating_sub(1);
     }
 }

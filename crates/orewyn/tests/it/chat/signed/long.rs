@@ -1,6 +1,7 @@
 //! Long conversations, which the signature cache and the window of last seen
 //! messages must survive.
 
+use crate::common::clock;
 use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
@@ -27,7 +28,7 @@ async fn start(stub: &StubSessionService, lists: &Lists) -> orewyn::instance::In
 /// verified on the way. A client that waits its turn still answers the
 /// keep-alives, so none of them is lost to the wait for another.
 async fn hear(clients: &mut [&mut TestClient], count: usize) -> Result<(), String> {
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut heard = vec![0; clients.len()];
     let mut other = vec![Vec::new(); clients.len()];
     while heard.iter().any(|h| *h < count) {
@@ -42,7 +43,7 @@ async fn hear(clients: &mut [&mut TestClient], count: usize) -> Result<(), Strin
             *heard += chat.iter().filter(|c| c.kind == ChatKind::Signed).count();
             other.extend(chat.into_iter().filter(|c| c.kind != ChatKind::Signed));
         }
-        if Instant::now() > deadline {
+        if clock::now() > deadline {
             let got = format!("of {count} lines: {heard:?}, others {other:?}");
             return Err(format!("a line does not arrive; {got}"));
         }
@@ -78,7 +79,7 @@ async fn probe(clients: &mut [&mut TestClient]) -> String {
 async fn round(clients: &mut [&mut TestClient], speaker: usize, text: &str, since: Instant) {
     clients[speaker].say(text).await.unwrap();
     if let Err(why) = hear(clients, 1).await {
-        let at = since.elapsed();
+        let at = clock::since(since);
         let after = probe(clients).await;
         panic!("{why}\n{text:?} of client {speaker}, {at:?} in{after}");
     }
@@ -86,30 +87,30 @@ async fn round(clients: &mut [&mut TestClient], speaker: usize, text: &str, sinc
 
 #[tokio::test]
 async fn long_chat_verifies_for_late_joiners_and_after_a_reconnect() {
-    let since = Instant::now();
+    let since = clock::now();
     let stub = StubSessionService::start().await.unwrap();
     let lists = Lists::new("chat-signed-long");
     let instance = start(&stub, &lists).await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
-    eprintln!("Ann and Bob are in after {:?}", since.elapsed());
+    eprintln!("Ann and Bob are in after {:?}", clock::since(since));
     for n in 0..150 {
         let speaker = usize::from(n % 3 == 0);
         let text = format!("{n}");
         round(&mut [&mut ann, &mut bob], speaker, &text, since).await;
     }
-    eprintln!("150 lines after {:?}", since.elapsed());
+    eprintln!("150 lines after {:?}", clock::since(since));
     let mut cat = signer(&instance, &stub, ("Cat", CAT)).await;
-    eprintln!("Cat is in after {:?}", since.elapsed());
+    eprintln!("Cat is in after {:?}", clock::since(since));
     for n in 0..30 {
         let speaker = usize::from(n % 2 == 0);
         let text = format!("late {n}");
         round(&mut [&mut ann, &mut bob, &mut cat], speaker, &text, since).await;
     }
     drop(bob);
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
-    eprintln!("Bob is back after {:?}", since.elapsed());
+    eprintln!("Bob is back after {:?}", clock::since(since));
     for n in 0..30 {
         let text = format!("back {n}");
         round(&mut [&mut ann, &mut bob, &mut cat], n % 3, &text, since).await;

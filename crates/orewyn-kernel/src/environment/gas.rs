@@ -50,8 +50,8 @@ fn vent(cells: &Cells<'_>, pos: Pos) -> Option<Pos> {
 fn reaches(at: Pos, eyes: [f64; 3], body: Aabb) -> bool {
     let [x, y, z] = at.map(f64::from);
     let cloud = Aabb {
-        min: [x - SPREAD, y, z - SPREAD],
-        max: [x + 1.0 + SPREAD, y + 1.0, z + 1.0 + SPREAD],
+        min: [x - SPREAD, y, z - SPREAD].into(),
+        max: [x + 1.0 + SPREAD, y + 1.0, z + 1.0 + SPREAD].into(),
     };
     let middle = [x + 0.5, y + 0.5, z + 0.5];
     let away: f64 = (0..3).map(|i| (eyes[i] - middle[i]).powi(2)).sum();
@@ -64,7 +64,7 @@ impl State {
         if !(self.tick + player.0).is_multiple_of(EVERY) || self.deaths.is_dead(player) {
             return;
         }
-        let spectator = self.worlds.client_of(player).map(|c| c.mode) == Some(GameMode::Spectator);
+        let spectator = self.worlds.with_row(player, |c| c.mode) == Some(GameMode::Spectator);
         if spectator || !self.in_gas(player) {
             return;
         }
@@ -81,7 +81,7 @@ impl State {
             return false;
         };
         let height = self.player_height(player);
-        let body = Aabb::of_entity([p.x, p.y, p.z], WIDTH, height);
+        let body = Aabb::of_entity([p.x, p.y, p.z].into(), WIDTH, height);
         let eyes = [p.x, p.y + height * 0.9, p.z];
         let [x, y, z] = eyes.map(floor);
         // Only a player with the water up to its chin breathes it.

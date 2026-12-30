@@ -1,3 +1,4 @@
+use crate::world::mobs::MobHealth;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -31,7 +32,7 @@ fn a_batch_round_trips() {
     let batch = MobBatch {
         players: Vec::from([MobPlayer {
             id: 3,
-            feet: [1.0, 2.0, 3.0],
+            feet: [1.0, 2.0, 3.0].into(),
             eye_y: 3.6,
             held: [Some(String::from("minecraft:wheat")), None],
             frightening: true,
@@ -41,31 +42,31 @@ fn a_batch_round_trips() {
             String::from("cow"),
             Vec::from([MobPeer {
                 id: 9,
-                feet: [0.0; 3],
+                feet: [0.0; 3].into(),
                 baby: true,
                 in_love: false,
             }]),
         )]),
-        undead: Vec::from([[1.0; 3]]),
+        undead: Vec::from([[1.0; 3].into()]),
         feared: Vec::new(),
         mobs: Vec::from([MobSense {
             number: 4,
             kind: String::from("cow"),
             seed: 7,
-            velocity: [0.1, -0.2, 0.3],
+            velocity: [0.1, -0.2, 0.3].into(),
             id: 9,
             on_ground: true,
             breaks_doors: true,
             near: Vec::from([MobNear {
                 id: 5,
                 kind: String::from("cow"),
-                feet: [1.0; 3],
+                feet: [1.0; 3].into(),
                 in_love: true,
             }]),
             hurt_by: Some(6),
             items: Vec::from([MobItem {
                 id: 3,
-                feet: [2.0; 3],
+                feet: [2.0; 3].into(),
                 item: String::from("minecraft:emerald"),
                 count: 4,
             }]),
@@ -80,20 +81,20 @@ fn a_batch_round_trips() {
             riders: Vec::from([11, 12]),
             tamed: true,
             resting: true,
-            note: Some([1, -2, 3]),
-            jukebox: Some([4, 5, 6]),
+            note: Some([1, -2, 3].into()),
+            jukebox: Some([4, 5, 6].into()),
             attributes: Some(OWN),
             parents: Some([MobAttributes::default(); 2]),
             variant: Some("gold".into()),
-            target: Some([5.0; 3]),
+            target: Some([5.0; 3].into()),
             forage: Some(MobForage {
                 nectar: true,
                 homeward: false,
                 found: Some(MobSurroundings {
-                    flower: Some([1, 2, 3]),
+                    flower: Some([1, 2, 3].into()),
                     hive: Some(MobHive {
-                        hive: [4, 5, 6],
-                        door: [7, 8, 9],
+                        hive: [4, 5, 6].into(),
+                        door: [7, 8, 9].into(),
                     }),
                 }),
             }),
@@ -107,7 +108,10 @@ fn a_batch_round_trips() {
 fn a_type_round_trips() {
     let kind = MobType {
         kind: String::from("zombie"),
-        health: Some((20.0, 20.0)),
+        health: Some(MobHealth {
+            wild: 20.0,
+            tamed: 20.0,
+        }),
         monster: Some(Monster {
             follow_range: 35.0,
             armor: 2.0,
@@ -173,7 +177,7 @@ fn spawn_lists_round_trip() {
 fn each_attack_and_target_round_trips() {
     let shot = MobShot {
         projectile: MobProjectile::SmallFireball,
-        at: [1.0, 2.0, 3.0],
+        at: [1.0, 2.0, 3.0].into(),
         speed: 1.6,
         spread: 6.0,
         damage: 0.5,

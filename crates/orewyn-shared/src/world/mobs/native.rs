@@ -10,6 +10,7 @@ use alloc::string::String;
 
 use super::{MobAction, MobAttributes, MobClick, MobItem, MobNear, MobStack};
 use crate::world::paths::{FoundPath, PathQuery};
+use crate::world::{BlockPos, Vec3};
 
 /// A player that mobs can notice: no spectator and not dead.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,7 +18,7 @@ pub struct MobPlayer {
     /// Tells the players apart.
     pub id: u128,
     /// Where its feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// The height of its eyes, as a world position.
     pub eye_y: f64,
     /// The items in its main and off hand.
@@ -34,7 +35,7 @@ pub struct MobPeer {
     /// Tells the mobs apart.
     pub id: u128,
     /// Where its feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// It is a baby.
     pub baby: bool,
     /// It is in love.
@@ -45,16 +46,16 @@ pub struct MobPeer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MobHive {
     /// The hive or nest.
-    pub hive: [i32; 3],
+    pub hive: BlockPos,
     /// The block before its entrance.
-    pub door: [i32; 3],
+    pub door: BlockPos,
 }
 
 /// What a look around found for a mob that forages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MobSurroundings {
     /// The nearest flower.
-    pub flower: Option<[i32; 3]>,
+    pub flower: Option<BlockPos>,
     /// The nearest hive with room.
     pub hive: Option<MobHive>,
 }
@@ -78,10 +79,10 @@ pub struct MobForage {
 )]
 pub struct MobSenses<'a> {
     /// Where its feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// Its velocity after the physics of the last tick and what pushed it since, in blocks a
     /// tick. Set it with [`Jet::Push`](super::Jet::Push).
-    pub velocity: [f64; 3],
+    pub velocity: Vec3,
     /// Where its body faces, in degrees.
     pub yaw: f32,
     /// Its width, height and eye height.
@@ -99,7 +100,7 @@ pub struct MobSenses<'a> {
     /// The mobs of its kind in its world, itself among them.
     pub peers: &'a [MobPeer],
     /// The feet of whoever holds its leash: a player or a knot on a fence.
-    pub leash: Option<[f64; 3]>,
+    pub leash: Option<Vec3>,
     /// It was hurt a moment ago.
     pub hurt: bool,
     /// Something alive hit it in the last seconds.
@@ -107,21 +108,21 @@ pub struct MobSenses<'a> {
     /// It is rolled up, or about to be, as what clients see says.
     pub curled: bool,
     /// The feet of the undead mobs of its world, for one that rolls up.
-    pub undead: &'a [[f64; 3]],
+    pub undead: &'a [Vec3],
     /// It was told to sit.
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
-    pub owner: Option<[f64; 3]>,
+    pub owner: Option<Vec3>,
     /// The feet of the player who hurt it a moment ago.
-    pub threat: Option<[f64; 3]>,
+    pub threat: Option<Vec3>,
     /// The feet of whom it is angry at.
-    pub target: Option<[f64; 3]>,
+    pub target: Option<Vec3>,
     /// It sees whom it goes for now.
     pub sees_target: bool,
     /// Something lit its fuse for good, for a mob that explodes.
     pub ignited: bool,
     /// The feet of the mobs of its world that it runs from.
-    pub feared: &'a [[f64; 3]],
+    pub feared: &'a [Vec3],
     /// For a mob that lives in a hive.
     pub forage: Option<MobForage>,
     /// It breaks wooden doors now: one that can, in a hard world.
@@ -161,10 +162,10 @@ pub struct MobSenses<'a> {
     pub resting: bool,
     /// The note block nearest to it that played since its last tick, within
     /// [`NOTE_RANGE`](super::NOTE_RANGE) blocks and with no wool between.
-    pub note: Option<[i32; 3]>,
+    pub note: Option<BlockPos>,
     /// The nearest jukebox that plays a song now, within
     /// [`JUKEBOX_RANGE`](super::JUKEBOX_RANGE) blocks.
-    pub jukebox: Option<[i32; 3]>,
+    pub jukebox: Option<BlockPos>,
 }
 
 /// The blocks and paths that a mob can ask for.
@@ -172,14 +173,14 @@ pub trait MobWorld {
     /// A path, or `None` when there is none or the searches of this tick are spent.
     fn find_path(&mut self, query: &PathQuery) -> Option<FoundPath>;
     /// Whether the block is solid.
-    fn solid(&self, block: [i32; 3]) -> bool;
+    fn solid(&self, block: BlockPos) -> bool;
     /// Whether the block holds water.
-    fn water(&self, block: [i32; 3]) -> bool;
+    fn water(&self, block: BlockPos) -> bool;
     /// Whether the block is part of a closed wooden door.
-    fn wooden_door(&self, block: [i32; 3]) -> bool;
+    fn wooden_door(&self, block: BlockPos) -> bool;
     /// Whether a mob whose feet are in the block finds grass to eat. The grass is a plant of the
     /// tag `edible_for_sheep` in it, or a grass block below it.
-    fn grazeable(&self, block: [i32; 3]) -> bool;
+    fn grazeable(&self, block: BlockPos) -> bool;
 }
 
 /// What one mob keeps from tick to tick.

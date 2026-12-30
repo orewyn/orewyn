@@ -1,7 +1,7 @@
 //! A proxy plugin moves a player between game instances with no loading
 //! screen ([ADR-3215](../../../../docs/adr/ADR-3215-seamless-switches.md)).
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::protocol::Packet;
 use orewyn::protocol::generated::play::clientbound::Login;
@@ -53,7 +53,7 @@ async fn a_proxy_plugin_moves_a_player_without_a_loading_screen() {
     .await;
     let (id, position) = placed.get().unwrap();
     ann.confirm_teleport(id, position).await.unwrap();
-    let started = Instant::now();
+    let started = common::clock::now();
     while has_mark(&ann) {
         let got = ann.next_seen(Duration::from_millis(200)).await.unwrap();
         assert!(!matches!(
@@ -61,7 +61,7 @@ async fn a_proxy_plugin_moves_a_player_without_a_loading_screen() {
             Some(Seen::Reconfigure | Seen::Respawn { .. })
         ));
         assert!(
-            started.elapsed() < WAIT,
+            common::clock::since(started) < WAIT,
             "a block of the old instance is left"
         );
     }

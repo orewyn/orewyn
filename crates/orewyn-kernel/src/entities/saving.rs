@@ -73,7 +73,30 @@ impl State {
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
-        let all: BTreeSet<ChunkPos> = chunks.populated().chain(by_chunk.keys().copied()).collect();
+        let all = chunks.populated().chain(by_chunk.keys().copied()).collect();
+        self.write_into(world, all, &by_chunk);
+    }
+
+    /// [`Self::stow_entities`] for the chunks that are about to leave, in a tick that saves no
+    /// other: writing the entities of every chunk in each such tick cost more than all that
+    /// left (orewyn/orewyn#3310).
+    pub(crate) fn stow_leaving(&mut self, world: &str, gone: &[ChunkPos]) {
+        self.take_up_entities(world);
+        let by_chunk = self.entities_by_chunk(world);
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        let populated = |pos: &ChunkPos| chunks.is_populated(*pos) || by_chunk.contains_key(pos);
+        let leaving = gone.iter().copied().filter(populated).collect();
+        self.write_into(world, leaving, &by_chunk);
+    }
+
+    fn write_into(
+        &mut self,
+        world: &str,
+        all: BTreeSet<ChunkPos>,
+        by_chunk: &BTreeMap<ChunkPos, Vec<EntityId>>,
+    ) {
         for pos in all {
             let live: Vec<SavedEntity> = by_chunk
                 .get(&pos)

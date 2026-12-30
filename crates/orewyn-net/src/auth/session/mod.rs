@@ -12,7 +12,10 @@ mod lookup;
 mod profile;
 mod textures;
 
-use std::time::{Duration, Instant};
+use orewyn_model::clock::Clock;
+use std::net::IpAddr;
+use std::sync::Arc;
+use std::time::Duration;
 
 use tokio::sync::Mutex;
 
@@ -47,24 +50,40 @@ fn failed(e: reqwest::Error) -> SessionError {
     unavailable(e.without_url())
 }
 
+/// `address` as vanilla sends it, which is Java's `getHostAddress`: an IPv4
+/// address on an IPv6 socket is IPv4, and an IPv6 address has all its groups.
+fn as_vanilla_writes(address: IpAddr) -> String {
+    match address.to_canonical() {
+        IpAddr::V4(v4) => v4.to_string(),
+        IpAddr::V6(v6) => v6.segments().map(|group| format!("{group:x}")).join(":"),
+    }
+}
+
 /// A client of the session service, shared by every login.
 #[derive(Debug)]
 pub struct SessionService {
     http: reqwest::Client,
     instruments: Instruments,
+    clock: Arc<dyn Clock>,
     discovery_url: Secret,
+    /// Whether the session check names the address of the player.
+    check_address: bool,
     /// The discovery document, once it is read.
     discovery: Mutex<Option<serde_json::Value>>,
 }
 
 impl SessionService {
     /// A client that reads the discovery document at `discovery_url` and
-    /// gives each request at most `timeout`.
+    /// gives each request at most `timeout`, and reads the time from `clock`.
     ///
     /// # Errors
     ///
     /// Fails if the HTTP client cannot be built.
-    pub fn new(discovery_url: &str, timeout: Duration) -> Result<Self, SessionError> {
+    pub fn new(
+        discovery_url: &str,
+        timeout: Duration,
+        clock: Arc<dyn Clock>,
+    ) -> Result<Self, SessionError> {
         let http = reqwest::Client::builder()
             .timeout(timeout)
             // A redirect could leave TLS, or take the request to a host that
@@ -76,7 +95,9 @@ impl SessionService {
         Ok(Self {
             http,
             instruments: Instruments::default(),
+            clock,
             discovery_url: discovery_url.into(),
+            check_address: false,
             discovery: Mutex::new(None),
         })
     }
@@ -90,6 +111,17 @@ impl SessionService {
         }
     }
 
+    /// The same client, which with `on` tells the service the address that a
+    /// player connects from, as vanilla's `prevent-proxy-connections` does: a
+    /// player who joined from another address is then not who they say.
+    #[must_use]
+    pub fn checking_addresses(self, on: bool) -> Self {
+        Self {
+            check_address: on,
+            ..self
+        }
+    }
+
     async fn send(&self, request: reqwest::RequestBuilder) -> reqwest::Result<reqwest::Response> {
         let (client, request) = request.build_split();
         let request = request?;
@@ -99,7 +131,7 @@ impl SessionService {
             url.port_or_known_default().unwrap_or_default(),
         );
         let method = request.method().clone();
-        let started = Instant::now();
+        let started = self.clock.now();
         let span = tracing::info_span!(
             "http.client.request",
             otel.name = %method,
@@ -127,12 +159,12 @@ impl SessionService {
         }
         let server = (server.0.as_str(), server.1);
         self.instruments
-            .http_client(started.elapsed(), method.as_str(), server, result);
+            .http_client(self.clock.since(started), method.as_str(), server, result);
         answer
     }
 
-    /// Asks whether `name` joined with `server_id`. `Ok(None)` means no:
-    /// the player is not who they say.
+    /// Asks whether `name`, who connects from `address`, joined with
+    /// `server_id`. `Ok(None)` means no: the player is not who they say.
     ///
     /// # Errors
     ///
@@ -141,12 +173,16 @@ impl SessionService {
         &self,
         name: &str,
         server_id: &str,
+        address: IpAddr,
     ) -> Result<Option<Profile>, SessionError> {
         let url = self.endpoint(VERIFY).await?;
-        let asked = self
+        let mut asked = self
             .http
             .get(&url)
             .query(&[("username", name), ("serverId", server_id)]);
+        if self.check_address {
+            asked = asked.query(&[("ip", as_vanilla_writes(address))]);
+        }
         let response = self.send(asked).await.map_err(failed)?;
         let status = response.status();
         // Only a redirect that nobody follows: the endpoint has moved.

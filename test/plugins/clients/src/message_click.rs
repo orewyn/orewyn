@@ -17,7 +17,7 @@ impl Buttons {
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if joined(event) {
             let button = text!("[Accept]").on_click(4, "duel", 2, Duration::from_secs(60));
-            let _ = ctx.tell_styled(event.player, &button);
+            let _ = ctx.tell(event.player, &button);
         }
     }
 

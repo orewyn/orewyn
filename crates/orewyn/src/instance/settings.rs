@@ -155,6 +155,7 @@ fn database(config: &Config, link: EdgeLink) -> anyhow::Result<PluginDb> {
         limits,
         runtime.clone(),
         link.instruments.clone(),
+        Arc::new(crate::clock::SystemClock),
     )?;
     let configured = config.plugins.namespaces.clone();
     Ok(PluginDb::new(database, link, runtime, configured))

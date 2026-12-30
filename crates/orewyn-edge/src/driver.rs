@@ -102,7 +102,7 @@ async fn before_play(
     logged_in: &mut bool,
 ) -> Result<Option<Arrival>, EdgeError> {
     let after = ctx.settings.pre_play_timeout;
-    let mut deadline = tokio::time::Instant::now() + after;
+    let mut deadline = tokio::time::Instant::from_std(ctx.clock.now()) + after;
     let late = |_| EdgeError::Timeout {
         waiting_for: "the client to reach play",
         after,
@@ -117,10 +117,10 @@ async fn before_play(
         None => return Ok(None),
     };
     let ctx = &joining.ctx;
-    let asked = tokio::time::Instant::now();
+    let asked = ctx.clock.now();
     conduct::wait(&mut joining.io, ctx, &mut joining.connection.client).await?;
     resource_pack::offer(&mut joining.io, ctx, &mut joining.connection.client).await?;
-    deadline += asked.elapsed();
+    deadline += ctx.clock.since(asked);
     // A ban or the whitelist may have changed while the player was reading.
     let remote_ip = joining.connection.remote_ip;
     let access = &ctx.settings.access;

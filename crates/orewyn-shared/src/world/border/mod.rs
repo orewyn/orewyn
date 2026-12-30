@@ -1,6 +1,8 @@
 //! The world border: a square that can shrink or grow over ticks, what is inside it, and the harm
 //! it does outside.
 
+use crate::world::Vec3;
+
 mod bounds;
 mod settings;
 
@@ -73,10 +75,10 @@ impl Default for Border {
 }
 
 impl Border {
-    /// The centre, as x and z.
+    /// The centre. `y` is 0.
     #[must_use]
-    pub fn center(&self) -> (f64, f64) {
-        (self.center_x, self.center_z)
+    pub fn center(&self) -> Vec3 {
+        Vec3::new(self.center_x, 0.0, self.center_z)
     }
 
     /// Moves the centre.

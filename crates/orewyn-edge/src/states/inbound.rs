@@ -46,7 +46,7 @@ pub(super) async fn answer(
         Read::Kick(key) => return Ok(Some(key)),
         Read::Seen(last_seen) => last_seen,
     };
-    match gate.screen(packet, operator) {
+    match gate.screen(packet, operator, ctx.clock.now()) {
         Some(Screened::Kick(key)) => return Ok(Some(key)),
         Some(Screened::Act(action)) => {
             let said = Said { packet, last_seen };
@@ -95,7 +95,7 @@ pub(super) fn incoming(
                 && id == k.id
             {
                 *pending = None;
-                let ms = u32::try_from(sent.elapsed().as_millis()).unwrap_or(u32::MAX);
+                let ms = u32::try_from(ctx.clock.since(sent).as_millis()).unwrap_or(u32::MAX);
                 meter.answered(ms);
                 ctx.link.client(me, ClientChange::Latency(ms));
             } else {

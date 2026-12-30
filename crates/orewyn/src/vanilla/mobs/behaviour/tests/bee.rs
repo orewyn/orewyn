@@ -1,5 +1,6 @@
 //! A bee whose path ends short of its flower or of the door of its hive.
 
+use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::mobs::{
     MobForage, MobHive, MobMind, MobSenses, MobSurroundings, MobWorld,
 };
@@ -24,19 +25,19 @@ impl MobWorld for Short {
         })
     }
 
-    fn solid(&self, _: [i32; 3]) -> bool {
+    fn solid(&self, _: BlockPos) -> bool {
         false
     }
 
-    fn water(&self, _: [i32; 3]) -> bool {
+    fn water(&self, _: BlockPos) -> bool {
         false
     }
 
-    fn grazeable(&self, _: [i32; 3]) -> bool {
+    fn grazeable(&self, _: BlockPos) -> bool {
         false
     }
 
-    fn wooden_door(&self, _: [i32; 3]) -> bool {
+    fn wooden_door(&self, _: BlockPos) -> bool {
         false
     }
 }
@@ -46,7 +47,7 @@ fn flies_down(feet: [f64; 3], forage: MobForage) -> bool {
     let mut mind = Mind::new(BEE, 7);
     (0..40).any(|_| {
         let senses = MobSenses {
-            feet,
+            feet: feet.into(),
             on_ground: false,
             forage: Some(forage),
             ..alone()
@@ -62,7 +63,7 @@ fn flies_down(feet: [f64; 3], forage: MobForage) -> bool {
 fn a_bee_flies_the_last_bit_down_to_its_flower() {
     let forage = MobForage {
         found: Some(MobSurroundings {
-            flower: Some([4, 63, 4]),
+            flower: Some([4, 63, 4].into()),
             hive: None,
         }),
         ..MobForage::default()
@@ -77,8 +78,8 @@ fn a_bee_flies_the_last_bit_down_to_the_door_of_its_hive() {
         found: Some(MobSurroundings {
             flower: None,
             hive: Some(MobHive {
-                hive: [4, 64, -2],
-                door: [4, 64, -1],
+                hive: [4, 64, -2].into(),
+                door: [4, 64, -1].into(),
             }),
         }),
         ..MobForage::default()

@@ -38,6 +38,9 @@ pub(crate) struct Entity {
     pub changed: Vec<u8>,
     /// Whether the velocity is to be sent whatever the interval says.
     pub pushed: bool,
+    /// Whether the next tracking sends its move and look whatever the interval says, as
+    /// vanilla's `needsSync`.
+    pub needs_sync: bool,
     pub vehicle: Option<EntityId>,
     /// In seat order.
     pub riders: Vec<EntityId>,
@@ -146,6 +149,7 @@ impl Entity {
             metadata: Vec::new(),
             changed: Vec::new(),
             pushed: false,
+            needs_sync: false,
             vehicle: None,
             riders: Vec::new(),
             loose: None,

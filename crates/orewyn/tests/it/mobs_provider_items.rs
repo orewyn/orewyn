@@ -5,8 +5,9 @@ mod allay;
 mod gestures;
 mod golem;
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, PlayerActionKind};
@@ -16,7 +17,7 @@ use crate::common;
 use common::building::{dig, item};
 use common::mobs::dropped;
 use common::plugins;
-use common::worlds::{entity_kind, join, others_until};
+use common::worlds::{entity_kind, join, nothing_for, others_until};
 
 /// The equipment slots of a client.
 const MAIN_HAND: u8 = 0;
@@ -59,7 +60,7 @@ fn worn(seen: &[Other], entity: i32, slot: u8) -> Option<Option<i32>> {
 
 /// Reads on until the window of Ann holds what `done` wants.
 async fn window(ann: &mut TestClient, done: impl Fn(&Screen) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     loop {
         let last = seen.iter().rev().find_map(|e| match e {
@@ -69,7 +70,7 @@ async fn window(ann: &mut TestClient, done: impl Fn(&Screen) -> bool) {
         if last.is_some_and(&done) {
             return;
         }
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.seen_in(Duration::from_millis(100)).await.unwrap());
     }
 }
@@ -156,12 +157,11 @@ async fn a_goat_spawns_with_a_helmet_and_answers_clicks() {
         .await
         .unwrap();
     // Long enough for the mind to have answered.
-    let after = ann.seen_in(Duration::from_secs(1)).await.unwrap();
-    let changed = after.iter().any(|e| match e {
+    let changed = |e: &Seen| match e {
         Seen::Screen(s) => s.window == 0 && !holds(s, "stick", 1),
         _ => false,
-    });
-    assert!(!changed, "{after:#?}");
+    };
+    nothing_for(&mut ann, 1_000, changed).await;
     instance.shutdown().await;
 }
 

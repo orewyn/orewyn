@@ -1,8 +1,9 @@
 //! Dolphins run by the plugin of a world's mobs (`test:herd`): a client sees them swim and leap
 //! out of the water, and sees none of them flop or drown as a fish does.
 
+use crate::common::clock;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::storage::anvil::entity::EntityChunk;
@@ -13,6 +14,7 @@ use super::at;
 use super::axolotl::{pool, started};
 use crate::common::building::state;
 use crate::common::clock::InGame;
+use crate::common::worlds::{no_others_for, others_until};
 use crate::mobs_hurt::{next, spawned};
 use crate::saved_entities::{DIMENSION, version, write};
 
@@ -27,20 +29,19 @@ async fn a_dolphin_holds_its_breath_swims_and_leaps() {
     instance.command("summon dolphin 5.5 61 0.5");
     let before = seen.clone();
     seen.extend(
-        crate::common::worlds::others_until(&mut ann, |got| {
+        others_until(&mut ann, |got| {
             spawned(&[&before, got].concat(), "dolphin").len() == 2
         })
         .await,
     );
     let swimmer = spawned(&seen, "dolphin")[1];
     // Longer than a land mob lasts under water, or a fish out of it.
-    let quiet = ann.others_in(Duration::from_secs(22)).await.unwrap();
-    let harmed = quiet.iter().any(|o| match o {
+    let harmed = |o: &Other| match o {
         Other::Damaged(_) => true,
         Other::Removed(ids) => ids.contains(&dry) || ids.contains(&swimmer),
         _ => false,
-    });
-    assert!(!harmed, "{quiet:#?}");
+    };
+    let quiet = no_others_for(&mut ann, 22_000, harmed).await;
     // Nor does the one on land flop about.
     let flopped = at(&quiet, dry).is_some_and(|p| p.1 > 63.1);
     assert!(!flopped, "{quiet:#?}");
@@ -85,9 +86,9 @@ async fn a_dolphin_keeps_its_air_over_a_save() {
     );
     // Water with ground above it, so that the dolphin cannot come up for air.
     instance.command("fill 3 55 -2 7 59 2 water");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(5, 56, 0) != state("water") {
-        assert!(Instant::now() < deadline, "the water was not filled");
+        assert!(clock::now() < deadline, "the water was not filled");
         ann.seen_in(Duration::from_millis(100)).await.unwrap();
     }
     instance.command("summon dolphin 5.5 56 0.5");

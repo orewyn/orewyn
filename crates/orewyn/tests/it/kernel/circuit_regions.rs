@@ -10,7 +10,7 @@ use orewyn_kernel::replay::Stepper;
 use orewyn_kernel::{ChunkWorld, EventSettings, PortalLinks, Providers, Settings};
 use orewyn_model::model::{Acted, ClientAction, Fed, Input, Movement, PlayerProfile, WorldSet};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Dimension, Formats, Status, StatusPlan, Strategy};
+use orewyn_shared::world::{BlockPos, Chunk, Dimension, Formats, Status, StatusPlan, Strategy};
 use uuid::Uuid;
 
 use crate::common::flat::registry;
@@ -48,7 +48,7 @@ impl WorldGenerator for Line {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 }
@@ -103,6 +103,7 @@ pub(super) fn world(dust: bool) -> ChunkWorld {
             read_only: false,
             lights_portals: true,
             beside_ticks: false,
+            max_chained_neighbor_updates: 1_000_000,
         },
         portals: PortalLinks::default(),
     }

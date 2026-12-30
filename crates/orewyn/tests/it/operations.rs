@@ -1,6 +1,7 @@
 //! RCON through its network interface, and what listens by default.
 
 use crate::common;
+use crate::common::clock;
 
 use std::net::SocketAddr;
 use std::process::Stdio;
@@ -61,7 +62,7 @@ async fn rcon_runs_the_commands_after_the_password() {
     player.login("Cleo", |_, _| {}).await.unwrap();
     player.configure(None).await.unwrap();
     player.join().await.unwrap();
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     assert_eq!(
         admin.run("/list").await,
         "There are 1 of a max of 20 players online: Cleo"

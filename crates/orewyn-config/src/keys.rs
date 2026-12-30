@@ -88,6 +88,10 @@ const REST: &[Key] = &[
         doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
     },
     Key {
+        name: "worlds.max-chained-neighbor-updates",
+        doc: "Most neighbour updates that one change of a block sets off before the rest of the chain is dropped and the log says so (vanilla: `max-chained-neighbor-updates`, 1000000). `0` for no limit: a circuit that feeds itself then holds the tick until `max-tick-time-ms` ends the process.",
+    },
+    Key {
         name: "worlds.saved-folder",
         doc: "The folder of the saved worlds that plugins with `host:saved-worlds/manage` create, one folder `<namespace>/<name>` each.",
     },
@@ -105,7 +109,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "plugins.threads",
-        doc: "Threads that run the plugins, beside the thread of the ticks and at a lower priority than it. 0 is as many as there are cores. One plugin handles one call at a time; plugins that reach each other through contracts share their turn. Read at start. 0 to 256.",
+        doc: "Threads that run the plugins, beside the thread of the ticks and at a lower priority than it. 0 is as many as there are cores. One plugin handles one call at a time; plugins that reach each other through contracts share their turn. It is also how many plugins start at the same time. Read at start. 0 to 256.",
     },
     Key {
         name: "plugins.cache-dir",
@@ -157,7 +161,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "tick.generation-threads",
-        doc: "Threads that generate and light chunks beside the ticks, at most 256. 0 is as many as `tick.workers`. No tick waits for them, and on Linux they run at a lower priority than the ticks. Set fewer when the instance shares the machine, or when its container has a CPU quota. The chunks do not depend on this number.",
+        doc: "Threads that generate and light chunks beside the ticks, at most 256. 0 is as many as `tick.workers`. No tick waits for them, and on Linux they run at a lower priority than the ticks. While ticks are late, fewer steps run at once, down to half of these threads. Set fewer when the instance shares the machine, or when its container has a CPU quota. The chunks do not depend on this number.",
     },
     Key {
         name: "tick.random-tick-speed",

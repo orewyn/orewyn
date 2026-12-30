@@ -6,6 +6,7 @@ use std::time::Duration;
 use crate::model::{EdgeLink, WorldSet};
 use crate::net::auth::session::SessionService;
 use crate::protocol::Uuid;
+use orewyn_model::clock::Clock;
 use tokio_util::sync::CancellationToken;
 
 mod chat;
@@ -132,6 +133,8 @@ pub struct EdgeContext {
     pub(crate) components: ComponentCodec,
     /// Cancelled when the instance shuts down.
     pub shutdown: CancellationToken,
+    /// Where the connections read the time.
+    pub clock: Arc<dyn Clock>,
 }
 
 impl EdgeContext {
@@ -146,7 +149,7 @@ impl EdgeContext {
         link: EdgeLink,
         session_id: Uuid,
         registries: &RegistrySync,
-        shutdown: CancellationToken,
+        (shutdown, clock): (CancellationToken, Arc<dyn Clock>),
     ) -> Result<Self, EdgeError> {
         Ok(Self {
             sync: SyncPackets::build(
@@ -170,6 +173,7 @@ impl EdgeContext {
             changes: FrameCache::default(),
             roster: crate::edge::roster::Roster::default(),
             shutdown,
+            clock,
         })
     }
 

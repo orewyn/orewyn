@@ -166,10 +166,10 @@ impl State {
             }
             self.revive_rocket(r, item.as_ref())
         });
-        let motion = Shot::sane(saved.motion);
+        let motion = Shot::sane(saved.motion.into());
         let mut flight = match shot.rocket {
-            Some(r) => Flight::rocket(saved.position, motion, r.angled),
-            None => kind.flight(saved.position, motion),
+            Some(r) => Flight::rocket(saved.position.into(), motion, r.angled),
+            None => kind.flight(saved.position.into(), motion),
         };
         flight.stuck = shot.arrow.as_ref().is_some_and(|a| a.in_ground);
         let thrower = shot.owner.map(Uuid::from_bytes);

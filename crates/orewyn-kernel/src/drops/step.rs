@@ -61,8 +61,8 @@ pub(crate) fn block_of([x, y, z]: [f64; 3]) -> Pos {
 
 /// What the currents add to the velocity of a loose entity where it is.
 fn drift(e: &mut Entity, size: f64, chunks: &WorldChunks, physics: &dyn Physics) {
-    let body = Aabb::of_entity(e.position, size, size);
-    let push = physics.current(&Blocks(chunks), body, e.velocity);
+    let body = Aabb::of_entity(e.position.into(), size, size);
+    let push = <[f64; 3]>::from(physics.current(&Blocks(chunks), body, e.velocity.into()));
     e.velocity = std::array::from_fn(|a| e.velocity[a] + push[a]);
 }
 
@@ -84,8 +84,14 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
     } else if !e.no_gravity() {
         e.velocity[1] -= if orb { ORB_GRAVITY } else { ITEM_GRAVITY };
     }
-    let body = Aabb::of_entity(e.position, size, size);
-    let moved = physics.collide(&Blocks(chunks), body, e.velocity, 0.0, e.on_ground);
+    let body = Aabb::of_entity(e.position.into(), size, size);
+    let moved = <[f64; 3]>::from(physics.collide(
+        &Blocks(chunks),
+        body,
+        e.velocity.into(),
+        0.0,
+        e.on_ground,
+    ));
     let falling = e.velocity[1] < 0.0;
     e.on_ground = false;
     let axes = e.position.iter_mut().zip(&mut e.velocity).zip(moved);

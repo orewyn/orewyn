@@ -9,8 +9,9 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{joined, start, world};
 use crate::common::clock::InGame;
-use crate::common::worlds::join;
-use crate::mobs_hurt::{next, spawned};
+use crate::common::mobs::removed;
+use crate::common::worlds::{join, no_others_for, watch};
+use crate::mobs_hurt::{next, spawned, until};
 
 /// The metadata indices of a mannequin of vanilla 26.4.1.
 const POSE: u8 = 6;
@@ -24,12 +25,12 @@ const DESCRIPTION: u8 = 19;
 /// Summons a mannequin beside Ann and returns its ID with what she is told of it.
 async fn summon(instance: &Instance, ann: &mut TestClient, data: &str) -> (i32, Vec<Other>) {
     instance.command(&format!("summon mannequin 1.5 63 0.5 {data}"));
-    appeared(ann).await
+    appeared(instance, ann).await
 }
 
-async fn appeared(ann: &mut TestClient) -> (i32, Vec<Other>) {
-    let mut seen = next(ann, |s| !spawned(s, "mannequin").is_empty()).await;
-    seen.extend(ann.others_in(Duration::from_millis(500)).await.unwrap());
+/// Waits for a mannequin, with all that Ann is told of it as it appears.
+async fn appeared(instance: &Instance, ann: &mut TestClient) -> (i32, Vec<Other>) {
+    let seen = watch(instance, ann, |s| !spawned(s, "mannequin").is_empty()).await;
     (spawned(&seen, "mannequin")[0], seen)
 }
 
@@ -110,7 +111,7 @@ async fn a_loaded_mannequin_shows_each_of_its_values() {
     let instance = start(&saved, "stone").await;
     // She reads what comes with the chunks too, which `joined` would pass over.
     let (mut ann, _) = join(&instance, "Ann").await;
-    let (id, seen) = appeared(&mut ann).await;
+    let (id, seen) = appeared(&instance, &mut ann).await;
     shows_all(&seen, id);
     instance.shutdown().await;
 }
@@ -125,8 +126,6 @@ async fn one_without_data_has_every_layer_and_may_hide_its_description() {
         matches!(layers, Some(EntityDataValue::Byte { value: 0x7f })),
         "{seen:#?}"
     );
-    instance.command("kill @e[type=mannequin]");
-    ann.others_in(Duration::from_millis(1_500)).await.unwrap();
     let (id, seen) = summon(&instance, &mut ann, "{hide_description:1b}").await;
     let line = value(&seen, id, DESCRIPTION);
     assert!(
@@ -139,11 +138,11 @@ async fn one_without_data_has_every_layer_and_may_hide_its_description() {
     instance.shutdown().await;
 }
 
-/// Swings at it after the cooldown of a sword, and returns what follows.
-async fn hit(ann: &mut TestClient, id: i32) -> Vec<Other> {
+/// Swings at it after the cooldown of a sword, and returns what follows until `done` holds.
+async fn hit(ann: &mut TestClient, id: i32, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     ann.others_in(Duration::from_millis(900)).await.unwrap();
     ann.attack(id).await.unwrap();
-    ann.others_in(Duration::from_millis(600)).await.unwrap()
+    next(ann, done).await
 }
 
 fn moved(seen: &[Other], of: i32) -> bool {
@@ -157,19 +156,25 @@ async fn a_sword_hurts_it_pushes_it_and_kills_it_with_nothing_left() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
     let (id, _) = summon(&instance, &mut ann, "").await;
-    let seen = hit(&mut ann, id).await;
+    let seen = hit(&mut ann, id, |s| {
+        health(s, id) == Some(14.0) && moved(s, id)
+    })
+    .await;
     assert_eq!(health(&seen, id), Some(14.0), "{seen:#?}");
     assert!(moved(&seen, id), "{seen:#?}");
     let mut all = Vec::new();
     for _ in 0..3 {
         instance.command("tp @e[type=mannequin] 1.5 63 0.5");
-        all.extend(hit(&mut ann, id).await);
+        all.extend(hit(&mut ann, id, |s| s.contains(&Other::Damaged(id))).await);
     }
-    all.extend(ann.others_in(Duration::from_millis(1_500)).await.unwrap());
-    let gone = all
-        .iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)));
-    assert!(gone, "{all:#?}");
+    // What it leaves would be there when its body goes.
+    until(&mut ann, &mut all, |s| removed(s, id)).await;
+    let left = |o: &Other| {
+        let o = std::slice::from_ref(o);
+        !spawned(o, "item").is_empty() || !spawned(o, "experience_orb").is_empty()
+    };
+    all.extend(no_others_for(&mut ann, 500, left).await);
+    assert!(removed(&all, id), "{all:#?}");
     for kind in ["item", "experience_orb"] {
         assert!(spawned(&all, kind).is_empty(), "{all:#?}");
     }
@@ -182,7 +187,9 @@ async fn an_immovable_one_is_hurt_and_stays_where_it_is() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
     let (id, _) = summon(&instance, &mut ann, "{immovable:1b}").await;
-    let seen = hit(&mut ann, id).await;
+    let mut seen = hit(&mut ann, id, |s| health(s, id) == Some(14.0)).await;
+    let pushed = |o: &Other| moved(std::slice::from_ref(o), id);
+    seen.extend(no_others_for(&mut ann, 600, pushed).await);
     assert_eq!(health(&seen, id), Some(14.0), "{seen:#?}");
     assert!(!moved(&seen, id), "{seen:#?}");
     instance.shutdown().await;

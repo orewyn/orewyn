@@ -10,7 +10,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
-use orewyn::chunks::{Status, StatusPlan};
+use orewyn::chunks::{BlockPos, Status, StatusPlan};
 use orewyn::world::host::types::handles::WorldHandle;
 
 #[orewyn::plugin]
@@ -50,6 +50,6 @@ impl Faulty {
     }
 
     fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
-        Ok(encode_spawn(Some((0, 64, 0))))
+        Ok(encode_spawn(Some(BlockPos::new(0, 64, 0))))
     }
 }

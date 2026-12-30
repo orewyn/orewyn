@@ -10,6 +10,7 @@ use super::{MobForage, MobPeer, MobPlayer};
 use crate::world::db::Wire;
 use crate::world::mobs::MobNear;
 use crate::world::mobs::{MobAttributes, MobClick, MobItem, MobStack};
+use crate::world::{BlockPos, Vec3};
 
 /// The mobs of one world that act in a tick.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -19,9 +20,9 @@ pub struct MobBatch {
     /// The mobs by type, without `minecraft:`, as the others of a type see them.
     pub peers: Vec<(String, Vec<MobPeer>)>,
     /// The feet of the undead mobs.
-    pub undead: Vec<[f64; 3]>,
+    pub undead: Vec<Vec3>,
     /// The feet of the mobs that others run from.
-    pub feared: Vec<[f64; 3]>,
+    pub feared: Vec<Vec3>,
     /// The mobs that choose now, in the order in which their answers are applied.
     pub mobs: Vec<MobSense>,
 }
@@ -40,9 +41,9 @@ pub struct MobSense {
     /// The seed of its mind, the same for as long as the mob lives.
     pub seed: u64,
     /// Where its feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// Its velocity, in blocks a tick.
-    pub velocity: [f64; 3],
+    pub velocity: Vec3,
     /// Where its body faces, in degrees.
     pub yaw: f32,
     /// Its width, height and eye height.
@@ -56,7 +57,7 @@ pub struct MobSense {
     /// It is in love.
     pub in_love: bool,
     /// The feet of whoever holds its leash.
-    pub leash: Option<[f64; 3]>,
+    pub leash: Option<Vec3>,
     /// It was hurt a moment ago.
     pub hurt: bool,
     /// Something alive hit it in the last seconds.
@@ -66,11 +67,11 @@ pub struct MobSense {
     /// It was told to sit.
     pub sitting: bool,
     /// The feet of its owner.
-    pub owner: Option<[f64; 3]>,
+    pub owner: Option<Vec3>,
     /// The feet of the player who hurt it.
-    pub threat: Option<[f64; 3]>,
+    pub threat: Option<Vec3>,
     /// The feet of whom it is angry at.
-    pub target: Option<[f64; 3]>,
+    pub target: Option<Vec3>,
     /// It sees whom it goes for now.
     pub sees_target: bool,
     /// Something lit its fuse for good.
@@ -104,9 +105,9 @@ pub struct MobSense {
     /// It rests after a baby or a duplicate.
     pub resting: bool,
     /// The note block that played near it.
-    pub note: Option<[i32; 3]>,
+    pub note: Option<BlockPos>,
     /// The jukebox that plays near it.
-    pub jukebox: Option<[i32; 3]>,
+    pub jukebox: Option<BlockPos>,
 }
 
 impl Wire for MobSense {
@@ -114,8 +115,8 @@ impl Wire for MobSense {
         self.number.put(out);
         self.kind.put(out);
         self.seed.put(out);
-        put_point(self.feet, out);
-        put_point(self.velocity, out);
+        put_point(self.feet.into(), out);
+        put_point(self.velocity.into(), out);
         self.yaw.put(out);
         put_point(self.size, out);
         put_id(self.id, out);
@@ -167,8 +168,8 @@ impl Wire for MobSense {
             number: Wire::take(input)?,
             kind: Wire::take(input)?,
             seed: Wire::take(input)?,
-            feet: point(input)?,
-            velocity: point(input)?,
+            feet: point(input)?.into(),
+            velocity: point(input)?.into(),
             yaw: f32::take(input)?,
             size: point(input)?,
             id: take_id(input)?,

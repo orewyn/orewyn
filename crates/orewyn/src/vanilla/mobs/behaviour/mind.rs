@@ -59,19 +59,22 @@ impl std::fmt::Debug for Mind {
 
 impl Mind {
     fn choose(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) {
-        self.body.grazeable = self.grazes && world.grazeable(block_of(senses.feet));
+        self.body.grazeable = self.grazes && world.grazeable(block_of(senses.feet.into()).into());
         self.body.graze = None;
-        self.body.eye_y = senses.feet[1] + f64::from(senses.size[2]);
+        self.body.eye_y = senses.feet.y + f64::from(senses.size[2]);
         self.body.walking = self.path.is_some();
-        self.body.see(senses.feet, senses.players);
+        self.body.see(senses.feet.into(), senses.players);
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
         // One that rolls up runs from its surroundings only, not from who hits it.
         self.body.hurt = senses.hurt && !(self.curling.is_some() && senses.attacked);
-        (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
-        (self.body.target, self.body.sees_target) = (senses.target, senses.sees_target);
+        (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner.map(Into::into));
+        let target = senses.target.map(Into::into);
+        (self.body.target, self.body.sees_target) = (target, senses.sees_target);
         self.body.ignited = senses.ignited;
         self.body.feared.clear();
-        self.body.feared.extend_from_slice(senses.feared);
+        self.body
+            .feared
+            .extend(senses.feared.iter().map(|&at| <[f64; 3]>::from(at)));
         self.body.breaks_doors = senses.breaks_doors;
         self.body.mate = None;
         self.body.peers.clear();
@@ -79,7 +82,7 @@ impl Mind {
             let others = senses.peers.iter().filter(|p| p.id != senses.id);
             self.body
                 .peers
-                .extend(others.filter(|p| seen(senses.feet, p.feet)));
+                .extend(others.filter(|p| seen(senses.feet.into(), p.feet.into())));
         }
         self.remember(senses);
         self.age = self.age.saturating_add(1);
@@ -104,7 +107,7 @@ impl Mind {
         };
         (hive.enter, hive.gathered) = (None, false);
         if let Some(found) = forage.found {
-            (hive.flower, hive.home) = (found.flower, found.hive);
+            (hive.flower, hive.home) = (found.flower.map(Into::into), found.hive);
         }
     }
 }
@@ -117,7 +120,7 @@ impl MobMind for Mind {
         }
         self.choose(&senses, world);
         if let Some(holder) = senses.leash {
-            self.body.wanted = Some(leash::wanted(senses.feet, holder));
+            self.body.wanted = Some(leash::wanted(senses.feet.into(), holder.into()));
         }
         let teleport = self.jump(world);
         self.plan(&senses, world);
@@ -137,7 +140,7 @@ impl MobMind for Mind {
                 .map_or(0.0, |p| p.walk.climb(senses.feet));
             drive = drive.flying(climb);
         }
-        drive.jump |= world.water(block_of(senses.feet));
+        drive.jump |= world.water(block_of(senses.feet.into()).into());
         let (look, eye_y) = (self.body.look, self.body.eye_y);
         let (yaw, head) = self.head.turn(&senses, look, eye_y, yaw, walks);
         let mate = self.body.mate.take();
@@ -152,13 +155,13 @@ impl MobMind for Mind {
         MobAction {
             door,
             attack: bites.then_some(MobAttack::Bite),
-            head,
+            head: head.into(),
             drive,
             mate,
             lays,
             hop,
-            teleport,
-            enter: self.body.hive.enter.take(),
+            teleport: teleport.map(Into::into),
+            enter: self.body.hive.enter.take().map(Into::into),
             gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
             curl,

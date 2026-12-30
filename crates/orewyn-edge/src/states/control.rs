@@ -121,8 +121,9 @@ impl Control {
                 self.put(io, ctx, player, c).await
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
-            PlayerCommand::Message(t) => self.message_clicks.send(io, t).await,
-            PlayerCommand::Chat(line) => relay::deliver(io, ctx, self, *line).await,
+            c @ (PlayerCommand::Message(_)
+            | PlayerCommand::Chat(_)
+            | PlayerCommand::DeleteChat(_)) => relay::deliver(io, ctx, self, c).await,
             c @ (PlayerCommand::Time(_)
             | PlayerCommand::Border(_)
             | PlayerCommand::Weather(_)

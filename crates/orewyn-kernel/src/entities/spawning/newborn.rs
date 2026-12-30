@@ -97,7 +97,7 @@ impl State {
             let mob = NewMob {
                 kind: kind.to_owned(),
                 position: saved.position,
-                yaw: saved.rotation[0],
+                yaw: saved.rotation.yaw,
                 // A mob of a structure is persistent, so it has no body of the spawn cycle.
                 width: 0.0,
                 height: 0.0,

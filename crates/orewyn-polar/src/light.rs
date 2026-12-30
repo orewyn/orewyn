@@ -4,6 +4,7 @@
 use super::raw::{byte, text};
 use crate::wire::take;
 use orewyn_shared::world::{ChunkLight, Dimension, LIGHT_BYTES, SectionLight};
+use std::sync::Arc;
 
 /// The content byte: no light, all 0, all 15, or 2048 bytes that follow.
 const MISSING: u8 = 0;
@@ -19,7 +20,7 @@ fn array(input: &mut &[u8]) -> Result<SectionLight, String> {
         return Ok(SectionLight::Uniform(first & 15));
     }
     let data: [u8; LIGHT_BYTES] = bytes.try_into().map_err(|_| "a short light array")?;
-    Ok(SectionLight::Data(Box::new(data)))
+    Ok(SectionLight::Data(Arc::new(data)))
 }
 
 fn one(input: &mut &[u8], version: i16) -> Result<SectionLight, String> {

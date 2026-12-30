@@ -1950,11 +1950,13 @@ dependencies = [
  "orewyn-database",
  "orewyn-datapack",
  "orewyn-edge",
+ "orewyn-host",
  "orewyn-kernel",
  "orewyn-linear",
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
+ "orewyn-prepared",
  "orewyn-protocol",
  "orewyn-registry",
  "orewyn-schematic",
@@ -1964,8 +1966,8 @@ dependencies = [
  "orewyn-telemetry",
  "orewyn-testclient",
  "png",
+ "postcard",
  "prometheus",
- "rayon",
  "rcgen",
  "reqwest",
  "rmp-serde",
@@ -1975,6 +1977,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "sqlx",
  "tempfile",
  "thiserror",
@@ -1988,7 +1991,6 @@ dependencies = [
  "tracing-opentelemetry",
  "tracing-subscriber",
  "uuid",
- "wasmtime",
  "xxhash-rust",
  "zip",
  "zstd",
@@ -2126,6 +2128,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-host"
+version = "0.0.1"
+dependencies = [
+ "opentelemetry",
+ "opentelemetry_sdk",
+ "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-database",
+ "orewyn-datapack",
+ "orewyn-kernel",
+ "orewyn-model",
+ "orewyn-registry",
+ "orewyn-shared",
+ "orewyn-storage",
+ "orewyn-telemetry",
+ "png",
+ "rayon",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-opentelemetry",
+ "uuid",
+ "wasmtime",
+ "xxhash-rust",
+]
+
+[[package]]
 name = "orewyn-kernel"
 version = "0.0.1"
 dependencies = [
@@ -2234,6 +2264,7 @@ dependencies = [
  "tracing",
  "uuid",
  "x25519-dalek",
+ "x509-parser",
 ]
 
 [[package]]
@@ -2243,6 +2274,16 @@ dependencies = [
  "orewyn-model",
  "orewyn-shared",
  "orewyn-storage",
+]
+
+[[package]]
+name = "orewyn-prepared"
+version = "0.0.1"
+dependencies = [
+ "orewyn-storage",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
@@ -2302,6 +2343,7 @@ dependencies = [
  "dlmalloc",
  "libm",
  "orewyn-nbt",
+ "postcard",
  "serde",
  "serde_json",
  "thiserror",
@@ -2353,6 +2395,7 @@ dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
  "num-bigint",
+ "orewyn-model",
  "orewyn-net",
  "orewyn-protocol",
  "orewyn-shared",

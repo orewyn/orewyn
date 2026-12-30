@@ -107,11 +107,16 @@ impl WorldChunks {
     pub(crate) fn changed_circuit_sections(&mut self) -> Option<BTreeSet<Section>> {
         std::mem::take(&mut self.circuits.changed).then(|| {
             let block = |chunk: i32| f64::from(chunk) * 16.0;
-            self.circuits
-                .chunks
-                .keys()
-                .map(|c| Section::of_block(block(c.x), block(c.z)))
-                .collect()
+            let mut sections = BTreeSet::new();
+            let mut last = None;
+            for c in self.circuits.chunks.keys() {
+                let section = Section::of_block(block(c.x), block(c.z));
+                // Chunks in a row mostly share their section.
+                if last.replace(section) != Some(section) {
+                    sections.insert(section);
+                }
+            }
+            sections
         })
     }
 }

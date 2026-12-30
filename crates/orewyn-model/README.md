@@ -14,6 +14,7 @@ Public API:
 - `version`: the game and protocol version, written by the build from `schema/java/version.toml`.
 - `extraction`: which extraction wrote the vanilla data. It hashes the sources of the extractor in `orewyn`.
 - `secret` and `toml_error`: text that `Debug` never shows, and how a broken TOML file is told.
+- `clock`: the `Clock` that gives the time, which a test controls.
 
 `orewyn` re-exports the modules, so `orewyn::model` stays.
 

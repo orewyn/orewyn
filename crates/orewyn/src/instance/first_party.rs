@@ -168,7 +168,8 @@ pub(crate) fn anvil_storage(
         crate::storage::anvil::AnvilStorage::new(chunk_codec(blocks, biomes, version))
             .with_upgrade(upgrade)
             .with_allowed_links(worlds.allowed_links.clone())
-            .with_compression(compression),
+            .with_compression(compression)
+            .with_clock(Arc::new(crate::clock::SystemClock)),
     )
 }
 

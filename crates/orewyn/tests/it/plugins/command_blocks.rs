@@ -1,7 +1,8 @@
 //! A plugin runs command blocks and command block minecarts
 //! (`orewyn:player/set-command`).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::{
@@ -29,17 +30,13 @@ const RULE: &str = "gamerule random_tick_speed";
 /// Listens until the player was told a line that starts with `start`, and returns it. What
 /// `heard` holds already counts: one wait can bring several lines.
 async fn told(player: &mut Player, heard: &mut Vec<String>, start: &str) -> String {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         if let Some(at) = heard.iter().position(|l| l.starts_with(start)) {
             return heard.remove(at);
         }
         let log = common::logs::lines;
-        assert!(
-            Instant::now() < deadline,
-            "{start:?} {heard:?} {:#?}",
-            log()
-        );
+        assert!(clock::now() < deadline, "{start:?} {heard:?} {:#?}", log());
         heard.extend(player.wait(100).await);
     }
 }

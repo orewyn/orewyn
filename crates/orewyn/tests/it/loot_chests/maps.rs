@@ -6,7 +6,7 @@ use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{MapPicture, Stack};
 use orewyn_shared::world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common;
 use crate::common::clock::count_ticks;
@@ -36,7 +36,7 @@ impl WorldGenerator for WithTreasure {
         self.0.generate(ctx, chunk, status, near)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.0.spawn(ctx)
     }
 
@@ -44,11 +44,11 @@ impl WorldGenerator for WithTreasure {
         self.0.dimension_types(ctx)
     }
 
-    fn find(&self, _: &WorldCtx, sought: Sought<'_>, _: [i32; 3]) -> Result<Option<Found>, String> {
+    fn find(&self, _: &WorldCtx, sought: Sought<'_>, _: BlockPos) -> Result<Option<Found>, String> {
         let treasure = Sought::Structure("#minecraft:on_treasure_maps");
         Ok((sought == treasure).then(|| Found {
             id: "minecraft:buried_treasure".to_owned(),
-            at: [1000, 90, 1000],
+            at: [1000, 90, 1000].into(),
         }))
     }
 }

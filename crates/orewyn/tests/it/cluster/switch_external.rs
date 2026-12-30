@@ -8,10 +8,11 @@ use orewyn::tools::testclient::Seen;
 use super::external::{at, external, proxy};
 use super::play::join;
 use super::switch::{ask, switch};
+use crate::common::answers::heard;
 use crate::common::clients::only;
-use crate::common::lists::{Lists, offline, run};
+use crate::common::lists::{Lists, offline, told};
 use crate::common::plugins::start;
-use crate::common::worlds::seen;
+use crate::common::worlds::{nothing_for, seen};
 
 /// The scenario of the milestone: an operator of the proxy moves from a game
 /// instance to an external one, on to another refusal and back, on one
@@ -37,11 +38,10 @@ async fn a_player_switches_to_an_external_instance_and_back() {
     seen(&mut lou, 400).await;
 
     switch(&mut ann, "instance lobby").await;
-    let got = format!("{:?}", run(&mut ann, "list").await);
+    let got = format!("{:?}", told(&mut ann, "list", "players online").await);
     assert!(got.contains("Lou"), "{got}");
     ann.say("hello from a game instance").await.unwrap();
-    let heard = format!("{:?}", seen(&mut lou, 800).await);
-    assert!(heard.contains("hello from a game instance"), "{heard}");
+    heard(&mut lou, "hello from a game instance").await;
 
     // The proxy says why an operator stays.
     for (command, why) in [
@@ -59,19 +59,22 @@ async fn a_player_switches_to_an_external_instance_and_back() {
         .await;
     }
     // Anyone else's command is the external instance's to answer.
-    let got = format!("{:?}", run(&mut lou, "instance game-1").await);
+    let got = format!(
+        "{:?}",
+        told(&mut lou, "instance game-1", "Unknown or incomplete").await
+    );
     assert!(got.contains("Unknown or incomplete"), "{got}");
 
     switch(&mut ann, "instance game-1").await;
-    let got = format!("{:?}", run(&mut ann, "list").await);
+    let got = format!("{:?}", told(&mut ann, "list", "players online").await);
     assert!(got.contains("Ann") && !got.contains("Lou"), "{got}");
     ann.say("back again").await.unwrap();
-    assert!(format!("{:?}", seen(&mut ann, 800).await).contains("back again"));
-    assert!(!format!("{:?}", seen(&mut lou, 400).await).contains("back again"));
+    heard(&mut ann, "back again").await;
+    nothing_for(&mut lou, 400, |s| format!("{s:?}").contains("back again")).await;
 
     // And once more, so that nothing of the first visit is left behind.
     switch(&mut ann, "instance lobby").await;
-    let got = format!("{:?}", run(&mut ann, "list").await);
+    let got = format!("{:?}", told(&mut ann, "list", "players online").await);
     assert!(got.contains("Lou"), "{got}");
 
     proxy.shutdown().await;
@@ -99,7 +102,7 @@ async fn a_plugin_of_an_external_instance_moves_a_player() {
     })
     .await;
     switch(&mut lou, "connect game-1").await;
-    let got = format!("{:?}", run(&mut lou, "list").await);
+    let got = format!("{:?}", told(&mut lou, "list", "players online").await);
     assert!(got.contains("Lou"), "{got}");
 
     proxy.shutdown().await;

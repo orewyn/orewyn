@@ -33,7 +33,7 @@ pub(in super::super) fn dress_stand<S: Store + ?Sized>(
     let (Some(format), Some(chunks)) = (&items.format, store.chunks()) else {
         return false;
     };
-    let block = Aabb::of_block(pos);
+    let block = Aabb::of_block(pos.into());
     let one = ItemStack {
         count: 1,
         ..stack.clone()
@@ -60,7 +60,7 @@ pub(in super::super) fn dress_stand<S: Store + ?Sized>(
         chunks.update_placed(entity);
         store.dressed(uuid, slot, &worn);
         if let Some(sound) = &stack.kind.equip_sound {
-            store.equip_sound(at, sound, false);
+            store.equip_sound(at.into(), sound, false);
         }
         return true;
     }

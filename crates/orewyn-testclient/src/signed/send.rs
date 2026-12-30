@@ -1,6 +1,7 @@
 //! What the client sends: its chat session and its messages.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use orewyn_model::clock::{Clock as _, SystemClock};
+use std::time::UNIX_EPOCH;
 
 use crate::net::auth::chat::{Body, Link, Signature, checksum, signed_data};
 use crate::protocol::generated::play::serverbound::{Chat, ChatCommandSigned, ChatSessionUpdate};
@@ -26,7 +27,7 @@ pub enum Tamper {
 }
 
 fn now() -> i64 {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    let since = SystemClock.wall().duration_since(UNIX_EPOCH);
     since.map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 

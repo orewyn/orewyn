@@ -29,7 +29,9 @@ pub use combat::{
     MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MIN_SHOT_DAMAGE, MOBS_NEAR,
     MobAttack, MobHit, MobNear, MobProjectile, MobShot, MobTarget,
 };
-pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
+pub use contract::{
+    ListedMob, MobAnswer, MobBatch, MobHealth, MobSense, MobType, SpawnList, SpawnPlace,
+};
 pub use fuse::Fuse;
 pub use gesture::MobGesture;
 pub use items::{

@@ -28,8 +28,8 @@ impl State {
     pub(super) fn bolt_hits(&mut self, world: &str, at: [f64; 3], bolt: &mut Bolt) {
         let [x, y, z] = at;
         let reach = Aabb {
-            min: [x - REACH, y - REACH, z - REACH],
-            max: [x + REACH, y + HEIGHT + REACH, z + REACH],
+            min: [x - REACH, y - REACH, z - REACH].into(),
+            max: [x + REACH, y + HEIGHT + REACH, z + REACH].into(),
         };
         // Players are hurt on every tick of the flash; the pause after a blow spares them.
         let mut victims = Vec::new();
@@ -76,8 +76,8 @@ impl State {
     pub(super) fn bolt_gone(&mut self, world: &str, at: [f64; 3], bolt: &Bolt) {
         let [x, y, z] = at;
         let near = Aabb {
-            min: [x - SIGHT, y - SIGHT, z - SIGHT],
-            max: [x + SIGHT, y + HEIGHT + SIGHT, z + SIGHT],
+            min: [x - SIGHT, y - SIGHT, z - SIGHT].into(),
+            max: [x + SIGHT, y + HEIGHT + SIGHT, z + SIGHT].into(),
         };
         let bystanders: Vec<String> = self
             .entities
@@ -168,7 +168,7 @@ impl State {
         let struck: Vec<u64> = chunks
             .carts
             .iter()
-            .filter(|(_, c)| reach.intersects(&Aabb::of_entity(c.position, 0.98, 0.7)))
+            .filter(|(_, c)| reach.intersects(&Aabb::of_entity(c.position.into(), 0.98, 0.7)))
             .map(|(number, _)| number)
             .collect();
         for number in struck {
@@ -181,7 +181,11 @@ impl State {
             .boats
             .iter()
             .filter(|(_, b)| {
-                reach.intersects(&Aabb::of_entity(b.position, boat::WIDTH, boat::HEIGHT))
+                reach.intersects(&Aabb::of_entity(
+                    b.position.into(),
+                    boat::WIDTH,
+                    boat::HEIGHT,
+                ))
             })
             .map(|(number, _)| number)
             .collect();
@@ -195,6 +199,6 @@ impl State {
 fn within(entity: &Entity, reach: &Aabb) -> bool {
     let size = entity.kind.info().and_then(|k| target_size(k.name, entity));
     size.is_some_and(|(width, height)| {
-        reach.intersects(&Aabb::of_entity(entity.position, width, height))
+        reach.intersects(&Aabb::of_entity(entity.position.into(), width, height))
     })
 }

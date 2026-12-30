@@ -71,7 +71,7 @@ fn area_of(order: &Order) -> Result<Area, String> {
         structure,
         at,
     } = order;
-    generator.place_area(world, structure, *at)
+    generator.place_area(world, structure, (*at).into())
 }
 
 /// The chunks between two corners; refuses an area that is too big.
@@ -97,10 +97,12 @@ impl State {
     pub(super) fn place_now(&mut self, by: &Source, order: &Order) -> Result<(), String> {
         let area = area_of(order)?.ok_or(FAILED)?;
         let around = self.copy_of(&by.world, area)?;
-        let built =
-            order
-                .generator
-                .place_copied(&order.world, &order.structure, order.at, &around)?;
+        let built = order.generator.place_copied(
+            &order.world,
+            &order.structure,
+            order.at.into(),
+            &around,
+        )?;
         self.placed(by, order, built)
     }
 
@@ -189,7 +191,7 @@ impl State {
             Step::Built(order.generator.place_copied(
                 &order.world,
                 &order.structure,
-                order.at,
+                order.at.into(),
                 &around,
             ))
         })?;

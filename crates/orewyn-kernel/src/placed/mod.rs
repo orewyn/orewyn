@@ -45,10 +45,13 @@ impl State {
         let uuid = self.placed_uuid(world, id)?;
         let placed = self.placed_by_uuid(world, uuid)?;
         let body = placed_box(&placed, self.hanging_size(&placed));
-        let [x, _, z] = [0, 1, 2].map(|a| f64::midpoint(body.min[a], body.max[a]));
+        let [x, z] = [
+            f64::midpoint(body.min.x, body.max.x),
+            f64::midpoint(body.min.z, body.max.z),
+        ];
         let [width, height] = placed_size(&placed, self.hanging_size(&placed));
-        let feet = [x, body.min[1], z];
-        let hit = Aabb::of_entity(feet, width, height);
+        let feet = [x, body.min.y, z];
+        let hit = Aabb::of_entity(feet.into(), width, height);
         let near = if attack {
             self.attack_reaches(player, hit)
         } else {

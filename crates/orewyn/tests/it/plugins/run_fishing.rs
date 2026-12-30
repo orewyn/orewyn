@@ -1,7 +1,8 @@
 //! A plugin runs fishing with `vanilla:fishing` off: it watches the bobber, puts a bite on the
 //! line, rolls a catch and the player reels it in (issue #1605).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
@@ -37,10 +38,10 @@ async fn pool() -> (
 
 /// Runs `command` as Ann until she is told each of `wanted`.
 async fn told(ann: &mut Player, command: &str, wanted: &[&str]) {
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = clock::now() + Duration::from_secs(60);
     let mut heard = Vec::new();
     while !wanted.iter().all(|w| heard.iter().any(|m| m == w)) {
-        assert!(Instant::now() < deadline, "no {wanted:?} in {heard:?}");
+        assert!(clock::now() < deadline, "no {wanted:?} in {heard:?}");
         ann.client.command(command).await.unwrap();
         heard = ann.wait(300).await;
     }

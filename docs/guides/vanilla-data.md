@@ -12,6 +12,12 @@ The task needs Java 25 or newer and network access. It downloads the official se
 
 `extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `cargo xtask extract-data` again ([ADR-0411](../adr/ADR-0411-stale-vanilla-data-is-refused.md)).
 
+## Prepared data
+
+A start makes its tables from the JSON files and keeps them in `data/vanilla/<version>/prepared.bin`, so that the next start does not parse them again ([ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)). The block registry is in it so far. The instance makes the file again by itself after an update of Orewyn or a new extraction, and when the file is damaged. If it cannot write the folder, it warns and starts.
+
+Delete `prepared.bin` after you edit a file under `data/vanilla/<version>/` by hand: the instance does not see the edit. A data pack is always read, so prefer one. The file is Mojang's data in another form: do not ship it.
+
 ## Structure tags
 
 Structures are not in a synchronized registry, so no client gets their tags. `extract-data` copies `data/minecraft/tags/worldgen/structure`, and a plugin reads it through `host:vanilla-data` to answer `/locate structure #minecraft:village`.

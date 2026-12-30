@@ -8,6 +8,7 @@ mod tick_steps;
 mod traces;
 
 use crate::common;
+use crate::common::clock;
 
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -57,7 +58,7 @@ async fn the_endpoint_serves_the_instance_in_prometheus_text() {
     assert!(addr.ip().is_loopback(), "localhost by default");
     traffic(instance.local_addr()).await;
     let (player, _) = join(&instance, "Bo").await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
 
     let answer = get(addr, "/metrics").await;
     assert!(answer.starts_with("HTTP/1.1 200 OK\r\n"), "{answer}");

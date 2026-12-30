@@ -66,7 +66,7 @@ fn placed_entities_load_with_their_chunk_and_are_saved_as_they_were() {
         .load("orewyn:world", &[HERE])
         .map(|mut c| c.remove(0).unwrap());
     let found = chunk.unwrap().placed.unwrap();
-    let [stand, frame, painting] = &*found else {
+    let [stand, frame, painting] = &found[..] else {
         panic!("{found:?}");
     };
     let PlacedBody::Stand(s) = &stand.body else {
@@ -110,19 +110,22 @@ fn the_stack_of_a_frame_that_generation_hung_is_saved() {
         panic!("a compound");
     };
     elytra.encode(&mut item);
-    chunk.placed = Some(vec![SavedPlaced {
-        uuid: [1; 16],
-        position: [0.03125, 70.5, 0.5],
-        rotation: [270.0, 0.0],
-        body: PlacedBody::Frame(Frame {
-            block: [0, 70, 0],
-            facing: 5,
-            item: item.clone(),
-            ..Frame::default()
-        }),
-        nbt: Vec::new(),
-        values: Vec::new(),
-    }]);
+    chunk.placed = Some(
+        vec![SavedPlaced {
+            uuid: [1; 16],
+            position: [0.03125, 70.5, 0.5].into(),
+            rotation: [270.0, 0.0].into(),
+            body: PlacedBody::Frame(Frame {
+                block: [0, 70, 0].into(),
+                facing: 5,
+                item: item.clone(),
+                ..Frame::default()
+            }),
+            nbt: Vec::new(),
+            values: Vec::new(),
+        }]
+        .into(),
+    );
     storage.save("orewyn:world", &[chunk]).unwrap();
     let again = open(dir.path())
         .load("orewyn:world", &[HERE])

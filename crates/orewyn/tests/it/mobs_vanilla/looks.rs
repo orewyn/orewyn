@@ -1,12 +1,13 @@
 //! The looks of new animals: a client sees the variant of the biome, vanilla's sheep colours,
 //! babies among the mobs of a herd, and the same after a restart.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::{count_ticks, hurry};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::VarInt;
@@ -14,7 +15,7 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
-    Chunk, DimensionType, HeightmapKind, PalettedContainer, Status, StatusPlan,
+    BlockPos, Chunk, DimensionType, HeightmapKind, PalettedContainer, Status, StatusPlan,
 };
 
 use crate::common;
@@ -83,8 +84,8 @@ impl WorldGenerator for Land {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
-        Some((0, FEET, 0))
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
+        Some([0, FEET, 0].into())
     }
 
     fn dimension_types(&self, _: &WorldCtx) -> Result<Vec<String>, String> {
@@ -112,10 +113,10 @@ async fn land(biome: &str, ground: &str, storage: Option<&Path>) -> Instance {
 
 /// Reads until `done` holds for what the client was told.
 async fn until(client: &mut TestClient, mut done: impl FnMut(&[Other]) -> bool) -> Vec<Other> {
-    let deadline = Instant::now() + Duration::from_secs(90);
+    let deadline = clock::now() + Duration::from_secs(90);
     let mut seen = Vec::new();
     while !done(&seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(client.others_in(Duration::from_millis(200)).await.unwrap());
     }
     seen
@@ -232,7 +233,7 @@ async fn a_herd_that_spawns_has_babies_among_it() {
     // Not `joined`: its wait for chunks reads and drops what arrives meanwhile. The first
     // herd may be among that, and it fills the cap, so no other one ever spawns.
     let (mut ann, _) = join(&instance, "Ann").await;
-    tokio::time::sleep(Duration::from_secs(5)).await;
+    clock::sleep(Duration::from_secs(5)).await;
     let young = |s: &[Other]| {
         let babies = values(s, BABY);
         spawned(s, "rabbit")

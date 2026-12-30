@@ -82,7 +82,7 @@ fn used_up(done: Option<Done>) -> Used {
                     let [x, y, z] = done.at.map(f64::from);
                     Released {
                         kind,
-                        at: [x + 0.5, y, z + 0.5],
+                        at: [x + 0.5, y, z + 0.5].into(),
                         components: Vec::new(),
                     }
                 })

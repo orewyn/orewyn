@@ -8,7 +8,7 @@ use crate::world::mobs::{MAX_SHOT_SPEED, MobProjectile, MobShot};
 fn a_shot_that_no_mob_has_is_not_valid() {
     let shot = MobShot {
         projectile: MobProjectile::Arrow,
-        at: [0.0; 3],
+        at: [0.0; 3].into(),
         speed: 1.6,
         spread: 0.0,
         damage: 0.0,
@@ -41,7 +41,7 @@ fn a_shot_that_no_mob_has_is_not_valid() {
     );
     assert!(
         !MobShot {
-            at: [f64::INFINITY; 3],
+            at: [f64::INFINITY; 3].into(),
             ..shot
         }
         .is_valid()

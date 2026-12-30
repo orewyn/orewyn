@@ -1,18 +1,26 @@
 //! Chat between clients, and the chat event of plugins (milestone 0.2.4).
 
 use crate::common;
+use crate::common::clock;
 
+mod held;
 pub(crate) mod signed;
 
 use common::clients::only;
 use common::movement::PATIENCE;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use common::worlds::{TWO_WORLDS, hears_only, join, message, nothing_for, seen, seen_until};
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
-/// The messages that reach a client within a short time.
-async fn heard(client: &mut TestClient) -> Vec<Seen> {
-    seen(client, 800).await
+/// Waits until `instance` has run a few more ticks, and reads what the client is sent.
+async fn ticks_pass(instance: &Instance, client: &mut TestClient) {
+    let until = instance.kernel_stats().ticks() + 3;
+    let deadline = clock::now() + PATIENCE;
+    while instance.kernel_stats().ticks() < until {
+        assert!(clock::now() < deadline, "no ticks");
+        seen(client, 100).await;
+    }
 }
 
 #[tokio::test]
@@ -22,8 +30,8 @@ async fn players_hear_each_other_and_text_is_never_markup() {
     let (mut bob, _) = join(&instance, "Bob").await;
     ann.say("hello <red> {name}").await.unwrap();
     let line = message("<Ann> hello <red> {name}");
-    assert_eq!(heard(&mut ann).await, std::slice::from_ref(&line));
-    assert_eq!(heard(&mut bob).await, [line]);
+    hears_only(&mut ann, &line).await;
+    hears_only(&mut bob, &line).await;
     instance.shutdown().await;
 }
 
@@ -65,7 +73,7 @@ async fn chat_and_commands_take_their_own_spam_limits() {
             }
         }
         // Still connected: the limit that is off let all thirty through.
-        heard(&mut ann).await;
+        seen(&mut ann, 800).await;
         // The instance may close the connection before the send returns.
         let _ = if chat == 1 {
             ann.say("one").await
@@ -83,11 +91,11 @@ async fn a_plugin_cancels_changes_and_formats_chat_and_picks_who_hears_it() {
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut cat, _) = join(&instance, "Cat").await;
     // The join event of Cat runs in the tick after the join.
-    heard(&mut ann).await;
+    ticks_pass(&instance, &mut ann).await;
     ann.say("secret").await.unwrap();
     ann.say("shout hi").await.unwrap();
-    assert_eq!(heard(&mut ann).await, [message("[gold][Ann] HI")]);
-    assert_eq!(heard(&mut cat).await, []);
+    hears_only(&mut ann, &message("[gold][Ann] HI")).await;
+    nothing_for(&mut cat, 800, |_| true).await;
     instance.shutdown().await;
 }
 
@@ -98,19 +106,21 @@ async fn a_decision_on_the_format_or_message_alone_keeps_every_recipient() {
     let instance = plugins::start(&only("test:chat"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    heard(&mut ann).await;
+    seen(&mut ann, 800).await;
     for (typed, line) in [("hi", "[gold][Ann] hi"), ("only psst", "<Ann> psst")] {
         ann.say(typed).await.unwrap();
-        assert_eq!(heard(&mut ann).await, [message(line)]);
-        assert_eq!(heard(&mut bob).await, [message(line)]);
+        hears_only(&mut ann, &message(line)).await;
+        hears_only(&mut bob, &message(line)).await;
     }
     instance.shutdown().await;
 
     let instance = plugins::start(&only("test:chat"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    heard(&mut ann).await;
+    seen(&mut ann, 800).await;
     ann.say("mumble").await.unwrap();
-    assert_eq!(heard(&mut ann).await, []);
+    // Messages keep their order: the next one would come after it.
+    ann.say("hi").await.unwrap();
+    hears_only(&mut ann, &message("[gold][Ann] hi")).await;
     instance.shutdown().await;
 }
 
@@ -134,7 +144,8 @@ async fn a_player_who_floods_completions_is_disconnected() {
         ann.complete("/msg A").await.unwrap();
     }
     ann.say("typed").await.unwrap();
-    assert!(heard(&mut ann).await.contains(&message("<Ann> typed")));
+    let typed = message("<Ann> typed");
+    seen_until(&mut ann, |_, got| got.contains(&typed)).await;
     for _ in 0..600 {
         // The instance may close the connection before the last request.
         let _ = ann.complete("/msg A").await;

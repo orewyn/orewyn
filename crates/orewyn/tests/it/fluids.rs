@@ -1,10 +1,8 @@
 //! Water from a saved tick and from a bucket, with the vanilla blocks (milestone 0.2.3). The
 //! flow itself is compared with vanilla by the block cases.
 
-use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 use std::sync::Arc;
-use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
@@ -15,13 +13,15 @@ use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
-use crate::common::building::{HOTBAR, assert_blocks, item, joined, plain, state, state_of, world};
+use crate::common::building::{
+    HOTBAR, assert_blocks, item, joined, plain, seen_until_ack, sees, state, state_of, world,
+};
 use crate::common::clients::only;
 use crate::common::flat::Flat;
 use crate::common::logs;
 use crate::common::mobs::spawned;
 use crate::common::plugins;
-use crate::common::worlds::seen;
+use crate::common::worlds::{others_until, stays};
 
 /// The flat world with one block more, and its fluid tick waiting as in a saved chunk.
 struct With {
@@ -57,7 +57,7 @@ impl WorldGenerator for With {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 
@@ -90,14 +90,7 @@ fn with(at: Pos, block: &str, fluid: Option<&'static str>) -> With {
 
 /// Waits until the client sees `want` at `at`.
 async fn becomes(client: &mut TestClient, at: Pos, want: Option<u32>) {
-    let [x, y, z] = at;
-    for _ in 0..100 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
-        seen(client, 100).await;
-    }
-    assert_blocks(client, &[(at, want)]);
+    sees(client, &[(at, want)]).await;
 }
 
 #[tokio::test]
@@ -135,8 +128,8 @@ async fn a_plugin_cancels_a_water_bucket_and_no_water_appears() {
     let instance = start(&config, ceiling).await;
     let mut ann = joined(&instance, "Ann").await;
     pour(&mut ann, -90.0, 1).await;
-    seen(&mut ann, 800).await;
-    assert_blocks(&ann, &[([0, 65, 0], state("air"))]);
+    seen_until_ack(&mut ann, 1).await;
+    stays(&mut ann, 800, |c| c.block_at(0, 65, 0) == state("air")).await;
     pour(&mut ann, -75.0, 2).await;
     becomes(&mut ann, [0, 65, 0], state("water")).await;
     instance.shutdown().await;
@@ -155,9 +148,9 @@ async fn a_player_lets_a_cod_out_of_a_bucket() {
     ann.use_item(InteractionHand::MainHand, (0.0, -75.0), 1)
         .await
         .unwrap();
-    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
+    let got = others_until(&mut ann, |got| spawned(got, "cod") > 0).await;
     assert_eq!(spawned(&got, "cod"), 1, "{got:?}");
-    assert_blocks(&ann, &[([0, 65, 0], state("water"))]);
+    sees(&mut ann, &[([0, 65, 0], state("water"))]).await;
     instance.shutdown().await;
 }
 

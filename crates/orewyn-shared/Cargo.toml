@@ -15,7 +15,7 @@ public-api = true
 [features]
 default = ["report"]
 # Reads the vanilla block report (`BlockRegistry::from_report`). A guest plugin leaves it off.
-report = ["dep:serde", "dep:serde_json"]
+report = ["dep:postcard", "dep:serde", "dep:serde_json"]
 # serde on the neutral game types that the instance stores. A guest plugin leaves it off.
 serde = ["dep:serde"]
 # One feature for each world in wit/plugin.wit. A test plugin enables the feature of its world.
@@ -36,6 +36,7 @@ runtime = ["dep:dlmalloc"]
 [dependencies]
 serde = { workspace = true, features = ["alloc", "derive"], optional = true }
 libm = { workspace = true }
+postcard = { workspace = true, optional = true }
 orewyn-nbt = { path = "../orewyn-nbt" }
 serde_json = { workspace = true, features = ["alloc"], optional = true }
 thiserror = { workspace = true }

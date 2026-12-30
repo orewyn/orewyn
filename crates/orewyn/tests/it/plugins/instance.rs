@@ -1,6 +1,7 @@
 //! `host:instance`: what a plugin reads about its instance.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use std::time::Duration;
@@ -59,7 +60,7 @@ async fn a_plugin_reads_the_tick_time_and_facts_about_the_instance() {
         if micros >= 300 {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     assert!(micros >= 300, "the slow ticks do not show: {micros} us");
     instance.shutdown().await;

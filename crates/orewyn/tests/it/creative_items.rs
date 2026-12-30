@@ -7,14 +7,22 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::protocol::{Nbt, NbtCompound, TextComponent};
 
-use crate::common::building::{HOTBAR, item, start, world};
+use crate::common::building::{HOTBAR, item, start, state_of, world};
 use crate::common::inventory::Player;
 use crate::common::worlds::join;
 
 async fn ann(instance: &Instance) -> Player {
     let mut ann = Player::new(join(instance, "Ann").await.0);
-    ann.wait(1500).await;
+    // The chunk under the spawn point: the player is in the world.
+    ann.until(|p| p.client.block_at(0, 62, 0).is_some()).await;
     ann
+}
+
+/// Waits until the instance has handled what Ann sent before: a use of the floor with the
+/// empty last slot of the hotbar changes nothing and is acknowledged after it.
+async fn handled(ann: &mut Player) {
+    ann.client.select_slot(8).await.unwrap();
+    ann.use_on([1, 62, 1]).await;
 }
 
 /// Puts one `name` with `components` into Ann's hotbar, restarts the instance, and returns
@@ -23,16 +31,17 @@ async fn kept(name: &str, components: Vec<DataComponent>) -> String {
     let save = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&save.path().join("world")));
     let instance = start(&config, "stone").await;
-    ann(&instance)
-        .await
+    let mut before = ann(&instance).await;
+    before
         .client
         .set_creative_stack(HOTBAR, item(name), 1, components)
         .await
         .unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    handled(&mut before).await;
     instance.shutdown().await;
     let instance = start(&config, "stone").await;
-    let ann = ann(&instance).await;
+    let mut ann = ann(&instance).await;
+    ann.until(|p| !p.own.components.is_empty()).await;
     let (_, told) = ann.own.components.first().unwrap();
     let told = told.clone();
     instance.shutdown().await;
@@ -81,10 +90,12 @@ async fn data_that_nests_too_deep_does_not_replace_a_stack() {
             )
             .await
             .unwrap();
-        ann.wait(500).await;
     }
+    handled(&mut ann).await;
     // The instance answers the refused packet with what the slot holds.
-    let held = ann.own.at(usize::try_from(HOTBAR).unwrap()).unwrap();
+    let slot = usize::try_from(HOTBAR).unwrap();
+    ann.until(|p| p.own.at(slot).is_some()).await;
+    let held = ann.own.at(slot).unwrap();
     assert_eq!(held.item, item("stick"));
     instance.shutdown().await;
 }
@@ -98,14 +109,16 @@ async fn a_stack_with_too_much_data_to_keep_cannot_be_moved() {
         "setblock 1 63 1 chest{{Items:[{{Slot:0b,id:\"minecraft:stick\",count:1,\
          components:{{\"minecraft:custom_data\":{{a:\"{long}\",b:\"{long}\"}}}}}}]}}"
     ));
-    ann.wait(1000).await;
+    let chest = state_of("chest");
+    ann.until(|p| p.client.block_at(1, 63, 1) == chest).await;
     ann.use_on([1, 63, 1]).await;
-    ann.wait(500).await;
+    ann.until(|p| p.open.as_ref().is_some_and(|s| s.at(0).is_some()))
+        .await;
     let (window, _) = ann.opened.unwrap();
     ann.click(window, 0, 0, ContainerInput::QuickMove).await;
-    ann.wait(500).await;
+    ann.until(|p| p.shows(&[(0, None)])).await;
     ann.client.close_window(window).await.unwrap();
-    ann.wait(500).await;
+    ann.until(|p| !p.own.slots.is_empty()).await;
     let (slot, _) = *ann.own.slots.first().unwrap();
 
     let slot = i16::try_from(slot).unwrap();
@@ -118,8 +131,9 @@ async fn a_stack_with_too_much_data_to_keep_cannot_be_moved() {
         })
         .await
         .unwrap();
-    ann.wait(500).await;
-    let held = ann.own.at(usize::try_from(slot).unwrap()).unwrap();
+    let slot = usize::try_from(slot).unwrap();
+    ann.until(|p| p.own.at(slot).is_some()).await;
+    let held = ann.own.at(slot).unwrap();
     assert_eq!(held.item, item("stick"));
     instance.shutdown().await;
 }

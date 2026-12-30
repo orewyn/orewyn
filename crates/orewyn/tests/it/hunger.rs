@@ -1,6 +1,7 @@
 //! Hunger as a client sees it: sprinting costs food, food heals, eating feeds, starving
 //! hurts and the difficulty is the world's (issue #198).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -110,7 +111,7 @@ async fn a_player_comes_back_as_hungry_as_it_left() {
     let got = sprint(&mut ann, 1).await;
     assert!(last_food(&got).is_some_and(|(f, _)| f < 20), "{got:?}");
     drop(ann);
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    clock::sleep(Duration::from_millis(500)).await;
 
     let (mut ann, _) = join(&instance, "Ann").await;
     // It is put where it left, and its moves count once it says so.

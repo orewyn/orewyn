@@ -1,8 +1,10 @@
 //! One login of a player across two proxies
 //! ([ADR-0302](../../../../docs/adr/ADR-0302-the-newest-login-wins-across-proxies.md)).
 
+use crate::common::clock;
+use orewyn::clock::SystemClock;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::{Instance, Proxy, Service};
 use orewyn::tools::testclient::{Configured, KeptAlive, LoginOutcome, TestClient};
@@ -30,7 +32,14 @@ impl Cluster {
     async fn start(dir: &Path, name: &str) -> Self {
         certificates(dir);
         let proxy = "proxy-2".parse().unwrap();
-        orewyn::net::link::certs::issue(dir, &proxy, orewyn::net::link::Role::Proxy, 1).unwrap();
+        orewyn::net::link::certs::issue(
+            dir,
+            &proxy,
+            orewyn::net::link::Role::Proxy,
+            1,
+            &SystemClock,
+        )
+        .unwrap();
         let ops = Lists::new(name);
         let service = service_at(dir, "127.0.0.1:0").await;
         let address = service.local_addr().to_string();
@@ -77,10 +86,10 @@ async fn logs_in_twice(name: &str, first_game: usize, second_game: usize) {
     assert!(old.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
     run(&mut old, "give Ann diamond 5").await;
 
-    let started = Instant::now();
+    let started = clock::now();
     let mut new = join(second.local_addr(), "Ann").await;
     assert!(new.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    assert!(started.elapsed() < AT_ONCE, "the second login waited");
+    assert!(clock::since(started) < AT_ONCE, "the second login waited");
     ended_by_a_newer_login(old).await;
     carries(&mut new, 5).await;
 
@@ -124,10 +133,10 @@ async fn the_players_of_a_killed_proxy_reconnect_through_the_other_at_once() {
 
     runtime.shutdown_background();
     drop((ann, killed));
-    let started = Instant::now();
+    let started = clock::now();
     let mut ann = join(other.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    assert!(started.elapsed() < AT_ONCE, "the reconnect waited");
+    assert!(clock::since(started) < AT_ONCE, "the reconnect waited");
     carries(&mut ann, 7).await;
 
     other.shutdown().await;

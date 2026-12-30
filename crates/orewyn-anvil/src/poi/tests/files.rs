@@ -86,7 +86,7 @@ fn a_chunk_saves_and_loads_through_region_files() {
         ..PoiChunk::default()
     };
     chunk.set_points(&[Point {
-        pos: [-1, 70, -1],
+        pos: [-1, 70, -1].into(),
         kind: poi_type("meeting").unwrap(),
         free_tickets: 31,
     }]);

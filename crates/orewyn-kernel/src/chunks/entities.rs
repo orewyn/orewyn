@@ -20,13 +20,17 @@ impl WorldChunks {
     pub(crate) fn take_arrived(&mut self) -> Vec<(ChunkPos, Vec<SavedEntity>)> {
         std::mem::take(&mut self.arrived)
             .into_iter()
-            .filter_map(|p| Some((p, self.full(p)?.entities.clone()?)))
+            .filter_map(|p| Some((p, self.full(p)?.entities.clone()?.into_inner())))
             .collect()
     }
 
     /// The chunks that have entities in the running world, or had them since they loaded.
     pub(crate) fn populated(&self) -> impl Iterator<Item = ChunkPos> {
         self.populated.keys().copied()
+    }
+
+    pub(crate) fn is_populated(&self, pos: ChunkPos) -> bool {
+        self.populated.contains_key(&pos)
     }
 
     /// Notes the stored entities of a chunk that the running world does not run; they are
@@ -71,11 +75,11 @@ impl WorldChunks {
         };
         self.populated.entry(pos).or_default();
         let same = match &chunk.entities {
-            Some(old) => *old == now,
+            Some(old) => **old == now,
             None => now.is_empty(),
         };
         if !same {
-            Arc::make_mut(chunk).entities = Some(now);
+            Arc::make_mut(chunk).entities = Some(now.into());
             self.touch(pos);
         }
     }

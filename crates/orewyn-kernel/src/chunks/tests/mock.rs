@@ -8,8 +8,8 @@ use crate::model::saving::Saving;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{NeighbourRef, OldChunks, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
-    Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status, StatusPlan,
-    Step,
+    BlockPos, Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status,
+    StatusPlan, Step,
 };
 
 /// A generator that writes the status number into one block of its chunk, and in `features`
@@ -62,7 +62,7 @@ impl WorldGenerator for Test {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 }
@@ -74,6 +74,8 @@ pub struct Memory {
     pub fail_saves: AtomicUsize,
     /// Locked by a test, it keeps every save waiting.
     pub gate: Mutex<()>,
+    /// Held by a test to keep every load waiting.
+    pub reads: Mutex<()>,
     /// Stands in for a format that keeps a world in one file.
     pub whole: AtomicBool,
     /// Writes of the file of a whole world.
@@ -88,6 +90,7 @@ impl WorldStorage for Memory {
         Ok(WorldMeta::default())
     }
     fn load(&self, _: &str, positions: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
+        let _open = self.reads.lock().map_err(|e| e.to_string())?;
         let all = self.chunks.lock().map_err(|e| e.to_string())?;
         Ok(positions.iter().map(|p| all.get(p).cloned()).collect())
     }

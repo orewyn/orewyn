@@ -4,14 +4,14 @@ use orewyn_shared::world::mobs::MobWorld;
 
 /// Where a mob stands at or above `at`: on a solid block, out of water.
 pub(super) fn standing(world: &dyn MobWorld, [x, y, z]: [i32; 3]) -> Option<[i32; 3]> {
-    let y = (y..y + 8).find(|&y| !world.solid([x, y, z]))?;
-    (world.solid([x, y - 1, z]) && !world.water([x, y, z])).then_some([x, y, z])
+    let y = (y..y + 8).find(|&y| !world.solid([x, y, z].into()))?;
+    (world.solid([x, y - 1, z].into()) && !world.water([x, y, z].into())).then_some([x, y, z])
 }
 
 /// Whether a mob that jumps to `at` lands on a solid block, with two blocks of air.
 fn room(world: &dyn MobWorld, [x, y, z]: [i32; 3]) -> bool {
-    let free = |y| !world.solid([x, y, z]) && !world.water([x, y, z]);
-    world.solid([x, y - 1, z]) && free(y) && free(y + 1)
+    let free = |y| !world.solid([x, y, z].into()) && !world.water([x, y, z].into());
+    world.solid([x, y - 1, z].into()) && free(y) && free(y + 1)
 }
 
 /// The first of the places that has room, and the middle of its floor.

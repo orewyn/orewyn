@@ -50,12 +50,12 @@ impl Goal<Body> for Avoid {
             return false;
         };
         let at = block_of(body.feet);
-        let speed = AWAY[usize::from(body.distance_sq(from) < NEAR * NEAR)];
+        let speed = AWAY[usize::from(body.distance_sq(from.into()) < NEAR * NEAR)];
         let targets: Vec<[i32; 3]> = (0..TRIES)
             .map(|_| block_near(&mut body.random, at, FLEE))
             // Only farther from the player than it is now.
             .filter(|&[x, _, z]| {
-                let far = |at: [f64; 3]| (at[0] - from[0]).hypot(at[2] - from[2]);
+                let far = |at: [f64; 3]| (at[0] - from.x).hypot(at[2] - from.z);
                 far([f64::from(x) + 0.5, 0.0, f64::from(z) + 0.5]) > far(body.feet)
             })
             .collect();
@@ -125,7 +125,7 @@ impl FishMind {
             None => return,
         };
         let [width, height, _] = senses.size;
-        let target = targets.into_iter().find(|&t| world.water(t));
+        let target = targets.into_iter().find(|&t| world.water(t.into()));
         self.path = target.and_then(|target| {
             let mode = PathMode::Swim;
             let mut query = PathQuery::new(0, mode, senses.feet, width, height, target);
@@ -158,8 +158,8 @@ impl FishMind {
 
 impl MobMind for FishMind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
-        let swims = world.water(block_of(senses.feet));
-        self.body.see(senses.feet, senses.players);
+        let swims = world.water(block_of(senses.feet.into()).into());
+        self.body.see(senses.feet.into(), senses.players);
         (self.body.hurt, self.body.walking) = (senses.hurt, self.path.is_some());
         self.age = self.age.saturating_add(1);
         if !swims {
@@ -176,14 +176,18 @@ impl MobMind for FishMind {
         let walks = step.is_some();
         let (yaw, mut drive, lift) = step.unwrap_or_else(|| (senses.yaw, Drive::default(), 0.0));
         // Its eyes under water, it holds itself up against its own sinking.
-        let [x, y, z] = senses.feet;
+        let [x, y, z] = senses.feet.into();
         let eyes = block_of([x, y + f64::from(senses.size[2]), z]);
-        let buoyancy = if world.water(eyes) { BUOYANCY } else { 0.0 };
+        let buoyancy = if world.water(eyes.into()) {
+            BUOYANCY
+        } else {
+            0.0
+        };
         drive.flight = Some(lift + buoyancy);
         let eye_y = y + f64::from(senses.size[2]);
         let (yaw, head) = self.head.turn(&senses, None, eye_y, yaw, walks);
         MobAction {
-            head,
+            head: head.into(),
             drive,
             ..MobAction::facing(yaw)
         }
@@ -205,7 +209,7 @@ mod tests {
         let near = MobPlayer {
             harmless: false,
             id: 1,
-            feet: [3.0, 0.0, 0.0],
+            feet: [3.0, 0.0, 0.0].into(),
             eye_y: 1.6,
             held: [None, None],
             frightening: false,

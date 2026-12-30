@@ -1,6 +1,7 @@
 //! What is inside the border, and the harm done outside it.
 
 use super::{ABSOLUTE_MAX, Border};
+use crate::world::Vec3;
 
 /// Vanilla takes this off a far edge, so that a box that only touches it is inside.
 const EPSILON: f64 = 1.0e-5_f32 as f64;
@@ -42,11 +43,12 @@ impl Bounds {
         self.contains(x, z, 0.0) && self.contains(x + 15.0, z + 15.0, 0.0)
     }
 
-    /// The nearest point inside.
+    /// The nearest point inside. `y` is 0.
     #[must_use]
-    pub fn clamp(&self, x: f64, z: f64) -> (f64, f64) {
-        (
+    pub fn clamp(&self, x: f64, z: f64) -> Vec3 {
+        Vec3::new(
             x.max(self.min_x).min(self.max_x - EPSILON),
+            0.0,
             z.max(self.min_z).min(self.max_z - EPSILON),
         )
     }
@@ -77,15 +79,15 @@ impl Border {
     }
 
     /// The damage one tick does to a player whose box is `(min_x, min_z)` to
-    /// `(max_x, max_z)` and whose position is `(x, z)`, or `None`. Vanilla hurts
+    /// `(max_x, max_z)` and whose position is `at`, or `None`. Vanilla hurts
     /// only players, and not in a tick in which they suffocate in a block.
     #[must_use]
-    pub fn damage(&self, (x, z): (f64, f64), area: Bounds) -> Option<f32> {
+    pub fn damage(&self, at: Vec3, area: Bounds) -> Option<f32> {
         let bounds = self.bounds();
         if bounds.contains_box(area.min_x, area.min_z, area.max_x, area.max_z) {
             return None;
         }
-        let beyond = bounds.distance(x, z) + self.safe_zone;
+        let beyond = bounds.distance(at.x, at.z) + self.safe_zone;
         if beyond >= 0.0 || self.damage_per_block <= 0.0 {
             return None;
         }

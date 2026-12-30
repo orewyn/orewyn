@@ -8,14 +8,16 @@ use std::path::Path;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, ShownDialog, TestClient};
 
+use crate::common::answers::{seen_until, up_to_now};
 use crate::common::building::{joined, place, providers};
 use crate::common::folders::pack_meta;
 use crate::common::lists::Lists;
 use crate::common::plugins::{self, Dir};
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::message;
 use crate::structure_blocks::{press, screen};
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 
+mod command_ports;
 mod game_tests;
 mod reload;
 mod written;
@@ -53,7 +55,16 @@ fn packs(world: &Path) {
 /// An instance with the data packs that `fill` writes, and Ann in it as an operator. The
 /// folders are removed when they are dropped, so the test holds them while it runs.
 async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient, (Dir, Lists)) {
-    let dir = plugins::package_of("orewyn_test_data_packs");
+    started_with("orewyn_test_data_packs", name, fill).await
+}
+
+/// [`started`] with the test plugin of `package`.
+async fn started_with(
+    package: &str,
+    name: &str,
+    fill: fn(&Path),
+) -> (Instance, TestClient, (Dir, Lists)) {
+    let dir = plugins::package_of(package);
     let world = dir.path.join("world");
     std::fs::create_dir_all(&world).unwrap();
     fill(&world);
@@ -72,7 +83,7 @@ async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient, (Dir, Li
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
     instance.command("op Ann");
-    seen(&mut ann, 600).await;
+    up_to_now(&instance, &mut ann).await;
 
     (instance, ann, (dir, lists))
 }
@@ -97,8 +108,8 @@ async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
         ("pack-read data/t/dialog/no.json", "read none of "),
     ] {
         ann.command(line).await.unwrap();
-        let heard = seen(&mut ann, 600).await;
-        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+        let told = message(told);
+        seen_until(&mut ann, |heard| heard.contains(&told)).await;
     }
     instance.shutdown().await;
 }
@@ -144,7 +155,8 @@ fn used(world: &Path) {
 
 /// The dialog that the client is shown next.
 async fn dialog(client: &mut TestClient) -> ShownDialog {
-    let heard = seen(client, 600).await;
+    let is_dialog = |s: &Seen| matches!(s, Seen::Dialog(_));
+    let heard = seen_until(client, |got| got.iter().any(is_dialog)).await;
     let shown = heard.iter().find_map(|s| match s {
         Seen::Dialog(d) => Some(d.clone()),
         _ => None,
@@ -168,8 +180,8 @@ async fn a_plugin_uses_the_predicates_item_modifiers_and_dialogs_of_the_packs() 
         ),
     ] {
         ann.command(line).await.unwrap();
-        let heard = seen(&mut ann, 600).await;
-        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+        let told = message(told);
+        seen_until(&mut ann, |heard| heard.contains(&told)).await;
     }
 
     ann.command("pack-dialog t:first").await.unwrap();
@@ -188,7 +200,8 @@ async fn a_plugin_uses_the_predicates_item_modifiers_and_dialogs_of_the_packs() 
 async fn a_plugin_reads_what_a_structure_block_saved() {
     let (instance, mut ann, _folders) = started("pack-plugin-saved", |_| {}).await;
     place(&mut ann, "structure_block", [1, 62, 2], 1).await;
-    seen(&mut ann, 600).await;
+    let placed = |s: &Seen| matches!(s, Seen::BlockAck(n) if *n >= 1);
+    seen_until(&mut ann, |got| got.iter().any(placed)).await;
     let save = screen(StructureMode::Save, "acme:house", [3, 1, 2]);
     press(&mut ann, StructureUpdateType::SaveArea, &save).await;
 
@@ -198,8 +211,8 @@ async fn a_plugin_reads_what_a_structure_block_saved() {
         ("pack-saved ..:house", "saved none"),
     ] {
         ann.command(line).await.unwrap();
-        let heard = seen(&mut ann, 600).await;
-        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+        let told = message(told);
+        seen_until(&mut ann, |heard| heard.contains(&told)).await;
     }
     instance.shutdown().await;
 }

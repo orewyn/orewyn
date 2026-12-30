@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
-use super::container::{Kind, resolve};
+use super::container::Kind;
 use crate::kernel::blocks::COMMAND_BLOCKS;
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemStack;
@@ -52,7 +52,7 @@ impl WorldChunks {
             return Some(signal);
         }
         // A large chest answers for both halves at once.
-        let (kind, halves) = resolve(self.registry()?, |at| self.state(at), pos)?;
+        let (kind, halves) = self.container(pos)?;
         let (_, size) = kind.entity()?;
         let sat_on = |[x, y, z]: Pos| self.live.cat_seats.contains(&[x, y + 1, z]);
         if kind.is_chest() && halves.iter().any(|&at| self.roofed(at) || sat_on(at)) {

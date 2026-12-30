@@ -1,7 +1,8 @@
 //! The events that tell what a player did, with `vanilla:statistics` off, so that a plugin
 //! can do the counting (issue #1619).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, ContainerInput, PlayerActionKind,
@@ -17,11 +18,11 @@ use common::plugins;
 
 /// Listens until the client was told each of `lines`.
 async fn hear(ann: &mut Player, lines: &[&str]) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut told = Vec::new();
     while !lines.iter().all(|l| told.iter().any(|m| m == l)) {
         let log = common::logs::lines;
-        assert!(Instant::now() < deadline, "{lines:?} {told:?} {:#?}", log());
+        assert!(clock::now() < deadline, "{lines:?} {told:?} {:#?}", log());
         told.extend(ann.wait(100).await);
     }
 }
@@ -95,10 +96,10 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
 
     drop(ann);
     // vanilla:statistics is off, so nothing counted the leave.
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !common::logs::has_line(&["quit with leave_game 0"]) {
-        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
+        clock::sleep(Duration::from_millis(50)).await;
     }
     instance.shutdown().await;
 }

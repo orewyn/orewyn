@@ -59,6 +59,8 @@ pub struct ClientRow {
     pub line: Option<crate::model::FishingLine>,
     /// The player's waypoint on the locator bar, as of the start of this tick.
     pub waypoint: crate::model::PlayerWaypoint,
+    /// The names of the recipes that the player has unlocked.
+    pub recipes: std::sync::Arc<std::collections::BTreeSet<String>>,
     /// The post effects on the player's screen, in the order they were added.
     pub post_effects: Vec<String>,
 }
@@ -140,16 +142,25 @@ impl Worlds {
         )
     }
 
-    /// The client row of a player entity.
+    /// A copy of the client row of a player entity. A caller that needs only a part of it
+    /// takes [`Self::with_row`]: a copy costs much in a tick.
     pub(crate) fn client_of(&self, entity: EntityId) -> Option<ClientRow> {
-        self.dir.read().ok()?.player_client.get(&entity).cloned()
+        self.with_row(entity, ClientRow::clone)
+    }
+
+    /// Reads the client row of a player entity without a copy of it. `read` must not use the
+    /// directory again.
+    pub(crate) fn with_row<T>(
+        &self,
+        entity: EntityId,
+        read: impl FnOnce(&ClientRow) -> T,
+    ) -> Option<T> {
+        self.dir.read().ok()?.player_client.get(&entity).map(read)
     }
 
     /// Whether a player flies, without a copy of its row.
     pub(crate) fn flies(&self, entity: EntityId) -> bool {
-        let dir = self.dir.read().ok();
-        let row = dir.as_ref().and_then(|d| d.player_client.get(&entity));
-        row.is_some_and(|c| c.abilities.flying)
+        self.with_row(entity, |c| c.abilities.flying) == Some(true)
     }
 
     /// Sets a player's client row, when the kernel applies a change.

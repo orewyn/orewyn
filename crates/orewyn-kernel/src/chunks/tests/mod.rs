@@ -2,12 +2,15 @@ mod beside;
 mod beside_light;
 mod finishing;
 mod kept;
+mod loads;
 mod mock;
 mod offtick;
 mod points;
 mod read_only;
 mod retry;
+mod states;
 mod tickets;
+mod ticking;
 mod tiles;
 mod whole;
 mod writes;
@@ -43,6 +46,7 @@ fn settings() -> Settings {
         read_only: false,
         lights_portals: true,
         beside_ticks: false,
+        max_chained_neighbor_updates: 1_000_000,
     }
 }
 

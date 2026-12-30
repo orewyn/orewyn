@@ -1,8 +1,9 @@
 //! The settings of the edge and of its listener, mapped from the config.
 
+use crate::clock::Clock;
 use std::sync::Arc;
 
-use crate::config::{Compression, Config, Forwarding, Mode};
+use crate::config::{Compression, Config, Forwarding, Mode, ProxyConnections};
 use crate::edge::{Auth, ChatSigning, EdgeSettings};
 use crate::net::Limits;
 use crate::net::auth::session::{ServiceKeys, SessionService};
@@ -54,6 +55,7 @@ pub(super) fn edge_settings(
 pub(super) fn chat_signing(
     config: &Config,
     instruments: Instruments,
+    clock: Arc<dyn Clock>,
 ) -> anyhow::Result<Option<ChatSigning>> {
     let require = match config.chat_signing {
         crate::config::ChatSigning::Require => true,
@@ -65,7 +67,8 @@ pub(super) fn chat_signing(
         !matches!(config.mode, Mode::Offline) || !matches!(config.forwarding, Forwarding::None);
     if checked {
         let url = &config.services_discovery_url;
-        let service = SessionService::new(url, config.session_timeout)?.measured(instruments);
+        let service =
+            SessionService::new(url, config.session_timeout, clock)?.measured(instruments);
         let refreshed = keys.clone();
         tokio::spawn(async move { refreshed.refresh(&service).await });
     }
@@ -73,7 +76,11 @@ pub(super) fn chat_signing(
 }
 
 /// How players are checked: by a proxy, by Mojang or not at all.
-pub(super) fn auth(config: &Config, instruments: Instruments) -> anyhow::Result<Auth> {
+pub(super) fn auth(
+    config: &Config,
+    instruments: Instruments,
+    clock: Arc<dyn Clock>,
+) -> anyhow::Result<Auth> {
     if let Forwarding::Velocity { secret_file } = &config.forwarding {
         let variable = std::env::var_os(crate::instance::java::forwarding::SECRET_VARIABLE);
         let secret = crate::instance::java::forwarding::secret(variable, secret_file)?;
@@ -86,8 +93,11 @@ pub(super) fn auth(config: &Config, instruments: Instruments) -> anyhow::Result<
     Ok(match config.mode {
         Mode::Online => {
             let url = &config.services_discovery_url;
-            let service = SessionService::new(url, config.session_timeout)?;
-            Auth::Online(Arc::new(service.measured(instruments)))
+            let service = SessionService::new(url, config.session_timeout, clock)?;
+            let service = service
+                .checking_addresses(config.proxy_connections == ProxyConnections::Prevented)
+                .measured(instruments);
+            Auth::Online(Arc::new(service))
         }
         Mode::Offline => {
             tracing::warn!("offline mode: players are not checked; use it only for development");

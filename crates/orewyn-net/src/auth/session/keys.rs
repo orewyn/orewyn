@@ -106,7 +106,7 @@ impl ServiceKeys {
             if let Ok(keys) = read {
                 *self.0.write().unwrap_or_else(PoisonError::into_inner) = keys.into();
             }
-            tokio::time::sleep(schedule.next(ok)).await;
+            orewyn_model::clock::sleep(schedule.next(ok)).await;
         }
     }
 }

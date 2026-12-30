@@ -26,7 +26,7 @@ fn charges(baby: bool) -> f32 {
     let mut mind = Mind::hunter(HUNTER, 7);
     let senses = MobSenses {
         baby,
-        target: Some([10.5, 63.0, 0.5]),
+        target: Some([10.5, 63.0, 0.5].into()),
         ..alone()
     };
     let speed = (0..10).map(|_| mind.tick(senses, &mut floor).drive.speed);

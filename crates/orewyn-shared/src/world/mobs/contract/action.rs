@@ -53,7 +53,7 @@ fn put_jet(jet: Option<Jet>, out: &mut Vec<u8>) {
         Some(Jet::Starts) => 1_u8.put(out),
         Some(Jet::Push(velocity)) => {
             2_u8.put(out);
-            put_point(velocity, out);
+            put_point(velocity.into(), out);
         }
         Some(Jet::Glide) => 3_u8.put(out),
     }
@@ -63,7 +63,7 @@ fn jet(input: &mut &[u8]) -> Option<Option<Jet>> {
     Some(match u8::take(input)? {
         0 => None,
         1 => Some(Jet::Starts),
-        2 => Some(Jet::Push(point(input)?)),
+        2 => Some(Jet::Push(point(input)?.into())),
         3 => Some(Jet::Glide),
         _ => return None,
     })
@@ -116,7 +116,7 @@ impl Wire for MobAnswer {
         let a = &self.action;
         self.number.put(out);
         a.yaw.put(out);
-        for v in &a.head {
+        for v in <[f32; 2]>::from(a.head) {
             v.put(out);
         }
         put_drive(&a.drive, out);
@@ -129,7 +129,7 @@ impl Wire for MobAnswer {
         a.hop.put(out);
         u8::from(a.teleport.is_some()).put(out);
         if let Some(to) = a.teleport {
-            put_point(to, out);
+            put_point(to.into(), out);
         }
         a.target.put(out);
         a.attack.put(out);
@@ -138,7 +138,7 @@ impl Wire for MobAnswer {
         put_one_of(a.graze, &GRAZES, out);
         u8::from(a.door.is_some()).put(out);
         if let Some(door) = a.door {
-            put_point(door.at, out);
+            put_point(door.at.into(), out);
             door.ticks.put(out);
         }
         put_jet(a.jet, out);
@@ -164,6 +164,7 @@ impl Wire for MobAnswer {
         a.turns_away.put(out);
         a.aims.put(out);
         a.throws_back.put(out);
+        a.heads.iter().for_each(|head| head.put(out));
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -187,13 +188,13 @@ impl Wire for MobAnswer {
         let door = match u8::take(input)? {
             0 => None,
             _ => Some(DoorStrike {
-                at: point(input)?,
+                at: point(input)?.into(),
                 ticks: u32::take(input)?,
             }),
         };
         let action = MobAction {
             yaw,
-            head,
+            head: head.into(),
             drive,
             mate,
             baby,
@@ -229,6 +230,7 @@ impl Wire for MobAnswer {
             turns_away: Wire::take(input)?,
             aims: Wire::take(input)?,
             throws_back: Wire::take(input)?,
+            heads: [Wire::take(input)?, Wire::take(input)?, Wire::take(input)?],
         };
         Some(Self { number, action })
     }

@@ -10,7 +10,7 @@ use orewyn_contracts::contracts::Handle;
 
 impl Level {
     pub(super) fn state_at(&self, at: u64) -> Result<u32, String> {
-        let state = self.chunks.state(packed::block_at(at));
+        let state = self.chunks.state(packed::block_at(at).into());
         state.ok_or_else(|| "the block is not loaded".to_owned())
     }
 
@@ -32,7 +32,7 @@ impl Level {
         let name = self.chunks.block_name_at_index(block).ok_or("no block")?;
         let priority = TickPriority::from_value(priority);
         self.chunks
-            .schedule_tick_of(packed::block_at(at), name, delay, priority);
+            .schedule_tick_of(packed::block_at(at).into(), name, delay, priority);
         Ok(())
     }
 
@@ -45,7 +45,7 @@ impl Level {
         self.check(world)?;
         let state = self.state_at(at)?;
         let block = self.chunks.block_of(state);
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         self.chunks.live.pistons.queue((pos, block, id, param));
         Ok(())
     }
@@ -60,7 +60,7 @@ impl Level {
         let effect = Effect::Level { event, data };
         self.changed
             .cues
-            .push(Cue::new(packed::block_at(at), effect));
+            .push(Cue::new(packed::block_at(at).into(), effect));
         Ok(())
     }
 }

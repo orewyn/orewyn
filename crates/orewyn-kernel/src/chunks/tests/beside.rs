@@ -1,12 +1,13 @@
 //! Chunks that are made beside the ticks.
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, Status, StatusPlan};
 
 use super::mock::{Memory, Test};
 use super::{origin, providers, settings, world};
@@ -20,17 +21,36 @@ const PATIENCE: Duration = Duration::from_secs(30);
 fn beside() -> Settings {
     Settings {
         beside_ticks: true,
+        max_chained_neighbor_updates: 1_000_000,
         ..settings()
     }
 }
 
 /// Ticks at `at` until `done`.
 fn until(w: &mut WorldChunks, pool: &Pool, at: &[ChunkPos], done: impl Fn(&WorldChunks) -> bool) {
-    let started = Instant::now();
+    let started = SystemClock.now();
     while !done(w) {
-        assert!(started.elapsed() < PATIENCE, "the chunks did not come");
+        assert!(
+            SystemClock.since(started) < PATIENCE,
+            "the chunks did not come"
+        );
         w.tick(pool, at);
-        std::thread::sleep(Duration::from_millis(1));
+        sleep_blocking(Duration::from_millis(1));
+    }
+}
+
+/// Ticks at the origin until the generator is called, which the load of a chunk comes before.
+fn until_called(w: &mut WorldChunks, pool: &Pool, calls: &Receiver<ChunkPos>) -> ChunkPos {
+    let started = SystemClock.now();
+    loop {
+        w.tick(pool, &origin());
+        if let Ok(pos) = calls.recv_timeout(Duration::from_millis(1)) {
+            return pos;
+        }
+        assert!(
+            SystemClock.since(started) < PATIENCE,
+            "the generator was not called"
+        );
     }
 }
 
@@ -85,7 +105,7 @@ impl WorldGenerator for Gate {
         self.inner.generate(ctx, chunk, status, near)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 }
@@ -97,14 +117,16 @@ fn ticks_go_on_while_the_generator_is_blocked() {
     p.generator = Some(gate);
     let mut w = world(p, beside());
     let pool = Pool::single();
-    w.tick(&pool, &origin());
     // The nearest chunk goes first.
-    assert_eq!(calls.recv_timeout(PATIENCE), Ok(HOME));
-    let started = Instant::now();
+    assert_eq!(until_called(&mut w, &pool, &calls), HOME);
+    let started = SystemClock.now();
     for _ in 0..200 {
         assert_eq!(w.tick(&pool, &origin()), super::super::Report::default());
     }
-    assert!(started.elapsed() < Duration::from_secs(5), "ticks waited");
+    assert!(
+        SystemClock.since(started) < Duration::from_secs(5),
+        "ticks waited"
+    );
     assert!(calls.try_recv().is_err(), "the generator is still blocked");
     drop(open);
     until(&mut w, &pool, &origin(), settled);
@@ -133,7 +155,14 @@ fn few_steps_are_out_at_a_time() {
     p.generator = Some(gate);
     let mut w = world(p, beside());
     let pool = Pool::single().with_beside(3);
-    let mut out = 0;
+    // The first steps go out once the chunks are loaded.
+    let started = SystemClock.now();
+    while w.flights.log.handed_out.is_empty() {
+        assert!(SystemClock.since(started) < PATIENCE, "no step went out");
+        w.tick(&pool, &origin());
+        sleep_blocking(Duration::from_millis(1));
+    }
+    let mut out = w.flights.log.handed_out.len();
     for _ in 0..5 {
         w.tick(&pool, &origin());
         out += w.flights.log.handed_out.len();
@@ -163,7 +192,7 @@ fn a_panic_in_the_generator_fails_its_chunk_only() {
             assert_ne!(chunk.pos, ChunkPos { x: 2, z: 2 }, "a bad chunk");
             self.0.generate(ctx, chunk, status, near)
         }
-        fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+        fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
             None
         }
     }
@@ -184,8 +213,7 @@ fn a_step_for_a_chunk_that_left_is_dropped() {
     s.unload_delay = 1;
     let mut w = world(p, s);
     let pool = Pool::single();
-    w.tick(&pool, &origin());
-    assert_eq!(calls.recv_timeout(PATIENCE), Ok(HOME));
+    assert_eq!(until_called(&mut w, &pool, &calls), HOME);
     let far = [ChunkPos { x: 100, z: 0 }];
     for _ in 0..4 {
         w.tick(&pool, &far);

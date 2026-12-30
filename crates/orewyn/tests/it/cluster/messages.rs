@@ -1,5 +1,7 @@
 //! Players of a proxy, on the kernel of a game instance, over the link.
 
+use crate::common::clock;
+use orewyn::clock::SystemClock;
 use std::fmt::Write as _;
 use std::net::IpAddr;
 use std::time::Duration;
@@ -72,10 +74,10 @@ pub(super) async fn games_with(
     dir: &Path,
     games_extra: &[(&str, &str)],
 ) -> (Vec<Instance>, String) {
-    certs::create_ca(dir).unwrap();
+    certs::create_ca(dir, &SystemClock).unwrap();
     let issue = |instance: &str, role| {
         let name: InstanceName = instance.parse().unwrap();
-        certs::issue(dir, &name, role, 1).unwrap();
+        certs::issue(dir, &name, role, 1, &SystemClock).unwrap();
     };
     issue("proxy-1", Role::Proxy);
     let (mut games, mut addresses) = (Vec::new(), String::new());
@@ -162,7 +164,7 @@ async fn join(edge: &EdgeLink, name: &str) -> (PlayerProfile, Receiver<PlayerCom
     // A game instance that just started takes no identity for a few seconds.
     tokio::time::timeout(WAIT, async {
         while edge.login(request.clone()).await != LoginDecision::Allow {
-            tokio::time::sleep(Duration::from_millis(500)).await;
+            clock::sleep(Duration::from_millis(500)).await;
         }
     })
     .await

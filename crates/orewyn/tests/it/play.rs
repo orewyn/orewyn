@@ -1,6 +1,7 @@
 //! Play: joining the void world and staying connected.
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -130,7 +131,7 @@ async fn a_client_that_is_still_writing_reads_why_it_was_disconnected() {
     client.join().await.unwrap();
     let stopping = tokio::spawn(instance.shutdown());
     for _ in 0..5 {
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
         client.send_packet(&KeepAlive { id: 0 }).await.unwrap();
     }
     let kept = client

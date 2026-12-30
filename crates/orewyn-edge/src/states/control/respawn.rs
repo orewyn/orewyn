@@ -74,8 +74,7 @@ impl Control {
         self.tell_operator_level(io).await
     }
 
-    /// A setback, or a dead player brought back. Moves from before it do not count until the
-    /// client confirms the new position.
+    /// A setback or a revival: moves from before it count only once the client confirms.
     pub(super) async fn put(
         &mut self,
         io: &mut Io<marker::Play>,

@@ -1,5 +1,6 @@
 //! A mind in a flat world that is drawn by hand: what it walks to and what it leaves alone.
 
+use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::mobs::{MobAction, MobMind, MobPlayer, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
@@ -47,19 +48,19 @@ impl MobWorld for Floor {
         })
     }
 
-    fn solid(&self, [_, y, _]: [i32; 3]) -> bool {
+    fn solid(&self, BlockPos { y, .. }: BlockPos) -> bool {
         y < 63
     }
 
-    fn water(&self, [_, y, _]: [i32; 3]) -> bool {
+    fn water(&self, BlockPos { y, .. }: BlockPos) -> bool {
         self.flooded && y == 63
     }
 
-    fn grazeable(&self, _: [i32; 3]) -> bool {
+    fn grazeable(&self, _: BlockPos) -> bool {
         self.grassy
     }
 
-    fn wooden_door(&self, _: [i32; 3]) -> bool {
+    fn wooden_door(&self, _: BlockPos) -> bool {
         false
     }
 }
@@ -67,8 +68,8 @@ impl MobWorld for Floor {
 /// A grown animal at the middle of the floor, with no other.
 fn alone() -> MobSenses<'static> {
     MobSenses {
-        feet: [0.5, 63.0, 0.5],
-        velocity: [0.0; 3],
+        feet: [0.5, 63.0, 0.5].into(),
+        velocity: [0.0; 3].into(),
         yaw: 0.0,
         size: [0.9, 1.4, 1.3],
         on_ground: true,
@@ -128,7 +129,7 @@ fn holding(item: &str, x: f64) -> MobPlayer {
     MobPlayer {
         harmless: false,
         id: 1,
-        feet: [x, 63.0, 0.5],
+        feet: [x, 63.0, 0.5].into(),
         eye_y: 64.62,
         held: [None, Some(item.to_owned())],
         frightening: false,
@@ -224,7 +225,7 @@ fn a_leashed_mob_walks_after_its_holder_and_stays_when_near() {
         let mut mind = Mind::new(ANIMAL, 7);
         for _ in 0..400 {
             let senses = MobSenses {
-                leash: Some([x, 63.0, 0.5]),
+                leash: Some([x, 63.0, 0.5].into()),
                 ..alone()
             };
             mind.tick(senses, &mut floor);

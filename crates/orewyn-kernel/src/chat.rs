@@ -2,7 +2,10 @@
 //! to its recipients ([ADR-0155](../../../docs/adr/ADR-0155-unsigned-chat.md),
 //! [ADR-2622](../../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
 
+mod held;
 mod line;
+
+pub(crate) use held::Held;
 
 use line::{FORMAT, line_of};
 
@@ -40,6 +43,11 @@ impl State {
         let ClientAction::Chat(said) = &e.action else {
             return d;
         };
+        // Plugins learn the ID here, and may name it later to remove it.
+        let sender = self.handles.resolve(e.player);
+        if let Some(sender) = sender.and_then(|p| self.uuid_of(p)) {
+            self.worlds.keep_message(sender, said);
+        }
         d.one
             .insert("message".to_owned(), Datum::Str(said.text.clone()));
         d.one
@@ -51,6 +59,21 @@ impl State {
             .collect();
         d.many.insert("recipients".to_owned(), everyone);
         d
+    }
+
+    /// Sends what a plugin says to one player, or to all for `None`.
+    pub(crate) fn send_to(&mut self, player: Option<EntityId>, command: PlayerCommand) {
+        match player {
+            Some(player) if self.clients.contains_key(&player) => {
+                self.send_command(player, command);
+            }
+            Some(_) => {}
+            None => {
+                for player in self.everyone() {
+                    self.send_command(player, command.clone());
+                }
+            }
+        }
     }
 
     /// Shows a line to the recipients. All chat goes through here, so that a
@@ -111,6 +134,10 @@ impl State {
         let Some(sender) = self.handles.resolve(e.player) else {
             return;
         };
+        if self.chat_is_held(work) {
+            self.hold_chat(sender, said);
+            return;
+        }
         let (mut message, mut format) = (said.text.clone(), Text::plain(FORMAT));
         // Only decided fields are in the result. A set that the decisions
         // emptied has no field either, only its winners.
@@ -137,7 +164,7 @@ impl State {
         // A plugin that says who reads a line means players of this instance.
         // One that did not answer may have meant to say so
         // ([ADR-3197](../../../docs/adr/ADR-3197-a-line-stays-when-its-readers-are-unknown.md)).
-        if decided || work.unanswered.contains("recipients") {
+        if decided || work.unanswered.iter().any(|(_, f)| f == "recipients") {
             self.deliver_chat(&recipients, &line);
         } else {
             self.deliver_to_cluster(&line);

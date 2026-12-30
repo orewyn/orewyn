@@ -6,7 +6,6 @@
 //! [ADR-0298](../../../../docs/adr/ADR-0298-switching-to-external-instances.md)).
 
 use std::sync::Arc;
-use std::time::Instant;
 
 use crate::model::{ClientInfo, ConnectionInfo, Text, Transition};
 use crate::net::auth::session::Profile;
@@ -139,12 +138,12 @@ async fn acknowledged(
 ) -> Result<(), EdgeError> {
     let timeout = ctx.settings.handshake_timeout;
     let per_second = ctx.settings.max_packets_per_second;
-    let mut rate = PacketBudget::new(per_second, Instant::now());
+    let mut rate = PacketBudget::new(per_second, ctx.clock.now());
     loop {
         let packet = io
             .recv(timeout, "configuration_acknowledged", budget::decode)
             .await?;
-        if !rate.take(Instant::now()) {
+        if !rate.take(ctx.clock.now()) {
             return Err(EdgeError::Flood { per_second });
         }
         match packet {

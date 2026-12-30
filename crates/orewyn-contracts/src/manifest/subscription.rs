@@ -19,6 +19,10 @@ pub struct EventSub {
     /// Whether the plugin reacts to the result of the event.
     #[serde(default)]
     pub react: bool,
+    /// For `orewyn:player/chat` only: lines wait while the plugin does not
+    /// answer, and the plugin is not paused for its traps.
+    #[serde(default)]
+    pub hold: bool,
 }
 
 impl EventSub {

@@ -48,7 +48,7 @@ impl Editor<'_> {
         };
         let replaced = self.chunks.block_of(old) != self.chunks.block_of(next);
         let washed = replaced && old != self.chunks.air() && !self.holds_fluid(old);
-        if washed && self.holds_water(next) {
+        if washed && self.chunks.holds_water(next) {
             self.changed.broken.push((pos, old));
         }
     }
@@ -71,17 +71,11 @@ impl Editor<'_> {
         self.fluid_of(state).is_some()
     }
 
-    /// Whether the block of a state is or holds water.
-    fn holds_water(&self, state: u32) -> bool {
-        self.fluid_of(state)
-            .is_some_and(|fluid| fluid.ends_with("water"))
-    }
-
     /// What is left when the block of `old` breaks into `new`: a block in water leaves water.
     pub(crate) fn left_behind(&self, old: u32, new: u32) -> u32 {
         let water = self.chunks.water();
         let air = self.chunks.air();
-        let wet = self.holds_water(old);
+        let wet = self.chunks.holds_water(old);
         match water {
             Some(water) if new == air && wet && !self.chunks.is_water(old) => water,
             _ => new,

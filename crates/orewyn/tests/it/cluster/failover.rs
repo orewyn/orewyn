@@ -1,8 +1,9 @@
 //! The players of a game instance that is lost move to another one on the
 //! same connection ([ADR-0301](../../../../docs/adr/ADR-0301-players-of-a-lost-instance-move.md)).
 
+use crate::common::clock;
 use std::fmt::Write as _;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::net::link::Role;
@@ -20,10 +21,10 @@ const STATED: Duration = Duration::from_secs(60);
 
 /// Follows a client that was moved, and returns what it was told before.
 pub(super) async fn moved(client: &mut TestClient) -> String {
-    let started = Instant::now();
+    let started = clock::now();
     let mut told = String::new();
     loop {
-        assert!(started.elapsed() < STATED, "not moved: {told}");
+        assert!(clock::since(started) < STATED, "not moved: {told}");
         match client.next_seen(Duration::from_secs(1)).await.unwrap() {
             Some(Seen::Reconfigure) => break,
             Some(Seen::Message(text)) => told.push_str(&text),

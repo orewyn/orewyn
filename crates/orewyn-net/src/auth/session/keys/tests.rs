@@ -1,4 +1,7 @@
+use std::sync::Arc;
 use std::time::Duration;
+
+use orewyn_model::clock::{SystemClock, sleep};
 
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpListener;
@@ -63,14 +66,15 @@ async fn stub() -> String {
 
 #[tokio::test]
 async fn the_refresh_shares_the_keys_of_the_service_with_every_clone() {
-    let service = SessionService::new(&stub().await, Duration::from_secs(5)).unwrap();
+    let (url, clock) = (stub().await, Arc::new(SystemClock));
+    let service = SessionService::new(&url, Duration::from_secs(5), clock).unwrap();
     let keys = ServiceKeys::default();
     assert!(keys.current().is_empty());
     let shared = keys.clone();
     let task = tokio::spawn(async move { shared.refresh(&service).await });
     tokio::time::timeout(Duration::from_secs(10), async {
         while keys.current().is_empty() {
-            tokio::time::sleep(Duration::from_millis(5)).await;
+            sleep(Duration::from_millis(5)).await;
         }
     })
     .await

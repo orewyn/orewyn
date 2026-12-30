@@ -2,10 +2,11 @@
 //! durations since the last line, the counters and the tick number
 //! ([ADR-0055](../../../../docs/adr/ADR-0055-metrics-feature-and-counting-allocator.md)).
 
+use crate::clock::Clock;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
 
 use crate::kernel::KernelStats;
 use serde_json::json;
@@ -24,6 +25,7 @@ pub fn spawn(
     path: &Path,
     stats: Arc<KernelStats>,
     alloc: AllocStats,
+    clock: Arc<dyn Clock>,
     stop: CancellationToken,
 ) -> std::io::Result<JoinHandle<()>> {
     let mut file = std::fs::File::create(path)?;
@@ -34,7 +36,7 @@ pub fn spawn(
                 _ = tick.tick() => false,
                 () = stop.cancelled() => true,
             };
-            let line = line(&stats, alloc, last);
+            let line = line(&stats, alloc, &*clock, last);
             if writeln!(file, "{line}").is_err() || last {
                 return;
             }
@@ -42,10 +44,11 @@ pub fn spawn(
     }))
 }
 
-fn line(stats: &KernelStats, alloc: AllocStats, last: bool) -> String {
+fn line(stats: &KernelStats, alloc: AllocStats, clock: &dyn Clock, last: bool) -> String {
     let net = crate::net::counters::snapshot();
     let (allocs, alloc_bytes) = alloc();
-    let unix_ms = SystemTime::now()
+    let unix_ms = clock
+        .wall()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0));
     json!({

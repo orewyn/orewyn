@@ -27,7 +27,7 @@ impl State {
         }
         let size = super::sizes::target_size("interaction", e);
         let Some((width, height)) = size else { return };
-        let hit = Aabb::of_entity(e.position, width, height);
+        let hit = Aabb::of_entity(e.position.into(), width, height);
         let near = if attack {
             self.attack_reaches(player, hit)
         } else {

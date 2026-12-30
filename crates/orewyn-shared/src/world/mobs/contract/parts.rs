@@ -22,17 +22,17 @@ pub(super) fn point<T: Wire>(input: &mut &[u8]) -> Option<[T; 3]> {
     Some([T::take(input)?, T::take(input)?, T::take(input)?])
 }
 
-pub(super) fn put_maybe<T: Wire + Copy>(value: Option<[T; 3]>, out: &mut Vec<u8>) {
+pub(super) fn put_maybe<T: Wire + Copy>(value: Option<impl Into<[T; 3]>>, out: &mut Vec<u8>) {
     u8::from(value.is_some()).put(out);
     if let Some(v) = value {
-        put_point(v, out);
+        put_point(v.into(), out);
     }
 }
 
-pub(super) fn maybe<T: Wire>(input: &mut &[u8]) -> Option<Option<[T; 3]>> {
+pub(super) fn maybe<T: Wire, P: From<[T; 3]>>(input: &mut &[u8]) -> Option<Option<P>> {
     match u8::take(input)? {
         0 => Some(None),
-        _ => point(input).map(Some),
+        _ => point(input).map(|p| Some(p.into())),
     }
 }
 

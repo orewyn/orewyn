@@ -18,11 +18,11 @@ mod sim;
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView, Dispensed, Effect, Held, Pos, Side, Used};
+use orewyn_shared::world::behaviour::{Dispensed, Effect, Held, Pos, Side, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::Holding;
-use super::container::{Kind, resolve};
+use super::container::Kind;
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemEntity;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
@@ -220,7 +220,8 @@ pub(crate) trait Store {
     /// where items cannot move into.
     fn container(&mut self, pos: Pos, skip: Option<u64>) -> Option<(Kind, Vec<Place>)> {
         let chunks = self.chunks()?;
-        let block = resolve(chunks.registry()?, |at| chunks.state(at), pos)
+        let block = chunks
+            .container(pos)
             // A campfire has places and a lectern a book, but neither is a container.
             .filter(|found| {
                 !matches!(found.0, Kind::Campfire | Kind::Lectern) && found.0.entity().is_some()

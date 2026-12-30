@@ -1,8 +1,10 @@
 //! A proxy that stops sends its players to the proxy of `cluster.transfer-to`
 //! ([ADR-0492](../../../../docs/adr/ADR-0492-a-stopping-proxy-transfers-its-players.md)).
 
+use crate::common::clock;
+use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::{Instance, Proxy, Service};
 use orewyn::net::link::{Role, certs};
@@ -28,7 +30,14 @@ async fn two_proxies(
     cluster: impl FnOnce(SocketAddr) -> String,
 ) -> (Service, Instance, Proxy, Proxy) {
     certificates(dir);
-    certs::issue(dir, &"proxy-2".parse().unwrap(), Role::Proxy, 1).unwrap();
+    certs::issue(
+        dir,
+        &"proxy-2".parse().unwrap(),
+        Role::Proxy,
+        1,
+        &SystemClock,
+    )
+    .unwrap();
     let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let game = start_linked(dir, "game-1", &offline(ops, ""), &address, "").await;
@@ -42,9 +51,9 @@ async fn two_proxies(
 
 /// Where the client is sent.
 pub(super) async fn sent_to(client: &mut TestClient) -> SocketAddr {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
-        assert!(started.elapsed() < WAIT, "the client is not sent on");
+        assert!(clock::since(started) < WAIT, "the client is not sent on");
         let seen = client.next_seen(Duration::from_secs(1)).await.unwrap();
         if let Some(Seen::Transfer(host, port)) = seen {
             return SocketAddr::new(host.parse().unwrap(), u16::try_from(port).unwrap());

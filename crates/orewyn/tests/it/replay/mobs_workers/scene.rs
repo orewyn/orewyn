@@ -1,7 +1,8 @@
 //! The scene of the test: two players, their cows and what is done with them.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common::{self, building::registry_id};
 use orewyn::instance::Instance;
@@ -27,8 +28,12 @@ impl Viewer {
     }
 
     async fn read(&mut self) {
-        let got = self.client.others_in(Duration::from_millis(50)).await;
-        self.seen.extend(got.unwrap());
+        let got = self
+            .client
+            .others_in(Duration::from_millis(50))
+            .await
+            .unwrap();
+        self.seen.extend(got);
     }
 
     async fn use_on(&mut self, entity: i32) {
@@ -39,10 +44,10 @@ impl Viewer {
 
 /// Reads both clients until `done` holds for both.
 async fn until(viewers: &mut [Viewer; 2], what: &str, done: impl Fn(&Viewer) -> bool) {
-    let deadline = Instant::now() + Duration::from_mins(2);
+    let deadline = clock::now() + Duration::from_mins(2);
     while !viewers.iter().all(&done) {
         assert!(
-            Instant::now() < deadline,
+            clock::now() < deadline,
             "{what}: {:#?}",
             common::logs::lines()
         );
@@ -53,8 +58,8 @@ async fn until(viewers: &mut [Viewer; 2], what: &str, done: impl Fn(&Viewer) -> 
 }
 
 pub async fn idle(viewers: &mut [Viewer; 2], time: Duration) {
-    let end = Instant::now() + time;
-    while Instant::now() < end {
+    let end = clock::now() + time;
+    while clock::now() < end {
         for v in viewers.iter_mut() {
             v.read().await;
         }
@@ -97,10 +102,10 @@ pub fn set_the_scene(instance: &Instance, (dimension, y): Dimension, player: &st
 /// Feeds two cows of each player until both have a calf. A cow that walked out of reach takes
 /// the next handful; one that is in love takes none.
 async fn breed(viewers: &mut [Viewer; 2]) {
-    let deadline = Instant::now() + Duration::from_mins(2);
+    let deadline = clock::now() + Duration::from_mins(2);
     while !viewers.iter().all(|v| v.cows().len() >= 5) {
         assert!(
-            Instant::now() < deadline,
+            clock::now() < deadline,
             "a calf: {:#?}",
             common::logs::lines()
         );

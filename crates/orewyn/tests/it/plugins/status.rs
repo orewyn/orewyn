@@ -1,6 +1,7 @@
 //! The status ping event: what plugins can change in the server list.
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -167,7 +168,7 @@ async fn wait_for(instance: &orewyn::instance::Instance, want: &[&str]) {
         if names(instance).await == want {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     assert_eq!(names(instance).await, want);
 }

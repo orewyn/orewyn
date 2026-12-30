@@ -66,9 +66,10 @@ pub struct Work {
     pub resolution: Resolution,
     /// Plugins whose fail-closed field counted as a Cancel: `(plugin, why)`.
     pub closed_by: Vec<(String, String)>,
-    /// The fields of plugins whose call failed or missed its deadline, so
-    /// nobody knows what they would have decided.
-    pub unanswered: BTreeSet<String>,
+    /// The plugins whose call failed or missed its deadline, each with a
+    /// field of theirs, so nobody knows what they would have decided:
+    /// `(plugin, field)`.
+    pub unanswered: BTreeSet<(String, String)>,
 }
 
 /// What an event is made of.

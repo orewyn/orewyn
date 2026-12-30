@@ -1,8 +1,9 @@
 //! Chunks that are saved beside the ticks.
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_shared::world::{BlockPos, ChunkPos};
 
@@ -19,6 +20,7 @@ const FAR: [ChunkPos; 1] = [ChunkPos { x: 100, z: 100 }];
 fn saving() -> Settings {
     Settings {
         beside_ticks: true,
+        max_chained_neighbor_updates: 1_000_000,
         save_interval: 1,
         ..settings()
     }
@@ -39,16 +41,16 @@ fn until(
     at: &[ChunkPos],
     done: impl Fn(&WorldChunks) -> bool,
 ) -> Vec<ChunkJobs> {
-    let (pool, started) = (Pool::single(), Instant::now());
+    let (pool, started) = (Pool::single(), SystemClock.now());
     let mut ticks = Vec::new();
     while !done(w) {
         assert!(
-            started.elapsed() < Duration::from_secs(30),
+            SystemClock.since(started) < Duration::from_secs(30),
             "the chunks did not come"
         );
         w.tick(&pool, at);
         ticks.push(w.flights.log.clone());
-        std::thread::sleep(Duration::from_millis(1));
+        sleep_blocking(Duration::from_millis(1));
     }
     ticks
 }

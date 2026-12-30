@@ -2,6 +2,7 @@
 //! ones that are done, and records how far it is once storage holds them
 //! ([ADR-0334](../../../docs/adr/ADR-0334-pregeneration.md)).
 
+use orewyn_model::clock::SharedClock;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -38,18 +39,20 @@ pub(crate) struct Active {
     missing: Missing,
     /// When `done` started to count, and from where, for the speed.
     since: (Instant, u64),
+    time: SharedClock,
     /// Ticks since `done` last rose.
     idle: u64,
 }
 
 impl Active {
-    pub(crate) fn new(run: Run) -> Self {
+    pub(crate) fn new(run: Run, time: SharedClock) -> Self {
         Self {
             run,
             done: run.saved,
             asked: run.saved,
             missing: Missing::default(),
-            since: (crate::kernel::replay::clock::now(), run.saved),
+            since: (time.now(), run.saved),
+            time,
             idle: 0,
         }
     }
@@ -67,7 +70,7 @@ impl Active {
         let (done, total) = (self.done, self.run.area.count());
         let percent = done.saturating_mul(100) / total.max(1);
         let mut out = format!("{done} of {total} chunks ({percent}%)");
-        let seconds = self.since.0.elapsed().as_secs();
+        let seconds = self.time.since(self.since.0).as_secs();
         let made = done - self.since.1;
         if !self.run.paused && !self.finished() && seconds > 0 && made >= seconds {
             let speed = made / seconds;
@@ -89,7 +92,7 @@ impl Active {
     /// Starts to count the speed again.
     pub(crate) fn resumed(&mut self) {
         self.run.paused = false;
-        self.since = (crate::kernel::replay::clock::now(), self.done);
+        self.since = (self.time.now(), self.done);
         self.idle = 0;
     }
 
@@ -156,7 +159,9 @@ impl State {
         match saved.read() {
             Ok(runs) => {
                 for (world, run) in runs {
-                    self.pregeneration.all.insert(world, Active::new(run));
+                    self.pregeneration
+                        .all
+                        .insert(world, Active::new(run, self.events.clock()));
                 }
             }
             Err(e) => {

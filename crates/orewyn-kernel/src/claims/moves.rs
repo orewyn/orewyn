@@ -30,7 +30,7 @@ impl Level {
     /// The loaded state at `at`, and the call's world.
     fn at(&self, world: Handle, at: u64) -> Result<(Pos, u32), String> {
         self.check(world)?;
-        Ok((packed::block_at(at), self.state_at(at)?))
+        Ok((packed::block_at(at).into(), self.state_at(at)?))
     }
 
     /// The block entity at `at`.
@@ -114,7 +114,7 @@ impl Level {
         }
         self.count()?;
         let event = (pos, self.chunks.block_of(state), id, param);
-        let to = packed::block_at(to);
+        let to = packed::block_at(to).into();
         Ok(self.chunks.claimed_can_move(event, state, to))
     }
 
@@ -125,7 +125,7 @@ impl Level {
     /// Another world than the call's.
     pub fn moving(&mut self, world: Handle, at: u64) -> Result<Option<Travelling>, String> {
         self.check(world)?;
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         Ok(self.chunks.moving(pos).map(|moving| Travelling {
             moving,
             block_entity: self.chunks.carried(pos).map(|c| nbt::write_unnamed(&c)),
@@ -175,7 +175,7 @@ impl Level {
     /// Another world than the call's.
     pub fn remove_moving(&mut self, world: Handle, at: u64) -> Result<(), String> {
         self.check(world)?;
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         let carried = self.chunks.carried(pos);
         let freed = carried.map_or(0, |c| nbt::write_unnamed(&c).len());
         self.freed_bytes = self.freed_bytes.saturating_add(freed);
@@ -198,7 +198,7 @@ impl Level {
         self.check(world)?;
         self.checked(&moving, progress)?;
         self.count()?;
-        let pos = packed::block_at(at);
+        let pos = packed::block_at(at).into();
         self.changed.pushes.push(Push {
             pos,
             moving,

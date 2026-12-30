@@ -1,9 +1,10 @@
 //! A world whose storage keeps it in one file: the tick hands the chunks over and never waits
 //! for the file, which is written once for each save interval.
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_shared::world::ChunkPos;
 
@@ -27,11 +28,14 @@ fn whole_world(save_interval: u64) -> (Arc<Memory>, WorldChunks) {
         ..settings()
     };
     let mut w = world(providers(&generator, &mem), s);
-    let (pool, started) = (Pool::single(), Instant::now());
+    let (pool, started) = (Pool::single(), SystemClock.now());
     while w.full(origin()[0]).is_none() || !w.behind.is_empty() {
-        assert!(started.elapsed() < Duration::from_secs(30), "no chunks");
+        assert!(
+            SystemClock.since(started) < Duration::from_secs(30),
+            "no chunks"
+        );
         w.tick(&pool, &origin());
-        std::thread::sleep(Duration::from_millis(1));
+        sleep_blocking(Duration::from_millis(1));
     }
     (mem, w)
 }

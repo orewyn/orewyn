@@ -5,7 +5,7 @@ use orewyn_shared::world::physics::Aabb;
 use crate::model::{EquipmentSlot, SavedExposure};
 
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::combat::{Enchant, Exposure, Surroundings};
+use crate::kernel::combat::{Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -22,7 +22,7 @@ impl State {
             return;
         };
         let height = self.player_height(player);
-        let body = Aabb::of_entity([p.x, p.y, p.z], WIDTH, height).shrunk(DEFLATE);
+        let body = Aabb::of_entity([p.x, p.y, p.z].into(), WIDTH, height).shrunk(DEFLATE);
         let Some(cells_of) = self.cells_of(player) else {
             return;
         };
@@ -65,7 +65,8 @@ impl State {
             return;
         }
         let worn = self.enchantments_in(player, EquipmentSlot::Feet);
-        if worn.iter().any(|on| on.kind == Enchant::FrostWalker) {
+        let data = self.player_settings.combat.as_ref();
+        if data.is_some_and(|d| worn.iter().any(|&on| d.enchantments.spares_stepping(on))) {
             at.magma = false;
             at.campfire = None;
         }
@@ -77,7 +78,7 @@ impl State {
             return;
         }
         let height = self.player_height(player);
-        let body = Aabb::of_entity(to, WIDTH, height).shrunk(DEFLATE);
+        let body = Aabb::of_entity(to.into(), WIDTH, height).shrunk(DEFLATE);
         let bushed = self.cells_of(player).is_some_and(|c| {
             cells(body).any(|pos| {
                 c.name(pos).is_some_and(|(state, name)| {

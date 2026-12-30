@@ -1,16 +1,17 @@
 //! Entities in schematics: a plugin exports a box that holds them, and another instance
 //! places what it wrote (issue 660).
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::fmt::Write as _;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
 use crate::placed_entities::put;
 use crate::placed_entities::shown;
-use common::building::{acked, joined, place, providers, start, world};
+use common::building::{ack_of, joined, place, providers, start, world};
 use common::plugins;
 use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
@@ -36,7 +37,7 @@ async fn build_scene(path: &Path) {
         place(&mut ann, "stone", [x, 62, 3], sequence * 2).await;
         place(&mut ann, "stone", [x, 63, 3], sequence * 2 + 1).await;
     }
-    assert_eq!(acked(&mut ann, 800).await, Some(5));
+    assert_eq!(ack_of(&mut ann, 5).await, Some(5));
     put(&mut ann, "item_frame", [-1, 64, 3], BlockFace::North, 20).await;
     put(&mut ann, "armor_stand", [2, 62, 1], BlockFace::Up, 21).await;
     instance.command("summon cow 0.5 63.0 1.5");
@@ -65,10 +66,10 @@ async fn export(path: &Path, out: &str) -> Vec<u8> {
         .unwrap();
     let ann = joined(&instance, "Ann").await;
     let file = Path::new(out).join("spawn.schem");
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !file.exists() {
-        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
+        clock::sleep(Duration::from_millis(50)).await;
     }
     drop(ann);
     instance.shutdown().await;
@@ -129,9 +130,9 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
 
 /// Waits until the client shows `n` entities, and returns their kinds.
 async fn left(client: &mut TestClient, n: usize) -> Vec<i32> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while client.entities().count() != n {
-        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
+        assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
         seen(client, 100).await;
     }
     shown(client, n).await.iter().map(|e| e.kind).collect()

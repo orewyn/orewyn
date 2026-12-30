@@ -1,6 +1,7 @@
 //! What a handler sends leaves the plugin at that line: a trap does not take it back, and it
 //! is applied while the handler still runs, in a call that the tick has given up.
 
+use crate::common::clock;
 use std::time::Duration;
 
 use crate::common;
@@ -53,7 +54,7 @@ async fn a_client_sees_a_change_while_the_handler_that_made_it_still_runs() {
         if told {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
     }
     assert!(told, "the player was never told");
     assert!(

@@ -1,6 +1,7 @@
 //! Saving, stopping, system messages and the life of an instance over the
 //! management protocol.
 
+use crate::common::clock;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::Duration;
@@ -12,8 +13,9 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::common;
 use crate::management::{start, table};
+use common::answers::seen_until;
 use common::management::{Client, connect};
-use common::worlds::{join, seen};
+use common::worlds::{join, nothing_for, seen};
 
 pub(crate) async fn result(client: &mut Client, method: &str, param: Value) -> Value {
     let answer = client.call_with(method, param).await;
@@ -122,8 +124,12 @@ async fn system_messages_reach_all_players_or_those_named() {
         true
     );
     let hello = Seen::Message("Restart soon".to_owned());
-    assert_eq!(seen(&mut ann, 300).await, std::slice::from_ref(&hello));
-    assert_eq!(seen(&mut bo, 100).await, [hello]);
+    for client in [&mut ann, &mut bo] {
+        let got = seen_until(client, |got| got.contains(&hello)).await;
+        assert_eq!(got, std::slice::from_ref(&hello));
+    }
+    nothing_for(&mut ann, 300, |_| true).await;
+    nothing_for(&mut bo, 100, |_| true).await;
 
     let one = json!({ "message": { "translatable": "multiplayer.player.joined",
         "translatableParams": ["Bo"] }, "overlay": true,
@@ -132,10 +138,11 @@ async fn system_messages_reach_all_players_or_those_named() {
         result(&mut client, "server/system_message", one).await,
         true
     );
-    let got = seen(&mut bo, 300).await;
-    let translated = "multiplayer.player.joined(Bo)".to_owned();
-    assert_eq!(got, [Seen::ActionBar(translated)]);
-    assert_eq!(seen(&mut ann, 100).await, []);
+    let translated = Seen::ActionBar("multiplayer.player.joined(Bo)".to_owned());
+    let got = seen_until(&mut bo, |got| got.contains(&translated)).await;
+    assert_eq!(got, [translated]);
+    nothing_for(&mut bo, 300, |_| true).await;
+    nothing_for(&mut ann, 100, |_| true).await;
 
     // As vanilla: nothing without a text, or to an empty list.
     let empty = json!({ "message": { "literal": "x" }, "overlay": false,
@@ -144,7 +151,7 @@ async fn system_messages_reach_all_players_or_those_named() {
         let answer = result(&mut client, "server/system_message", nothing).await;
         assert_eq!(answer, false);
     }
-    assert_eq!(seen(&mut ann, 300).await, []);
+    nothing_for(&mut ann, 300, |_| true).await;
     let long = send(json!({ "literal": "x".repeat(40_000) }));
     let refused = client.call_with("server/system_message", long).await;
     assert_eq!(refused["error"]["code"], -32602);
@@ -164,9 +171,9 @@ async fn the_heartbeat_comes_at_the_interval_and_never_at_zero() {
     assert_eq!(result(&mut client, &set, json!(1)).await, 1);
     let status = until(&mut client, "server/status").await;
     assert_eq!(status["started"], true);
-    let since = tokio::time::Instant::now();
+    let since = clock::now();
     until(&mut client, "server/status").await;
-    assert!(since.elapsed() >= Duration::from_millis(800));
+    assert!(clock::since(since) >= Duration::from_millis(800));
     assert_eq!(result(&mut client, &set, json!(0)).await, 0);
     // One may have been on its way.
     let _ = tokio::time::timeout(Duration::from_millis(200), client.next()).await;

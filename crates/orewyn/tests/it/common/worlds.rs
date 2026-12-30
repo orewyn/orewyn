@@ -5,10 +5,12 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{ClientError, Joined, LoginOutcome, Other, Seen, TestClient};
+use orewyn::tools::testclient::{
+    ClientError, Fought, Joined, LoginOutcome, Other, Seen, TestClient,
+};
 
-use super::logs;
 use super::movement::PATIENCE;
+use super::{clock, logs};
 
 /// How long a test waits for something that needs a generated world. It only ends a hang: a
 /// dev build does not optimise the generator (ADR-0387), and the other tests share the cores.
@@ -55,20 +57,51 @@ pub async fn until<T>(
     mut read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
     done: impl Fn(&[T]) -> bool,
 ) -> Vec<T> {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut got = Vec::new();
-    while !done(&got) && tokio::time::Instant::now() < deadline {
+    while !done(&got) && clock::now() < deadline {
         got.extend(read(client, Duration::from_millis(100)).await.unwrap());
     }
     got
 }
 
-/// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
-/// that is `wrong`. There is nothing to wait for, so this wait is a fixed one.
-pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
-    let got = seen(client, ms).await;
-    let found: Vec<&Seen> = got.iter().filter(|s| wrong(s)).collect();
+/// What the fight shows the client until `done` holds for all of it.
+pub async fn fought_until(
+    client: &mut TestClient,
+    done: impl Fn(&[Fought]) -> bool,
+) -> Vec<Fought> {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    until(client, read, done).await
+}
+
+/// Waits `ms` milliseconds, fixed as there is nothing to wait for, and fails when `read`
+/// gathers something that is `wrong`. Returns all that it gathered.
+pub async fn none_in<T: std::fmt::Debug>(
+    client: &mut TestClient,
+    ms: u64,
+    read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
+    wrong: impl Fn(&T) -> bool,
+) -> Vec<T> {
+    let got = clock::during(client, ms, read).await;
+    let found: Vec<&T> = got.iter().filter(|s| wrong(s)).collect();
     assert!(found.is_empty(), "{found:?}");
+    got
+}
+
+/// [`none_in`] for what the client sees, apart from what [`seen`] leaves out.
+pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    none_in(client, ms, read, |s: &Seen| shown(s) && wrong(s)).await;
+}
+
+/// [`none_in`] for what the client sees of others.
+pub async fn no_others_for(
+    client: &mut TestClient,
+    ms: u64,
+    wrong: impl Fn(&Other) -> bool,
+) -> Vec<Other> {
+    let read = async |c: &mut TestClient, time| c.others_for(time).await;
+    none_in(client, ms, read, wrong).await
 }
 
 /// Waits `ms` milliseconds in which the client must go on to see what `holds`, such as a
@@ -79,6 +112,30 @@ pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient)
         seen(client, 100).await;
         assert!(holds(client), "it did not stay: {:#?}", logs::lines());
     }
+}
+
+/// What the client sees until `done` holds for the client and all of it, such as a block that
+/// changes and what drops with it. Fails after [`PATIENCE`].
+pub async fn seen_until(
+    client: &mut TestClient,
+    done: impl Fn(&TestClient, &[Seen]) -> bool,
+) -> Vec<Seen> {
+    let deadline = clock::now() + PATIENCE;
+    let mut got = Vec::new();
+    while !done(client, &got) {
+        let late = clock::now() >= deadline;
+        assert!(!late, "{got:?} {:#?}", logs::lines());
+        got.extend(seen(client, 100).await);
+    }
+    got
+}
+
+/// What the client sees while `instance` ticks `ticks` more times, such as while a dig goes
+/// on: a busy machine ticks slower than 20 a second.
+pub async fn seen_for_ticks(instance: &Instance, client: &mut TestClient, ticks: u64) -> Vec<Seen> {
+    let clock = instance.kernel_stats();
+    let until = clock.ticks() + ticks;
+    seen_until(client, |_, _| clock.ticks() >= until).await
 }
 
 /// What the client sees of others until `done` holds for all of it.
@@ -105,23 +162,40 @@ pub async fn watch(
 /// What the client sees of others in the next `ms` milliseconds.
 pub async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
     let read = async |c: &mut TestClient, time| c.others_for(time).await;
-    super::clock::during(client, ms, read).await
+    clock::during(client, ms, read).await
 }
 
 /// What the client sees in the next `ms` milliseconds.
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
-    let mut got = super::clock::during(client, ms, read).await;
-    // Every other player shows on the locator bar; `locator_bar` reads those itself.
-    // Advancements and the recipes they reward follow from what a test gives a player or
-    // does with it; the tests of those read them themselves.
-    got.retain(|s| {
-        !matches!(
-            s,
-            Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
-        )
-    });
+    let mut got = clock::during(client, ms, read).await;
+    got.retain(shown);
     got
+}
+
+/// Leaves out waypoints, advancements and recipes: every other player and what a test gives
+/// bring them, and the tests of those read them themselves.
+fn shown(s: &Seen) -> bool {
+    !matches!(
+        s,
+        Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
+    )
+}
+
+/// Waits until the client sees `want`, and then a while: it must see nothing else.
+pub async fn hears_only(client: &mut TestClient, want: &Seen) {
+    let mut got = seen_until(client, |_, got| got.contains(want)).await;
+    got.retain(shown);
+    assert_eq!(got, std::slice::from_ref(want));
+    nothing_for(client, 800, |_| true).await;
+}
+
+/// Says a line as the player `name` and waits until the client reads it back: the instance
+/// has then handled what the client sent before. Returns what the client saw up to the line.
+pub async fn round_trip(client: &mut TestClient, name: &str) -> Vec<Seen> {
+    client.say("here").await.unwrap();
+    let line = message(&format!("<{name}> here"));
+    seen_until(client, |_, got| got.contains(&line)).await
 }
 
 pub fn message(text: &str) -> Seen {

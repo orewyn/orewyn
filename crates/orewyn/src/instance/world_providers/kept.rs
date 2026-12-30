@@ -73,9 +73,13 @@ pub(super) fn found_spawn(
     if w.spawn_set {
         return (None, None);
     }
-    let found = meta
-        .spawn
-        .or_else(|| providers.generator.as_ref().and_then(|g| g.spawn(ctx)));
+    let found = meta.spawn.or_else(|| {
+        providers
+            .generator
+            .as_ref()?
+            .spawn(ctx)
+            .map(|p| (p.x, p.y, p.z))
+    });
     // Only a spawn point of storage has a yaw and pitch of its own.
     let rotation = meta.spawn.map_or([0.0; 2], |_| meta.spawn_rotation);
     let spawn = found.map(|(x, y, z)| {

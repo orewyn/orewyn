@@ -1,5 +1,38 @@
 # `cargo xtask check` runs the tests with nextest: every test binary at once,
 # one process for each test.
+experimental = ["wrapper-scripts"]
+
+# Every test runs through a script that, when the test fails, prints the command
+# that runs it again (ADR-3262).
+[scripts.wrapper.replay-command]
+command = { command-line = ".config/replay-command.sh", relative-to = "workspace-root" }
+
+[[profile.default.scripts]]
+filter = "all()"
+platform = "cfg(unix)"
+run-wrapper = "replay-command"
+
+# The tests that take a seed, which the full sweep runs on more seeds: the unit
+# tests, the modules of `tests/it` with property tests, and the swarm.
+# `cargo xtask check` fails when such a module is missing.
+[profile.seeds]
+default-filter = '''
+kind(lib)
+| (binary_id(orewyn::it) & test(/^swarm::/))
+| (binary_id(orewyn-behaviour::it) & test(/^light::/))
+| (binary_id(orewyn-contracts::it) & test(/^properties::/))
+| (binary_id(orewyn-kernel::it) & test(/^columns::/))
+| (binary_id(orewyn-kernel::it) & test(/^grid::/))
+| (binary_id(orewyn-kernel::it) & test(/^hostile::/))
+| (binary_id(orewyn-kernel::it) & test(/^machine::/))
+| (binary_id(orewyn-kernel::it) & test(/^merge::/))
+| (binary_id(orewyn-kernel::it) & test(/^replay::/))
+| (binary_id(orewyn-prepared::it) & test(/^file::/))
+| (binary_id(orewyn-protocol::it) & test(/^primitives::/))
+| (binary_id(orewyn-protocol::it) & test(/^roundtrip_packets::/))
+| (binary_id(orewyn-protocol::it) & test(/^wire_shapes::/))
+| (binary_id(orewyn-shared::it) & test(/^world::/))
+'''
 
 [profile.default]
 # A hung test fails after ten minutes instead of holding the push.

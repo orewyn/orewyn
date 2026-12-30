@@ -1,6 +1,7 @@
 //! The client answers a finished chunk batch once, at the rate it was told to ask for.
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::net::{Connection, ConnectionConfig};
 use orewyn::protocol::generated::play::clientbound::ChunkBatchFinished;
@@ -28,7 +29,7 @@ async fn answers(rate: Option<f32>) -> Vec<Vec<u8>> {
     .encode(&mut frame);
     server.write_frame(&frame).await.unwrap();
     client
-        .pump_play(Instant::now() + Duration::from_millis(300))
+        .pump_play(clock::now() + Duration::from_millis(300))
         .await
         .unwrap();
     drop(client);

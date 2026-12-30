@@ -55,6 +55,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:worlds/manage", "host:worlds/manage"),
     ("host:players/read", "host:players/read"),
     ("host:players/message", "host:players/message"),
+    ("host:chat/moderate", "host:chat/moderate"),
     ("host:players/state", "host:players/state"),
     ("host:players/change", "host:players/change"),
     ("host:schedule/timers", "host:schedule/timers"),
@@ -134,6 +135,9 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         return false;
     }
     // Queued for the end of the tick, and answered later.
+    if contract == "host:blocks/write" && matches!(function, "bone-meal" | "grow-tree") {
+        return false;
+    }
     if contract == "host:inventory/read" && function == "slots" {
         return false;
     }

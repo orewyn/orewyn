@@ -29,7 +29,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs::packs` and `ctx.reload_data_packs` ([switch and reload packs](data.md#switch-and-reload-packs)) | |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
-| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla and for one that is [written out](data.md#written-out-values); `close_dialog` for the first kind | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
+| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla and for one that is [written out](data.md#written-out-values); `close_dialog` for the first kind, `close_any_dialog` for whatever is open | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: `fetch_data` |
@@ -38,13 +38,13 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | `ctx.biome_id`, `set_biomes` with each block of the box; `replace` with `ctx.biomes` | |
 | `forceload` | `ctx.add_forced_chunk`, `remove_forced_chunk`, `forced_chunks` | |
-| `function`, `return`, `schedule` | `ctx.run_command("function …")` and `ctx.after` while the built-in `function` is there | The files and what a function returns: `data_packs` and `#[orewyn::command_ran]` ([data packs](data.md#data-packs)) |
+| `function`, `return`, `schedule` | `cmd.run_function` and `ctx.run_function`, also while a plugin holds `function`; `ctx.end_function` for `return <value>` and `return fail`, `cmd.return_run` for `return run` ([running a command](events.md#commands)); `ctx.after` | The files and what a function returns: `data_packs` and `#[orewyn::command_ran]` ([data packs](data.md#data-packs)) |
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
 | `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |
 | `item` | entities: `ctx.fetch_item_slots`, `set_item_slot` ([every item slot](data.md#every-item-slot)); blocks: `set_container`, `container` | `item modify` with `ctx.modify_item`, which takes a [written out](data.md#written-out-values) modifier |
 | `kill` | `ctx.kill_any` | |
-| `locate` | `ctx.locate_structure`, `ctx.locate_biome`, `ctx.locate_point` | |
+| `locate` | `ctx.find_structure`, which takes a tag and says the ID that it found; `ctx.locate_biome`, `ctx.locate_point`; `ctx.locate_structure` for one ID within a radius | |
 | `loot` | `ctx.roll_loot_with`, `roll_fishing`, which take a [written out](data.md#written-out-values) table, `give_items`, `set_slot`, `spawn_item` | |
 | `me`, `msg`, `say` | a `<x:message>` argument and `ctx.send_player_message` to each reader, which keeps the player's signature ([events](events.md#commands)) | |
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
@@ -52,7 +52,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_at`, `play_sound_from`, `stop_sound` | |
 | `posteffect` | `ctx.post_effects`, `add_post_effect`, `remove_post_effect`, `clear_post_effects` ([post effects](data.md#post-effects)); whether a change does anything, which the answer of vanilla says, from the list before it | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
-| `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
+| `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe; how many they change, with `recipes_to_give` and `recipes_to_take` before the call ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
 | `ride` | `ctx.mount_any`, `dismount_any`, and `riding_any` for its messages ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `<x:score_holders>` and `<x:score_holder>` for the holders; `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
@@ -66,8 +66,8 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
 | `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message`; `deathMessageVisibility` is `Team::death_messages` ([teams](data.md#teams)) | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
-| `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
-| `test` | `ctx.run_test`, `rerun_test`, `reset_test`, `clear_test`, `stop_tests` ([game tests](data.md#run-game-tests)); the block for `run` and the closest block with `ctx.height` and `ctx.block_entities` | |
+| `tellraw`, `title` | `ctx.tell`, `title`, `action_bar`; the parts of `/title` with `set_title`, `set_subtitle`, `set_title_times`, `hide_title` (`clear`) and `clear_title` (`reset`); a component typed as text with `ctx.parse_text` | |
+| `test` | `ctx.run_test`, `rerun_test`, `reset_test`, `clear_test`, `stop_tests` ([game tests](data.md#run-game-tests)); the block for `run` and the closest block with `ctx.height` and `ctx.block_entities`; why a test would not start with `check_test`, and `in_test_environment` | |
 | `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
 | `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time`, `set_world_clock_rate`, `set_world_clock_paused` | |
 | `waypoint` | `ctx.waypoints`, `waypoint`, `set_waypoint` ([locator waypoints](data.md#locator-waypoints)) | Only players have a waypoint |

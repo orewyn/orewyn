@@ -194,6 +194,11 @@ pub(crate) struct Claimed {
 }
 
 impl Claimed {
+    /// Another number after the claims changed.
+    pub(crate) fn stamp(&self) -> u64 {
+        self.stamp
+    }
+
     /// The number of the plugin that holds a hook of a state.
     pub(crate) fn owner(&self, state: u32, hook: BlockHook) -> Option<u16> {
         let owners = self.owner.get(state as usize)?;
@@ -211,7 +216,7 @@ impl Claimed {
         let Some(owner) = self.owner(state, hook) else {
             return false;
         };
-        let at = packed::block(pos);
+        let at = packed::block(pos.into());
         self.starts.push(Start {
             owner,
             hook,

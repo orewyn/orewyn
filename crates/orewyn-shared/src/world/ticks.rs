@@ -1,6 +1,7 @@
 //! Ticks of blocks: the scheduled ticks that a chunk keeps and the order in which they run. It also
 //! has the random source of a tick, and what a block does when it ticks.
 
+use crate::world::Vec3;
 use crate::world::behaviour::{Effect, Pos};
 use crate::world::pos::BlockPos;
 use crate::world::prelude::*;
@@ -164,7 +165,7 @@ pub struct Released {
     /// The kind without the namespace.
     pub kind: &'static str,
     /// Where it appears.
-    pub at: [f64; 3],
+    pub at: Vec3,
     /// The components of the bucket's item, as network NBT. The kernel fills them in: a
     /// block provider knows the item by name only.
     pub components: Vec<u8>,
@@ -200,7 +201,7 @@ pub struct Reaction {
     /// Items, by name, that the player who clicked gets, one each, as much as fits.
     pub gives: Vec<String>,
     /// Mobs that appear: the kind without the namespace, where, and the yaw.
-    pub spawns: Vec<(&'static str, [f64; 3], f32)>,
+    pub spawns: Vec<(&'static str, Vec3, f32)>,
     /// Mobs that leave a bucket, which never despawn.
     pub releases: Vec<Released>,
     /// The food that the player who clicked eats, by its name without the namespace.

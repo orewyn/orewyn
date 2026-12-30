@@ -78,11 +78,7 @@ impl State {
                     uuid: *uuid,
                     world: self.members.get(&entity)?.clone(),
                     position: self.activity.positions.get(&entity).copied()?,
-                    mode: self
-                        .worlds
-                        .client_of(entity)
-                        .map(|c| c.mode)
-                        .unwrap_or_default(),
+                    mode: self.worlds.with_row(entity, |c| c.mode).unwrap_or_default(),
                     body: self.bodies.get(&entity).copied().unwrap_or_default(),
                 })
             })
@@ -179,6 +175,9 @@ impl State {
             }
             if std::mem::take(&mut e.pushed) {
                 i.flags = i.flags | Flags::SYNC_VELOCITY;
+            }
+            if std::mem::take(&mut e.needs_sync) {
+                i.flags = i.flags | Flags::NEEDS_SYNC;
             }
             scenes
                 .entry(e.world().clone())

@@ -226,7 +226,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) -> Result<(), Err
 # let _ = load;
 ```
 
-The `minecraft` namespace is vanilla's. With [`vanilla:advancements`](../plugins.md#turn-off-parts-of-vanilla-survival) off, a plugin may add under it, as many as vanilla has, and so bring vanilla's tree itself. A player's saved progress is kept by name. Otherwise a plugin keeps at most 1024 advancements. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
+The `minecraft` namespace is vanilla's. With [`vanilla:advancements`](../plugins.md#turn-off-parts-of-vanilla-survival) off, a plugin may add under it, as many as vanilla has, and so bring vanilla's tree itself. A player's saved progress is kept by name. Otherwise a plugin keeps at most 1024 advancements. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Under `minecraft:`, a [data pack](../worlds.md#data-packs) wins over every plugin: if a pack gives a name, or its filter hides vanilla's advancement of that name, `add_advancement` succeeds but the plugin's one does not show. It shows again after a reload that takes the pack away. Players keep their progress when a plugin is reloaded or turned off.
 
 `experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward runs the function of a [data pack](../worlds.md#data-packs) that has the name, and raises `orewyn:advancement/reward`, so that a plugin can give it code of its own. React to the event, and check the name, since each plugin that reacts gets every one:
 
@@ -320,7 +320,7 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.attribute_value` | The value with what items, enchantments, effects, sprinting, creative mode and plugins add |
 | `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values of any attribute of vanilla; `movement_speed` of a player is 0.1 |
 | `ctx.attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier` | [Modifiers](#attribute-modifiers) of those values, by ID |
-| `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage` |
+| `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage`. The type can be [an added one](data.md#add-registry-entries), such as `acme:zap` |
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
 
 - Health 0 kills. More than the maximum gives the maximum.
@@ -1019,12 +1019,12 @@ use orewyn::prelude::*;
 fn invite(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     // Click 1 with the data "duel:Bob": once, within 30 seconds.
     let accept = Text::plain("[Accept]").on_click(1, "duel:Bob", 1, Duration::from_secs(30));
-    ctx.tell_styled(player, &accept)
+    ctx.tell(player, &accept)
 }
 # let _ = invite;
 ```
 
-React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell_styled` and the pages of a [book](#books-and-sign-editors) offer them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
+React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell` and the pages of a [book](#books-and-sign-editors) offer them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
 
 ### Books and sign editors
 
@@ -1105,6 +1105,8 @@ A message stays signed when you cancel nothing but change who reads it, or chang
 - your format does not hold `{message}` exactly once.
 
 A player without a chat session, for example in offline mode, sends unsigned messages. [`chat-signing`](../configure.md#signed-chat) sets who may chat.
+
+**Remove a message.** `ctx.delete_chat_message(&ev.id)` removes a signed message from the chat of every player of the instance who got it signed. It fails for an unsigned message, which a client cannot remove, and for one that is unknown or older than the newest 1,024. It needs `host:chat/moderate`.
 
 ## Commands
 
@@ -1261,6 +1263,8 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 The level is the lowest of what `source` says and what the line may have. That is 2, except when an operator of level 3 or 4 typed a command of this plugin, or one waits for it on standard input, RCON or a function: then it is theirs, so `cmd.run(ctx, &source, "ban Bob", 0)` bans for an operator of level 3 and does not for anyone below. A typed command gives its level in the tick in which it was typed and to that sender only; a line run later, from a task or a saved source, has level 2 at most. A command that runs commands goes at most 32 deep and a tick runs at most 65,536 lines; a line past the limit is not run, is logged and gets no answer. The lines of a plugin also run at most 64 commands of plugins in a tick, its own and others', by whatever way the line reaches them, such as `execute as` or `function`: one over that does not run and has the result 0, and the sender is told once. A plugin gets at most 64 answers in a tick, and the rest come in the next ticks, in order. A command that waited for such a line has ended by then, so its `command_result` does nothing, and the level it gave is gone. While 65,536 answers of a plugin wait, none of its lines run.
 
+**Running a function:** `cmd.run_function(ctx, source, "acme:start", "{n: 1}", tag)` and `ctx.run_function` run a function or a tag (`#acme:all`) as the built-in `function` does, also while a plugin holds that name. A `return` in the function ends it, and a command that waits for a result gets what the function returns. A plugin that holds `return` ends the function that runs its command with `ctx.end_function(value)` (`return fail` is 0) or `cmd.return_run(ctx, source, line)` ([ADR-3186](../../adr/ADR-3186-calls-for-the-command-ports.md)). They need `host:commands/run`, and count as lines of `run`.
+
 **From a sign:** a click on a sign can run a command, at operator level 2 and with `~` at the middle of the sign. `cmd.sign` is then the sign's position, and `cmd.reply` and the returned message say nothing, as vanilla runs it in silence. A method that messages the sender another way checks `cmd.sign`.
 
 **Who may run it:** everyone, unless the attribute says `level = 1..4` (the operator level) or `permission = "acme:name"`, a named permission of the manifest:
@@ -1374,3 +1378,15 @@ The test plugin [`trades`](../../../test/plugins/trades/src/lib.rs) does this.
 ## Stations with no block
 
 `open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.
+
+## Chat that waits
+
+A plugin that filters chat or picks who reads it can ask that no line passes while it does not answer:
+
+```toml
+[plugin.events."orewyn:player/chat"]
+hold = true
+decide = { recipients = ["remove"] }
+```
+
+A line that the plugin did not answer about waits, with every later line, and is tried again each second. The plugin is not paused for its traps. The queue takes 256 lines. The oldest line is given up after 30 tries, and its sender is told ([ADR-3216](../../adr/ADR-3216-chat-waits-for-a-plugin-that-holds-it.md)). Without `hold`, a line goes out as if the plugin were not there.

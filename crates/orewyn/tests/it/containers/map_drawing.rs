@@ -10,6 +10,7 @@ use super::maps::{marked, saved_colors, saved_map, take_map, until};
 use crate::common;
 use common::building::{joined, registry_id, start, start_plugins, world};
 use common::plugins;
+use common::worlds::{nothing_for, until as gather};
 
 /// The pixel in the north-west corner of the square that the plugin draws.
 const CORNER: usize = 20 * 128 + 10;
@@ -116,7 +117,9 @@ async fn a_map_that_a_player_put_away_sends_nothing_more() {
     // since a swap falls anywhere between two looks at the item frames.
     for id in [1, 0].repeat(5) {
         take_map(&mut ann, id).await;
-        let seen = ann.seen_in(Duration::from_millis(600)).await.unwrap();
+        let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+        let of_id = |s: &Seen| matches!(s, Seen::MapData(u) if u.map_id.0 == id);
+        let seen = gather(&mut ann, read, |got| got.iter().any(of_id)).await;
         let ids: Vec<i32> = seen
             .iter()
             .filter_map(|s| match s {
@@ -129,6 +132,8 @@ async fn a_map_that_a_player_put_away_sends_nothing_more() {
             ids.contains(&id) && new.clone().all(|&i| i == id),
             "{id}: {ids:?}"
         );
+        let old = |s: &Seen| matches!(s, Seen::MapData(u) if u.map_id.0 != id);
+        nothing_for(&mut ann, 600, old).await;
     }
     instance.shutdown().await;
 }

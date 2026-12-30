@@ -56,6 +56,17 @@ impl State {
     /// Lights the changed places again, publishes the changed chunks to readers, sends them to
     /// the clients that have them and acknowledges the block changes of the tick.
     pub(crate) fn flush_blocks(&mut self) {
+        self.flush(true);
+    }
+
+    /// [`Self::flush_blocks`] for what was taken in between ticks and between their steps. No
+    /// chunk is lit as a whole here: a tick has a fixed number of those, and lighting more
+    /// between two ticks started the next one late (orewyn/orewyn#3310).
+    pub(crate) fn flush_taken(&mut self) {
+        self.flush(false);
+    }
+
+    fn flush(&mut self, whole: bool) {
         self.drop_broken();
         let mut all = std::mem::take(&mut self.blocks.changed);
         let mut all_entities = std::mem::take(&mut self.blocks.entities);
@@ -64,7 +75,7 @@ impl State {
             let Some(chunks) = self.chunks.get_mut(&world) else {
                 continue;
             };
-            let mut relit = chunks.relight(&self.pool);
+            let mut relit = chunks.relight(&self.pool, whole);
             let Changed {
                 blocks: changed,
                 before_events,

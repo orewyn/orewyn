@@ -56,7 +56,7 @@ impl State {
         }
         .react(reaction);
         for spawn in &spawns {
-            self.summoned_deeds(world, spawn.0, spawn.1);
+            self.summoned_deeds(world, spawn.0, spawn.1.into());
         }
         true
     }

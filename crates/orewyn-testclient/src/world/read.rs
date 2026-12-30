@@ -16,7 +16,7 @@ impl TestClient {
     ///
     /// Fails on a closed connection or a bad packet.
     pub async fn next_seen(&mut self, time: Duration) -> Result<Option<Seen>, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
+        let deadline = crate::after(time);
         let mut pending: Option<Pending> = None;
         let (mut subtitle, mut times) = (String::new(), (10, 70, 20));
         loop {
@@ -102,9 +102,9 @@ impl TestClient {
     ///
     /// Fails on a closed connection or a bad packet.
     pub async fn seen_for(&mut self, time: Duration) -> Result<Vec<Seen>, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
+        let deadline = crate::after(time);
         let mut out = Vec::new();
-        while let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now()) {
+        while let Some(left) = Some(crate::left(deadline)).filter(|left| !left.is_zero()) {
             match self.next_seen(left).await {
                 Ok(Some(s)) => out.push(s),
                 Ok(None) => break,

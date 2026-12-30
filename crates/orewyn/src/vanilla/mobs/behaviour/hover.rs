@@ -56,11 +56,11 @@ impl Goal<Body> for Hover {
 
 /// The place in the air that the first good one of `targets` stands for.
 pub(super) fn spot(world: &dyn MobWorld, targets: &[([i32; 3], i32)]) -> Option<[i32; 3]> {
-    let air = |x, y, z| !world.solid([x, y, z]) && !world.water([x, y, z]);
+    let air = |x, y, z| !world.solid([x, y, z].into()) && !world.water([x, y, z].into());
     let above_ground = targets.iter().find_map(|&([x, y, z], height)| {
         let ground = (y - DEPTH..y + DEPTH)
             .rev()
-            .find(|&at| world.solid([x, at, z]) && air(x, at + 1, z))?;
+            .find(|&at| world.solid([x, at, z].into()) && air(x, at + 1, z))?;
         // Up from the first air, and short of a ceiling.
         let free = ground + 1;
         let above = (free + 1..=free + height).take_while(|&at| air(x, at, z));

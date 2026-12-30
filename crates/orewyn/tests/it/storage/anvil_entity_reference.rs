@@ -133,7 +133,7 @@ fn vanilla_points_of_interest_round_trip_with_their_claims() {
     let count = |id: &str, occupancy: Occupancy| {
         points
             .iter()
-            .filter(|p| p.kind.id == id && near(p.pos) && occupancy.accepts(p))
+            .filter(|p| p.kind.id == id && near(p.pos.into()) && occupancy.accepts(p))
             .count()
     };
     assert_eq!(count("minecraft:nether_portal", Occupancy::Any), 6);
