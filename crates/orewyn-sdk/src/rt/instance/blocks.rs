@@ -1,13 +1,14 @@
 //! The block hooks of an instance, which only the `block-plugin` world has.
 
 use super::stations::StationInstance;
+use super::strikes::StrikeInstance;
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 use crate::plugin::BlockHandlers;
 
 forwarded! {
     /// The block hooks of a plugin. Not for plugin code.
-    trait BlockInstance: StationInstance;
+    trait BlockInstance: StationInstance, StrikeInstance;
     impl for BlockHandlers => BlockHandlers;
     /// See [`BlockHandlers::random_tick`].
     #[cfg(orewyn_blocks)]

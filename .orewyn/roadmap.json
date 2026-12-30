@@ -178,6 +178,7 @@
         { "title": "Shulker bullets that follow and lift", "status": "built" },
         { "title": "Arrows and blasts take down shulker bullets", "status": "open" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
+        { "title": "Plugins decide what a projectile does to a block they claim", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },

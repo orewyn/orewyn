@@ -1,6 +1,6 @@
 //! What a plugin that claims blocks is called for.
 
-use super::{Answer, HeldCall, Lent, Question};
+use super::{Answer, HeldCall, Lent, Question, Strike, StrikeOutcome};
 use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
@@ -79,6 +79,18 @@ pub trait ClaimedBlocks {
         head: u32,
         player: Option<Handle>,
     ) -> Result<bool, PluginFault>;
+
+    /// A projectile hit a claimed block; what the core then does for it.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_strike(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        strike: &Strike,
+    ) -> Result<StrikeOutcome, PluginFault>;
 
     /// Calls `bone-meal` or `grow-tree` of a claimed block; whether the block took it.
     ///

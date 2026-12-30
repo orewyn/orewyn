@@ -46,6 +46,7 @@ pub(super) struct Traits {
     pub(super) handlers: Out,
     pub(super) blocks: Out,
     pub(super) stations: Out,
+    pub(super) strikes: Out,
     pub(super) state: Out,
 }
 
@@ -138,6 +139,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         handlers,
         blocks,
         stations,
+        strikes,
         state,
     } = traits;
     let label = name.to_string();
@@ -163,6 +165,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "held_use" => blocks.push(quote! { fn held_use(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) -> u32 { self.#name(ctx, level, at, held, item) } }),
         "held_use_ended" => blocks.push(quote! { fn held_use_ended(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) { let out = self.#name(ctx, level, at, held, item); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "grow_tree" => blocks.push(quote! { fn grow_tree(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
+        "struck" => strikes.push(quote! { fn struck(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, strike: &::orewyn::blocks::Strike) -> ::orewyn::blocks::StrikeOutcome { self.#name(ctx, level, at, strike) } }),
         "bone_meal" => blocks.push(quote! { fn bone_meal(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "built" => blocks.push(quote! { fn built(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, head: ::orewyn::blocks::BlockState, player: ::core::option::Option<::orewyn::handles::PlayerHandle>) -> bool { self.#name(ctx, level, at, head, player) } }),
         "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"

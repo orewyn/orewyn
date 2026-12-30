@@ -50,6 +50,42 @@ interface behaviour {
     ticks: u32,
   }
 
+  /// A projectile that hit a claimed block.
+  record projectile-strike {
+    /// The block, as a packed position.
+    at: u64,
+    /// The side that it met (down, up, north, south, west, east).
+    face: u8,
+    /// Where it met the block.
+    point: tuple<f64, f64, f64>,
+    /// Its entity type without `minecraft:`, such as `arrow`.
+    projectile: string,
+    /// How fast it met the block, in blocks per tick.
+    speed: f64,
+    /// Whether it is on fire.
+    burns: bool,
+    /// Whether who shot it can change blocks: a mob cannot while `mob_griefing` is off.
+    may-interact: bool,
+    /// The game rule `projectiles_can_break_blocks`.
+    breaks-blocks: bool,
+    /// The player who shot it, if a player did and is here.
+    shooter: option<player-handle>,
+  }
+
+  /// What the core then does for the hit block, which only it can do in the shooter's name.
+  variant strike-outcome {
+    /// Nothing more.
+    nothing,
+    /// Light the block as TNT that belongs to who shot.
+    prime,
+    /// Break the block, with the loot of a block that the projectile broke.
+    break-block,
+    /// The plugin rang a bell: count it for the player who shot.
+    rang,
+    /// The signal (1 to 15) of a target that was hit: count it for the player who shot.
+    signal(u8),
+  }
+
   /// The random ticks of one world in this tick that picked a claimed block, as packed
   /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
   /// since it was picked: read it before acting. `seed` is for random draws, and differs for
@@ -87,6 +123,11 @@ interface behaviour {
   /// A plugin asks `host:blocks/write.grow-tree` for the tree of a claimed block. True if
   /// something grew.
   grow-tree: func(target: world-handle, seed: u64, at: u64) -> result<bool, string>;
+
+  /// A projectile hit a claimed block. The core then does nothing of its own to the block:
+  /// it does not ring, light, prime, break, chime, tilt or give a signal. The projectile
+  /// itself goes on as after any hit.
+  projectile-hit: func(target: world-handle, seed: u64, strike: projectile-strike) -> result<strike-outcome, string>;
 
   /// A player or a dispenser sets a block with the claim `build`, which may complete a pattern
   /// such as that of a golem. `head` is its state; a dispenser has not set it yet, so `at` may

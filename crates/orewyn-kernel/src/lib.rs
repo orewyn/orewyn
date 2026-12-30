@@ -195,8 +195,7 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
-pub use worlds::{Awaited, Job, PointSearch, Scene, Searchable, Seen};
-pub use worlds::{Reading, Sent};
+pub use worlds::{Awaited, Job, PointSearch, Reading, Scene, Searchable, Seen, Sent};
 
 pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
@@ -206,7 +205,8 @@ pub use chunks::{
 };
 pub use claims::{
     Answer, Brewed, Charted, ClaimedBlocks, ContainerChoice, Footstep, Gift, HeldCall, Lent, Level,
-    NaturalSpawn, Nearby, Offered, Question, Reforged, Reground, Smelted, Travelling, side_of,
+    NaturalSpawn, Nearby, Offered, Question, Reforged, Reground, Smelted, Strike, StrikeOutcome,
+    Travelling, side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Success, game_commands};
 pub use config::KernelConfig;

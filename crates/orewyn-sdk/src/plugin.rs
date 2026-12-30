@@ -20,7 +20,9 @@ pub use id::Plugin;
 mod blocks;
 pub use blocks::BlockHandlers;
 mod stations;
+mod strikes;
 pub use stations::StationHandlers;
+pub use strikes::StrikeHandlers;
 
 /// What a plugin does with each call. Every method has a default that does nothing.
 /// `#[orewyn::handlers]` writes the methods that the plugin has.

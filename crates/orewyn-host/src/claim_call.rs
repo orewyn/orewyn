@@ -2,6 +2,7 @@
 //! copy and comes back after the call, whatever the call did.
 
 mod build;
+mod strike;
 
 use orewyn_shared::world::behaviour::Held;
 use wasmtime::component::{ComponentNamedList, Lift, Lower};

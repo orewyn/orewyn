@@ -3,7 +3,7 @@
 use orewyn_shared::world::behaviour::Held;
 
 use super::WasmPlugin;
-use crate::kernel::PluginFault;
+use crate::kernel::{PluginFault, Strike, StrikeOutcome};
 
 impl crate::kernel::ClaimedBlocks for WasmPlugin {
     fn block_hook(
@@ -14,6 +14,15 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         starts: &[u64],
     ) -> Result<(), PluginFault> {
         self.locked()?.block_hook(level, hook, seed, starts)
+    }
+
+    fn block_strike(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        strike: &Strike,
+    ) -> Result<StrikeOutcome, PluginFault> {
+        self.locked()?.block_strike(level, seed, strike)
     }
 
     fn grow(

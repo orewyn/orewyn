@@ -13,6 +13,7 @@
 /// }
 /// impl Handlers for Quiet {}
 /// impl orewyn::plugin::StationHandlers for Quiet {}
+/// impl orewyn::plugin::StrikeHandlers for Quiet {}
 /// impl orewyn::plugin::BlockHandlers for Quiet {}
 /// impl StateHooks for Quiet {}
 /// assert_eq!(Quiet::ID, "acme:quiet");

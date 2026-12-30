@@ -20,6 +20,7 @@ mod run;
 mod spawns;
 mod station;
 mod steps;
+mod strike;
 mod table;
 mod updates;
 mod uses;
@@ -37,5 +38,6 @@ pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };
 pub use steps::Footstep;
+pub use strike::{Strike, StrikeOutcome};
 pub(crate) use table::{Claimed, Claims, Start};
 pub use updates::side_of;

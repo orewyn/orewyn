@@ -97,6 +97,7 @@ fn claimed(
         Ask::Hold(used) => plugin.hold_use(level, seed, &used).map(Done::Hold),
         Ask::Held(uses) => plugin.held_steps(level, seed, &uses).map(Done::Wear),
         Ask::HeldEnds(uses) => plugin.held_ends(level, seed, &uses).map(|()| Done::Hook),
+        Ask::Strike(strike) => plugin.block_strike(level, seed, &strike).map(Done::Strike),
         Ask::Grow { hook, at } => plugin.grow(level, hook, seed, at).map(Done::Taken),
         Ask::Build {
             at, head, player, ..

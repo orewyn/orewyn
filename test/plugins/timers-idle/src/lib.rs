@@ -14,6 +14,7 @@ struct Idle {
 impl orewyn::plugin::StationHandlers for Idle {}
 
 impl orewyn::plugin::BlockHandlers for Idle {}
+impl orewyn::plugin::StrikeHandlers for Idle {}
 
 impl orewyn::plugin::Handlers for Idle {
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent) {

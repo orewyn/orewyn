@@ -8,7 +8,6 @@ use orewyn_shared::world::physics::{Aabb, BlockReader};
 
 use super::impact::Met;
 use super::{Hit, Shot, Struck, Thrown};
-use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -186,12 +185,7 @@ impl State {
         if shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning) {
             self.light_campfire(world, struck.block);
         }
-        self.answer_hit(world, id, struck, shot);
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
-        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        let target = Editor::new(chunks, changed).struck(struck, shot.flight.is_arrow());
+        let target = self.block_hit(world, id, struck, shot);
         if shot.arrow.is_none() && shot.potion.as_ref().is_some_and(|p| p.is_water()) {
             self.douse_fires(world, struck, shot.flight.velocity);
         }
