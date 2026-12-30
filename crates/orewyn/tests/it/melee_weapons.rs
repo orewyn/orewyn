@@ -1,8 +1,8 @@
 //! The smash of a mace and the stab of a spear, with their enchantments (issue #704).
 
-use crate::common::clock::InGame;
 use std::time::Duration;
 
+use crate::common::clock::InGame;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::MovePlayerPos;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, MoveFlags, PlayerActionKind,
@@ -10,7 +10,9 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use crate::melee::{Duel, SURVIVAL, duel, duel_on, fought, health};
+use crate::common::barriers::handled;
+use crate::common::worlds::others_until;
+use crate::melee::{Duel, SURVIVAL, duel, duel_on, health, hurt, rest};
 use crate::melee_enchanted::equip;
 
 /// Numbers in the enchantment registry.
@@ -44,11 +46,12 @@ async fn fly(client: &mut TestClient, y: f64) {
 
 /// Ann with a mace falls 1.6 blocks and hits Bob. Bob's health after it.
 async fn smash(d: &mut Duel) -> f32 {
-    fought(&mut d.bob).await;
+    // A mace is ready again after 34 ticks.
+    rest(d, 40).await;
     fly(&mut d.ann, 65.6).await;
     fly(&mut d.ann, 64.0).await;
     d.ann.attack(d.bob_seen).await.unwrap();
-    let got = fought(&mut d.bob).await;
+    let got = hurt(&mut d.bob).await;
     *health(&got)
         .first()
         .unwrap_or_else(|| panic!("no hit: {got:?}"))
@@ -59,7 +62,6 @@ async fn a_falling_mace_smashes_and_density_adds_to_it() {
     let mut d = duel("").await;
     // Density I adds half a point for each block.
     equip(&mut d, "Ann", HELD, "mace", DENSITY, 1).await;
-    fought(&mut d.ann).await;
     // The mace's 6 and 6.4 for the fall, and 0.8, critical.
     let left = smash(&mut d).await;
     assert!((left - 0.2).abs() < 0.01, "{left}");
@@ -76,12 +78,12 @@ async fn wind_burst_lifts_the_one_who_smashes() {
     let instance = common::plugins::start(&plugins, &config).await;
     let mut d = duel_on(instance, 64.0).await;
     equip(&mut d, "Ann", HELD, "mace", WIND_BURST, 1).await;
-    fought(&mut d.ann).await;
+    rest(&mut d, 40).await;
     fly(&mut d.ann, 65.6).await;
     fly(&mut d.ann, 64.0).await;
     d.ann.attack(d.bob_seen).await.unwrap();
-    let got = d.ann.others_in(Duration::from_millis(600)).await.unwrap();
     let lifted = |o: &Other| matches!(o, Other::Pushed(by) if by.1 > 0.5);
+    let got = others_until(&mut d.ann, |got| got.iter().any(lifted)).await;
     assert!(got.iter().any(lifted), "{got:?}");
     d.instance.shutdown().await;
 }
@@ -90,21 +92,20 @@ async fn wind_burst_lifts_the_one_who_smashes() {
 async fn a_spear_stabs_along_the_look_and_lunge_throws_forward() {
     let mut d = duel("").await;
     d.bob.move_to(3.5, 64.0, 0.5).await.unwrap();
+    handled(&mut d.bob).await;
     equip(&mut d, "Ann", HELD, "diamond_spear", LUNGE, 1).await;
     d.ann.look(-90.0, 0.0).await.unwrap();
-    fought(&mut d.ann).await;
-    fought(&mut d.bob).await;
     // A spear is ready again after some seconds.
-    d.ann.fought_in(Duration::from_secs(2)).await.unwrap();
+    rest(&mut d, 70).await;
     d.ann
         .dig(PlayerActionKind::Stab, [0, 0, 0], BlockFace::Down, 0)
         .await
         .unwrap();
-    let pushed = d.ann.others_in(Duration::from_millis(600)).await.unwrap();
-    let got = fought(&mut d.bob).await;
+    let forward = |o: &Other| matches!(o, Other::Pushed(by) if by.0 > 0.4);
+    let pushed = others_until(&mut d.ann, |got| got.iter().any(forward)).await;
+    let got = hurt(&mut d.bob).await;
     // The hand's 1 and the spear's 3.
     assert_eq!(health(&got).first(), Some(&16.0), "{got:?}");
-    let forward = |o: &Other| matches!(o, Other::Pushed(by) if by.0 > 0.4);
     assert!(pushed.iter().any(forward), "{pushed:?}");
     d.instance.shutdown().await;
 }

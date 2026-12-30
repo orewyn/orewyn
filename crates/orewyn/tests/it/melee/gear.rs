@@ -1,17 +1,17 @@
 //! What a fight leaves behind: worn weapons, shields and armour, and the health that a
 //! player keeps over a rejoin (issues #578 and #885).
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
+use orewyn::tools::testclient::{Fought, TestClient};
 
+use crate::common::barriers::handled;
 use crate::common::building::{start, world};
 use crate::common::inventory::Player;
-use crate::common::worlds::join;
-use crate::melee::{Duel, duel, duel_on, fought, health};
+use crate::common::mobs::removed;
+use crate::common::worlds::{fights_until, join, no_fight_for, others_until};
+use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 use crate::melee_enchanted::equip;
 
 /// Numbers in the enchantment registry.
@@ -24,8 +24,20 @@ const CHEST: i16 = 6;
 const HELD: i16 = 36;
 const OFF_HAND: i16 = 45;
 
-/// Ann hits Bob once. How worn what Bob has in `slot` is then.
-async fn wear_of_bob(d: Duel, slot: usize) -> Option<i32> {
+/// How worn what the player of `client` has in `slot` is, once it shows `wear` or more, and
+/// after 600 ms in which it shows no more.
+async fn wear_in(client: TestClient, slot: usize, wear: i32) -> Option<i32> {
+    let mut player = Player::new(client);
+    let shown = |p: &Player| p.own.at(slot).map(|s| s.damage);
+    player.until(|p| shown(p).is_some_and(|d| d >= wear)).await;
+    player
+        .stays(600, |p| shown(p).is_some_and(|d| d <= wear))
+        .await;
+    shown(&player)
+}
+
+/// Ann hits Bob once. How worn what Bob has in `slot` is then, expecting `wear`.
+async fn wear_of_bob(d: Duel, slot: usize, wear: i32) -> Option<i32> {
     let Duel {
         instance,
         mut ann,
@@ -34,15 +46,14 @@ async fn wear_of_bob(d: Duel, slot: usize) -> Option<i32> {
         ..
     } = d;
     ann.attack(bob_seen).await.unwrap();
-    let mut bob = Player::new(bob);
-    bob.wait(600).await;
+    let got = wear_in(bob, slot, wear).await;
     instance.shutdown().await;
-    bob.own.at(slot).map(|s| s.damage)
+    got
 }
 
 /// Ann hits Bob twice at once, the second time while Bob cannot be hurt. How worn what Ann
-/// holds is then.
-async fn wear_of_ann(d: Duel) -> Option<i32> {
+/// holds is then, expecting `wear`.
+async fn wear_of_ann(d: Duel, wear: i32) -> Option<i32> {
     let Duel {
         instance,
         mut ann,
@@ -51,10 +62,9 @@ async fn wear_of_ann(d: Duel) -> Option<i32> {
     } = d;
     ann.attack(bob_seen).await.unwrap();
     ann.attack(bob_seen).await.unwrap();
-    let mut ann = Player::new(ann);
-    ann.wait(600).await;
+    let got = wear_in(ann, 36, wear).await;
     instance.shutdown().await;
-    ann.own.at(36).map(|s| s.damage)
+    got
 }
 
 #[tokio::test]
@@ -67,8 +77,8 @@ async fn a_hit_that_counts_wears_the_weapon_once() {
     ] {
         let mut d = duel("").await;
         equip(&mut d, "Ann", HELD, weapon, SHARPNESS, 0).await;
-        fought(&mut d.ann).await;
-        assert_eq!(wear_of_ann(d).await, Some(wear), "{weapon}");
+        rest(&mut d, 30).await;
+        assert_eq!(Box::pin(wear_of_ann(d, wear)).await, Some(wear), "{weapon}");
     }
 }
 
@@ -76,18 +86,18 @@ async fn a_hit_that_counts_wears_the_weapon_once() {
 async fn a_stab_that_hits_wears_the_spear() {
     let mut d = duel("").await;
     d.bob.move_to(3.5, 64.0, 0.5).await.unwrap();
+    handled(&mut d.bob).await;
     equip(&mut d, "Ann", HELD, "diamond_spear", SHARPNESS, 0).await;
     d.ann.look(-90.0, 0.0).await.unwrap();
     // A spear is ready again after some seconds.
-    d.ann.fought_in(Duration::from_secs(2)).await.unwrap();
+    rest(&mut d, 70).await;
     d.ann
         .dig(PlayerActionKind::Stab, [0, 0, 0], BlockFace::Down, 0)
         .await
         .unwrap();
-    let mut ann = Player::new(d.ann);
-    ann.wait(600).await;
+    let wear = wear_in(d.ann, 36, 1).await;
     d.instance.shutdown().await;
-    assert_eq!(ann.own.at(36).map(|s| s.damage), Some(1));
+    assert_eq!(wear, Some(1));
 }
 
 #[tokio::test]
@@ -95,8 +105,21 @@ async fn unbreaking_spares_the_weapon() {
     let mut d = duel("").await;
     // At this level a point of wear is taken once in 256 times.
     equip(&mut d, "Ann", HELD, "iron_axe", UNBREAKING, 255).await;
-    fought(&mut d.ann).await;
-    assert!(wear_of_ann(d).await < Some(2));
+    rest(&mut d, 30).await;
+    let Duel {
+        instance,
+        mut ann,
+        mut bob,
+        bob_seen,
+        ..
+    } = d;
+    ann.attack(bob_seen).await.unwrap();
+    ann.attack(bob_seen).await.unwrap();
+    hurt(&mut bob).await;
+    let mut ann = Player::new(ann);
+    ann.stays(600, |p| p.own.at(36).is_none_or(|s| s.damage < 2))
+        .await;
+    instance.shutdown().await;
 }
 
 #[tokio::test]
@@ -104,8 +127,8 @@ async fn a_plugin_decides_whether_the_weapon_wears() {
     for (plugin, wear) in [("test:items-stop", 0), ("test:items-see", 1)] {
         let mut d = duel(plugin).await;
         equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
-        fought(&mut d.ann).await;
-        assert_eq!(wear_of_ann(d).await, Some(wear), "{plugin}");
+        rest(&mut d, 30).await;
+        assert_eq!(Box::pin(wear_of_ann(d, wear)).await, Some(wear), "{plugin}");
     }
 }
 
@@ -120,9 +143,11 @@ async fn a_blocked_hit_costs_the_shield_durability() {
         .use_item(InteractionHand::OffHand, (90.0, 0.0), 1)
         .await
         .unwrap();
-    fought(&mut d.bob).await;
+    handled(&mut d.bob).await;
+    // A shield blocks some ticks after it is raised.
+    rest(&mut d, 12).await;
     // One, and the 7 that it stopped.
-    assert_eq!(wear_of_bob(d, 45).await, Some(8));
+    assert_eq!(wear_of_bob(d, 45, 8).await, Some(8));
 }
 
 #[tokio::test]
@@ -130,9 +155,9 @@ async fn a_hit_wears_the_armour_by_a_quarter_of_it() {
     let mut d = duel("").await;
     equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 5).await;
     equip(&mut d, "Bob", CHEST, "iron_chestplate", SHARPNESS, 0).await;
-    fought(&mut d.ann).await;
+    rest(&mut d, 14).await;
     // A quarter of 10, rounded down.
-    assert_eq!(wear_of_bob(d, 6).await, Some(2));
+    assert_eq!(wear_of_bob(d, 6, 2).await, Some(2));
 }
 
 #[tokio::test]
@@ -140,7 +165,7 @@ async fn thorns_costs_the_piece_that_hurts_back() {
     let mut d = duel("").await;
     // A level that returns every hit, on a piece that is no armour.
     equip(&mut d, "Bob", CHEST, "elytra", THORNS, 10).await;
-    assert_eq!(wear_of_bob(d, 6).await, Some(2));
+    assert_eq!(wear_of_bob(d, 6, 2).await, Some(2));
 }
 
 #[tokio::test]
@@ -150,12 +175,22 @@ async fn a_player_comes_back_with_the_health_it_left_with() {
     let instance = start(&world("survival", 0.5, Some(&path)), "stone").await;
     let mut d = duel_on(instance, 63.0).await;
     d.ann.attack(d.bob_seen).await.unwrap();
-    assert_eq!(health(&fought(&mut d.bob).await), [19.0]);
-    let Duel { instance, bob, .. } = d;
+    let got = hurt(&mut d.bob).await;
+    no_fight_for(&mut d.bob, 600, |f| matches!(f, Fought::Health(_))).await;
+    assert_eq!(health(&got), [19.0]);
+    let Duel {
+        instance,
+        mut ann,
+        bob,
+        bob_seen,
+        ..
+    } = d;
     drop(bob);
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    others_until(&mut ann, |got| removed(got, bob_seen)).await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    let got = fought(&mut bob).await;
+    let got = fights_until(&mut bob, |got| health(got).last() == Some(&19.0)).await;
+    let other = |f: &Fought| matches!(f, Fought::Health(h) if (h - 19.0).abs() > f32::EPSILON);
+    no_fight_for(&mut bob, 600, other).await;
     assert_eq!(health(&got).last(), Some(&19.0), "{got:?}");
     instance.shutdown().await;
 }

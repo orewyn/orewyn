@@ -17,7 +17,7 @@ pub use super::setups::{
     give_ann, hold_in_survival, inventory, mob_world, rejoined, settles, standing, start_plugins,
     with_mobs,
 };
-use super::worlds::{join, seen};
+use super::worlds::{join, seen, seen_until};
 
 /// The first hotbar slot of the inventory.
 pub const HOTBAR: i16 = 36;
@@ -134,6 +134,37 @@ pub async fn seen_until_ack(client: &mut TestClient, sequence: i32) -> Vec<Seen>
     }
     got.extend(seen(client, 300).await);
     got
+}
+
+/// Waits until the client's own inventory holds `name` in `slot`, as after a `give`.
+pub async fn until_holds(client: &mut TestClient, slot: i16, name: &str) {
+    let (slot, item) = (usize::try_from(slot).unwrap(), item(name));
+    let there = |s: &Seen| {
+        matches!(s, Seen::Screen(s)
+            if s.window == 0 && s.at(slot).is_some_and(|held| held.item == item))
+    };
+    let got = seen_until(client, |got| got.iter().any(there)).await;
+    assert!(got.iter().any(there), "{name} in {slot}: {got:?}");
+}
+
+/// Waits until the instance has handled what the client sent before, such as a move or a
+/// release: it acknowledges a click that comes after. The hand holds nothing that a click
+/// on a block uses.
+pub async fn handled(client: &mut TestClient, sequence: i32) {
+    client
+        .use_item_on([0, 62, 0], BlockFace::Up, sequence)
+        .await
+        .unwrap();
+    seen_until_ack(client, sequence).await;
+}
+
+/// Waits until the instance has run the commands so far, which have no order with what a
+/// client sends: a block that it places after them shows, and goes again.
+pub async fn commands_ran(instance: &Instance, client: &mut TestClient) {
+    for block in ["stone", "air"] {
+        instance.command(&format!("setblock 3 63 -3 {block}"));
+        passes(client, [3, 63, -3], block).await;
+    }
 }
 
 pub async fn dig(client: &mut TestClient, stage: PlayerActionKind, at: [i32; 3], sequence: i32) {

@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{ClientError, Joined, LoginOutcome, Other, Seen, TestClient};
+use orewyn::tools::testclient::{
+    ClientError, Effected, Fought, Joined, LoginOutcome, Other, Seen, TestClient,
+};
 
 use super::logs;
 use super::movement::PATIENCE;
@@ -64,10 +66,47 @@ pub async fn until<T>(
 }
 
 /// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
-/// that is `wrong`. There is nothing to wait for, so this wait is a fixed one.
+/// that is `wrong`.
 pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
-    let got = seen(client, ms).await;
-    let found: Vec<&Seen> = got.iter().filter(|s| wrong(s)).collect();
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    // [`seen`] leaves these out too.
+    let wrong = |s: &Seen| {
+        !matches!(
+            s,
+            Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
+        ) && wrong(s)
+    };
+    nothing_of(client, ms, read, wrong).await;
+}
+
+/// [`nothing_for`] of what happens to others.
+pub async fn no_other_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Other) -> bool) {
+    let read = async |c: &mut TestClient, time| c.others_for(time).await;
+    nothing_of(client, ms, read, wrong).await;
+}
+
+/// [`nothing_for`] of effects.
+pub async fn no_effect_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Effected) -> bool) {
+    let read = async |c: &mut TestClient, time| c.effected_for(time).await;
+    nothing_of(client, ms, read, wrong).await;
+}
+
+/// [`nothing_for`] of fights.
+pub async fn no_fight_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Fought) -> bool) {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    nothing_of(client, ms, read, wrong).await;
+}
+
+/// Fails when `read` gathers something `wrong` in `ms` milliseconds. There is nothing to wait
+/// for, so this wait is a fixed one.
+async fn nothing_of<T: std::fmt::Debug>(
+    client: &mut TestClient,
+    ms: u64,
+    read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
+    wrong: impl Fn(&T) -> bool,
+) {
+    let got = super::clock::during(client, ms, read).await;
+    let found: Vec<&T> = got.iter().filter(|s| wrong(s)).collect();
     assert!(found.is_empty(), "{found:?}");
 }
 
@@ -84,6 +123,30 @@ pub async fn stays(client: &mut TestClient, ms: u64, holds: impl Fn(&TestClient)
 /// What the client sees of others until `done` holds for all of it.
 pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     let read = async |c: &mut TestClient, time| c.others_for(time).await;
+    until(client, read, done).await
+}
+
+/// What happens to the client's own player until `done` holds for all of it.
+pub async fn effects_until(
+    client: &mut TestClient,
+    done: impl Fn(&[Effected]) -> bool,
+) -> Vec<Effected> {
+    let read = async |c: &mut TestClient, time| c.effected_for(time).await;
+    until(client, read, done).await
+}
+
+/// What the client sees of fights until `done` holds for all of it.
+pub async fn fights_until(
+    client: &mut TestClient,
+    done: impl Fn(&[Fought]) -> bool,
+) -> Vec<Fought> {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    until(client, read, done).await
+}
+
+/// What the client sees until `done` holds for all of it.
+pub async fn seen_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     until(client, read, done).await
 }
 

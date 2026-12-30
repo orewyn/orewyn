@@ -8,7 +8,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, Fought, Other, Seen, TestClient};
 
 use crate::common::building::{item, joined, start, world};
-use crate::common::worlds::seen;
+use crate::common::setups::told;
+use crate::common::worlds::{effects_until, fights_until, no_fight_for, others_until, seen_until};
 use crate::statistics::Screen;
 
 // IDs in vanilla's registry of effects.
@@ -23,6 +24,14 @@ struct Saved {
     bob_seen: i32,
 }
 
+/// Whether the client's own inventory shows `item` in `slot`.
+fn shows(seen: &Seen, slot: usize, item: i32) -> bool {
+    let Seen::Screen(screen) = seen else {
+        return false;
+    };
+    screen.window == 0 && screen.at(slot).is_some_and(|i| i.item == item)
+}
+
 /// Ann with a netherite sword, and Bob a step away with a totem in his main hand, or in
 /// his off hand.
 async fn arena(folder: &Path, off_hand: bool) -> Saved {
@@ -33,33 +42,54 @@ async fn arena(folder: &Path, off_hand: bool) -> Saved {
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
     instance.command("give Ann netherite_sword");
     instance.command("give Bob totem_of_undying");
+    let totem = item("totem_of_undying");
+    told(&mut bob, |s| shows(s, 36, totem)).await;
     if off_hand {
-        seen(&mut bob, 500).await;
         bob.swap_hands().await.unwrap();
+        told(&mut bob, |s| shows(s, 45, totem)).await;
     }
-    let got = ann.others_in(Duration::from_millis(1_000)).await.unwrap();
-    let bob_seen = got.iter().find_map(|o| match o {
+    let spawn = |o: &Other| match o {
         Other::Spawned { id, .. } => Some(*id),
         _ => None,
-    });
-    seen(&mut bob, 100).await;
+    };
+    let got = others_until(&mut ann, |got| got.iter().any(|o| spawn(o).is_some())).await;
+    let bob_seen = got.iter().find_map(spawn).unwrap();
     Saved {
         instance,
         ann,
         bob,
-        bob_seen: bob_seen.unwrap(),
+        bob_seen,
     }
+}
+
+/// A blow of the sword after `ms` of the game, in which it recharges and the last blow's
+/// invulnerability ends.
+async fn blow(f: &mut Saved, ms: u64) {
+    f.ann.others_in(Duration::from_millis(ms)).await.unwrap();
+    f.ann.attack(f.bob_seen).await.unwrap();
+}
+
+/// The two blows that Bob lives through without a totem: what he saw of them.
+async fn two_blows(f: &mut Saved) -> Vec<Fought> {
+    let mut got = Vec::new();
+    for pause in [1_000, 800] {
+        blow(f, pause).await;
+        let flinched = |f: &Fought| matches!(f, Fought::Flinched(_));
+        got.extend(fights_until(&mut f.bob, |g| g.iter().any(flinched)).await);
+    }
+    got
+}
+
+fn saved(got: &[Fought]) -> bool {
+    totems(got) > 0 && got.contains(&Fought::Health(1.0))
 }
 
 /// Three blows of the sword, each after the last one's invulnerability: the third would
 /// kill.
 async fn lethal(f: &mut Saved) -> Vec<Fought> {
-    let mut got = Vec::new();
-    for _ in 0..3 {
-        f.ann.attack(f.bob_seen).await.unwrap();
-        let time = Duration::from_millis(800);
-        got.extend(f.bob.fought_for(time).await.unwrap());
-    }
+    let mut got = two_blows(f).await;
+    blow(f, 800).await;
+    got.extend(fights_until(&mut f.bob, saved).await);
     got
 }
 
@@ -78,8 +108,13 @@ async fn saves(off_hand: bool) {
     assert!(!got.iter().any(|g| matches!(g, Fought::Died(_))), "{got:?}");
 
     // Those who see it see the animation too.
-    let shown = f.ann.fought_in(Duration::from_millis(100)).await.unwrap();
-    assert!(shown.contains(&Fought::Totem(f.bob_seen)), "{shown:?}");
+    let totem = Fought::Totem(f.bob_seen);
+    let shown = fights_until(&mut f.ann, |g| g.contains(&totem)).await;
+    assert!(shown.contains(&totem), "{shown:?}");
+    no_fight_for(&mut f.bob, 800, |g| {
+        matches!(g, Fought::Totem(_) | Fought::Died(_)) || *g == Fought::Health(0.0)
+    })
+    .await;
 
     // Read last: asking takes what else has arrived.
     let statistics = Screen::ask(&mut f.bob).await;
@@ -110,23 +145,29 @@ async fn a_totem_in_the_off_hand_saves_its_holder() {
 async fn a_used_totem_is_gone_and_leaves_its_effects() {
     let dir = tempfile::tempdir().unwrap();
     let mut f = arena(&dir.path().join("world"), false).await;
-    for _ in 0..2 {
-        f.ann.attack(f.bob_seen).await.unwrap();
-        f.bob.fought_in(Duration::from_millis(800)).await.unwrap();
-    }
-    f.ann.attack(f.bob_seen).await.unwrap();
-    let got = f.bob.effected_in(Duration::from_millis(800)).await.unwrap();
-    for (id, level) in [(REGENERATION, 1), (ABSORPTION, 1), (FIRE_RESISTANCE, 0)] {
-        let started = got.iter().any(|e| {
+    two_blows(&mut f).await;
+    blow(&mut f, 800).await;
+    let gained = |got: &[Effected], id: i32, level: i32| {
+        got.iter().any(|e| {
             matches!(e, Effected::Started { effect, amplifier, .. }
                 if *effect == id && *amplifier == level)
-        });
-        assert!(started, "{id}: {got:?}");
+        })
+    };
+    let effects = [(REGENERATION, 1), (ABSORPTION, 1), (FIRE_RESISTANCE, 0)];
+    let got = effects_until(&mut f.bob, |got| {
+        effects.iter().all(|&(id, level)| gained(got, id, level))
+            && got.contains(&Effected::Absorption(8.0))
+    })
+    .await;
+    for (id, level) in effects {
+        assert!(gained(&got, id, level), "{id}: {got:?}");
     }
     assert!(got.contains(&Effected::Absorption(8.0)), "{got:?}");
 
     f.instance.command("give Bob diamond");
-    let got = seen(&mut f.bob, 500).await;
+    let diamond = item("diamond");
+    let given = |s: &Seen| matches!(s, Seen::Screen(s) if s.window == 0 && s.total(diamond) > 0);
+    let got = seen_until(&mut f.bob, |got| got.iter().any(given)).await;
     let held = got.iter().rev().find_map(|s| match s {
         Seen::Screen(s) if s.window == 0 => Some(s.total(item("totem_of_undying"))),
         _ => None,
@@ -141,8 +182,10 @@ async fn the_void_kills_a_player_who_holds_a_totem() {
     let mut f = arena(&dir.path().join("world"), false).await;
     // A teleport, so that no fall is counted on the way.
     f.instance.command("tp Bob 2 -200 0.5");
-    let got = f.bob.fought_in(Duration::from_millis(4_000)).await.unwrap();
-    assert!(got.iter().any(|g| matches!(g, Fought::Died(_))), "{got:?}");
+    let died = |got: &[Fought]| got.iter().any(|g| matches!(g, Fought::Died(_)));
+    let got = fights_until(&mut f.bob, died).await;
+    assert!(died(&got), "{got:?}");
     assert_eq!(totems(&got), 0, "{got:?}");
+    no_fight_for(&mut f.bob, 1_000, |g| matches!(g, Fought::Totem(_))).await;
     f.instance.shutdown().await;
 }

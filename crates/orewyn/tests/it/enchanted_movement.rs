@@ -1,14 +1,12 @@
 //! What the enchantments on armour do for moving and breathing (issue #665).
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Fought;
 
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
-use common::building::{start, state_of, world};
+use common::barriers::{command_seen, ticks_pass};
+use common::building::{passes, start, world};
 use common::inventory::Player;
 
 /// Numbers in the enchantment and attribute registries.
@@ -66,6 +64,10 @@ async fn depth_strider_and_swift_sneak_are_told_to_the_client() {
         0,
     )
     .await;
+    ann.until(|a| {
+        near(&told(a, WATER_MOVEMENT_EFFICIENCY), 1.0) && near(&told(a, SNEAKING_SPEED), 0.45)
+    })
+    .await;
     let water = told(&ann, WATER_MOVEMENT_EFFICIENCY);
     assert!(near(&water, 1.0), "{water:?}");
     let sneak = told(&ann, SNEAKING_SPEED);
@@ -86,13 +88,16 @@ async fn soul_speed_is_there_on_soul_sand_and_gone_on_stone() {
         0,
     )
     .await;
-    assert!(told(&ann, MOVEMENT_EFFICIENCY).is_empty());
+    ann.stays(300, |a| told(a, MOVEMENT_EFFICIENCY).is_empty())
+        .await;
     ann.client.move_to(0.5, 62.875, 2.5).await.unwrap();
-    ann.until(|a| told(a, MOVEMENT_EFFICIENCY) == [1.0]).await;
+    ann.until(|a| told(a, MOVEMENT_EFFICIENCY) == [1.0] && near(&told(a, MOVEMENT_SPEED), 0.040_5))
+        .await;
     let speed = told(&ann, MOVEMENT_SPEED);
     assert!(near(&speed, 0.040_5), "{speed:?}");
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    ann.until(|a| told(a, MOVEMENT_EFFICIENCY).is_empty()).await;
+    ann.until(|a| told(a, MOVEMENT_EFFICIENCY).is_empty() && told(a, MOVEMENT_SPEED).is_empty())
+        .await;
     assert!(told(&ann, MOVEMENT_SPEED).is_empty());
     instance.shutdown().await;
 }
@@ -111,8 +116,7 @@ async fn frost_walker_freezes_the_water_beside_a_walker() {
     )
     .await;
     ann.client.move_to(0.5, 63.0, 1.5).await.unwrap();
-    ann.wait(1_000).await;
-    assert_eq!(ann.client.block_at(2, 62, 2), state_of("frosted_ice"));
+    passes(&mut ann.client, [2, 62, 2], "frosted_ice").await;
     instance.shutdown().await;
 }
 
@@ -128,8 +132,9 @@ async fn respiration_keeps_most_of_the_air_under_water() {
         0,
     )
     .await;
-    instance.command("fill -2 63 -2 2 64 2 water");
-    let got = ann.client.fought_in(Duration::from_secs(3)).await.unwrap();
+    let fill = "fill -2 63 -2 2 64 2 water";
+    command_seen(&instance, &mut ann.client, "Ann", fill).await;
+    let got = ticks_pass(&instance, &mut ann.client, 60).await;
     let air: Vec<i32> = got
         .iter()
         .filter_map(|f| match f {

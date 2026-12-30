@@ -16,6 +16,7 @@ use crate::potions::{hold, hold_with, potion_of, throw};
 use common::building::{HOTBAR, joined, registry_id, start};
 
 use crate::common;
+use common::worlds::others_until;
 
 /// The entity data indices of the shared flags, the health and the effect particles.
 const FLAGS: u8 = 0;
@@ -86,24 +87,39 @@ fn custom(effect: &str, amplifier: i32, ticks: i32) -> DataComponent {
     }
 }
 
-/// Puts the cow, which wanders, beside Ann, throws at her feet and gives what is seen for
-/// `time`.
-async fn splash(instance: &Instance, ann: &mut TestClient, time: Duration) -> Vec<Other> {
+/// Puts the cow, which wanders, beside Ann, throws at her feet and gives what is seen until
+/// `done` holds.
+async fn splash(
+    instance: &Instance,
+    ann: &mut TestClient,
+    done: impl Fn(&[Other]) -> bool,
+) -> Vec<Other> {
     instance.command("tp @e[type=cow,limit=1] 1.5 63 0.5");
     throw(ann, DOWN).await;
-    ann.others_for(time).await.unwrap()
+    others_until(ann, done).await
+}
+
+/// Whether the cow shows that it is invisible.
+fn hidden(seen: &[Other], cow: i32) -> bool {
+    values(seen, cow, FLAGS).any(|v| match v {
+        EntityDataValue::Byte { value } => value & INVISIBLE != 0,
+        _ => false,
+    })
 }
 
 #[tokio::test]
 async fn a_splash_of_harming_hurts_a_cow_and_healing_heals_it() {
     let (instance, mut ann, cow) = beside("splash_potion", "harming").await;
-    let seen = splash(&instance, &mut ann, Duration::from_secs(1)).await;
+    let harmed =
+        |s: &[Other]| s.contains(&Other::Damaged(cow)) && health(s, cow).is_some_and(|h| h < 10.0);
+    let seen = splash(&instance, &mut ann, harmed).await;
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     let hurt = health(&seen, cow).unwrap();
     assert!((1.0..10.0).contains(&hurt), "{hurt}");
 
     hold(&instance, &mut ann, HOTBAR, "splash_potion", "healing").await;
-    let seen = splash(&instance, &mut ann, Duration::from_secs(1)).await;
+    let better = |s: &[Other]| health(s, cow).is_some_and(|h| h > hurt);
+    let seen = splash(&instance, &mut ann, better).await;
     let healed = health(&seen, cow).unwrap();
     assert!(healed > hurt, "{healed} {hurt}");
     instance.shutdown().await;
@@ -114,9 +130,15 @@ async fn a_poison_shows_its_particles_hurts_and_runs_out() {
     let (instance, mut ann, cow) = beside("splash_potion", "water").await;
     let poison = custom("poison", 1, 100);
     hold_with(&instance, &mut ann, HOTBAR, "splash_potion", poison).await;
-    let seen = splash(&instance, &mut ann, Duration::from_secs(1)).await;
+    let shows = |s: &[Other]| particles(s, cow) == Some(1);
+    let seen = splash(&instance, &mut ann, shows).await;
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
-    let seen = ann.others_in(Duration::from_secs(5)).await.unwrap();
+    let over = |s: &[Other]| {
+        s.contains(&Other::Damaged(cow))
+            && health(s, cow).is_some_and(|h| h < 10.0)
+            && particles(s, cow) == Some(0)
+    };
+    let seen = others_until(&mut ann, over).await;
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     assert!(health(&seen, cow).is_some_and(|h| h < 10.0), "{seen:#?}");
     assert_eq!(particles(&seen, cow), Some(0), "{seen:#?}");
@@ -126,19 +148,16 @@ async fn a_poison_shows_its_particles_hurts_and_runs_out() {
 #[tokio::test]
 async fn an_invisibility_hides_a_cow() {
     let (instance, mut ann, cow) = beside("splash_potion", "invisibility").await;
-    let seen = splash(&instance, &mut ann, Duration::from_secs(1)).await;
-    let hidden = values(&seen, cow, FLAGS).any(|v| match v {
-        EntityDataValue::Byte { value } => value & INVISIBLE != 0,
-        _ => false,
-    });
-    assert!(hidden, "{seen:#?}");
+    let seen = splash(&instance, &mut ann, |s| hidden(s, cow)).await;
+    assert!(hidden(&seen, cow), "{seen:#?}");
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_lingering_potion_gives_its_effect_to_a_cow() {
     let (instance, mut ann, cow) = beside("lingering_potion", "slowness").await;
-    let seen = splash(&instance, &mut ann, Duration::from_secs(2)).await;
+    let shows = |s: &[Other]| particles(s, cow) == Some(1);
+    let seen = splash(&instance, &mut ann, shows).await;
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -160,7 +179,8 @@ async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
     let arrow = potion_of("slowness");
     hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", arrow).await;
     shoot(&mut ann, (-90.0, 12.0), 600).await;
-    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
+    let hit = |s: &[Other]| particles(s, cow) == Some(1) && s.contains(&Other::Damaged(cow));
+    let seen = others_until(&mut ann, hit).await;
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     instance.shutdown().await;
@@ -173,7 +193,7 @@ async fn walked(slowed: bool) -> f64 {
     if slowed {
         let slow = custom("slowness", 3, 1200);
         hold_with(&instance, &mut ann, HOTBAR, "splash_potion", slow).await;
-        splash(&instance, &mut ann, Duration::from_secs(1)).await;
+        splash(&instance, &mut ann, |s| particles(s, cow) == Some(1)).await;
     }
     instance.command("clear Ann");
     instance.command("tp @e[type=cow,limit=1] 9.5 63 0.5");
@@ -200,7 +220,7 @@ async fn a_slowed_cow_walks_less_far() {
 async fn an_effect_on_a_cow_is_still_on_it_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
-    let (instance, mut ann, _cow) = ranch(&config).await;
+    let (instance, mut ann, cow) = ranch(&config).await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     hold(
         &instance,
@@ -210,7 +230,7 @@ async fn an_effect_on_a_cow_is_still_on_it_after_a_restart() {
         "long_slowness",
     )
     .await;
-    splash(&instance, &mut ann, Duration::from_secs(1)).await;
+    splash(&instance, &mut ann, |s| particles(s, cow) == Some(1)).await;
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
@@ -219,10 +239,12 @@ async fn an_effect_on_a_cow_is_still_on_it_after_a_restart() {
     instance.command("tp Ann 1000.5 63 0.5");
     ann.others_in(Duration::from_secs(2)).await.unwrap();
     instance.command("tp Ann 0.5 63 0.5");
-    let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+    let shows = |s: &[Other]| {
+        let cows = spawned(s, "cow");
+        cows.first().is_some_and(|&c| particles(s, c) == Some(1))
+    };
+    let seen = next(&mut ann, shows).await;
     let cow = spawned(&seen, "cow")[0];
-    let mut seen = seen;
-    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
     instance.shutdown().await;
 }

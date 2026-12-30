@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Screen, Seen, TestClient};
 use super::building::{HOTBAR, assert_blocks, item, joined, providers, start, state_of, world};
 use super::inventory::Player;
 use super::plugins::{self, Dir};
-use super::worlds::{join, seen};
+use super::worlds::{join, seen, seen_until};
 
 /// `config`, a [`world`], with the vanilla physics and mobs.
 pub fn with_mobs(config: &str) -> String {
@@ -99,4 +99,31 @@ pub async fn settles(client: &mut TestClient, at: [i32; 3], want: &str) {
         seen(client, 100).await;
     }
     assert_blocks(client, &[(at, want)]);
+}
+
+/// Puts one `name` with `components` into `slot` of Ann, who is in survival afterwards. Each
+/// step waits for the one before it: the mode, the slot, the mode again.
+pub async fn fill_in_survival(
+    instance: &Instance,
+    ann: &mut TestClient,
+    slot: i16,
+    name: &str,
+    components: Vec<DataComponent>,
+) {
+    instance.command("gamemode creative Ann");
+    told(ann, |s| *s == Seen::GameMode(1)).await;
+    ann.set_creative_stack(slot, item(name), 1, components)
+        .await
+        .unwrap();
+    // Answered after the packet before it, which needs the creative mode.
+    ann.request_statistics().await.unwrap();
+    told(ann, |s| matches!(s, Seen::Statistics(_))).await;
+    instance.command("gamemode survival Ann");
+    told(ann, |s| *s == Seen::GameMode(0)).await;
+}
+
+/// Waits until the client sees what is `wanted`.
+pub async fn told(client: &mut TestClient, wanted: impl Fn(&Seen) -> bool) {
+    let got = seen_until(client, |got| got.iter().any(&wanted)).await;
+    assert!(got.iter().any(&wanted), "{got:?}");
 }
