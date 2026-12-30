@@ -1,13 +1,17 @@
-//! The potion components of an item.
+//! The components of an item that give effects: a potion's and a suspicious stew's.
 
 use crate::effects::read_active;
 use crate::model::item::PotionContents;
+use crate::model::{Effect, EffectInstance};
 use crate::wire::Nbt;
 
 use super::decode;
 
 const CONTENTS: &str = "minecraft:potion_contents";
 const SCALE: &str = "minecraft:potion_duration_scale";
+const STEW: &str = "minecraft:suspicious_stew_effects";
+/// The ticks of a stew effect that states none.
+const STEW_TICKS: i32 = 160;
 /// An item comes from a client, so its custom effects are limited.
 const MAX_CUSTOM: usize = 32;
 
@@ -49,4 +53,23 @@ pub(super) fn potion(components: &[u8]) -> PotionContents {
         _ => None,
     };
     out
+}
+
+pub(super) fn stew_effects(components: &[u8]) -> Vec<EffectInstance> {
+    let all = decode(components);
+    let Some(Nbt::List(list)) = all.get(STEW) else {
+        return Vec::new();
+    };
+    let entries = list.items().iter().take(MAX_CUSTOM);
+    entries
+        .filter_map(|e| {
+            let entry = e.as_compound()?;
+            let effect = Effect::from_name(entry.get("id")?.as_str()?)?;
+            let ticks = match entry.get("duration") {
+                Some(Nbt::Int(v)) => *v,
+                _ => STEW_TICKS,
+            };
+            Some(EffectInstance::new(effect, 0, ticks))
+        })
+        .collect()
 }

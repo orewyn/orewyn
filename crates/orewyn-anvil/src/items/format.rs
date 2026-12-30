@@ -6,11 +6,11 @@ use super::{
     placed, potion, reach, read_stack, resists, stored, washing,
 };
 use crate::convert::{dress_stand, fill_frame};
-use crate::model::Reader;
 use crate::model::item::{
     ContainerData, ContainerFormat, InstrumentRef, ItemModifier, ItemReach, ItemStack, ItemTable,
     LoadedProjectile, PlacedBlock, PotionContents, Resists,
 };
+use crate::model::{EffectInstance, Reader};
 use crate::wire::NbtCompound;
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
@@ -177,6 +177,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn potion(&self, components: &[u8]) -> PotionContents {
         potion::potion(components)
+    }
+
+    fn stew_effects(&self, components: &[u8]) -> Vec<EffectInstance> {
+        potion::stew_effects(components)
     }
 
     fn instrument(&self, components: &[u8]) -> Option<InstrumentRef> {

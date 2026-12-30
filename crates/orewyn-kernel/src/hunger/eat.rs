@@ -109,9 +109,7 @@ impl State {
     fn consume(&mut self, player: EntityId, eating: Eating) {
         let roll = chance(self.tick, player);
         // Read before it is used up.
-        let potion = (eating.food.name == "potion")
-            .then(|| self.held_potion(player, eating.slot))
-            .flatten();
+        let potion = self.held_effects(player, eating);
         let feeds = self.cfg.parts.on(Part::Hunger);
         let fighter = self.fighter(player);
         if feeds {
@@ -138,12 +136,18 @@ impl State {
         self.send_vitals(player);
     }
 
-    fn held_potion(&self, player: EntityId, slot: usize) -> Option<Potion> {
+    /// The effects that the stack itself holds, if it is one that holds them.
+    fn held_effects(&self, player: EntityId, eating: Eating) -> Option<Potion> {
         let held = self.inventories.players.get(&player)?;
-        Some(self.potion_of(held.own.get(slot)?.as_ref()?))
+        let stack = held.own.get(eating.slot)?.as_ref()?;
+        match eating.food.name {
+            "potion" => Some(self.potion_of(stack)),
+            "suspicious_stew" => Some(self.stew_of(stack)),
+            _ => None,
+        }
     }
 
-    /// The drinker gets all of the potion's effects.
+    /// Who eats or drinks gets all of the potion's or the stew's effects.
     fn apply_drink(&mut self, player: EntityId, potion: &Potion) {
         let at = self.feet_of(player).unwrap_or_default();
         for effect in potion.scaled_effects() {

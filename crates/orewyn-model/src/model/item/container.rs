@@ -190,6 +190,9 @@ pub trait ContainerFormat:
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;
 
+    /// The `suspicious_stew_effects` of an item with these components.
+    fn stew_effects(&self, components: &[u8]) -> Vec<crate::model::EffectInstance>;
+
     /// The `instrument` component of an item with these components, if it has its own.
     fn instrument(&self, components: &[u8]) -> Option<InstrumentRef>;
 

@@ -218,6 +218,7 @@ mod stale_data;
 mod statistics;
 mod status;
 mod status_effects;
+mod stew;
 mod storage;
 mod storms;
 mod structure_blocks;

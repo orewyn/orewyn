@@ -164,7 +164,7 @@ const FOODS: &[Food] = &[
     Food::new("rotten_flesh", 4, 0.1).with(Give(0.8, &[(Hunger, 0, 600)])),
     Food::new("salmon", 2, 0.1),
     Food::new("spider_eye", 2, 0.8).with(Give(1.0, &[(Poison, 0, 100)])),
-    // ponytail: the stew's effects are an item component; read it when items carry components.
+    // Its effects are the `suspicious_stew_effects` of the stack, not of the item.
     Food::new("suspicious_stew", 6, 0.6).always(),
     Food::new("sweet_berries", 2, 0.1),
     Food::new("tropical_fish", 1, 0.1),

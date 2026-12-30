@@ -47,6 +47,20 @@ impl State {
         Potion::of(contents, scale)
     }
 
+    /// The effects that the suspicious stew `stack` gives who eats it, as a potion of them.
+    pub(crate) fn stew_of(&self, stack: &ItemStack) -> Potion {
+        let format = self.inventories.data.format.as_ref();
+        let custom_effects = format
+            .filter(|_| !stack.components.is_empty())
+            .map(|f| f.stew_effects(&stack.components))
+            .unwrap_or_default();
+        let contents = PotionContents {
+            custom_effects,
+            ..PotionContents::default()
+        };
+        Potion::of(contents, 1.0)
+    }
+
     /// The potion of `shot` bursts where it is, having hit `target` or a block.
     pub(super) fn burst(&mut self, world: &str, shot: &Shot, target: Option<EntityId>) {
         let Some(potion) = shot.potion.as_deref() else {

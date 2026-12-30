@@ -80,7 +80,7 @@ bread | Fallow | fallow#247 | Eaten and composted (`crates/orewyn/tests/it/compo
 cookie | Fallow | fallow#294 | Eaten and composted. Missing: it poisons a parrot
 glow_berries sweet_berries | Fallow | fallow#279 | Eaten, planted (`crates/orewyn/tests/vanilla/blocks/cases/plants.json`), composted. Missing: feeding and breeding foxes
 chorus_fruit | Orewyn | orewyn#3142 | Eaten and smelted into popped chorus fruit. Missing: the random teleport and the one second cooldown (`crates/orewyn-kernel/src/combat/foods.rs`)
-suspicious_stew | Orewyn | orewyn#3143 | Eaten, leaves the bowl. Missing: the effects of `suspicious_stew_effects` are not given (`crates/orewyn-kernel/src/combat/foods.rs`)
+suspicious_stew | Orewyn | done | Eaten, leaves the bowl and gives the effects of `suspicious_stew_effects`: `crates/orewyn/tests/it/stew.rs`
 potion | Fallow | fallow#580 | Drunk, brewed, fills cauldrons, makes mud from a dispenser: `crates/orewyn/tests/it/brewing.rs` and `crates/orewyn/tests/it/dispensers.rs`. Missing: a water bottle used by hand on dirt makes no mud; death effects of some potions are orewyn#2861
 ominous_bottle | Orewyn | orewyn#3144 | Vanilla drinks it for bad omen. Missing: it cannot be drunk, as it is not in `crates/orewyn-kernel/src/combat/foods.rs`; raids are fallow#315
 wheat | Fallow | fallow#275 | Composted, crafted, breeds cows, sheep and goats (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: horses; llamas are fallow#273
