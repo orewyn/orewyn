@@ -63,13 +63,14 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 
 ## Ratchets
 
-A ratchet is a rule that the code breaks already. `ratchets.toml` pins how often each folder breaks it, and the number only falls ([ADR-3261](../adr/ADR-3261-ratchets-pin-counts-that-only-fall.md)). A folder is a crate, or a folder below `test/`. Only hand-written Rust counts, and no comment or string does.
+A ratchet is a rule that the code breaks already. `ratchets.toml` pins how often each folder breaks it, and the number only falls ([ADR-3261](../adr/ADR-3261-ratchets-pin-counts-that-only-fall.md)). A folder is a crate, or a folder below `test/`. Only hand-written Rust counts, and no comment does. A string counts only in `builtin-commands`.
 
 | Ratchet | What it counts |
 |---|---|
 | `unsafe` | The keyword `unsafe` |
 | `allow` | The `allow`s of attributes, also inside `cfg_attr`; an `expect` does not count ([Lint exceptions](#lint-exceptions)) |
 | `dropped-errors` | `map_err(\|_\| ...)`: keep the source in the error type |
+| `builtin-commands` | A line of a built-in command other than `version` in tests, test plugins and the harness. These commands leave ([#3419](https://github.com/orewyn/orewyn/issues/3419)): arrange the scene with `common::scene`, and add to `test/plugins/scene` what it lacks |
 
 `cargo xtask check` fails when:
 

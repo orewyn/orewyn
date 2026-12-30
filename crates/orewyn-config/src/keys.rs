@@ -41,7 +41,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "commands.disabled",
-        doc: "Built-in commands that are turned off, by name, such as `[\"seed\", \"me\"]`.",
+        doc: "Commands that are turned off, by name, whoever provides them, such as `[\"seed\", \"me\"]`. On a proxy, the commands of the proxy.",
     },
     Key {
         name: "commands.permissions",

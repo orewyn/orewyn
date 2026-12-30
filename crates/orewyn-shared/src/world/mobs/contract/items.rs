@@ -5,13 +5,15 @@ use crate::world::db::records;
 use crate::world::mobs::{ClickAnswer, GearSlot, MobClick, MobItem, MobStack, SpawnGear};
 use alloc::vec::Vec;
 
-const SLOTS: [GearSlot; 6] = [
+const SLOTS: [GearSlot; 8] = [
     GearSlot::MainHand,
     GearSlot::OffHand,
     GearSlot::Feet,
     GearSlot::Legs,
     GearSlot::Chest,
     GearSlot::Head,
+    GearSlot::Body,
+    GearSlot::Saddle,
 ];
 
 records! {
