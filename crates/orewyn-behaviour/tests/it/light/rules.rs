@@ -3,6 +3,7 @@
 use crate::light::common;
 
 use common::*;
+use orewyn_model::model::lighting::Lighting as _;
 use orewyn_shared::world::SectionLight;
 
 #[test]
@@ -147,4 +148,14 @@ fn a_dimension_without_sky_light_has_a_lit_zero_sky_layer() {
     assert_eq!(l.sky, vec![SectionLight::Uniform(0); 4]);
     assert!(l.is_lit(), "so the chunk is not lit again");
     assert_eq!(block(&c, &l, 5, 0, 4), 13);
+}
+
+#[test]
+fn water_and_air_differ_only_in_what_they_take_from_falling_light() {
+    let lighting = lighting();
+    assert!(lighting.only_dims_falling_light(AIR, WATER));
+    assert!(lighting.only_dims_falling_light(WATER, AIR));
+    for other in [STONE, TORCH, GLOWSTONE, SLAB] {
+        assert!(!lighting.only_dims_falling_light(AIR, other), "{other}");
+    }
 }
