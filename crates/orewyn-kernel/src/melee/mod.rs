@@ -16,6 +16,7 @@ use crate::kernel::split::Numbers;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod around;
 mod ask;
 mod attack;
 mod blow;
@@ -23,9 +24,8 @@ mod commanded;
 mod enchanted;
 mod held_use;
 mod hurt;
-mod looking;
-
 mod land;
+mod looking;
 mod mace;
 mod on_hit;
 mod range;
