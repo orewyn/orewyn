@@ -38,7 +38,7 @@ pub use crate::events::{
     ClickMode, Decisions, DialogValue, DigStage, DismountReason, EntityDamage, EntityDeath,
     EventEntity, ExperienceCause, FishState, GameModeCause, GatewayEntry, GatewayTraveller, Hand,
     HitTarget, Impact, InteractAction, Killer, Kind, LightningCause, LightningStrike, LootLoad,
-    Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerBreakHanging, PlayerBroke,
+    LootMap, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerBreakHanging, PlayerBroke,
     PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConnection, PlayerConsumeItem,
     PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
     PlayerContainerOpen, PlayerCrafted, PlayerCustomClick, PlayerDamage, PlayerDamageItem,
