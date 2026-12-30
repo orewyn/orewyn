@@ -64,7 +64,7 @@ impl State {
         if !(self.tick + player.0).is_multiple_of(EVERY) || self.deaths.is_dead(player) {
             return;
         }
-        let spectator = self.worlds.client_of(player).map(|c| c.mode) == Some(GameMode::Spectator);
+        let spectator = self.worlds.with_row(player, |c| c.mode) == Some(GameMode::Spectator);
         if spectator || !self.in_gas(player) {
             return;
         }

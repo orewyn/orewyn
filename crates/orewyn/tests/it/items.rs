@@ -3,13 +3,23 @@
 
 use crate::common;
 
-use common::building::{HOTBAR, assert_blocks, dig, item, joined, start, state, world};
+use common::building::{
+    HOTBAR, assert_blocks, dig, item, joined, seen_until_ack, start, state, world,
+};
+use common::clock::ticks_pass;
 use common::inventory::{Player, some};
 use common::rcon::Rcon;
 use common::worlds::join;
+use orewyn::tools::testclient::Stack;
 use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, InteractionHand, PlayerActionKind,
 };
+
+/// Waits until the inventory shows each of these slots so.
+async fn owns(ann: &mut Player, slots: &[(usize, Option<Stack>)]) {
+    let all = |p: &Player| slots.iter().all(|&(slot, want)| p.own.at(slot) == want);
+    ann.until(all).await;
+}
 
 #[tokio::test]
 async fn give_click_and_clear_and_the_items_survive_a_restart() {
@@ -19,42 +29,42 @@ async fn give_click_and_clear_and_the_items_survive_a_restart() {
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann stone 100");
     instance.command("give Ann iron_helmet");
-    ann.wait(500).await;
-    assert_eq!(ann.own.at(36), some("stone", 64));
-    assert_eq!(ann.own.at(37), some("stone", 36));
-    assert_eq!(ann.own.at(38), some("iron_helmet", 1));
+    let given = [
+        (36, some("stone", 64)),
+        (37, some("stone", 36)),
+        (38, some("iron_helmet", 1)),
+    ];
+    owns(&mut ann, &given).await;
 
     // Pick up a stack and put half of it elsewhere; shift the helmet onto the head.
     ann.pick(36).await;
     ann.click(0, 10, 1, ContainerInput::Pickup).await;
     ann.click(0, 11, 0, ContainerInput::Pickup).await;
     ann.click(0, 38, 0, ContainerInput::QuickMove).await;
-    ann.wait(400).await;
-    assert_eq!(ann.own.at(10), some("stone", 1));
-    assert_eq!(ann.own.at(11), some("stone", 63));
-    assert_eq!(ann.own.at(5), some("iron_helmet", 1));
-    assert_eq!((ann.own.at(36), ann.own.cursor), (None, None));
+    let moved = [
+        (10, some("stone", 1)),
+        (11, some("stone", 63)),
+        (5, some("iron_helmet", 1)),
+    ];
+    owns(&mut ann, &moved).await;
+    ann.until(|p| p.own.at(36).is_none() && p.own.cursor.is_none())
+        .await;
 
     ann.client.select_slot(1).await.unwrap();
-    ann.wait(200).await;
     drop(ann);
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
     // Waiting for the chunks would read past the inventory that the join sends.
     let mut ann = Player::new(join(&instance, "Ann").await.0);
-    ann.wait(3_000).await;
-    assert_eq!(ann.own.at(10), some("stone", 1));
-    assert_eq!(ann.own.at(11), some("stone", 63));
-    assert_eq!(ann.own.at(5), some("iron_helmet", 1));
-    assert_eq!(ann.own.total(item("stone")), 100);
+    owns(&mut ann, &moved).await;
+    let stone = item("stone");
+    ann.until(|p| p.own.total(stone) == 100).await;
 
     instance.command("clear Ann stone 90");
-    ann.wait(300).await;
-    assert_eq!(ann.own.total(item("stone")), 10);
+    ann.until(|p| p.own.total(stone) == 10).await;
     instance.command("clear Ann");
-    ann.wait(300).await;
-    assert_eq!(ann.own.slots, []);
+    ann.until(|p| p.own.slots.is_empty()).await;
     instance.shutdown().await;
 }
 
@@ -75,8 +85,11 @@ async fn clear_with_a_count_of_zero_counts_and_takes_nothing() {
         admin.run("clear Ann stone 0").await,
         "Found 100 matching item(s) on player Ann"
     );
-    ann.wait(400).await;
-    assert_eq!(ann.own.total(item("stone")), 100);
+    // What a clear of zero took would be gone before this dirt comes.
+    admin.run("give Ann dirt").await;
+    let (stone, dirt) = (item("stone"), item("dirt"));
+    ann.until(|p| p.own.total(dirt) == 1).await;
+    assert_eq!(ann.own.total(stone), 100);
     instance.shutdown().await;
 }
 
@@ -115,8 +128,10 @@ async fn only_a_creative_client_makes_items() {
     // A click with a claimed item on an empty slot brings nothing either.
     ann.pick(HOTBAR).await;
     ann.click(0, 9, 2, ContainerInput::Clone).await;
-    ann.wait(400).await;
-    assert_eq!((ann.own.slots.len(), ann.own.cursor), (0, None));
+    // Those are handled by the time that a use after them is acknowledged.
+    ann.use_on([2, 62, 0]).await;
+    ann.stays(300, |p| p.own.slots.is_empty() && p.own.cursor.is_none())
+        .await;
     instance.shutdown().await;
 
     let instance = start(&world("creative", 0.5, None), "stone").await;
@@ -126,9 +141,9 @@ async fn only_a_creative_client_makes_items() {
         .await
         .unwrap();
     ann.click(0, HOTBAR, 2, ContainerInput::Clone).await;
-    ann.wait(400).await;
-    assert_eq!(ann.own.cursor, some("diamond", 64));
-    assert_eq!(ann.own.at(36), some("diamond", 1));
+    let diamonds = some("diamond", 64);
+    ann.until(|p| p.own.cursor == diamonds).await;
+    owns(&mut ann, &[(36, some("diamond", 1))]).await;
     instance.shutdown().await;
 }
 
@@ -140,7 +155,8 @@ async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
     for (sequence, broken) in [(1, false), (3, true)] {
         if broken {
             instance.command("give Ann iron_pickaxe");
-            ann.wait(300).await;
+            let pickaxe = item("iron_pickaxe");
+            ann.until(|p| p.own.total(pickaxe) == 1).await;
         }
         dig(
             &mut ann.client,
@@ -149,9 +165,10 @@ async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
             sequence,
         )
         .await;
-        // A second and a half: an iron pickaxe needs 6 ticks for stone, a hand 105, and a
-        // busy machine ticks late.
-        ann.wait(1_500).await;
+        let got = seen_until_ack(&mut ann.client, sequence).await;
+        ann.take(got);
+        // An iron pickaxe needs 6 ticks for stone, a hand 105.
+        ticks_pass(&instance, 30).await;
         dig(
             &mut ann.client,
             PlayerActionKind::StopDestroyBlock,
@@ -159,11 +176,14 @@ async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
             sequence + 1,
         )
         .await;
-        ann.wait(500).await;
+        let got = seen_until_ack(&mut ann.client, sequence + 1).await;
+        ann.take(got);
         let want = if broken { state("air") } else { state("stone") };
+        ann.until(|p| p.client.block_at(2, 62, 0) == want).await;
         assert_blocks(&ann.client, &[(at, want)]);
     }
-    assert_eq!(ann.own.at(36).map(|s| s.damage), Some(1));
+    ann.until(|p| p.own.at(36).map(|s| s.damage) == Some(1))
+        .await;
     instance.shutdown().await;
 }
 
@@ -174,24 +194,23 @@ async fn a_right_click_wears_what_is_worn_and_swaps_it_with_what_was() {
     for given in ["iron_helmet", "diamond_helmet", "carved_pumpkin", "elytra"] {
         instance.command(&format!("give Ann {given}"));
     }
-    ann.wait(500).await;
+    owns(&mut ann, &[(39, some("elytra", 1))]).await;
 
     right_click(&mut ann, 0, InteractionHand::MainHand).await;
-    assert_eq!(
-        (ann.own.at(5), ann.own.at(36)),
-        (some("iron_helmet", 1), None)
-    );
+    owns(&mut ann, &[(5, some("iron_helmet", 1)), (36, None)]).await;
     // The helmet that was worn comes back to the hand.
     right_click(&mut ann, 1, InteractionHand::MainHand).await;
-    assert_eq!(ann.own.at(5), some("diamond_helmet", 1));
-    assert_eq!(ann.own.at(37), some("iron_helmet", 1));
+    let worn = some("diamond_helmet", 1);
+    owns(&mut ann, &[(5, worn), (37, some("iron_helmet", 1))]).await;
     // A pumpkin is worn only through the inventory screen.
     right_click(&mut ann, 2, InteractionHand::MainHand).await;
-    assert_eq!(ann.own.at(38), some("carved_pumpkin", 1));
     // From the off hand too.
     ann.click(0, 39, 40, ContainerInput::Swap).await;
     right_click(&mut ann, 3, InteractionHand::OffHand).await;
-    assert_eq!((ann.own.at(6), ann.own.at(45)), (some("elytra", 1), None));
+    owns(&mut ann, &[(6, some("elytra", 1)), (45, None)]).await;
+    // The click on the pumpkin was handled before this one, and left it where it was.
+    let kept = [(38, some("carved_pumpkin", 1)), (5, worn)];
+    assert_eq!(kept.map(|(slot, _)| ann.own.at(slot)), kept.map(|k| k.1));
     instance.shutdown().await;
 }
 
@@ -200,10 +219,11 @@ async fn a_right_click_in_creative_keeps_the_hand_when_nothing_was_worn() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann elytra");
-    ann.wait(500).await;
+    let elytra = some("elytra", 1);
+    owns(&mut ann, &[(36, elytra)]).await;
     right_click(&mut ann, 0, InteractionHand::MainHand).await;
-    assert_eq!(ann.own.at(6), some("elytra", 1));
-    assert_eq!(ann.own.at(36), some("elytra", 1));
+    owns(&mut ann, &[(6, elytra)]).await;
+    ann.stays(400, |p| p.own.at(36) == elytra).await;
     instance.shutdown().await;
 }
 
@@ -211,5 +231,4 @@ async fn a_right_click_in_creative_keeps_the_hand_when_nothing_was_worn() {
 async fn right_click(player: &mut Player, hotbar: i16, hand: InteractionHand) {
     player.client.select_slot(hotbar).await.unwrap();
     player.client.use_item(hand, (0.0, 0.0), 1).await.unwrap();
-    player.wait(400).await;
 }

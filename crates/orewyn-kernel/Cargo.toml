@@ -35,9 +35,14 @@ tracing = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
 
 [dev-dependencies]
+criterion = { workspace = true, features = ["cargo_bench_support"] }
 proptest = { workspace = true }
 stateright = { workspace = true }
 tracing-subscriber = { workspace = true }
+
+[[bench]]
+name = "states"
+harness = false
 
 [lints]
 workspace = true

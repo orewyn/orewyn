@@ -110,7 +110,7 @@ impl State {
 
     /// Vanilla does not push a player who flies in creative mode or spectates.
     fn flies(&self, player: EntityId) -> bool {
-        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let mode = self.worlds.with_row(player, |c| c.mode);
         match mode {
             Some(GameMode::Spectator) => true,
             Some(GameMode::Creative) => self.bodies.get(&player).is_some_and(|b| !b.on_ground),

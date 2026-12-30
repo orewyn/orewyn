@@ -83,6 +83,35 @@ The runs differ by more than the two builds do. A chunk of a flat world holds li
 
 A kept view costs the tick a count of its chunks every 20 ticks.
 
+## Finding who answers for a block
+
+The kernel asks who answers for a block state, and what the state is, at least 13 times for each block that is set, and with every tick of a block. A world reads this once for each state, when it is made and when a reload replaces providers, and keeps two bytes for each state: the place of its facts among the few that differ. A lookup compares no name (`cargo bench -p orewyn-kernel`, 4 cores, 28,000 states and one provider):
+
+| One lookup | Before | After |
+|---|---|---|
+| The provider of a state | 5.5 ns | 2.3 ns |
+| Its traits | 10.1 ns | 2.2 ns |
+
+[`block_edit`](#block-writes), median of 5 runs of each build, the two taking turns, on 4 shared cores. It takes the place of `world:block-edit`:
+
+| For each changed block | Before | After |
+|---|---|---|
+| Time | 2.39 µs | 2.35 µs |
+| Allocations and bytes | 1.24, 524 | 1.24, 524 |
+
+The runs of one build differ by up to 0.25 µs, so this shows no clear gain: the lookups are a small part of a block write.
+
+[Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour, as above but measured on 4 cores on another day, so compare the columns and not the two tables: 200 players, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs.
+
+| | Before | After |
+|---|---|---|
+| CPU time, user and system | 76.4 s | 72.7 s |
+| Tick duration, 99th percentile | 30 ms | 30 ms |
+| Block acknowledgement, median and 99th percentile | 5.3 ms, 33 ms | 3.8 ms, 29 ms |
+| Resident memory under load | 206 MB | 213 MB |
+
+An idle instance holds the same memory before and after. The 7 MB under load showed in all three runs and is not explained: the tables of a world are under 100 KB.
+
 ## Measured unit costs
 
 Measured on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, with the `metrics` feature, one instance at a time, the simulated players and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere.
@@ -469,7 +498,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
 - The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
-- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)) and the search for their provider by name ([issue 380](https://github.com/orewyn/orewyn/issues/380)).
+- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)). Their provider is [found by the state number](#finding-who-answers-for-a-block).
 
 ### Entities that plugins read
 

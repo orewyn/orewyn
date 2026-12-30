@@ -11,7 +11,7 @@ use super::level::Level;
 use super::table::Start;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::inventory::explore::Explorer;
-use crate::kernel::inventory::{Active, Emptied, Kind, Stand, resolve, unpack_loot};
+use crate::kernel::inventory::{Active, Emptied, Kind, Stand, unpack_loot};
 use crate::model::item::{ContainerData, ItemData};
 use orewyn_contracts::BlockHook;
 
@@ -35,8 +35,7 @@ impl Level {
         let pos = packed::block_at(at).into();
         let chunks = &self.chunks;
         chunks
-            .registry()
-            .and_then(|r| resolve(r, |p| chunks.state(p), pos))
+            .container(pos)
             .and_then(|(kind, at)| Some((kind, at, kind.slots()?.1)))
             .ok_or_else(|| "no container is there, or its chunk is not loaded".to_owned())
     }
@@ -114,9 +113,7 @@ impl Level {
     /// A question of a station, or a container that cannot be read.
     pub(super) fn take_out(&mut self, pos: Pos) -> Result<(), String> {
         let chunks = &self.chunks;
-        let found = chunks
-            .registry()
-            .and_then(|r| resolve(r, |p| chunks.state(p), pos));
+        let found = chunks.container(pos);
         let (Some((kind, _)), Some(state)) = (found, chunks.state(pos)) else {
             return Ok(());
         };

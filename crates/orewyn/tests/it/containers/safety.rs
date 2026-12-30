@@ -5,7 +5,7 @@ use crate::common;
 
 use super::{FLOOR, PLACED, survivor};
 use super::{collect, place_and_open};
-use common::building::{item, start, world};
+use common::building::{item, start, state_of, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -21,13 +21,15 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
     instance.command("give Ann furnace 2");
     instance.command("give Ann raw_iron 4");
     instance.command("give Ann coal");
-    ann.wait(300).await;
+    ann.until(|p| p.own.at(36) == some("furnace", 2) && p.own.at(38) == some("coal", 1))
+        .await;
     place_and_open(&mut ann).await;
     ann.click(ann.window(), 31, 0, ContainerInput::QuickMove)
         .await;
     ann.click(ann.window(), 32, 0, ContainerInput::QuickMove)
         .await;
-    ann.wait(300).await;
+    let iron_in = |p: &Player| p.shows(&[(0, some("raw_iron", 4)), (32, None)]);
+    ann.until(iron_in).await;
     ann.close().await;
     // Broken and placed again at once: the new furnace holds nothing of the old one.
     ann.client
@@ -44,9 +46,12 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
         .use_item_on(FLOOR, BlockFace::Up, 91)
         .await
         .unwrap();
-    ann.wait(500).await;
+    let new = state_of("furnace[facing=north,lit=false]");
+    let [x, y, z] = PLACED;
+    ann.until(|p| p.client.block_at(x, y, z) == new).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(PLACED).await;
+    ann.until(|p| p.open.is_some()).await;
     let shown = |p: &Player, slot| p.screen().at(slot);
     assert_eq!((shown(&ann, 0), shown(&ann, 1)), (None, None));
     // The old furnace dropped the iron. Ann gets it after the pickup delay, which
@@ -58,13 +63,13 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
     let held = i16::try_from(held.unwrap().0).unwrap();
     ann.click(ann.window(), held, 0, ContainerInput::Pickup)
         .await;
-    ann.wait(300).await;
-    assert_eq!(ann.screen().cursor, some("raw_iron", 4));
+    ann.until(|p| p.screen().cursor == some("raw_iron", 4))
+        .await;
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(join(&instance, "Ann").await.0);
-    ann.wait(3_000).await;
-    assert_eq!(ann.own.total(iron), 4);
+    ann.until(|p| p.own.total(iron) == 4).await;
+    ann.stays(3_000, |p| p.own.total(iron) == 4).await;
     instance.shutdown().await;
 }
