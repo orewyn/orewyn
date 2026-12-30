@@ -51,7 +51,7 @@ totem_of_undying | Orewyn | orewyn#3149 | Saves a player from death: `crates/ore
 goat_horn spyglass | Orewyn | done | Held in use, heard or seen by others, cooldown and advancement: `crates/orewyn/tests/it/bows/held_uses.rs` and `crates/orewyn/tests/it/advancements/spyglass.rs`
 compass recovery_compass | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs`
 clock | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs`
-debug_stick | Orewyn | orewyn#3150 | An operator in creative cycles block states with it. Nothing handles the use; only the upgrade of old data knows the item
+debug_stick | Orewyn | done | An operator in creative selects a property with a left click and cycles it with a right click, backwards while sneaking: `crates/orewyn-kernel/src/blocks/debug_stick.rs`, `crates/orewyn/tests/it/game_master_blocks/debug_stick.rs`
 *_sword | Orewyn | done | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players and mobs: `crates/orewyn/tests/it/melee/around.rs`
 mace | Orewyn | done | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players and mobs: `crates/orewyn/tests/it/melee/around.rs`
 *_spear | Orewyn | orewyn#3152 | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. No charge attack while held up, and the jab meets players only (`crates/orewyn-kernel/src/melee/spear.rs`)

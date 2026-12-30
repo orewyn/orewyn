@@ -85,7 +85,7 @@ impl State {
         self.blocks.blasts.push_back((world.to_owned(), blast));
     }
 
-    fn put_state(&mut self, world: &str, pos: Pos, state: u32) {
+    pub(crate) fn put_state(&mut self, world: &str, pos: Pos, state: u32) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };

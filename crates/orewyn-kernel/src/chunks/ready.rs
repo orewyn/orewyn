@@ -15,6 +15,7 @@ impl WorldChunks {
     /// `full`.
     pub(super) fn changed(&mut self, pos: ChunkPos) {
         self.requeue(pos);
+        self.note_simulated(pos);
         let Some(e) = self.entries.get_mut(&pos) else {
             return;
         };
