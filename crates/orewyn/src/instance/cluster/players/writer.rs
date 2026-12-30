@@ -1,6 +1,7 @@
 //! What goes to the outbox for the held players: each save before the release,
 //! tried again until the outbox takes it.
 
+use crate::clock;
 use std::time::Duration;
 
 use uuid::Uuid;
@@ -26,7 +27,7 @@ impl PlayerHolds {
         loop {
             match wait {
                 None => self.0.changed.notified().await,
-                Some(wait) => tokio::time::sleep(wait).await,
+                Some(wait) => clock::sleep(wait).await,
             }
             let mut failed = false;
             for uuid in self.waiting() {

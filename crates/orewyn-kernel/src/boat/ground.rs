@@ -5,29 +5,33 @@ use orewyn_shared::world::physics::Aabb;
 
 use super::float::{Sea, ceil, floor};
 
+/// The cells of `slab` and one around it, without the edges of that box, by `x`, then `z`,
+/// then `y`.
+fn cells_around(slab: Aabb) -> impl Iterator<Item = [i32; 3]> {
+    let [x0, y0, z0] = slab.min.map(|v| floor(v) - 1);
+    let [x1, y1, z1] = slab.max.map(|v| ceil(v) + 1);
+    (x0..x1).flat_map(move |x| {
+        (z0..z1).flat_map(move |z| {
+            let edges = u8::from(x == x0 || x == x1 - 1) + u8::from(z == z0 || z == z1 - 1);
+            (y0..y1)
+                .filter(move |&y| edges == 0 || (edges == 1 && y != y0 && y != y1 - 1))
+                .map(move |y| [x, y, z])
+        })
+    })
+}
+
 impl Sea<'_> {
     /// The mean friction of the blocks right under the box; 0 with none.
-    // complexity: 21, from before the limit (#1446)
     pub(super) fn friction(&self, body: Aabb) -> f32 {
         let slab = Aabb {
             min: [body.min[0], body.min[1] - 0.001, body.min[2]],
             max: [body.max[0], body.min[1], body.max[2]],
         };
-        let [x0, y0, z0] = slab.min.map(|v| floor(v) - 1);
-        let [x1, y1, z1] = slab.max.map(|v| ceil(v) + 1);
         let (mut sum, mut count) = (0.0_f32, 0_u16);
-        for x in x0..x1 {
-            for z in z0..z1 {
-                let edges = u8::from(x == x0 || x == x1 - 1) + u8::from(z == z0 || z == z1 - 1);
-                for y in y0..y1 {
-                    if edges == 2 || (edges == 1 && (y == y0 || y == y1 - 1)) {
-                        continue;
-                    }
-                    if let Some(friction) = self.block_friction([x, y, z], slab) {
-                        sum += friction;
-                        count += 1;
-                    }
-                }
+        for cell in cells_around(slab) {
+            if let Some(friction) = self.block_friction(cell, slab) {
+                sum += friction;
+                count += 1;
             }
         }
         if count == 0 {

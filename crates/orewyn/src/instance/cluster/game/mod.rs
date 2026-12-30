@@ -10,6 +10,7 @@ mod send;
 mod serve;
 mod take;
 
+use crate::clock::{self, Clock};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -38,9 +39,10 @@ pub(crate) async fn accept_proxies(
     shutdown: CancellationToken,
     (tasks, drain): (TaskTracker, Drain),
     kernel: (EdgeLink, Arc<Access>, Option<PlayerHolds>, ViewSource),
+    clock: Arc<dyn Clock>,
 ) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
     let identity = identity(member, Role::Game)?;
-    let gate = Gate::new(identity.name().clone())?;
+    let gate = Gate::new(identity.name().clone(), clock)?;
     let listener = Listener::bind(
         listen,
         &identity,
@@ -78,7 +80,7 @@ pub(crate) async fn accept_proxies(
                 }
                 Err(e) => {
                     tracing::warn!(exception.message = %e, "accepting a link failed");
-                    tokio::time::sleep(ACCEPT_RETRY).await;
+                    clock::sleep(ACCEPT_RETRY).await;
                 }
             }
         }

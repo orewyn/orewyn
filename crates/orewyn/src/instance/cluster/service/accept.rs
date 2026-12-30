@@ -1,9 +1,9 @@
 //! Taking the links of the game instances.
 
+use crate::clock;
 use std::sync::PoisonError;
 use std::time::Duration;
 
-use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -34,7 +34,7 @@ pub(super) async fn accept(
             }
             Err(e) => {
                 tracing::warn!(exception.message = %e, "accepting a link failed");
-                tokio::time::sleep(ACCEPT_RETRY).await;
+                clock::sleep(ACCEPT_RETRY).await;
             }
         }
     }
@@ -67,7 +67,7 @@ async fn hold(incoming: Incoming, held: Held) {
     held.lost
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
-        .insert(game.clone(), Instant::now());
+        .insert(game.clone(), held.clock.now());
     held.linked.send_modify(|linked| {
         if let Some(at) = linked.iter().position(|name| *name == game) {
             linked.remove(at);

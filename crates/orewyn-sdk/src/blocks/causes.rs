@@ -1,6 +1,7 @@
 //! What a plugin causes in a world, through `host:blocks/write`. Each happens at the end of
 //! the tick and raises the events that vanilla's own cause raises.
 
+use crate::answer::Ticket;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -80,25 +81,39 @@ impl Ctx {
         Ok(write::break_naturally(world.to_wit(), x, y, z)?)
     }
 
-    /// Gives a block one dose of bone meal.
+    /// Gives a block one dose of bone meal. The answer arrives after the end of the tick at
+    /// `#[orewyn::grew]`. It is `false` when the block did not take it or its chunk is not
+    /// loaded. A roll that fails still takes it.
     ///
     /// # Errors
     ///
     /// As [`Self::explode`].
-    pub fn bone_meal(&mut self, world: WorldHandle, at: impl Into<BlockPos>) -> Result<(), Error> {
+    pub fn bone_meal(
+        &mut self,
+        world: WorldHandle,
+        at: impl Into<BlockPos>,
+    ) -> Result<Ticket, Error> {
         let BlockPos { x, y, z } = at.into();
-        Ok(write::bone_meal(world.to_wit(), x, y, z)?)
+        Ok(Ticket(write::bone_meal(world.to_wit(), x, y, z)?))
     }
 
     /// Grows the tree of the sapling, azalea or mushroom at a block at once. To grow one
-    /// anywhere, set the sapling with [`Self::set_blocks`] first, in the same call.
+    /// anywhere, set the sapling with [`Self::set_blocks`] first, in the same call. A plugin
+    /// that claims `grow-tree` of the block grows it in place of the core.
+    ///
+    /// The answer arrives after the end of the tick at `#[orewyn::grew]`. It is `false` when
+    /// nothing grew.
     ///
     /// # Errors
     ///
     /// As [`Self::explode`].
-    pub fn grow_tree(&mut self, world: WorldHandle, at: impl Into<BlockPos>) -> Result<(), Error> {
+    pub fn grow_tree(
+        &mut self,
+        world: WorldHandle,
+        at: impl Into<BlockPos>,
+    ) -> Result<Ticket, Error> {
         let BlockPos { x, y, z } = at.into();
-        Ok(write::grow_tree(world.to_wit(), x, y, z)?)
+        Ok(Ticket(write::grow_tree(world.to_wit(), x, y, z)?))
     }
 
     /// Plays a vanilla level event at a block, such as 2003 for an eye of ender that

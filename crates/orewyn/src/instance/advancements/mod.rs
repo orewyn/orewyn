@@ -13,6 +13,7 @@ mod screen;
 #[cfg(test)]
 mod tests;
 
+use crate::clock::{Clock, SystemClock};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -37,6 +38,7 @@ struct Shared {
     files: Option<Box<dyn AdvancementFiles>>,
     /// What a replay saves instead of writing it, so that a player who comes back has it.
     memory: Option<Mutex<BTreeMap<Uuid, String>>>,
+    clock: Arc<dyn Clock>,
 }
 
 struct Vanilla(Arc<Shared>);
@@ -132,6 +134,7 @@ pub(crate) fn of(
     biomes: BiomeRegistry,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
     content: &orewyn_datapack::Content,
+    clock: Arc<dyn Clock>,
 ) -> (Option<Arc<dyn Advancements>>, Option<Reload>) {
     let files = match shared {
         Some(holds) => {
@@ -140,7 +143,7 @@ pub(crate) fn of(
         }
         None => files::local(config),
     };
-    let Some(Vanilla(shared)) = load(config, items, biomes, files, content) else {
+    let Some(Vanilla(shared)) = load(config, items, biomes, files, content, clock) else {
         return (None, None);
     };
     let reload = Reload(Arc::clone(&shared));
@@ -154,7 +157,10 @@ pub(crate) fn replayed(
     biomes: BiomeRegistry,
     content: &orewyn_datapack::Content,
 ) -> Option<Arc<dyn Advancements>> {
-    let Vanilla(shared) = load(config, items, biomes, files::local(config), content)?;
+    // A replay writes no file, so the time that it gives a grant is not kept.
+    let files = files::local(config);
+    let clock = Arc::new(SystemClock);
+    let Vanilla(shared) = load(config, items, biomes, files, content, clock)?;
     let mut shared = Arc::into_inner(shared)?;
     shared.memory = Some(Mutex::default());
     Some(Arc::new(Vanilla(Arc::new(shared))))
@@ -184,6 +190,7 @@ fn load(
     biomes: BiomeRegistry,
     files: Option<Box<dyn AdvancementFiles>>,
     content: &orewyn_datapack::Content,
+    clock: Arc<dyn Clock>,
 ) -> Option<Vanilla> {
     let source = source(config, items, content);
     let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
@@ -199,5 +206,6 @@ fn load(
         biomes,
         files,
         memory: None,
+        clock,
     })))
 }

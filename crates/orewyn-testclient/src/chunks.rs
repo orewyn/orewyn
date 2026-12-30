@@ -231,9 +231,9 @@ impl TestClient {
     ///
     /// Fails on a closed connection or a bad packet.
     pub async fn wait_for_chunks(&mut self, n: usize, time: Duration) -> Result<bool, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
+        let deadline = crate::after(time);
         while self.view.chunks.len() < n {
-            let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+            let left = crate::left(deadline);
             if left.is_zero() {
                 return Ok(false);
             }

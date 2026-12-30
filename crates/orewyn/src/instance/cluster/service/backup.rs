@@ -1,10 +1,11 @@
 //! The scheduled backups of a service instance
 //! ([ADR-0467](../../../../docs/adr/ADR-0467-the-service-instance-backs-up-its-storage.md)).
 
+use crate::clock;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use tokio::time::{Instant, MissedTickBehavior, interval_at};
+use tokio::time::MissedTickBehavior;
 use tokio_util::sync::CancellationToken;
 
 use crate::config::BackupSettings;
@@ -19,7 +20,7 @@ pub(super) async fn back_up_service(
     stop: CancellationToken,
 ) {
     let every = Duration::from_millis(50) * settings.interval;
-    let mut due = interval_at(Instant::now() + every, every);
+    let mut due = clock::ticks(every);
     due.set_missed_tick_behavior(MissedTickBehavior::Delay);
     while stop.run_until_cancelled(due.tick()).await.is_some() {
         let (settings, source) = (settings.clone(), service_source(&database));

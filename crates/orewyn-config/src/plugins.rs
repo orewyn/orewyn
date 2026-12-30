@@ -174,63 +174,62 @@ fn threads(n: usize) -> Result<usize, ConfigError> {
         .ok_or_else(|| value("plugins.threads", "must be 0 to 256"))
 }
 
-// complexity: 25, from before the limit (#1446)
 pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSettings, ConfigError> {
     if f.preset.is_some() {
         return Err(value("plugins.preset", RUNS_ONCE));
     }
-    let mut toggles = BTreeMap::new();
-    let mut approved = BTreeMap::new();
-    let mut raised = BTreeSet::new();
-    let mut hosts = BTreeMap::new();
-    let mut bands = BTreeMap::new();
-    let mut namespaces = BTreeMap::new();
-    let mut log_levels = BTreeMap::new();
-    for (id, entry) in f.entries {
-        match entry {
-            PluginEntry::Toggle(on) => {
-                toggles.insert(id, on);
-            }
-            PluginEntry::Table(t) => {
-                if let Some(on) = t.enabled {
-                    toggles.insert(id.clone(), on);
-                }
-                if t.scope.is_some() {
-                    return Err(value("plugins.<id>.scope", RUNS_ONCE));
-                }
-                if t.worlds.is_some() {
-                    return Err(value("plugins.<id>.worlds", RUNS_ONCE));
-                }
-                if let Some(band) = t.band {
-                    bands.insert(id.clone(), band);
-                }
-                if let Some(level) = t.log_level {
-                    let level = LogLevel::parse("plugins.<id>.log-level", &level)?;
-                    log_levels.insert(id.clone(), level);
-                }
-                if let Some(tables) = t.database {
-                    namespaces.insert(id.clone(), tables);
-                }
-                if t.raise_limits {
-                    raised.insert(id.clone());
-                }
-                hosts.insert(id.clone(), Hosts::of(&t.permissions));
-                approved.insert(id, t.permissions.approved.into_iter().collect());
-            }
-        }
-    }
-    Ok(PluginSettings {
+    let mut out = PluginSettings {
         mode,
         dir: PathBuf::from(f.dir),
         cache_dir: PathBuf::from(f.cache_dir),
         approve_all: f.approve_all_permissions,
-        threads: threads(f.threads)?,
-        toggles,
-        approved,
-        hosts,
-        raised,
-        bands,
-        namespaces,
-        log_levels,
-    })
+        threads: 0,
+        toggles: BTreeMap::new(),
+        approved: BTreeMap::new(),
+        hosts: BTreeMap::new(),
+        raised: BTreeSet::new(),
+        bands: BTreeMap::new(),
+        log_levels: BTreeMap::new(),
+        namespaces: BTreeMap::new(),
+    };
+    for (id, entry) in f.entries {
+        match entry {
+            PluginEntry::Toggle(on) => {
+                out.toggles.insert(id, on);
+            }
+            PluginEntry::Table(t) => table(&mut out, id, *t)?,
+        }
+    }
+    out.threads = threads(f.threads)?;
+    Ok(out)
+}
+
+/// Adds what the table of the plugin `id` says.
+fn table(out: &mut PluginSettings, id: String, t: PluginTable) -> Result<(), ConfigError> {
+    if let Some(on) = t.enabled {
+        out.toggles.insert(id.clone(), on);
+    }
+    if t.scope.is_some() {
+        return Err(value("plugins.<id>.scope", RUNS_ONCE));
+    }
+    if t.worlds.is_some() {
+        return Err(value("plugins.<id>.worlds", RUNS_ONCE));
+    }
+    if let Some(band) = t.band {
+        out.bands.insert(id.clone(), band);
+    }
+    if let Some(level) = t.log_level {
+        let level = LogLevel::parse("plugins.<id>.log-level", &level)?;
+        out.log_levels.insert(id.clone(), level);
+    }
+    if let Some(tables) = t.database {
+        out.namespaces.insert(id.clone(), tables);
+    }
+    if t.raise_limits {
+        out.raised.insert(id.clone());
+    }
+    out.hosts.insert(id.clone(), Hosts::of(&t.permissions));
+    out.approved
+        .insert(id, t.permissions.approved.into_iter().collect());
+    Ok(())
 }

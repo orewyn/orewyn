@@ -2,6 +2,7 @@
 //! ([ADR-0369](../../../../../docs/adr/ADR-0369-plugins-cause-what-vanilla-causes.md)).
 
 use orewyn_contracts::contracts::Handle;
+use orewyn_shared::world::behaviour::Growing;
 
 use crate::kernel::Deed;
 use crate::kernel::worlds::share::Limit;
@@ -45,8 +46,7 @@ impl Worlds {
             }
             // The host checks what it names before it asks.
             Deed::Break(_)
-            | Deed::BoneMeal(_)
-            | Deed::GrowTree(_)
+            | Deed::Grow { .. }
             | Deed::LevelEvent { .. }
             | Deed::Entity(_)
             | Deed::Schedule(..) => false,
@@ -69,5 +69,28 @@ impl Worlds {
         q.share.record(by.plugin, limit, 1, 0);
         Self::push_locked(&mut q, by, Op::Cause(world, deed));
         Ok(())
+    }
+
+    /// Asks for bone meal or a whole tree at `pos` at the end of the tick, and returns the
+    /// number of the request. The answer says whether the block took it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Worlds::cause`].
+    pub fn grow(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        pos: [i32; 3],
+        how: Growing,
+    ) -> Result<u64, String> {
+        let ticket = self.reply_ticket(by)?;
+        let deed = Deed::Grow {
+            pos,
+            how,
+            plugin: by.plugin.to_owned(),
+            ticket,
+        };
+        self.cause(by, world, deed).map(|()| ticket)
     }
 }

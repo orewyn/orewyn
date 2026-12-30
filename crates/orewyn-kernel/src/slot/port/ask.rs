@@ -47,8 +47,10 @@ pub enum Ask {
     Held(Vec<HeldCall>),
     /// The holds that ended.
     HeldEnds(Vec<HeldCall>),
-    /// Bone meal reaches a claimed block.
-    BoneMeal {
+    /// Bone meal reaches a claimed block, or a plugin asks for its tree.
+    Grow {
+        /// `bone-meal` or `grow-tree`.
+        hook: BlockHook,
         /// Where the block is.
         at: u64,
     },

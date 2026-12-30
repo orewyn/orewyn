@@ -7,6 +7,7 @@ mod claim;
 mod send;
 mod store;
 
+use crate::clock;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -152,7 +153,7 @@ impl Outbox {
     /// Waits until the service instance has answered every write.
     pub(in crate::instance::cluster) async fn drained(&self) {
         while self.0.state.lock().await.bytes > 0 {
-            tokio::time::sleep(Duration::from_millis(20)).await;
+            clock::sleep(Duration::from_millis(20)).await;
         }
     }
 

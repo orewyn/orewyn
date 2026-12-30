@@ -1,5 +1,6 @@
 //! The edge of the link to one game instance.
 
+use crate::clock::SystemClock;
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -80,6 +81,7 @@ impl GameEdge {
             // Its own: the game instance tells them with the first player it tells.
             tags: crate::model::LiveTags::default(),
             registries: &registries,
+            clock: Arc::new(SystemClock),
         };
         let front = &self.front;
         let edge = front
