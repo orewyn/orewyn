@@ -31,14 +31,15 @@ A test waits until what it expects is there, and gives up only after a long limi
 
 | The test expects | Helper |
 |---|---|
-| Something the client sees | `worlds::until`, `others_until`, `messages_until`, `next_seen` |
+| Something the client sees | `worlds::until`, `seen_until`, `others_until`, `messages_until`, `next_seen` |
 | A block | `building::passes`, `templates::expect` |
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
-| That something does not come | `worlds::nothing_for` |
+| That the instance handled what the player sent | `Player::synced` |
+| That something does not come | `worlds::nothing_for`, `no_others_for` |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
-To expect that something does not come, first wait for the last thing that does, then call `nothing_for` or `stays`. Never make a fixed wait longer to make a test pass.
+To expect that something does not come, first wait for the last thing that does, then call `nothing_for`, `no_others_for` or `stays`. Never make a fixed wait longer to make a test pass.
 
 When you change a test in a file that a list in `crates/orewyn/src/bin/xtask/standards/waits/old/` names, lower its count there.
 

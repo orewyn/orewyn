@@ -73,13 +73,9 @@ pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen)
 
 /// [`nothing_for`] for what the client sees of others.
 pub async fn no_others_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Other) -> bool) {
-    let mut left = ms.div_ceil(100);
-    while left > 0 {
-        let got = others(client, 100).await;
-        let found: Vec<&Other> = got.iter().filter(|o| wrong(o)).collect();
-        assert!(found.is_empty(), "{found:?}");
-        left -= 1;
-    }
+    // One window, so that `during` checks the tick rate over all of it.
+    let got = others(client, ms);
+    got.await.iter().for_each(|o| assert!(!wrong(o), "{o:?}"));
 }
 
 /// Waits `ms` milliseconds in which the client must go on to see what `holds`, such as a

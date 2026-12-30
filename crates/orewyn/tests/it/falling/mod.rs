@@ -11,7 +11,7 @@ use crate::common::building::{
     assert_blocks, dig, item, joined, passes, place, start, state, with_mobs, world,
 };
 use crate::common::mobs::{dropped, removed as gone, spawned as mobs};
-use crate::common::worlds::{entity_kind, no_others_for, others, others_until, stays};
+use crate::common::worlds::{entity_kind, no_others_for, others, others_until, stays, watch};
 
 /// The falling blocks among them: entity ID, height and block state.
 fn spawned(got: &[Other]) -> Vec<(i32, f64, i32)> {
@@ -132,6 +132,9 @@ async fn a_block_in_the_air_is_saved_and_falls_on_after_a_restart() {
     // The landed block does not come back as an entity.
     let instance = start(&config, "stone").await;
     let (mut ann, _) = crate::common::worlds::join(&instance, "Ann").await;
+    // The cow of `watch` comes only once entities are sent.
+    let got = watch(&instance, &mut ann, |_| true).await;
+    assert!(spawned(&got).is_empty(), "{got:?}");
     no_others_for(&mut ann, 3000, |o| {
         !spawned(std::slice::from_ref(o)).is_empty()
     })

@@ -104,11 +104,15 @@ async fn a_powered_rail_sends_a_cart_down_the_track_and_hits_break_it() {
         panic!("{got:?}");
     };
     // It rolls on until it rests.
-    loop {
+    // A busy machine can stall the ticks, so one quiet window is not rest.
+    let mut quiet = 0;
+    while quiet < 4 {
         let more = others(&mut ann, 500).await;
-        if last_at(&more, id).is_none() {
-            break;
-        }
+        quiet = if last_at(&more, id).is_none() {
+            quiet + 1
+        } else {
+            0
+        };
         got.extend(more);
     }
     assert!((from.0 - 2.5).abs() < 0.2, "{from:?}");

@@ -11,8 +11,10 @@ pub struct Heard {
     pub mode: Option<u8>,
     /// The pages of each written book that opened.
     pub written: Vec<Vec<String>>,
+    /// Every statistic that arrived, in order: an answer holds only what changed.
+    pub statistics: Vec<(i32, i32, i32)>,
     /// How many answers with statistics arrived.
-    statistics: u32,
+    answers: u32,
 }
 
 impl Heard {
@@ -20,7 +22,10 @@ impl Heard {
         match event {
             Seen::GameMode(mode) => self.mode = Some(mode),
             Seen::WrittenBook(pages) => self.written.push(pages),
-            Seen::Statistics(_) => self.statistics += 1,
+            Seen::Statistics(changed) => {
+                self.statistics.extend(changed);
+                self.answers += 1;
+            }
             _ => {}
         }
     }
@@ -32,9 +37,9 @@ impl Player {
     /// after what the tick of the first one sends.
     pub async fn synced(&mut self) {
         for _ in 0..2 {
-            let before = self.heard.statistics;
+            let before = self.heard.answers;
             self.client.request_statistics().await.unwrap();
-            self.until(|p| p.heard.statistics > before).await;
+            self.until(|p| p.heard.answers > before).await;
         }
     }
 }

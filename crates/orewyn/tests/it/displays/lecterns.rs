@@ -61,7 +61,7 @@ async fn a_book_goes_onto_a_lectern_by_hand_and_comes_back() {
     press(&mut ann, TAKE).await;
     ann.until(|ann| books(ann) == 1).await;
     ann.until(|ann| shows(ann, "lectern")).await;
-    let stats = Screen::ask(&mut ann.client).await;
+    let stats = Screen::after(&mut ann).await;
     assert_eq!(stats.custom("interact_with_lectern"), Some(1));
     instance.shutdown().await;
 }

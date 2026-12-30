@@ -6,7 +6,7 @@ use orewyn::tools::testclient::Other;
 
 use super::minecarts_damage::{cart, shot_cart};
 use crate::common::building::{joined, passes, start, world};
-use crate::common::worlds::{no_others_for, others_until, stays};
+use crate::common::worlds::{no_others_for, others_until, stays, watch};
 use crate::minecarts::{removed, set_down, spawned};
 
 /// The number of the enchantment Flame, and the event that lights a TNT cart.
@@ -32,7 +32,6 @@ fn activate(instance: &Instance) {
 
 #[tokio::test]
 async fn a_powered_activator_rail_lights_it_and_its_explosion_leaves_the_rail() {
-    hurry();
     let (instance, mut ann, id) = cart("tnt_minecart").await;
     activate(&instance);
     let got = others_until(&mut ann, |got| lit(got, id)).await;
@@ -65,13 +64,13 @@ async fn it_stays_where_tnt_may_not_explode() {
     let (instance, mut ann, id) = cart("tnt_minecart").await;
     instance.command("gamerule tnt_explodes false");
     activate(&instance);
+    let went_off = |got: &[Other]| lit(got, id) || radius(got).is_some() || removed(got, id);
+    // Not `passes` first, which would drop what the cart does meanwhile.
+    let got = watch(&instance, &mut ann, |_| true).await;
+    assert!(!went_off(&got), "{got:?}");
     let powered = "activator_rail[powered=true,shape=east_west]";
     passes(&mut ann, [2, 63, 2], powered).await;
-    no_others_for(&mut ann, 5000, |o| {
-        let one = std::slice::from_ref(o);
-        lit(one, id) || radius(one).is_some() || removed(one, id)
-    })
-    .await;
+    no_others_for(&mut ann, 5000, |o| went_off(std::slice::from_ref(o))).await;
     instance.shutdown().await;
 }
 

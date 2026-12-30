@@ -82,7 +82,7 @@ async fn a_signed_book_opens_when_it_is_used_and_another_player_reads_it() {
     assert_eq!(books.len(), 1, "{books:?}");
     assert!(books[0].concat().contains("second"), "{books:?}");
     assert!(read(&mut ann, InteractionHand::OffHand).await.is_empty());
-    let stats = Screen::ask(&mut ann.client).await;
+    let stats = Screen::after(&mut ann).await;
     assert_eq!(stats.item("used", "written_book"), Some(1));
 
     instance.command("gamemode spectator Ann");
