@@ -3,6 +3,7 @@
 //! nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::config::PluginSettings;
 use crate::plugin::{Manifest, PluginId, Resolved};
@@ -25,7 +26,7 @@ pub(crate) struct Inputs {
 /// The plugins that the files and the config would make run.
 pub(crate) struct Candidate {
     pub(crate) inputs: Inputs,
-    pub(crate) manifests: Vec<Manifest>,
+    pub(crate) manifests: Vec<Arc<Manifest>>,
     pub(crate) graph: Resolved,
 }
 
@@ -73,11 +74,7 @@ pub(crate) fn inputs_from_record(
                     .map_err(|e| format!("{}: {e}", f.name))?;
                 files.insert(
                     f.name.clone(),
-                    Package {
-                        file: f.name.clone(),
-                        bytes: bytes.clone(),
-                        manifests,
-                    },
+                    Package::new(f.name.clone(), bytes.clone(), manifests),
                 );
             }
         }
@@ -111,11 +108,11 @@ pub(crate) fn inputs_from_record(
 pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Candidate, String> {
     let Inputs {
         mut packages,
-        settings,
+        mut settings,
         events,
         config_text,
     } = inputs;
-    super::keep::packages(ctx, live, &mut packages)?;
+    super::keep::packages(ctx, live, &mut packages, &mut settings)?;
     let (mut manifests, _, _) = collect(&packages, Vec::new()).map_err(|e| e.to_string())?;
     manifests.extend(
         live.manifests
@@ -125,7 +122,7 @@ pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Ca
     );
     // A package that is gone stays in the graph as a plugin that is off, so
     // that its dependents are disabled with it instead of failing the set.
-    let gone: Vec<Manifest> = live
+    let gone: Vec<Arc<Manifest>> = live
         .manifests
         .iter()
         .filter(|m| !live.natives.contains(&m.id) && !manifests.iter().any(|n| n.id == m.id))
@@ -173,7 +170,7 @@ fn unapproved(
         let new_hash = packages
             .iter()
             .find(|p| p.manifests.iter().any(|m| &m.id == id))
-            .map(|p| crate::model::hash_bytes(&p.bytes));
+            .map(|p| p.hash);
         let in_set = live.graph.enabled.contains(id) || new_hash != live.hashes.get(id).copied();
         if in_set && why.starts_with(UNAPPROVED) {
             return Err(format!(
@@ -192,7 +189,7 @@ fn unapproved(
 fn unexpected(
     live: &Live,
     graph: &Resolved,
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     off: &BTreeMap<PluginId, String>,
 ) -> Result<(), String> {
     let present: BTreeSet<&PluginId> = manifests.iter().map(|m| &m.id).collect();

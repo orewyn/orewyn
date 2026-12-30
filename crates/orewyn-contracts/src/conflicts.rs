@@ -1,5 +1,6 @@
 //! Checks across plugins: components, registry entries, commands, named permissions, events and claimed blocks.
 
+use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::plugin::error::GraphError;
@@ -27,8 +28,8 @@ fn duplicate<'a, I: Iterator<Item = &'a String>>(
 /// # Errors
 ///
 /// The first conflict in plugin-ID order.
-pub fn event_conflicts(installed: &[Manifest]) -> Result<(), GraphError> {
-    let mut sorted: Vec<&Manifest> = installed.iter().collect();
+pub fn event_conflicts<M: Borrow<Manifest>>(installed: &[M]) -> Result<(), GraphError> {
+    let mut sorted: Vec<&Manifest> = installed.iter().map(Borrow::borrow).collect();
     sorted.sort_by(|a, b| a.id.cmp(&b.id));
     // Subscribers trust an event by its one definer, which also runs its apply hook.
     match duplicate(&sorted, |m| m.defines.keys()) {

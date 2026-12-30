@@ -10,7 +10,7 @@ use crate::plugin::host::events::{PathData, PipelineSettings};
 /// Reads the loot tables before the first tick, and, when a plugin may use them, the facts of
 /// blocks and items and the path data.
 pub(crate) fn load_data(
-    manifests: &[crate::plugin::Manifest],
+    manifests: &[Arc<crate::plugin::Manifest>],
     enabled: &[PluginId],
     worlds: &Worlds,
     pipeline: &PipelineSettings<'_>,

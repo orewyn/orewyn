@@ -43,7 +43,7 @@ pub(crate) fn reload_context(
 }
 
 pub(crate) fn checked_plan(
-    manifests: &[crate::plugin::Manifest],
+    manifests: &[Arc<crate::plugin::Manifest>],
     off: &BTreeMap<PluginId, String>,
     settings: &PluginSettings,
     pipeline: &PipelineSettings<'_>,
@@ -100,7 +100,7 @@ pub(crate) fn kernel_config(
 
 /// What the watcher knows about the plugins that run at the start.
 pub(crate) struct Start {
-    pub(crate) manifests: Vec<crate::plugin::Manifest>,
+    pub(crate) manifests: Vec<Arc<crate::plugin::Manifest>>,
     pub(crate) graph: crate::plugin::Resolved,
     pub(crate) providers: BTreeMap<PluginId, crate::plugin::host::start::Provider>,
     pub(crate) natives: std::collections::BTreeSet<PluginId>,
@@ -114,17 +114,14 @@ pub(crate) fn live_of(
 ) -> crate::plugin::host::reload::Live {
     let hashes = packages
         .iter()
-        .flat_map(|p| {
-            let h = crate::model::hash_bytes(&p.bytes);
-            p.manifests.iter().map(move |m| (m.id.clone(), h))
-        })
+        .flat_map(|p| p.manifests.iter().map(|m| (m.id.clone(), p.hash)))
         .collect();
     crate::plugin::host::reload::Live {
         settings: settings.clone(),
         manifests: start.manifests,
         files: packages
             .iter()
-            .map(|p| (p.file.clone(), p.clone()))
+            .map(|p| (p.file.clone(), p.kept()))
             .collect(),
         config_text: pipeline
             .config_path

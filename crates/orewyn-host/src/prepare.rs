@@ -175,7 +175,7 @@ pub(crate) fn prepare(
 /// digests of their files.
 fn load_folders(
     settings: &PluginSettings,
-    manifests: &[crate::plugin::Manifest],
+    manifests: &[Arc<crate::plugin::Manifest>],
     enabled: &[PluginId],
     worlds: &Worlds,
     pipeline: &PipelineSettings<'_>,
@@ -194,7 +194,7 @@ fn digests(
 ) -> BTreeMap<String, u64> {
     packages
         .iter()
-        .map(|p| (p.file.clone(), crate::model::hash_bytes(&p.bytes)))
+        .map(|p| (p.file.clone(), p.hash))
         .chain(folders)
         .collect()
 }

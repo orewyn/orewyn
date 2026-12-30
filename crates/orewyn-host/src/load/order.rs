@@ -1,6 +1,7 @@
 //! Which plugins must wait for which: those that can reach a common plugin.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::plugin::{Manifest, PluginId, Resolved};
 
@@ -10,8 +11,8 @@ type Reach<'a> = BTreeSet<Option<&'a PluginId>>;
 /// For each enabled plugin, by its place, the earlier ones that start before it: those
 /// that share a plugin that both can call, directly or through others, or the database. A
 /// start then sees what it saw when the plugins started one by one.
-pub(super) fn waits(graph: &Resolved, manifests: &[Manifest]) -> Vec<BTreeSet<usize>> {
-    let by_id: BTreeMap<&PluginId, &Manifest> = manifests.iter().map(|m| (&m.id, m)).collect();
+pub(super) fn waits(graph: &Resolved, manifests: &[Arc<Manifest>]) -> Vec<BTreeSet<usize>> {
+    let by_id: BTreeMap<&PluginId, &Manifest> = manifests.iter().map(|m| (&m.id, &**m)).collect();
     let reaches: Vec<Reach<'_>> = graph
         .enabled
         .iter()
