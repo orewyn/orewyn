@@ -100,7 +100,7 @@
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
         { "title": "Water carries dropped items and experience orbs", "status": "built" },
-        { "title": "Plugins decide what eating or drinking an item does", "status": "open" },
+        { "title": "Plugins decide what eating or drinking an item does", "status": "built" },
         { "title": "Plugins put items on cooldown", "status": "open" },
         { "title": "Changing block states with the debug stick", "status": "built" },
         { "title": "Elytra wear", "status": "built" },

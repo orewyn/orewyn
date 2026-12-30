@@ -76,8 +76,8 @@ impl SeeItems {
     }
 }
 
-/// Claims golden apples and sticks, and gives speed to who finishes one: more to who
-/// finishes one that has a name.
+/// Claims golden apples and sticks, and says what it hears of a finished use: all that the
+/// player gets of one.
 #[orewyn::plugin(id = "test:items-claim")]
 #[derive(Default)]
 pub(crate) struct ClaimItems;
@@ -86,7 +86,8 @@ pub(crate) struct ClaimItems;
 impl ClaimItems {
     #[orewyn::react("orewyn:player/consume-item")]
     fn consumed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConsumeItem>) {
-        let level = u8::from(r.event.stack.name_text().is_some());
-        let _ = ctx.add_effect(r.event.player, "speed", level, 600, true);
+        let name = r.event.stack.name_text().unwrap_or_default();
+        let text = format!("claim {} {name}", r.event.item);
+        let _ = ctx.tell(r.event.player, &text);
     }
 }
