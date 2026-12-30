@@ -52,7 +52,7 @@ pub(super) fn act<S: Store>(
             let hive = ask(store, pos, facing, stack);
             return hive.or_else(|| store.shear(front).then_some(Held::Damage(1)));
         }
-        Behaviour::Brush => return store.brush(front).then_some(Held::Damage(16)),
+        Behaviour::Brush => return store.brush(front).map(Held::Damage),
         _ => return ask(store, pos, facing, stack),
     };
     done.then_some(Held::UseOne)

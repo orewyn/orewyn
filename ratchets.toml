@@ -55,3 +55,8 @@
 "crates/orewyn-storage" = 2
 "crates/orewyn-testclient" = 13
 "test/plugins" = 2
+
+[builtin-commands]
+"crates/orewyn" = 2352
+"crates/orewyn-kernel" = 1
+"test/plugins" = 12

@@ -4,7 +4,7 @@
 //! instance has one edge, which has this to itself.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use crate::edge::context::EdgeContext;
@@ -40,10 +40,10 @@ pub struct Shared {
     external: OnceLock<BTreeMap<String, Target>>,
     /// On a proxy, where a player of a lost game instance goes, in order.
     fallback: OnceLock<Vec<String>>,
+    /// On a proxy, the commands of its own that the admin turned off.
+    commands_off: OnceLock<BTreeSet<String>>,
     /// On a proxy, the host and port that its players are sent to when it stops.
     successor: OnceLock<(String, u16)>,
-    /// On a proxy, whether it provides `/instance`.
-    instance_command: AtomicBool,
 }
 
 impl Shared {
@@ -62,8 +62,8 @@ impl Shared {
             proxy: OnceLock::new(),
             external: OnceLock::new(),
             fallback: OnceLock::new(),
+            commands_off: OnceLock::new(),
             successor: OnceLock::new(),
-            instance_command: AtomicBool::new(false),
         }
     }
 
@@ -83,6 +83,19 @@ impl Shared {
         let _ = self.external.set(external);
     }
 
+    /// Turns off the proxy's own commands of these names.
+    pub fn set_commands_off(&self, names: &[String]) {
+        let _ = self.commands_off.set(names.iter().cloned().collect());
+    }
+
+    /// Whether the proxy's own command `name` is on.
+    pub(crate) fn has_command(&self, name: &str) -> bool {
+        !self
+            .commands_off
+            .get()
+            .is_some_and(|off| off.contains(name))
+    }
+
     /// The external instance `name`.
     pub(crate) fn external(&self, name: &str) -> Option<&Target> {
         self.external.get()?.get(name)
@@ -96,15 +109,6 @@ impl Shared {
     /// Sets `cluster.transfer-to` of a proxy, once, before the first connection.
     pub fn set_successor(&self, address: (String, u16)) {
         let _ = self.successor.set(address);
-    }
-
-    /// Makes a proxy provide `/instance`, before the first connection.
-    pub fn provide_instance_command(&self) {
-        self.instance_command.store(true, Ordering::Relaxed);
-    }
-
-    pub(crate) fn instance_command(&self) -> bool {
-        self.instance_command.load(Ordering::Relaxed)
     }
 
     /// The names of the instances of a proxy, game and external ones.

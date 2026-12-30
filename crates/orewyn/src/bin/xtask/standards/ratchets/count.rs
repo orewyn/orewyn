@@ -60,7 +60,7 @@ fn in_attribute(tokens: TokenStream) -> usize {
 }
 
 /// Adds up `at` for every position of the tokens and of the groups inside them.
-fn sum(tokens: TokenStream, at: &dyn Fn(&[TokenTree]) -> usize) -> usize {
+pub(super) fn sum(tokens: TokenStream, at: &dyn Fn(&[TokenTree]) -> usize) -> usize {
     let tokens: Vec<TokenTree> = tokens.into_iter().collect();
     let mut total = 0;
     for (index, token) in tokens.iter().enumerate() {

@@ -198,22 +198,23 @@ pub(crate) fn env(
     tags_of: &orewyn_datapack::Tags,
 ) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
-    let mut disabled: BTreeSet<String> = config.commands.disabled.iter().cloned().collect();
+    let mut absent = BTreeSet::new();
     // The proxy holds the connections of a game instance's players, and so the idle timeout.
     let mut connections = Connections::Here;
     if matches!(config.cluster, Cluster::Game { .. }) {
-        disabled.insert("setidletimeout".to_owned());
+        absent.insert("setidletimeout".to_owned());
         connections = Connections::Proxy;
     }
     let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
     if !parts.on(Part::Commands) {
-        disabled.extend(crate::kernel::game_commands());
+        absent.extend(crate::kernel::game_commands());
     }
     let read = command_tags(tags_of);
     CommandEnv {
         connections,
         functions: Arc::new(crate::instance::functions::of(packs, parts)),
-        disabled,
+        disabled: config.commands.disabled.iter().cloned().collect(),
+        absent,
         function_level: Some(config.function_permission_level),
         permissions: config.commands.permissions.clone(),
         access,

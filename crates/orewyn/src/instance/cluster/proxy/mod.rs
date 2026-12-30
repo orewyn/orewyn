@@ -96,7 +96,6 @@ impl Proxy {
         front.external(external, secret_file)?;
         front.fallback(fallback);
         front.successor(transfer_to.as_ref());
-        front.instance_command(config);
         let (host, plugins) =
             crate::instance::running::off_the_runtime(|| super::plugins::start(config, &metrics))?;
         front.plugins(plugins);

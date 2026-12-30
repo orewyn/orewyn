@@ -22,7 +22,8 @@ const LEVEL: u8 = 2;
 
 /// Whether the proxy takes the command from `player`.
 pub(crate) fn may(ctx: &EdgeContext, player: Uuid) -> bool {
-    ctx.shared.instance_command() && ctx.settings.access.level(player) >= LEVEL
+    // Only the edges of a proxy have the name of a game instance.
+    ctx.game.is_some() && ctx.shared.has_command(NAME) && ctx.settings.access.level(player) >= LEVEL
 }
 
 /// Takes a line or a request for completions of a player on a game instance.

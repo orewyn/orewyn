@@ -44,8 +44,6 @@ impl Front {
 
     pub(super) fn fallback(&self, _: &[String]) {}
 
-    pub(super) fn instance_command(&self, _: &Config) {}
-
     pub(super) fn successor(&self, _: Option<&(String, u16)>) {}
 
     pub(super) fn external(

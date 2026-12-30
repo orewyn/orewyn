@@ -6,18 +6,19 @@ use crate::common::clock::hurry;
 
 use super::{FLOOR, PLACED, survivor};
 use super::{collect, place_and_open};
-use common::building::{assert_blocks, dig, item, start, state_of, world};
+use common::building::{assert_blocks, dig, item, state_of, world};
 use common::inventory::{Player, some};
+use common::scene;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 
 #[tokio::test]
 async fn two_players_on_one_chest_never_duplicate_and_it_is_kept() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann chest");
-    instance.command("give Ann stone 10");
+    scene::give(&instance, "Ann", "chest", 1);
+    scene::give(&instance, "Ann", "stone", 10);
     ann.until(|p| p.own.at(36) == some("chest", 1) && p.own.at(37) == some("stone", 10))
         .await;
     ann.use_on(FLOOR).await;
@@ -69,7 +70,7 @@ async fn two_players_on_one_chest_never_duplicate_and_it_is_kept() {
     drop((ann, bob));
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     ann.use_on(PLACED).await;
     assert_eq!(ann.screen().at(3), some("stone", 10));
@@ -78,9 +79,9 @@ async fn two_players_on_one_chest_never_duplicate_and_it_is_kept() {
 
 #[tokio::test]
 async fn two_chests_side_by_side_are_one_large_chest() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann chest 2");
+    scene::give(&instance, "Ann", "chest", 2);
     ann.until(|p| p.own.at(36) == some("chest", 2)).await;
     ann.use_on([2, 62, 2]).await;
     ann.use_on([3, 62, 2]).await;
@@ -101,9 +102,9 @@ async fn two_chests_side_by_side_are_one_large_chest() {
 
 #[tokio::test]
 async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann oak_log 2");
+    scene::give(&instance, "Ann", "oak_log", 2);
     ann.until(|p| p.own.at(36) == some("oak_log", 2)).await;
     ann.pick(36).await;
     ann.pick(1).await;
@@ -116,7 +117,7 @@ async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
     })
     .await;
 
-    instance.command("give Ann crafting_table");
+    scene::give(&instance, "Ann", "crafting_table", 1);
     ann.until(|p| p.own.at(36) == some("crafting_table", 1))
         .await;
     place_and_open(&mut ann).await;
@@ -153,11 +154,11 @@ async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
     hurry();
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann furnace");
-    instance.command("give Ann raw_iron 8");
-    instance.command("give Ann coal");
+    scene::give(&instance, "Ann", "furnace", 1);
+    scene::give(&instance, "Ann", "raw_iron", 8);
+    scene::give(&instance, "Ann", "coal", 1);
     ann.until(|p| p.own.at(36) == some("furnace", 1) && p.own.at(38) == some("coal", 1))
         .await;
     place_and_open(&mut ann).await;
@@ -183,7 +184,7 @@ async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
     instance.shutdown().await;
 
     // The furnace goes on after the restart, with nobody looking.
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     // The time of one item and a little more, in ticks of the game.
     let cooked = instance.kernel_stats().ticks() + 220;
@@ -202,10 +203,10 @@ async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
 async fn a_filled_shulker_box_is_broken_and_placed_elsewhere_without_loss() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann shulker_box");
-    instance.command("give Ann stone 10");
+    scene::give(&instance, "Ann", "shulker_box", 1);
+    scene::give(&instance, "Ann", "stone", 10);
     ann.until(|p| p.own.at(36) == some("shulker_box", 1) && p.own.at(37) == some("stone", 10))
         .await;
     place_and_open(&mut ann).await;
@@ -229,7 +230,7 @@ async fn a_filled_shulker_box_is_broken_and_placed_elsewhere_without_loss() {
     drop(ann);
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     ann.client.select_slot(1).await.unwrap();
     ann.use_on([3, 62, 2]).await;
