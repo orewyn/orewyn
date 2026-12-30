@@ -60,7 +60,9 @@ A test waits until what it expects is there, and gives up only after a long limi
 | A block | `building::passes`, `templates::expect` |
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
-| That something does not come | `worlds::nothing_for` |
+| What happens in a fight or to the client's own player | `barriers::fights_until`, `effects_until` |
+| A number of game ticks to pass, as a cooldown takes | `barriers::ticks_pass` |
+| That something does not come | `worlds::nothing_for`, `no_other_for`, `no_effect_for`, `no_fight_for` |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
 To expect that something does not come, first wait for the last thing that does, then call `nothing_for` or `stays`. Never make a fixed wait longer to make a test pass.

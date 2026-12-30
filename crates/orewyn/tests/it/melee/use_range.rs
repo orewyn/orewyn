@@ -89,11 +89,9 @@ async fn a_screen_opens_past_the_clients_range_and_stays_open_a_block_farther() 
     let got = step_back(&instance, &mut ann, 1.8).await;
     assert!(!got.contains(&Seen::MenuClosed), "{got:?}");
     nothing_for(&mut ann, 600, |s| *s == Seen::MenuClosed).await;
-    // 7.6 away.
-    let mut got = step_back(&instance, &mut ann, 3.0).await;
-    if !got.contains(&Seen::MenuClosed) {
-        got.extend(seen_until(&mut ann, |got| got.contains(&Seen::MenuClosed)).await);
-    }
+    // 7.6 away. The screen may close in a later tick than the command, so no mark follows it.
+    instance.command("tp Ann -2.5 63 0.5");
+    let got = seen_until(&mut ann, |got| got.contains(&Seen::MenuClosed)).await;
     assert!(got.contains(&Seen::MenuClosed), "{got:?}");
     instance.shutdown().await;
 }

@@ -67,7 +67,7 @@ pub(crate) async fn equip(
     ann.take(got);
     // The item's cooldown starts over when it comes into the hand.
     let stats = instance.kernel_stats();
-    let ready = stats.ticks() + 14;
+    let ready = stats.ticks() + 6;
     ann.until(|_| stats.ticks() >= ready).await;
 }
 
