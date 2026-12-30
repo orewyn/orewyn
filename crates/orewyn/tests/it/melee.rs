@@ -17,6 +17,7 @@ use crate::mobs_hurt::{next, spawned};
 use common::clients::only;
 use common::worlds::{join, others_until};
 
+mod around;
 mod attributes;
 mod gear;
 mod hits;
