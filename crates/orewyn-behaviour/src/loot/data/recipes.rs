@@ -25,7 +25,10 @@ impl Smelting {
     pub(crate) fn of(content: &Content, tags: &Tags) -> Result<Self, LootError> {
         let mut results = BTreeMap::new();
         for (name, document) in &content.recipes {
-            match smelting(name, &document.json, tags) {
+            let json = document
+                .json()
+                .map_err(|e| LootError::invalid(name, e.to_string()))?;
+            match smelting(name, &json, tags) {
                 Ok(Some((inputs, output))) => {
                     for input in inputs {
                         results.entry(input).or_insert_with(|| output.clone());
