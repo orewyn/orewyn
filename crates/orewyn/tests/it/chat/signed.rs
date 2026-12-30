@@ -42,17 +42,22 @@ async fn enforces(instance: &Instance) -> bool {
     status["enforcesSecureChat"].as_bool().unwrap()
 }
 
+/// Waits until `instance`, with `chat-signing` at its default, has read the
+/// keys of the services: its status says so.
+async fn keys_read(instance: &Instance) {
+    let started = clock::now();
+    while !enforces(instance).await {
+        assert!(clock::since(started) < PATIENCE, "the keys are not read");
+        clock::sleep(Duration::from_millis(50)).await;
+    }
+}
+
 /// An online instance with the config `extra`, once it has read the keys of
 /// the services.
 async fn start(stub: &StubSessionService, extra: &str) -> Instance {
     let instance = common::start(&format!("{}{extra}", online(stub))).await;
-    // With `chat-signing` at its default, the status says when the keys are read.
     if !extra.contains("chat-signing") {
-        let started = clock::now();
-        while !enforces(&instance).await {
-            assert!(clock::since(started) < PATIENCE, "the keys are not read");
-            clock::sleep(Duration::from_millis(50)).await;
-        }
+        keys_read(&instance).await;
     }
     instance
 }

@@ -1,11 +1,8 @@
 //! Plugins remove signed messages (orewyn/orewyn#2624).
 
-use crate::common::clock;
-use std::time::Duration;
-
 use orewyn::tools::testclient::{ChatKind, StubSessionService};
 
-use super::{ANN, BOB, line, lines, online, signer};
+use super::{ANN, BOB, keys_read, line, lines, online, signer};
 use crate::common;
 use crate::common::movement::PATIENCE;
 use crate::common::worlds::{join, messages_until, seen};
@@ -18,7 +15,7 @@ async fn a_plugin_removes_a_signed_message_from_every_chat() {
     let cache = common::user_cache();
     let extra = format!("user-cache-file = {cache:?}\n{}", online(&stub));
     let instance = plugins::start(&only("test:chat"), &extra).await;
-    clock::sleep(Duration::from_secs(1)).await;
+    keys_read(&instance).await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
     lines(&mut ann, 0).await;
