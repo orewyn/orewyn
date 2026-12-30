@@ -10,7 +10,7 @@ use crate::common;
 
 use crate::placed_entities::put;
 use crate::placed_entities::shown;
-use common::building::{acked, joined, place, providers, start, world};
+use common::building::{ack_of, joined, place, providers, start, world};
 use common::plugins;
 use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
@@ -36,7 +36,7 @@ async fn build_scene(path: &Path) {
         place(&mut ann, "stone", [x, 62, 3], sequence * 2).await;
         place(&mut ann, "stone", [x, 63, 3], sequence * 2 + 1).await;
     }
-    assert_eq!(acked(&mut ann, 800).await, Some(5));
+    assert_eq!(ack_of(&mut ann, 5).await, Some(5));
     put(&mut ann, "item_frame", [-1, 64, 3], BlockFace::North, 20).await;
     put(&mut ann, "armor_stand", [2, 62, 1], BlockFace::Up, 21).await;
     instance.command("summon cow 0.5 63.0 1.5");

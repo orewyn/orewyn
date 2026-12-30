@@ -112,7 +112,7 @@ fn lowest_source(cells: &Cells<'_>, x: usize, z: usize) -> usize {
 fn layer(cells: &Cells<'_>, light: &[u8]) -> Vec<SectionLight> {
     (0..cells.sections + 2)
         .map(|s| {
-            let mut data = Box::new([0u8; LIGHT_BYTES]);
+            let mut data = [0u8; LIGHT_BYTES];
             for i in 0..4096 {
                 let (x, y, z) = (i & 15, i >> 8, (i >> 4) & 15);
                 let level = light[index(17 + x, s * 16 + 1 + y, 17 + z)];
@@ -122,7 +122,7 @@ fn layer(cells: &Cells<'_>, light: &[u8]) -> Vec<SectionLight> {
             if data.iter().all(|b| *b == first * 17) {
                 SectionLight::Uniform(first)
             } else {
-                SectionLight::Data(data)
+                SectionLight::Data(Arc::new(data))
             }
         })
         .collect()

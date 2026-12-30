@@ -3,9 +3,10 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::{StateRegistry, flag, new_block_entity, read_block};
+use super::{BlockEntry, StateRegistry, flag, new_block_entity};
 use crate::vanilla::worldgen::data::DataError;
 
 impl StateRegistry {
@@ -14,26 +15,19 @@ impl StateRegistry {
     /// # Errors
     /// When a report is missing or malformed.
     pub fn load(vanilla_dir: &Path) -> Result<Self, DataError> {
-        let read = |name: &str| -> Result<Value, DataError> {
-            let path = vanilla_dir.join("reports").join(name);
-            let text = std::fs::read_to_string(&path).map_err(|source| DataError::Read {
-                path: path.clone(),
-                source,
-            })?;
-            serde_json::from_str(&text).map_err(|source| DataError::Parse { path, source })
-        };
         crate::extraction::check(vanilla_dir)?;
+        let reports = vanilla_dir.join("reports");
         Self::from_reports(
-            &read("blocks.json")?,
-            &read("block_flags.json")?,
-            &read("block_classes.json")?,
-            &read("block_entities.json")?,
+            read(&reports, "blocks.json")?,
+            &read(&reports, "block_flags.json")?,
+            &read(&reports, "block_classes.json")?,
+            &read(&reports, "block_entities.json")?,
         )
     }
 
     /// The registry of the four reports, already read.
     pub(in crate::worldgen::features) fn from_reports(
-        report: &Value,
+        report: BTreeMap<String, BlockEntry>,
         flags: &Value,
         class_report: &Value,
         entity_report: &Value,
@@ -49,24 +43,19 @@ impl StateRegistry {
         let mut block_entities = Vec::new();
         let mut by_name = BTreeMap::new();
         let mut states = vec![(0, Vec::new()); flags.len()];
-        let object = report
-            .as_object()
-            .ok_or_else(|| DataError::invalid("blocks.json"))?;
-        let mut names: Vec<&String> = object.keys().collect();
-        names.sort();
-        for name in names {
+        for (name, entry) in report {
             let index = u32::try_from(blocks.len()).map_err(|_| DataError::invalid("blocks"))?;
-            let info = read_block(name, &object[name], index, &mut states)?;
+            let info = entry.record(name.clone(), index, &mut states);
             classes.push(
-                class_report[name]
+                class_report[&name]
                     .as_array()
                     .into_iter()
                     .flatten()
                     .filter_map(|c| c.as_str().map(str::to_owned))
                     .collect(),
             );
-            block_entities.push(new_block_entity(&entity_report[name])?);
-            by_name.insert(name.clone(), blocks.len());
+            block_entities.push(new_block_entity(&entity_report[&name])?);
+            by_name.insert(name, blocks.len());
             blocks.push(info);
         }
         // An extract from before 2026-12-23 marked no state as lava, so features took lava for
@@ -86,4 +75,14 @@ impl StateRegistry {
             by_text: std::sync::Mutex::default(),
         })
     }
+}
+
+/// Reads the report `name` of `reports`.
+fn read<T: DeserializeOwned>(reports: &Path, name: &str) -> Result<T, DataError> {
+    let path = reports.join(name);
+    let text = std::fs::read_to_string(&path).map_err(|source| DataError::Read {
+        path: path.clone(),
+        source,
+    })?;
+    serde_json::from_str(&text).map_err(|source| DataError::Parse { path, source })
 }

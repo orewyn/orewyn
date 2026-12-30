@@ -144,10 +144,11 @@ impl WorldChunks {
             return;
         };
         let chunk: &mut Chunk = Arc::make_mut(chunk);
+        let layers = chunk.light.make_mut();
         let layer = if sky {
-            &mut chunk.light.sky
+            &mut layers.sky
         } else {
-            &mut chunk.light.block
+            &mut layers.block
         };
         let Some(slot) = layer.get_mut(index).filter(|_| index < 64) else {
             return;
@@ -218,7 +219,7 @@ impl WorldChunks {
         let Some(chunk) = self.entries.get_mut(&job.pos).and_then(Entry::edit) else {
             return;
         };
-        chunk.light = light;
+        chunk.light = light.into();
         let mask = masks.entry(job.pos).or_default();
         (mask.0, mask.1) = (mask.0 | sky, mask.1 | block);
     }

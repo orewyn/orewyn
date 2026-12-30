@@ -36,12 +36,10 @@ impl PalettedContainer {
     pub fn wire(&self) -> WireView<'_> {
         match &self.repr {
             Repr::Single(v) => WireView::Single(*v),
-            Repr::Indirect {
-                palette, storage, ..
-            } => WireView::Indirect {
-                bits: storage.bits(),
-                palette,
-                words: storage.words(),
+            Repr::Indirect(inner) => WireView::Indirect {
+                bits: inner.storage.bits(),
+                palette: &inner.palette,
+                words: inner.storage.words(),
             },
             Repr::Direct(storage) => WireView::Direct {
                 bits: storage.bits(),
@@ -85,17 +83,13 @@ pub fn from_wire(
             if past < 1 << bits && any_from(bits, storage.words(), strategy.size(), past) {
                 return Err(bad("an entry indexes outside the palette"));
             }
-            Repr::Indirect {
-                kind,
-                palette,
-                storage,
-            }
+            Repr::indirect(kind, palette, storage)
         }
         Config::Direct { bits } => {
             if !palette.is_empty() {
                 return Err(bad("a direct container has no palette"));
             }
-            Repr::Direct(BitStorage::from_words(bits, strategy.size(), words)?)
+            Repr::direct(BitStorage::from_words(bits, strategy.size(), words)?)
         }
     };
     Ok(PalettedContainer { strategy, repr })
@@ -113,6 +107,6 @@ pub fn direct_from_words(
     let storage = BitStorage::from_words(strategy.global_bits().max(1), strategy.size(), words)?;
     Ok(PalettedContainer {
         strategy,
-        repr: Repr::Direct(storage),
+        repr: Repr::direct(storage),
     })
 }
