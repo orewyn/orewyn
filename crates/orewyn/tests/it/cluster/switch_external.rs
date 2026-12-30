@@ -110,3 +110,30 @@ async fn a_plugin_of_an_external_instance_moves_a_player() {
         instance.shutdown().await;
     }
 }
+
+/// A proxy with `instance` turned off takes no such line from its operator
+/// ([ADR-3425](../../../../docs/adr/ADR-3425-any-command-can-be-turned-off.md)).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_proxy_without_instance_leaves_the_line_to_the_external_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("external-off");
+    let lobby = external(&offline(&ops, "")).await;
+    let externals = [("lobby", at(lobby.local_addr()))];
+    let off = "commands.disabled = [\"instance\"]\n";
+    let (_package, games, proxy) = proxy(dir.path(), &ops, &externals, off).await;
+    let mut ann = join(proxy.local_addr(), "Ann").await;
+    seen(&mut ann, 400).await;
+    // The game instance has its own key, so this one moves.
+    switch(&mut ann, "instance lobby").await;
+
+    let got = format!(
+        "{:?}",
+        told(&mut ann, "instance game-1", "Unknown or incomplete").await
+    );
+    assert!(got.contains("Unknown or incomplete"), "{got}");
+
+    proxy.shutdown().await;
+    for instance in games.into_iter().chain([lobby]) {
+        instance.shutdown().await;
+    }
+}

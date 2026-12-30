@@ -166,6 +166,8 @@ pub(super) fn section_lines(plugin: &str, c: &CommandMethod) -> TokenStream {
 }
 
 fn section_line(plugin: &str, c: &CommandMethod, pattern: &str) -> TokenStream {
+    let name = |p: &str| p.split(' ').next().unwrap_or_default().to_owned();
+    let (own, written) = (name(&c.pattern), name(pattern));
     let mut line = serde_json::json!({
         "plugin": plugin,
         "syntax": pattern,
@@ -174,6 +176,7 @@ fn section_line(plugin: &str, c: &CommandMethod, pattern: &str) -> TokenStream {
         "description": c.description,
         "needs_player": c.needs_player,
         "suggests": c.suggesters.iter().map(|(_, a)| a).collect::<Vec<_>>(),
+        "alias_of": (own != written).then_some(own),
     })
     .to_string();
     line.push('\n');

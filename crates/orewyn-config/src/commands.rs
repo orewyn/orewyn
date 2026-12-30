@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct CommandsFile {
-    /// Built-in commands that are turned off.
+    /// The commands that are turned off, by name.
     pub disabled: Vec<String>,
     /// The level of a named permission, in place of the plugin's default.
     pub permissions: BTreeMap<String, u8>,

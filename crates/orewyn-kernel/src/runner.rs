@@ -144,6 +144,7 @@ fn start(st: &mut State, world_set: &WorldSet) {
     st.load_persistent(world_set);
     st.load_saved_scoreboard();
     st.publish_commands();
+    st.warn_unknown_disabled();
     st.publish_templates();
 }
 
