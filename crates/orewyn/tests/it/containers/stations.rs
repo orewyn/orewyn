@@ -10,8 +10,10 @@ use crate::common::clock::hurry;
 use super::{FLOOR, PLACED, place_and_open};
 use common::building::{assert_blocks, give_ann, item, joined, start, state_of, world};
 use common::inventory::{Player, some};
+use common::worlds::until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
+use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 
 /// Ann with the items in the hotbar, in order, in survival.
 async fn ann_with(instance: &Instance, items: &[&str]) -> Player {
@@ -29,14 +31,12 @@ async fn a_stonecutter_cuts_the_chosen_recipe() {
     // The input, the result, 27 main slots, then the hotbar, whose second slot has the stone.
     ann.click(window, 30, 0, ContainerInput::QuickMove).await;
     ann.client.click_button(window, 0).await.unwrap();
-    ann.wait(400).await;
-    assert_eq!(ann.screen().at(0), some("stone", 10));
-    assert!(ann.screen().at(1).is_some(), "{:?}", ann.screen());
-    assert_eq!(ann.data.get(&0), Some(&0));
+    ann.until(|p| p.data.get(&0) == Some(&0) && p.screen().at(1).is_some())
+        .await;
+    ann.until_shows(&[(0, some("stone", 10))]).await;
     ann.click(window, 1, 0, ContainerInput::Pickup).await;
-    ann.wait(400).await;
-    assert!(ann.screen().cursor.is_some());
-    assert_eq!(ann.screen().at(0), some("stone", 9));
+    ann.until(|p| p.screen().cursor.is_some()).await;
+    ann.until_shows(&[(0, some("stone", 9))]).await;
     instance.shutdown().await;
 }
 
@@ -56,8 +56,7 @@ async fn a_smithing_table_trims_armour_once() {
     for from in [32, 33, 34] {
         ann.click(window, from, 0, ContainerInput::QuickMove).await;
     }
-    ann.wait(400).await;
-    assert_eq!(ann.screen().at(3), some("iron_boots", 1));
+    ann.until_shows(&[(3, some("iron_boots", 1))]).await;
     let trimmed = ann.screen().components.iter().find(|c| c.0 == 3);
     assert!(
         trimmed.is_some_and(|c| c.1.contains("Trim")),
@@ -65,15 +64,13 @@ async fn a_smithing_table_trims_armour_once() {
         ann.screen()
     );
     ann.click(window, 3, 0, ContainerInput::Pickup).await;
-    ann.wait(400).await;
-    let screen = ann.screen();
-    assert_eq!(screen.at(0), some("bolt_armor_trim_smithing_template", 1));
-    assert_eq!((screen.at(1), screen.at(2)), (None, some("diamond", 1)));
+    let template = some("bolt_armor_trim_smithing_template", 1);
+    ann.until_shows(&[(0, template), (1, None), (2, some("diamond", 1))])
+        .await;
     // The same trim again makes nothing.
     ann.click(window, 1, 0, ContainerInput::Pickup).await;
-    ann.wait(400).await;
-    assert_eq!(ann.screen().at(1), some("iron_boots", 1));
-    assert_eq!(ann.screen().at(3), None);
+    ann.until_shows(&[(1, some("iron_boots", 1)), (3, None)])
+        .await;
     instance.shutdown().await;
 }
 
@@ -85,12 +82,12 @@ async fn leather_armour_is_dyed_in_the_inventory_grid() {
         ann.pick(from).await;
         ann.pick(to).await;
     }
-    ann.wait(400).await;
-    assert_eq!(ann.own.at(0), some("leather_chestplate", 1));
+    ann.until(|p| p.own.at(0) == some("leather_chestplate", 1))
+        .await;
     ann.pick(0).await;
-    ann.wait(300).await;
+    ann.until(|p| p.own.cursor == some("leather_chestplate", 1))
+        .await;
     assert_eq!((ann.own.at(1), ann.own.at(2)), (None, None));
-    assert_eq!(ann.own.cursor, some("leather_chestplate", 1));
     instance.shutdown().await;
 }
 
@@ -105,10 +102,17 @@ async fn food_cooks_on_a_campfire_and_drops_when_it_is_done() {
     assert_eq!(ann.own.total(item("beef")), 0);
     ann.client.select_slot(8).await.unwrap();
     // 600 ticks, then it drops and Ann, who stands beside the fire, walks into it.
-    ann.wait(32_000).await;
+    let cooked = item("cooked_beef");
+    let lies = |got: &[Seen]| {
+        got.iter()
+            .any(|s| matches!(s, Seen::Dropped(Dropped::Item(_, d)) if d.item == cooked))
+    };
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut ann.client, read, lies).await;
+    assert!(lies(&got), "{got:?}");
+    ann.take(got);
     instance.command("tp Ann 2.5 63.5 0.5");
-    ann.wait(2_000).await;
-    assert_eq!(ann.own.total(item("cooked_beef")), 1);
+    ann.until(|p| p.own.total(cooked) == 1).await;
     instance.shutdown().await;
 }
 
