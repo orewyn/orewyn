@@ -122,7 +122,7 @@ impl Reload {
         });
         Ok(Box::new(DataSet {
             tags: registries.tags,
-            combat: Arc::new(CombatData::load_with(&version, &content.tags)?),
+            combat: Arc::new(CombatData::load_with(&version, &content)?),
             command_tags: commands::command_tags(&content.tags),
             functions: Arc::new(functions::of(&packs, parts)),
             paths: self.paths(&version, &content),

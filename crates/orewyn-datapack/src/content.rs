@@ -41,6 +41,11 @@ pub struct Content {
     /// The files of the biomes that packs and plugins add, by ID, which whoever adds them
     /// fills in: their environment attributes are read where they are.
     pub added_biomes: BTreeMap<String, Value>,
+    /// The files of the enchantments that are added, by ID, filled in the same way: a fight
+    /// reads their effects.
+    pub added_enchantments: BTreeMap<String, Value>,
+    /// The files of the added damage types, filled in the same way.
+    pub added_damage_types: BTreeMap<String, Value>,
 }
 
 /// The `.json` files under `dir`, each named `prefix/<path>`, in name order.
@@ -161,6 +166,8 @@ impl Reading {
             loot: self.loot,
             advancements: self.advancements,
             added_biomes: BTreeMap::new(),
+            added_enchantments: BTreeMap::new(),
+            added_damage_types: BTreeMap::new(),
         }
     }
 

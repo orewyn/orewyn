@@ -5,7 +5,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use crate::model::EquipmentSlot;
 
-use crate::kernel::combat::{Cause, Enchant, Enchantment, Source};
+use crate::kernel::combat::{Cause, Enchantment, Source};
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -13,16 +13,26 @@ use crate::kernel::tick::State;
 use super::blow::Blow;
 use crate::kernel::inventory::enchantments::ARMOR;
 
-/// The part of a burning time that each level of fire protection takes away.
-const FIRE_PROTECTION_PER_LEVEL: f32 = 0.15;
 /// The durability that a piece loses when its thorns hurt.
 const THORNS_WEAR: u32 = 2;
 
 impl State {
-    fn worn_enchantments(&self, player: EntityId) -> impl Iterator<Item = Enchantment> {
-        ARMOR
-            .into_iter()
-            .flat_map(move |slot| self.enchantments_in(player, slot))
+    /// The share of a burning time that the worn enchantments change, such as -0.6.
+    fn burning_change(&self, player: EntityId) -> f32 {
+        let Some(data) = &self.player_settings.combat else {
+            return 0.0;
+        };
+        let mut change = 0.0;
+        for slot in ARMOR {
+            for on in self.enchantments_in(player, slot) {
+                let changes = data.enchantments.modifiers(on, "armor");
+                let burning = changes.iter().filter(|(name, _)| name == "burning_time");
+                #[expect(clippy::cast_possible_truncation, reason = "a small share")]
+                let amounts = burning.map(|(_, modifier)| modifier.amount as f32);
+                change += amounts.sum::<f32>();
+            }
+        }
+        change
     }
 
     /// What the enchantments of both do after a blow that hurt.
@@ -104,16 +114,12 @@ impl State {
         if seconds <= 0.0 || !self.members.contains_key(&player) {
             return;
         }
-        let protected: f32 = self
-            .worn_enchantments(player)
-            .filter(|e| e.kind == Enchant::FireProtection)
-            .map(|e| f32::from(e.level) * FIRE_PROTECTION_PER_LEVEL)
-            .sum();
+        let change = self.burning_change(player);
         #[expect(
             clippy::cast_possible_truncation,
             reason = "a few hundred ticks at most"
         )]
-        let ticks = (seconds * 20.0 * (1.0 - protected).max(0.0)).ceil() as i32;
+        let ticks = (seconds * 20.0 * (1.0 + change).max(0.0)).ceil() as i32;
         let exposure = self.exposure(player);
         exposure.fire = exposure.fire.max(ticks);
     }

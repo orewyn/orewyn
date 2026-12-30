@@ -268,6 +268,25 @@ impl Config {
     }
 }
 
+/// Adds a key to its settings file, under the TOML name, and to a JSON and a
+/// YAML file, and says what each call gave to each player who joins.
+#[orewyn::plugin(id = "test:add-settings")]
+struct AddSettings;
+
+#[orewyn::handlers(id = "test:add-settings")]
+impl AddSettings {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !joined(event) {
+            return;
+        }
+        for path in ["config.toml", "kits.json", "kits.yml"] {
+            let added = ctx.add_setting(path, "arena.size", "8", "Players in an arena.");
+            let _ = ctx.tell(event.player, &format!("{path} {added:?}"));
+        }
+    }
+}
+
 /// Says its JSON settings and the errors of its files to each player who joins,
 /// and again when a file changes.
 #[orewyn::plugin(id = "test:json-settings")]
@@ -462,6 +481,7 @@ orewyn::export!(
     Info,
     Settings,
     JsonSettings,
+    AddSettings,
     YamlSettings,
     ChildSettings,
     Config,

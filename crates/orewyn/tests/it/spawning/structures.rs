@@ -57,7 +57,8 @@ impl WorldGenerator for Built {
         chunk.opaque = structures_opaque(&ChunkStructures {
             starts,
             references: vec![(self.id.to_owned(), vec![(self.start, 0)])],
-        });
+        })
+        .into();
         Ok(chunk)
     }
 

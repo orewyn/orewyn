@@ -59,6 +59,9 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "root" => ctx.set_attribute_any(uuid, "movement_speed", 0.0),
         "unroot" => ctx.reset_attribute_any(uuid, "movement_speed"),
         "damage" => ctx.damage_any(uuid, "magic", 2.0),
+        // A type that a data pack of the test adds (#2620).
+        "zap" => ctx.damage_any(uuid, "t:zap", 4.0),
+        "zap-dead" => ctx.damage_any(uuid, "t:zap", 100.0),
         "equip" => ctx.equip_any(
             uuid,
             &[(EquipmentSlot::Head, Some(Item::new("diamond_helmet")))],
