@@ -9,6 +9,7 @@ use wasmtime::component::LinkerInstance;
 
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{STRUCTURES, failed};
+use crate::plugin::host::host_biomes;
 use crate::plugin::host::host_nearest;
 use crate::plugin::host::later;
 use crate::plugin::host::locate::{Search, Work};
@@ -22,9 +23,10 @@ const MAX_NAME: usize = 256;
 const BORDER: i32 = 30_000_000;
 
 /// Whether the searches of the search thread answer `function`: `host:structures/query`,
-/// and `locate-biome` and `locate-point` of `host:blocks/read`.
+/// and `locate-biome`, `locate-point` and `fetch-biomes` of `host:blocks/read`.
 pub(crate) fn answers(contract: &str, function: &str) -> bool {
-    contract == STRUCTURES || (contract == "host:blocks/read" && function.starts_with("locate-"))
+    let blocks = function.starts_with("locate-") || function == "fetch-biomes";
+    contract == STRUCTURES || (contract == "host:blocks/read" && blocks)
 }
 
 /// Defines one of these functions for one plugin.
@@ -36,6 +38,9 @@ pub(crate) fn link(
 ) -> wasmtime::Result<()> {
     if function.starts_with("locate-") {
         return host_nearest::link(def, function, services, worlds);
+    }
+    if function == "fetch-biomes" {
+        return host_biomes::link(def, function, services, worlds);
     }
     let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
     let find = function == "find";

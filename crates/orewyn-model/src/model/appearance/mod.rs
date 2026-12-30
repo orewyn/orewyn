@@ -11,7 +11,7 @@ mod tests;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::tag::Tag;
-use orewyn_shared::world::{SavedCart, SavedPlaced};
+use orewyn_shared::world::{BlockRegistry, SavedCart, SavedPlaced};
 
 use super::{Metadata, MetadataValue, VariantRegistry};
 
@@ -54,6 +54,14 @@ pub trait AppearanceFormat {
     /// The new minecart `cart` with what `data`, entity NBT from an item, says of it. `None`
     /// if the two make no cart.
     fn cart_with(&self, cart: &SavedCart, data: &[u8]) -> Option<SavedCart>;
+
+    /// The block state that the saved `carriedBlockState` of the network NBT `nbt` of an
+    /// enderman names. `None` for none, air and a name that `blocks` lacks.
+    fn carried_block(&self, blocks: &BlockRegistry, nbt: &[u8]) -> Option<u32>;
+
+    /// `nbt` with the `carriedBlockState` of the block state `state`; without it for 0,
+    /// air, and as it was for a state that `blocks` lacks.
+    fn with_carried_block(&self, blocks: &BlockRegistry, nbt: &[u8], state: u32) -> Vec<u8>;
 
     /// The saved compound of a minecart as network NBT. `None` for a cart that cannot be
     /// written.
@@ -190,6 +198,7 @@ impl Packed {
                 Out::Int => MetadataValue::Int(value),
                 Out::SnifferState => MetadataValue::SnifferState(value.to_le_bytes()[0]),
                 Out::Bool => MetadataValue::Bool(value != 0),
+                Out::OptionalBlockState => MetadataValue::OptionalBlockState(value),
                 // A client takes a mob for angry until this time: never, or always.
                 Out::AngerEnd => MetadataValue::Long(if value != 0 { i64::MAX } else { -1 }),
                 Out::Direction => MetadataValue::Direction(value.to_le_bytes()[0]),

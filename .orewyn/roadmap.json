@@ -103,6 +103,7 @@
         { "title": "Leads between entities and shearing gear off mobs", "status": "open" },
         { "title": "Extending maps", "status": "open" },
         { "title": "Treasure maps of loot point at their structures", "status": "built" },
+        { "title": "Plugins hear of the maps of loot and read the generator's biomes for them", "status": "built" },
         { "title": "The biome preview of treasure and explorer maps", "status": "open" },
         { "title": "Armour trims", "status": "open" }
       ]
@@ -133,6 +134,7 @@
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Ender dragon that flies, with hit parts and phases for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
+        { "title": "Endermen that carry blocks and open their mouths for plugins", "status": "built" },
         { "title": "Plugin mobs that turn projectiles away", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "open" },
@@ -244,7 +246,8 @@
         { "title": "The tick as an event a plugin subscribes to", "status": "built" },
         { "title": "Tick handlers that never hold the tick", "status": "open" },
         { "title": "Loot tables, item modifiers and dialogs written out by a plugin", "status": "built" },
-        { "title": "Predicates written out by a plugin", "status": "built" }
+        { "title": "Predicates written out by a plugin", "status": "built" },
+        { "title": "A styled reason when a plugin kicks a player", "status": "built" }
       ]
     }
   ]

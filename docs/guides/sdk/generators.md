@@ -121,6 +121,10 @@ Provide `orewyn:world-gen/structures` beside the generator, with `#[orewyn::prov
 
 A typed `/locate` or `/place structure` runs beside the ticks. In a function or a command block it holds up the tick.
 
+## Give biomes at positions
+
+Provide `orewyn:world-gen/biomes` beside the generator, so that a plugin can read the biomes of ground that was never generated with `ctx.fetch_biomes`, such as for the preview on a treasure map. `at(world, about, positions)` gets block positions (`orewyn::chunks::codec::decode_block_positions`) and returns one biome ID for each, in their order (`encode_biome_ids`). Give the biome that `generate` would put there. A generator without the interface gives no biomes. `test/plugins/landmarks` and `test/plugins/preview` are the two sides.
+
 ## Blend with old chunks
 
 With the permission `host:old-chunks/read`, `orewyn::old_chunks::old(world, x, z)` gives the stored chunk at those chunk coordinates if an older version generated it, with the sections of its old terrain and the surface heights that vanilla saved. It works in `generate`, for the worlds of the config. `orewyn::old_chunks::keep_heights` saves the blending heights of an old chunk, as vanilla does.

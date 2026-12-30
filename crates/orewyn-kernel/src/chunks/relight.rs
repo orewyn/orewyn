@@ -66,7 +66,10 @@ impl WorldChunks {
     /// Notes that the block at `pos` changed from `old` to `new`.
     pub(super) fn mark_relight(&mut self, pos: Pos, old: u32, new: u32) {
         let lighting = self.providers.lighting.as_ref();
-        if lighting.is_some_and(|l| l.changes_light(old, new)) {
+        if lighting.is_some_and(|l| {
+            l.changes_light(old, new)
+                && !(l.only_dims_falling_light(old, new) && self.shaded(l.as_ref(), pos))
+        }) {
             self.light_changes.push(pos);
         }
     }
@@ -101,12 +104,14 @@ impl WorldChunks {
             let (keep, whole): (Vec<Pos>, Vec<Pos>) = updates.into_iter().partition(|&pos| {
                 per_chunk.get(&chunk_of(pos)) <= Some(&MOST_UPDATES)
                     && square(chunk_of(pos), 1)
-                        .all(|c| !self.relight.contains(&c) && self.full(c).is_some())
+                        .all(|c| !self.relight.contains(c) && self.full(c).is_some())
             });
             if whole.is_empty() {
                 return keep;
             }
-            self.relight.extend(whole.into_iter().flat_map(reached));
+            for pos in whole.into_iter().flat_map(reached) {
+                self.relight.insert(pos);
+            }
             updates = keep;
         }
     }
@@ -171,7 +176,7 @@ impl WorldChunks {
     fn light_whole(&mut self, pool: &Pool, masks: &mut Masks) {
         let mut jobs = Vec::new();
         while jobs.len() < PER_TICK {
-            let Some(pos) = self.relight.pop_first() else {
+            let Some(pos) = self.relight.pop() else {
                 break;
             };
             // A chunk that is not full is lit later, with the new blocks, or is being lit now

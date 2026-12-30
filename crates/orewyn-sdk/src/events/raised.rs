@@ -220,6 +220,8 @@ pub enum Raised {
     LightningStrike(super::lightning::LightningStrike),
     /// `orewyn:loot/load`.
     LootLoad(super::loot::LootLoad),
+    /// `orewyn:loot/map`.
+    LootMap(super::loot::LootMap),
     /// `orewyn:recipe/load`.
     RecipeLoad(super::recipe::RecipeLoad),
     /// `orewyn:advancement/load`.

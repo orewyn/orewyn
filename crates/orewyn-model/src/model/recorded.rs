@@ -101,6 +101,8 @@ pub enum Input {
     Said(crate::model::ClusterSaid),
     /// A call of a management client.
     Management(crate::model::management::ManagementCall),
+    /// The biomes that a generator puts at positions.
+    Biomes(Box<HostReply>),
 }
 
 /// What the edge side keeps after it fed one [`Input`]: the places where the
@@ -157,6 +159,7 @@ impl EdgeLink {
             Input::Database(reply) => answered(&self.database(reply), "database reply"),
             Input::Located(reply) => answered(&self.located(reply), "structure search"),
             Input::Nearest(reply) => answered(&self.nearest(reply), "nearest search"),
+            Input::Biomes(reply) => answered(&self.biomes(reply), "biomes of a generator"),
             Input::Folder(change) => {
                 if !self.folder(*change) {
                     tracing::warn!("a replayed folder change found the queue full");

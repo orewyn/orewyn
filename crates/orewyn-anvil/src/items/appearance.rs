@@ -6,7 +6,7 @@
 //! metadata values for the references.
 
 use orewyn_shared::world::tag::{Compound, Tag};
-use orewyn_shared::world::{SavedCart, SavedPlaced};
+use orewyn_shared::world::{BlockRegistry, SavedCart, SavedPlaced};
 
 use super::{VanillaContainers, decode, stack::int};
 use crate::convert::{cart_compound, cart_of, cart_with, stand_with};
@@ -16,6 +16,7 @@ use crate::tag::bytes_or_none;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 pub(super) mod bucket;
+mod enderman;
 mod interactive;
 mod mannequin;
 pub(super) mod name;
@@ -43,6 +44,14 @@ impl AppearanceFormat for VanillaContainers {
             mannequin::show(&c, &mut out);
         }
         out.finish()
+    }
+
+    fn carried_block(&self, blocks: &BlockRegistry, nbt: &[u8]) -> Option<u32> {
+        enderman::carried(blocks, &decode(nbt))
+    }
+
+    fn with_carried_block(&self, blocks: &BlockRegistry, nbt: &[u8], state: u32) -> Vec<u8> {
+        encode_to_vec(&enderman::carry(blocks, decode(nbt), state))
     }
 
     fn stand_with(&self, stand: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced> {

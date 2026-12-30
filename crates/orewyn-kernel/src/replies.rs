@@ -5,6 +5,9 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::Job;
 use crate::model::{HostReply, Input};
 
+/// The sender of the answers of `fetch-biomes` of `host:blocks`.
+pub(crate) const BIOMES_SENDER: &str = "host:blocks/biomes";
+
 impl State {
     /// Records the answer of a job, frees its place and delivers it.
     pub(crate) fn job_reply(

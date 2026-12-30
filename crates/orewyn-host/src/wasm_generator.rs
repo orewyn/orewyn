@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use crate::kernel::SharedHandles;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
+use crate::plugin::contracts::generated::orewyn_world_gen_biomes as biomes_api;
 use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
 use crate::plugin::contracts::generated::orewyn_world_gen_tiles as tiles_api;
 use crate::plugin::contracts::{ContractError, Handle, Registry};
@@ -25,6 +26,7 @@ use orewyn_shared::world::Chunk;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, check_dimension};
 
 use crate::plugin::host::BootError;
+use biomes_api::WorldGenBiomes;
 use structures_api::WorldGenStructures;
 use tiles_api::WorldGenTiles;
 use world_gen_api::WorldGenApi;
@@ -42,6 +44,7 @@ struct Bound {
     api: Arc<dyn WorldGenApi>,
     handles: SharedHandles,
     structures: Option<Arc<dyn WorldGenStructures>>,
+    biomes: Option<Arc<dyn WorldGenBiomes>>,
     tiles: Option<Arc<dyn WorldGenTiles>>,
 }
 
@@ -120,6 +123,7 @@ impl WasmGenerator {
             api,
             handles: handles.clone(),
             structures: structures_api::get(registry).filter(|_| ours(structures_api::INFO.id)),
+            biomes: biomes_api::get(registry).filter(|_| ours(biomes_api::INFO.id)),
             tiles: tiles_api::get(registry).filter(|_| ours(tiles_api::INFO.id)),
         });
         let worlds = self

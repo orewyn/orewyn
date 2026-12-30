@@ -147,19 +147,4 @@ impl State {
         self.show_window(player);
         Ok(())
     }
-
-    /// Lays out what a bundle held that is about to be destroyed where it lies.
-    pub(crate) fn spill_bundle(&mut self, entity: EntityId) {
-        let Some(e) = self.entities.all.get(&entity) else {
-            return;
-        };
-        let held = e.loose.as_ref().and_then(|l| l.item());
-        let Some(bundle) = held.and_then(|s| self.bundle(s)) else {
-            return;
-        };
-        let (world, at) = (e.world().to_owned(), e.position);
-        for stack in bundle.stacks {
-            self.fling_item(&world, at, [0.0, 0.2, 0.0], stack);
-        }
-    }
 }
