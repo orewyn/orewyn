@@ -2,12 +2,15 @@
 
 use crate::common;
 
+use super::commands::replies::reply;
+use common::answers::{answered, up_to_now};
 use common::clients::only;
-use common::lists::{Lists, offline, run};
+use common::lists::{Lists, offline};
 use common::logs;
 use common::plugins;
 use common::rcon;
-use common::worlds::{join, message, seen};
+use common::worlds::{join, message};
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -23,11 +26,9 @@ fn two_operators(name: &str) -> Lists {
     lists
 }
 
-/// The messages that a client hears in the next moments.
-async fn heard(client: &mut TestClient) -> Vec<Seen> {
-    let mut got = seen(client, 400).await;
-    got.retain(|s| matches!(s, Seen::Message(_)));
-    got
+/// The messages that a client has heard up to now.
+async fn heard(instance: &Instance, client: &mut TestClient) -> Vec<Seen> {
+    messages(up_to_now(instance, client).await)
 }
 
 fn messages(mut got: Vec<Seen>) -> Vec<Seen> {
@@ -43,39 +44,39 @@ async fn other_operators_hear_what_changed_until_the_rule_is_off() {
     let (mut bob, _) = join(&instance, "Bob").await;
     let (mut cat, _) = join(&instance, "Cat").await;
     for client in [&mut ann, &mut bob, &mut cat] {
-        heard(client).await;
+        heard(&instance, client).await;
     }
 
-    let answer = messages(run(&mut ann, "time set noon").await);
+    let answer = messages(answered(&mut ann, "time set noon").await);
     assert_eq!(answer, [message("Set the time to 6000")]);
     let told = message("[gray][Ann: Set the time to 6000]");
-    assert_eq!(heard(&mut bob).await, [told]);
-    assert_eq!(heard(&mut cat).await, []);
+    assert_eq!(heard(&instance, &mut bob).await, [told]);
+    assert_eq!(heard(&instance, &mut cat).await, []);
 
     // A question and a failure concern nobody else.
-    run(&mut ann, "time query daytime").await;
-    run(&mut ann, "give Ann no_such_item").await;
-    assert_eq!(heard(&mut bob).await, []);
+    answered(&mut ann, "time query daytime").await;
+    answered(&mut ann, "give Ann no_such_item").await;
+    assert_eq!(heard(&instance, &mut bob).await, []);
 
     instance.command("time set night");
     let told = [message("[gray][Server: Set the time to 13000]")];
-    assert_eq!(heard(&mut ann).await, told);
-    assert_eq!(heard(&mut bob).await, told);
+    assert_eq!(heard(&instance, &mut ann).await, told);
+    assert_eq!(heard(&instance, &mut bob).await, told);
     let mut admin = rcon::logged_in(&instance).await;
     assert_eq!(admin.run("time set day").await, "Set the time to 1000");
     let told = [message("[gray][Rcon: Set the time to 1000]")];
-    assert_eq!(heard(&mut ann).await, told);
-    assert_eq!(heard(&mut bob).await, told);
-    assert_eq!(heard(&mut cat).await, []);
+    assert_eq!(heard(&instance, &mut ann).await, told);
+    assert_eq!(heard(&instance, &mut bob).await, told);
+    assert_eq!(heard(&instance, &mut cat).await, []);
 
     // With the rule off a player hears no answer either; RCON still does.
     let off = "gamerule send_command_feedback false";
-    assert_eq!(messages(run(&mut ann, off).await), []);
-    assert_eq!(messages(run(&mut ann, "time set noon").await), []);
+    assert_eq!(messages(answered(&mut ann, off).await), []);
+    assert_eq!(messages(answered(&mut ann, "time set noon").await), []);
     assert_eq!(admin.run("time set day").await, "Set the time to 1000");
-    assert_eq!(heard(&mut ann).await, []);
-    assert_eq!(heard(&mut bob).await, []);
-    let refused = messages(run(&mut ann, "give Ann no_such_item").await);
+    assert_eq!(heard(&instance, &mut ann).await, []);
+    assert_eq!(heard(&instance, &mut bob).await, []);
+    let refused = messages(answered(&mut ann, "give Ann no_such_item").await);
     assert_eq!(refused, [message("Unknown item 'no_such_item'")]);
     instance.shutdown().await;
 }
@@ -86,11 +87,11 @@ async fn the_console_and_rcon_keys_keep_operators_uninformed() {
     let keys = "broadcast-console-to-ops = false\nbroadcast-rcon-to-ops = false\n";
     let instance = common::start(&offline(&lists, &format!("{keys}{}", rcon::CONFIG))).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    heard(&mut ann).await;
+    heard(&instance, &mut ann).await;
     instance.command("time set night");
     let mut admin = rcon::logged_in(&instance).await;
     assert_eq!(admin.run("time set day").await, "Set the time to 1000");
-    assert_eq!(heard(&mut ann).await, []);
+    assert_eq!(heard(&instance, &mut ann).await, []);
     instance.shutdown().await;
 }
 
@@ -100,29 +101,30 @@ async fn the_console_logs_what_players_and_rcon_changed_while_the_rule_is_on() {
     let lists = two_operators("feedback-log");
     let instance = common::start(&offline(&lists, rcon::CONFIG)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    heard(&mut ann).await;
+    heard(&instance, &mut ann).await;
     let logged = |line: &str| logs::has_line(&["orewyn::console", line]);
 
-    run(&mut ann, "time set noon").await;
+    answered(&mut ann, "time set noon").await;
     assert!(logged("[Ann: Set the time to 6000]"));
     let mut admin = rcon::logged_in(&instance).await;
     admin.run("time set day").await;
     assert!(logged("[Rcon: Set the time to 1000]"));
     instance.command("time set night");
-    run(&mut ann, "time query daytime").await;
+    up_to_now(&instance, &mut ann).await;
+    answered(&mut ann, "time query daytime").await;
     assert!(!logged("[Server:"));
     assert!(!logged("[Ann: The time"));
 
     // The log has its own rule: the operators' lines being off does not stop it.
-    run(&mut ann, "gamerule send_command_feedback false").await;
-    run(&mut ann, "time set noon").await;
+    answered(&mut ann, "gamerule send_command_feedback false").await;
+    answered(&mut ann, "time set noon").await;
     let from = logs::lines().len();
-    run(&mut ann, "time set day").await;
+    answered(&mut ann, "time set day").await;
     assert!(logs::has_line_since(from, &["[Ann: Set the time to 1000]"]));
 
-    run(&mut ann, "gamerule log_admin_commands false").await;
+    answered(&mut ann, "gamerule log_admin_commands false").await;
     let from = logs::lines().len();
-    run(&mut ann, "time set noon").await;
+    answered(&mut ann, "time set noon").await;
     admin.run("time set day").await;
     assert!(!logs::has_line_since(from, &["[Ann:"]));
     assert!(!logs::has_line_since(from, &["[Rcon:"]));
@@ -137,43 +139,47 @@ async fn a_plugin_command_is_heard_as_a_built_in_one_is() {
     let instance = plugins::start(&dir, &format!("{}{}", lists.toml(), rcon::CONFIG)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    heard(&mut ann).await;
-    heard(&mut bob).await;
+    heard(&instance, &mut ann).await;
+    heard(&instance, &mut bob).await;
     let mut admin = rcon::logged_in(&instance).await;
 
-    let answer = messages(run(&mut ann, "mark 3 70 3").await);
+    let answer = messages(reply(&mut ann, "mark 3 70 3").await);
     assert_eq!(answer, [message("Marked 3 70 3")]);
     assert_eq!(
-        heard(&mut bob).await,
+        heard(&instance, &mut bob).await,
         [message("[gray][Ann: Marked 3 70 3]")]
     );
     let line = ["orewyn::console", "[Ann: Marked 3 70 3]", "test:commands"];
     assert!(logs::has_line(&line), "{:?}", logs::lines());
     // Under `execute as`, the name is that of the executor and the sender hears the answer.
-    let answer = messages(run(&mut ann, "execute as Bob run mark 4 70 4").await);
+    let answer = messages(reply(&mut ann, "execute as Bob run mark 4 70 4").await);
     assert_eq!(answer, [message("Marked 4 70 4")]);
     assert_eq!(
-        heard(&mut bob).await,
+        heard(&instance, &mut bob).await,
         [message("[gray][Bob: Marked 4 70 4]")]
     );
     assert_eq!(admin.run("mark 5 70 5").await, "Marked 5 70 5");
     assert_eq!(
-        heard(&mut bob).await,
+        heard(&instance, &mut bob).await,
         [message("[gray][Rcon: Marked 5 70 5]")]
     );
-    heard(&mut ann).await;
+    heard(&instance, &mut ann).await;
 
-    run(&mut ann, "gamerule send_command_feedback false").await;
-    heard(&mut bob).await;
+    answered(&mut ann, "gamerule send_command_feedback false").await;
+    heard(&instance, &mut bob).await;
     let from = logs::lines().len();
-    assert_eq!(messages(run(&mut ann, "mark 6 70 6").await), []);
-    assert_eq!(heard(&mut bob).await, []);
-    assert!(logs::has_line_since(from, &["[Ann: Marked 6 70 6]"]));
+    // The plugin takes commands in their order, so it is done with this one once it has
+    // answered the next, which RCON sends.
+    ann.command("mark 6 70 6").await.unwrap();
     assert_eq!(admin.run("mark 7 70 7").await, "Marked 7 70 7");
+    assert_eq!(heard(&instance, &mut ann).await, []);
+    assert_eq!(heard(&instance, &mut bob).await, []);
+    assert!(logs::has_line_since(from, &["[Ann: Marked 6 70 6]"]));
 
-    run(&mut ann, "gamerule log_admin_commands false").await;
+    answered(&mut ann, "gamerule log_admin_commands false").await;
     let from = logs::lines().len();
-    run(&mut ann, "mark 8 70 8").await;
+    ann.command("mark 8 70 8").await.unwrap();
+    assert_eq!(admin.run("mark 9 70 9").await, "Marked 9 70 9");
     assert!(!logs::has_line_since(from, &["[Ann:"]));
     instance.shutdown().await;
 }

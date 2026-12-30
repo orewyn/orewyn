@@ -3,8 +3,8 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, TestClient};
 
-use crate::common::building::{assert_blocks, joined, start, state_of, world};
-use crate::common::worlds::{seen, until};
+use crate::common::building::{joined, sees, start, state_of, world};
+use crate::common::worlds::until;
 
 /// The ID of nausea in vanilla's registry.
 const NAUSEA: i32 = 8;
@@ -21,16 +21,10 @@ fn walls(instance: &Instance, [x, y, z]: [i32; 3]) {
     place(instance, &around.map(|at| (at, "glass")));
 }
 
-async fn ann(instance: &Instance) -> TestClient {
-    let mut ann = joined(instance, "Ann").await;
-    seen(&mut ann, 300).await;
-    ann
-}
-
 #[tokio::test]
 async fn a_stalactite_under_water_fills_a_cauldron() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
-    let mut ann = ann(&instance).await;
+    let mut ann = joined(&instance, "Ann").await;
     walls(&instance, [3, 68, 0]);
     place(
         &instance,
@@ -46,15 +40,15 @@ async fn a_stalactite_under_water_fills_a_cauldron() {
     );
     // A random tick of the stalactite in most ticks.
     instance.command("gamerule random_tick_speed 4096");
-    seen(&mut ann, 15_000).await;
-    assert_blocks(&ann, &[([3, 63, 0], state_of("water_cauldron[level=3]"))]);
+    let full = state_of("water_cauldron[level=3]");
+    sees(&mut ann, &[([3, 63, 0], full)]).await;
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn potent_sulfur_under_water_sickens_who_stands_at_its_vent() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut ann = ann(&instance).await;
+    let mut ann = joined(&instance, "Ann").await;
     walls(&instance, [0, 63, 0]);
     place(
         &instance,

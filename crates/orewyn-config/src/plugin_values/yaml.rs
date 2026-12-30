@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use orewyn_shared::world::config::{ConfigNode, ConfigValue};
 use saphyr_parser::{Event, Marker, ParseOptions, Parser, ScalarStyle, Span, StrInput, Tag};
 
+pub(super) mod add;
 mod scalar;
 #[cfg(test)]
 mod tests;
