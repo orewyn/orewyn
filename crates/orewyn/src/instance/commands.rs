@@ -198,7 +198,7 @@ pub(crate) fn env(
     tags_of: &orewyn_datapack::Tags,
 ) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
-    let mut disabled: BTreeSet<String> = config.commands.disabled.iter().cloned().collect();
+    let mut absent = BTreeSet::new();
     // Only the players of a proxy can be moved, and those are on a game instance. The proxy
     // holds their connections, and so the idle timeout.
     let missing = if matches!(config.cluster, Cluster::Game { .. }) {
@@ -206,15 +206,16 @@ pub(crate) fn env(
     } else {
         "instance"
     };
-    disabled.insert(missing.to_owned());
+    absent.insert(missing.to_owned());
     let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
     if !parts.on(Part::Commands) {
-        disabled.extend(crate::kernel::game_commands());
+        absent.extend(crate::kernel::game_commands());
     }
     let read = command_tags(tags_of);
     CommandEnv {
         functions: Arc::new(crate::instance::functions::of(packs, parts)),
-        disabled,
+        disabled: config.commands.disabled.iter().cloned().collect(),
+        absent,
         function_level: Some(config.function_permission_level),
         permissions: config.commands.permissions.clone(),
         access,

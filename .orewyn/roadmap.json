@@ -210,7 +210,7 @@
         { "title": "No command but /version without a plugin", "status": "open" },
         { "title": "The tests arrange their scenes without built-in commands", "status": "open" },
         { "title": "/instance and /proxy-version from the proxy, on every instance behind it", "status": "open" },
-        { "title": "Turning off any command, also a plugin's, so that it is never registered", "status": "open" },
+        { "title": "Turning off any command, also a plugin's, so that it is never registered", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },

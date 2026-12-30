@@ -76,6 +76,7 @@ fn thief(seen: Seen, ran: Arc<AtomicBool>, echoed: Arc<AtomicBool>) -> PluginSlo
         omitted: 0,
         permission: None,
         needs_player: false,
+        alias_of: None,
     };
     let command = CommandDecl {
         syntaxes: vec![syntax],
