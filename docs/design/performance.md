@@ -412,6 +412,16 @@ The advancement files are the second table, kept as compact JSON text. Release b
 
 Of the 113 M that are left, 56 M read the section, nearly all of it the SHA-256 in software, because valgrind hides the SHA instructions of the processor. 51 M resolve the tags, as before.
 
+What items, paintings and villager trades take from the data is the third table ([issue 2984](https://github.com/orewyn/orewyn/issues/2984)). Release builds of 8cb53b0 without and with it, the same start on another 4-core x86-64 cloud machine, both with the earlier tables in the file. For the item data, a second start opens no item report, trade, song, instrument or painting file, and no enchantment. The loot tables still read the item reports.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the items and recipes (`item_data::load`) | 246 M | 167 M |
+| Of that, building the recipes, which stays | 84 M | 83 M |
+| Of that, the picks of `behaviour.json`, which stay | 47 M | 47 M |
+| Instructions up to the start of the plugin host | 3.16 G | 3.08 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 329 to 341 ms | 316 to 320 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
@@ -462,6 +472,9 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.4 MB, the files as text | 2.7 MB |
 | Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
+| Plugin packages after the start, for each byte of them | 1 byte | 0 bytes: a reload reads them again | 0.05 bytes |
+
+The instance holds each manifest once for the plugin, its copies, its jobs and the reload watcher. Before, each of them had a manifest of its own. A start with `test:status` (233 KB of package, three small manifests) kept 3.93 MB, and keeps 3.67 MB.
 
 The world generators left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)), so no test here holds what they keep. Before they left, the first generator of a seed kept 10.1 MB, each further worker 1.6 MB, a full biome grid cache 0.8 MB for each worker, and a generated chunk 30 KB.
 
@@ -519,7 +532,23 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
 - The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
-- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)). Their provider is [found by the state number](#finding-who-answers-for-a-block).
+- The hooks around a change read its neighbours [without a search for each read](#block-reads). Their provider is [found by the state number](#finding-who-answers-for-a-block).
+
+### Block reads
+
+A block hook reads through a view that keeps the chunk and the chunk section of its last read (`WorldChunks::near`). The place of a value in a packed section is a multiplication and no division. `cargo bench -p orewyn-kernel --bench reads` reads the 3 x 3 x 3 blocks around a position in a loaded world, from the world and through that view. Measured on 4 cores of a 2.1 GHz Xeon; "before" is the world at `8ca0407`.
+
+| For each read | Before | From the world | Through the view of a hook |
+|---|---|---|---|
+| Block state | 18 ns | 14 to 16 ns | 7.5 ns |
+| Light | 22 ns | 17 to 19 ns | 9 to 14 ns |
+| Biome | 20 ns | 18 ns | 7 to 9 ns |
+
+About 1.5 ns of each figure is the loop of the benchmark. The view has not reached 5 ns for each read: what is left is the virtual call, the check of the section and the look through its palette.
+
+`cargo bench -p orewyn --bench block_edit` also places 16 water sources, lets them flow for 60 ticks, takes them away for 60 ticks, and prints the mean tick. Median of five runs of each build, the two taking turns: 1.01 ms before and 0.81 ms after, of which an idle tick is about 0.14 ms. The time of a changed block did not change beyond the noise.
+
+The hooks of live blocks, such as redstone, write while they read, so they still search the chunk map for each read.
 
 ### Entities that plugins read
 
@@ -588,6 +617,7 @@ CPU for each tick, whole instance:
 - A player's simulated area costs about 3 ms a tick, so one core holds about 16 areas in a 50 ms tick if nothing else runs.
 - A cow costs about 7 µs a tick.
 - A cow whose mind is in a plugin, through `orewyn:mobs/api`, costs about 14 µs a tick at 800 cows, against 10 µs built in, in a later run of both on the same kind of machine ([ADR-1771](../adr/ADR-1771-the-built-in-mobs-do-not-cross-the-contract.md)).
+- A cow whose mind is in a plugin allocates 11.6 times a tick, against 10.9 built in, at 800 cows with no client that sees them ([ADR-3181](../adr/ADR-3181-a-mob-s-block-question-allocates-nothing.md)). The step `native_mobs` takes 7.1 ms against 2.5 ms, on 4 cores, one run: `cargo bench -p orewyn --features metrics,testclient --bench mobs`.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
@@ -710,6 +740,18 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
 The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk. The scenario has not been measured again.
+
+## Scheduled ticks
+
+`cargo bench -p orewyn --bench ticks` (after `cargo xtask extract-data`) has two loads: 16 water sources that are poured and taken away every 80 ticks, and clocks of two observers. The numbers are allocations above an idle tick, for each source or clock and tick. Measured on 4 shared cores, release build without link-time optimisation, before and after [ADR-3388](../adr/ADR-3388-a-waiting-tick-is-a-few-numbers.md):
+
+| Load | Before | After |
+|---|---|---|
+| 16 water sources | 144 allocations, 9,233 bytes | 17 allocations, 2,309 bytes |
+| 256 clocks | 3.26 allocations, 303 bytes | 0.51 allocations, 152 bytes |
+| 1,024 clocks | 3.17 allocations, 289 bytes | 0.43 allocations, 138 bytes |
+
+The water flood also gained from a path search that keeps its cells as bits, not as lists.
 
 ## Crops that a plugin grows
 

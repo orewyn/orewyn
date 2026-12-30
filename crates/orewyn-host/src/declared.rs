@@ -3,6 +3,7 @@
 //! ([ADR-2615](../../../docs/adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::config::{InstanceMode, PluginSettings};
 use crate::plugin::{
@@ -52,7 +53,7 @@ const fn reads_entries(settings: &PluginSettings) -> bool {
 pub(crate) fn keep_refused(
     data: &RegistryData,
     settings: &PluginSettings,
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     off: &mut BTreeMap<PluginId, String>,
 ) {
     if !reads_entries(settings) {
@@ -73,7 +74,7 @@ pub(crate) fn unchanged(
     data: &RegistryData,
     settings: &PluginSettings,
     graph: &Resolved,
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
 ) -> Result<(), String> {
     if !reads_entries(settings) {
         return Ok(());
@@ -135,9 +136,9 @@ pub fn declared_data(
         .map(|m| {
             let may_add = m.permissions.request.contains(REGISTRY_WRITE);
             (
-                m.id,
+                m.id.clone(),
                 Declared {
-                    files: m.data,
+                    files: m.data.clone(),
                     may_add,
                 },
             )

@@ -14,6 +14,8 @@ const FAR: u32 = 1000;
 const REACH: i32 = 5;
 /// The cells of the square around the spreading fluid.
 const WIDTH: usize = 2 * REACH as usize + 1;
+/// A set of cells is a bit of each, so a search needs no list on the heap.
+const _: () = assert!(WIDTH * WIDTH <= u128::BITS as usize);
 
 /// What one spread already knows of the holes around it: the four sides search the same cells.
 pub(super) struct Holes {
@@ -33,6 +35,14 @@ impl Holes {
     fn cell(&self, pos: Pos) -> usize {
         let at = |axis: usize| usize::try_from(pos[axis] - self.around[axis] + REACH).unwrap_or(0);
         (at(0) * WIDTH + at(2)).min(WIDTH * WIDTH - 1)
+    }
+
+    /// The position of a cell, at the height of `around`.
+    fn pos(&self, cell: u32) -> Pos {
+        let offset = |v: u32| i32::try_from(v).unwrap_or(0) - REACH;
+        let [x, y, z] = self.around;
+        let width = 2 * REACH.unsigned_abs() + 1;
+        [x + offset(cell / width), y, z + offset(cell % width)]
     }
 
     fn is_hole(&mut self, flow: &Flow<'_>, pos: Pos) -> bool {
@@ -84,16 +94,19 @@ impl Flow<'_> {
     /// ring.
     fn slope(&self, holes: &mut Holes, start: Pos, back: Side) -> u32 {
         let mut seen = 1u128 << holes.cell(start);
-        let (mut ring, mut next_ring) = (vec![start], Vec::new());
+        let mut ring = seen;
         for depth in 1..=self.rules.slope {
-            for &pos in &ring {
+            let mut next_ring = 0;
+            let mut left = ring;
+            while left != 0 {
+                let pos = holes.pos(left.trailing_zeros());
+                left &= left - 1;
                 let skip = (pos == start).then_some(back);
                 if self.walk(holes, &mut seen, pos, skip, &mut next_ring) {
                     return depth;
                 }
             }
-            std::mem::swap(&mut ring, &mut next_ring);
-            next_ring.clear();
+            ring = next_ring;
         }
         FAR
     }
@@ -106,7 +119,7 @@ impl Flow<'_> {
         seen: &mut u128,
         pos: Pos,
         skip: Option<Side>,
-        next_ring: &mut Vec<Pos>,
+        next_ring: &mut u128,
     ) -> bool {
         let flowing = Fluid::flowing(self.kind, 1, false);
         let state = self.get(pos);
@@ -124,7 +137,7 @@ impl Flow<'_> {
                 return true;
             }
             *seen |= bit;
-            next_ring.push(next);
+            *next_ring |= bit;
         }
         false
     }

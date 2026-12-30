@@ -8,20 +8,18 @@ use crate::common::clock;
 use std::time::Duration;
 
 use common::clients::only;
+use common::holds::seen_exactly;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, next_seen, seen_until};
 use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
 async fn a_plugin_kicks_a_player_in_play_with_a_reason() {
     let instance = plugins::start(&only("test:kicker"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = ann.next_seen(Duration::from_secs(1)).await.unwrap();
     assert_eq!(
-        got,
-        Some(Seen::Disconnected(
-            "Flying is not enabled on this server".into()
-        ))
+        next_seen(&mut ann).await,
+        Seen::Disconnected("Flying is not enabled on this server".into())
     );
     instance.shutdown().await;
 }
@@ -30,10 +28,9 @@ async fn a_plugin_kicks_a_player_in_play_with_a_reason() {
 async fn a_plugin_kicks_a_player_with_a_coloured_bold_reason() {
     let instance = plugins::start(&only("test:styled-kicker"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = ann.next_seen(Duration::from_secs(1)).await.unwrap();
     assert_eq!(
-        got,
-        Some(Seen::Disconnected("[red]*Flying* is not enabled".into()))
+        next_seen(&mut ann).await,
+        Seen::Disconnected("[red]*Flying* is not enabled".into())
     );
     instance.shutdown().await;
 }
@@ -42,12 +39,7 @@ async fn a_plugin_kicks_a_player_with_a_coloured_bold_reason() {
 async fn a_setback_teleports_and_moves_before_the_confirmation_are_dropped() {
     let instance = plugins::start(&only("test:setback"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = vec![
-        ann.next_seen(Duration::from_secs(1))
-            .await
-            .unwrap()
-            .unwrap(),
-    ];
+    let got = vec![next_seen(&mut ann).await];
     let Some(Seen::Teleport {
         id,
         position,
@@ -63,7 +55,7 @@ async fn a_setback_teleports_and_moves_before_the_confirmation_are_dropped() {
     clock::sleep(Duration::from_millis(200)).await;
     ann.confirm_teleport(id, position).await.unwrap();
     assert_eq!(
-        seen(&mut ann, 1500).await,
+        seen_exactly(&mut ann, 1).await,
         [Seen::Message("at 3.5 70 -2.5".into())]
     );
     instance.shutdown().await;
@@ -73,9 +65,8 @@ async fn a_setback_teleports_and_moves_before_the_confirmation_are_dropped() {
 async fn a_plugin_sets_creative_and_reads_the_game_mode_and_abilities_back() {
     let instance = plugins::start(&only("test:creative"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = seen(&mut ann, 1000).await;
     assert_eq!(
-        got,
+        seen_exactly(&mut ann, 3).await,
         [
             Seen::GameMode(1),
             Seen::Abilities {
@@ -89,7 +80,10 @@ async fn a_plugin_sets_creative_and_reads_the_game_mode_and_abilities_back() {
     );
     // The client's own abilities packet tells the host that it flies.
     ann.set_flying(true).await.unwrap();
-    assert_eq!(seen(&mut ann, 600).await, [Seen::Message("flying".into())]);
+    assert_eq!(
+        seen_exactly(&mut ann, 1).await,
+        [Seen::Message("flying".into())]
+    );
     instance.shutdown().await;
 }
 
@@ -106,7 +100,7 @@ async fn a_plugin_reads_the_client_information_and_the_latency() {
     ann.configure(None).await.unwrap();
     ann.join().await.unwrap();
     assert_eq!(
-        seen(&mut ann, 1000).await,
+        seen_exactly(&mut ann, 2).await,
         [
             Seen::Message("vanilla en_gb [acme:one acme:two] right".into()),
             Seen::Message("latency measured".into()),
@@ -133,7 +127,7 @@ async fn a_plugin_sees_only_valid_channels_of_a_bounded_length() {
     ann.configure(None).await.unwrap();
     ann.join().await.unwrap();
     assert_eq!(
-        seen(&mut ann, 1000).await.first(),
+        seen_until(&mut ann, |_, got| !got.is_empty()).await.first(),
         Some(&Seen::Message(format!(
             "vanilla en_us [{longest} acme:one] right"
         )))
@@ -149,7 +143,7 @@ async fn a_plugin_reads_its_own_settings_and_not_another_plugins() {
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert_eq!(
-        seen(&mut ann, 600).await,
+        seen_exactly(&mut ann, 1).await,
         [Seen::Message(
             "Some(0.7) Some(\"true\") [alerts max-speed]".into()
         )]
@@ -167,14 +161,14 @@ async fn a_default_file_is_written_once_and_the_admins_file_stays() {
     let file = dir.path.join("test.settings/config.toml");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(seen(&mut ann, 600).await, said("0.5"));
+    assert_eq!(seen_exactly(&mut ann, 1).await, said("0.5"));
     instance.shutdown().await;
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "max-speed = 0.5\n");
 
     std::fs::write(&file, "max-speed = 0.9\n").unwrap();
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(seen(&mut ann, 600).await, said("0.9"));
+    assert_eq!(seen_exactly(&mut ann, 1).await, said("0.9"));
     instance.shutdown().await;
 }
 
@@ -189,7 +183,7 @@ async fn a_key_is_added_and_an_edit_reaches_the_plugin_without_a_restart() {
     let (mut ann, _) = join(&instance, "Ann").await;
     // The key is there from the next tick, and the plugin hears of it.
     assert_eq!(
-        seen(&mut ann, 600).await,
+        seen_exactly(&mut ann, 2).await,
         [
             Seen::Message("Ok(true) Some(\"sky@3\") None None".into()),
             Seen::Message("config.toml Some(\"sky@3\") Some(\"8@5\") None".into()),
@@ -210,7 +204,7 @@ async fn a_key_is_added_and_an_edit_reaches_the_plugin_without_a_restart() {
     let after = [Seen::Message(
         "config.toml Some(\"sky@4\") Some(\"8@6\") Some(\"2\")".into(),
     )];
-    assert_eq!(seen(&mut ann, 2000).await, after);
+    assert_eq!(seen_exactly(&mut ann, 1).await, after);
     instance.shutdown().await;
 }
 

@@ -215,6 +215,10 @@ name = "block_edit"
 harness = false
 
 [[bench]]
+name = "ticks"
+harness = false
+
+[[bench]]
 name = "calls"
 harness = false
 
@@ -262,6 +266,11 @@ harness = false
 name = "load"
 harness = false
 required-features = ["metrics"]
+
+[[bench]]
+name = "mobs"
+harness = false
+required-features = ["metrics", "testclient"]
 
 [[bench]]
 name = "path"

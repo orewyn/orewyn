@@ -129,7 +129,7 @@ impl State {
         match intent {
             Intent::Shear { target, held } => {
                 self.still_holds(player, &held)?;
-                self.handwork(player, target, held.hand, Some(held.hotbar));
+                self.shear_again(player, target, held.hand, held.hotbar);
             }
             Intent::Cast { held, look } => {
                 self.still_holds(player, &held)?;

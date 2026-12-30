@@ -1,10 +1,15 @@
 //! The totem of undying: a player who holds one does not die of a blow.
 
+use orewyn_contracts::Part;
+
 use crate::model::{CombatCommand, Deed, DeedItem, Effect, EffectInstance, Hand, PlayerCommand};
 
 use crate::kernel::combat::{DamageKind, DamageTag};
+use crate::kernel::slot::PluginSlot;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+
+use super::saved::TOTEM_ANIMATION;
 
 /// ponytail: the one item that vanilla gives `death_protection`, with its effects. Upgrade
 /// path: read the component of the held stack, for items that commands and plugins give it.
@@ -17,14 +22,20 @@ const EFFECTS: [(Effect, u8, i32); 3] = [
     (Effect::FireResistance, 0, 800),
 ];
 
-/// Vanilla's entity event of the totem's animation and sound.
-const ANIMATION: i8 = 35;
-
 impl State {
+    /// Whether the core's totem is on: not switched off, and no plugin replaces it.
+    fn core_totem(&self) -> bool {
+        let replaced = |s: &PluginSlot| s.manifest.replaces.contains(Part::Totem.id());
+        self.cfg.parts.on(Part::Totem) && !self.slots.iter().any(replaced)
+    }
+
     /// Takes a totem from a hand of a player with no health left, and keeps it alive. Says
     /// whether it did: nothing protects from what bypasses invulnerability, such as the
     /// void.
     pub(crate) fn use_totem(&mut self, player: EntityId, kind: DamageKind) -> bool {
+        if !self.core_totem() {
+            return false;
+        }
         let data = self.player_settings.combat.as_ref();
         if data.is_none_or(|d| d.is(kind, DamageTag::BypassesInvulnerability)) {
             return false;
@@ -55,10 +66,10 @@ impl State {
         }
         self.send_command(
             player,
-            PlayerCommand::Combat(CombatCommand::Status(ANIMATION)),
+            PlayerCommand::Combat(CombatCommand::Status(TOTEM_ANIMATION)),
         );
         if let Some(world) = self.members.get(&player).cloned() {
-            self.tracking.status(world, player, ANIMATION);
+            self.tracking.status(world, player, TOTEM_ANIMATION);
         }
         true
     }

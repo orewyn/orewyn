@@ -4,8 +4,9 @@
 use crate::common;
 
 use common::clients::only;
+use common::holds::seen_exactly;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, nothing_for};
 use orewyn::tools::testclient::Seen;
 
 mod richtext;
@@ -15,7 +16,7 @@ async fn a_plugin_shows_a_styled_message_an_action_bar_and_a_title() {
     let instance = plugins::start(&only("test:display"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert_eq!(
-        seen(&mut ann, 1000).await,
+        seen_exactly(&mut ann, 3).await,
         [
             Seen::Message("[gold]*Hi* there".into()),
             Seen::ActionBar("3 online".into()),
@@ -34,7 +35,7 @@ async fn a_plugin_shows_changes_and_removes_a_boss_bar() {
     let instance = plugins::start(&only("test:bossbar"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert_eq!(
-        seen(&mut ann, 1500).await,
+        seen_exactly(&mut ann, 4).await,
         [
             Seen::BossBar {
                 name: "Round 1".into(),
@@ -101,7 +102,7 @@ async fn a_plugin_shows_changes_and_removes_a_sidebar_and_a_team() {
     let line = |t: &str, score| Seen::SidebarLine(t.into(), score);
     let instance = plugins::start(&only("test:board"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got: Vec<_> = seen(&mut ann, 1500)
+    let got: Vec<_> = seen_exactly(&mut ann, 14)
         .await
         .into_iter()
         .map(team_named_red)
@@ -135,7 +136,7 @@ async fn a_member_moved_to_another_team_does_not_leave_the_old_one() {
     let ann = || vec!["Ann".to_owned()];
     let instance = plugins::start(&only("test:team-move"), TWO_WORLDS).await;
     let (mut client, _) = join(&instance, "Ann").await;
-    let got: Vec<_> = seen(&mut client, 1000)
+    let got: Vec<_> = seen_exactly(&mut client, 6)
         .await
         .into_iter()
         .map(|s| match s {
@@ -165,7 +166,7 @@ async fn one_viewer_sees_scores_team_rules_and_score_texts_and_another_sees_noth
     let instance = plugins::start(&only("test:scores"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    let got: Vec<_> = seen(&mut ann, 1500)
+    let got: Vec<_> = seen_exactly(&mut ann, 15)
         .await
         .into_iter()
         .map(team_named_red)
@@ -197,6 +198,6 @@ async fn one_viewer_sees_scores_team_rules_and_score_texts_and_another_sees_noth
             Seen::ListScoresRemoved,
         ]
     );
-    assert_eq!(seen(&mut bob, 100).await, []);
+    nothing_for(&mut bob, 500, |_| true).await;
     instance.shutdown().await;
 }

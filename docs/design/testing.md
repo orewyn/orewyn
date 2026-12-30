@@ -57,15 +57,19 @@ A test waits until what it expects is there, and gives up only after a long limi
 | The test expects | Helper |
 |---|---|
 | Something the client sees | `worlds::until`, `seen_until`, `others_until`, `messages_until`, `next_seen` |
+| A known number of things, and nothing after them | `holds::seen_exactly` |
 | A block | `building::passes`, `templates::expect` |
 | Something the client shows now, such as an entity | `holds::until_holds` |
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
 | What happens in a fight or to the client's own player | `worlds::fought_until`, `fights::effects_until` |
+| Exactly these things, and nothing more | `answers::hears_all`, or `worlds::hears_only` for one |
 | What the instance says in chat, or what it sends after a click | `Player::until_said`, `click_shown` |
+| That the instance ran what the console was told | `Player::console_ran`, or `answers::up_to_now` for a client |
 | A change of game mode | `clicks::game_mode` |
+| Rain or thunder that has fully set in | `sky::darkens` |
 | A timer of the game that nothing shows, such as a cooldown | `clock::ticks_pass`, or `fights::fought_for_ticks` when the client must go on reading |
-| That the instance handled what the player sent | `Player::synced` |
+| That the instance handled what the player sent | `Player::synced`, or `barrier::synced` when the test reads what arrives itself |
 | That something does not come | `worlds::nothing_for`, `no_others_for`, `fights::no_effect_for`, `no_fight_for`, `worlds::none_in` for another reader |
 | That something does not change | `worlds::stays`, `Player::stays` |
 

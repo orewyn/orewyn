@@ -4,6 +4,10 @@
 //!
 //! `entries | owner | state | note`
 //!
+//! `owner` is who should run the behaviour by the line in `docs/design/core.md`, not where its
+//! code is today. A row is never a reason to build something in Orewyn: the line decides, and the
+//! row follows it.
+//!
 //! `entries` is one name, or several split by spaces, where `*` stands for any text, so
 //! that one row covers a family such as `*_wool`. `state` is `done`, with its evidence in
 //! the note, `none` for what nobody builds, with the reason in the note, or the open issue

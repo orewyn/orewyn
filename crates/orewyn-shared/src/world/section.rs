@@ -41,6 +41,7 @@ impl ChunkSection {
 
     /// The block state at a position inside the chunk section.
     #[must_use]
+    #[inline]
     pub fn block(&self, x: usize, y: usize, z: usize) -> u32 {
         self.blocks.get(block_index(x, y, z))
     }

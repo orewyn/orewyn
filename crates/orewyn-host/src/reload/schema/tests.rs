@@ -33,7 +33,7 @@ fn a_reload_refusal_escapes_a_component_name() {
 fn a_reload_refusal_escapes_the_names_of_a_reader() {
     let query = format!("[queries.\"q\\r\"]\nread = [{COMPONENT}]");
     let reader = parse(&query);
-    let why = readers(&[component(1)], &[&reader]).expect_err("refused");
+    let why = readers(&[component(1).into()], &[&reader]).expect_err("refused");
     assert_escaped(&why);
     assert!(why.contains("q\\r"), "{why:?}");
 }

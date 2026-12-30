@@ -2,6 +2,7 @@
 
 use orewyn_contracts::logs;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use orewyn_contracts::PluginId;
 
@@ -45,7 +46,7 @@ impl State {
         let mut manifests = BTreeMap::new();
         for c in &changes {
             if let Change::Replace { manifest, .. } = c {
-                manifests.insert(manifest.id.clone(), manifest.clone());
+                manifests.insert(manifest.id.clone(), Arc::clone(manifest));
             }
         }
         for s in staged {
@@ -58,7 +59,7 @@ impl State {
             if let Some(slot) = self.slots.get_mut(s.slot) {
                 slot.commit(s.prepared);
                 if let Some(m) = manifests.get(slot.id()) {
-                    slot.manifest = m.clone();
+                    slot.manifest = Arc::clone(m);
                 }
                 slot.seat.state().reset();
                 slot.pause.forgive();
@@ -131,8 +132,8 @@ impl State {
     ) {
         self.graph = graph;
         let manifests: Vec<&orewyn_contracts::Manifest> =
-            self.slots.iter().map(|s| &s.manifest).collect();
-        self.catalog = std::sync::Arc::new(crate::kernel::events::Catalog::build(
+            self.slots.iter().map(|s| &*s.manifest).collect();
+        self.catalog = Arc::new(crate::kernel::events::Catalog::build(
             manifests.iter().copied(),
         ));
         for m in &manifests {

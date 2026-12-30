@@ -16,6 +16,7 @@ use super::control::Control;
 use super::entity::{data, part_of};
 use super::explosion::explosion;
 use super::others::Others;
+use super::totem;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
@@ -121,6 +122,9 @@ impl Control {
                 .await
             }
             CombatCommand::Status(event) => gestures::status(io, self.entity_id, event).await,
+            CombatCommand::TotemOf { slot, item, held } => {
+                totem::show(io, ctx, self.entity_id, slot, &item, held.as_deref()).await
+            }
             CombatCommand::Consumed => gestures::status(io, self.entity_id, USE_FINISHED).await,
             CombatCommand::Air(air) => entry(io, ctx, self.entity_id, AIR, air).await,
             CombatCommand::Frozen(frozen) => entry(io, ctx, self.entity_id, FROZEN, frozen).await,

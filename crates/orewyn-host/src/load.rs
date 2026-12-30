@@ -35,7 +35,7 @@ pub enum Origin {
 /// What `load` needs.
 pub struct Sources<'a> {
     /// The manifests of every plugin found.
-    pub manifests: &'a [Manifest],
+    pub manifests: &'a [Arc<Manifest>],
     /// Where each comes from.
     pub origins: &'a BTreeMap<PluginId, Origin>,
     /// The packages.
@@ -187,7 +187,7 @@ fn drop_failed(
 fn wasm(
     env: &Env<'_>,
     component: Option<Result<Component, String>>,
-    manifest: &Manifest,
+    manifest: &Arc<Manifest>,
 ) -> Started {
     let component = component.ok_or_else(|| "its package is gone".to_owned())??;
     let started = crate::plugin::host::start::wasm(env, &component, manifest)?;
@@ -196,7 +196,7 @@ fn wasm(
 
 fn native(
     f: Option<Box<dyn NativePlugin>>,
-    manifest: &Manifest,
+    manifest: &Arc<Manifest>,
     registry: &Arc<Registry>,
 ) -> Started {
     let f = f.ok_or_else(|| "the native plugin was not given".to_owned())?;
@@ -205,5 +205,5 @@ fn native(
         registry: Arc::clone(registry),
     };
     let instance = f.start(&ctx)?;
-    Ok((PluginSlot::new(manifest.clone(), instance), None))
+    Ok((PluginSlot::new(Arc::clone(manifest), instance), None))
 }

@@ -2,7 +2,7 @@
 
 use super::plugins::{self, Dir};
 
-const ALL: [&str; 71] = [
+const ALL: [&str; 73] = [
     "test:hits",
     "test:kicker",
     "test:styled-kicker",
@@ -57,6 +57,7 @@ const ALL: [&str; 71] = [
     "test:items-stop",
     "test:items-see",
     "test:items-unworn",
+    "test:items-claim",
     "test:effects-stop",
     "test:effects-change",
     "test:effects-see",
@@ -70,6 +71,7 @@ const ALL: [&str; 71] = [
     "test:build-none",
     "test:packs",
     "test:button",
+    "test:death-save",
     "test:death-stop",
     "test:death-keep",
     "test:respawn-stop",

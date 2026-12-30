@@ -3,12 +3,12 @@
 
 use std::time::Duration;
 
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::building::start_plugins;
 use crate::common::clients::only;
 use crate::common::rcon::Rcon;
-use crate::common::worlds::{join, seen};
+use crate::common::worlds::{join, nothing_for, seen_until};
 use crate::mobs_hurt::{config, next, spawned};
 use crate::spectator::cameras;
 
@@ -19,12 +19,13 @@ const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n"
 /// answered and what `ann` saw.
 async fn views(admin: &mut Rcon, ann: &mut TestClient, line: &str, wanted: &[i32]) {
     let answer = admin.run(line).await;
-    let got = seen(ann, 600).await;
+    let got = seen_until(ann, |_, got| cameras(got).len() >= wanted.len()).await;
     assert_eq!(
         cameras(&got),
         wanted,
         "`{line}` answered `{answer}`: {got:?}"
     );
+    nothing_for(ann, 600, |s| matches!(s, Seen::Camera(_))).await;
 }
 
 #[tokio::test]

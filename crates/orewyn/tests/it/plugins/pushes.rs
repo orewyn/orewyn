@@ -4,16 +4,16 @@
 
 use crate::common::clock::hurry;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, InteractionHand};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use crate::melee::duel;
-use common::building::{joined, start_plugins, world};
+use common::building::{HOTBAR, handled, joined, start_plugins, until_holds, world};
 use common::clients::only;
 use common::plugins::Dir;
-use common::worlds::{join, seen};
+use common::worlds::{others_until, seen, seen_until};
 
 /// An instance with the plugin, a stone floor and a world of `mode`.
 async fn started(dir: &Dir, mode: &str) -> Instance {
@@ -21,9 +21,10 @@ async fn started(dir: &Dir, mode: &str) -> Instance {
     start_plugins(dir, &world(mode, 0.5, None)).await
 }
 
-/// What the plugin said of pushes within `time` milliseconds.
-async fn said(client: &mut TestClient, time: u64) -> Vec<String> {
-    seen(client, time)
+/// What the plugin says of pushes until one line starts with `start`.
+async fn pushed(client: &mut TestClient, start: &str) -> Vec<String> {
+    let wanted = |s: &Seen| matches!(s, Seen::Message(m) if m.starts_with(start));
+    seen_until(client, |_, got| got.iter().any(wanted))
         .await
         .into_iter()
         .filter_map(|s| match s {
@@ -33,21 +34,21 @@ async fn said(client: &mut TestClient, time: u64) -> Vec<String> {
         .collect()
 }
 
-/// Ann, joined and standing on the floor, with nothing left to hear.
+/// Ann, joined and standing on the floor.
 async fn standing(instance: &Instance) -> TestClient {
-    let (mut ann, _) = join(instance, "Ann").await;
-    seen(&mut ann, 3000).await;
+    let mut ann = joined(instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    said(&mut ann, 800).await;
+    handled(&mut ann).await;
     ann
 }
 
 #[tokio::test]
 async fn knockback_of_a_hit_replaces_the_velocity() {
     let mut d = duel("test:changes-see").await;
-    said(&mut d.bob, 500).await;
+    // What the duel already said of pushes is read and left.
+    seen(&mut d.bob, 500).await;
     d.ann.attack(d.bob_seen).await.unwrap();
-    let got = said(&mut d.bob, 700).await;
+    let got = pushed(&mut d.bob, "push set ").await;
     assert!(got.iter().any(|l| l.starts_with("push set ")), "{got:?}");
     d.instance.shutdown().await;
 }
@@ -62,12 +63,12 @@ async fn a_wind_burst_adds_to_the_velocity() {
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(1.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann wind_charge 16");
-    seen(&mut ann, 500).await;
-    said(&mut bob, 500).await;
+    until_holds(&mut ann, HOTBAR, "wind_charge").await;
+    seen(&mut bob, 500).await;
     ann.use_item(InteractionHand::MainHand, (0.0, 90.0), 1)
         .await
         .unwrap();
-    let got = said(&mut bob, 1500).await;
+    let got = pushed(&mut bob, "push add ").await;
     assert!(got.iter().any(|l| l.starts_with("push add ")), "{got:?}");
     instance.shutdown().await;
 }
@@ -78,12 +79,20 @@ async fn the_pull_of_a_fishing_rod_adds_to_the_velocity() {
     let instance = started(&dir, "survival").await;
     let (instance, mut ann, mut bob) = pool_on(instance).await;
     bob.move_to(4.5, 63.0, 0.5).await.unwrap();
-    said(&mut bob, 500).await;
+    seen(&mut bob, 500).await;
     use_rod(&mut ann, (-90.0, 0.0), 1).await;
-    // The bobber is in flight for a moment before it hangs on Bob.
-    said(&mut bob, 1500).await;
+    // The bobber is in flight for a moment before it hangs on Bob: it then names him.
+    let hooked = |o: &[Other]| {
+        o.iter().any(|o| {
+            matches!(o, Other::Described { values, .. }
+                if values.iter().any(|(i, v)| *i == 8
+                    && matches!(v, EntityDataValue::Int { value } if value.0 > 0)))
+        })
+    };
+    let got = others_until(&mut bob, hooked).await;
+    assert!(hooked(&got), "{got:?}");
     use_rod(&mut ann, (-90.0, 0.0), 2).await;
-    let got = said(&mut bob, 1500).await;
+    let got = pushed(&mut bob, "push add -").await;
     // Ann stands to the west of Bob.
     assert!(got.iter().any(|l| l.starts_with("push add -")), "{got:?}");
     instance.shutdown().await;

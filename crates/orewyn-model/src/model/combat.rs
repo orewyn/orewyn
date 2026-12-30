@@ -42,6 +42,16 @@ pub enum CombatCommand {
     Consumed,
     /// This entity event of the player itself, such as the one of a totem that saved it.
     Status(i8),
+    /// Before the totem animation that a plugin shows: the client takes the item of the
+    /// animation from its main hand, which shows it until the animation is told.
+    TotemOf {
+        /// The selected hotbar slot.
+        slot: u8,
+        /// The item ID that the animation shows.
+        item: String,
+        /// What is in the slot.
+        held: Option<Box<crate::model::item::ItemStack>>,
+    },
     /// The air it has left, in ticks: the bubbles.
     Air(i32),
     /// The ticks of cold it took up: the frost.

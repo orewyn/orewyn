@@ -6,6 +6,8 @@ use orewyn::tools::testclient::Stack;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 
 use crate::common;
+use crate::common::clock;
+use crate::common::movement::PATIENCE;
 use common::building::{dig, item, standing, start_plugins, world};
 use common::inventory::Player;
 use common::plugins;
@@ -13,15 +15,24 @@ use common::plugins;
 /// Where the torch and then the chest stand, beside Ann.
 const BESIDE: [i32; 3] = [1, 63, 0];
 
-/// What the plugin tells since it was last asked.
-async fn report(ann: &mut Player) -> Vec<String> {
-    ann.client.select_slot(0).await.unwrap();
-    ann.wait(200).await;
-    ann.client.select_slot(7).await.unwrap();
-    let mut told = ann.wait(1_000).await;
-    ann.client.select_slot(0).await.unwrap();
-    told.extend(ann.wait(300).await);
-    told
+/// The flows that the plugin tells and the latest totals, asked again until `done` holds
+/// for them: a flow reaches the plugin some ticks after what it tells of.
+async fn report(ann: &mut Player, done: impl Fn(&[String]) -> bool) -> Vec<String> {
+    let deadline = clock::now() + PATIENCE;
+    let mut flows = Vec::new();
+    loop {
+        ann.client.select_slot(0).await.unwrap();
+        ann.client.select_slot(7).await.unwrap();
+        let end = |_: &Player, said: &[String]| said.iter().any(|m| m == "end");
+        let mut told = ann.until_said(end).await;
+        flows.extend(told.extract_if(.., |m| m.starts_with("flow ")));
+        told.retain(|m| m != "end");
+        let all: Vec<String> = flows.iter().chain(&told).cloned().collect();
+        if done(&all) {
+            return all;
+        }
+        assert!(clock::now() < deadline, "{all:#?}");
+    }
 }
 
 /// Turns one of two logs into planks in the player's own grid.
@@ -78,8 +89,8 @@ async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
     dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
     ann.until(|p| p.own.total(item("stone")) == 9).await;
 
-    let told = report(&mut ann).await;
-    for flow in [
+    let loot = |m: &String| m.starts_with("flow Loot ") && m.ends_with("nothing>block");
+    let flows = [
         "flow Command minecraft:stone 10 nothing>player",
         "flow Crafted minecraft:oak_log 1 player>nothing",
         "flow Crafted minecraft:oak_planks 4 nothing>player",
@@ -87,10 +98,14 @@ async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
         "flow PickedUp minecraft:torch 1 entity>player",
         "flow Plugin minecraft:diamond 3 nothing>player",
         "flow Dropped minecraft:stone 1 player>entity",
-    ] {
+    ];
+    let done = |told: &[String]| {
+        flows.iter().all(|f| told.iter().any(|m| m == f)) && told.iter().any(loot)
+    };
+    let told = report(&mut ann, done).await;
+    for flow in flows {
         assert!(told.iter().any(|m| m == flow), "{flow}: {told:#?}");
     }
-    let loot = |m: &String| m.starts_with("flow Loot ") && m.ends_with("nothing>block");
     assert!(told.iter().any(loot), "{told:#?}");
 
     let totals: Vec<(&str, i32)> = told
@@ -168,12 +183,14 @@ async fn what_a_machine_makes_has_a_source_and_what_is_inside_an_item_is_counted
     instance.command("setblock -5 63 0 redstone_block");
     ann.wait(1_500).await;
 
-    let told = report(&mut ann).await;
-    for flow in [
+    let flows = [
         "flow Command minecraft:stone 5 nothing>block",
         "flow Crafted minecraft:oak_planks 4 nothing>entity",
         "flow Crafted minecraft:water_bucket 1 nothing>block",
-    ] {
+    ];
+    let done = |told: &[String]| flows.iter().all(|f| told.iter().any(|m| m == f));
+    let told = report(&mut ann, done).await;
+    for flow in flows {
         assert!(told.iter().any(|m| m == flow), "{flow}: {told:#?}");
     }
     let unnamed = |m: &&String| m.starts_with("flow Other ") && m.contains(" nothing>");

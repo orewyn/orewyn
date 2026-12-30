@@ -30,7 +30,7 @@ use crate::plugin::host::copy::{Copy, Shared};
 /// The room that the engine keeps for spare copies: for each generator plugin one for each
 /// thread that may call it, of the pool and beside the ticks.
 pub(crate) fn room(
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     enabled: &[PluginId],
     threads: &crate::config::RegionSettings,
 ) -> usize {

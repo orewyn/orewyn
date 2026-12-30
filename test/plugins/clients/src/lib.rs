@@ -36,6 +36,7 @@ mod rest;
 mod richevents;
 mod richtext;
 mod run_commands;
+mod saves;
 mod screen_kinds;
 mod screens;
 mod sounds;
@@ -57,8 +58,9 @@ use fakes::Fakes;
 use hide::Hiding;
 use hits::Hits;
 use interaction::Hands;
-use items::{KeepItems, SeeItems, UnwornItems};
+use items::{ClaimItems, KeepItems, SeeItems, UnwornItems};
 use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
+use saves::Saver;
 use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
@@ -537,6 +539,7 @@ orewyn::export!(
     KeepItems,
     SeeItems,
     UnwornItems,
+    ClaimItems,
     KeepEffects,
     ChangeEffects,
     SeeEffects,
@@ -557,6 +560,7 @@ orewyn::export!(
     Anvil,
     Stations,
     NoDeath,
+    Saver,
     KeepAtDeath,
     NotYet,
     ToTheEnd

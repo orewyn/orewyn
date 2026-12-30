@@ -55,6 +55,12 @@ impl State {
         };
         let new = spawning.generation(view, &cycle, pos);
         let seed = view.seed().cast_unsigned();
+        // A chunk with animals is not made again, or they would come twice.
+        if !new.is_empty()
+            && let Some(chunks) = self.chunks.get_mut(world)
+        {
+            chunks.touch(pos);
+        }
         for mob in new {
             if let Some(id) = self.add_natural(world, seed, &mob, None) {
                 self.outfit(id);

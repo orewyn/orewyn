@@ -131,6 +131,7 @@ const fn if_full_combat(command: &CombatCommand) -> IfFull {
         | C::Impulse(_)
         | C::Hurt { .. }
         | C::Status(_)
+        | C::TotemOf { .. }
         | C::Announce(_) => return IfFull::Drop,
         C::Effects(_) | C::Consumed | C::Died { .. } => return IfFull::Keep,
     })

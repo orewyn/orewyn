@@ -2,19 +2,29 @@
 
 use orewyn_shared::world::ChunkPos;
 
+use super::entry::Entry;
 use super::world::WorldChunks;
 use super::writes::square;
 
 impl WorldChunks {
     /// The chunks that leave in this tick.
     pub(super) fn leaving_now(&mut self) -> Vec<ChunkPos> {
-        // ponytail: with no storage a chunk is never dropped, so nothing that changed is lost.
-        // Upgrade path: drop chunks that the generator can make again.
-        if self.providers.storage.is_none() && self.template.is_none() {
-            self.leaving.clear();
-            return Vec::new();
-        }
         self.due()
+    }
+
+    /// Whether a chunk that nobody wants stays, as only memory holds what it is now.
+    pub(super) fn keeps(&self, e: &Entry) -> bool {
+        if self.never_saves() {
+            // A copy or a read-only world: a change exists only here.
+            return e.written;
+        }
+        if self.providers.storage.is_some() {
+            return false;
+        }
+        let entities = e.chunk.as_ref().and_then(|c| c.entities.as_ref());
+        // ponytail: a chunk of a generator that writes its neighbours stays, as those that
+        // stayed do not write into it again. Upgrade path: orewyn/orewyn#3367.
+        e.written || entities.is_some_and(|all| !all.is_empty()) || self.writing().is_some()
     }
 
     /// Takes the chunks that nobody has wanted for the unload delay, in position order. A chunk
@@ -28,9 +38,7 @@ impl WorldChunks {
                 break;
             }
             let left = self.entries.get(&pos).is_some_and(|e| {
-                // In a copy or a read-only world a change exists only here.
-                let kept = self.never_saves() && e.written;
-                !kept && e.wants.status().is_none() && e.leaves_at <= due
+                !self.keeps(e) && e.wants.status().is_none() && e.leaves_at <= due
             });
             // One that is being written waits for that, so that it is written once.
             let written = self.entries.get(&pos).is_some_and(|e| e.saving);

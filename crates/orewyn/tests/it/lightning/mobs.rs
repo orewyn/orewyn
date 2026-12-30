@@ -1,5 +1,6 @@
 //! What a bolt does to the mobs and things around it, as clients see it.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -12,6 +13,8 @@ use serde_json::Value;
 use super::struck::{BOLT, bolt, moved, stage};
 use super::{cases, list};
 use crate::common::building::{HOTBAR, item, joined, registry_id};
+use crate::common::movement::PATIENCE;
+use crate::common::worlds::{fought_until, round_trip};
 
 /// The kinds that a case may end with, or start from.
 const KINDS: [&str; 12] = [
@@ -28,6 +31,8 @@ const KINDS: [&str; 12] = [
     "witch",
     "zombified_piglin",
 ];
+/// The ticks within which a strike has done what it does.
+const STRUCK: u64 = 30;
 /// The metadata of a charged creeper and of the kind of a mooshroom.
 const POWERED: u8 = 17;
 const MOOSHROOM_KIND: u8 = 18;
@@ -62,6 +67,15 @@ impl Seen {
                 }),
                 _ => {}
             }
+        }
+    }
+
+    /// Watches until `done` holds, or for as long as a busy machine may take: the caller
+    /// asserts what is there then.
+    async fn watch_until(&mut self, client: &mut TestClient, done: impl Fn(&Self) -> bool) {
+        let deadline = clock::now() + PATIENCE;
+        while !done(self) && clock::now() < deadline {
+            self.watch(client, 100).await;
         }
     }
 
@@ -130,16 +144,22 @@ async fn mobs_and_things_take_a_strike_as_in_vanilla() {
             let kind = entity["type"].as_str().unwrap();
             put(&instance, &mut ann, kind, moved(&case, &entity["at"])).await;
         }
-        seen.watch(&mut ann, 600).await;
+        seen.watch_until(&mut ann, |s| !s.kinds.is_empty()).await;
         assert!(
             !seen.kinds.is_empty(),
             "{}: nothing to strike",
             case["name"]
         );
         ann.move_to(0.5, 63.0, 10.5).await.unwrap();
+        let stats = instance.kernel_stats();
+        let end = stats.ticks() + STRUCK;
         bolt(&instance);
-        seen.watch(&mut ann, 1_500).await;
-        assert_eq!(seen.told(), expected(&recorded), "{}", case["name"]);
+        // What a strike leaves as it was is told before the strike too, so the ticks of the
+        // strike have to pass as well.
+        let want = expected(&recorded);
+        seen.watch_until(&mut ann, |s| stats.ticks() >= end && s.told() == want)
+            .await;
+        assert_eq!(seen.told(), want, "{}", case["name"]);
         instance.shutdown().await;
     }
 }
@@ -160,9 +180,16 @@ async fn a_player_loses_what_a_vanilla_mob_loses() {
         bob.move_to(f64::from(x) + 0.5, 63.0, f64::from(z) + 0.5)
             .await
             .unwrap();
-        bob.fought_in(Duration::from_millis(500)).await.unwrap();
+        // Bob stands there when the bolt comes.
+        round_trip(&mut bob, "Bob").await;
+        let stats = instance.kernel_stats();
+        let end = stats.ticks() + STRUCK;
         bolt(&instance);
-        let got = bob.fought_in(Duration::from_millis(400)).await.unwrap();
+        let hit = |f: &Fought| matches!(f, Fought::Health(_));
+        let got = fought_until(&mut bob, |got| {
+            stats.ticks() >= end && (lost <= 0.0 || got.iter().any(hit))
+        })
+        .await;
         let health = got.iter().find_map(|f| match f {
             Fought::Health(health) => Some(*health),
             _ => None,
@@ -185,10 +212,15 @@ async fn a_skeleton_trap_springs_as_in_vanilla() {
     instance.command(&format!("summon skeleton_horse {x}.5 {y} {z}.5 {trap}"));
     // Twelve blocks off, the horse waits.
     ann.move_to(0.5, 63.0, 13.5).await.unwrap();
-    seen.watch(&mut ann, 800).await;
+    let stats = instance.kernel_stats();
+    let end = stats.ticks() + 16;
+    let waits = ["skeleton_horse"];
+    seen.watch_until(&mut ann, |s| stats.ticks() >= end && s.told() == waits)
+        .await;
     assert_eq!(seen.told(), ["skeleton_horse"]);
     ann.move_to(0.5, 63.0, 8.5).await.unwrap();
-    seen.watch(&mut ann, 1_500).await;
-    assert_eq!(seen.told(), expected(recorded), "{}", case["name"]);
+    let want = expected(recorded);
+    seen.watch_until(&mut ann, |s| s.told() == want).await;
+    assert_eq!(seen.told(), want, "{}", case["name"]);
     instance.shutdown().await;
 }
