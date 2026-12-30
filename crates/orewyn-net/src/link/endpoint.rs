@@ -48,7 +48,16 @@ pub async fn connect(
         let reply = handshake::decode_reply(&answer)?;
         let version = handshake::settle(versions, reply)?;
         let peer = peer_of(&tls)?;
-        Ok(Link::start(tls, buf, peer, version, limits, None))
+        let revocations = Arc::clone(&identity.revocations);
+        Ok(Link::start(
+            tls,
+            buf,
+            peer,
+            revocations,
+            version,
+            limits,
+            None,
+        ))
     };
     within(limits.handshake_timeout, open).await
 }
