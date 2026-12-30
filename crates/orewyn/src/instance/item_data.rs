@@ -6,6 +6,7 @@ mod anvil_recorded;
 mod book;
 mod brewing;
 mod edits;
+mod files;
 mod instruments;
 mod items;
 mod load;
@@ -24,8 +25,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::instance::prepared;
 use crate::instance::vanilla::{extracted, json};
-use crate::model::item::{ContainerFormat, ItemData, Pick};
+use crate::model::item::{ContainerFormat, ItemData, ItemFiles, Pick};
 use crate::storage::anvil::VanillaContainers;
 use crate::version::VERSION_NAME;
 use anyhow::Context as _;
@@ -48,9 +50,16 @@ impl Tags<'_> {
 
     /// The names that an ID, a `#tag` or a list of those means.
     fn expand(&self, value: &Value) -> anyhow::Result<BTreeSet<String>> {
+        self.resolve(written(value)?.iter().map(String::as_str))
+    }
+
+    /// The names that IDs and `#tags` mean.
+    fn resolve<'a>(
+        &self,
+        entries: impl IntoIterator<Item = &'a str>,
+    ) -> anyhow::Result<BTreeSet<String>> {
         let mut out = BTreeSet::new();
-        for entry in one_or_many(value) {
-            let entry = entry.as_str().context("an entry of a set is no string")?;
+        for entry in entries {
             if entry.starts_with('#') {
                 out.extend(self.members(entry)?.iter().cloned());
             } else {
@@ -59,6 +68,15 @@ impl Tags<'_> {
         }
         Ok(out)
     }
+}
+
+/// The IDs and `#tags` of a set, as they are written.
+fn written(value: &Value) -> anyhow::Result<BTreeSet<String>> {
+    let entry = |entry: &Value| {
+        let entry = entry.as_str().context("an entry of a set is no string")?;
+        Ok(entry.to_owned())
+    };
+    one_or_many(value).into_iter().map(entry).collect()
 }
 
 /// The values of a list, or `value` itself when it is no list.
@@ -91,31 +109,43 @@ pub(crate) fn load(
     content: &Arc<Content>,
 ) -> anyhow::Result<Arc<ItemData>> {
     let version = data_dir.join(VERSION_NAME);
+    let files = prepared::keep(data_dir, &prepared::ITEMS, || files::read(&version, ids))?;
+    build(files, &version, vanilla, content)
+}
+
+/// Applies the tags and packs of `content` to the vanilla `files`.
+fn build(
+    files: ItemFiles,
+    version: &Path,
+    vanilla: bool,
+    content: &Arc<Content>,
+) -> anyhow::Result<Arc<ItemData>> {
     let tags = |registry: &'static str| Tags {
         all: &content.tags,
         registry,
     };
-    let table = items::load(&version, ids, &tags("block"), &tags("item"))?;
+    let table = items::resolve(files.items, &tags("block"), &tags("item"))?;
     let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
+    let stations = files.stations;
     let recipes = load::recipes(
         vanilla,
-        &version,
+        &stations,
         &table,
         content,
         &format,
         &edits::Changes::default(),
     )?;
-    let edits = edits::Editor::new(vanilla, version.clone(), table.clone(), Arc::clone(content));
-    let trades = trades::load(&version, &table, &content.tags, &*format)?;
+    let edits = edits::Editor::new(vanilla, stations, table.clone(), Arc::clone(content));
+    let trades = trades::load(&files.trades, &table, &content.tags, &*format)?;
     Ok(Arc::new(ItemData {
         edits: Some(edits),
         table,
         recipes,
-        paintings: paintings::load(&version, &tags("painting_variant"), content)?,
+        paintings: paintings::load(files.paintings, &tags("painting_variant"), content)?,
         format: Some(format),
-        picks: picks(&version)?,
+        picks: picks(version)?,
         trades,
-        instruments: instruments::load(&version)?,
+        instruments: files.instruments,
     }))
 }
 

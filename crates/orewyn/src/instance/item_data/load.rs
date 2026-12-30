@@ -1,9 +1,10 @@
 //! Reading the recipe files of the data, with the changes of plugins.
 
-use std::path::Path;
 use std::sync::Arc;
 
-use crate::model::item::{Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes};
+use crate::model::item::{
+    Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes, StationFiles,
+};
 use crate::storage::anvil::crafting::BareGrind;
 use anyhow::Context as _;
 use orewyn_datapack::Content;
@@ -36,7 +37,7 @@ impl Built {
 /// grindstone that makes nothing.
 pub(super) fn recipes(
     vanilla: bool,
-    version: &Path,
+    stations: &StationFiles,
     items: &ItemTable,
     content: &Content,
     format: &Arc<dyn ContainerFormat>,
@@ -98,7 +99,7 @@ pub(super) fn recipes(
         }
     }
     built.recipes.format = Some(Arc::clone(format));
-    super::stations::load(version, items, &content.tags, &mut built.recipes)?;
+    super::stations::load(stations, items, &content.tags, &mut built.recipes)?;
     if !vanilla {
         built.recipes.grinding = Some(Arc::new(BareGrind));
     }

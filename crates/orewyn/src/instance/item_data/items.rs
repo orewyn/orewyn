@@ -1,4 +1,5 @@
-//! The facts of each item, from the default components of the item reports.
+//! The facts of each item, from the default components of the item reports. Sets that name
+//! a tag are read as they are written, and [`resolve`] resolves them.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -9,7 +10,7 @@ use anyhow::Context as _;
 use serde_json::Value;
 
 use super::songs::Songs;
-use super::{Tags, json};
+use super::{Tags, json, written};
 
 /// The burn time in ticks of each `cooking/time_*` provider of the data, which
 /// `extract-data` does not write out.
@@ -86,7 +87,7 @@ fn swappable(components: &Value) -> bool {
     })
 }
 
-fn tool(components: &Value, blocks: &Tags<'_>) -> anyhow::Result<Option<Tool>> {
+fn tool(components: &Value) -> anyhow::Result<Option<Tool>> {
     let Some(tool) = components.get("minecraft:tool") else {
         return Ok(None);
     };
@@ -96,7 +97,7 @@ fn tool(components: &Value, blocks: &Tags<'_>) -> anyhow::Result<Option<Tool>> {
         .iter()
         .map(|rule| {
             Ok(ToolRule {
-                blocks: blocks.expand(rule.get("blocks").context("a rule has no blocks")?)?,
+                blocks: written(rule.get("blocks").context("a rule has no blocks")?)?,
                 speed: speed(rule.get("speed")),
                 correct: rule.get("correct_for_drops").and_then(Value::as_bool),
             })
@@ -110,12 +111,12 @@ fn tool(components: &Value, blocks: &Tags<'_>) -> anyhow::Result<Option<Tool>> {
 }
 
 /// The items that the `repairable` component names.
-fn repairable(components: &Value, items: &Tags<'_>) -> anyhow::Result<Vec<String>> {
+fn repairable(components: &Value) -> anyhow::Result<Vec<String>> {
     let named = components
         .get("minecraft:repairable")
         .and_then(|r| r.get("items"));
     Ok(named
-        .map_or_else(|| Ok(BTreeSet::new()), |n| items.expand(n))?
+        .map_or_else(|| Ok(BTreeSet::new()), written)?
         .into_iter()
         .collect())
 }
@@ -180,52 +181,81 @@ fn fuel(components: &Value) -> u32 {
         .map_or(0, |f| f.1)
 }
 
-pub(super) fn load(
+/// The tag of banner patterns that an item provides, by item.
+pub(super) type BannerPatterns = BTreeMap<String, String>;
+
+/// Reads the report of each item of `ids`.
+pub(super) fn read(
     version: &Path,
     ids: &BTreeMap<String, i32>,
-    blocks: &Tags<'_>,
-    item_tags: &Tags<'_>,
-) -> anyhow::Result<ItemTable> {
+) -> anyhow::Result<(Vec<ItemKind>, BannerPatterns)> {
     let songs = Songs::load(version)?;
     let mut items = Vec::with_capacity(ids.len());
+    let mut banner_patterns = BannerPatterns::new();
     for (name, id) in ids {
         let short = name.split_once(':').map_or(name.as_str(), |n| n.1);
         let report = json(&version.join(format!("reports/items/{short}.json")))?;
         let c = report
             .get("components")
             .with_context(|| format!("{name} has no components"))?;
-        let max_stack = number(c.get("minecraft:max_stack_size"))
-            .and_then(|n| u8::try_from(n).ok())
-            .unwrap_or(1);
-        let mut item = ItemKind::plain(name.clone(), *id, max_stack);
-        item.max_damage = number(c.get("minecraft:max_damage")).unwrap_or(0);
-        item.equip = equip(c);
-        item.swappable = swappable(c);
-        item.equip_sound = equip_sound(c);
-        item.glider = c.get("minecraft:glider").is_some();
-        item.tool = tool(c, blocks).with_context(|| name.clone())?;
-        item.repairable = repairable(c, item_tags).with_context(|| name.clone())?;
-        item.fuel = fuel(c);
-        item.brewing_uses = brewing_uses(c);
-        item.compost = compost(c);
-        item.song = songs.of(c);
-        item.instrument = c
-            .get("minecraft:instrument")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        item.dye = dye(c);
-        item.trim_material = c
-            .get("minecraft:provides_trim_material")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        item.food = food(c);
-        item.resists = resists(c);
-        item.modifiers = super::modifiers::of(c).with_context(|| name.clone())?;
-        item.remainder = REMAINDERS
-            .iter()
-            .find(|r| r.0 == name)
-            .map(|r| r.1.to_owned());
-        items.push(item);
+        let provided = c.get("minecraft:provides_banner_patterns");
+        if let Some(provided) = provided.and_then(Value::as_str) {
+            banner_patterns.insert(name.clone(), provided.to_owned());
+        }
+        items.push(item(name, *id, c, &songs).with_context(|| name.clone())?);
+    }
+    Ok((items, banner_patterns))
+}
+
+fn item(name: &str, id: i32, c: &Value, songs: &Songs) -> anyhow::Result<ItemKind> {
+    let max_stack = number(c.get("minecraft:max_stack_size"))
+        .and_then(|n| u8::try_from(n).ok())
+        .unwrap_or(1);
+    let mut item = ItemKind::plain(name, id, max_stack);
+    item.max_damage = number(c.get("minecraft:max_damage")).unwrap_or(0);
+    item.equip = equip(c);
+    item.swappable = swappable(c);
+    item.equip_sound = equip_sound(c);
+    item.glider = c.get("minecraft:glider").is_some();
+    item.tool = tool(c)?;
+    item.repairable = repairable(c)?;
+    item.fuel = fuel(c);
+    item.brewing_uses = brewing_uses(c);
+    item.compost = compost(c);
+    item.song = songs.of(c);
+    item.instrument = c
+        .get("minecraft:instrument")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    item.dye = dye(c);
+    item.trim_material = c
+        .get("minecraft:provides_trim_material")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    item.food = food(c);
+    item.resists = resists(c);
+    item.modifiers = super::modifiers::of(c)?;
+    item.remainder = REMAINDERS
+        .iter()
+        .find(|r| r.0 == name)
+        .map(|r| r.1.to_owned());
+    Ok(item)
+}
+
+/// The table of the items, with the tags that the written sets name.
+pub(super) fn resolve(
+    mut items: Vec<ItemKind>,
+    blocks: &Tags<'_>,
+    item_tags: &Tags<'_>,
+) -> anyhow::Result<ItemTable> {
+    for item in &mut items {
+        let name = &item.name;
+        for rule in item.tool.iter_mut().flat_map(|tool| &mut tool.rules) {
+            let set = blocks.resolve(rule.blocks.iter().map(String::as_str));
+            rule.blocks = set.with_context(|| name.clone())?;
+        }
+        let set = item_tags.resolve(item.repairable.iter().map(String::as_str));
+        item.repairable = set.with_context(|| name.clone())?.into_iter().collect();
     }
     Ok(ItemTable::new(items))
 }

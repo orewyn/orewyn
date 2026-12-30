@@ -3,8 +3,8 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use super::*;
-use crate::instance::item_data::VERSION_NAME;
 use crate::instance::item_data::tests::{data, vanilla};
+use crate::instance::item_data::{VERSION_NAME, files};
 
 /// A shapeless recipe of one dirt whose result has these fields.
 fn of_dirt(result: &str) -> String {
@@ -88,7 +88,9 @@ fn a_plugins_edit_wins_over_a_pack() {
     let packed = orewyn_datapack::Document { json, pack: true };
     content.recipes.insert("acme:gem".to_owned(), packed);
     let base = vanilla();
-    let editor = Editor::new(true, version, base.table.clone(), Arc::new(content));
+    let ids = crate::instance::vanilla::items(data()).unwrap();
+    let stations = files::read(&version, &ids).unwrap().stations;
+    let editor = Editor::new(true, stations, base.table.clone(), Arc::new(content));
     let gems = |recipes: &Recipes, item: &str| {
         let shapeless = recipes.shapeless.iter().chain(&recipes.added.shapeless);
         shapeless.filter(|r| r.result.kind.name == item).count()
