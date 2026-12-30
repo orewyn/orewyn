@@ -13,6 +13,9 @@ react = true
 [plugin.events."orewyn:player/crafted"]
 react = true
 
+[plugin.events."orewyn:player/used-recipe"]
+react = true
+
 [plugin.events."orewyn:player/dropped"]
 react = true
 

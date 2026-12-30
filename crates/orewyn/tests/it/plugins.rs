@@ -50,6 +50,7 @@ mod generator;
 mod generator_search;
 mod graph;
 mod harness;
+mod help_commands;
 mod hide;
 mod http;
 mod hunger;

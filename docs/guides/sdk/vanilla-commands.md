@@ -2,9 +2,9 @@
 
 A plugin can provide the vanilla commands: it takes their names ([events](events.md#commands)), and they run from players, signs, standard input, RCON, `execute` and functions. This page names, for each command that a plugin may take, the call that does its work, and the issue of each thing that the SDK cannot do yet. Command blocks run commands only through a plugin ([command blocks](events.md#command-blocks-and-their-minecart)).
 
-The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whitelist commands, `save-all`, `save-off`, `save-on`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`. A plugin cannot take these names yet: they leave the instance ([ADR-3413](../../adr/ADR-3413-the-commands-that-orewyn-provides.md)), once the SDK has their names ([#3414](https://github.com/orewyn/orewyn/issues/3414)) and their calls ([#3415](https://github.com/orewyn/orewyn/issues/3415), [#3416](https://github.com/orewyn/orewyn/issues/3416)). `backup`, `pregenerate` and `profiler` become calls without a command ([#3417](https://github.com/orewyn/orewyn/issues/3417)), and `instance` moves to the proxy ([#3424](https://github.com/orewyn/orewyn/issues/3424)).
+A plugin can take every name, those of the commands that operate the instance too, such as `help` and `stop` ([ADR-3414](../../adr/ADR-3414-a-plugin-takes-any-name.md)). The instance still provides these commands: they leave it ([ADR-3413](../../adr/ADR-3413-the-commands-that-orewyn-provides.md)) once the SDK has their calls ([#3415](https://github.com/orewyn/orewyn/issues/3415), [#3416](https://github.com/orewyn/orewyn/issues/3416)). `backup`, `pregenerate` and `profiler` become calls without a command ([#3417](https://github.com/orewyn/orewyn/issues/3417)), and `instance` moves to the proxy ([#3424](https://github.com/orewyn/orewyn/issues/3424)).
 
-A plugin does the work of `op`, `deop`, the ban commands and `whitelist` with [`host:access`](data.md#operators-bans-and-the-whitelist), under names of its own until [#3420](https://github.com/orewyn/orewyn/issues/3420) frees theirs.
+A plugin does the work of `op`, `deop`, the ban commands and `whitelist` with [`host:access`](data.md#operators-bans-and-the-whitelist).
 
 ## What every command needs
 
