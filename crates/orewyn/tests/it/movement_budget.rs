@@ -6,7 +6,8 @@ use orewyn::tools::testclient::protocol::generated::types::MoveFlags;
 
 use crate::common;
 use common::building::{joined, start, world};
-use common::movement::{setbacks, teleport, walk, walk_until};
+use common::movement::{setbacks, teleport, walk_until};
+use common::worlds::{nothing_for, round_trip};
 
 #[tokio::test]
 async fn a_burst_of_far_moves_is_held() {
@@ -18,9 +19,12 @@ async fn a_burst_of_far_moves_is_held() {
     instance.command("gamerule player_movement_check false");
 
     // Small moves stay within the budget.
-    let near = [[1.5, 64.0, 0.5], [2.5, 64.0, 0.5]];
-    let got = walk(&mut ann, &near).await;
+    for x in [1.5, 2.5] {
+        ann.move_to(x, 64.0, 0.5).await.unwrap();
+    }
+    let got = round_trip(&mut ann, "Ann").await;
     assert_eq!(setbacks(&mut ann, &got).await, [], "{got:?}");
+    nothing_for(&mut ann, 500, teleport).await;
 
     let flags = MoveFlags {
         on_ground: false,

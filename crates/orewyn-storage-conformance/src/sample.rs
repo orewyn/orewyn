@@ -41,9 +41,10 @@ pub(crate) fn chunk(subject: &Subject<'_>, pos: ChunkPos) -> Chunk {
         .set_map(HeightmapKind::WorldSurface, [384; 256]);
     c.heightmaps
         .set_map(HeightmapKind::MotionBlocking, [1; 256]);
-    c.light.sky.fill(SectionLight::Uniform(15));
-    c.light.block.fill(SectionLight::Uniform(0));
-    if let Some(layer) = c.light.block.get_mut(3) {
+    let light = c.light.make_mut();
+    light.sky.fill(SectionLight::Uniform(15));
+    light.block.fill(SectionLight::Uniform(0));
+    if let Some(layer) = light.block.get_mut(3) {
         layer.set(1, 2, 3, 9);
     }
     let at = BlockPos {
@@ -52,7 +53,9 @@ pub(crate) fn chunk(subject: &Subject<'_>, pos: ChunkPos) -> Chunk {
         z: z + 2,
     };
     let nbt = encode_to_vec(&NbtCompound::new().with("id", Nbt::String("minecraft:chest".into())));
-    c.block_entities.insert(at, BlockEntity { pos: at, nbt });
+    c.block_entities
+        .make_mut()
+        .insert(at, BlockEntity { pos: at, nbt });
     c
 }
 

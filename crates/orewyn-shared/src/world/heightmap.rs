@@ -1,5 +1,7 @@
 //! Heightmaps: the first free block above each column, for the six vanilla types.
 
+use alloc::sync::Arc;
+
 use crate::world::bits::{BitStorage, pack};
 use crate::world::error::WorldError;
 use crate::world::palette::ceil_log2;
@@ -52,7 +54,7 @@ impl HeightmapKind {
 /// dimension, as vanilla stores it. A column with no block has 0.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Heightmaps {
-    maps: [Option<Box<[u16; 256]>>; 6],
+    maps: [Option<Arc<[u16; 256]>>; 6],
 }
 
 impl Heightmaps {
@@ -63,9 +65,11 @@ impl Heightmaps {
         map.get((z & 15) * 16 + (x & 15)).copied()
     }
 
-    /// Sets the whole map of a kind.
+    /// Sets the whole map of a kind. A map that stays the same stays shared with the clones.
     pub fn set_map(&mut self, kind: HeightmapKind, values: [u16; 256]) {
-        self.maps[kind as usize] = Some(Box::new(values));
+        if self.map(kind) != Some(&values) {
+            self.maps[kind as usize] = Some(Arc::new(values));
+        }
     }
 
     /// The whole map of a kind, in `z * 16 + x` order, if it is set.

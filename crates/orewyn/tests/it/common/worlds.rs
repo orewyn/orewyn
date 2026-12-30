@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{ClientError, Joined, LoginOutcome, Other, Seen, TestClient};
+use orewyn::tools::testclient::{
+    ClientError, Fought, Joined, LoginOutcome, Other, Seen, TestClient,
+};
 
 use super::logs;
 use super::movement::PATIENCE;
@@ -69,8 +71,17 @@ pub async fn heard(client: &mut TestClient, words: &str) -> Vec<Seen> {
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let mut got = until(client, read, says).await;
     assert!(says(&got), "no `{words}`: {got:?}");
-    got.retain(shows);
+    got.retain(shown);
     got
+}
+
+/// What the fight shows the client until `done` holds for all of it.
+pub async fn fought_until(
+    client: &mut TestClient,
+    done: impl Fn(&[Fought]) -> bool,
+) -> Vec<Fought> {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    until(client, read, done).await
 }
 
 /// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
@@ -146,18 +157,34 @@ pub async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let mut got = super::clock::during(client, ms, read).await;
-    // Every other player shows on the locator bar; `locator_bar` reads those itself.
-    // Advancements and the recipes they reward follow from what a test gives a player or
-    // does with it; the tests of those read them themselves.
-    got.retain(shows);
+    got.retain(shown);
     got
 }
 
-fn shows(seen: &Seen) -> bool {
+/// Every other player shows on the locator bar; `locator_bar` reads those itself.
+/// Advancements and the recipes they reward follow from what a test gives a player or
+/// does with it; the tests of those read them themselves.
+fn shown(s: &Seen) -> bool {
     !matches!(
-        seen,
+        s,
         Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
     )
+}
+
+/// Waits until the client sees `want`, and then a while: it must see nothing else.
+pub async fn hears_only(client: &mut TestClient, want: &Seen) {
+    let mut got = seen_until(client, |_, got| got.contains(want)).await;
+    got.retain(shown);
+    assert_eq!(got, std::slice::from_ref(want));
+    nothing_for(client, 800, |_| true).await;
+}
+
+/// Says a line as the player `name` and waits until the client reads it back: the instance
+/// has then handled what the client sent before. Returns what the client saw up to the line.
+pub async fn round_trip(client: &mut TestClient, name: &str) -> Vec<Seen> {
+    client.say("here").await.unwrap();
+    let line = message(&format!("<{name}> here"));
+    seen_until(client, |_, got| got.contains(&line)).await
 }
 
 pub fn message(text: &str) -> Seen {

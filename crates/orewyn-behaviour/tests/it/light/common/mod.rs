@@ -104,12 +104,12 @@ pub fn light_with(f: impl Fn(i32, i32, i32) -> Option<u32> + Copy) -> (Chunk, Ch
 
 pub fn sky(c: &Chunk, l: &ChunkLight, x: i32, y: i32, z: i32) -> u8 {
     let mut c = c.clone();
-    c.light = l.clone();
+    c.light = l.clone().into();
     c.light_at(true, x, y, z).unwrap()
 }
 
 pub fn block(c: &Chunk, l: &ChunkLight, x: i32, y: i32, z: i32) -> u8 {
     let mut c = c.clone();
-    c.light = l.clone();
+    c.light = l.clone().into();
     c.light_at(false, x, y, z).unwrap()
 }

@@ -136,7 +136,7 @@ impl WorldChunks {
     fn ungenerated(&self, pos: ChunkPos) -> Chunk {
         let mut chunk = self.empty_chunk(pos);
         if self.providers.generator.is_none() && self.providers.lighting.is_none() {
-            chunk.light = default_light(chunk.dimension);
+            chunk.light = default_light(chunk.dimension).into();
             chunk.status = Status::Full;
         }
         chunk
