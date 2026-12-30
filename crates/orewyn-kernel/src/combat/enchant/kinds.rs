@@ -85,6 +85,21 @@ pub enum Enchant {
     Lure,
     /// Luck of the sea.
     LuckOfTheSea,
+    /// One that a data pack or a plugin adds, by its place among them.
+    Added(u16),
+}
+
+impl Enchant {
+    /// Where the values of this one are.
+    pub(super) fn index(self) -> usize {
+        match self {
+            Self::Added(at) => COUNT + usize::from(at),
+            kind => FILES
+                .iter()
+                .position(|(k, _)| *k == kind)
+                .unwrap_or(usize::MAX),
+        }
+    }
 }
 
 /// One enchantment on an item.
@@ -97,13 +112,19 @@ pub struct Enchantment {
 }
 
 impl Enchantment {
-    /// The one with the ID `id`, such as `minecraft:sharpness`, if the kernel reads it.
+    /// The one of vanilla's with the ID `id`, such as `minecraft:sharpness`, if the kernel
+    /// reads it. [`EnchantmentValues::named`](super::EnchantmentValues::named) knows the
+    /// added ones too.
     #[must_use]
     pub fn named(id: &str, level: i32) -> Option<Self> {
         let name = id.strip_prefix("minecraft:")?;
         let (kind, _) = FILES.iter().find(|(_, file)| *file == name)?;
+        Self::of(*kind, level)
+    }
+
+    pub(super) fn of(kind: Enchant, level: i32) -> Option<Self> {
         let level = u8::try_from(level.clamp(0, 255)).ok().filter(|l| *l > 0)?;
-        Some(Self { kind: *kind, level })
+        Some(Self { kind, level })
     }
 }
 
