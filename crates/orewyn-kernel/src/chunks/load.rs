@@ -152,6 +152,7 @@ impl WorldChunks {
             e.loaded = true;
             e.failed = chunk.is_none();
             e.chunk = chunk;
+            e.ticking = None;
         }
         self.changed(pos);
     }

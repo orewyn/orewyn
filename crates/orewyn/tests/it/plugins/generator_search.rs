@@ -75,6 +75,9 @@ async fn a_plugin_generator_is_searched_places_its_structure_and_fills_its_chunk
         "{said}"
     );
 
+    let said = answer(&mut ann, "seek test:tower").await;
+    assert_eq!(said, "found test:tower 32 48");
+
     let said = answer(&mut ann, "place structure test:tower 4 64 4").await;
     assert!(said.contains("test:tower"), "{said}");
     let bricks = state("bricks");

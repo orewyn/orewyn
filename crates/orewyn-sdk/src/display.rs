@@ -23,6 +23,8 @@ mod outline;
 mod particles;
 mod sound;
 mod tab;
+#[cfg(orewyn_worlds)]
+mod title;
 
 pub use board::{Team, Who};
 pub use environment::Weather;
@@ -142,28 +144,6 @@ mod calls {
             Ok(write::action_bar(player.to_wit(), &text.into().to_wire())?)
         }
 
-        /// A title and a subtitle. `times` is fade in, stay and fade out, in ticks.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale.
-        pub fn title(
-            &mut self,
-            player: PlayerHandle,
-            title: impl Into<Text>,
-            subtitle: impl Into<Text>,
-            [fade_in, stay, fade_out]: [u32; 3],
-        ) -> Result<(), Error> {
-            Ok(write::title(
-                player.to_wit(),
-                &title.into().to_wire(),
-                &subtitle.into().to_wire(),
-                fade_in,
-                stay,
-                fade_out,
-            )?)
-        }
-
         /// Shows a boss bar, or changes the one with this number. Each plugin
         /// numbers its own bars. `progress` is from 0 to 1. `notches` is 0, 6,
         /// 10, 12 or 20.
@@ -204,15 +184,6 @@ mod calls {
         /// When the handle is stale.
         pub fn remove_boss_bar(&mut self, player: PlayerHandle, bar: u32) -> Result<(), Error> {
             Ok(write::remove_boss_bar(player.to_wit(), bar)?)
-        }
-
-        /// Takes the title off the screen.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale.
-        pub fn clear_title(&mut self, player: PlayerHandle) -> Result<(), Error> {
-            Ok(write::clear_title(player.to_wit())?)
         }
     }
 }

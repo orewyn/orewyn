@@ -37,6 +37,7 @@ pub async fn start(toml: &str) -> Instance {
 }
 
 pub mod answers;
+pub mod barrier;
 pub mod beds;
 pub mod building;
 pub mod clients;
@@ -47,6 +48,7 @@ pub mod edit;
 pub mod farm;
 pub mod flat;
 pub mod folders;
+pub mod holds;
 pub mod inventory;
 pub mod lists;
 pub mod logs;

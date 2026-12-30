@@ -56,6 +56,7 @@ mod template;
 #[cfg(test)]
 mod tests;
 mod tickets;
+mod ticking;
 mod tiles;
 mod weather;
 mod world;

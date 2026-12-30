@@ -16,6 +16,10 @@ interface read {
   /// `picked_up`, `dropped`, `killed`, `killed_by` or `custom`, and `key` what it counts,
   /// such as `minecraft:stone` or `minecraft:jump`.
   statistic: func(player: player-handle, kind: string, key: string) -> result<s32, string>;
+
+  /// How many recipes `write.give-recipe` would unlock now, when `give`, or `write.take-recipe`
+  /// would lock. `name` is as theirs.
+  recipe-changes: func(player: player-handle, name: string, give: bool) -> result<u32, string>;
 }
 
 /// Changes how far a player is. Needs the permission `host:progress/write`. Each change

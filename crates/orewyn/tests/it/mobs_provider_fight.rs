@@ -19,7 +19,7 @@ use crate::mobs_taming;
 use common::logs;
 use common::mobs::byte;
 use common::plugins;
-use common::worlds::join;
+use common::worlds::{join, none_in};
 
 /// The metadata of `Mob`: its flags, of which 4 is the raised arms.
 const MOB_FLAGS: u8 = 15;
@@ -30,10 +30,15 @@ const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
 
 /// Ann in survival with a skeleton beside her.
 async fn hunted() -> (Instance, TestClient, i32) {
+    hunted_from(1.5).await
+}
+
+/// Ann in survival at x = 0.5 with a skeleton at `x`, in line with her along that axis.
+async fn hunted_from(x: f64) -> (Instance, TestClient, i32) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
     let instance = plugins::start(&dir, WORLD).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    instance.command("summon skeleton 1.5 63 0.5");
+    instance.command(&format!("summon skeleton {x} 63 0.5"));
     let seen = next(&mut ann, |s| !spawned(s, "skeleton").is_empty()).await;
     let skeleton = spawned(&seen, "skeleton")[0];
     (instance, ann, skeleton)
@@ -80,8 +85,9 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
     })
     .await;
     // Longer than the time between two hits.
-    let later = ann.fought_in(Duration::from_secs(3)).await.unwrap();
-    assert_eq!(hurt_by(&later, skeleton), None, "{later:#?}");
+    let hits = |f: &Fought| hurt_by(std::slice::from_ref(f), skeleton).is_some();
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    none_in(&mut ann, 3_000, read, hits).await;
     instance.shutdown().await;
 }
 

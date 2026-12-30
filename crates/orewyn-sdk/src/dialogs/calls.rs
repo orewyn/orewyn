@@ -214,4 +214,14 @@ impl Ctx {
     pub fn close_dialog(&mut self, player: PlayerHandle, number: u32) -> Result<(), Error> {
         Ok(write::close(player.to_wit(), number)?)
     }
+
+    /// Closes the dialog that the player has open, whoever showed it, as `/dialog clear`
+    /// does.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::show_dialog`].
+    pub fn close_any_dialog(&mut self, player: PlayerHandle) -> Result<(), Error> {
+        Ok(write::close_any(player.to_wit())?)
+    }
 }

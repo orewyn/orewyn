@@ -1,12 +1,14 @@
 //! A client repeats the rides that a vanilla client rowed, recorded in
 //! `tests/movement/boats`, and the instance takes every move (issue #1569).
 
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::protocol::generated::play::serverbound::MoveVehicle;
+use orewyn::tools::testclient::protocol::generated::play::Clientbound;
+use orewyn::tools::testclient::protocol::generated::play::serverbound::{KeepAlive, MoveVehicle};
 use orewyn::tools::testclient::protocol::generated::types::{
     InteractionHand, PositionAndRotation, Vec3d,
 };
-use orewyn::tools::testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::{Other, TestClient};
 
 use super::boats::riders;
 use crate::common;
@@ -15,7 +17,7 @@ use crate::common::clients::only;
 use crate::common::clock::count_ticks;
 use crate::common::movement::PATIENCE;
 use crate::common::traces::{Course, Steering, Tick, Trace};
-use crate::common::worlds::{join, next_seen, others_until, seen};
+use crate::common::worlds::{join, others_until, seen};
 use crate::minecarts::{others, spawned};
 
 /// An instance with the world of a ride, and Ann in a boat at its start.
@@ -77,6 +79,27 @@ async fn row(client: &mut TestClient, tick: &Tick, steering: &Steering) -> Vec<O
     others(client, 25).await
 }
 
+/// Gets out, and returns where that puts the player. All that the instance said of the moves
+/// before comes first, so a move put back is among it.
+async fn got_out(client: &mut TestClient) -> (f64, f64, f64) {
+    client.sneak(true).await.unwrap();
+    let deadline = SystemClock.now() + PATIENCE;
+    loop {
+        assert!(SystemClock.now() < deadline, "nobody got out");
+        match client.recv_play().await.unwrap() {
+            Clientbound::KeepAlive(k) => {
+                client.send_packet(&KeepAlive { id: k.id }).await.unwrap();
+            }
+            Clientbound::MoveVehicle(m) => panic!("put back to {:?}", m.position),
+            Clientbound::PlayerPosition(p) => {
+                let at = p.change.position;
+                return (at.x, at.y, at.z);
+            }
+            _ => {}
+        }
+    }
+}
+
 /// Rows a recorded ride and checks that no move of it is put back.
 async fn ride(name: &str) {
     let trace = Trace::read(name);
@@ -85,20 +108,14 @@ async fn ride(name: &str) {
     for (tick, steering) in trace.moves.iter().zip(&trace.steering) {
         got.extend(row(&mut ann, tick, steering).await);
     }
-    got.extend(others(&mut ann, 500).await);
+    // Getting out shows where the instance has the boat: at the end of the ride.
+    let off = got_out(&mut ann).await;
     let back: Vec<&Other> = got
         .iter()
         .filter(|o| matches!(o, Other::VehicleMoved(_)))
         .collect();
     assert!(back.is_empty(), "{name}: {back:?}");
-    // Getting out shows where the instance has the boat: at the end of the ride.
     let end = trace.moves.last().unwrap().pos;
-    ann.sneak(true).await.unwrap();
-    let off = loop {
-        if let Seen::Teleport { position, .. } = next_seen(&mut ann).await {
-            break position;
-        }
-    };
     assert!(
         (off.0 - end[0]).hypot(off.2 - end[2]) < 3.0,
         "{name}: {off:?} is far from {end:?}"

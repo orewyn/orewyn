@@ -15,7 +15,7 @@ use crate::common::flat::{Flat, config, flat};
 use crate::common::lists::Lists;
 use crate::common::movement::PATIENCE;
 use crate::common::plugins;
-use crate::common::worlds::{join, seen};
+use crate::common::worlds::{join, seen, until};
 
 /// The flat world, with half of the time after which a chunk adds no more.
 struct Stayed(Arc<Flat>);
@@ -60,15 +60,14 @@ async fn save_inhabited_world(path: &Path) {
 
 async fn local_difficulty(client: &mut TestClient) -> f64 {
     client.command("localdifficulty").await.unwrap();
-    let all = seen(client, 3000).await;
-    for seen in &all {
-        if let Seen::Message(text) = seen
-            && let Some(number) = text.strip_prefix("local ")
-        {
-            return number.parse().unwrap();
-        }
-    }
-    panic!("no answer: {all:#?} {:#?}", common::logs::lines());
+    let answer = |seen: &Seen| match seen {
+        Seen::Message(text) => text.strip_prefix("local ")?.parse::<f64>().ok(),
+        _ => None,
+    };
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let all = until(client, read, |all| all.iter().any(|s| answer(s).is_some())).await;
+    let number = all.iter().find_map(answer);
+    number.unwrap_or_else(|| panic!("no answer: {all:#?} {:#?}", common::logs::lines()))
 }
 
 #[tokio::test]

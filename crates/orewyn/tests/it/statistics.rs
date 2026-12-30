@@ -38,6 +38,13 @@ impl Screen {
         panic!("no statistics arrived");
     }
 
+    /// What the screen of `player` shows, also what arrived before this asked.
+    pub(crate) async fn after(player: &mut Player) -> Self {
+        player.synced().await;
+        let heard = player.heard.statistics.iter();
+        Self(heard.map(|&(t, k, v)| ((t, k), v)).collect())
+    }
+
     pub(crate) fn of(&self, kind: &str, registry: &str, key: &str) -> Option<i32> {
         let kind = registry_id("stat_type", kind);
         let registry = registry.trim_start_matches("minecraft:");
