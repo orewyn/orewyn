@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{Catalogue, parse};
@@ -12,6 +13,35 @@ use crate::vanilla::progress::{Error, Id, Tags};
 
 /// Deepest tree accepted, so that walks over it cannot exhaust the stack.
 pub(super) const MAX_DEPTH: usize = 256;
+
+/// The advancement files of an extraction, before tags and data packs: what the prepared
+/// data file keeps of them.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Files(BTreeMap<Id, File>);
+
+impl Files {
+    /// Reads the advancements of an extraction (`data/vanilla/<version>`).
+    ///
+    /// # Errors
+    ///
+    /// Fails when there is no `advancement` directory or a file cannot be read.
+    pub fn read(vanilla_dir: &Path) -> Result<Self, Error> {
+        crate::extraction::check(vanilla_dir)?;
+        let dir = vanilla_dir.join("data/minecraft/advancement");
+        if !dir.is_dir() {
+            return Err(Error::invalid(
+                dir.display().to_string(),
+                "missing: run `cargo xtask extract-data`",
+            ));
+        }
+        let mut files = BTreeMap::new();
+        read_dir(&dir, "", &mut |name, value| {
+            files.insert(Id::parse(name)?, File::of(&value));
+            Ok(())
+        })?;
+        Ok(Self(files))
+    }
+}
 
 /// The advancement files and tags of an extraction, with what data packs change.
 #[derive(Debug)]
@@ -26,7 +56,7 @@ pub struct Source {
 
 /// One advancement file, kept as text: a tree of JSON values takes several
 /// times the memory, and it is read again only to build a catalogue.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct File {
     parent: Option<String>,
     json: Box<str>,
@@ -65,31 +95,15 @@ fn parent_of(value: &Value) -> Option<&str> {
 }
 
 impl Source {
-    /// Reads the advancements of an extraction (`data/vanilla/<version>`), and takes the tags
-    /// of `tags`.
+    /// Takes vanilla's `files`, and the tags of `tags`.
     ///
     /// # Errors
     ///
-    /// Fails when there is no `advancement` directory or a file cannot be read.
-    pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, Error> {
-        crate::extraction::check(vanilla_dir)?;
-        let data = vanilla_dir.join("data/minecraft");
-        let dir = data.join("advancement");
-        if !dir.is_dir() {
-            return Err(Error::invalid(
-                dir.display().to_string(),
-                "missing: run `cargo xtask extract-data`",
-            ));
-        }
-        let tags = Tags::of(tags)?;
-        let mut files = BTreeMap::new();
-        read_dir(&dir, "", &mut |name, value| {
-            files.insert(Id::parse(name)?, File::of(&value));
-            Ok(())
-        })?;
+    /// Fails when a tag or a member is no identifier.
+    pub fn new(files: Files, tags: &orewyn_datapack::Tags) -> Result<Self, Error> {
         Ok(Self {
-            files,
-            tags,
+            files: files.0,
+            tags: Tags::of(tags)?,
             dropped: 0,
             packs: BTreeSet::new(),
         })

@@ -6,7 +6,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::parse::{self, Parsed};
-use super::source::{MAX_DEPTH, Source};
+use super::source::{Files, MAX_DEPTH, Source};
 use super::{AdvIdx, Advancement, Catalogue, CritIdx, Criterion, index, layout};
 use crate::vanilla::progress::predicate::Compiler;
 use crate::vanilla::progress::{Error, Id, Tags};
@@ -25,7 +25,7 @@ impl Catalogue {
                 path: vanilla_dir.to_owned(),
                 source,
             })?;
-        Source::load(vanilla_dir, &content.tags)?.catalogue([])
+        Source::new(Files::read(vanilla_dir)?, &content.tags)?.catalogue([])
     }
 
     /// Builds a catalogue from advancement JSON, vanilla's and a plugin's alike.
