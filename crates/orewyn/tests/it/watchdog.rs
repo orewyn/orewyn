@@ -2,6 +2,7 @@
 //! crash report and a status that is not 0.
 
 use crate::common::clock::count_ticks;
+use crate::common::movement::PATIENCE;
 use std::path::Path;
 use std::time::Duration;
 
@@ -88,7 +89,10 @@ async fn run_until_ended(dir: &Path, fail: Fail) {
     player.join().await.unwrap();
     let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
     let _ = ping.status().await;
-    tokio::time::sleep(Duration::from_secs(60)).await;
+    // The watchdog ends the process from outside. The long limit only ends a hang.
+    tokio::time::timeout(PATIENCE, std::future::pending::<()>())
+        .await
+        .expect("the watchdog did not end the process");
 }
 
 struct Ended {

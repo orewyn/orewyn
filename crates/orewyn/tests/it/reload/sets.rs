@@ -4,12 +4,11 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use common::plugins::{pings, stage};
 use common::reload;
 
 use common::sets::*;
+use common::worlds::stays;
 
 #[tokio::test]
 async fn a_minor_version_of_the_provider_keeps_the_dependent_linked() {
@@ -102,8 +101,8 @@ async fn a_refused_set_is_not_tried_again_until_a_file_changes() {
         &[consumer_of(id, &requires("^3"))],
     );
     run.wait_for_log(&["reload refused", id]).await;
-    tokio::time::sleep(Duration::from_millis(400)).await;
-    assert_eq!(count(&["reload refused", id]), 1);
+    let mut ann = join(&run).await;
+    stays(&mut ann, 400, |_| count(&["reload refused", id]) == 1).await;
     run.shutdown().await;
 }
 
