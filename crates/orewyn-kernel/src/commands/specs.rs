@@ -63,8 +63,10 @@ impl State {
         self.commands.disabled.contains(name)
     }
 
-    /// Says which names of `commands.disabled` no command has.
-    pub(crate) fn warn_unknown_disabled(&self) {
+    /// Publishes the commands for the first time, and says which names of
+    /// `commands.disabled` no command has.
+    pub(crate) fn start_commands(&mut self) {
+        self.publish_commands();
         let built_in = |name: &str| builtin::ALL.iter().any(|b| b.spec().is_called(name));
         let of_plugin = |name: &str| {
             self.manifests().any(|m| {
