@@ -7,6 +7,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use crate::common;
 
 use crate::commands::ann_and_bob;
+use common::answers::answered;
 use common::lists::{Lists, offline, run};
 use common::movement::PATIENCE;
 use common::rcon::{self, Rcon};
@@ -52,7 +53,7 @@ async fn help_answers_for_a_path_and_list_gives_uuids() {
 #[tokio::test]
 async fn the_access_lists_take_a_selector() {
     let (instance, mut ann, _bob, mut console, lists) = started("forms-lists").await;
-    let said = run(&mut ann, "whitelist add @a").await;
+    let said = answered(&mut ann, "whitelist add @a").await;
     assert!(
         said.contains(&message("Added Bob to the whitelist")),
         "{said:?}"
@@ -62,23 +63,23 @@ async fn the_access_lists_take_a_selector() {
         console.run("whitelist add @a").await,
         "Player is already whitelisted"
     );
-    run(&mut ann, "whitelist remove @a").await;
+    answered(&mut ann, "whitelist remove @a").await;
     assert!(!lists.read("whitelist.json").contains("Bob"));
 
-    let said = run(&mut ann, "op @a[name=Bob, limit=1]").await;
+    let said = answered(&mut ann, "op @a[name=Bob, limit=1]").await;
     assert!(
         said.contains(&message("Made Bob a server operator")),
         "{said:?}"
     );
     assert!(lists.read("ops.json").contains("Bob"));
-    let said = run(&mut ann, "deop @a[name=Bob]").await;
+    let said = answered(&mut ann, "deop @a[name=Bob]").await;
     assert!(
         said.contains(&message("Made Bob no longer a server operator")),
         "{said:?}"
     );
     assert!(!lists.read("ops.json").contains("Bob"));
 
-    let said = run(&mut ann, "pardon @s").await;
+    let said = answered(&mut ann, "pardon @s").await;
     assert_eq!(said, [message("Nothing changed. The player isn't banned")]);
     assert_eq!(
         console.run("op @e").await,

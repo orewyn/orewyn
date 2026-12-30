@@ -4,6 +4,7 @@
 use crate::common::clock::InGame;
 use std::time::Duration;
 
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, InteractionHand, PlayerActionKind,
@@ -45,8 +46,8 @@ async fn never_fought(client: &mut TestClient, ms: u64, wrong: impl Fn(&Fought) 
 
 /// Whether the client is told in `time` that the cobblestone earned an advancement.
 async fn told_within(client: &mut TestClient, told: &mut Told, time: Duration) -> bool {
-    let end = tokio::time::Instant::now() + time;
-    while tokio::time::Instant::now() < end {
+    let end = SystemClock.now() + time;
+    while SystemClock.now() < end {
         let got = client.seen_in(Duration::from_millis(100)).await.unwrap();
         for seen in got {
             told.take(vec![seen]);

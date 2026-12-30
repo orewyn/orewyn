@@ -1,8 +1,7 @@
 //! A client repeats the rides that a vanilla client rowed, recorded in
 //! `tests/movement/boats`, and the instance takes every move (issue #1569).
 
-use std::time::Instant;
-
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::protocol::generated::play::Clientbound;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::{KeepAlive, MoveVehicle};
@@ -84,9 +83,9 @@ async fn row(client: &mut TestClient, tick: &Tick, steering: &Steering) -> Vec<O
 /// before comes first, so a move put back is among it.
 async fn got_out(client: &mut TestClient) -> (f64, f64, f64) {
     client.sneak(true).await.unwrap();
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = SystemClock.now() + PATIENCE;
     loop {
-        assert!(Instant::now() < deadline, "nobody got out");
+        assert!(SystemClock.now() < deadline, "nobody got out");
         match client.recv_play().await.unwrap() {
             Clientbound::KeepAlive(k) => {
                 client.send_packet(&KeepAlive { id: k.id }).await.unwrap();

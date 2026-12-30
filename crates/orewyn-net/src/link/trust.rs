@@ -4,12 +4,15 @@ use std::sync::Arc;
 
 use rustls::RootCertStore;
 use rustls::client::WebPkiServerVerifier;
+use rustls::client::danger::ServerCertVerifier;
 use rustls::crypto::{CryptoProvider, aws_lc_rs};
 use rustls::pki_types::CertificateDer;
 use rustls::server::WebPkiClientVerifier;
 use rustls::server::danger::ClientCertVerifier;
 
+use crate::net::link::dated::Dated;
 use crate::net::link::error::LinkError;
+use crate::net::link::validity::CaDates;
 
 /// The verification of the other side's certificate, for one cluster CA. The
 /// dialer checks a listener with [`Trust::server`], the listener a dialer with
@@ -17,12 +20,13 @@ use crate::net::link::error::LinkError;
 #[derive(Clone)]
 pub struct Trust {
     pub(super) provider: Arc<CryptoProvider>,
-    server: Arc<WebPkiServerVerifier>,
+    server: Arc<dyn ServerCertVerifier>,
     client: Arc<dyn ClientCertVerifier>,
 }
 
 impl Trust {
-    /// Trusts the certificates that lead to one of `roots`.
+    /// Trusts the certificates that lead to one of `roots`, while each of
+    /// `roots` is within its dates.
     ///
     /// # Errors
     ///
@@ -31,7 +35,9 @@ impl Trust {
         let bad =
             |e: &dyn std::fmt::Display| LinkError::Certificate(format!("CA certificate: {e}"));
         let mut store = RootCertStore::empty();
+        let mut cas = Vec::new();
         for root in roots {
+            cas.push(CaDates::of(&root)?);
             store.add(root).map_err(|e| bad(&e))?;
         }
         let store = Arc::new(store);
@@ -43,16 +49,20 @@ impl Trust {
         let client = WebPkiClientVerifier::builder_with_provider(store, Arc::clone(&provider))
             .build()
             .map_err(|e| bad(&e))?;
+        let cas: Arc<[CaDates]> = cas.into();
         Ok(Self {
             provider,
-            server,
-            client,
+            server: Arc::new(Dated {
+                cas: Arc::clone(&cas),
+                inner: server,
+            }),
+            client: Arc::new(Dated { cas, inner: client }),
         })
     }
 
     /// Checks the certificate of a listener.
     #[must_use]
-    pub fn server(&self) -> Arc<WebPkiServerVerifier> {
+    pub fn server(&self) -> Arc<dyn ServerCertVerifier> {
         Arc::clone(&self.server)
     }
 

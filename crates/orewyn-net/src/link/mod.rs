@@ -14,6 +14,7 @@
 
 pub mod certs;
 mod connection;
+mod dated;
 mod endpoint;
 mod error;
 pub mod frame;
@@ -24,6 +25,7 @@ mod listener;
 mod name;
 pub mod token;
 mod trust;
+mod validity;
 
 pub use connection::{Link, LinkReceiver, LinkSender, TrySendError};
 pub use endpoint::connect;

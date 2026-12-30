@@ -2261,6 +2261,7 @@ dependencies = [
  "tracing",
  "uuid",
  "x25519-dalek",
+ "x509-parser",
 ]
 
 [[package]]

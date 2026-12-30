@@ -62,6 +62,7 @@ pub(crate) fn call(
                 number: *number,
             })))
         }
+        ("close-any", []) => ClientOp::Show(PlayerCommand::CloseDialog(None)),
         ("open-book", [Value::Bytes(pages)]) => {
             ClientOp::Book(screens::pages(worlds, by.plugin, pages)?)
         }

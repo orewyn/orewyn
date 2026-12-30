@@ -62,7 +62,7 @@ impl State {
         self.claims
             .update(&claimants.filter_map(|&i| self.slots.get(i)));
         let mut ticking = Vec::new();
-        let mut stormy: Vec<(String, BTreeSet<ChunkPos>)> = Vec::new();
+        let mut stormy: Vec<(String, Arc<BTreeSet<ChunkPos>>)> = Vec::new();
         for (world, chunks) in &mut self.chunks {
             chunks.live.items = Some(Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));
@@ -71,43 +71,30 @@ impl State {
             self.claims.apply(chunks);
             // At most what the config allows: more would stall the tick.
             let speed = rules.int(RANDOM_TICK_SPEED).clamp(0, MAX_RANDOM_TICKS);
-            let mut active = BTreeSet::new();
-            for at in viewers.remove(world).unwrap_or_default() {
-                let side = |c: i32| c.saturating_sub(distance)..=c.saturating_add(distance);
-                for x in side(at.x) {
-                    active.extend(side(at.z).map(|z| ChunkPos { x, z }));
-                }
-            }
-            // Tickets make the two differ: their outer ring gets no random ticks.
-            let mut random = None;
-            if !chunks.kept.is_empty() {
-                let mut with_tickets = active.clone();
-                chunks.kept.ticking(&mut active, &mut with_tickets);
-                random = Some(with_tickets);
-            }
-            if active.is_empty() {
+            let at = viewers.remove(world).unwrap_or_default();
+            let active = chunks.active(at, distance);
+            if active.blocks.is_empty() {
                 continue;
             }
-            ticking.push((world.clone(), active, random, speed.unsigned_abs()));
+            ticking.push((world.clone(), active, speed.unsigned_abs()));
         }
         let stats = Arc::clone(&self.stats);
         let times = stats.steps();
-        for (world, active, random, speed) in &ticking {
+        for (world, active, speed) in &ticking {
             self.in_world(world, &watched, |reactor| {
-                reactor.ticks(active, random.as_ref().unwrap_or(active), *speed, times);
+                reactor.ticks(&active.blocks, &active.random, *speed, times);
                 if reactor.editor.chunks.thunders() {
-                    stormy.push((
-                        world.clone(),
-                        random.clone().unwrap_or_else(|| active.clone()),
-                    ));
+                    stormy.push((world.clone(), Arc::clone(&active.random)));
                 }
             });
         }
         // What the plugins answer to the ticks runs before the block events.
         self.run_claimed();
         self.run_block_phase(&ticking, &watched);
-        for (world, active, ..) in &ticking {
-            self.in_world(world, &watched, |reactor| reactor.moves(active, times));
+        for (world, active, _) in &ticking {
+            self.in_world(world, &watched, |reactor| {
+                reactor.moves(&active.blocks, times);
+            });
         }
         self.run_claimed();
         for (world, ticking) in stormy {
