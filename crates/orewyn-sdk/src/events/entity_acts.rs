@@ -19,8 +19,8 @@ pub(super) use convert::{
     shoot, unleash,
 };
 
-/// `orewyn:player/leash-entity`: a player is about to tie a lead to an entity, or to move its
-/// leash to a fence, a mob, a boat or back. A cancel leaves the leash as it is.
+/// `orewyn:player/leash-entity`: a player is about to tie a lead to an entity, or to move it.
+/// A leash can move to a fence, a mob, a boat or back. A cancel leaves it as it is.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerLeashEntity {
     /// The player.
