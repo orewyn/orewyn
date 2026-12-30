@@ -4,18 +4,20 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 
-use super::{FLOOR, ON_FLOOR, at, give, said, use_on_floor};
+use super::{FLOOR, ON_FLOOR, at, said, use_on_floor};
 use crate::common;
 use common::building::state;
 use common::building::{standing, start_plugins, state_of, world};
-use common::clients::only;
+use common::clients::only_in;
 use common::inventory::{Player, some};
 use common::plugins;
+use common::scene;
 
 /// Ann in survival, with the plugin of these tests. She has stood a while, so that the
 /// first item that she is given reaches her.
 async fn ann() -> (Instance, Player, plugins::Dir) {
-    let dir = only("test:item-on-block");
+    let packages = plugins::packages_of(&["orewyn_test_clients", "orewyn_test_scene"]);
+    let dir = only_in(packages, "test:item-on-block");
     common::logs::capture();
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = standing(&instance, "Ann", 500).await;
@@ -23,13 +25,18 @@ async fn ann() -> (Instance, Player, plugins::Dir) {
     (instance, ann, dir)
 }
 
-const OFF: &str = "lever[face=floor,powered=false]";
-const ON: &str = "lever[face=floor,powered=true]";
+async fn give(instance: &Instance, ann: &mut Player, name: &str) {
+    scene::give(instance, "Ann", name, 1);
+    ann.until(|p| p.own.at(36) == some(name, 1)).await;
+}
+
+const OFF: &str = "lever[face=floor,facing=north,powered=false]";
+const ON: &str = "lever[face=floor,facing=north,powered=true]";
 
 #[tokio::test]
 async fn the_block_is_used_first_and_a_sneak_passes_it_by() {
     let (instance, mut ann, _dir) = ann().await;
-    instance.command(&format!("setblock 2 63 0 {OFF}"));
+    scene::block(&instance, ON_FLOOR, &format!("minecraft:{OFF}"));
     ann.until(|p| at(&p.client, ON_FLOOR) == state_of(OFF))
         .await;
     give(&instance, &mut ann, "stick").await;
@@ -78,8 +85,6 @@ async fn a_cancelled_use_places_nothing() {
 async fn a_taken_use_costs_what_the_plugin_says() {
     let (instance, mut ann, _dir) = ann().await;
     for (sequence, name) in [(1, "honeycomb"), (2, "iron_axe")] {
-        instance.command("clear Ann");
-        ann.until(|p| p.own.at(36).is_none()).await;
         give(&instance, &mut ann, name).await;
         use_on_floor(&mut ann, sequence).await;
         let paid = |p: &Player| match p.own.at(36) {
