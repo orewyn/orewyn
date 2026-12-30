@@ -153,6 +153,30 @@ impl BlockRegistry {
         self.state_id(name, &merged)
     }
 
+    /// `state` with the next value of `property`, or with the one before if `backwards`. The
+    /// values wrap. Their order is vanilla's, which is the order of the state IDs. `None` if
+    /// the block lacks the property.
+    #[must_use]
+    pub fn cycled(&self, state: u32, property: &str, backwards: bool) -> Option<u32> {
+        let info = self.state(state)?;
+        info.pairs().find(|p| p.0 == property)?;
+        let others = |s: &StateInfo| {
+            let pairs = s.pairs().zip(info.pairs());
+            pairs.into_iter().all(|(a, b)| a.0 == property || a == b)
+        };
+        let values: Vec<u32> = self
+            .inner
+            .by_block
+            .get(info.block as usize)?
+            .iter()
+            .copied()
+            .filter(|&id| self.state(id).is_some_and(others))
+            .collect();
+        let at = values.iter().position(|&id| id == state)?;
+        let step = if backwards { values.len() - 1 } else { 1 };
+        values.get((at + step) % values.len()).copied()
+    }
+
     /// The state with this ID.
     #[must_use]
     pub fn state(&self, id: u32) -> Option<&StateInfo> {
