@@ -11,16 +11,25 @@ use super::Queued;
 use crate::net::link::error::LinkError;
 use crate::net::link::frame;
 use crate::net::link::limits::Limits;
+use crate::net::link::revocation::Revocations;
 
 /// Room made for each read.
 const READ_SIZE: usize = 16 * 1024;
 
 type Slot = Option<Arc<OwnedSemaphorePermit>>;
 
+/// What ends a link from outside: the revocation of the peer's certificate.
+#[derive(Clone)]
+pub(super) struct Watch {
+    pub(super) revocations: Arc<Revocations>,
+    pub(super) serial: Vec<u8>,
+}
+
 /// Writes the queue to the stream, with keep-alives while it is empty, until
 /// every sender is gone.
 pub(super) async fn write(
     mut stream: impl AsyncWrite + Unpin,
+    watch: Watch,
     mut queue: mpsc::Receiver<Queued>,
     limits: Limits,
     failed: CancellationToken,
@@ -54,6 +63,7 @@ pub(super) async fn write(
         Ok::<_, LinkError>(())
     };
     tokio::select! {
+        () = watch.revocations.revoked(&watch.serial) => failed.cancel(),
         () = failed.cancelled() => {}
         result = work => if let Err(e) = result {
             tracing::debug!(exception.message = %e, "link write ended");
@@ -68,6 +78,7 @@ pub(super) async fn read(
     mut stream: impl AsyncRead + Unpin,
     mut buf: BytesMut,
     queue: mpsc::Sender<Result<Queued, LinkError>>,
+    watch: Watch,
     limits: Limits,
     failed: CancellationToken,
     _slot: Slot,
@@ -104,6 +115,14 @@ pub(super) async fn read(
         }
     };
     tokio::select! {
+        // In this order, so that the reason is told even when the writer saw
+        // the revocation first.
+        biased;
+        () = watch.revocations.revoked(&watch.serial) => {
+            failed.cancel();
+            let why = "its certificate is revoked".to_owned();
+            let _ = queue.send(Err(LinkError::PeerRefused(why))).await;
+        }
         // The receiver is gone: no one wants what comes.
         () = queue.closed() => {}
         () = failed.cancelled() => {

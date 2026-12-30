@@ -45,3 +45,25 @@ pub(super) fn create(
     }
     Ok(())
 }
+
+/// Writes `content` to `path` over what is there, through a new file beside
+/// it, so that a reader sees the old file or the new one. A second writer
+/// stops at that file.
+pub(super) fn replace(path: &Path, content: &str) -> Result<(), LinkError> {
+    let mut beside = path.as_os_str().to_owned();
+    beside.push(".tmp");
+    let beside = std::path::PathBuf::from(beside);
+    let fail = |e: std::io::Error| LinkError::Certificate(format!("{}: {e}", beside.display()));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&beside)
+        .map_err(fail)?;
+    file.write_all(content.as_bytes())
+        .and_then(|()| file.sync_all())
+        .and_then(|()| std::fs::rename(&beside, path))
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&beside);
+            fail(e)
+        })
+}

@@ -27,6 +27,7 @@ mod plugins;
 mod progress;
 mod proxies;
 mod proxy_stop;
+mod revocation;
 mod rolling;
 pub(crate) mod service;
 mod storage;
