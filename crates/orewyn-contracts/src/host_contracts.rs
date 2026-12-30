@@ -96,6 +96,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (DATA_PACKS, "host:data-packs/read"),
     (DATA_PACKS_MANAGE, "host:data-packs/manage"),
     ("host:templates/write", "host:templates/write"),
+    ("host:access/read", "host:access/read"),
+    ("host:access/write", "host:access/write"),
     ("host:saved-worlds/manage", "host:saved-worlds/manage"),
     ("host:saved-worlds/delete", "host:saved-worlds/delete"),
     ("host:storage/write", "host:storage/write"),
@@ -181,6 +183,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:blocks/read"
             | "host:entities/read"
             | "host:data/read"
+            | "host:access/read"
             | "host:placeholders/read"
             | "host:scoreboard/read"
             | "host:rays/query"

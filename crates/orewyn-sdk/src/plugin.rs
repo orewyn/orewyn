@@ -19,8 +19,10 @@ mod id;
 pub use id::Plugin;
 mod blocks;
 pub use blocks::BlockHandlers;
+mod composts;
 mod stations;
 mod strikes;
+pub use composts::CompostHandlers;
 pub use stations::StationHandlers;
 pub use strikes::StrikeHandlers;
 

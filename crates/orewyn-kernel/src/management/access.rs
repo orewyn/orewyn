@@ -2,6 +2,8 @@
 
 use uuid::Uuid;
 
+use crate::model::{ListCall, ManagementCall, PlayerRef};
+
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::Message;
@@ -43,5 +45,43 @@ impl State {
         } else if self.level_of(player) != level {
             self.set_level(player, level);
         }
+    }
+}
+
+impl State {
+    /// A change that a plugin asked for with `host:access/write`: the same as that of a
+    /// management client, and logged with the plugin.
+    pub(crate) fn access_asked(&mut self, call: ManagementCall) {
+        let (list, player) = named(&call);
+        tracing::info!(
+            plugin.id = %self.asked.by,
+            minecraft.access_list = list,
+            user.name = player,
+            "a plugin changes an access list"
+        );
+        self.manage(call);
+    }
+}
+
+/// The list that a change is of, and the player that it names.
+fn named(call: &ManagementCall) -> (&'static str, Option<&str>) {
+    fn first<'a, T>(
+        call: &'a ListCall<T, PlayerRef>,
+        of: impl Fn(&'a T) -> &'a PlayerRef,
+    ) -> Option<&'a str> {
+        match call {
+            ListCall::Add(all) | ListCall::Set(all) => {
+                all.first().and_then(|e| of(e).name.as_deref())
+            }
+            ListCall::Remove(keys) => keys.first().and_then(|p| p.name.as_deref()),
+            ListCall::Get | ListCall::Clear => None,
+        }
+    }
+    match call {
+        ManagementCall::Operators(c) => ("operators", first(c, |o| &o.player)),
+        ManagementCall::Bans(c) => ("bans", first(c, |b| &b.player)),
+        ManagementCall::Allowlist(c) => ("allowlist", first(c, |p| p)),
+        ManagementCall::IpBans(_) => ("ip_bans", None),
+        _ => ("allowlist_enforced", None),
     }
 }

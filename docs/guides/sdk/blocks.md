@@ -95,6 +95,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 | `dispense` | `#[orewyn::dispensed]`, returns `Option<ItemCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
+| `compost` | `#[orewyn::composted]`, returns `true` if the item went in ([composters](#composters)) | `item: &str` |
 | `projectile-hit` | `#[orewyn::struck]`, returns `StrikeOutcome` ([projectiles](#projectiles)) | `strike: &Strike` |
 | `lightning-strike` | `#[orewyn::lightning_struck]`, returns `true` to take the strike ([lightning](#lightning)) | |
 | `build` | `#[orewyn::built]`, returns `true` to take the head ([mobs of blocks](#build-a-mob-from-blocks)) | `head: BlockState, player: Option<PlayerHandle>` |
@@ -102,6 +103,12 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
 A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
+
+### Composters
+
+A composter that claims `compost` hears of every item that a hopper, a dropper or a plugin puts into it, and loses the core's rule for them ([ADR-3422](../../adr/ADR-3422-plugins-say-what-goes-into-a-composter.md)). Return `true` if the item went in: it is then used up, and you set the block with `level`. Return `false` to leave it where it is. An item that a plugin wrote with `set_container` and that you refuse drops at the composter.
+
+A hopper asks again in each tick while it holds an item that you refuse. A player's click is the `use` claim, so claim both.
 
 ### Projectiles
 
@@ -488,6 +495,21 @@ A plugin runs monster spawners with `"minecraft:spawner" = ["block-entity-tick"]
 
 The mob is vanilla's, not your plugin's. The provider of the world's mobs moves it, and the world saves it. A claim replaces the core's spawner at that block. `"vanilla:spawners" = false` turns off all of them, also while your plugin does not run. `test/plugins/spawner` is a small example.
 
+### Entities on a block
+
+`level.entities_on(at, which, min, max)` counts the entities that press the block at `at`, as a pressure plate, a button or a tripwire reads them. The box is in blocks from the lowest corner of the block. `which` is `Pressing::All`, `Living`, `Arrows`, `Minecarts` or `Standing`. It needs `host:entities/read`.
+
+```rust
+use orewyn::blocks::{Level, Pressing};
+use orewyn::prelude::*;
+
+fn weight(level: &mut Level<'_>, at: BlockPos) -> Result<u32, Error> {
+    level.entities_on(at, Pressing::All, [0.0625, 0.0, 0.0625], [0.9375, 0.25, 0.9375])
+}
+```
+
+Only a block that you claim with `entity-contact` has entities to count. Ask in that hook or in a scheduled tick of the block.
+
 ### Containers
 
 In a hook, `level.container` reads a container block and `level.set_container` writes it. Both apply at once, in the order of your other writes, and comparators react. They need `host:inventory/read` and `host:inventory/write`. Use them in a hook in place of `ctx.container`, which answers as of the start of the tick.
@@ -541,7 +563,7 @@ Your plugin decides the rules of each side of a container, such as which slot of
 | Campfire | 4, each holds one item | New food starts to cook; a lit campfire drops what it becomes |
 | Composter | 1 | See below |
 
-A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter.
+A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter. Where a plugin claims [`compost`](#composters), it decides instead: a write takes any single item, also into a full composter. A `compost` hook cannot write into a claimed composter.
 
 As with a furnace, your plugin decides which items go where: the core does not stop a stone in a jukebox.
 

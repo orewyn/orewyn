@@ -2,6 +2,7 @@
 //! copy and comes back after the call, whatever the call did.
 
 mod build;
+mod compost;
 mod strike;
 mod uses;
 

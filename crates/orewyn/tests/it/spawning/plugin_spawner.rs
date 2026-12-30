@@ -12,8 +12,9 @@ use crate::mobs_hurt::{next, spawned};
 use common::building::{joined, passes, world};
 use common::holds::{given, until_holds};
 use common::mobs::shown;
-use common::movement::teleport;
+use common::movement::{teleport, walk};
 use common::plugins;
+use common::scene;
 use common::worlds::{others_until, stays, until};
 
 /// An instance with the plugin, whose own spawners are off, and the herd that moves its mobs.
@@ -123,5 +124,48 @@ async fn without_its_own_spawners_the_instance_spawns_nothing_and_takes_an_egg()
     .await;
     let (_, data) = ann.block_entity_at(4, 63, 0).expect("the block entity");
     assert!(format!("{data:?}").contains("minecraft:cow"), "{data:?}");
+    server.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugins_weighted_plate_counts_every_entity_on_it() {
+    common::logs::capture();
+    let storage = tempfile::tempdir().unwrap();
+    let dir = plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_scene",
+        "orewyn_test_spawner",
+    ]);
+    let config = world("creative", 0.5, Some(storage.path()));
+    let server = plugins::start(&dir, &config).await;
+    let mut ann = joined(&server, "Ann").await;
+    scene::block(
+        &server,
+        [6, 63, 2],
+        "minecraft:heavy_weighted_pressure_plate",
+    );
+    scene::block(
+        &server,
+        [2, 63, 2],
+        "minecraft:light_weighted_pressure_plate",
+    );
+    for kind in ["minecraft:sand", "minecraft:gravel"] {
+        scene::item(&server, [2, 63, 2], kind);
+    }
+    passes(
+        &mut ann,
+        [2, 63, 2],
+        "light_weighted_pressure_plate[power=2]",
+    )
+    .await;
+    // The heavy plate counts the living alone: Ann, and no item.
+    scene::item(&server, [6, 63, 2], "minecraft:sand");
+    walk(&mut ann, &[[6.5, 63.0, 2.5]]).await;
+    passes(
+        &mut ann,
+        [6, 63, 2],
+        "heavy_weighted_pressure_plate[power=1]",
+    )
+    .await;
     server.shutdown().await;
 }

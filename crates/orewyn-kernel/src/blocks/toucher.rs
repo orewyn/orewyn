@@ -1,7 +1,9 @@
 //! The box of an entity, as blocks that entities matter to see it.
 
-use orewyn_shared::world::behaviour::{Pos, TouchBox};
+use orewyn_shared::world::behaviour::{Pos, Pressing, TouchBox};
 use orewyn_shared::world::physics::Aabb;
+
+use crate::kernel::chunks::WorldChunks;
 
 /// An entity that reaches into a block.
 #[derive(Debug, Clone, Copy)]
@@ -48,5 +50,20 @@ impl Toucher {
             let block = f64::from(pos[i]);
             self.min[i] < block + area.max[i] && self.max[i] > block + area.min[i]
         })
+    }
+}
+
+impl WorldChunks {
+    /// How many of the entities in the block at `pos` are of `kind` and reach into `area`.
+    pub(crate) fn pressing(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32 {
+        let there = self.live.touching.get(&pos).into_iter().flatten();
+        let count = match kind {
+            Pressing::Arrows => there.filter(|t| t.arrow && t.reaches(pos, area)).count(),
+            Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
+            Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
+            Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
+            Pressing::Standing => there.filter(|t| t.stands(pos, area)).count(),
+        };
+        u32::try_from(count).unwrap_or(u32::MAX)
     }
 }
