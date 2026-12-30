@@ -30,7 +30,9 @@ async fn hear(ann: &mut Player, lines: &[&str]) {
 
 #[tokio::test]
 async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
-    let dir = plugins::package_of("orewyn_test_deeds").toggle("vanilla:statistics", false);
+    let dir = plugins::package_of("orewyn_test_deeds")
+        .toggle("vanilla:statistics", false)
+        .toggle("vanilla:recipe-book", false);
     common::logs::capture();
     let folder = dir.path.join("world");
     recipes::pack(&folder);
@@ -54,16 +56,25 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
     )
     .await;
 
-    // Onto the chest: the screen that opens is what vanilla counts.
-    instance.command("setblock -1 63 0 chest");
-    let chest = state_of("chest");
-    ann.until(|p| p.client.block_at(-1, 63, 0).is_some() && p.client.block_at(-1, 63, 0) == chest)
-        .await;
+    // Onto the furnace: the screen that opens is what vanilla counts, and taking its
+    // output tells the recipe that the furnace counted.
+    instance.command(
+        "setblock -1 63 0 furnace{Items:[{Slot:2b,id:\"minecraft:iron_ingot\",count:1}],\
+         RecipesUsed:{\"minecraft:iron_ingot_from_smelting_raw_iron\":1}}",
+    );
+    let furnace = state_of("furnace");
+    ann.until(|p| {
+        p.client.block_at(-1, 63, 0).is_some() && p.client.block_at(-1, 63, 0) == furnace
+    })
+    .await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     let top = BlockFace::Up;
     ann.client.use_item_on([-1, 63, 0], top, 2).await.unwrap();
-    hear(&mut ann, &["interacted open_chest"]).await;
+    hear(&mut ann, &["interacted interact_with_furnace"]).await;
     let window = ann.window();
+    ann.click(window, 2, 0, ContainerInput::QuickMove).await;
+    let smelted = "used recipe minecraft:iron_ingot_from_smelting_raw_iron";
+    hear(&mut ann, &[smelted]).await;
     ann.client.close_window(window).await.unwrap();
 
     // A shift click on what the crafting grid of the inventory made.
@@ -73,7 +84,11 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
     ann.pick(36).await;
     ann.click(0, 1, 0, ContainerInput::Pickup).await;
     ann.click(0, 0, 0, ContainerInput::QuickMove).await;
-    hear(&mut ann, &["crafted 4 minecraft:oak_planks"]).await;
+    let planks = [
+        "crafted 4 minecraft:oak_planks",
+        "used recipe minecraft:oak_planks",
+    ];
+    hear(&mut ann, &planks).await;
 
     // The last use of a tool: it is used and it breaks.
     instance.command("clear Ann");

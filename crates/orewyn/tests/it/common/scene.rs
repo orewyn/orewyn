@@ -36,8 +36,12 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
 }
 
 fn dir() -> Dir {
-    let text = manifest("test:scene", PERMISSIONS);
-    stage(&[("orewyn_test_scene", &[text])])
+    stage(&[("orewyn_test_scene", &[plugin()])])
+}
+
+/// The manifest of the scene plugin, for a test that stages it beside its own.
+pub fn plugin() -> String {
+    manifest("test:scene", PERMISSIONS)
 }
 
 /// Sets a block, by a name with all of its properties or none.

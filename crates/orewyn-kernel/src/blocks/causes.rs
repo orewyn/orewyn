@@ -82,7 +82,11 @@ impl State {
     /// Applies the requests of `host:blocks/write`.
     pub(crate) fn blocks_asked(&mut self, op: Op) {
         match op {
-            Op::SetBlocks(world, blocks, updates) => self.write_blocks(&world, &blocks, updates),
+            Op::SetBlocks(world, blocks, updates) => {
+                self.write_blocks(&world, &blocks, updates);
+                // Before the next write changes the world, as after a command (ADR-3446).
+                self.run_claimed();
+            }
             Op::SetBiomes(world, biomes) => self.write_biomes(&world, &biomes),
             Op::SetBlockEntities(world, entities) => self.write_block_entities(&world, entities),
             Op::Cause(world, deed) => self.cause(&world, deed),

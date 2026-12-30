@@ -33,6 +33,10 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
     let iron_in = |p: &Player| p.shows(&[(0, some("raw_iron", 4)), (32, None)]);
     ann.until(iron_in).await;
     ann.close().await;
+    // The furnace lights before it is broken, so that an unlit one is the new one.
+    let [x, y, z] = PLACED;
+    let lit = state_of("furnace[facing=north,lit=true]");
+    ann.until(|p| p.client.block_at(x, y, z) == lit).await;
     // Broken and placed again at once: the new furnace holds nothing of the old one.
     ann.client
         .dig(
@@ -49,11 +53,11 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
         .await
         .unwrap();
     let new = state_of("furnace[facing=north,lit=false]");
-    let [x, y, z] = PLACED;
     ann.until(|p| p.client.block_at(x, y, z) == new).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(PLACED).await;
-    ann.until(|p| p.open.is_some()).await;
+    // A late update of the closed window can fill `open` before the new one opens.
+    ann.until(|p| p.opened.is_some() && p.open.is_some()).await;
     let shown = |p: &Player, slot| p.screen().at(slot);
     assert_eq!((shown(&ann, 0), shown(&ann, 1)), (None, None));
     // The old furnace dropped the iron. Ann gets it after the pickup delay, which

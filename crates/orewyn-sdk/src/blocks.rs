@@ -89,21 +89,23 @@ pub use strike::{Strike, StrikeOutcome};
 
 /// A right click on a claimed block, for `#[orewyn::use_block]`.
 #[cfg(orewyn_blocks)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BlockUse {
     /// Who clicked.
     pub player: crate::handles::PlayerHandle,
     /// The side: down, up, north, south, west, east.
     pub face: u8,
+    /// Where on the block, from 0 to 1 on each axis: x, y, z.
+    pub cursor: [f32; 3],
     /// The hand that clicked.
     pub hand: crate::events::Hand,
 }
 
-/// What a dispenser's use of an item on a claimed block costs it
-/// (`#[orewyn::dispensed]`).
+/// What a use of an item on a claimed block costs it (`#[orewyn::use_block]`,
+/// `#[orewyn::dispensed]`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum DispenseCost {
+pub enum ItemCost {
     /// Nothing.
     Keep,
     /// One item is used up.
