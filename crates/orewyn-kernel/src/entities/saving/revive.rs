@@ -1,5 +1,6 @@
 //! Makes an entity of the running world from what a chunk holds.
 
+use orewyn_shared::world::SavedLeash;
 use orewyn_shared::world::{ChunkPos, SavedEntity, SavedOwner};
 use uuid::Uuid;
 
@@ -96,8 +97,10 @@ impl State {
         self.take_flight(id, &mut entity, airborne, saved.state.is_none());
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
-        if let Some(fence) = saved.leash {
-            self.tie_again(world, id, fence.into());
+        match saved.leash {
+            Some(SavedLeash::Fence(fence)) => self.tie_again(world, id, fence.into()),
+            Some(SavedLeash::Entity(holder)) => self.await_holder(id, holder),
+            None => {}
         }
         self.revive_riders(world, id, saved.passengers);
         Ok(id)

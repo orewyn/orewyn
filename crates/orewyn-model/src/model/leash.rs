@@ -7,6 +7,6 @@ use uuid::Uuid;
 pub enum LeashHolder {
     /// A player, by UUID.
     Player(Uuid),
-    /// A knot on a fence.
-    Knot(u64),
+    /// A knot on a fence, a mob or a boat.
+    Entity(u64),
 }

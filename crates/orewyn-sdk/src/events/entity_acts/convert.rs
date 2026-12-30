@@ -28,6 +28,7 @@ pub(in crate::events) fn leash(r: pe::LeashRequest) -> Raised {
         player: PlayerHandle::from_wit(r.player),
         target: entity(r.target),
         fence: r.fence.map(position),
+        holder: r.holder.map(entity),
     })
 }
 

@@ -84,7 +84,7 @@ pub use bits::{BitStorage, pack, unpack};
 pub use boat::{BOATS, BoatKind, SavedBoat};
 pub use chunk::{BlockEntity, Chunk, Formats};
 pub use dimension::{Dimension, DimensionType};
-pub use entity::{SavedEntity, SavedLoose, SavedNatural, SavedState};
+pub use entity::{SavedEntity, SavedLeash, SavedLoose, SavedNatural, SavedState};
 pub use error::WorldError;
 pub use falling::SavedFall;
 pub use flying::{SavedArrow, SavedCloud, SavedRocket, SavedShot};

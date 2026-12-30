@@ -27,6 +27,7 @@ impl State {
             self.entities.knots.remove(&knot);
             self.remove_entity(knot);
         }
+        self.find_awaited();
         for (mob, holder) in self.leashed() {
             self.tick_leash(mob, holder);
         }
@@ -58,6 +59,7 @@ impl State {
     /// Forgets the leash of a mob whose world or chunk goes: nothing is left to drop a lead
     /// into, and a chunk that is saved keeps the fence.
     pub(crate) fn forget_leash(&mut self, mob: EntityId) {
+        self.entities.awaited.remove(&mob);
         if let Some(e) = self.entities.all.get_mut(&mob) {
             e.leash = None;
         }

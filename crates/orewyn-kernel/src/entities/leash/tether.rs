@@ -1,7 +1,6 @@
 //! The things that hang on a leash: mobs, and boats, which are no entities.
 
 use crate::kernel::entities::Role;
-use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::boat;
 use crate::kernel::store::EntityId;
@@ -42,22 +41,19 @@ impl State {
 
     /// Ties the thing to a holder, or lets it go.
     pub(super) fn set_leash(&mut self, id: EntityId, holder: Option<EntityId>) {
+        self.entities.awaited.remove(&id);
+        let saved = holder.and_then(|h| self.saved_holder(h));
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.leash = holder;
             self.entities.leashes_changed.insert(id);
             return;
         }
-        // Only the fence of a knot is saved.
-        let fence: Option<Pos> = holder
-            .filter(|h| self.entities.knots.contains(h))
-            .and_then(|h| self.entities.all.get(&h))
-            .map(|k| crate::kernel::drops::block_of(k.position));
         if let Some((world, number)) = self.tracking.boat_world(id)
             && let Some(chunks) = self.chunks.get_mut(&world)
             && let Some(boat) = chunks.boats.get_mut(number)
         {
             boat.leash = holder;
-            boat.tied = fence;
+            boat.tied = saved;
             let at = chunk_at(boat.position);
             chunks.touch(at);
             self.entities.leashes_changed.insert(id);

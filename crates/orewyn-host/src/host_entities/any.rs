@@ -39,6 +39,14 @@ pub(crate) fn call(
         }
         ("add-tag", [Value::Str(name)]) => tag(name, true)?,
         ("remove-tag", [Value::Str(name)]) => tag(name, false)?,
+        ("leash", [Value::Str(holder), Value::Str(by)]) => Act::Leash {
+            holder: Some(self::uuid(holder)?),
+            by: player(by)?,
+        },
+        ("unleash", [Value::Str(by)]) => Act::Leash {
+            holder: None,
+            by: player(by)?,
+        },
         ("mount", [Value::Str(vehicle)]) => Act::Mount(self::uuid(vehicle)?),
         ("dismount", []) => Act::Dismount,
         ("swing", [Value::Bool(off), Value::Str(animation), Value::U32(ticks)]) => {
@@ -96,6 +104,11 @@ pub(crate) fn attributes(
 
 pub(crate) fn uuid(text: &str) -> Result<Uuid, ContractError> {
     Uuid::parse_str(text).map_err(|_| failed(format!("`{text}` is not a UUID")))
+}
+
+/// The player of `by`, which is empty for none.
+fn player(by: &str) -> Result<Option<Uuid>, ContractError> {
+    (!by.is_empty()).then(|| uuid(by)).transpose()
 }
 
 fn swing(off: bool, animation: &str, ticks: u32) -> Result<Act, ContractError> {

@@ -86,6 +86,8 @@ impl SeeActs {
     fn leash(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerLeashEntity>) {
         let to = if r.event.fence.is_some() {
             "fence"
+        } else if r.event.holder.is_some() {
+            "entity"
         } else {
             "hand"
         };

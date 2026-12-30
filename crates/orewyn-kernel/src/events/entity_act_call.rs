@@ -72,8 +72,10 @@ pub enum EntityAct {
         player: Handle,
         /// What gets the lead.
         target: TargetEntity,
-        /// The fence that holds it then; `None` for the player.
+        /// The fence that holds it then.
         fence: Option<Pos>,
+        /// The mob or boat that holds it then. Without this and `fence`, the player does.
+        holder: Option<TargetEntity>,
     },
     /// `orewyn:player/unleash-entity`.
     Unleash {
