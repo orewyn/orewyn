@@ -1,4 +1,5 @@
 use orewyn_anvil::{ENTITIES_KEY, POI_KEY, Registries};
+use orewyn_model::clock::{Clock as _, SystemClock};
 use orewyn_model::wire::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{
@@ -195,15 +196,15 @@ fn measure() {
             image.chunks.insert(c.pos, c.into());
         }
     }
-    let start = std::time::Instant::now();
+    let start = SystemClock.now();
     let bytes = format.encode(&image, &overworld()).unwrap();
-    let written = start.elapsed();
-    let start = std::time::Instant::now();
+    let written = SystemClock.now().duration_since(start);
+    let start = SystemClock.now();
     format.decode(&bytes, &overworld()).unwrap();
     println!(
         "{} chunks, {} bytes, write {written:?}, read {:?}",
         image.chunks.len(),
         bytes.len(),
-        start.elapsed()
+        SystemClock.now().duration_since(start)
     );
 }

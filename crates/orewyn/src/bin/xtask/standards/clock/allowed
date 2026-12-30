@@ -4,3 +4,4 @@ crates/orewyn/benches/ a benchmark measures real time
 crates/orewyn-sdk/benches/ a benchmark measures real time
 crates/orewyn/examples/storage_bench.rs a benchmark measures real time
 crates/orewyn/src/bin/xtask/ a tool for developers waits for processes and the network, and is no part of an instance
+crates/orewyn-storage-conformance/src/crash.rs the crash test kills a real child process while it writes, after real delays
