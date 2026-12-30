@@ -80,6 +80,7 @@ fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
         Input::Joined { .. }
         | Input::Left { .. }
         | Input::LoginAbandoned { .. }
+        | Input::Switching(_)
         | Input::Client { .. }
         | Input::Database(_)
         | Input::Located(_)

@@ -21,13 +21,15 @@ pub(crate) struct SyncPackets {
     /// The entry names of every synchronised registry, for entity data that
     /// names one; a name's position is its registry ID.
     pub entries: Vec<(String, Vec<String>)>,
+    /// The tags of the last packet, which a move in play sends again.
+    pub tags: Tags,
 }
 
 fn id(s: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(s).map_err(|e| EdgeError::Setup(format!("bad identifier {s:?}: {e}")))
 }
 
-fn list<T>(items: Vec<T>, what: &str) -> Result<PrefixedVec<T>, EdgeError> {
+pub(crate) fn list<T>(items: Vec<T>, what: &str) -> Result<PrefixedVec<T>, EdgeError> {
     PrefixedVec::new(items).map_err(|_| EdgeError::Setup(format!("too many {what}")))
 }
 
@@ -55,6 +57,21 @@ pub(crate) fn registry_tags(tags: &Tags) -> Result<PrefixedVec<RegistryTags>, Ed
 }
 
 impl SyncPackets {
+    /// Whether a client that got `self` holds what `other` would send.
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        let (ours, theirs) = (self.registry_packets(), other.registry_packets());
+        self.entries == other.entries
+            && ours.len() == theirs.len()
+            && ours.iter().zip(theirs).all(|(a, b)| a.same(b))
+    }
+
+    /// All but the last packet, the tags, which a client can take in play.
+    fn registry_packets(&self) -> &[Framed<marker::Configuration>] {
+        self.packets
+            .split_last()
+            .map_or(&[], |(_, registries)| registries)
+    }
+
     /// The registry ID of a painting variant; the first for a name that the data does not
     /// The ID of an entry of `minecraft:<registry>`; 0 for an unknown one.
     pub(crate) fn entry(&self, registry: &str, name: &str) -> i32 {
@@ -119,6 +136,7 @@ impl SyncPackets {
             dimension_types,
             damage_types,
             entries: sync.registries.clone(),
+            tags: sync.tags.clone(),
         })
     }
 }

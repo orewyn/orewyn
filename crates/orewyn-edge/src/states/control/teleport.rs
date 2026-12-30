@@ -20,6 +20,7 @@ impl Control {
         rotation: [f32; 2],
     ) -> Result<(), EdgeError> {
         self.awaiting = Some(self.teleports + 1);
+        self.place.at = Some(at);
         teleport_to(io, at, rotation, &mut self.teleports).await
     }
 

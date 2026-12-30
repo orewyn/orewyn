@@ -624,6 +624,8 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | Key | Set with | Types and values |
 |---|---|---|
 | `variant` | `name` | `cat`, `wolf`, `cow`, `pig`, `chicken`, `frog`, `zombie_nautilus`, `axolotl`, `fox`, `llama`, `mooshroom`, `parrot`, `rabbit`, `salmon` |
+| `carried_block` | `number` | The block that an `enderman` carries, as a block state ID; 0 for none. An NPC takes it too. It is saved as vanilla's `carriedBlockState`, and a stored one is shown. Picking blocks up and putting them down are yours |
+| `angry` | `flag` | An `enderman` with its mouth open |
 | `color` | `name` | A dye colour of a `sheep` or `shulker`, or the colour of a `horse` |
 | `markings` | `name` | `horse` |
 | `collar_color` | `name` | A dye colour, for a `wolf` or `cat` that is `tamed` |

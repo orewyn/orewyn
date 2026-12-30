@@ -16,7 +16,7 @@ use common::packages::package_of;
 use common::worlds::{message, nothing_for, seen};
 
 /// The block that only the first game instance has.
-const MARK: (i32, i32, i32) = (2, 70, 2);
+pub(super) const MARK: (i32, i32, i32) = (2, 70, 2);
 
 /// What `/list` tells a player, once it has `wanted` in it or not.
 async fn lists(client: &mut TestClient, wanted: &str, present: bool) {
@@ -55,7 +55,7 @@ pub(super) async fn switch(client: &mut TestClient, command: &str) -> Joined {
     joined
 }
 
-fn has_mark(client: &TestClient) -> bool {
+pub(super) fn has_mark(client: &TestClient) -> bool {
     client.block_at(MARK.0, MARK.1, MARK.2).unwrap() != 0
 }
 

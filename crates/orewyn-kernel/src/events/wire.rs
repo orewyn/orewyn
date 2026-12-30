@@ -86,6 +86,8 @@ pub enum Body {
     Login(LoginInfo),
     /// A player entering play.
     Join(JoinInfo),
+    /// A proxy about to move a player.
+    Switch(crate::model::SwitchRequest),
     /// Something a client did.
     Client(ClientEvent),
     /// A command of the console or RCON.

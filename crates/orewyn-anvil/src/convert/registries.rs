@@ -75,7 +75,7 @@ pub(crate) fn block_state(
 }
 
 /// The palette entries for these states, in vanilla's form.
-pub(super) fn block_palette(blocks: &BlockRegistry, ids: &[u32]) -> Result<Vec<Nbt>, AnvilError> {
+pub(crate) fn block_palette(blocks: &BlockRegistry, ids: &[u32]) -> Result<Vec<Nbt>, AnvilError> {
     let mut named = Vec::new();
     for id in ids {
         let (state, name) = blocks
