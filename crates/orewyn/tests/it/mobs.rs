@@ -10,6 +10,7 @@ mod fly;
 mod gear;
 mod mannequins;
 mod no_ai;
+mod totem;
 mod trading;
 mod zombies;
 

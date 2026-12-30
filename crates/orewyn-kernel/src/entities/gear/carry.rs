@@ -36,7 +36,7 @@ impl State {
             self.mob_throw(id, at);
         }
         if consume {
-            self.mob_consume(id);
+            self.mob_consume(id, EquipmentSlot::MainHand);
         }
         if let Some(item) = take {
             self.mob_take(id, item);
@@ -135,12 +135,12 @@ impl State {
         self.spawn_item(&world, from, velocity, stack, THROWN_DELAY);
     }
 
-    /// Uses up one of what the main hand of the mob holds.
-    fn mob_consume(&mut self, id: EntityId) {
+    /// Uses up one of what a hand of the mob holds.
+    pub(in crate::entities) fn mob_consume(&mut self, id: EntityId, slot: EquipmentSlot) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let held = e.gear.as_ref().and_then(|g| g.get(EquipmentSlot::MainHand));
+        let held = e.gear.as_ref().and_then(|g| g.get(slot));
         let Some(mut stack) = held.cloned() else {
             return;
         };
@@ -150,10 +150,12 @@ impl State {
             flow.note(holder, Some(&stack.kind.name), Cause::Used);
         }
         stack.count -= 1;
-        if stack.count == 0 {
+        if stack.count > 0 {
+            self.set_gear(id, slot, Some(stack));
+        } else if slot == EquipmentSlot::MainHand {
             self.empty_hand(id);
         } else {
-            self.set_gear(id, EquipmentSlot::MainHand, Some(stack));
+            self.set_gear(id, slot, None);
         }
     }
 

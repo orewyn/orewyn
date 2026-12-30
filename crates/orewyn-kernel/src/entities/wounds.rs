@@ -16,6 +16,7 @@ mod loot;
 mod shape;
 mod shown;
 mod strider;
+mod totem;
 
 pub(crate) use death::{Blaster, Dying, Fallen};
 pub(crate) use shape::{mob_box, mob_size};

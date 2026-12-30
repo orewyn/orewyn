@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 151 done in Orewyn, 23 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 152 done in Orewyn, 22 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -464,7 +464,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 74 open in Fallow, 151 
 | `shears` | Orewyn | open: [orewyn#3148](https://github.com/orewyn/orewyn/issues/3148) | Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Carves pumpkins: `crates/orewyn/tests/it/block_hands.rs`. Missing: taking a saddle off a mob; also golem flower and sulfur cube (orewyn#2891), body armour (orewyn#3028), vine tips (fallow#546) |
 | `carrot_on_a_stick`, `warped_fungus_on_a_stick` | Fallow | open: [fallow#272](https://github.com/orewyn/fallow/issues/272) | Steers a saddled pig or strider (`crates/orewyn-kernel/src/riding/mounts.rs`). Using it gives no boost and wears nothing, and no vanilla mob is steered |
 | `shield` | Orewyn | done | Blocks, wears, is disabled by axes, takes banner patterns in crafting, dispensed onto wearers: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn-kernel/src/combat/shield.rs` and `crates/orewyn/src/instance/item_data/special.rs` |
-| `totem_of_undying` | Orewyn | open: [orewyn#3149](https://github.com/orewyn/orewyn/issues/3149) | Saves a player from death: `crates/orewyn/tests/it/totem.rs`. A mob that holds one dies |
+| `totem_of_undying` | Orewyn | done | `crates/orewyn/tests/it/totem.rs`, and for mobs `crates/orewyn/tests/it/mobs/totem.rs` |
 | `goat_horn`, `spyglass` | Orewyn | done | Held in use, heard or seen by others, cooldown and advancement: `crates/orewyn/tests/it/bows/held_uses.rs` and `crates/orewyn/tests/it/advancements/spyglass.rs` |
 | `compass`, `recovery_compass` | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs` |
 | `clock` | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs` |

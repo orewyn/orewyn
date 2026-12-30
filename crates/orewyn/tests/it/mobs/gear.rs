@@ -22,7 +22,7 @@ const ARMOUR: &str = "{equipment:{head:{id:\"minecraft:diamond_helmet\"},\
      feet:{id:\"minecraft:diamond_boots\"}}}";
 
 /// What `seen` says the mob `id` now has in `slot`; the last word wins.
-fn slot_of(seen: &[Other], id: i32, slot: u8) -> Option<i32> {
+pub(super) fn slot_of(seen: &[Other], id: i32, slot: u8) -> Option<i32> {
     let last = seen.iter().rev().find_map(|o| match o {
         Other::Equipped { id: of, slots } if *of == id => slots
             .iter()
@@ -34,7 +34,7 @@ fn slot_of(seen: &[Other], id: i32, slot: u8) -> Option<i32> {
 }
 
 /// Summons a mob and waits until a client sees it with `slot` filled.
-async fn summoned(
+pub(super) async fn summoned(
     instance: &orewyn::instance::Instance,
     ann: &mut TestClient,
     what: &str,

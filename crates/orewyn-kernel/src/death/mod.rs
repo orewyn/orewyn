@@ -32,6 +32,7 @@ mod totem;
 
 pub(crate) use ask::DEATH;
 pub(crate) use slayer::Slayer;
+pub(crate) use totem::{ANIMATION, EFFECTS, TOTEM};
 
 /// Ticks that others see a dead player fall, before it is gone, as vanilla.
 const FALLING_TICKS: u64 = 20;

@@ -1,4 +1,5 @@
-//! The totem of undying: a player who holds one does not die of a blow.
+//! The totem of undying: a player who holds one does not die of a blow, and nor does a mob
+//! that can be hurt.
 
 use crate::model::{CombatCommand, Deed, DeedItem, Effect, EffectInstance, Hand, PlayerCommand};
 
@@ -8,25 +9,30 @@ use crate::kernel::tick::State;
 
 /// ponytail: the one item that vanilla gives `death_protection`, with its effects. Upgrade
 /// path: read the component of the held stack, for items that commands and plugins give it.
-const TOTEM: &str = "minecraft:totem_of_undying";
+pub(crate) const TOTEM: &str = "minecraft:totem_of_undying";
 
 /// Its effects, amplifiers and ticks.
-const EFFECTS: [(Effect, u8, i32); 3] = [
+pub(crate) const EFFECTS: [(Effect, u8, i32); 3] = [
     (Effect::Regeneration, 1, 900),
     (Effect::Absorption, 1, 100),
     (Effect::FireResistance, 0, 800),
 ];
 
 /// Vanilla's entity event of the totem's animation and sound.
-const ANIMATION: i8 = 35;
+pub(crate) const ANIMATION: i8 = 35;
 
 impl State {
-    /// Takes a totem from a hand of a player with no health left, and keeps it alive. Says
-    /// whether it did: nothing protects from what bypasses invulnerability, such as the
-    /// void.
-    pub(crate) fn use_totem(&mut self, player: EntityId, kind: DamageKind) -> bool {
+    /// Whether a totem protects from damage of this kind: nothing protects from what
+    /// bypasses invulnerability, such as the void.
+    pub(crate) fn totem_protects(&self, kind: DamageKind) -> bool {
         let data = self.player_settings.combat.as_ref();
-        if data.is_none_or(|d| d.is(kind, DamageTag::BypassesInvulnerability)) {
+        data.is_some_and(|d| !d.is(kind, DamageTag::BypassesInvulnerability))
+    }
+
+    /// Takes a totem from a hand of a player with no health left, and keeps it alive. Says
+    /// whether it did.
+    pub(crate) fn use_totem(&mut self, player: EntityId, kind: DamageKind) -> bool {
+        if !self.totem_protects(kind) {
             return false;
         }
         let inventory = self.inventory(player);
