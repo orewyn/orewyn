@@ -58,6 +58,7 @@ mod tests;
 mod tickets;
 mod ticking;
 mod tiles;
+mod waiting;
 mod weather;
 mod world;
 mod writer;

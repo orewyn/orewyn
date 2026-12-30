@@ -51,17 +51,18 @@ impl WorldChunks {
             let pos = chunk.pos;
             let centre = centres.contains(&pos);
             let before = self.entries.get(&pos).and_then(|e| e.chunk.as_ref());
-            let Some(before) = before.map(|c| c.status).filter(|s| *s < Status::Full) else {
+            let Some(before) = before.filter(|c| c.status < Status::Full) else {
                 continue;
             };
-            chunk.status = if centre { status } else { before };
+            chunk.status = if centre { status } else { before.status };
+            // Light beside it may have been made, or be made now, from what was there.
+            let lighting = self.providers.lighting.as_deref().filter(|_| !centre);
+            let beside = lighting.map(|l| lit_beside(l, before, &chunk));
             self.put(pos, Arc::new(chunk));
             if centre {
                 self.step_done(pos);
-            } else {
-                // Light beside it may have been made, or be made now, from what was there.
-                self.light_again(square(pos, 1));
             }
+            self.light_again(beside.into_iter().flatten());
             self.changed(pos);
         }
     }
@@ -87,8 +88,8 @@ impl WorldChunks {
     }
 }
 
-/// The chunks around `after` that light from a block reaches which its last step changed. They
-/// may have been lit before that step ran.
+/// The chunks around `after` that light from a block reaches which a step changed. They may
+/// have been lit before that step ran.
 pub(super) fn lit_beside(
     lighting: &dyn Lighting,
     before: &Chunk,

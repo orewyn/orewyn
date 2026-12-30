@@ -33,7 +33,7 @@ A world names its generator, storage and lighting in its config ([guide](../guid
 
 ## Light after a block change
 
-At the end of a tick the kernel gives the lighting provider the tick's changed positions and the chunks around them, and sends each client the light sections that differ ([ADR-0215](../adr/ADR-0215-block-changes-update-light-with-queues.md)). `vanilla:lighting` takes away the light that may have come through a changed cell and spreads the light around it again, with vanilla's decrease and increase queues, so an edit costs as much as the light it changes. At the edge of the loaded chunks, and for a chunk with more than 512 changes in a tick, whole chunks are lit again instead, at most nine a tick, at the end of the tick and not between two ticks.
+At the end of a tick the kernel gives the lighting provider the tick's changed positions and the chunks around them, and sends each client the light sections that differ ([ADR-0215](../adr/ADR-0215-block-changes-update-light-with-queues.md)). `vanilla:lighting` takes away the light that may have come through a changed cell and spreads the light around it again, with vanilla's decrease and increase queues, so an edit costs as much as the light it changes. At the edge of the loaded chunks, and for a chunk with more than 512 changes in a tick, whole chunks are lit again instead, at most nine a tick, at the end of the tick and not between two ticks. The one that has waited longest is lit first. What a generation step writes beside its own chunk makes only those lit chunks wait that light from the changed blocks can reach ([ADR-3340](../adr/ADR-3340-the-longest-waiting-chunk-is-lit-first.md)).
 
 ## Block entities
 
