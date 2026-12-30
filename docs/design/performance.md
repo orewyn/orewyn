@@ -461,6 +461,7 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | A lit overworld chunk with ground in eight sections | | 25 KB | 28 KB |
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.4 MB, the files as text | 2.7 MB |
+| Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
 
 The world generators left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)), so no test here holds what they keep. Before they left, the first generator of a seed kept 10.1 MB, each further worker 1.6 MB, a full biome grid cache 0.8 MB for each worker, and a generated chunk 30 KB.
 

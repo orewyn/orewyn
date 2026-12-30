@@ -1,6 +1,7 @@
 //! The crafting, cooking and stonecutting recipes of the data. A type that is neither built
 //! nor listed in [`LATER`] is an error, so a new Minecraft version cannot add one unseen.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::model::item::{
@@ -27,9 +28,9 @@ pub(super) struct Reader<'a> {
 
 impl Reader<'_> {
     pub(super) fn ingredient(&self, value: &Value) -> anyhow::Result<Ingredient> {
-        let names = self.tags.expand(value)?;
+        let names = self.tags.names(value)?;
         names
-            .iter()
+            .into_iter()
             .map(|n| {
                 let item = self.items.get(n);
                 Ok(item.with_context(|| format!("unknown item `{n}`"))?.id)
@@ -91,6 +92,8 @@ impl Reader<'_> {
                 .map(|p| r.chars().count() - p)
         };
         let width = rows.iter().filter_map(right).max().unwrap_or(0) - left;
+        // Most letters stand in several places, so each is read once.
+        let mut read = BTreeMap::new();
         let pattern = rows
             .iter()
             .flat_map(|r| {
@@ -102,8 +105,13 @@ impl Reader<'_> {
             .map(|c| match c {
                 ' ' => Ok(None),
                 c => {
+                    if let Some(ingredient) = read.get(&c) {
+                        return Ok(Some(Ingredient::clone(ingredient)));
+                    }
                     let value = key.get(c.to_string()).context("a letter without a key")?;
-                    self.ingredient(value).map(Some)
+                    let ingredient = self.ingredient(value)?;
+                    read.insert(c, ingredient.clone());
+                    Ok(Some(ingredient))
                 }
             })
             .collect::<anyhow::Result<_>>()?;
