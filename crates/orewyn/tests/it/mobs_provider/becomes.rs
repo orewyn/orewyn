@@ -8,7 +8,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use uuid::Uuid;
 
 use crate::common::mobs::{herd_world, removed, riders};
-use crate::common::worlds::{entity_kind, others, others_until};
+use crate::common::worlds::{entity_kind, others_until};
 
 /// The metadata indices of a custom name and of the baby flag.
 const NAME: u8 = 2;
@@ -46,15 +46,29 @@ fn named(got: &[Other], of: i32) -> bool {
     })
 }
 
+fn is_baby(got: &[Other], of: i32) -> bool {
+    has(got, of, |index, value| {
+        index == BABY && matches!(value, EntityDataValue::Boolean { value: true })
+    })
+}
+
+fn helmeted(got: &[Other], of: i32) -> bool {
+    got.iter().any(|o| {
+        matches!(o, Other::Equipped { id, slots } if *id == of
+            && slots.iter().any(|(slot, item)| *slot == HEAD && item.is_some()))
+    })
+}
+
 #[tokio::test]
 async fn a_client_sees_a_mob_become_another_type_in_place() {
     let (instance, mut ann) = herd_world().await;
     let (zombie, _) = summon(&instance, &mut ann, "zombie", "{CustomName:\"Bob\"}").await;
     instance.command("give Ann kelp");
-    let got = others_until(&mut ann, |got| spawned(got, "drowned").is_some()).await;
+    let got = others_until(&mut ann, |got| {
+        spawned(got, "drowned").is_some_and(|(d, _)| removed(got, zombie) && named(got, d))
+    })
+    .await;
     let (drowned, _) = spawned(&got, "drowned").unwrap();
-    let mut got = got;
-    got.extend(others(&mut ann, 500).await);
     assert!(removed(&got, zombie), "{got:?}");
     assert!(named(&got, drowned), "{got:?}");
     instance.shutdown().await;
@@ -66,7 +80,7 @@ async fn it_keeps_its_name_gear_age_vehicle_and_riders() {
     let (horse, carrier) = summon(&instance, &mut ann, "horse", "{}").await;
     let data = "{CustomName:\"Bob\",IsBaby:1b,\
                 equipment:{head:{id:\"minecraft:golden_helmet\",count:1}}}";
-    let (_, zombie) = summon(&instance, &mut ann, "zombie", data).await;
+    let (walker, zombie) = summon(&instance, &mut ann, "zombie", data).await;
     let (chicken, rider) = summon(&instance, &mut ann, "chicken", "{}").await;
     for (rider, vehicle) in [(zombie, carrier), (rider, zombie)] {
         instance.entity(EntityOp::Ride {
@@ -74,23 +88,28 @@ async fn it_keeps_its_name_gear_age_vehicle_and_riders() {
             vehicle: Some(vehicle),
         });
     }
-    others(&mut ann, 500).await;
+    others_until(&mut ann, |got| {
+        riders(got, horse).is_some_and(|r| r == [walker])
+            && riders(got, walker).is_some_and(|r| r == [chicken])
+    })
+    .await;
 
     instance.command("give Ann kelp");
-    let mut got = others_until(&mut ann, |got| spawned(got, "drowned").is_some()).await;
-    got.extend(others(&mut ann, 500).await);
+    let got = others_until(&mut ann, |got| {
+        spawned(got, "drowned").is_some_and(|(d, _)| {
+            riders(got, horse) == Some(&[d][..])
+                && riders(got, d) == Some(&[chicken][..])
+                && named(got, d)
+                && is_baby(got, d)
+                && helmeted(got, d)
+        })
+    })
+    .await;
     let (drowned, _) = spawned(&got, "drowned").unwrap();
     assert_eq!(riders(&got, horse), Some(&[drowned][..]), "{got:?}");
     assert_eq!(riders(&got, drowned), Some(&[chicken][..]), "{got:?}");
     assert!(named(&got, drowned), "{got:?}");
-    let baby = has(&got, drowned, |index, value| {
-        index == BABY && matches!(value, EntityDataValue::Boolean { value: true })
-    });
-    assert!(baby, "{got:?}");
-    let helmeted = got.iter().any(|o| {
-        matches!(o, Other::Equipped { id, slots } if *id == drowned
-            && slots.iter().any(|(slot, item)| *slot == HEAD && item.is_some()))
-    });
-    assert!(helmeted, "{got:?}");
+    assert!(is_baby(&got, drowned), "{got:?}");
+    assert!(helmeted(&got, drowned), "{got:?}");
     instance.shutdown().await;
 }

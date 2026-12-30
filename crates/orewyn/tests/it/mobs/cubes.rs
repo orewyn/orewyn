@@ -1,8 +1,7 @@
 //! Slimes and magma cubes: a client sees them jump at it and is hurt by their touch, sees a
 //! dying one split, and gets slime balls of the smallest.
 
-use crate::common::clock::{InGame, hurry};
-use std::time::Duration;
+use crate::common::clock::hurry;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -11,9 +10,10 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use crate::common;
 use common::building::{joined, start};
 use common::mobs::removed;
+use common::worlds::{none_in, watch};
 
 use super::zombies::health_reaches;
-use crate::mobs_hurt::{config, hunt, next, spawned};
+use crate::mobs_hurt::{config, hunt, next, spawned, until};
 
 /// The metadata of the size of a slime or magma cube.
 const SIZE: u8 = 18;
@@ -39,10 +39,17 @@ async fn summon(
     data: &str,
 ) -> (Vec<Other>, i32) {
     instance.command(&format!("summon {kind} {at} {data}"));
-    let mut seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
-    seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
+    // With all that the client is told of it as it appears.
+    let seen = watch(instance, ann, |s| !spawned(s, kind).is_empty()).await;
     let id = spawned(&seen, kind)[0];
     (seen, id)
+}
+
+/// Fails a test in which Ann is hurt in the next five seconds.
+async fn unhurt(ann: &mut TestClient) {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
+    none_in(ann, 5_000, read, hurt).await;
 }
 
 fn size_of(seen: &[Other], mob: i32) -> Option<i32> {
@@ -87,11 +94,7 @@ async fn the_smallest_slime_touches_without_harm() {
     hurry();
     let (instance, mut ann) = pit("").await;
     summon(&instance, &mut ann, "slime", "1.5 63 0.5", "{Size:0}").await;
-    let seen = ann.fought_in(Duration::from_secs(5)).await.unwrap();
-    let hurt = seen
-        .iter()
-        .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
-    assert!(!hurt, "{seen:#?}");
+    unhurt(&mut ann).await;
     instance.shutdown().await;
 }
 
@@ -111,7 +114,8 @@ async fn a_dead_slime_splits_into_slimes_of_half_its_size() {
 
     instance.command("give Ann netherite_sword");
     let mut seen = hunt("slime", &instance, &mut ann, big).await;
-    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
+    until(&mut ann, &mut seen, |s| spawned(s, "slime").len() >= 2).await;
+    seen.extend(watch(&instance, &mut ann, |_: &[Other]| true).await);
     let children = spawned(&seen, "slime");
     assert!((2..=4).contains(&children.len()), "{seen:#?}");
     for child in children {
@@ -131,7 +135,7 @@ async fn the_smallest_slimes_leave_slime_balls_and_do_not_split() {
     for _ in 0..15 {
         let (_, small) = summon(&instance, &mut ann, "slime", "3.5 63 0.5", "{Size:0}").await;
         let mut seen = hunt("slime", &instance, &mut ann, small).await;
-        seen.extend(ann.others_in(Duration::from_millis(500)).await.unwrap());
+        seen.extend(watch(&instance, &mut ann, |_: &[Other]| true).await);
         assert!(spawned(&seen, "slime").is_empty(), "{seen:#?}");
         dropped = !spawned(&seen, "item").is_empty();
         if dropped {
@@ -165,10 +169,6 @@ async fn a_slime_that_is_turned_off_hurts_nobody() {
     let off = "\n[plugins]\n\"vanilla:mobs/slime\" = false\n";
     let (instance, mut ann) = pit(off).await;
     summon(&instance, &mut ann, "slime", "3.5 63 0.5", "{Size:3}").await;
-    let seen = ann.fought_in(Duration::from_secs(5)).await.unwrap();
-    let hurt = seen
-        .iter()
-        .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
-    assert!(!hurt, "{seen:#?}");
+    unhurt(&mut ann).await;
     instance.shutdown().await;
 }
