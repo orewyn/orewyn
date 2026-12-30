@@ -13,6 +13,7 @@ mod load;
 mod modifiers;
 mod paintings;
 mod recipes;
+mod report;
 mod smithing;
 mod songs;
 mod special;
