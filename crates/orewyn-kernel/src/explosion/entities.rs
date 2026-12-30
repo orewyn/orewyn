@@ -173,7 +173,7 @@ impl State {
         let data = self.player_settings.combat.clone();
         let kind = data.and_then(|d| d.kind(damage_type(blast)));
         for player in here {
-            let mode = self.worlds.client_of(player).map(|c| c.mode);
+            let mode = self.worlds.with_row(player, |c| c.mode);
             let mode = mode.unwrap_or_default();
             let (Some(at), Some(chunks)) =
                 (self.activity.positions.get(&player), self.chunks.get(world))

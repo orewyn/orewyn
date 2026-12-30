@@ -19,7 +19,7 @@ impl State {
     /// The box of a player that a thing can hit.
     pub(crate) fn player_box(&self, world: &str, player: EntityId) -> Option<Aabb> {
         let there = self.members.get(&player).is_some_and(|w| w == world);
-        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let mode = self.worlds.with_row(player, |c| c.mode);
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
         let at = self.activity.positions.get(&player)?.block();
         let height = if sneaking { SNEAKING } else { STANDING };

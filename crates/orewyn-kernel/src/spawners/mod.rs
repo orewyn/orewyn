@@ -5,9 +5,9 @@
 //! is set or a chunk is loaded, with the ticks that each has left. The block entity holds the
 //! settings, and the delay is written there when a new one is drawn.
 //!
-//! `ponytail:` the block entity of each loaded spawner is read in each tick, and a spawner
-//! whose chunk left keeps its entry. Upgrade path: keep the player range beside the delay,
-//! and drop the entry with the chunk, saving what is left in the block entity.
+//! `ponytail:` a spawner whose chunk left keeps its entry, with what was read of its block
+//! entity. Upgrade path: drop the entry with the chunk, saving what is left in the block
+//! entity.
 
 use orewyn_contracts::Part;
 use orewyn_shared::world::ChunkPos;
@@ -21,10 +21,12 @@ use crate::model::GameMode;
 use crate::model::item::{SpawnEntry, SpawnerSettings};
 
 mod egg;
+mod read;
 mod rules;
 mod spawn;
 
 pub(crate) use egg::egg_of;
+pub(crate) use read::Spawner;
 pub(crate) use rules::{Surroundings, body_of, count_in, may_appear};
 
 const BLOCK: &str = "minecraft:spawner";
@@ -78,7 +80,7 @@ impl State {
             .iter()
             .flat_map(|(world, c)| {
                 let spawners = c.live.spawners.iter();
-                spawners.map(move |(&pos, &delay)| (world.clone(), pos, delay))
+                spawners.map(move |(&pos, s)| (world.clone(), pos, s.counted))
             })
             .collect();
         for (world, pos, delay) in all {
@@ -104,9 +106,7 @@ impl State {
         {
             return;
         }
-        let format = self.inventories.data.format.clone();
-        let nbt = self.chunks.get(world).and_then(|c| c.block_entity(pos));
-        let Some(settings) = format.zip(nbt).map(|(f, nbt)| f.spawner(nbt)) else {
+        let Some(settings) = self.spawner_settings(world, pos) else {
             return;
         };
         if !self.player_near(world, pos, settings.player_range) {
@@ -124,7 +124,7 @@ impl State {
     fn count_down(&mut self, world: &str, pos: Pos, saved: i32, left: i32) {
         if let Some(chunks) = self.chunks.get_mut(world) {
             let counted = Counted { saved, left };
-            chunks.live.spawners.insert(pos, Some(counted));
+            chunks.live.spawners.entry(pos).or_default().counted = Some(counted);
         }
     }
 
@@ -134,7 +134,7 @@ impl State {
         let middle = pos.map(|c| f64::from(c) + 0.5);
         let range = f64::from(range);
         self.players.values().any(|player| {
-            let mode = self.worlds.client_of(*player).map(|c| c.mode);
+            let mode = self.worlds.with_row(*player, |c| c.mode);
             self.members.get(player).is_some_and(|w| w == world)
                 && mode != Some(GameMode::Spectator)
                 && !self.deaths.is_dead(*player)
@@ -172,7 +172,7 @@ impl State {
             saved: delay,
             left: delay,
         };
-        chunks.live.spawners.insert(pos, Some(counted));
+        chunks.live.spawners.entry(pos).or_default().counted = Some(counted);
         let Some((format, old)) = format.zip(chunks.block_entity(pos)) else {
             return;
         };
