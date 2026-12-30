@@ -19,6 +19,8 @@
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+#[cfg(feature = "report")]
+use crate::chunks::BlockRegistry;
 use crate::error::Error;
 use crate::world::host::vanilla_data::files;
 
@@ -66,4 +68,17 @@ pub fn read(path: &str) -> Result<Vec<u8>, Error> {
         }
         whole.extend_from_slice(&part);
     }
+}
+
+/// The block states of the vanilla data, as `BlockRegistry::from_report` makes them from
+/// `reports/blocks.json`, but without reading and parsing that file. It has no block entities.
+/// Needs the feature `report`.
+///
+/// # Errors
+///
+/// When the instance has no current vanilla data.
+#[cfg(feature = "report")]
+pub fn block_registry() -> Result<BlockRegistry, Error> {
+    let packed = files::blocks().map_err(Error::new)?;
+    BlockRegistry::from_packed(&packed).map_err(|e| Error::new(e.to_string()))
 }
