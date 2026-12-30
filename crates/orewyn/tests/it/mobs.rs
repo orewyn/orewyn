@@ -17,8 +17,9 @@ use crate::common::clock::count_ticks;
 use crate::common::clock::{InGame, hurry};
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -170,10 +171,10 @@ async fn a_plugin_mob_spawns_in_its_biome_within_its_cap_and_despawns() {
     // More than 128 blocks above them, they all despawn.
     instance.command("gamerule spawn_mobs false");
     instance.command("tp Ann 0.5 250 0.5");
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = SystemClock.now() + PATIENCE;
     while !mobs.is_empty() {
         let left = mobs.len();
-        assert!(Instant::now() < deadline, "{left} mobs did not despawn");
+        assert!(SystemClock.now() < deadline, "{left} mobs did not despawn");
         watch(&mut ann, &mut mobs, 250).await;
     }
     let spawned = |o: &Other| matches!(o, Other::Spawned { .. });
