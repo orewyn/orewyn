@@ -147,9 +147,9 @@ pub(crate) trait Store {
         false
     }
 
-    /// Lets a brush brush a mob in the block at `pos`. Returns whether it did.
-    fn brush(&mut self, _pos: Pos) -> bool {
-        false
+    /// Lets a brush brush a mob in the block at `pos`. Returns what that costs the brush.
+    fn brush(&mut self, _pos: Pos) -> Option<u32> {
+        None
     }
 
     /// Whether a player, a mob or an armour stand is in the block at `pos`.
