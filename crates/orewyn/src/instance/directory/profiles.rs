@@ -108,7 +108,7 @@ impl ProfileSource for Names {
         // waits for room in a queue that only the tick empties.
         self.runtime.spawn(async move {
             let key = key(&who);
-            let answer = if let Some(kept) = names.profiles.get(&key, Instant::now()) {
+            let answer = if let Some(kept) = names.profiles.get(&key, names.clock.now()) {
                 kept
             } else {
                 let answer = match names.ask(&who).await {
@@ -119,7 +119,7 @@ impl ProfileSource for Names {
                         Answer::Unavailable
                     }
                 };
-                names.profiles.put(key, &answer, Instant::now());
+                names.profiles.put(key, &answer, names.clock.now());
                 answer
             };
             // It may wait, so it gets a thread that may.
@@ -131,11 +131,12 @@ impl ProfileSource for Names {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::clock::{Clock as _, SystemClock};
 
     #[test]
     fn an_answer_is_kept_for_a_while_and_a_failure_is_not() {
         let kept = Kept::default();
-        let now = Instant::now();
+        let now = SystemClock.now();
         kept.put("a".into(), &Answer::Unknown, now);
         kept.put("b".into(), &Answer::Unavailable, now);
         assert_eq!(kept.get("a", now), Some(Answer::Unknown));

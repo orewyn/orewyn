@@ -2,10 +2,9 @@
 //! their vanilla causes, so they raise the same events.
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Growing, Pos};
-use orewyn_shared::world::ticks::{TickPriority, TickRandom};
+use orewyn_shared::world::ticks::TickPriority;
 
 use super::effects::Cue;
-use super::react::Reactor;
 use super::write::Editor;
 use crate::kernel::entities::EntityDeed;
 use crate::kernel::explosion::{Blast, ToBlocks};
@@ -38,10 +37,18 @@ pub enum Deed {
     },
     /// A block that breaks into its drops.
     Break([i32; 3]),
-    /// One dose of bone meal.
-    BoneMeal([i32; 3]),
-    /// The tree of a sapling, at once.
-    GrowTree([i32; 3]),
+    /// One dose of bone meal, or the tree of a sapling at once. The plugin that asked hears
+    /// whether the block took it.
+    Grow {
+        /// The block.
+        pos: [i32; 3],
+        /// Bone meal or the whole tree.
+        how: Growing,
+        /// The plugin that asked.
+        plugin: String,
+        /// The number of its request.
+        ticket: u64,
+    },
     /// A vanilla level event: a sound or particles.
     LevelEvent {
         /// The block where it happens.
@@ -70,9 +77,6 @@ pub struct AskedTick {
     /// Whether it is a tick of the fluid, not of the block.
     pub fluid: bool,
 }
-
-/// Keeps the rolls of a plugin's growth apart from the other random numbers.
-const SALT: u64 = u64::from_le_bytes(*b"plugrows");
 
 impl State {
     /// Applies the requests of `host:blocks/write`.
@@ -128,12 +132,14 @@ impl State {
             }
             Deed::Explode { .. } | Deed::Lightning { .. } => {}
             Deed::Break(pos) => self.break_into_drops(world, pos),
-            Deed::BoneMeal(pos) => {
-                if self.meal_claimed(world, pos).is_none() {
-                    self.grow_now(world, pos, Growing::BoneMeal);
-                }
+            Deed::Grow {
+                pos,
+                how,
+                plugin,
+                ticket,
+            } => {
+                self.grow_asked(world, pos, how, plugin, ticket);
             }
-            Deed::GrowTree(pos) => self.grow_now(world, pos, Growing::Tree),
             Deed::LevelEvent { pos, event, data } => {
                 self.level_event(world, pos, event, data);
             }
@@ -187,32 +193,5 @@ impl State {
             let changed = self.blocks.changed.entry(world.to_owned()).or_default();
             Editor::new(chunks, changed).destroy(pos);
         }
-    }
-
-    fn grow_now(&mut self, world: &str, pos: Pos, how: Growing) {
-        let watched = self.watched_changes();
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
-        let [x, y, z] = pos.map(|v| u64::from(v.cast_unsigned()));
-        let seed = chunks.seed().cast_unsigned();
-        let mut random = TickRandom::new(&[seed, SALT, self.tick, x, y, z]);
-        let done = chunks
-            .providers
-            .blocks
-            .iter()
-            .find_map(|b| b.grow_now(chunks, pos, how, &mut random));
-        let Some(reaction) = done else {
-            return;
-        };
-        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        Reactor {
-            editor: Editor::new(chunks, changed),
-            world,
-            actor: None,
-            watched,
-            deferred: &mut self.blocks.deferred,
-        }
-        .react(reaction);
     }
 }

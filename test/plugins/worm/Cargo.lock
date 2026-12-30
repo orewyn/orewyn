@@ -2381,6 +2381,7 @@ dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
  "num-bigint",
+ "orewyn-model",
  "orewyn-net",
  "orewyn-protocol",
  "orewyn-shared",

@@ -1,6 +1,7 @@
 //! The HTTP listener of the plugins, on any bytes from a client and any response of a
 //! plugin, for the fuzz target and the property test.
 
+use crate::clock::SystemClock;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,7 +18,11 @@ use crate::model::edge_channel;
 pub fn http_request(bytes: &[u8], local_only: bool) -> Vec<u8> {
     let (link, events) = edge_channel(1, 1, Duration::ZERO);
     drop(events);
-    let exchange = Arc::new(Exchange { link, local_only });
+    let exchange = Arc::new(Exchange {
+        link,
+        local_only,
+        clock: Arc::new(SystemClock),
+    });
     let mut answer = Vec::new();
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
         .enable_time()

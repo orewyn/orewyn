@@ -131,6 +131,7 @@ async fn run(config: &Config, args: &Args, export: &Export) -> anyhow::Result<()
                 path,
                 instance.kernel_stats(),
                 alloc_stats,
+                instance.clock(),
                 metrics_stop.clone(),
             )
         })

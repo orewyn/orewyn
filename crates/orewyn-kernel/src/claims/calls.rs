@@ -80,12 +80,18 @@ pub trait ClaimedBlocks {
         player: Option<Handle>,
     ) -> Result<bool, PluginFault>;
 
-    /// Bone meal reaches a claimed block; whether the block took it.
+    /// Calls `bone-meal` or `grow-tree` of a claimed block; whether the block took it.
     ///
     /// # Errors
     ///
     /// A trap, the plugin's error, or no behaviour.
-    fn bone_meal(&mut self, level: &Lent, seed: u64, at: u64) -> Result<bool, PluginFault>;
+    fn grow(
+        &mut self,
+        level: &Lent,
+        hook: BlockHook,
+        seed: u64,
+        at: u64,
+    ) -> Result<bool, PluginFault>;
 
     /// A player right-clicks a block of a `held-use` claim; the ticks that the plugin holds
     /// the item for, 0 to leave the use.

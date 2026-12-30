@@ -167,7 +167,12 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
     ("orewyn-codegen", &[]),
     (
         "orewyn-testclient",
-        &["orewyn-net", "orewyn-protocol", "orewyn-shared"],
+        &[
+            "orewyn-model",
+            "orewyn-net",
+            "orewyn-protocol",
+            "orewyn-shared",
+        ],
     ),
 ];
 
