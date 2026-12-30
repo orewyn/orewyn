@@ -270,7 +270,7 @@ broadcast-rcon-to-ops = false
 
 ## Turn commands off and change levels
 
-A plugin with the name of a built-in command that changes a game, such as `give`, replaces it, with its other names; the commands that operate the instance stay ([ADR-0566](../adr/ADR-0566-a-plugin-takes-a-vanilla-name.md)).
+A plugin with the name of a built-in command, such as `give` or `stop`, replaces it, with its other names, also on the console and RCON. The built-in command answers again when the plugin is off ([ADR-3414](../adr/ADR-3414-a-plugin-takes-any-name.md)).
 
 ### Turn a command off
 

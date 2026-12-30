@@ -40,11 +40,12 @@ pub(super) fn transfer(st: &mut State, by: &Source, i: &Invocation) {
 }
 
 impl State {
-    /// Runs a line of a console, except that a game instance only says who
-    /// has the proxy's command.
+    /// Runs a line of a console. A game instance without a command of this
+    /// name says who has the proxy's.
     pub(super) fn run_unless_proxys(&mut self, console: &Source, line: &str) {
         let name = line.strip_prefix('/').unwrap_or(line).split(' ').next();
-        if self.commands.connections == Connections::Proxy && name == Some("instance") {
+        let proxys = self.commands.connections == Connections::Proxy && name == Some("instance");
+        if proxys && self.parse_command(console, line).is_err() {
             self.reply(console, "The proxy has /instance");
         } else {
             // Why it did not run is part of what it said.

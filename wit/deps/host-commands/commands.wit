@@ -30,6 +30,16 @@ interface run {
   /// or words that match over 65536 entities and players together, the answer is an `error`.
   resolve: func(words: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, console: u32, tag: u32) -> result<_, string>;
 
+  /// Lists the commands that a source may run, as `help` does: each command of the instance
+  /// and of every plugin that the level allows, without the syntaxes that need a player
+  /// where `sender` is empty. `sender`, `level` and `console` are those of `run`. The answer
+  /// comes after this call, as one message from `host:commands/list`: a network NBT compound
+  /// with `tag`, `console` and either `commands` or `error`. Each command is a compound with
+  /// `name`, `aliases`, `description` and `ways`, where a way is the words after the name,
+  /// such as `<player> [reason]`. It counts as a line of `run`. A plugin gets at most 64 lists
+  /// in a tick; after that the answer is an `error`.
+  %list: func(sender: string, level: u8, console: u32, tag: u32) -> result<_, string>;
+
   /// Runs a function or a function tag, as the built-in `function` does, also where a plugin
   /// takes that name. `function` is its ID, with `#` for a tag, and `arguments` is the SNBT
   /// compound of a macro, or empty. The other arguments are those of `run`. A `return` in the

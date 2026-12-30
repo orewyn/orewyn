@@ -2,6 +2,7 @@
 
 use crate::model::item::ItemStack;
 use crate::model::{Deed, EquipmentSlot, Hand};
+use orewyn_shared::world::behaviour::Held;
 
 use super::{HOTBAR, Inventory, OFF_HAND, click};
 use crate::kernel::projectiles::is_arrow;
@@ -86,6 +87,29 @@ impl Inventory {
 }
 
 impl State {
+    /// What the use costs in survival mode.
+    pub(crate) fn spend(&mut self, player: EntityId, hotbar: u8, held: Held) {
+        self.spend_hand(player, Hand::Main, hotbar, held);
+    }
+
+    /// [`Self::spend`] for either hand.
+    pub(crate) fn spend_hand(&mut self, player: EntityId, hand: Hand, hotbar: u8, held: Held) {
+        match held {
+            Held::Keep => return,
+            Held::UseOne => {
+                let _ = self.inventory(player).use_one_of(hand, hotbar);
+            }
+            Held::Becomes(item) => {
+                self.replace_one(player, hand, hotbar, &item);
+                self.bucket_deed(player, item);
+            }
+            // Only the core's own providers edit an item, and only that of the main hand.
+            Held::Edited(edit) => self.edit_one(player, hotbar, &edit),
+            Held::Damage(cost) => self.wear_hand(player, hand, hotbar, cost),
+        }
+        self.show_window(player);
+    }
+
     /// Costs the tool in a hotbar slot durability.
     pub(crate) fn wear_held(&mut self, player: EntityId, hotbar: u8, cost: u32) {
         self.wear_slot(player, HOTBAR + usize::from(hotbar), cost);
@@ -169,9 +193,9 @@ impl State {
         .cloned()
     }
 
-    /// Turns one item of a hotbar slot into one of another, such as a bucket into a filled
-    /// one. A name that no item has leaves the slot as it is.
-    pub(crate) fn replace_one(&mut self, player: EntityId, hotbar: u8, item: &str) {
+    /// Turns one item of what a hand holds into one of another, such as a bucket into a
+    /// filled one. A name that no item has leaves the slot as it is.
+    pub(crate) fn replace_one(&mut self, player: EntityId, hand: Hand, hotbar: u8, item: &str) {
         let Some(stack) = self
             .inventories
             .data
@@ -184,11 +208,11 @@ impl State {
         };
         self.made_flow(&stack, crate::kernel::item_flow::Cause::Crafted);
         let inventory = self.inventory(player);
-        let slot = inventory.own.get_mut(HOTBAR + usize::from(hotbar));
+        let slot = inventory.own.get_mut(hand_slot(hand, hotbar));
         match slot {
             Some(slot) if slot.as_ref().is_some_and(|s| s.count == 1) => *slot = Some(stack),
             Some(_) => {
-                inventory.use_one(hotbar);
+                let _ = inventory.use_one_of(hand, hotbar);
                 self.store_or_drop(player, stack);
             }
             None => {}

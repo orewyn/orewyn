@@ -58,6 +58,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::command_ran]` | when a line that the plugin ran has a result | `ran: &Ran` |
 /// | `#[orewyn::test_ended]` | when a game test that the plugin ran ended | `ended: &Ended` |
 /// | `#[orewyn::resolved]` | with the values that `Ctx::resolve` asked for | `resolved: &Resolved` |
+/// | `#[orewyn::fetched_commands]` | with the commands that `Ctx::fetch_commands` asked for | `listed: &Listed` |
 /// | `#[orewyn::database]` | with the answer of the database | `reply: &Answer<Vec<db::Output>>` |
 /// | `#[orewyn::http]` | when an HTTP request for the plugin arrives | `request: &Incoming` |
 /// | `#[orewyn::http_reply]` | with the answer to an HTTP request of the plugin | `reply: &Answer<http::Response>` |
@@ -104,11 +105,11 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::bone_meal]` | when bone meal reaches the block | none `-> bool` |
 /// | `#[orewyn::grow_tree]` | when a plugin asks for the tree of the block | none `-> bool` |
 /// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
-/// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
+/// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> Option<ItemCost>` |
 /// | `#[orewyn::built]` | when a player or a dispenser sets a block with the claim `build` | `head: BlockState, player: Option<PlayerHandle>` `-> bool` |
 /// | `#[orewyn::struck]` | when a projectile hits the block | `strike: &Strike` `-> StrikeOutcome` |
 /// | `#[orewyn::lightning_struck]` | when a lightning bolt comes down on the block | none `-> bool` |
-/// | `#[orewyn::dispensed]` | when a dispenser that faces the block gives out an item | `facing: u8, item: &str` `-> Option<DispenseCost>` |
+/// | `#[orewyn::dispensed]` | when a dispenser that faces the block gives out an item | `facing: u8, item: &str` `-> Option<ItemCost>` |
 /// | `#[orewyn::hold_use]` | when a player right-clicks the block, claim `held-use` | `used: BlockUse, item: &str` `-> u32` (ticks to hold) |
 /// | `#[orewyn::held_use]` | in each tick that a player still holds | `held: HeldUse, item: &str` `-> u32` (wear) |
 /// | `#[orewyn::held_use_ended]` | when a hold ended | `held: HeldUse, item: &str` |

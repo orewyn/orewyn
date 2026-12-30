@@ -73,11 +73,15 @@ fn senses(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) -> bool {
     true
 }
 
-/// The answers of `host:commands/run`: a line that ran, or words resolved.
+/// The answers of `host:commands/run`: a line that ran, words resolved, or the commands of a source.
 fn commands(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     if m.sender == crate::cmd::resolve::SENDER {
         if let Some(resolved) = crate::cmd::Resolved::read(&m.payload) {
             inst.resolved(ctx, &resolved);
+        }
+    } else if m.sender == crate::cmd::list::SENDER {
+        if let Some(listed) = crate::cmd::Listed::read(&m.payload) {
+            inst.fetched_commands(ctx, &listed);
         }
     } else if let Some(ran) = crate::cmd::Ran::read(&m.payload) {
         inst.command_ran(ctx, &ran);

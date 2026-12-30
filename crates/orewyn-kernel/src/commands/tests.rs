@@ -1,4 +1,4 @@
-use crate::model::command::RESERVED;
+use crate::model::command::OPERATING;
 
 use super::builtin::ALL;
 
@@ -42,8 +42,7 @@ fn the_table_parses_and_the_commands_that_operate_are_built_in() {
     for b in ALL {
         assert_eq!(b.spec().syntaxes.len(), b.syntax_count(), "{}", b.name);
     }
-    // The proxy provides `instance`, and no instance behind it may take the name.
-    for name in RESERVED.into_iter().filter(|name| *name != "instance") {
+    for name in OPERATING {
         assert!(ALL.iter().any(|b| b.name == name), "{name}");
     }
 }
@@ -57,6 +56,6 @@ fn every_listed_command_is_built_in() {
 
 #[test]
 fn version_is_free_for_a_plugin_and_stays_when_game_commands_are_off() {
-    assert!(!RESERVED.contains(&"version"));
+    assert!(!OPERATING.contains(&"version"));
     assert!(super::env::game_commands().all(|name| name != "version"));
 }

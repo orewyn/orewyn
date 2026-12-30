@@ -1,0 +1,52 @@
+//! `use-block` and `dispense`: the uses of an item, which answer with its cost.
+
+use orewyn_shared::world::behaviour::Held;
+
+use super::{BEHAVIOURS, Cost, Dispense, Use};
+use crate::kernel::{ClickAt, Lent, PluginFault};
+use crate::plugin::BlockHook;
+use crate::plugin::contracts::Handle;
+use crate::plugin::host::cell::Cell;
+
+impl Cell {
+    /// Calls `use-block`; what the use costs, if the plugin took it.
+    pub(crate) fn block_use(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        player: Handle,
+        click: ClickAt,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        self.claim_call(|copy| {
+            let ClickAt {
+                face,
+                cursor: [x, y, z],
+                off_hand,
+            } = click;
+            let player = player.into();
+            let params =
+                |world| -> Use<'_> { (world, seed, at, player, face, (x, y, z), off_hand, item) };
+            copy.with_level::<_, Cost>(level, BEHAVIOURS, BlockHook::Use.export(), params)
+                .map(|(r,)| r.map(|cost| cost.map(Held::from)))
+        })
+    }
+
+    /// Calls `dispense`; what the dispenser pays, if the plugin used the item.
+    pub(crate) fn block_dispense(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        facing: u8,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        self.claim_call(|copy| {
+            let params = |world| -> Dispense<'_> { (world, seed, at, facing, item) };
+            let export = BlockHook::Dispense.export();
+            copy.with_level::<_, Cost>(level, BEHAVIOURS, export, params)
+                .map(|(r,)| r.map(|cost| cost.map(Held::from)))
+        })
+    }
+}
