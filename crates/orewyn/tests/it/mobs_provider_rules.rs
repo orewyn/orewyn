@@ -3,6 +3,7 @@
 //! a sheep gives its wool. The mobs of `#fall_damage_immune` land unhurt.
 
 mod armor;
+mod dispense;
 mod healing;
 mod trust;
 

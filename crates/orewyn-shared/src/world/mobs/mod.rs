@@ -49,7 +49,8 @@ pub use native::{
 pub use projectiles::{ThrowBack, projectile_bit, projectile_set};
 pub use provider::{NativeMobs, RemoteMobs};
 pub use rules::{
-    BodyArmor, Breeding, Grazing, Healing, Laying, MobRules, Repair, Shearing, Taming,
+    BodyArmor, Breeding, Brushing, Grazing, Healing, Laying, MobRules, Repair, Shearing, Taming,
+    Worn,
 };
 pub use tame::{Tame, is_horse_kin};
 
