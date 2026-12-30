@@ -11,8 +11,9 @@ use orewyn::tools::testclient::{Effected, TestClient};
 use crate::common::building::{
     HOTBAR, assert_blocks, item, joined, registry_id, start, state_of, world,
 };
+use crate::common::clicks::game_mode;
 use crate::common::inventory::{Player, some};
-use crate::common::worlds::{game_mode, until};
+use crate::common::worlds::until;
 
 // IDs in vanilla's mob effect registry.
 const SPEED: i32 = 0;

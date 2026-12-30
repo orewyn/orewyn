@@ -1,11 +1,14 @@
-//! Waits for what the instance answers to a click.
+//! Waits for what the instance answers to a click or a command.
 
 use std::time::Instant;
 
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use super::inventory::Player;
 use super::movement::PATIENCE;
+use super::worlds::next_seen;
 
 impl Player {
     /// Takes in what arrives until `done` holds for the player and what it was told
@@ -52,5 +55,22 @@ impl Player {
             }
         })
         .await
+    }
+}
+
+/// Changes the game mode of `name`, the player of `client`, and waits until it is told: what
+/// it sends from then on is handled in that mode.
+pub async fn game_mode(instance: &Instance, player: &mut Player, name: &str, mode: &str) {
+    instance.command(&format!("gamemode {mode} {name}"));
+    let modes = ["survival", "creative", "adventure", "spectator"];
+    let id = modes.iter().position(|m| *m == mode).expect("a game mode");
+    let told = Seen::GameMode(u8::try_from(id).unwrap());
+    loop {
+        let seen = next_seen(&mut player.client).await;
+        let done = seen == told;
+        player.take(vec![seen]);
+        if done {
+            return;
+        }
     }
 }

@@ -4,8 +4,9 @@
 use crate::common;
 
 use common::building::{joined, start, state_of, world};
+use common::clicks::game_mode;
 use common::inventory::{Player, some};
-use common::worlds::{game_mode, nothing_for, until};
+use common::worlds::{nothing_for, until};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 const CRAFTER: [i32; 3] = [2, 63, 0];

@@ -61,7 +61,7 @@ A test waits until what it expects is there, and gives up only after a long limi
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
 | What the instance says in chat, or what it sends after a click | `Player::until_said`, `click_shown` |
-| A change of game mode | `worlds::game_mode` |
+| A change of game mode | `clicks::game_mode` |
 | A timer of the game that nothing shows | `clock::ticks_pass` |
 | That the instance handled what the player sent | `Player::synced` |
 | That something does not come | `worlds::nothing_for`, `no_others_for` |

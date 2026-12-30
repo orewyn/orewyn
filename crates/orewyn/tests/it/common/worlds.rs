@@ -9,7 +9,6 @@ use orewyn::tools::testclient::{
     ClientError, Fought, Joined, LoginOutcome, Other, Seen, TestClient,
 };
 
-use super::inventory::Player;
 use super::logs;
 use super::movement::PATIENCE;
 
@@ -64,23 +63,6 @@ pub async fn until<T>(
         got.extend(read(client, Duration::from_millis(100)).await.unwrap());
     }
     got
-}
-
-/// Changes the game mode of `name`, the player of `client`, and waits until it is told: what
-/// it sends from then on is handled in that mode.
-pub async fn game_mode(instance: &Instance, player: &mut Player, name: &str, mode: &str) {
-    instance.command(&format!("gamemode {mode} {name}"));
-    let modes = ["survival", "creative", "adventure", "spectator"];
-    let id = modes.iter().position(|m| *m == mode).expect("a game mode");
-    let told = Seen::GameMode(u8::try_from(id).unwrap());
-    loop {
-        let seen = next_seen(&mut player.client).await;
-        let done = seen == told;
-        player.take(vec![seen]);
-        if done {
-            return;
-        }
-    }
 }
 
 /// What the fight shows the client until `done` holds for all of it.
