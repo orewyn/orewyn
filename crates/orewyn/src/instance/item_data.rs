@@ -51,33 +51,45 @@ impl Tags<'_> {
 
     /// The names that an ID, a `#tag` or a list of those means.
     fn expand(&self, value: &Value) -> anyhow::Result<BTreeSet<String>> {
-        self.resolve(written(value)?.iter().map(String::as_str))
+        Ok(owned(self.names(value)?))
+    }
+
+    /// As [`Tags::expand`], without a copy of each name. The recipes ask this for every slot.
+    fn names<'a>(&'a self, value: &'a Value) -> anyhow::Result<BTreeSet<&'a str>> {
+        let entries = one_or_many(value).into_iter().map(entry);
+        self.resolve(entries.collect::<anyhow::Result<Vec<_>>>()?)
     }
 
     /// The names that IDs and `#tags` mean.
     fn resolve<'a>(
-        &self,
+        &'a self,
         entries: impl IntoIterator<Item = &'a str>,
-    ) -> anyhow::Result<BTreeSet<String>> {
+    ) -> anyhow::Result<BTreeSet<&'a str>> {
         let mut out = BTreeSet::new();
         for entry in entries {
             if entry.starts_with('#') {
-                out.extend(self.members(entry)?.iter().cloned());
+                out.extend(self.members(entry)?.iter().map(String::as_str));
             } else {
-                out.insert(entry.to_owned());
+                out.insert(entry);
             }
         }
         Ok(out)
     }
 }
 
+/// One ID or `#tag` of a set.
+fn entry(value: &Value) -> anyhow::Result<&str> {
+    value.as_str().context("an entry of a set is no string")
+}
+
 /// The IDs and `#tags` of a set, as they are written.
 fn written(value: &Value) -> anyhow::Result<BTreeSet<String>> {
-    let entry = |entry: &Value| {
-        let entry = entry.as_str().context("an entry of a set is no string")?;
-        Ok(entry.to_owned())
-    };
-    one_or_many(value).into_iter().map(entry).collect()
+    let entries = one_or_many(value).into_iter().map(entry);
+    entries.map(|e| e.map(str::to_owned)).collect()
+}
+
+fn owned(names: BTreeSet<&str>) -> BTreeSet<String> {
+    names.into_iter().map(str::to_owned).collect()
 }
 
 /// The values of a list, or `value` itself when it is no list.

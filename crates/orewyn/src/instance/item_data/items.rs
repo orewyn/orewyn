@@ -9,7 +9,7 @@ use anyhow::Context as _;
 use serde_json::Value;
 
 use super::songs::Songs;
-use super::{Tags, json, report};
+use super::{Tags, json, owned, report};
 
 /// The tag of banner patterns that an item provides, by item.
 pub(super) type BannerPatterns = BTreeMap<String, String>;
@@ -47,10 +47,12 @@ pub(super) fn resolve(
         let name = &item.name;
         for rule in item.tool.iter_mut().flat_map(|tool| &mut tool.rules) {
             let set = blocks.resolve(rule.blocks.iter().map(String::as_str));
-            rule.blocks = set.with_context(|| name.clone())?;
+            rule.blocks = owned(set.with_context(|| name.clone())?);
         }
         let set = item_tags.resolve(item.repairable.iter().map(String::as_str));
-        item.repairable = set.with_context(|| name.clone())?.into_iter().collect();
+        item.repairable = owned(set.with_context(|| name.clone())?)
+            .into_iter()
+            .collect();
     }
     Ok(ItemTable::new(items))
 }

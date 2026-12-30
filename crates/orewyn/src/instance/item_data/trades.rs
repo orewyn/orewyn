@@ -99,14 +99,14 @@ pub(super) fn load(
         let names = names.with_context(|| format!("the trade set {key:?}"))?;
         let mut trades = Vec::new();
         for name in names {
-            let path = name.split_once(':').map_or(name.as_str(), |n| n.1);
+            let path = name.split_once(':').map_or(name, |n| n.1);
             // A tag of a pack can name a trade that there is not.
             let Some(text) = files.trades.get(path) else {
                 let file = format!("villager_trade/{path}.json");
                 tracing::warn!(file.path = %file, "a trade is missing");
                 continue;
             };
-            let trade = serde_json::from_str(text).with_context(|| name.clone())?;
+            let trade = serde_json::from_str(text).with_context(|| name.to_owned())?;
             trades.extend(reader.trade(&trade));
         }
         let amount = set.amount;
