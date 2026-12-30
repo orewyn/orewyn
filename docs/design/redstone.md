@@ -79,6 +79,8 @@ none drops it ([issue 1298](https://github.com/orewyn/orewyn/issues/1298)).
 A shorn sheep grows its wool back when it [eats grass](ai.md#grazing). A shorn bogged stays
 shorn. Shears take the poppy of a copper golem and the block of a sulfur cube, by hand or from a
 dispenser. A player with an empty bucket takes a sulfur cube up with its block.
+In a world whose mobs are a plugin's, its rules say what shears and a brush take from each
+type ([ADR-3410](../adr/ADR-3410-the-mob-rules-say-what-shears-and-a-brush-take.md)).
 A mob that the spawn cycle knows despawns like any other; the rest stay. A peaceful world keeps
 the egg of a monster.
 
