@@ -31,6 +31,24 @@ impl Scene {
         blocks::set(ctx, world, at, at, state)
     }
 
+    /// Two sets in one command, the first of `states` at `first`, then the second.
+    #[orewyn::command("scene blocks <in:world> <first:block_pos> <second:block_pos> <states:text>")]
+    fn blocks(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        first: BlockPos,
+        second: BlockPos,
+        states: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        [first, second]
+            .into_iter()
+            .zip(states.split(' '))
+            .try_for_each(|(at, state)| blocks::set(ctx, world, at, at, state))
+    }
+
     #[orewyn::command("scene fill <in:world> <from:block_pos> <to:block_pos> <state:text>")]
     fn fill(
         &mut self,

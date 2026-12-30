@@ -3,6 +3,7 @@
 use super::facts::{
     Fact, Killer, PlayerBroke, PlayerCrafted, PlayerDied, PlayerDropped, PlayerFell, PlayerHit,
     PlayerHurt, PlayerInteracted, PlayerMined, PlayerPickedUp, PlayerQuit, PlayerUsed,
+    PlayerUsedRecipe,
 };
 use super::progress::{player, text};
 use super::{Event, Raised};
@@ -52,7 +53,7 @@ macro_rules! counts {
     )*};
 }
 
-named!(PlayerUsed.item PlayerMined.block PlayerBroke.item PlayerInteracted.act);
+named!(PlayerUsed.item PlayerUsedRecipe.recipe PlayerMined.block PlayerBroke.item PlayerInteracted.act);
 counts!(PlayerCrafted PlayerDropped PlayerPickedUp);
 
 impl PlayerFell {
@@ -136,6 +137,7 @@ macro_rules! facts {
 facts! {
     PlayerUsed => "orewyn:player/used";
     PlayerCrafted => "orewyn:player/crafted";
+    PlayerUsedRecipe => "orewyn:player/used-recipe";
     PlayerDropped => "orewyn:player/dropped";
     PlayerPickedUp => "orewyn:player/picked-up";
     PlayerMined => "orewyn:player/mined";

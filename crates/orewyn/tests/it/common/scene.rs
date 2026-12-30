@@ -91,6 +91,13 @@ pub fn block(stage: &impl Stage, position: [i32; 3], text: &str) {
     stage.arrange("block", &format!("{} {text}", words(position)));
 }
 
+/// Sets two blocks in one command, the first before the second, as [`block`] writes them
+/// but without spaces.
+pub fn blocks(stage: &impl Stage, [first, second]: [([i32; 3], &str); 2]) {
+    let (at, next) = (words(first.0), words(second.0));
+    stage.arrange("blocks", &format!("{at} {next} {} {}", first.1, second.1));
+}
+
 /// Fills the box between two corners with a block, as [`block`] writes it. `replace <name>`
 /// after it changes only the blocks of that name, as the last tick left them.
 pub fn fill(stage: &impl Stage, first: [i32; 3], opposite: [i32; 3], text: &str) {
