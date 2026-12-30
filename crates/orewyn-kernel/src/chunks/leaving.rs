@@ -35,7 +35,7 @@ impl WorldChunks {
             // One that is being written waits for that, so that it is written once.
             let written = self.entries.get(&pos).is_some_and(|e| e.saving);
             let waits = written || self.holds_writes(pos);
-            if left && (waits || square(pos, 1).any(|near| self.relight.contains(&near))) {
+            if left && (waits || square(pos, 1).any(|near| self.relight.contains(near))) {
                 self.leaving.insert((self.tick + 1, pos));
             } else if left {
                 gone.push(pos);
