@@ -2708,6 +2708,7 @@ dependencies = [
  "libm",
  "orewyn-nbt",
  "png",
+ "postcard",
  "proptest",
  "serde",
  "serde_json",

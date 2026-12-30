@@ -2350,6 +2350,7 @@ dependencies = [
  "dlmalloc",
  "libm",
  "orewyn-nbt",
+ "postcard",
  "serde",
  "serde_json",
  "thiserror",

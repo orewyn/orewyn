@@ -798,6 +798,7 @@ Version 0.1.0; implemented by the host.
 - `list(folder: String) -> String`
 - `size(path: String) -> u64`
 - `read(path: String, offset: u64) -> Vec<u8>`
+- `blocks() -> Vec<u8>`
 
 ## `host:vibrations/listen`
 

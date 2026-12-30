@@ -68,3 +68,26 @@ fn data_of_another_extraction_is_refused() {
     let none = VanillaFiles::default().list("").unwrap_err();
     assert_eq!(none, "this instance has no vanilla data");
 }
+
+#[test]
+fn the_block_registry_is_that_of_the_report_or_of_the_instance() {
+    let (dir, files) = data(1);
+    let reports = dir
+        .path()
+        .join(crate::version::VERSION_NAME)
+        .join("reports");
+    std::fs::create_dir_all(&reports).unwrap();
+    let report = r#"{"minecraft:air":{"states":[{"id":0,"default":true}]},
+        "minecraft:lever":{"states":[{"id":1,"default":true,"properties":{"powered":"false"}},
+        {"id":2,"properties":{"powered":"true"}}]}}"#;
+    std::fs::write(reports.join("blocks.json"), report).unwrap();
+    let from_report = BlockRegistry::from_report(report).unwrap();
+    let answered = BlockRegistry::from_packed(&files.blocks().unwrap()).unwrap();
+    assert_eq!(answered, from_report);
+
+    // The registry that the instance holds is answered without the report.
+    let held = VanillaFiles::default();
+    held.set_blocks(&Arc::new(from_report.clone()));
+    let answered = BlockRegistry::from_packed(&held.blocks().unwrap()).unwrap();
+    assert_eq!(answered, from_report);
+}
