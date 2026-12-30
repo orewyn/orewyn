@@ -1,9 +1,10 @@
 //! Reading the recipe files of the data, with the changes of plugins.
 
-use std::path::Path;
 use std::sync::Arc;
 
-use crate::model::item::{Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes};
+use crate::model::item::{
+    Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes, StationFiles,
+};
 use crate::storage::anvil::crafting::BareGrind;
 use anyhow::Context as _;
 use orewyn_datapack::Content;
@@ -36,7 +37,7 @@ impl Built {
 /// grindstone that makes nothing.
 pub(super) fn recipes(
     vanilla: bool,
-    version: &Path,
+    stations: &StationFiles,
     items: &ItemTable,
     content: &Content,
     format: &Arc<dyn ContainerFormat>,
@@ -53,26 +54,26 @@ pub(super) fn recipes(
     };
     let mut built = Built::default();
     // In the order of the IDs, so that two recipes of one pattern always give the same one.
-    let kept = content.recipes.iter().filter(|(id, document)| {
-        let turned_on = || {
-            let kind = Kind::of(&document.json);
-            kind.is_some_and(|k| changes.kinds.contains(&k))
-        };
-        (vanilla || document.pack || turned_on())
-            && !changes.removed.contains(*id)
-            && !changes.added.contains_key(*id)
-    });
-    for (id, document) in kept {
+    for (id, document) in &content.recipes {
+        let shadowed = changes.removed.contains(id) || changes.added.contains_key(id);
+        let given = vanilla || document.pack;
+        if shadowed || !given && changes.kinds.is_empty() {
+            continue;
+        }
+        let json = document.json().with_context(|| id.clone())?;
+        if !given && !Kind::of(&json).is_some_and(|k| changes.kinds.contains(&k)) {
+            continue;
+        }
         // A recipe of a pack is read into nothing first, so that a broken one leaves no part.
         let checked = if document.pack {
-            super::edits::check::bounds(&document.json)
-                .and_then(|()| reader.add(&mut Built::default(), id, &document.json, false))
+            super::edits::check::bounds(&json)
+                .and_then(|()| reader.add(&mut Built::default(), id, &json, false))
         } else {
             Ok(())
         };
         match checked {
             Ok(()) => reader
-                .add(&mut built, id, &document.json, false)
+                .add(&mut built, id, &json, false)
                 .with_context(|| id.clone())?,
             Err(why) => tracing::warn!(
                 minecraft.recipe.id = %id,
@@ -98,7 +99,7 @@ pub(super) fn recipes(
         }
     }
     built.recipes.format = Some(Arc::clone(format));
-    super::stations::load(version, items, &content.tags, &mut built.recipes)?;
+    super::stations::load(stations, items, &content.tags, &mut built.recipes)?;
     if !vanilla {
         built.recipes.grinding = Some(Arc::new(BareGrind));
     }

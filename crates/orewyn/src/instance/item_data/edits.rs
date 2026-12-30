@@ -6,11 +6,10 @@
 
 use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use crate::model::item::ContainerFormat;
-use crate::model::item::{ItemTable, RecipeEdits, Recipes};
+use crate::model::item::{ItemTable, RecipeEdits, Recipes, StationFiles};
 use crate::storage::anvil::VanillaContainers;
 use orewyn_datapack::Content;
 use serde_json::Value;
@@ -50,7 +49,7 @@ struct State {
 pub(super) struct Editor {
     /// Whether vanilla's recipes are under the edits.
     vanilla: bool,
-    version: PathBuf,
+    stations: StationFiles,
     items: ItemTable,
     content: RwLock<Arc<Content>>,
     state: Mutex<State>,
@@ -59,13 +58,13 @@ pub(super) struct Editor {
 impl Editor {
     pub(super) fn new(
         vanilla: bool,
-        version: PathBuf,
+        stations: StationFiles,
         items: ItemTable,
         content: Arc<Content>,
     ) -> Arc<Self> {
         Arc::new(Self {
             vanilla,
-            version,
+            stations,
             items,
             content: RwLock::new(content),
             state: Mutex::default(),
@@ -173,7 +172,7 @@ impl RecipeEdits for Editor {
         let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
         load::recipes(
             self.vanilla,
-            &self.version,
+            &self.stations,
             &self.items,
             &self.content(),
             &format,

@@ -1,5 +1,6 @@
 //! The dependency graph: who provides which contract, who needs it.
 
+use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use semver::Version;
@@ -71,12 +72,12 @@ impl Resolved {
 /// # Errors
 ///
 /// The first problem, in plugin-ID order, naming the plugins and the contract.
-pub fn resolve(
-    all: &[Manifest],
+pub fn resolve<M: Borrow<Manifest>>(
+    all: &[M],
     off: &BTreeMap<PluginId, String>,
     catalog: &dyn ContractCatalog,
 ) -> Result<Resolved, GraphError> {
-    let mut sorted: Vec<&Manifest> = all.iter().collect();
+    let mut sorted: Vec<&Manifest> = all.iter().map(Borrow::borrow).collect();
     sorted.sort_by(|a, b| a.id.cmp(&b.id));
     known_contracts(&sorted, catalog)?;
     let mut off = off.clone();

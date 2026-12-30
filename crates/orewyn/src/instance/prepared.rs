@@ -15,8 +15,8 @@ use crate::version::VERSION_NAME;
 
 mod sections;
 
-pub(crate) use sections::BLOCKS;
 use sections::Section;
+pub(crate) use sections::{ADVANCEMENTS, BLOCKS, ITEMS};
 
 /// The file of `data/vanilla/<version>/`.
 const FILE: &str = "prepared.bin";

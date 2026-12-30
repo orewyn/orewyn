@@ -2,6 +2,7 @@
 //! conflict report ([ADR-0039](../../docs/adr/ADR-0039-the-global-rank-list.md)).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::config::{EventSettings, PluginSettings};
 use crate::kernel::EventSettings as KernelEvents;
@@ -15,9 +16,9 @@ pub struct PathData {
     /// The path report of the vanilla data.
     pub report: std::path::PathBuf,
     /// The block states that the report numbers.
-    pub blocks: std::sync::Arc<orewyn_shared::world::BlockRegistry>,
+    pub blocks: Arc<orewyn_shared::world::BlockRegistry>,
     /// The tags of vanilla with those of the world's packs.
-    pub content: std::sync::Arc<orewyn_datapack::Content>,
+    pub content: Arc<orewyn_datapack::Content>,
 }
 
 impl PathData {
@@ -25,14 +26,14 @@ impl PathData {
     #[must_use]
     pub fn new(
         data_dir: &std::path::Path,
-        blocks: &std::sync::Arc<orewyn_shared::world::BlockRegistry>,
-        content: &std::sync::Arc<orewyn_datapack::Content>,
+        blocks: &Arc<orewyn_shared::world::BlockRegistry>,
+        content: &Arc<orewyn_datapack::Content>,
     ) -> Self {
         let version = data_dir.join(crate::version::VERSION_NAME);
         Self {
             report: version.join("reports/path.json"),
-            blocks: std::sync::Arc::clone(blocks),
-            content: std::sync::Arc::clone(content),
+            blocks: Arc::clone(blocks),
+            content: Arc::clone(content),
         }
     }
 }
@@ -56,21 +57,21 @@ pub struct PipelineSettings<'a> {
     /// What temporary worlds are made from.
     pub templates: crate::kernel::TemplateWorlds,
     /// Generators that are WebAssembly plugins: each is bound to its plugin once the plugins load.
-    pub generators: Vec<std::sync::Arc<crate::plugin::host::wasm_generator::WasmGenerator>>,
+    pub generators: Vec<Arc<crate::plugin::host::wasm_generator::WasmGenerator>>,
     /// Mobs that are plugins, each with a world that names it: bound once the plugins load.
-    pub mobs: Vec<(std::sync::Arc<crate::plugin::host::WasmMobs>, String)>,
+    pub mobs: Vec<(Arc<crate::plugin::host::WasmMobs>, String)>,
     /// The settings of the commands and what they act on.
     pub commands: crate::kernel::CommandEnv,
     /// The rules of players: game modes and view distance.
     pub players: crate::kernel::PlayerSettings,
     /// The database and the structure search, which answer in a later tick.
-    pub services: std::sync::Arc<crate::plugin::host::HostServices>,
+    pub services: Arc<crate::plugin::host::HostServices>,
     /// The loot tables, for `host:loot`.
-    pub loot: Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>,
+    pub loot: Option<Arc<dyn orewyn_shared::world::loot::LootBook>>,
     /// What `host:paths` and walking mobs read; `None` without chunk worlds.
     pub paths: Option<PathData>,
     /// The facts of blocks and items, for `host:registry`.
-    pub facts: Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>,
+    pub facts: Option<Arc<dyn orewyn_shared::world::facts::Facts>>,
     /// What the start made of the registry entries of the plugins.
     pub registry_data: crate::plugin::host::RegistryData,
 }
@@ -115,7 +116,7 @@ pub fn bands_and_rank(
 ///
 /// Bad band or rank settings.
 pub fn report(
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     graph: &Resolved,
     settings: &PluginSettings,
     events: &EventSettings,
@@ -124,6 +125,7 @@ pub fn report(
     let on: Vec<&Manifest> = manifests
         .iter()
         .filter(|m| graph.enabled.contains(&m.id))
+        .map(|m| &**m)
         .collect();
     Ok(conflict_report(&on, &bands, &rank))
 }

@@ -7,9 +7,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
+use super::inventory::Player;
 use super::logs;
 use super::movement::PATIENCE;
-use super::worlds::{seen, until};
+use super::worlds::{nothing_for, seen, until};
 
 const MARK: &str = "end-of-answer-";
 
@@ -19,6 +20,14 @@ pub async fn seen_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool)
     let mut got = read_until(client, done).await;
     unmarked(&mut got);
     got
+}
+
+/// Waits until the client has seen as much as `want`, which it must equal, and then a while:
+/// it must see nothing else.
+pub async fn hears_all(client: &mut TestClient, want: &[Seen]) {
+    let got = seen_until(client, |got| got.len() >= want.len()).await;
+    assert_eq!(got, want);
+    nothing_for(client, 800, |_| true).await;
 }
 
 /// What the client sees until something of it says `words`.
@@ -70,6 +79,18 @@ pub async fn command_seen(
 ) -> Vec<Seen> {
     instance.command(command);
     up_to_now(instance, client).await
+}
+
+impl Player {
+    /// Waits until the instance has run what the console was told so far, and what that
+    /// changed has arrived.
+    pub async fn console_ran(&mut self, instance: &Instance) {
+        let mark = mark();
+        instance.command(&format!("say {mark}"));
+        self.until_said(|_, said| said.iter().any(|m| m.contains(&mark)))
+            .await;
+        self.synced().await;
+    }
 }
 
 /// A word that no other mark of the test binary has.

@@ -1,11 +1,13 @@
 //! The advancements that a strike earns (issue #926).
 
-use crate::common::clock::InGame;
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
 
 use crate::advancements::Told;
 use crate::bows::shoot;
 use crate::common::building::{joined, start, world};
+use crate::common::sky::darkens;
+use crate::common::worlds::until;
 use crate::enchanted_tools::{ann, equip};
 
 const PROTECTED: &str = "adventure/lightning_rod_with_villager_no_fire";
@@ -39,11 +41,11 @@ async fn a_bolt_that_lights_a_fire_earns_no_surge_protector() {
     instance.command("summon villager 8.5 63 0.5");
     instance.command("summon lightning_bolt 0.5 63 0.5");
     let mut told = Told::default();
-    let got = ann
-        .seen_in(std::time::Duration::from_secs(4))
-        .await
-        .unwrap();
-    told.take(got);
+    // The bolt is over within these four seconds of ticks.
+    let stats = instance.kernel_stats();
+    let end = stats.ticks() + 80;
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    told.take(until(&mut ann, read, |_| stats.ticks() >= end).await);
     assert!(!told.has(PROTECTED, PROTECTED_BY));
     instance.shutdown().await;
 }
@@ -56,8 +58,7 @@ async fn a_channeled_bolt_on_a_villager_earns_very_very_frightening() {
     instance.command("summon villager 4.5 63 0.5");
     // Channeling is number 5 in the enchantment registry; 36 is the first hotbar slot.
     equip(&instance, &mut ann, 36, "trident", (5, 1), 0).await;
-    instance.command("weather thunder 1000s");
-    ann.wait(7_000).await;
+    darkens(&instance, &mut ann, true).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
     let mut told = Told::default();
     let advancement = "adventure/very_very_frightening";

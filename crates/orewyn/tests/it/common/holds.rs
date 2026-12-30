@@ -8,7 +8,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::logs;
 use super::movement::PATIENCE;
-use super::worlds::until;
+use super::worlds::{nothing_for, seen_until, until};
 
 /// Waits until what the client shows `holds`, such as an entity that appears.
 pub async fn until_holds(client: &mut TestClient, holds: impl Fn(&TestClient) -> bool) {
@@ -28,4 +28,12 @@ pub async fn given(instance: &Instance, client: &mut TestClient, name: &str, ite
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let got = until(client, read, |got| got.iter().any(held)).await;
     assert!(got.iter().any(held), "{item} did not come: {got:?}");
+}
+
+/// What the client sees until `count` things came, and then a while in which nothing more may
+/// come.
+pub async fn seen_exactly(client: &mut TestClient, count: usize) -> Vec<Seen> {
+    let got = seen_until(client, |_, got| got.len() >= count).await;
+    nothing_for(client, 800, |_| true).await;
+    got
 }

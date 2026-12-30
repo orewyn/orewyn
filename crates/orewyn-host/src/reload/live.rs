@@ -1,6 +1,7 @@
 //! What the watcher knows about the plugins that run now.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::config::PluginSettings;
 use crate::kernel::reload::ReloadPlan;
@@ -14,7 +15,7 @@ pub(crate) struct Live {
     /// The plugin settings in force.
     pub(crate) settings: PluginSettings,
     /// Every manifest: those of packages and those of native plugins.
-    pub(crate) manifests: Vec<Manifest>,
+    pub(crate) manifests: Vec<Arc<Manifest>>,
     /// The packages of the plugin directory, by file name.
     pub(crate) files: BTreeMap<String, Package>,
     /// The text of the config file that these settings came from.

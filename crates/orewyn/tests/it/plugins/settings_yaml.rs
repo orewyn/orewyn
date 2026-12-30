@@ -3,9 +3,10 @@
 
 use crate::common;
 
+use common::answers::{hears_all, seen_until};
 use common::clients::only;
 use common::plugins::{self, Dir};
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, nothing_for};
 use orewyn::tools::testclient::Seen;
 
 fn said(text: &str) -> [Seen; 1] {
@@ -28,19 +29,13 @@ async fn yaml_defaults_are_read_and_an_edit_reaches_the_plugin_without_a_restart
     let dir = only("test:yaml-settings");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(
-        seen(&mut ann, 600).await,
-        said("joined Some(\"0.5\") sky@5 sword@1")
-    );
+    hears_all(&mut ann, &said("joined Some(\"0.5\") sky@5 sword@1")).await;
     let folder = dir.path.join("test.yaml-settings");
     assert!(folder.join("config.yml").is_file());
 
     let edit = "max-speed: 0.9\narena:\n  names: [pit, cave]\n";
     write(&dir, "test.yaml-settings/config.yml", edit);
-    assert_eq!(
-        seen(&mut ann, 2000).await,
-        said("config.yml Some(\"0.9\") cave@3 sword@1")
-    );
+    hears_all(&mut ann, &said("config.yml Some(\"0.9\") cave@3 sword@1")).await;
 
     // The settings stay; the other file of the same look says that it changed.
     write(&dir, "test.yaml-settings/config.yml", "max-speed: [");
@@ -49,16 +44,16 @@ async fn yaml_defaults_are_read_and_an_edit_reaches_the_plugin_without_a_restart
         "test.yaml-settings/kits/pvp.yaml",
         "items:\n  - bow\n",
     );
-    assert_eq!(
-        seen(&mut ann, 2000).await,
-        said("kits/pvp.yaml Some(\"0.9\") cave@3 bow@2")
-    );
+    hears_all(&mut ann, &said("kits/pvp.yaml Some(\"0.9\") cave@3 bow@2")).await;
 
     // The other spelling of the extension is read the same way.
     std::fs::remove_file(folder.join("config.yml")).unwrap();
     let other = "# mine\nmax-speed: 2\narena:\n  names:\n    - a\n    - hall\n";
     write(&dir, "test.yaml-settings/config.yaml", other);
-    let changed = seen(&mut ann, 2000).await;
+    let ends =
+        |s: &Seen| matches!(s, Seen::Message(last) if last.ends_with("Some(\"2\") hall@6 bow@2"));
+    let changed = seen_until(&mut ann, |got| got.last().is_some_and(ends)).await;
+    nothing_for(&mut ann, 800, |_| true).await;
     let Some(Seen::Message(last)) = changed.last() else {
         panic!("{changed:?}")
     };
@@ -71,10 +66,7 @@ async fn an_admins_yaml_file_replaces_a_toml_default() {
     let dir = only("test:settings").file("test:settings", "config.yaml", "max-speed: 0.7\n");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(
-        seen(&mut ann, 600).await,
-        said("Some(0.7) None [max-speed]")
-    );
+    hears_all(&mut ann, &said("Some(0.7) None [max-speed]")).await;
     assert!(!dir.path.join("test.settings/config.toml").exists());
     instance.shutdown().await;
 }

@@ -1,6 +1,7 @@
 //! Decides which plugins start: toggles, approvals, roles, the graph.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::config::{InstanceMode, PluginSettings};
 use crate::plugin::contracts::generated::CONTRACTS;
@@ -38,7 +39,7 @@ fn wrong_role(roles: &[Role]) -> String {
 ///
 /// A key of the config that is not a plugin ID.
 pub fn initial_off(
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     settings: &PluginSettings,
 ) -> Result<BTreeMap<PluginId, String>, BootError> {
     if settings.approve_all {
@@ -66,7 +67,7 @@ pub fn initial_off(
 
 /// As [`initial_off`], without a word about it.
 pub(crate) fn off_by_config(
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     settings: &PluginSettings,
 ) -> Result<BTreeMap<PluginId, String>, BootError> {
     let toggles = Toggles::new(settings.toggles.iter().map(|(k, v)| (k.as_str(), *v)))
@@ -160,7 +161,7 @@ pub(crate) fn unapproved(
 /// The first problem of the graph, a component conflict, or bad band and rank settings.
 /// The report holds the event conflicts; the caller decides what to do with it.
 pub fn plan(
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     off: &BTreeMap<PluginId, String>,
     settings: &PluginSettings,
     events: &crate::config::EventSettings,
@@ -169,6 +170,7 @@ pub fn plan(
     let on: Vec<&Manifest> = manifests
         .iter()
         .filter(|m| graph.enabled.contains(&m.id))
+        .map(|m| &**m)
         .collect();
     field_conflicts(&on)?;
     event_conflicts(manifests)?;
@@ -180,7 +182,7 @@ pub fn plan(
 /// The catalogue with the contracts that the manifests provide or list as optional
 /// and the host does not know. An optional contract that nobody provides is not an
 /// error: the calls fail and the consumer falls back.
-pub(crate) fn defined(manifests: &[Manifest]) -> Catalog {
+pub(crate) fn defined(manifests: &[Arc<Manifest>]) -> Catalog {
     Catalog(
         manifests
             .iter()

@@ -4,6 +4,7 @@
 //! server jar of `cargo xtask extract-data`.
 
 use crate::common::clock;
+use crate::common::movement::PATIENCE;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -13,7 +14,7 @@ use std::time::Duration;
 use orewyn::net::auth::offline_uuid;
 use orewyn::tools::testclient::TestClient;
 
-use super::{ALL, say, start};
+use super::{ALL, order, say, start};
 
 const PORT: u16 = 25_597;
 
@@ -86,6 +87,20 @@ impl Vanilla {
         self.until(&mark)
     }
 
+    /// The reply to `command` once it holds all of `parts`, or the last one after a long while:
+    /// the server loads chunks, entities and players in its own time.
+    fn reply_with(&mut self, command: &str, parts: &[&str]) -> String {
+        let began = clock::now();
+        loop {
+            let reply = self.reply(command);
+            let done = parts.iter().all(|p| reply.contains(p));
+            if done || clock::since(began) > PATIENCE {
+                return reply;
+            }
+            clock::blocking::sleep(Duration::from_millis(100));
+        }
+    }
+
     fn stop(mut self) {
         writeln!(self.stdin, "save-all flush\nstop").unwrap();
         // The log closes when the server has saved and gone.
@@ -116,24 +131,30 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
     instance.command("setblock 4 63 4 gold_block");
     ann.wait(500).await;
     for word in ["set", "stash", "espawn", "world", "gmark", "full"] {
-        say(&mut ann, word).await;
+        order(&mut ann, word).await;
     }
-    say(&mut ann, &format!("pset {ann_id}")).await;
+    order(&mut ann, &format!("pset {ann_id}")).await;
     assert_eq!(say(&mut ann, "stashed").await, held);
     drop(ann);
     instance.shutdown().await;
 
     let mut server = Vanilla::start(&java, save.path());
     server.reply("forceload add 0 0");
-    clock::blocking::sleep(Duration::from_secs(5));
-    let chest = server.reply("data get block 2 63 0");
+    let held_by_chest = ["orewyn:data", "test:data/group"];
+    let chest = server.reply_with("data get block 2 63 0", &held_by_chest);
     assert!(
         chest.contains("orewyn:data") && chest.contains("test:data/group"),
         "{chest}"
     );
-    let gold = server.reply("execute if block 4 63 4 minecraft:gold_block");
+    let gold = server.reply_with(
+        "execute if block 4 63 4 minecraft:gold_block",
+        &["Test passed"],
+    );
     assert!(gold.contains("Test passed"), "{gold}");
-    let stand = server.reply("execute if entity @e[type=minecraft:armor_stand]");
+    let stand = server.reply_with(
+        "execute if entity @e[type=minecraft:armor_stand]",
+        &["Test passed"],
+    );
     assert!(stand.contains("Test passed"), "{stand}");
     // Vanilla reads a player when one joins, and saves it when it leaves.
     let address = ([127, 0, 0, 1], PORT).into();
@@ -141,8 +162,7 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
     client.login("Ann", |_, _| {}).await.unwrap();
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
-    clock::blocking::sleep(Duration::from_secs(2));
-    let pockets = server.reply("data get entity Ann Inventory");
+    let pockets = server.reply_with("data get entity Ann Inventory", &["orewyn:data"]);
     assert!(pockets.contains("orewyn:data"), "{pockets}");
     // A change makes vanilla write the chunk again.
     server.reply("setblock 5 63 5 minecraft:stone");

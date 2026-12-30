@@ -41,7 +41,7 @@ impl WorldChunks {
     /// The step that writes its neighbours, if the plan has one.
     // ponytail: a plan with two such steps orders both by the first one. Upgrade path: a place
     // for each step.
-    fn writing(&self) -> Option<Step> {
+    pub(super) fn writing(&self) -> Option<Step> {
         let plan = self.pipeline.plan.as_ref()?;
         plan.steps().iter().copied().find(|s| s.writes)
     }

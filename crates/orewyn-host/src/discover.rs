@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use crate::plugin::{Manifest, manifests_from_wasm};
 
@@ -16,10 +17,49 @@ const MAX_PACKAGE: u64 = 256 << 20;
 pub struct Package {
     /// The file name, for messages.
     pub file: String,
-    /// The component bytes.
+    /// The component bytes. Empty in a package that the instance keeps after its start:
+    /// [`Package::loaded`] reads them again.
     pub bytes: Vec<u8>,
-    /// The plugins it supplies.
-    pub manifests: Vec<Manifest>,
+    /// The digest of the bytes.
+    pub hash: u64,
+    /// The plugins it supplies, which their copies share.
+    pub manifests: Vec<Arc<Manifest>>,
+}
+
+impl Package {
+    /// A package with these bytes.
+    pub(crate) fn new(file: String, bytes: Vec<u8>, manifests: Vec<Manifest>) -> Self {
+        Self {
+            hash: crate::model::hash_bytes(&bytes),
+            file,
+            bytes,
+            manifests: manifests.into_iter().map(Arc::new).collect(),
+        }
+    }
+
+    /// The same package without its bytes, which is what stays in memory.
+    pub(crate) fn kept(&self) -> Self {
+        Self {
+            file: self.file.clone(),
+            bytes: Vec::new(),
+            hash: self.hash,
+            manifests: self.manifests.clone(),
+        }
+    }
+
+    /// The package with its bytes, read from `dir` again if it does not hold them.
+    pub(crate) fn loaded(&self, dir: &Path) -> Result<Self, String> {
+        let mut package = self.clone();
+        if package.bytes.is_empty() {
+            let gone = |why: String| format!("{}: {why}", self.file);
+            package.bytes = read_within(&dir.join(&self.file), MAX_PACKAGE)
+                .map_err(|e| gone(format!("its package cannot be read again: {e}")))?;
+            if crate::model::hash_bytes(&package.bytes) != self.hash {
+                return Err(gone("its package changed during the reload".to_owned()));
+            }
+        }
+        Ok(package)
+    }
 }
 
 /// Reads every `*.wasm` file of the directory, in file-name order. A
@@ -68,11 +108,7 @@ pub fn discover(dir: &Path) -> Result<Vec<Package>, BootError> {
                 });
             }
         }
-        out.push(Package {
-            file,
-            bytes,
-            manifests,
-        });
+        out.push(Package::new(file, bytes, manifests));
     }
     Ok(out)
 }

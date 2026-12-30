@@ -2,12 +2,10 @@
 //! and an interaction entity that a plugin spawns (ADR-0261).
 
 use crate::common;
-use crate::common::clock::InGame;
 
-use std::time::Duration;
-
+use common::movement::PATIENCE;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, messages_until};
+use common::worlds::{TWO_WORLDS, join, messages_until, others_until};
 use orewyn::protocol::generated::types::EntityDataValue as Value;
 use orewyn::tools::testclient::Other;
 
@@ -49,8 +47,11 @@ async fn a_client_sees_the_display_and_interaction_entities_of_a_plugin() {
     let (_ann, _) = join(&instance, "Ann").await;
     let (mut eve, _) = join(&instance, "Eve").await;
     let (said, seen) = tokio::join!(
-        messages_until(&mut eve, "displays done", Duration::from_secs(5)),
-        watcher.others_in(Duration::from_secs(3))
+        messages_until(&mut eve, "displays done", PATIENCE),
+        others_until(&mut watcher, |got| {
+            got.iter().any(|o| matches!(o, Other::Removed(_)))
+                && format!("{got:?}").contains("Closed")
+        })
     );
     assert_eq!(said.iter().filter(|m| *m == "ok").count(), 4, "{said:?}");
     for line in [
@@ -61,8 +62,6 @@ async fn a_client_sees_the_display_and_interaction_entities_of_a_plugin() {
     ] {
         assert!(said.iter().any(|m| m == line), "{line}: {said:?}");
     }
-    let seen = seen.unwrap();
-
     let (block, values) = entity(&seen, 11.0);
     assert!(matches!(value(&values, 23), Value::BlockState { value } if value.0 > 0));
     assert!(matches!(value(&values, 12),

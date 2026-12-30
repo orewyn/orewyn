@@ -3,6 +3,7 @@
 //! ([ADR-0064](../../../../docs/adr/ADR-0064-migrations-on-column-copies.md)).
 
 use orewyn_contracts::{Manifest, visible};
+use std::sync::Arc;
 
 use super::Prepared;
 use super::apply::Clock;
@@ -22,7 +23,7 @@ impl State {
         mut prepared: Prepared,
         clock: &mut Clock,
     ) -> Result<(Prepared, Migrated), String> {
-        let Some(old) = self.slots.get(at).map(|s| s.manifest.clone()) else {
+        let Some(old) = self.slots.get(at).map(|s| Arc::clone(&s.manifest)) else {
             return Ok((prepared, (Vec::new(), Vec::new())));
         };
         let mut columns = Vec::new();

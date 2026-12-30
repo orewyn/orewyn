@@ -159,7 +159,7 @@ pub fn parts_full(
             entities: 1024,
         },
     ));
-    let manifests: Vec<Manifest> = slots.iter().map(|s| s.manifest.clone()).collect();
+    let manifests: Vec<Manifest> = slots.iter().map(|s| Manifest::clone(&s.manifest)).collect();
     let graph = resolve(&manifests, &BTreeMap::new(), &Catalog).unwrap();
     let parts = KernelParts {
         commands: orewyn_kernel::CommandEnv::default(),

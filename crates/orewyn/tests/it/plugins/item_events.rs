@@ -130,31 +130,33 @@ async fn a_refused_item_is_not_dropped_picked_up_consumed_or_damaged() {
     ann.until(|p| p.own.at(36) == some("diamond", 5)).await;
 
     break_torch(&instance, &mut ann).await;
-    ann.wait(1_500).await;
-    assert!(ann.collected.is_empty());
-    assert_eq!(ann.own.total(item("torch")), 0);
+    ann.stays(1_500, |p| {
+        p.collected.is_empty() && p.own.total(item("torch")) == 0
+    })
+    .await;
 
     instance.command("clear Ann");
     instance.command("give Ann milk_bucket");
     ann.until(|p| p.own.at(36) == some("milk_bucket", 1)).await;
     drink(&mut ann).await;
     // Drinking takes 32 ticks.
-    ann.wait(3_000).await;
-    assert_eq!(ann.own.at(36), some("milk_bucket", 1));
-    assert_eq!(ann.own.total(item("bucket")), 0);
+    ann.stays(3_000, |p| {
+        p.own.at(36) == some("milk_bucket", 1) && p.own.total(item("bucket")) == 0
+    })
+    .await;
 
     instance.command("clear Ann");
     instance.command("give Ann flint_and_steel");
     ann.until(|p| p.own.at(36) == some("flint_and_steel", 1))
         .await;
     strike(&mut ann).await;
-    ann.wait(1_000).await;
-    assert_eq!(ann.own.at(36), some("flint_and_steel", 1));
+    ann.stays(1_000, |p| p.own.at(36) == some("flint_and_steel", 1))
+        .await;
 
     for weapon in ["bow", "trident"] {
         at_her_feet(&instance, &mut ann, weapon).await;
-        ann.wait(1_500).await;
-        assert!(ann.collected.is_empty(), "{weapon}");
+        // Nothing of either weapon is picked up.
+        ann.stays(1_500, |p| p.collected.is_empty()).await;
     }
     assert_eq!(ann.own.total(item("arrow")), 0);
     assert_eq!(ann.own.total(item("trident")), 0);

@@ -57,8 +57,23 @@ pub(crate) fn apply_record(
             reply,
         })
         .map_err(|_| "the kernel is gone".to_string())?;
-    *live = built.next;
+    let mut next = built.next;
+    hold_recorded(&mut next, live, record);
+    *live = next;
     Ok(())
+}
+
+/// A replay keeps the bytes of the recorded packages: the plugin directory does not hold them.
+fn hold_recorded(next: &mut Live, was: &Live, record: &crate::kernel::replay::ReloadRecord) {
+    for (name, package) in &mut next.files {
+        let recorded = record.files.iter().find(|f| &f.name == name);
+        let earlier = was.files.get(name).filter(|p| p.hash == package.hash);
+        if let Some(bytes) = recorded.and_then(|f| f.bytes.as_ref()) {
+            package.bytes.clone_from(bytes);
+        } else if let Some(old) = earlier {
+            package.bytes.clone_from(&old.bytes);
+        }
+    }
 }
 
 /// The watcher thread. It stops when dropped.

@@ -3,9 +3,10 @@
 
 use crate::common;
 
+use common::answers::{hears_all, seen_until};
 use common::clients::only;
 use common::plugins::{self, Dir};
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, nothing_for};
 use orewyn::tools::testclient::Seen;
 
 fn said(text: &str) -> [Seen; 1] {
@@ -21,19 +22,13 @@ async fn json_defaults_are_read_and_an_edit_reaches_the_plugin_without_a_restart
     let dir = only("test:json-settings");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(
-        seen(&mut ann, 600).await,
-        said("joined Some(\"0.5\") sky@3 sword@1")
-    );
+    hears_all(&mut ann, &said("joined Some(\"0.5\") sky@3 sword@1")).await;
     let folder = dir.path.join("test.json-settings");
     assert!(folder.join("config.json").is_file());
 
     let edit = "{\"max-speed\": 0.9,\n \"arena\": {\"names\": [\"pit\", \"cave\"]}}";
     write(&dir, "test.json-settings/config.json", edit);
-    assert_eq!(
-        seen(&mut ann, 2000).await,
-        said("config.json Some(\"0.9\") cave@2 sword@1")
-    );
+    hears_all(&mut ann, &said("config.json Some(\"0.9\") cave@2 sword@1")).await;
 
     // The settings stay; the other file of the same look says that it changed.
     write(&dir, "test.json-settings/config.json", "{\"max-speed\": ");
@@ -42,15 +37,14 @@ async fn json_defaults_are_read_and_an_edit_reaches_the_plugin_without_a_restart
         "test.json-settings/kits/pvp.json",
         "{\"items\": [\"bow\"]}",
     );
-    assert_eq!(
-        seen(&mut ann, 2000).await,
-        said("kits/pvp.json Some(\"0.9\") cave@2 bow@1")
-    );
+    hears_all(&mut ann, &said("kits/pvp.json Some(\"0.9\") cave@2 bow@1")).await;
 
     // Another format replaces the file, with no restart.
     std::fs::remove_file(folder.join("config.json")).unwrap();
     write(&dir, "test.json-settings/config.toml", "max-speed = 2\n");
-    let changed = seen(&mut ann, 2000).await;
+    let ends = |s: &Seen| matches!(s, Seen::Message(last) if last.contains("Some(\"2\")"));
+    let changed = seen_until(&mut ann, |got| got.last().is_some_and(ends)).await;
+    nothing_for(&mut ann, 800, |_| true).await;
     let Some(Seen::Message(last)) = changed.last() else {
         panic!("{changed:?}")
     };
@@ -65,10 +59,7 @@ async fn an_admins_json_file_replaces_a_toml_default() {
     let dir = only("test:settings").file("test:settings", "config.json", "{\"max-speed\": 0.7}");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(
-        seen(&mut ann, 600).await,
-        said("Some(0.7) None [max-speed]")
-    );
+    hears_all(&mut ann, &said("Some(0.7) None [max-speed]")).await;
     assert!(!dir.path.join("test.settings/config.toml").exists());
     instance.shutdown().await;
 }
@@ -95,10 +86,7 @@ async fn a_child_reads_the_values_of_a_parent_in_the_other_format() {
         .file("test:settings/child", "config.json", "{\"alerts\": true}");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    assert_eq!(
-        seen(&mut ann, 600).await,
-        said("child Some(\"true\") Some(\"0.7\")")
-    );
+    hears_all(&mut ann, &said("child Some(\"true\") Some(\"0.7\")")).await;
     instance.shutdown().await;
 }
 

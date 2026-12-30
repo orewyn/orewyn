@@ -4,15 +4,17 @@ use crate::common;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, nothing_for, seen_until};
 use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
 async fn a_plugin_shows_particles_and_a_count_too_high_is_refused() {
     let instance = plugins::start(&only("test:particles"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
+    let got = seen_until(&mut ann, |_, got| got.len() >= 8).await;
+    nothing_for(&mut ann, 500, |_| true).await;
     assert_eq!(
-        seen(&mut ann, 1000).await,
+        got,
         [
             Seen::Particles(
                 "Flame".into(),

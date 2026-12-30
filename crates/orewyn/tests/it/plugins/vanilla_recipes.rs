@@ -28,13 +28,13 @@ async fn grid(player: &mut Player, places: &[(i16, i16)]) -> Option<Stack> {
         player.pick(36 + from).await;
         player.pick(*to).await;
     }
-    player.wait(500).await;
+    player.synced().await;
     let made = player.own.at(0);
     for (from, to) in places {
         player.pick(*to).await;
         player.pick(36 + from).await;
     }
-    player.wait(300).await;
+    player.synced().await;
     made
 }
 
@@ -43,7 +43,7 @@ async fn cut(running: &Running, player: &mut Player, x: i32) -> Option<Stack> {
     station(running, player, x, "stonecutter", &[0]).await;
     let window = player.window();
     player.client.click_button(window, 0).await.unwrap();
-    player.wait(500).await;
+    player.synced().await;
     player.screen().at(1)
 }
 
@@ -53,7 +53,7 @@ async fn in_book(running: &Running, ann: &mut Player, recipe: &str, result: &Sta
     running
         .instance
         .command(&format!("recipe give Ann {recipe}"));
-    ann.wait(500).await;
+    ann.console_ran(&running.instance).await;
     ann.book.iter().any(|seen| match seen {
         BookSeen::Added { recipes, .. } => recipes
             .iter()
@@ -76,12 +76,16 @@ async fn unclaimed(
     running.instance.command("clear Cid");
     for item in items {
         running.instance.command(&format!("give Cid {item}"));
-        player.wait(300).await;
     }
+    player.console_ran(&running.instance).await;
     let from: Vec<i16> = (0..).take(items.len()).collect();
     station(running, player, 16, block, &from).await;
-    player.wait(1_000).await;
-    (0..slots).map(|slot| player.screen().at(slot)).collect()
+    player.synced().await;
+    let got: Vec<_> = (0..slots).map(|slot| player.screen().at(slot)).collect();
+    // Nothing is made of them later either.
+    let as_before = |p: &Player| (0..slots).all(|slot| p.screen().at(slot) == got[slot]);
+    player.stays(1_000, as_before).await;
+    got
 }
 
 #[tokio::test]
@@ -141,7 +145,7 @@ async fn a_plugin_turns_on_vanilla_crafting_and_stonecutting() {
     running.dir.toggles.push((VANILLA.to_owned(), false));
     running.save_config();
     assert!(running.reload_applied(from, VANILLA).await);
-    ann.wait(500).await;
+    ann.synced().await;
     assert_eq!(grid(&mut ann, &[(0, 1)]).await, None);
     assert_eq!(grid(&mut ann, &[(2, 1)]).await, some("stick", 7));
     assert!(!in_book(&running, &mut ann, "minecraft:torch", &torch).await);

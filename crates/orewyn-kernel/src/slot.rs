@@ -19,7 +19,7 @@ mod send;
 /// A plugin that the kernel calls each tick.
 pub struct PluginSlot {
     /// The checked manifest.
-    pub manifest: Manifest,
+    pub manifest: Arc<Manifest>,
     /// The running plugin, native or WebAssembly, and what it has been sent.
     pub(crate) seat: Arc<seat::Seat>,
     /// The inbox, which the plugins that it can reach share.
@@ -41,11 +41,11 @@ pub struct PluginSlot {
 impl PluginSlot {
     /// A slot for a plugin that starts on.
     #[must_use]
-    pub fn new(manifest: Manifest, instance: Box<dyn PluginInstance>) -> Self {
+    pub fn new(manifest: impl Into<Arc<Manifest>>, instance: Box<dyn PluginInstance>) -> Self {
         let deadline = instance.deadline();
         let ticks = instance.ticks();
         Self {
-            manifest,
+            manifest: manifest.into(),
             seat: Arc::new(seat::Seat::new(instance)),
             lane: Arc::default(),
             threads: None,
@@ -70,7 +70,7 @@ impl PluginSlot {
 
     /// The plugin ID.
     #[must_use]
-    pub const fn id(&self) -> &PluginId {
+    pub fn id(&self) -> &PluginId {
         &self.manifest.id
     }
 
