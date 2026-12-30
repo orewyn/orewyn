@@ -30,6 +30,12 @@ pub(crate) struct Backups {
     /// A backup that starts at the end of this tick.
     asked: Option<Asked>,
     running: Option<Running>,
+    /// How many have ended.
+    pub(crate) ended: u64,
+    /// How the last one ended.
+    pub(crate) last: Option<Result<String, String>>,
+    /// The complete backups, once they have been listed; `None` lists them again.
+    pub(crate) names: Option<Arc<[String]>>,
 }
 
 impl Backups {
@@ -118,7 +124,12 @@ impl State {
         }
     }
 
-    fn backup_done(&mut self, by: Option<&Source>, done: Result<String, String>) {
+    pub(crate) fn backup_done(&mut self, by: Option<&Source>, done: Result<String, String>) {
+        let backups = &mut self.health.backups;
+        backups.ended += 1;
+        backups.last = Some(done.clone());
+        // A new one came and old ones may have gone.
+        backups.names = None;
         match done {
             Ok(name) => {
                 let said = format!("Made the backup {name}");

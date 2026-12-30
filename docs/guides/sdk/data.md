@@ -67,6 +67,24 @@ ctx.step_ticks(5)?;
 
 Each change applies during the tick and shows in `ctx.ticking()` from the next one. None is saved: a restarted instance ticks 20 times a second ([ADR-0646](../../adr/ADR-0646-plugins-control-the-ticks.md)).
 
+## Backups, pre-generation and the profiler
+
+A plugin does what `/backup`, `/pregenerate` and `/profiler` do. Each needs its own permission.
+
+| Call | Does |
+|---|---|
+| `ctx.start_backup()` | Starts a backup (`host:instance/backups`) |
+| `ctx.backups()` | Gives `available`, `running`, `ended`, `last` and the `names` of the backups |
+| `ctx.start_pregeneration_around_spawn(world, radius)` | Generates the square around the spawn (`host:instance/pregeneration`) |
+| `ctx.start_pregeneration_around(world, x, z, radius)` | Generates the square around a column |
+| `ctx.start_pregeneration_border(world)` | Generates what the world border holds |
+| `ctx.pause_pregeneration(world)` and `resume_`, `cancel_` | Steers the run of a world |
+| `ctx.pregeneration_runs()` | Gives `world`, `done`, `total`, `missing` and `paused` of each run |
+| `ctx.start_profiler()`, `ctx.stop_profiler()` | Times the plugins in between (`host:instance/profiler`) |
+| `ctx.profiler_report()` | Gives the ticks and one row for each plugin |
+
+What you read is as it stood when the tick began, so a change shows from the next tick. To learn how a backup ended, note `ended` before you start it, poll with a timer until it grows, then read `last`: the name of the new backup, or why it failed. A run goes on after a restart, and leaves the list once its chunks are saved.
+
 ## Who is online
 
 `ctx.players()` lists every player who is online, in any world, ordered by name. Each entry has the `handle`, `name`, `uuid`, `world`, `position`, `yaw` and `pitch`, as the last tick left them. It needs `host:players/read` and a `world-plugin` or `stateful-world-plugin` crate. No query in the manifest is needed.

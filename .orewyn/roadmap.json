@@ -228,6 +228,7 @@
       "summary": "One cluster, many instances.",
       "items": [
         { "title": "Joining through the proxy", "status": "built" },
+        { "title": "/instance provided by the proxy alone", "status": "built" },
         { "title": "Switching instances without a reconnect", "status": "built" },
         {
           "title": "Switching instances with no loading screen",
@@ -262,6 +263,7 @@
         { "title": "Console and RCON", "status": "built" },
         { "title": "Query and management protocols", "status": "built" },
         { "title": "Backups", "status": "built" },
+        { "title": "Plugins run backups, pregeneration and the profiler", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
         { "title": "Crash reports", "status": "built" },
         { "title": "A large plugin compiles on all cores", "status": "built" },

@@ -27,14 +27,13 @@ pub use tree::{Node, NodeKind, Redirect, restrict, tree};
 /// The names of the commands that operate an instance, which stay when `vanilla:commands`
 /// turns off the commands that change a game. A plugin may take each of them, as it may
 /// take any other name ([ADR-3414](../../../../docs/adr/ADR-3414-a-plugin-takes-any-name.md)).
-pub const OPERATING: [&str; 21] = [
+pub const OPERATING: [&str; 20] = [
     "backup",
     "ban",
     "ban-ip",
     "banlist",
     "deop",
     "help",
-    "instance",
     "kick",
     "list",
     "op",

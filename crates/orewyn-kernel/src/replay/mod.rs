@@ -9,16 +9,15 @@
 pub mod file;
 mod hex_bytes;
 mod recorder;
+mod reload_record;
 mod rewrite;
 mod sends;
 mod stepper;
 mod tap;
 
-pub use file::{
-    ChunkJobs, Header, ReloadFile, ReloadRecord, ReplayError, ReplayFile, TickRecord, read,
-    write_header,
-};
+pub use file::{ChunkJobs, Header, ReplayError, ReplayFile, TickRecord, read, write_header};
 pub use recorder::{MemorySink, Recorder, RecordingRequest};
+pub use reload_record::{ReloadFile, ReloadRecord};
 pub use rewrite::rewrite;
 pub(crate) use sends::Sends;
 pub use stepper::Stepper;
