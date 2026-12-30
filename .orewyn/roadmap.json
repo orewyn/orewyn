@@ -42,6 +42,8 @@
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
         { "title": "A block change copies one chunk section", "status": "built" },
+        { "title": "Unchanged chunks of a world with no storage leave memory", "status": "built" },
+        { "title": "Chunks of the vanilla generator with no storage leave memory", "status": "open" },
         { "title": "A block change writes its heightmaps in place", "status": "built" },
         { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "Worlds from before 1.18", "status": "open" }
