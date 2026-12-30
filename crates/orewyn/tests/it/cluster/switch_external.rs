@@ -4,6 +4,7 @@
 
 use crate::common::clock::hurry;
 use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::auth::offline_uuid;
 
 use super::external::{at, external, proxy};
 use super::play::join;
@@ -126,17 +127,20 @@ async fn a_proxy_without_instance_leaves_the_line_to_the_external_instance() {
     let lobby = external(&offline(&ops, "")).await;
     let externals = [("lobby", at(lobby.local_addr()))];
     let off = "commands.disabled = [\"instance\"]\n";
+    // `to_lobby` starts on the external instance, as an operator of the proxy.
+    let id = offline_uuid("to_lobby");
+    let listed = format!(r#"[{{"uuid":"{id}","name":"to_lobby","level":4}}]"#);
+    ops.write("ops.json", &listed);
     let (_package, games, proxy) = proxy(dir.path(), &ops, &externals, off).await;
-    let mut ann = join(proxy.local_addr(), "Ann").await;
-    seen(&mut ann, 400).await;
-    // The game instance has its own key, so this one moves.
-    switch(&mut ann, "instance lobby").await;
+    let mut player = join(proxy.local_addr(), "to_lobby").await;
+    seen(&mut player, 400).await;
 
-    let got = format!(
-        "{:?}",
-        told(&mut ann, "instance game-1", "Unknown or incomplete").await
-    );
+    let got = told(&mut player, "instance game-1", "Unknown or incomplete").await;
+    let got = format!("{got:?}");
     assert!(got.contains("Unknown or incomplete"), "{got}");
+    let listed = player.command_tree().iter();
+    let listed: Vec<_> = listed.filter(|n| n.starts_with("instance ")).collect();
+    assert!(listed.is_empty(), "{listed:?}");
 
     proxy.shutdown().await;
     for instance in games.into_iter().chain([lobby]) {

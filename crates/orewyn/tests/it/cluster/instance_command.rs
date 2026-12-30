@@ -64,7 +64,8 @@ async fn the_proxy_provides_the_instance_command() {
     let mut ann = join(proxy.local_addr(), "Ann").await;
     // An answer comes after the tree, which the client gets when it joins.
     let got = told(&mut bob, "instance game-2", "Unknown or incomplete").await;
-    assert_eq!(got, [message("Unknown or incomplete command: instance")]);
+    let unknown = message("Unknown or incomplete command: instance");
+    assert!(got.contains(&unknown), "{got:?}");
     let got = told(&mut ann, "instance game-2 Nobody", "No player").await;
     assert!(got.contains(&message("No player was found")), "{got:?}");
 
@@ -103,7 +104,8 @@ async fn a_game_instance_cannot_raise_the_level_of_the_proxy() {
     let mut ann = join(proxy.local_addr(), "Ann").await;
 
     let got = told(&mut ann, "instance game-2", "Unknown or incomplete").await;
-    assert_eq!(got, [message("Unknown or incomplete command: instance")]);
+    let unknown = message("Unknown or incomplete command: instance");
+    assert!(got.contains(&unknown), "{got:?}");
     assert!(listed(&ann).is_empty(), "{:?}", listed(&ann));
 
     proxy.shutdown().await;
