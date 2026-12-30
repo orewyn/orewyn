@@ -38,6 +38,12 @@ async fn a_player_switches_to_an_external_instance_and_back() {
     seen(&mut lou, 400).await;
 
     switch(&mut ann, "instance lobby").await;
+    // The proxy adds the command to the tree of the external instance.
+    let listed = ann
+        .command_tree()
+        .iter()
+        .any(|n| n.starts_with("instance "));
+    assert!(listed, "{:?}", ann.command_tree());
     let got = format!("{:?}", told(&mut ann, "list", "players online").await);
     assert!(got.contains("Lou"), "{got}");
     ann.say("hello from a game instance").await.unwrap();

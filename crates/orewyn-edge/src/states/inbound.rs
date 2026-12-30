@@ -10,6 +10,7 @@ use screen::screen;
 use std::time::Instant;
 
 use crate::edge::states::health::Refused;
+use crate::edge::states::instance;
 use crate::model::Meter;
 use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, SCRIPT_BARRIER};
 use crate::net::auth::session::Profile;
@@ -49,8 +50,10 @@ pub(super) async fn answer(
     match gate.screen(packet, operator, ctx.clock.now()) {
         Some(Screened::Kick(key)) => return Ok(Some(key)),
         Some(Screened::Act(action)) => {
-            let said = Said { packet, last_seen };
-            said.act(io, ctx, (profile, info), control, action).await?;
+            if !instance::take(io, ctx, profile.id, &action).await? {
+                let said = Said { packet, last_seen };
+                said.act(io, ctx, (profile, info), control, action).await?;
+            }
         }
         None => {}
     }

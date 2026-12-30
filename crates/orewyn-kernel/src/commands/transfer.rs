@@ -1,5 +1,6 @@
-//! `transfer`, and `instance`: the proxy moves players to another game instance
-//! ([ADR-0294](../../../../docs/adr/ADR-0294-switching-instances.md)).
+//! `transfer`: sends players to another address. The `instance` command is the
+//! proxy's, and a game instance only says so to its console
+//! ([ADR-3424](../../../../docs/adr/ADR-3424-the-proxy-provides-the-instance-command.md)).
 
 use crate::model::command::Invocation;
 use crate::model::{PlayerCommand, Travel};
@@ -38,11 +39,14 @@ pub(super) fn transfer(st: &mut State, by: &Source, i: &Invocation) {
     }
 }
 
-pub(super) fn switch(st: &mut State, by: &Source, i: &Invocation) {
-    let name = i.arg("name");
-    let instance = name.to_owned();
-    // The proxy knows the instances, so it tells each player how it went.
-    if let Some(who) = send(st, by, i, &Travel::Switch { instance }) {
-        st.say_to(by, &format!("Asked the proxy to move {who} to {name}"));
+impl State {
+    /// Answers a console of a game instance that runs the proxy's command.
+    pub(super) fn left_to_proxy(&mut self, console: &Source, line: &str) -> bool {
+        let name = line.strip_prefix('/').unwrap_or(line).split(' ').next();
+        let proxys = self.commands.proxied && name == Some("instance");
+        if proxys {
+            self.reply(console, "The proxy has /instance");
+        }
+        proxys
     }
 }

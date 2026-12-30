@@ -58,7 +58,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `test run <test>`, `test runclosest`, `test resetclosest`, `test stop`, `test clearall [<radius>]` | 2 | The [game tests](#game-tests) of data packs |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
 | `transfer <hostname> [<port> [<players>]]` | 3 | Sends players to another instance, on port 25565 unless one is given. It must have `allow-transfers = true` |
-| `instance <name> [<players>]` | 2 | On a game instance of a cluster only: the proxy [moves the players](clusters.md#move-players) there |
+| `instance <name> [<players>]` | 2 | On a proxy only, which checks its own `ops.json`: [moves the players](clusters.md#move-players) there |
 | `ban <players> [<reason>]` | 3 | Bans players |
 | `ban-ip <address or player> [<reason>]` | 3 | Bans an address |
 | `banlist [players|ips]` | 3 | Shows the bans |

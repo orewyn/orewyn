@@ -4,7 +4,7 @@
 //! instance has one edge, which has this to itself.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use crate::edge::context::EdgeContext;
@@ -42,6 +42,8 @@ pub struct Shared {
     fallback: OnceLock<Vec<String>>,
     /// On a proxy, the host and port that its players are sent to when it stops.
     successor: OnceLock<(String, u16)>,
+    /// On a proxy, whether it provides `/instance`.
+    instance_command: AtomicBool,
 }
 
 impl Shared {
@@ -61,6 +63,7 @@ impl Shared {
             external: OnceLock::new(),
             fallback: OnceLock::new(),
             successor: OnceLock::new(),
+            instance_command: AtomicBool::new(false),
         }
     }
 
@@ -93,6 +96,23 @@ impl Shared {
     /// Sets `cluster.transfer-to` of a proxy, once, before the first connection.
     pub fn set_successor(&self, address: (String, u16)) {
         let _ = self.successor.set(address);
+    }
+
+    /// Makes a proxy provide `/instance`, before the first connection.
+    pub fn provide_instance_command(&self) {
+        self.instance_command.store(true, Ordering::Relaxed);
+    }
+
+    pub(crate) fn instance_command(&self) -> bool {
+        self.instance_command.load(Ordering::Relaxed)
+    }
+
+    /// The names of the instances of a proxy, game and external ones.
+    pub(crate) fn instance_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.games().keys().cloned().collect();
+        let external = self.external.get().into_iter().flat_map(BTreeMap::keys);
+        names.extend(external.cloned());
+        names
     }
 
     /// Where the players go when the proxy stops, if it says so.

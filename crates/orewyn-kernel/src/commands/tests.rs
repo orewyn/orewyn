@@ -42,7 +42,8 @@ fn the_table_parses_and_the_commands_that_operate_are_built_in() {
     for b in ALL {
         assert_eq!(b.spec().syntaxes.len(), b.syntax_count(), "{}", b.name);
     }
-    for name in RESERVED {
+    // The proxy provides `instance`, and no instance behind it may take the name.
+    for name in RESERVED.into_iter().filter(|name| *name != "instance") {
         assert!(ALL.iter().any(|b| b.name == name), "{name}");
     }
 }

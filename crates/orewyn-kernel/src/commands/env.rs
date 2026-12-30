@@ -17,6 +17,8 @@ use uuid::Uuid;
 pub struct CommandEnv {
     /// Whether a recording runs again: what a thread answered is then taken when it was.
     pub replaying: bool,
+    /// Whether a proxy holds the players, as on a game instance of a cluster.
+    pub proxied: bool,
     /// The functions and function tags of the default world's data packs.
     pub functions: Arc<crate::model::function::Functions>,
     /// The config's `function-permission-level`; `None` is vanilla's default of 2.

@@ -113,7 +113,9 @@ impl State {
             ..self.source(None)
         };
         // Why it did not run is part of what it said.
-        let _ = self.run_from(&source, line);
+        if !self.left_to_proxy(&source, line) {
+            let _ = self.run_from(&source, line);
+        }
         self.consoles.answer.take().unwrap_or_default()
     }
 

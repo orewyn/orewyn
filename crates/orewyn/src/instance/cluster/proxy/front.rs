@@ -79,6 +79,18 @@ impl Front {
         self.shared.set_fallback(order.to_vec());
     }
 
+    /// Provides `/instance`, unless `commands.disabled` names it.
+    pub(super) fn instance_command(&self, config: &Config) {
+        if !config
+            .commands
+            .disabled
+            .iter()
+            .any(|name| name == "instance")
+        {
+            self.shared.provide_instance_command();
+        }
+    }
+
     /// Sets where the players go when this proxy stops.
     pub(super) fn successor(&self, address: Option<&(String, u16)>) {
         if let Some(address) = address {

@@ -20,7 +20,12 @@ async fn signed_chat_verifies_after_a_move_to_another_game_instance_and_back() {
         &format!(r#"[{{"uuid":"{ANN}","name":"Ann","level":4}}]"#),
     );
     let extra = format!("online-mode = false\n{}", ops.toml());
-    let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra], &online(&stub)).await;
+    let (games, proxy) = cluster_with(
+        dir.path(),
+        &[&extra, &extra],
+        &format!("{}{}", ops.toml(), online(&stub)),
+    )
+    .await;
     let mut clients = Vec::new();
     for who in [("Ann", ANN), ("Bob", BOB)] {
         let (mut client, _) = enter(proxy.local_addr(), &stub, who).await;
