@@ -70,6 +70,7 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "kill" => ctx.kill_any(uuid),
         "remove" => ctx.remove_any(uuid),
         "dismount" => ctx.dismount_any(uuid),
+        "untie" => ctx.remove_leash_any(uuid, None),
         "swing" => ctx.play_swing_any(uuid, Hand::Main, SwingAnimation::Whack, 6),
         "stab" => ctx.play_swing_any(uuid, Hand::Off, SwingAnimation::Stab, 20),
         "still" => ctx.play_swing_any(uuid, Hand::Main, SwingAnimation::None, 1),

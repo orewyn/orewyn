@@ -17,8 +17,7 @@ mod surroundings;
 mod tick;
 mod use_boat;
 
-use orewyn_shared::world::BoatKind;
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::{BoatKind, SavedLeash};
 
 use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
@@ -53,8 +52,8 @@ pub(crate) struct Boat {
     pub paddled: bool,
     /// Who holds its leash.
     pub leash: Option<EntityId>,
-    /// The fence that a saved leash was tied to, until its knot is there again.
-    pub tied: Option<Pos>,
+    /// The leash as it is saved: what a loaded boat was tied to, until it holds it again.
+    pub tied: Option<SavedLeash>,
     bubble: surroundings::Bubble,
     /// Whether the last tick changed how long a bubble column still takes.
     pub bubble_changed: bool,

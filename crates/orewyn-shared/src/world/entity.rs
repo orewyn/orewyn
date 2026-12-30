@@ -9,6 +9,15 @@ use crate::world::prelude::{Box, String, Vec};
 use crate::world::spawning::Category;
 use crate::world::{BlockPos, Rotation, Vec3};
 
+/// What holds a saved leash, as vanilla's `leash`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SavedLeash {
+    /// The knot on the fence at this block.
+    Fence(BlockPos),
+    /// The mob with this UUID.
+    Entity([u8; 16]),
+}
+
 /// One entity, with those that ride it.
 #[derive(Debug, Clone, Default)]
 pub struct SavedEntity {
@@ -26,8 +35,8 @@ pub struct SavedEntity {
     pub on_ground: bool,
     /// Whether it never despawns, as vanilla's `PersistenceRequired`.
     pub persistent: bool,
-    /// The fence block whose knot holds its leash, as vanilla's `leash`.
-    pub leash: Option<BlockPos>,
+    /// What holds its leash.
+    pub leash: Option<SavedLeash>,
     /// The age and love of an animal, as vanilla's `Age` and `InLove`.
     pub life: Life,
     /// Who tamed it, as vanilla's `Owner` and `Sitting`.

@@ -2,6 +2,8 @@
 //! ([ADR-0642](../../../../docs/adr/ADR-0642-plugins-act-on-any-entity.md)).
 
 mod equip;
+mod origin;
+pub use origin::Origin;
 
 use uuid::Uuid;
 
@@ -47,6 +49,13 @@ pub enum Act {
     },
     /// What it holds and wears, by slot; `None` empties one.
     Equip(Vec<(EquipmentSlot, Option<ItemStack>)>),
+    /// Tie it to the player, mob or boat `holder`, or take its leash off.
+    Leash {
+        /// Who holds it then.
+        holder: Option<Uuid>,
+        /// The player in whose name, whom the plugins are asked about.
+        by: Option<Uuid>,
+    },
     /// Put it on the player or entity with this UUID.
     Mount(Uuid),
     /// Take it off what it rides.
@@ -67,20 +76,6 @@ pub enum Act {
     },
 }
 
-/// Where a hit comes from, as vanilla's `damage` says it.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Origin {
-    /// A point.
-    At([f64; 3]),
-    /// The entity `by` that touches the victim, and the one that caused it.
-    By {
-        /// What the knockback pushes away from.
-        by: Uuid,
-        /// Who the death message names.
-        cause: Uuid,
-    },
-}
-
 impl State {
     /// The player or entity with `uuid`.
     pub(crate) fn any_by_uuid(&self, uuid: Uuid) -> Option<EntityId> {
@@ -96,6 +91,9 @@ impl State {
 
     /// Does nothing when no player or entity has the UUID.
     pub(crate) fn apply_any_act(&mut self, uuid: Uuid, act: Act) {
+        if let Act::Leash { holder, by } = act {
+            return self.plugin_leash(uuid, holder, by);
+        }
         let Some(id) = self.any_by_uuid(uuid) else {
             if let Some(id) = self.chunked_id(uuid) {
                 self.apply_chunked_act(id, act);
@@ -128,7 +126,7 @@ impl State {
                 self.show_swing(id, hand, animation);
             }
             // A player stays, and only what lives has an arm.
-            Act::Remove | Act::Swing { .. } => {}
+            Act::Remove | Act::Swing { .. } | Act::Leash { .. } => {}
             Act::Tag { tag, add: true } => {
                 self.entities.tags.add(id, &tag);
             }

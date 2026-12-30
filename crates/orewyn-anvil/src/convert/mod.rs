@@ -12,6 +12,7 @@ mod equipment;
 mod extras;
 mod falling;
 mod generated;
+mod leash;
 mod light;
 mod minecart;
 mod noise_biomes;
