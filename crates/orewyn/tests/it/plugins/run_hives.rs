@@ -12,6 +12,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use common::building::{joined, providers, world};
+use common::worlds::no_others_for;
 use common::{logs, plugins};
 
 fn gone(seen: &[Other], of: i32) -> bool {
@@ -56,8 +57,8 @@ async fn a_plugin_keeps_a_bee_and_lets_it_out_with_its_data() {
         "setblock 2 63 0 beehive[facing=north]{bees:[{entity_data:{id:\"minecraft:bee\"},\
          ticks_in_hive:600,min_ticks_in_hive:600}]}",
     );
-    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
-    assert!(spawned(&seen, "bee").is_empty(), "{seen:#?}");
+    let bee = |o: &Other| !spawned(std::slice::from_ref(o), "bee").is_empty();
+    no_others_for(&mut ann, 3_000, bee).await;
     let first = bee_after(&instance, &mut ann, "free").await;
     taken(&instance, &mut ann, "take @e[type=bee]", first).await;
 
