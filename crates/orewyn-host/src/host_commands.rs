@@ -197,6 +197,27 @@ pub(crate) fn call(
                 *level,
             )?
         },
+        (
+            "list",
+            [
+                Value::Str(sender),
+                Value::U8(level),
+                Value::U32(console),
+                Value::U32(tag),
+            ],
+        ) => {
+            let none = String::new();
+            Asked {
+                kind: AskKind::List,
+                ..asked(
+                    by,
+                    [&none, sender, &none, &none],
+                    &[0; 40],
+                    [*console, *tag],
+                    *level,
+                )?
+            }
+        }
         _ => function_or_return(by, function, args)?,
     };
     done(worlds.run_command(by, ask))

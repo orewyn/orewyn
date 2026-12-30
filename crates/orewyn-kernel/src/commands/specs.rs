@@ -95,6 +95,20 @@ impl State {
         self.spec_tables.get(level, |level| self.build_specs(level))
     }
 
+    /// The commands that a sender of a level may run. Without a player, the syntaxes that
+    /// need one are left out, and so are the commands that have no other.
+    pub(super) fn runnable(&self, level: u8, player: bool) -> Vec<CommandSpec> {
+        let mut specs = self.specs(level).to_vec();
+        if !player {
+            specs.retain_mut(|s| {
+                let name = s.name.clone();
+                s.syntaxes.retain(|x| !self.needs_player(&name, x));
+                !s.syntaxes.is_empty()
+            });
+        }
+        specs
+    }
+
     fn build_specs(&self, level: u8) -> Vec<CommandSpec> {
         let builtins = builtin::ALL
             .iter()

@@ -259,7 +259,10 @@ impl Crops {
         at: BlockPos,
         strike: &Strike,
     ) -> StrikeOutcome {
-        ctx.info(format!("struck by {} on {}", strike.projectile, strike.face));
+        ctx.info(format!(
+            "struck by {} on {}",
+            strike.projectile, strike.face
+        ));
         mark(ctx, level, at, "minecraft:lapis_block");
         let is = |block: &str| ctx.block_state(block).ok();
         let (amethyst, tnt) = (is("minecraft:amethyst_block"), is("minecraft:tnt"));

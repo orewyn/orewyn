@@ -2,7 +2,7 @@
 
 A plugin can provide the vanilla commands: it takes their names ([events](events.md#commands)), and they run from players, signs, standard input, RCON, `execute` and functions. This page names, for each command that a plugin may take, the call that does its work, and the issue of each thing that the SDK cannot do yet. Command blocks run commands only through a plugin ([command blocks](events.md#command-blocks-and-their-minecart)).
 
-The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whitelist commands, `save-all`, `save-off`, `save-on`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`. A plugin cannot take these names.
+A plugin can take every name, those of the commands that operate the instance too, such as `help` and `stop` ([ADR-3414](../../adr/ADR-3414-a-plugin-takes-any-name.md)).
 
 ## What every command needs
 

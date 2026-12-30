@@ -40,7 +40,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Progress | The engine for advancements, storing and showing statistics, the recipe book | The vanilla advancements, counting the vanilla statistics, recipe unlocks |
 | Time and weather | The time and weather of a world as values that are set and shown, game rules, the border | The day cycle, weather that changes by itself, sleeping through the night |
 | Travel | Moving a player between worlds, the portal event | Building, lighting and linking portals |
-| Commands | The registry, permissions, argument types and selectors; the commands that operate the instance: `help`, `list`, `stop`, `op`, `deop`, `kick`, bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer`, `setidletimeout`; `version`, which a plugin may replace | The vanilla commands that change a game, such as `give`, `fill`, `time` and `execute`; functions and command blocks |
+| Commands | The registry, permissions, argument types and selectors; the commands that operate the instance, each of which a plugin may replace: `help`, `list`, `stop`, `op`, `deop`, `kick`, bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer`, `setidletimeout`; `version`, which a plugin may replace | The vanilla commands that change a game, such as `give`, `fill`, `time` and `execute`; functions and command blocks |
 
 ## Rules
 

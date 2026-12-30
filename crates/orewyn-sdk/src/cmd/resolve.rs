@@ -70,7 +70,7 @@ fn doubles<const N: usize>(value: &Tag) -> Option<[f64; N]> {
     all.collect::<Option<Vec<_>>>()?.try_into().ok()
 }
 
-fn string(c: &Compound, key: &str) -> Option<String> {
+pub(super) fn string(c: &Compound, key: &str) -> Option<String> {
     match c.get(key) {
         Some(Tag::String(v)) => Some(v.clone()),
         _ => None,
