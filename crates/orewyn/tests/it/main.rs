@@ -219,6 +219,7 @@ mod statistics;
 mod status;
 mod status_effects;
 mod storage;
+mod storageless;
 mod storms;
 mod structure_blocks;
 mod structure_mobs;

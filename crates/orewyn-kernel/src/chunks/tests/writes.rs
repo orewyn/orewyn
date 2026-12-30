@@ -234,3 +234,20 @@ fn what_a_step_wrote_into_an_unfinished_chunk_survives_a_restart() {
         "a decorated chunk is not decorated again"
     );
 }
+
+#[test]
+fn with_no_storage_a_chunk_that_neighbours_wrote_into_stays() {
+    let generator = Arc::new(Spill::default());
+    let providers = Providers {
+        generator: Some(Arc::<Spill>::clone(&generator)),
+        ..Providers::default()
+    };
+    let mut w = world(providers, settings());
+    let pool = Pool::single();
+    run(&mut w, &pool, &origin(), TICKS);
+    run(&mut w, &pool, &[ChunkPos { x: 3, z: 0 }], TICKS);
+    run(&mut w, &pool, &origin(), TICKS);
+    for pos in square(1) {
+        whole(&w, pos);
+    }
+}
