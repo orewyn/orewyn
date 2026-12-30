@@ -26,6 +26,8 @@ pub enum Reply {
     Ping(oneshot::Sender<StatusDecision>),
     /// A login.
     Login(oneshot::Sender<LoginDecision>),
+    /// What the client sees of a move.
+    Switch(oneshot::Sender<crate::model::Transition>),
 }
 
 /// What identifies an event and what it carries; it does not change after Raised.

@@ -208,6 +208,22 @@
       "items": [
         { "title": "Joining through the proxy", "status": "built" },
         { "title": "Switching instances without a reconnect", "status": "built" },
+        {
+          "title": "Switching instances with no loading screen",
+          "status": "built"
+        },
+        {
+          "title": "World changes with no loading screen",
+          "status": "open"
+        },
+        {
+          "title": "External instances with no loading screen",
+          "status": "open"
+        },
+        {
+          "title": "Mixed registry data with no loading screen",
+          "status": "open"
+        },
         { "title": "Paper and vanilla instances behind the proxy", "status": "built" },
         { "title": "Shared player data", "status": "built" },
         { "title": "One player list and chat", "status": "built" },

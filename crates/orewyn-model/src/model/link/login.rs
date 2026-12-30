@@ -11,6 +11,7 @@ use super::{EdgeEvent, EdgeLink, LoginEvent, StatusEvent};
 use crate::model::login::{LoginDecision, LoginRequest};
 use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::text::Text;
+use crate::model::{SwitchRequest, Transition};
 use crate::telemetry::context;
 
 /// How much longer than a status ping a login waits for its answer. A login
@@ -79,6 +80,21 @@ impl EdgeLink {
                 answer.close();
                 answer.try_recv().unwrap_or_else(|_| busy())
             }
+        }
+    }
+
+    /// Raises the switch event and waits for what the client is to see. A full queue, a kernel that is gone or a
+    /// wait that ends keeps the screen.
+    pub async fn switching(&self, request: SwitchRequest) -> Transition {
+        let (answer, reply) = oneshot::channel();
+        if !self.presence_event(EdgeEvent::Switching { request, answer }) {
+            return Transition::Screen;
+        }
+        self.bell.notify_one();
+        let wait = self.status_wait.saturating_add(LOGIN_SLACK).max(LOGIN_WAIT);
+        match tokio::time::timeout(wait, reply).await {
+            Ok(Ok(transition)) => transition,
+            _ => Transition::Screen,
         }
     }
 

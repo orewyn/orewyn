@@ -22,6 +22,7 @@ use crate::edge::states::block_view;
 use crate::edge::states::fakes::{self, Fakes};
 
 mod frame;
+mod keep;
 mod overlay;
 
 use frame::chunk_frame;

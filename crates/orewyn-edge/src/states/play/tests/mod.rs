@@ -101,7 +101,11 @@ async fn last_packet(
     };
     let play = async move {
         let mut io = Io::carried(server);
-        let end = End { commands, replaced };
+        let end = End {
+            commands,
+            replaced,
+            handover: None,
+        };
         let result = run(&mut io, ctx, &profile, end, &mut connection, 1).await;
         assert!(result.is_err(), "an ended connection does not move");
     };
