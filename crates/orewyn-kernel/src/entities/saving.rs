@@ -11,6 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod carried;
 mod exposure;
 pub(super) mod record;
 mod reload;

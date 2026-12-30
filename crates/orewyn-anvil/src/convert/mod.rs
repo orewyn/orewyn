@@ -38,7 +38,7 @@ pub use generated::take_entities;
 pub(crate) use minecart::{cart as cart_of, cart_with, compound as cart_compound};
 pub(crate) use placed::stand_with;
 pub use registries::Registries;
-pub(super) use registries::block_state;
+pub(super) use registries::{block_palette, block_state};
 pub(crate) use retrogen::needs_biomes;
 pub use structure::structure_compound;
 pub(super) use structure::structure_entity;

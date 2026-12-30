@@ -33,6 +33,7 @@ impl MetadataValue {
             // A goat has both horns.
             Self::Bool(_) => Self::Bool(matches!((kind, index), ("goat", 19 | 20))),
             Self::OptionalText(_) => Self::NoText,
+            Self::OptionalBlockState(_) => Self::OptionalBlockState(0),
             Self::WeatheringCopperState(_) => Self::WeatheringCopperState(0),
             Self::Variant(registry, _) => Self::Variant(*registry, registry.default_name().into()),
             // A plains villager of no profession.

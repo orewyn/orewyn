@@ -134,6 +134,7 @@
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Ender dragon that flies, with hit parts and phases for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
+        { "title": "Endermen that carry blocks and open their mouths for plugins", "status": "built" },
         { "title": "Plugin mobs that turn projectiles away", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "open" },
