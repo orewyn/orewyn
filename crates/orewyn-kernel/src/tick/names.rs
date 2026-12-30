@@ -4,6 +4,8 @@
 pub const PING: &str = "orewyn:status/ping";
 /// The login event.
 pub const LOGIN: &str = "orewyn:player/login";
+/// Asks a proxy's plugins about a move.
+pub const SWITCH: &str = "orewyn:player/switch";
 /// The join event.
 pub const JOIN: &str = "orewyn:player/join";
 /// The event that asks plugins for their loot table edits.

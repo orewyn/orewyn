@@ -126,6 +126,18 @@ interface read {
   /// `find-points`. Nothing is generated, loaded into the world or saved. It answers and
   /// counts as `locate-biome` does.
   locate-point: func(target: world-handle, x: s32, y: s32, z: s32, kind: string) -> result<u64, string>;
+
+  /// The biomes that the world's generator puts at positions, as it takes them in `blocks`,
+  /// also where nothing was ever generated. It reads no chunk, so a biome that was changed
+  /// in a chunk since is not seen; `biomes` reads those of loaded chunks. A call names 1 to
+  /// 16384 positions, x and z within the world border of 30 000 000.
+  ///
+  /// The generator answers beside the tick, so the call returns a ticket. The answer arrives
+  /// in a later tick as a message from `host:blocks/biomes` with the ticket as its number:
+  /// the byte 0 and a `u32` for each position, the ID in the biome registry, or the byte 1
+  /// and why there are none, such as a generator that gives no biomes. It counts as
+  /// `locate-biome` does. Not for decide.
+  fetch-biomes: func(target: world-handle, positions: list<u8>) -> result<u64, string>;
 }
 
 /// Changes blocks of loaded chunks. Needs the permission `host:blocks/write`.

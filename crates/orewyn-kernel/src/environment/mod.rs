@@ -18,6 +18,7 @@ pub(crate) mod fall;
 mod fall_deeds;
 mod footing;
 mod gas;
+mod glide;
 mod hazards;
 mod inside;
 pub(crate) mod surroundings;
@@ -30,6 +31,7 @@ impl State {
             self.expose(player);
             self.tick_footing(player);
             self.breathe_gas(player);
+            self.tick_glide(player);
         }
         self.expose_mobs();
         self.end_falls();

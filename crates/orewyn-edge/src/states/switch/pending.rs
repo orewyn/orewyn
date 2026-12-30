@@ -11,7 +11,10 @@ use crate::edge::context::EdgeContext;
 use crate::edge::shared::Shared;
 use crate::edge::states::external;
 use crate::edge::states::login::LoginSlot;
-use crate::model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile, Text};
+use crate::model::{
+    ConnectionInfo, EdgeLink, LoginDecision, LoginRequest, PlayerProfile, SwitchRequest, Text,
+    Transition,
+};
 use crate::net::auth::session::Profile;
 use crate::protocol::Identifier;
 use crate::protocol::generated::play::clientbound::CookieRequest;
@@ -73,6 +76,14 @@ pub(in crate::states) fn start(
     let timeout = ctx.settings.handshake_timeout;
     let (profile, connection) = (profile.clone(), connection.clone());
     if let Some(next) = shared.game(name) {
+        // A player of an external instance is configured again.
+        let from = ctx.game.as_deref().filter(|game| Some(*game) == here);
+        let offer = shared.proxy().zip(from).map(|(proxy, from)| Offer {
+            proxy: proxy.clone(),
+            from: from.to_owned(),
+            to: name.to_owned(),
+            same_registries: ctx.sync.same(&next.sync),
+        });
         let asked: Vec<String> = next.link.wanted_cookies().iter().cloned().collect();
         let (cookies, answers) = mpsc::channel(asked.len().max(1));
         let task = tokio::spawn(game(
@@ -82,6 +93,7 @@ pub(in crate::states) fn start(
             answers,
             asked.clone(),
             timeout,
+            offer,
         ));
         return Ok(Switching {
             cookies,
@@ -107,6 +119,31 @@ pub(in crate::states) fn start(
     })
 }
 
+/// The move as the plugins of the proxy are asked about it.
+struct Offer {
+    proxy: EdgeLink,
+    from: String,
+    to: String,
+    same_registries: bool,
+}
+
+impl Offer {
+    /// What the plugins of the proxy make of the move. A seamless one needs
+    /// the registry data that the client has.
+    async fn ask(self, profile: PlayerProfile) -> Transition {
+        let request = SwitchRequest {
+            profile,
+            from: self.from,
+            to: self.to,
+            same_registries: self.same_registries,
+        };
+        match self.proxy.switching(request).await {
+            Transition::Seamless if !self.same_registries => Transition::Screen,
+            transition => transition,
+        }
+    }
+}
+
 /// Raises the login of a game instance, with the cookies that it wants.
 async fn game(
     next: Arc<EdgeContext>,
@@ -115,21 +152,31 @@ async fn game(
     answers: mpsc::Receiver<Cookie>,
     asked: Vec<String>,
     timeout: Duration,
+    offer: Option<Offer>,
 ) -> Result<Next, Text> {
     let uuid = profile.id;
     let cookies = collect(answers, asked, timeout).await?;
+    let player = PlayerProfile {
+        uuid,
+        name: profile.name,
+    };
     let request = LoginRequest {
-        profile: PlayerProfile {
-            uuid,
-            name: profile.name,
-        },
+        profile: player.clone(),
         connection,
         cookies,
     };
     match next.link.login(request).await {
         LoginDecision::Allow | LoginDecision::Route(_) => {
             let slot = LoginSlot::new(&next.link, uuid);
-            Ok(Next::Game { ctx: next, slot })
+            let transition = match offer {
+                Some(offer) => offer.ask(player).await,
+                None => Transition::Screen,
+            };
+            Ok(Next::Game {
+                ctx: next,
+                slot,
+                transition,
+            })
         }
         LoginDecision::Refuse(reason) => Err(reason),
     }

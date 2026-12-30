@@ -7,6 +7,7 @@ mod mock;
 mod offtick;
 mod points;
 mod read_only;
+mod relight_queue;
 mod retry;
 mod states;
 mod tickets;

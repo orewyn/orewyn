@@ -3,6 +3,7 @@
 
 /// The maps in the loot of a chest.
 mod maps;
+mod preview;
 
 use crate::common::clock::count_ticks;
 use std::path::Path;

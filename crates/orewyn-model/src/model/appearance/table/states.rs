@@ -1,6 +1,6 @@
-//! The keys whose names have an enum of their own on the wire.
+//! The keys whose values have a type of their own on the wire, and those of an enderman.
 
-use super::{Form, Out, Row};
+use super::{Form, Out, Row, boolean};
 
 const ARMADILLO: &[&str] = &["idle", "rolling", "scared", "unrolling"];
 const COPPER_GOLEM: &[&str] = &[
@@ -26,6 +26,14 @@ const WEATHER: &[&str] = &["unaffected", "exposed", "weathered", "oxidized"];
 /// Where a state of a kind goes, and what it takes.
 pub(super) fn row(kind: &str, key: &str) -> Option<Row> {
     let (index, names, out) = match (kind, key) {
+        ("enderman", "carried_block") => {
+            return Some(Row {
+                index: 16,
+                form: Form::Int(0, i32::MAX),
+                out: Out::OptionalBlockState,
+            });
+        }
+        ("enderman", "angry") => return Some(boolean(17)),
         ("armadillo", "state") => (18, ARMADILLO, Out::ArmadilloState),
         ("copper_golem", "weather_state") => (16, WEATHER, Out::WeatheringCopperState),
         ("copper_golem", "state") => (17, COPPER_GOLEM, Out::CopperGolemState),
