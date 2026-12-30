@@ -2,8 +2,8 @@
 # entries | owner | state | note
 advancement | Fallow | fallow#222 |
 attribute | Fallow | fallow#215 |
-ban ban-ip kick | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
-banlist | Orewyn | done | `crates/orewyn-kernel/src/commands/moderation.rs`
+ban ban-ip kick | Fallow | fallow#643 | Only Orewyn's own command
+banlist | Fallow | fallow#643 | Only Orewyn's own command
 bossbar | Fallow | done | Fallow `plugins/fallow-commands/tests/it/bossbar.rs`
 clear | Fallow | fallow#518 | Takes an item ID only, no item predicate
 clone | Fallow | fallow#437 | Waiting block ticks are not copied
@@ -11,9 +11,9 @@ compute | Fallow | fallow#531 | No command
 damage kill | Fallow | done | Fallow `plugins/fallow-commands/tests/it/harm.rs`
 data | Fallow | fallow#216 |
 datapack | Fallow | fallow#227 | No command, `create` among the forms
-debug | Orewyn | none | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost
+debug | Fallow | none | Times ticks and traces functions for the makers of the game and of packs; Orewyn's profiler measures what plugins cost
 defaultgamemode fillbiome | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs`
-deop op pardon whitelist | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
+deop op pardon whitelist | Fallow | fallow#643 | Only Orewyn's own command
 dialog | Fallow | fallow#525 | Only Orewyn's own, which takes no written dialog
 difficulty gamemode gamerule seed stopsound tellraw weather worldborder | Fallow | done | Fallow `plugins/fallow-commands/tests/it/commands.rs`
 effect | Fallow | fallow#517 | Players only, and no effect tags
@@ -25,27 +25,27 @@ fill setblock | Fallow | fallow#519 | No block data; `fill replace` takes one bl
 forceload locate recipe return spectate tag waypoint | Fallow | fallow#22 | Only Orewyn's own command
 function | Fallow | fallow#228 | No `with block`, `with entity` or `with storage`
 give | Fallow | fallow#518 | Takes no item components
-help | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
+help | Fallow | fallow#642 | Only Orewyn's own command
 item loot | Fallow | fallow#525 | Takes no written item modifier or loot table
-jfr | Orewyn | none | Java Flight Recorder profiles a Java process
-list | Orewyn | done | `crates/orewyn/tests/it/admin_commands/argument_forms.rs`
+jfr | Fallow | none | Java Flight Recorder profiles a Java process
+list | Fallow | fallow#642 | Only Orewyn's own command
 me msg say tell teammsg tm w | Fallow | orewyn#2623 | The message goes out without the player's signature
 particle | Fallow | fallow#219 |
-perf | Orewyn | none | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn
+perf | Fallow | none | Writes a report about the Java server; the profiler and the metrics measure Orewyn
 place | Fallow | done | Fallow `plugins/fallow-commands/tests/it/place.rs`
 playsound | Fallow | fallow#523 | No `minVolume`
 posteffect | Fallow | fallow#529 | No command
-publish unpublish | Orewyn | none | Opens and closes a single-player world for the LAN; an instance always listens
+publish unpublish | Fallow | none | Opens and closes a single-player world for the LAN; an instance always listens
 random | Fallow | done | Fallow `plugins/fallow-commands/tests/it/random.rs`
 reload schedule | Fallow | fallow#227 | No command
 ride | Fallow | fallow#225 |
 rotate | Fallow | done | Fallow `plugins/fallow-commands/tests/it/rotate.rs`
-save-all save-off save-on setidletimeout | Orewyn | done | `crates/orewyn/tests/it/admin_commands.rs`
+save-all save-off save-on setidletimeout | Fallow | fallow#642 | Only Orewyn's own command
 scoreboard | Fallow | fallow#521 | No number formats, `displayautoupdate`, `players display` or several criteria
 setworldspawn | Fallow | fallow#524 | No rotation
 spawnpoint | Fallow | done | Fallow `plugins/fallow-commands/tests/it/spawn.rs`
 spreadplayers | Fallow | done | Fallow `plugins/fallow-commands/tests/it/spread.rs`
-stop | Orewyn | done | `crates/orewyn/tests/it/operations.rs`
+stop | Fallow | fallow#642 | Only Orewyn's own command
 stopwatch | Fallow | fallow#530 | No command
 summon | Fallow | fallow#526 | Only mobs and lightning
 swing | Fallow | fallow#528 | No command
@@ -55,7 +55,7 @@ test | Fallow | fallow#527 | Runs one named test; most subcommands are missing
 tick | Fallow | done | Fallow `plugins/fallow-commands/tests/it/tick.rs`
 time | Fallow | fallow#520 | Only `set`, `add` and `query`; no `of`, `pause`, `resume`, `rate` or timelines
 title | Fallow | fallow#22 | Only Orewyn's own command
-transfer | Orewyn | done | `crates/orewyn/tests/it/plugins/travel.rs`
+transfer | Fallow | fallow#642 | Only Orewyn's own command
 trigger | Fallow | done | Fallow `plugins/fallow-commands/tests/it/scoreboard.rs`
-pardon-ip | Orewyn | done | `crates/orewyn/tests/it/management/lists.rs`
+pardon-ip | Fallow | fallow#643 | Only Orewyn's own command
 version | Orewyn | done | `crates/orewyn/tests/it/admin_commands/version.rs`, with Orewyn's own lines
