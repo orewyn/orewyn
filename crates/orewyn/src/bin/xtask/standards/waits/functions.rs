@@ -31,7 +31,7 @@ const SHARED: &str = "crates/orewyn/tests/it/common/";
 
 /// The shared helpers whose fixed wait is what they are for: they assert in a window that
 /// nothing comes or changes.
-const WINDOWS: [&str; 2] = ["nothing_for", "stays"];
+const WINDOWS: [&str; 2] = ["none_in", "stays"];
 
 fn read(file: &File, names: &Names, windows: &[&str]) -> Found {
     let mut functions = Functions {

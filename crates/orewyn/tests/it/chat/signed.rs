@@ -5,6 +5,7 @@ mod commands;
 mod late;
 mod long;
 mod refused;
+mod removal;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

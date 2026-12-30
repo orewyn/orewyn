@@ -8,10 +8,11 @@ use orewyn::tools::testclient::{Joined, Seen, TestClient};
 use super::messages::{WAIT, cluster_of};
 use super::play::join;
 use crate::common;
+use common::answers::heard;
 use common::building::passes;
 use common::lists::{Lists, offline, run, told};
 use common::packages::package_of;
-use common::worlds::{heard, message, nothing_for, seen};
+use common::worlds::{message, nothing_for, seen};
 
 /// The block that only the first game instance has.
 const MARK: (i32, i32, i32) = (2, 70, 2);

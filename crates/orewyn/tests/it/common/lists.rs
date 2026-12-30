@@ -7,7 +7,8 @@ use std::time::Duration;
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
-use super::worlds::{heard, seen};
+use super::answers::heard;
+use super::worlds::seen;
 
 /// A directory with the four vanilla lists, where Ann is an operator.
 pub struct Lists {
@@ -92,15 +93,6 @@ pub async fn refused(instance: &orewyn::instance::Instance, name: &str) -> Optio
     match client.login(name, |_, _| {}).await.unwrap() {
         LoginOutcome::Disconnected(reason) => Some(reason.to_string()),
         LoginOutcome::Finished(_) => None,
-    }
-}
-
-/// Reads until `done` holds for the client, such as for its command tree, or
-/// [`PATIENCE`](super::movement::PATIENCE) runs out.
-pub async fn until_tree(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
-    let deadline = tokio::time::Instant::now() + super::movement::PATIENCE;
-    while !done(client) && tokio::time::Instant::now() < deadline {
-        seen(client, 100).await;
     }
 }
 

@@ -16,10 +16,11 @@ use super::messages::{WAIT, games_of, start_proxy};
 use super::play::join;
 use crate::common;
 use crate::common::ports::reserved;
+use common::answers::heard;
 use common::lists::{Lists, offline, told};
 use common::packages::package_of;
 use common::plugins::Dir;
-use common::worlds::{heard, nothing_for, seen};
+use common::worlds::{nothing_for, seen};
 
 pub(super) async fn external(extra: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");

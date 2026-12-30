@@ -1,11 +1,12 @@
 //! What the kernel tells the edge about a player.
-
 use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo};
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
     /// A line of chat ([ADR-2622](../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
     Chat(Box<crate::model::ChatLine>),
+    /// Takes the signed message with this signature off the chat.
+    DeleteChat(Vec<u8>),
     /// The chunks around the player that the client shows from now on.
     ViewDistance(u32),
     /// The chunks around the player that the client simulates from now on.

@@ -59,6 +59,8 @@ pub struct ClientRow {
     pub line: Option<crate::model::FishingLine>,
     /// The player's waypoint on the locator bar, as of the start of this tick.
     pub waypoint: crate::model::PlayerWaypoint,
+    /// The names of the recipes that the player has unlocked.
+    pub recipes: std::sync::Arc<std::collections::BTreeSet<String>>,
     /// The post effects on the player's screen, in the order they were added.
     pub post_effects: Vec<String>,
 }

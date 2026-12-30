@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::common;
 use crate::management::state::result;
 use crate::management::{start, table};
-use common::lists::{Lists, may, offline, refused, until_tree};
+use common::lists::{Lists, may, offline, refused, until_client};
 use common::management::{Client, connect};
 use common::worlds::join;
 
@@ -202,7 +202,7 @@ async fn players_are_listed_kicked_and_banned() {
     assert_eq!(watcher.notification().await, left);
 
     let (mut bo, _) = join(&instance, "Bo").await;
-    until_tree(&mut bo, |bo| !bo.command_tree().is_empty()).await;
+    until_client(&mut bo, |bo| !bo.command_tree().is_empty()).await;
     assert!(!bo.command_tree().is_empty(), "no command tree");
     assert!(!may(&bo, "stop"));
     result(
@@ -211,7 +211,7 @@ async fn players_are_listed_kicked_and_banned() {
         json!([{ "player": player("Bo") }]),
     )
     .await;
-    until_tree(&mut bo, |bo| may(bo, "stop")).await;
+    until_client(&mut bo, |bo| may(bo, "stop")).await;
     assert!(may(&bo, "stop"), "the client learns its new level");
     result(&mut client, "bans/add", json!([{ "player": player("Bo") }])).await;
     assert_eq!(dropped(&mut bo).await, "multiplayer.disconnect.banned");

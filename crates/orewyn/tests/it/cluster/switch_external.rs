@@ -8,10 +8,11 @@ use orewyn::tools::testclient::Seen;
 use super::external::{at, external, proxy};
 use super::play::join;
 use super::switch::{ask, switch};
+use crate::common::answers::heard;
 use crate::common::clients::only;
 use crate::common::lists::{Lists, offline, told};
 use crate::common::plugins::start;
-use crate::common::worlds::{heard, nothing_for, seen};
+use crate::common::worlds::{nothing_for, seen};
 
 /// The scenario of the milestone: an operator of the proxy moves from a game
 /// instance to an external one, on to another refusal and back, on one

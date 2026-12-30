@@ -2,6 +2,7 @@
 //! ([ADR-0550](../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 
 use crate::common;
+use orewyn_model::clock::{Clock, SystemClock};
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -78,10 +79,10 @@ async fn the_instance_ticks_and_answers_while_the_generator_is_blocked() {
     generator.set(true);
     ann.move_to(160.5, 130.0, 0.5).await.unwrap();
     let before = instance.kernel_stats().ticks();
-    let started = std::time::Instant::now();
+    let started = SystemClock.now();
     while instance.kernel_stats().ticks() - before < 30 {
         let ticks = instance.kernel_stats().ticks() - before;
-        let late = started.elapsed() >= Duration::from_secs(2);
+        let late = SystemClock.now() - started >= Duration::from_secs(2);
         assert!(!late, "{ticks} ticks in two seconds of 20 a second");
         ann.seen_for(Duration::from_millis(50)).await.unwrap();
     }

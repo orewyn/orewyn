@@ -3,6 +3,7 @@
 //! answered once ([ADR-0066](../../../../docs/adr/ADR-0066-rollback-and-the-reload-budget.md)).
 
 use crate::common;
+use orewyn_model::clock::{Clock, SystemClock};
 
 use std::time::{Duration, Instant};
 
@@ -58,9 +59,9 @@ async fn a_joined_player_stays_connected_through_a_reload() {
     assert!(applied, "every try of the reload was rolled back");
     // Keep-alives still flow, and the list still counts Ann.
     let mut kept = 0;
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = SystemClock.now() + PATIENCE;
     while kept < 5 {
-        assert!(Instant::now() < deadline, "{kept} keep-alives");
+        assert!(SystemClock.now() < deadline, "{kept} keep-alives");
         let got = ann.keep_alive_for(Duration::from_millis(100), true).await;
         let Ok(KeptAlive::Open(n)) = got else {
             panic!("the connection is alive: {got:?}")

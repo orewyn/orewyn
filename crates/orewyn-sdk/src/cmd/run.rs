@@ -7,6 +7,9 @@ use crate::error::Error;
 #[cfg(orewyn_worlds)]
 use crate::events::CommandSource;
 
+#[cfg(orewyn_worlds)]
+mod returns;
+
 /// The answer of a command line that a plugin ran with a tag, for `#[orewyn::command_ran]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ran {
@@ -47,6 +50,45 @@ impl Ran {
 }
 
 #[cfg(orewyn_worlds)]
+impl super::Command<'_> {
+    /// Runs `line` as part of this command: what it says goes where this command's does.
+    /// Its result reaches `#[orewyn::command_ran]` when `tag` is not 0. Needs
+    /// `host:commands/run`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn run(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        line: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        ctx.run_line(source, line, self.console.unwrap_or(0), tag)
+    }
+
+    /// Runs a function or a function tag as part of this command, as the built-in
+    /// `function` does ([`Ctx::run_function`]). A command that waits for a result, and has
+    /// none, gets what the function returns, or 0.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn run_function(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        function: &str,
+        arguments: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        let console = self.console.unwrap_or(0);
+        ctx.run_function_for(source, function, arguments, console, tag)
+    }
+}
+
+#[cfg(orewyn_worlds)]
 impl Ctx {
     /// Runs `line` as `source` says, after this call and before anything else goes on.
     /// With a `tag` other than 0, `#[orewyn::command_ran]` gets its result. Needs
@@ -65,10 +107,58 @@ impl Ctx {
         self.run_line(source, line, 0, tag)
     }
 
-    #[allow(
-        clippy::unused_self,
-        reason = "a call to the host goes through the context"
-    )]
+    /// Runs a function or a function tag as `source` says, as the built-in `function` does,
+    /// also while a plugin takes that name. `function` is an ID, with `#` for a tag, and
+    /// `arguments` is the SNBT compound of a macro, or empty. A `return` in it ends it.
+    /// With a `tag` other than 0, `#[orewyn::command_ran]` gets what it returns. For a
+    /// function that a waiting command runs, use [`Command::run_function`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    ///
+    /// [`Command::run_function`]: super::Command::run_function
+    pub fn run_function(
+        &mut self,
+        source: &CommandSource,
+        function: &str,
+        arguments: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        self.run_function_for(source, function, arguments, 0, tag)
+    }
+}
+
+#[cfg(orewyn_worlds)]
+#[allow(
+    clippy::unused_self,
+    reason = "a call to the host goes through the context"
+)]
+impl Ctx {
+    pub(crate) fn run_function_for(
+        &mut self,
+        source: &CommandSource,
+        function: &str,
+        arguments: &str,
+        console: u32,
+        tag: u32,
+    ) -> Result<(), Error> {
+        let [sender, executor] = uuids(source);
+        let place = place(source);
+        Ok(crate::world::host::commands::run::function(
+            function,
+            arguments,
+            &sender,
+            &executor,
+            &source.world,
+            &place,
+            source.level,
+            source.heard as u8,
+            console,
+            tag,
+        )?)
+    }
+
     pub(crate) fn run_line(
         &mut self,
         source: &CommandSource,

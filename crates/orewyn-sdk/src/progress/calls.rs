@@ -89,6 +89,25 @@ impl Ctx {
         Ok(write::take_recipe(player.to_wit(), id)?)
     }
 
+    /// How many recipes [`Ctx::give_recipe`] would unlock now, which the answer of `/recipe
+    /// give` says. Ask before the call: a change applies after the handler.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::give_recipe`].
+    pub fn recipes_to_give(&self, player: PlayerHandle, id: &str) -> Result<u32, Error> {
+        Ok(read::recipe_changes(player.to_wit(), id, true)?)
+    }
+
+    /// How many recipes [`Ctx::take_recipe`] would lock now.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::give_recipe`].
+    pub fn recipes_to_take(&self, player: PlayerHandle, id: &str) -> Result<u32, Error> {
+        Ok(read::recipe_changes(player.to_wit(), id, false)?)
+    }
+
     /// Raises the `minecraft:used_ender_eye` trigger for a player whose eye of ender flies
     /// towards `target`, such as the stronghold that [`Ctx::locate_structure`] found. A
     /// criterion measures its `distance` on the ground from the player to `target`. The
