@@ -4,8 +4,28 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::ticks::{ChunkTicks, TickPriority};
 
+use super::active::KeptActive;
 use super::queue::{Due, TickQueue};
 use crate::kernel::chunks::WorldChunks;
+
+/// The states that random ticks reach, natively or by a claim.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Reach<'a> {
+    by_state: &'a [bool],
+    /// Another number for other states.
+    pub(crate) stamp: u64,
+}
+
+impl Reach<'_> {
+    pub(crate) fn has(self, state: u32) -> bool {
+        self.by_state.get(state as usize) == Some(&true)
+    }
+
+    /// Whether random ticks reach no state at all.
+    pub(super) fn is_empty(self) -> bool {
+        self.by_state.is_empty()
+    }
+}
 
 /// The ticks of one world.
 #[derive(Debug, Default)]
@@ -19,9 +39,23 @@ pub(crate) struct WorldTicks {
     skipped: i64,
     /// The states whose random ticks a plugin holds, and what was picked of them.
     pub(crate) claimed: crate::kernel::claims::Claimed,
+    pub(super) active: KeptActive,
 }
 
 impl WorldTicks {
+    /// The states that random ticks reach now.
+    pub(crate) fn reach(&self) -> Reach<'_> {
+        let claimed = &self.claimed.active;
+        Reach {
+            by_state: if claimed.is_empty() {
+                &self.randomly
+            } else {
+                claimed
+            },
+            stamp: self.claimed.stamp(),
+        }
+    }
+
     /// Blocks do not tick in this tick.
     pub(crate) fn skip(&mut self) {
         self.skipped = self.skipped.saturating_add(1);

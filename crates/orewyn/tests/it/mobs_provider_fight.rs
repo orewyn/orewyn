@@ -30,10 +30,15 @@ const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
 
 /// Ann in survival with a skeleton beside her.
 async fn hunted() -> (Instance, TestClient, i32) {
+    hunted_from(1.5).await
+}
+
+/// Ann in survival at x = 0.5 with a skeleton at `x`, in line with her along that axis.
+async fn hunted_from(x: f64) -> (Instance, TestClient, i32) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
     let instance = plugins::start(&dir, WORLD).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    instance.command("summon skeleton 1.5 63 0.5");
+    instance.command(&format!("summon skeleton {x} 63 0.5"));
     let seen = next(&mut ann, |s| !spawned(s, "skeleton").is_empty()).await;
     let skeleton = spawned(&seen, "skeleton")[0];
     (instance, ann, skeleton)
