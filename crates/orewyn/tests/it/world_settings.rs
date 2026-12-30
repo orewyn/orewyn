@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 
 use crate::common;
 use crate::management::table;
-use common::building::{HOTBAR, item, providers, state};
+use common::building::{HOTBAR, handled, item, providers, state};
 use common::lists::Lists;
 use common::management::{Client, connect};
-use common::worlds::{join, seen};
+use common::worlds::{join, round_trip};
 
 /// A flat world with vanilla's physics and `keys` above its tables.
 pub(crate) async fn started(keys: &str, world: &str) -> (Instance, SocketAddr) {
@@ -45,7 +45,8 @@ pub(crate) async fn joined(instance: &Instance, name: &str) -> (TestClient, u8) 
         GameType::Adventure => ADVENTURE,
         GameType::Spectator => 3,
     };
-    for event in seen(&mut client, 800).await {
+    // The instance tells a mode that it changes at the join before it answers.
+    for event in round_trip(&mut client, name).await {
         if let Seen::GameMode(now) = event {
             mode = now;
         }
@@ -134,7 +135,7 @@ pub(crate) async fn places(client: &mut TestClient, x: i32, sequence: i32) -> bo
         .use_item_on([x, 62, 0], BlockFace::Up, sequence)
         .await
         .unwrap();
-    seen(client, 800).await;
+    handled(client).await;
     client.block_at(x, 63, 0) == state("glass")
 }
 

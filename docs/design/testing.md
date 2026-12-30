@@ -64,6 +64,7 @@ A test waits until what it expects is there, and gives up only after a long limi
 | What happens in a fight or to the client's own player | `worlds::fought_until`, `fights::effects_until` |
 | What the instance says in chat, or what it sends after a click | `Player::until_said`, `click_shown` |
 | A change of game mode | `clicks::game_mode` |
+| Rain or thunder that has fully set in | `sky::darkens` |
 | A timer of the game that nothing shows, such as a cooldown | `clock::ticks_pass`, or `fights::fought_for_ticks` when the client must go on reading |
 | That the instance handled what the player sent | `Player::synced` |
 | That something does not come | `worlds::nothing_for`, `no_others_for`, `fights::no_effect_for`, `no_fight_for`, `worlds::none_in` for another reader |
