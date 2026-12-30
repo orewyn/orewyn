@@ -3,15 +3,17 @@
 
 use crate::common;
 use crate::common::clock;
-use crate::common::clock::InGame;
 use crate::structure_blocks::{press, screen};
 
 use std::time::Duration;
 
-use common::building::{joined, place, start_plugins, world};
+use common::building::{joined, place, seen_until_ack, start_plugins, world};
+use common::holds::until_holds;
 use common::lists::Lists;
 use common::plugins::{self, Dir};
-use common::worlds::{TWO_WORLDS, entity_kind, join, messages_until, seen};
+use common::worlds::{
+    TWO_WORLDS, entity_kind, join, messages_until, no_others_for, others_until, seen_until,
+};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetStructureBlock;
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -27,7 +29,9 @@ async fn a_plugin_spawns_reads_marks_moves_and_removes_an_entity() {
     let (mut ann, _) = join(&instance, "Ann").await;
     let (said, seen) = tokio::join!(
         messages_until(&mut ann, "read nothing None", Duration::from_secs(5)),
-        watcher.others_in(Duration::from_secs(3))
+        others_until(&mut watcher, |got| {
+            got.iter().any(|o| matches!(o, Other::Removed(_)))
+        })
     );
     for line in [
         "spawn ok",
@@ -50,7 +54,6 @@ async fn a_plugin_spawns_reads_marks_moves_and_removes_an_entity() {
         assert!(said.iter().any(|m| m == line), "{line}: {said:?}");
     }
 
-    let seen = seen.unwrap();
     let spawned = seen.iter().find_map(|o| match o {
         Other::Spawned { id, position, .. } if *position == (2.5, 64.0, 0.5) => Some(*id),
         _ => None,
@@ -89,7 +92,7 @@ async fn a_plugin_finds_its_entity_with_its_data_after_a_restart() {
     let mut ann = joined(&instance, "Ann").await;
     ann.command("stand keep").await.unwrap();
     messages_until(&mut ann, "kept", Duration::from_secs(5)).await;
-    clock::sleep(Duration::from_millis(300)).await;
+    clock::ticks_pass(&instance, 2).await;
     let before = kept(&mut ann).await;
     assert_eq!(
         before,
@@ -114,7 +117,9 @@ async fn a_structure_copies_an_entity_of_a_plugin_under_a_new_number() {
     ann.command("stand keep").await.unwrap();
     messages_until(&mut ann, "kept", Duration::from_secs(5)).await;
     place(&mut ann, "structure_block", [1, 62, 2], 1).await;
-    seen(&mut ann, 600).await;
+    seen_until_ack(&mut ann, 1).await;
+    let text = entity_kind("text_display");
+    until_holds(&mut ann, |c| c.entities().any(|e| e.kind == text)).await;
     let old: Vec<_> = ann.entities().map(|e| e.uuid).collect();
 
     // From [0, 63, 0] to [4, 66, 4], which holds the text at [2.5, 64, 0.5].
@@ -132,6 +137,7 @@ async fn a_structure_copies_an_entity_of_a_plugin_under_a_new_number() {
         ..save
     };
     press(&mut ann, StructureUpdateType::LoadArea, &load).await;
+    until_holds(&mut ann, |c| c.entities().any(|e| !old.contains(&e.uuid))).await;
     let new: Vec<_> = ann
         .entities()
         .filter(|e| !old.contains(&e.uuid))
@@ -149,41 +155,50 @@ async fn a_removed_plugin_takes_its_entities_along() {
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (_ann, _) = join(&instance, "Ann").await;
-    let seen = watcher.others_in(Duration::from_millis(300)).await.unwrap();
-    let id = seen
-        .iter()
-        .find_map(|o| match o {
-            Other::Spawned { id, position, .. } if *position == (2.5, 64.0, 0.5) => Some(*id),
-            _ => None,
-        })
-        .unwrap();
+    let stand = |o: &Other| match o {
+        Other::Spawned { id, position, .. } if *position == (2.5, 64.0, 0.5) => Some(*id),
+        _ => None,
+    };
+    let seen = others_until(&mut watcher, |got| got.iter().any(|o| stand(o).is_some())).await;
+    let id = seen.iter().find_map(stand).unwrap();
     // Without its package, the next reload removes the plugin.
     std::fs::remove_dir_all(&dir.path).unwrap();
-    let seen = watcher.others_in(Duration::from_secs(4)).await.unwrap();
-    assert!(seen.contains(&Other::Removed(vec![id])), "{seen:?}");
+    let gone = Other::Removed(vec![id]);
+    let seen = others_until(&mut watcher, |got| got.contains(&gone)).await;
+    assert!(seen.contains(&gone), "{seen:?}");
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_that_a_trap_paused_keeps_its_entities_and_comes_back() {
-    let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-pause = 1\n");
+    // A client that waits for the other must not be taken for gone.
+    let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-pause = 1\n").replace(
+        "keep-alive-timeout-ms = 4000",
+        "keep-alive-timeout-ms = 60000",
+    );
     let instance = plugins::start(&package(), &limit).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    watcher.others_in(Duration::from_millis(300)).await.unwrap();
+    // The stand is there, and the plugin does not remove it on its own for a second.
+    let stand =
+        |o: &Other| matches!(o, Other::Spawned { position, .. } if *position == (2.5, 64.0, 0.5));
+    others_until(&mut watcher, |got| got.iter().any(stand)).await;
     ann.command("stand boom").await.unwrap();
-    let seen = watcher
-        .others_in(Duration::from_millis(1500))
-        .await
-        .unwrap();
-    assert!(
-        !seen.iter().any(|o| matches!(o, Other::Removed(_))),
-        "{seen:?}"
-    );
-    assert_eq!(instance.kernel_stats().pauses()[0].0, "test:entities");
-    // The pause of 1 second is over, and the new copy answers.
-    assert!(instance.kernel_stats().paused_plugins().is_empty());
+    let stats = instance.kernel_stats();
+    // The pause of 1 second is over.
+    let seen = others_until(&mut watcher, |_| {
+        !stats.pauses().is_empty() && stats.paused_plugins().is_empty()
+    })
+    .await;
+    let removed = |o: &Other| matches!(o, Other::Removed(_));
+    assert!(!seen.iter().any(removed), "{seen:?}");
+    no_others_for(&mut watcher, 500, removed).await;
+    assert_eq!(stats.pauses()[0].0, "test:entities");
+    assert!(stats.paused_plugins().is_empty());
+    // The new copy answers: these worlds have none that the command names.
     ann.command("stand keep").await.unwrap();
-    messages_until(&mut ann, "kept", Duration::from_secs(5)).await;
+    let answer = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("orewyn:world`"));
+    let got = seen_until(&mut ann, |_, got| got.iter().any(answer)).await;
+    assert!(got.iter().any(answer), "{got:?}");
     instance.shutdown().await;
 }
