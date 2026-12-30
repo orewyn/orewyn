@@ -114,6 +114,8 @@ forwarded! {
     fn fetched(ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>);
     /// See [`Handlers::point_claimed`].
     fn point_claimed(ctx: &mut Ctx, reply: &crate::Answer<bool>);
+    /// See [`Handlers::grew`].
+    fn grew(ctx: &mut Ctx, reply: &crate::Answer<bool>);
     /// See [`Handlers::located_nearest`].
     fn located_nearest(ctx: &mut Ctx, reply: &crate::Answer<Option<crate::blocks::Nearest>>);
     /// See [`Handlers::points_found`].

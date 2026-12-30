@@ -5,8 +5,9 @@
 
 use std::error::Error;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use orewyn::clock::{self, Clock as _, SystemClock};
 use orewyn::tools::testclient::TestClient;
 
 /// How long one call reads packets before the next.
@@ -27,14 +28,14 @@ fn main() -> Result<(), Box<dyn Error>> {
             client.join_offline(&name).await?;
             players.push(tokio::spawn(async move {
                 loop {
-                    let seen = client.pump_play(Instant::now() + PUMP).await;
+                    let seen = client.pump_play(SystemClock.now() + PUMP).await;
                     if seen.is_err() || seen.is_ok_and(|s| s.closed) {
                         return;
                     }
                 }
             }));
             // The next player joins after this one, so the order is fixed.
-            tokio::time::sleep(Duration::from_secs(1)).await;
+            clock::sleep(Duration::from_secs(1)).await;
         }
         for player in players {
             player.await?;

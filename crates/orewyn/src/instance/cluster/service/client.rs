@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use anyhow::Context as _;
 use tokio::sync::{mpsc, watch};
-use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -41,6 +40,7 @@ struct Target {
     /// The changes of the operators and bans that were made here.
     changes: mpsc::Receiver<Vec<SharedEntry>>,
     chat: (mpsc::Sender<ClusterSaid>, mpsc::Receiver<ClusterSaid>),
+    clock: Arc<dyn crate::clock::Clock>,
 }
 
 impl ServiceLink {
@@ -49,6 +49,7 @@ impl ServiceLink {
     pub(in crate::instance) async fn prepare(
         config: &Config,
         access: &Arc<Access>,
+        clock: Arc<dyn crate::clock::Clock>,
     ) -> anyhow::Result<Self> {
         let Cluster::Game {
             member,
@@ -68,6 +69,7 @@ impl ServiceLink {
             access: Arc::clone(access),
             changes: access.share(),
             chat: mpsc::channel(CHAT_WAITING),
+            clock,
         })))
     }
 
@@ -150,12 +152,13 @@ async fn keep(
         access,
         mut changes,
         chat,
+        clock,
     } = target;
     let chat = Chat::new(chat.1, kernel);
     let running = async {
         let takes = (&access, players.as_ref());
         let links = links(
-            (identity, versions),
+            (identity, versions, clock),
             name,
             address,
             &outbox,
@@ -174,7 +177,7 @@ async fn keep(
 
 #[allow(clippy::infinite_loop, reason = "the caller cancels it")]
 async fn links(
-    (identity, versions): (Identity, Versions),
+    (identity, versions, clock): (Identity, Versions, Arc<dyn crate::clock::Clock>),
     name: InstanceName,
     address: String,
     outbox: &Outbox,
@@ -190,7 +193,7 @@ async fn links(
         match calls.refusing(DOWN, chat.unlinked(dialled)).await {
             Ok(link) => {
                 tracing::info!(service.peer.name = %name, "service instance linked");
-                let linked = Instant::now();
+                let linked = clock.now();
                 // Before `up`, so that whoever waits for it can claim.
                 outbox.set_linked(link.version() >= CLAIMS);
                 up.send_replace(true);
@@ -207,9 +210,8 @@ async fn links(
                     exception.message = why,
                     "service instance unlinked"
                 );
-                // A link that ends at once, such as on a write that the
-                // service cannot make, is not tried again at once for ever.
-                if progressed || linked.elapsed() > RETRY.1 {
+                // A link that fails at once, such as on a write, is not tried at once again.
+                if progressed || clock.since(linked) > RETRY.1 {
                     wait = RETRY.0;
                 }
             }
@@ -222,7 +224,7 @@ async fn links(
                 );
             }
         }
-        let pause = chat.unlinked(tokio::time::sleep(wait));
+        let pause = chat.unlinked(crate::clock::sleep(wait));
         calls.refusing(DOWN, pause).await;
         wait = (wait * 2).min(RETRY.1);
     }

@@ -211,7 +211,7 @@ pub struct Offered {
 }
 
 impl State {
-    /// The number of the plugin that holds the station hook of the block at `pos`.
+    /// The number of the plugin that holds `hook` of the block at `pos`: a station, or growth.
     pub(crate) fn station(&self, world: &str, pos: Pos, hook: BlockHook) -> Option<u16> {
         let chunks = self.chunks.get(world)?;
         let state = BlockView::state(chunks, pos)?;

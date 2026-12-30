@@ -6,7 +6,7 @@
 mod cache;
 mod profiles;
 
-use crate::clock::SystemClock;
+use crate::clock::Clock;
 use std::sync::mpsc::{Receiver, sync_channel};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
@@ -28,6 +28,7 @@ pub(crate) struct Names {
     runtime: Handle,
     service: Arc<SessionService>,
     cache: Arc<Cache>,
+    clock: Arc<dyn Clock>,
 }
 
 /// The cache and the file behind it.
@@ -43,10 +44,10 @@ struct Cache {
 /// # Errors
 ///
 /// The HTTP client cannot be built.
-pub(crate) fn of(config: &Config) -> anyhow::Result<Arc<Names>> {
+pub(crate) fn of(config: &Config, clock: Arc<dyn Clock>) -> anyhow::Result<Arc<Names>> {
     let online = config.mode == Mode::Online;
     let (url, timeout) = (&config.services_discovery_url, config.session_timeout);
-    let service = SessionService::new(url, timeout, Arc::new(SystemClock))?;
+    let service = SessionService::new(url, timeout, Arc::clone(&clock))?;
     let players = if online {
         UserCache::read(&config.user_cache_file)
     } else {
@@ -63,6 +64,7 @@ pub(crate) fn of(config: &Config) -> anyhow::Result<Arc<Names>> {
         runtime: Handle::current(),
         service: Arc::new(service),
         cache: Arc::new(cache),
+        clock,
     }))
 }
 

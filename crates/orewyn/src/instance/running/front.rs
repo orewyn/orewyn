@@ -1,6 +1,7 @@
 //! Where an instance takes its connections: players at the edge, or proxies on a
 //! game instance, which runs no Java protocol code.
 
+use crate::clock::Clock;
 use std::net::SocketAddr;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -38,6 +39,7 @@ pub(crate) struct Parts<'a> {
     pub(crate) registries: &'a crate::model::RegistrySync,
     /// The players that a game instance holds in the cluster service.
     pub(crate) players: Option<cluster::PlayerHolds>,
+    pub(crate) clock: Arc<dyn Clock>,
 }
 
 /// The open listener of an instance.
@@ -59,14 +61,20 @@ pub(super) enum Front {
 impl Front {
     #[cfg_attr(
         not(feature = "java"),
-        allow(unused_variables, reason = "only players are measured")
+        allow(unused_variables, reason = "only players are measured and timed")
     )]
-    pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
+    pub(super) fn prepare(
+        config: &Config,
+        metrics: &Metrics,
+        clock: &Arc<dyn Clock>,
+    ) -> anyhow::Result<Self> {
         if matches!(config.cluster, Cluster::Game { .. }) {
             return Ok(Self::Proxies);
         }
         #[cfg(feature = "java")]
-        return Ok(Self::Players(Box::new(Java::prepare(config, metrics)?)));
+        return Ok(Self::Players(Box::new(Java::prepare(
+            config, metrics, clock,
+        )?)));
         #[cfg(not(feature = "java"))]
         cluster::refuse_without_java().map(|()| Self::Proxies)
     }
@@ -101,6 +109,7 @@ impl Front {
                     shutdown.clone(),
                     (tasks.clone(), drain.clone()),
                     (parts.link, parts.access, parts.players, view),
+                    parts.clock,
                 )
                 .await?;
                 Ok(Listening {
