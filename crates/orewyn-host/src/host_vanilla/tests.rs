@@ -87,7 +87,7 @@ fn the_block_registry_is_that_of_the_report_or_of_the_instance() {
 
     // The registry that the instance holds is answered without the report.
     let held = VanillaFiles::default();
-    held.set_blocks(&Arc::new(from_report.clone()));
+    held.set_blocks(&from_report);
     let answered = BlockRegistry::from_packed(&held.blocks().unwrap()).unwrap();
     assert_eq!(answered, from_report);
 }

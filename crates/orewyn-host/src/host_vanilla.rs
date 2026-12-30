@@ -33,9 +33,7 @@ pub struct VanillaFiles {
     /// `dir` with its links resolved, once the data is known to be current.
     root: OnceLock<PathBuf>,
     cache: Mutex<Cache>,
-    /// The registry of the instance, when it has one.
-    blocks: OnceLock<Arc<BlockRegistry>>,
-    /// The registry of `blocks`, or else of the block report, as `blocks` answers it.
+    /// The block registry as `blocks` answers it.
     packed: OnceLock<Vec<u8>>,
 }
 
@@ -55,23 +53,26 @@ impl VanillaFiles {
         })
     }
 
-    /// Has `blocks` answer with this registry, so that it parses no report.
-    pub(crate) fn set_blocks(&self, blocks: &Arc<BlockRegistry>) {
-        self.blocks.get_or_init(|| Arc::clone(blocks));
+    /// Has `blocks` answer with the registry of the instance, so that it parses no report.
+    /// It is packed here, so that no plugin waits for that.
+    pub(crate) fn set_blocks(&self, blocks: &BlockRegistry) {
+        match blocks.packed() {
+            Ok(packed) => _ = self.packed.get_or_init(|| packed),
+            Err(why) => tracing::warn!(
+                exception.message = %why,
+                "the block registry was not packed, so the report is read for it"
+            ),
+        }
     }
 
     fn blocks(&self) -> Result<Vec<u8>, String> {
         if let Some(packed) = self.packed.get() {
             return Ok(packed.clone());
         }
-        let packed = if let Some(blocks) = self.blocks.get() {
-            blocks.packed()
-        } else {
-            let (report, _) = self.file("reports/blocks.json")?;
-            let text = std::fs::read_to_string(report).map_err(|e| e.to_string())?;
-            BlockRegistry::from_report(&text).and_then(|b| b.packed())
-        }
-        .map_err(|e| e.to_string())?;
+        let (report, _) = self.file("reports/blocks.json")?;
+        let text = std::fs::read_to_string(report).map_err(|e| e.to_string())?;
+        let packed = BlockRegistry::from_report(&text).and_then(|b| b.packed());
+        let packed = packed.map_err(|e| e.to_string())?;
         Ok(self.packed.get_or_init(|| packed).clone())
     }
 

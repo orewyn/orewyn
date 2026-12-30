@@ -20,7 +20,11 @@ pub(crate) fn load_data(
         on.any(|m| m.permissions.request.contains(permission))
     };
     // Before the plugins start, which would else wait for the report to be parsed again.
-    if let Some(paths) = &pipeline.paths {
+    if let Some(paths) = pipeline
+        .paths
+        .as_ref()
+        .filter(|_| wants("host:vanilla-data/read"))
+    {
         pipeline.services.vanilla.set_blocks(&paths.blocks);
     }
     // Always: the first block that breaks would read them in its tick (ADR-0430).
