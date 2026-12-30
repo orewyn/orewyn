@@ -8,9 +8,6 @@ on:
     # Friday, one o'clock at night.
     - cron: "0 1 * * 5"
       timezone: Europe/London
-  # Temporary: proves the builds on this branch.
-  push:
-    branches: [claude/project-thread-r4z3bx]
   workflow_dispatch:
     inputs:
       dry-run:

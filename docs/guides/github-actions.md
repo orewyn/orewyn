@@ -100,7 +100,7 @@ No label takes v0 to v1. To make the first v1 release, add a file `VERSION` to t
 |---|---|---|---|
 | Linux with glibc 2.28 or newer | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | Linux | Yes |
 | Windows | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | Windows | Yes |
-| macOS | `x86_64-apple-darwin`, `aarch64-apple-darwin` | Linux | No |
+| macOS 11 or newer | `x86_64-apple-darwin`, `aarch64-apple-darwin` | Linux | No |
 
 [`build-release.sh`](../../.github/scripts/build-release.sh) builds them. Zig is the linker for Linux and macOS ([`release-tools.txt`](../../.github/scripts/release-tools.txt)), so no job needs a macOS runner. Zig has no Apple frameworks, and Apple's may not be copied, so [`macos-frameworks`](../../.github/scripts/macos-frameworks) names the functions that the programs call. When the link for macOS fails with an undefined symbol of a framework, add its name there. The programs carry the version of the release; `Cargo.toml` on main does not change. Each week the full suite has run on x86-64 Linux only ([ADR-3469](../adr/ADR-3469-a-release-each-week-for-linux-windows-and-macos.md)).
 
