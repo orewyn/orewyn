@@ -12,9 +12,17 @@ fn find(parent: &BTreeMap<PluginId, PluginId>, id: &PluginId) -> PluginId {
     at
 }
 
+/// Puts the groups of `a` and `b` together, under the lower of their two roots.
+fn join(parent: &mut BTreeMap<PluginId, PluginId>, a: &PluginId, b: &PluginId) {
+    let (a, b) = (find(parent, a), find(parent, b));
+    if a != b {
+        let (low, high) = if a < b { (a, b) } else { (b, a) };
+        parent.insert(high, low);
+    }
+}
+
 /// The groups of the
 /// graph of `requires`, `optional` and `provides`. One number for each plugin.
-// complexity: 21, from before the limit (#1446)
 pub(crate) fn components(manifests: &[&orewyn_contracts::Manifest]) -> BTreeMap<PluginId, usize> {
     let mut parent: BTreeMap<PluginId, PluginId> = BTreeMap::new();
     for m in manifests {
@@ -29,11 +37,7 @@ pub(crate) fn components(manifests: &[&orewyn_contracts::Manifest]) -> BTreeMap<
     for m in manifests {
         for c in m.requires.keys().chain(m.optional.keys()) {
             if let Some(p) = provider.get(c.as_str()) {
-                let (a, b) = (find(&parent, &m.id), find(&parent, p));
-                if a != b {
-                    let (low, high) = if a < b { (a, b) } else { (b, a) };
-                    parent.insert(high, low);
-                }
+                join(&mut parent, &m.id, p);
             }
         }
     }

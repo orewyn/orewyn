@@ -72,6 +72,20 @@ impl Heightmaps {
         }
     }
 
+    /// Sets the value of one column (`x` and `z` 0 to 15) of a map that is set. The map is
+    /// written in place, and copied first only where a clone shares it.
+    pub fn set(&mut self, kind: HeightmapKind, x: usize, z: usize, value: u16) {
+        let at = (z & 15) * 16 + (x & 15);
+        let Some(map) = &mut self.maps[kind as usize] else {
+            return;
+        };
+        if map.get(at).is_some_and(|old| *old != value)
+            && let Some(old) = Arc::make_mut(map).get_mut(at)
+        {
+            *old = value;
+        }
+    }
+
     /// The whole map of a kind, in `z * 16 + x` order, if it is set.
     #[must_use]
     pub fn map(&self, kind: HeightmapKind) -> Option<&[u16; 256]> {

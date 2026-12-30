@@ -119,11 +119,52 @@ impl TabList {
         });
         entries.collect()
     }
+
+    /// Adds what `me` has to be told since `told`, and keeps it there.
+    fn tell(
+        &self,
+        me: &Player,
+        told: &mut Told,
+        hidden: &Hidden,
+        out: &mut Outbox,
+        commands: &mut Vec<(EntityId, PlayerCommand)>,
+    ) {
+        if told.at == self.version {
+            return;
+        }
+        told.at = self.version;
+        // ponytail: one who joins again stays named until this pass, under a tick;
+        // have the edge read the rules at the join if that matters.
+        let vanished = hidden.vanished(me.uuid);
+        if vanished != told.vanished {
+            told.vanished = vanished;
+            commands.push((me.entity, PlayerCommand::Vanished(vanished)));
+        }
+        let now = self.view(me.entity, told, hidden);
+        let list = out.first(me.entity);
+        for (e, entry) in &told.entries {
+            if !now.contains_key(e) {
+                list.push(Tracked::Unlist(entry.uuid));
+            }
+        }
+        for (e, entry) in &now {
+            if told.entries.get(e) != Some(entry) {
+                list.push(Tracked::List(Box::new(entry.clone())));
+            }
+        }
+        told.entries = now;
+        let header = self.overrides.header(me.entity);
+        let header = header.or_else(|| self.joined.get(&me.entity)).cloned();
+        if header != told.header {
+            told.header.clone_from(&header);
+            let (header, footer) = shown(header);
+            commands.push((me.entity, PlayerCommand::TabList { header, footer }));
+        }
+    }
 }
 
 impl State {
     /// The changes of the tab list of each client, which open its outbox.
-    // complexity: 27, from before the limit (#1446)
     pub(super) fn tab_list_changes(&mut self, players: &[Player]) -> Outbox {
         let roster = players.iter().map(|p| (p.entity, (p.uuid, p.mode)));
         let roster = roster.collect();
@@ -151,36 +192,13 @@ impl State {
         let mut commands = Vec::new();
         for me in players {
             let mut told = tab.told.remove(&me.entity).unwrap_or_default();
-            if told.at != tab.version {
-                told.at = tab.version;
-                // ponytail: one who joins again stays named until this pass, under a tick;
-                // have the edge read the rules at the join if that matters.
-                let vanished = self.tracking.hidden.vanished(me.uuid);
-                if vanished != told.vanished {
-                    told.vanished = vanished;
-                    commands.push((me.entity, PlayerCommand::Vanished(vanished)));
-                }
-                let now = tab.view(me.entity, &told, &self.tracking.hidden);
-                let list = out.first(me.entity);
-                for (e, entry) in &told.entries {
-                    if !now.contains_key(e) {
-                        list.push(Tracked::Unlist(entry.uuid));
-                    }
-                }
-                for (e, entry) in &now {
-                    if told.entries.get(e) != Some(entry) {
-                        list.push(Tracked::List(Box::new(entry.clone())));
-                    }
-                }
-                told.entries = now;
-                let header = tab.overrides.header(me.entity);
-                let header = header.or_else(|| tab.joined.get(&me.entity)).cloned();
-                if header != told.header {
-                    told.header.clone_from(&header);
-                    let (header, footer) = shown(header);
-                    commands.push((me.entity, PlayerCommand::TabList { header, footer }));
-                }
-            }
+            tab.tell(
+                me,
+                &mut told,
+                &self.tracking.hidden,
+                &mut out,
+                &mut commands,
+            );
             tab.told.insert(me.entity, told);
         }
         for (player, command) in commands {

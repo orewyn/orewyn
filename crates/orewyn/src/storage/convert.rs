@@ -52,7 +52,6 @@ pub struct ConvertReport {
 /// # Errors
 ///
 /// Fails when a provider cannot list, read or write.
-// complexity: 21, from before the limit (#1446)
 pub fn convert(
     source: &dyn WorldStorage,
     target: &dyn WorldStorage,
@@ -82,17 +81,7 @@ pub fn convert(
         for batch in receive {
             let (chunks, skipped) = batch?;
             report.skipped += skipped;
-            for chunk in &chunks {
-                for what in target.losses(chunk) {
-                    *report.lost.entry(what).or_default() += 1;
-                }
-            }
-            report.written += chunks.len();
-            pending.extend(chunks);
-            if !target.saves_whole() {
-                target.save(world, &pending).map_err(ConvertError::Target)?;
-                pending.clear();
-            }
+            write(target, world, chunks, &mut pending, &mut report)?;
             progress(Progress {
                 done: report.written + report.skipped,
                 total,
@@ -104,6 +93,29 @@ pub fn convert(
         target.save(world, &pending).map_err(ConvertError::Target)?;
     }
     Ok(report)
+}
+
+/// Takes in one batch that was read: counts it and saves it, unless the target saves a world
+/// whole, which leaves it in `pending`.
+fn write(
+    target: &dyn WorldStorage,
+    world: &str,
+    chunks: Vec<Chunk>,
+    pending: &mut Vec<Chunk>,
+    report: &mut ConvertReport,
+) -> Result<(), ConvertError> {
+    for chunk in &chunks {
+        for what in target.losses(chunk) {
+            *report.lost.entry(what).or_default() += 1;
+        }
+    }
+    report.written += chunks.len();
+    pending.extend(chunks);
+    if !target.saves_whole() {
+        target.save(world, pending).map_err(ConvertError::Target)?;
+        pending.clear();
+    }
+    Ok(())
 }
 
 /// The chunks of `group` that the target does not have, and how many it has.

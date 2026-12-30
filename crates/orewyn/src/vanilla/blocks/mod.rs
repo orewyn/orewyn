@@ -5,6 +5,7 @@
 //! behaviour's milestone; a test keeps it complete. Plants stand by world generation's rules.
 
 mod biomes;
+mod by_state;
 mod data;
 mod dispense;
 mod families;

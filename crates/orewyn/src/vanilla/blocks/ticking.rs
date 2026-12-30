@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::{BlockView, Effect, Held, ItemUse, Lid, Pos
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::families::growth::{self, Cx, Dice};
-use super::families::{eyeblossom, fluid};
+use super::families::{self, eyeblossom, fluid};
 use super::family::family;
 use super::{VanillaBlocks, sounds};
 
@@ -165,7 +165,7 @@ impl VanillaBlocks {
     // test surface: tests hold `coverage.txt` to the rules that run.
     pub fn family_of(&self, block: &str) -> Option<&'static str> {
         let state = self.data.states.default_state(block)?;
-        let row = self.data.families.of(state);
+        let row = families::of(&self.data.families, state);
         Some(row.map_or("plain", |(class, _)| class))
     }
 }
