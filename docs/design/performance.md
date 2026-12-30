@@ -364,6 +364,14 @@ One void world, no plugin, release build of 4a4ef3d, 4-core x86-64 cloud machine
 | Tags and recipe files (`Content::load`) | 0.19 G | 4 % |
 | The rest: behaviour, light and shape reports, registries, tables made from tags | 1.33 G | 25 % |
 
+The block registry is the first table in that file. Release builds of 22d8a27 without and with it, the same start on the same kind of machine, measured the same way (under callgrind the start ends at the plugin host, which valgrind cannot map the memory for):
+
+| | From `blocks.json` | From `prepared.bin` |
+|---|---|---|
+| Instructions of the block registry (`read_blocks`) | 727 M | 36 M |
+| Instructions up to the start of the plugin host | 3.74 G | 3.05 G |
+| Time until the instance listens (median of nine starts) | 569 ms | 505 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
