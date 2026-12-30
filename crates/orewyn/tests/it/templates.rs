@@ -1,5 +1,7 @@
 //! Temporary worlds from templates: what clients see in each copy.
 
+mod waiting;
+
 use crate::common;
 use crate::common::clock;
 use crate::common::clock::count_ticks;
@@ -167,7 +169,14 @@ async fn export_stored_write(out: &str, stored: u32, more: &str) -> Schematic {
         .unwrap();
     let (_ann, _) = join(&instance, "Ann").await;
 
-    let file = Path::new(out).join("spawn.schem");
+    let schematic = exported(&Path::new(out).join("spawn.schem")).await;
+    instance.shutdown().await;
+    std::fs::remove_dir_all(out).unwrap();
+    schematic
+}
+
+/// The schematic at `file`, once the instance has written it.
+async fn exported(file: &Path) -> Schematic {
     let until = clock::now() + Duration::from_secs(20);
     while !file.exists() {
         assert!(
@@ -177,10 +186,7 @@ async fn export_stored_write(out: &str, stored: u32, more: &str) -> Schematic {
         );
         clock::sleep(Duration::from_millis(50)).await;
     }
-    let schematic = Schematic::read(&std::fs::read(&file).unwrap()).unwrap();
-    instance.shutdown().await;
-    std::fs::remove_dir_all(out).unwrap();
-    schematic
+    Schematic::read(&std::fs::read(file).unwrap()).unwrap()
 }
 
 #[tokio::test]

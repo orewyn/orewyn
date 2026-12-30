@@ -7,10 +7,9 @@ use orewyn::tools::testclient::protocol::generated::types::{BlockFace, Container
 use orewyn::tools::testclient::{BookSeen, Dropped, Screen, Seen, Stack, TestClient};
 
 use super::barrier::Heard;
-use super::building::item;
-use super::clock;
 use super::movement::PATIENCE;
 use super::worlds::seen;
+use super::{building::item, clock};
 
 /// The window that a client was last told about, and the contents of its own inventory.
 pub struct Player {
