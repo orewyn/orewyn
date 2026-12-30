@@ -38,9 +38,14 @@ impl KeptFormat for VanillaContainers {
     }
 }
 
+/// The loot table that a block entity has still to be filled from.
+pub(super) fn table(c: &NbtCompound) -> Option<&str> {
+    c.get("LootTable")?.as_str()
+}
+
 /// The loot table and seed of a block entity, and the block entity without them.
 pub(super) fn take(mut c: NbtCompound) -> Option<(String, i64, Vec<u8>)> {
-    let table = c.get("LootTable")?.as_str()?.to_owned();
+    let table = table(&c)?.to_owned();
     let seed = int(c.get("LootTableSeed")).unwrap_or(0);
     c.remove("LootTable");
     c.remove("LootTableSeed");

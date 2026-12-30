@@ -102,7 +102,7 @@ impl Session {
         if lamp {
             assert!(self.chunks.set_block(LAMP, 1).is_some());
         }
-        self.chunks.relight(&self.pool);
+        self.chunks.relight(&self.pool, true);
         let [_, y, _] = LAMP;
         let home = self.chunks.full(HOME);
         self.light

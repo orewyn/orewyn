@@ -72,13 +72,16 @@ impl WorldChunks {
     }
 
     /// Brings the light up to date with the changes of the tick and returns the chunks whose
-    /// light differs.
-    pub(crate) fn relight(&mut self, pool: &Pool) -> Vec<Relit> {
+    /// light differs. With `whole`, some of the chunks that wait to be lit as a whole are too:
+    /// once in a tick, so that [`PER_TICK`] holds.
+    pub(crate) fn relight(&mut self, pool: &Pool, whole: bool) -> Vec<Relit> {
         let changes = std::mem::take(&mut self.light_changes);
         let updates = self.updatable(changes);
         let mut masks = Masks::new();
         self.update_light(&updates, &mut masks);
-        self.light_whole(pool, &mut masks);
+        if whole {
+            self.light_whole(pool, &mut masks);
+        }
         masks
             .into_iter()
             .map(|(pos, (sky, block))| Relit { pos, sky, block })
