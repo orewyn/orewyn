@@ -185,7 +185,10 @@ impl View {
             if let (Some(old), Some(blocks)) = (old, &self.replaced)
                 && blocks.block_name(old) != blocks.block_name(state)
             {
-                chunk.block_entities.remove(&BlockPos { x, y, z });
+                let at = BlockPos { x, y, z };
+                if chunk.block_entities.contains_key(&at) {
+                    chunk.block_entities.make_mut().remove(&at);
+                }
             }
         }
     }

@@ -234,6 +234,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-command-ports"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-command-values"
 version = "0.0.2"
 dependencies = [

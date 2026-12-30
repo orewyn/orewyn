@@ -11,7 +11,8 @@ use crate::kernel::tick::State;
 use crate::model::JigsawSettings;
 use crate::model::item::ContainerFormat;
 use crate::model::{
-    ClientAction, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
+    ClientAction, GameTests, Structure, TestBlockMode, TestDefinition, TestDescription,
+    TestInstance,
 };
 
 mod buttons;
@@ -23,6 +24,7 @@ mod run;
 mod save;
 mod start;
 
+pub(crate) use find::loaded_with;
 pub use plugins::TestAsk;
 pub(crate) use run::{TestRun, translated};
 
@@ -57,6 +59,14 @@ fn always_pass() -> TestDefinition {
         rotation: StructureRotation::None,
         sky_access: false,
     }
+}
+
+/// The test instance `id` of `tests`, or the built-in one.
+pub(crate) fn definition_in(tests: Option<&dyn GameTests>, id: &str) -> Option<TestDefinition> {
+    if id == ALWAYS_PASS {
+        return Some(always_pass());
+    }
+    tests?.find(id)
 }
 
 /// The block entity that a test block or test instance block named `name` has when it is set.
@@ -128,11 +138,7 @@ impl State {
 
     /// The test instance named `test`.
     pub(crate) fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
-        let id = test?;
-        if id == ALWAYS_PASS {
-            return Some(always_pass());
-        }
-        self.player_settings.tests.as_ref()?.find(id)
+        definition_in(self.player_settings.tests.as_deref(), test?)
     }
 
     /// The test of the block with `data`, turned as the test and then the block say.

@@ -47,7 +47,7 @@ fn round(subject: &Subject<'_>, n: usize) -> Vec<Chunk> {
             c.set_block(block.x, block.y, block.z, subject.blocks[n % 2]);
         }
         let len = BALLAST + (n * 7 + i) % 9 * 4096;
-        c.block_entities = ballast(pos, n % 2, len);
+        c.block_entities = ballast(pos, n % 2, len).into();
         c
     });
     chunks.collect()

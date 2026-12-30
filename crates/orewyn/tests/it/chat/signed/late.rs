@@ -16,6 +16,6 @@ async fn a_session_announced_before_the_keys_are_read_is_announced_again() {
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     ann.say("hi").await.unwrap();
     let expected = [line(ChatKind::Signed, "<Ann> hi", Some(ANN))];
-    assert_eq!(lines(&mut ann).await, expected);
+    assert_eq!(lines(&mut ann, 1).await, expected);
     instance.shutdown().await;
 }

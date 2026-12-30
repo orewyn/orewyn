@@ -81,8 +81,8 @@ async fn run(instance: &Instance, client: &mut TestClient, line: &str, count: us
 async fn a_client_follows_another_player_at_every_distance() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    assert!(told(&seen(&mut ann, 300).await).is_empty(), "nobody else");
     let mut bob = joined(&instance, "Bob").await;
+    // This is the first that Ann is told: there is no waypoint while nobody else is there.
     assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, block(0))]);
 
     let tp = |x: &str| format!("tp Bob {x} 63 0.5");

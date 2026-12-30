@@ -17,6 +17,7 @@ use crate::common::worlds::message;
 use crate::structure_blocks::{press, screen};
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 
+mod command_ports;
 mod game_tests;
 mod reload;
 mod written;
@@ -54,7 +55,16 @@ fn packs(world: &Path) {
 /// An instance with the data packs that `fill` writes, and Ann in it as an operator. The
 /// folders are removed when they are dropped, so the test holds them while it runs.
 async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient, (Dir, Lists)) {
-    let dir = plugins::package_of("orewyn_test_data_packs");
+    started_with("orewyn_test_data_packs", name, fill).await
+}
+
+/// [`started`] with the test plugin of `package`.
+async fn started_with(
+    package: &str,
+    name: &str,
+    fill: fn(&Path),
+) -> (Instance, TestClient, (Dir, Lists)) {
+    let dir = plugins::package_of(package);
     let world = dir.path.join("world");
     std::fs::create_dir_all(&world).unwrap();
     fill(&world);

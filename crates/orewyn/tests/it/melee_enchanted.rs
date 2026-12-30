@@ -80,7 +80,7 @@ async fn hit(d: &mut Duel) -> (Vec<Fought>, Vec<Fought>) {
     (fought(&mut d.ann).await, bob)
 }
 
-fn assert_health(got: &[Fought], expected: f32) {
+pub(crate) fn assert_health(got: &[Fought], expected: f32) {
     let first = health(got).first().copied();
     assert!(
         first.is_some_and(|h| (h - expected).abs() < 0.01),

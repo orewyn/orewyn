@@ -33,8 +33,11 @@
         { "title": "Periodic saves off the tick", "status": "built" },
         { "title": "Stored chunks load off the tick", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
+        { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
+        { "title": "Chunks of a plugin generator cost little more than its own work", "status": "open" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
+        { "title": "A block change copies one chunk section", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -119,6 +122,7 @@
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Swimming guardians, turtles, frogs, tadpoles and nautiluses for plugins", "status": "built" },
+        { "title": "Heads of the Wither that plugins turn", "status": "built" },
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Ender dragon that flies, with hit parts and phases for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
@@ -158,7 +162,8 @@
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
         { "title": "Particles of the potion death effects", "status": "open" },
-        { "title": "Enchantments and damage types that plugins add", "status": "built" }
+        { "title": "Enchantments and damage types that plugins add", "status": "built" },
+        { "title": "Looting and fortune that count for an added enchantment", "status": "open" }
       ]
     },
     {
@@ -174,12 +179,13 @@
         { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
+        { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
         { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "built" },
-        { "title": "Removing a signed chat message", "status": "open" },
+        { "title": "Removing a signed chat message", "status": "built" },
         { "title": "Signatures of /msg and its kin", "status": "built" },
         { "title": "Chat and command spam limits that the admin sets", "status": "built" },
         { "title": "Spam limits that plugins change for a player", "status": "open" }
@@ -214,7 +220,7 @@
         { "title": "Compiling plugins before a start", "status": "built" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },
-        { "title": "Plugins write JSON settings", "status": "open" },
+        { "title": "Plugins write JSON and YAML settings", "status": "built" },
         { "title": "The time of each tick step", "status": "built" }
       ]
     },

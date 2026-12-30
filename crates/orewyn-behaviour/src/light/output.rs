@@ -1,6 +1,7 @@
 //! From the bit planes of levels back to the light of the chunk.
 
 use orewyn_shared::world::{LIGHT_BYTES, SectionLight};
+use std::sync::Arc;
 
 use crate::vanilla::light::bits::{ONES, spread_bits};
 use crate::vanilla::light::grid::{Grid, WIDTH};
@@ -34,9 +35,9 @@ fn section(planes: &Planes, s: usize) -> SectionLight {
     if words.iter().all(|w| *w == first * ONES) {
         return SectionLight::Uniform(u8::try_from(first).unwrap_or(0));
     }
-    let mut data = Box::new([0u8; LIGHT_BYTES]);
+    let mut data = [0u8; LIGHT_BYTES];
     for (bytes, word) in data.as_chunks_mut::<8>().0.iter_mut().zip(words) {
         *bytes = word.to_le_bytes();
     }
-    SectionLight::Data(data)
+    SectionLight::Data(Arc::new(data))
 }

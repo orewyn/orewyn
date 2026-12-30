@@ -232,6 +232,8 @@ This gives the plugin `acme:arena` the enchantment `acme:zap`.
 
 A plugin with a wrong file does not load, and the log names the file and the reason. Two plugins that add the same entry stop the start. A data pack with an entry of the same ID wins over the plugin's.
 
+An added enchantment or damage type [counts in a fight](../worlds.md#added-entries-in-a-fight) as one of vanilla's with the same data does.
+
 The entries hold until the instance stops, also when you turn the plugin off. A reload of new code with the same files works; a reload that changes an entry or a tag is refused, and needs a restart. The section of the files is at most 1 MiB and 1024 files.
 
 A native plugin returns the same files from `NativePlugin::data`.
@@ -276,7 +278,7 @@ The function needs no `ctx`, so a world generator and a job call it too, and dec
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml`, `config.json`, `config.yml` or `config.yaml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists, and `ctx.config_tree("kits/pvp.json")` does the same for a JSON file, or a `.yml` or `.yaml` one; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
 
-With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. It writes TOML only: while the admin has `config.json` or a YAML file, a key of `config.toml` that their file does not set is an error, so read a setting with a default. The key is there from the next tick, when `settings_changed` runs.
+With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks, to a TOML, JSON or YAML file. The value is TOML text for each format. It returns `false` when the key is set. Name `config.toml`: the key goes to whichever settings file the admin has. The comment goes above the key; JSON has no comments, so it is left out there. The key is there from the next tick, when `settings_changed` runs. The call fails and changes nothing when the key needs a YAML table written as `{...}`, or when the key or a table of it is `null` or has no value, so decide whether such a file should stop your plugin ([ADR-2817](../../adr/ADR-2817-plugins-add-keys-to-json-and-yaml.md)).
 
 A change on disk runs `#[orewyn::settings_changed]`, and every read then gives the new values.
 
@@ -420,6 +422,8 @@ fn found(ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
 A plugin runs the game tests of data packs, as `/test` does (permission `host:tests/run`). A test runs at a test instance block, at a position that the plugin chooses. `ctx.run_test(world, at, "acme:doors", tag)` places the block and the structure and runs it. `ctx.rerun_test` runs the block that is there, with its settings. `reset_test` places the structure anew, `clear_test` takes block and structure away, and `stop_tests` stops the tests of every world. One test runs at a time, so a run stops the one before it. The changes are made at the end of the tick, at most 64 for each plugin ([ADR-0822](../../adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
 
 With a `tag` other than 0, the result arrives in a later tick at `#[orewyn::test_ended]`: passed, failed with vanilla's words, stopped, or not run with the reason.
+
+A command answers at once, so ask `ctx.check_test(world, at, "acme:doors")` first: its error is why the run would not start. A [test environment](../worlds.md#data-packs) function cannot run, reset, clear or stop tests, and `ctx.in_test_environment()` says whether such a function runs the command ([ADR-3186](../../adr/ADR-3186-calls-for-the-command-ports.md)).
 
 ```rust
 use orewyn::game_tests::{Ended, Outcome};

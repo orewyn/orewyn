@@ -3,6 +3,7 @@
 #![expect(clippy::indexing_slicing, reason = "a test")]
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::protocol::{Nbt, NbtCompound, OptionalNbt, encode_to_vec};
 use orewyn_shared::world::{
@@ -82,20 +83,20 @@ fn sky_sent(c: &Chunk) -> (Vec<bool>, usize) {
 fn the_open_sky_above_the_terrain_is_not_sent() {
     let mut c = chunk();
     let layers = c.light.sky.len();
-    c.light.sky = vec![SectionLight::Uniform(15); layers];
-    c.light.block = vec![SectionLight::Uniform(0); layers];
-    c.light.sky[0] = SectionLight::Uniform(0);
-    c.light.sky[1] = SectionLight::Data(Box::new([0x5F; 2048]));
+    c.light.make_mut().sky = vec![SectionLight::Uniform(15); layers];
+    c.light.make_mut().block = vec![SectionLight::Uniform(0); layers];
+    c.light.make_mut().sky[0] = SectionLight::Uniform(0);
+    c.light.make_mut().sky[1] = SectionLight::Data(Arc::new([0x5F; 2048]));
     // Fully lit, but below a layer that is not: a client would read it from that layer.
-    c.light.sky[2] = SectionLight::Uniform(15);
-    c.light.sky[3] = SectionLight::Data(Box::new([0xFF; 2048]));
+    c.light.make_mut().sky[2] = SectionLight::Uniform(15);
+    c.light.make_mut().sky[3] = SectionLight::Data(Arc::new([0xFF; 2048]));
     let (mask, sent) = sky_sent(&c);
     let mut want = vec![false; layers];
     want[1..4].fill(true);
     assert_eq!(mask, want);
     assert_eq!(sent, 3);
 
-    c.light.sky = vec![SectionLight::Uniform(15); layers];
+    c.light.make_mut().sky = vec![SectionLight::Uniform(15); layers];
     assert_eq!(sky_sent(&c), (vec![false; layers], 0), "a chunk of air");
 }
 
@@ -124,7 +125,9 @@ fn a_block_entity_is_sent_with_its_type_and_without_its_loot() {
             z: pos.2,
         };
         let nbt = encode_to_vec(data);
-        c.block_entities.insert(pos, BlockEntity { pos, nbt });
+        c.block_entities
+            .make_mut()
+            .insert(pos, BlockEntity { pos, nbt });
     }
     let packet = level_chunk(&c, Some(&reg)).expect("packet");
     let sent: Vec<_> = packet.chunk.block_entities.iter().collect();
@@ -162,7 +165,9 @@ fn a_moving_block_is_sent_without_the_block_entity_it_carries() {
     let pos = BlockPos { x: 1, y: 2, z: 3 };
     let mut c = chunk();
     let nbt = encode_to_vec(&saved);
-    c.block_entities.insert(pos, BlockEntity { pos, nbt });
+    c.block_entities
+        .make_mut()
+        .insert(pos, BlockEntity { pos, nbt });
     let packet = level_chunk(&c, Some(&reg)).expect("packet");
     let data: Vec<_> = packet
         .chunk
