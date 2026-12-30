@@ -7,7 +7,7 @@ mod strike;
 use orewyn_shared::world::behaviour::Held;
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
-use crate::kernel::{Footstep, HeldCall, Lent, PluginFault};
+use crate::kernel::{ClickAt, Footstep, HeldCall, Lent, PluginFault};
 
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::{ContractError, Handle};
@@ -15,8 +15,8 @@ use crate::plugin::host::cell::Cell;
 use crate::plugin::host::convert::client::footstep::{WitHeld, WitStep};
 use crate::plugin::host::copy::Copy;
 use crate::plugin::host::deadline::arm;
-use crate::plugin::host::dispense_cost::WitCost;
 use crate::plugin::host::host_level::WitWorld;
+use crate::plugin::host::item_cost::WitCost;
 
 /// The interface that a plugin with claims exports.
 pub(crate) const BEHAVIOUR: &str = "orewyn:block/behaviour";
@@ -36,7 +36,16 @@ type Batch<'a> = (WitWorld, u64, &'a [u64]);
 type Steps<'a> = (WitWorld, u64, &'a [WitStep]);
 
 type Done = (Result<(), String>,);
-type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, bool, &'a str);
+type Use<'a> = (
+    WitWorld,
+    u64,
+    u64,
+    WitWorld,
+    u8,
+    (f32, f32, f32),
+    bool,
+    &'a str,
+);
 type Taken = (Result<bool, String>,);
 type Dispense<'a> = (WitWorld, u64, u64, u8, &'a str);
 type Cost = (Result<Option<WitCost>, String>,);
@@ -154,22 +163,27 @@ impl Cell {
         })
     }
 
-    /// Calls `use-block`; whether the plugin took the use.
+    /// Calls `use-block`; what the use costs, if the plugin took it.
     pub(crate) fn block_use(
         &mut self,
         level: &Lent,
         seed: u64,
         at: u64,
         player: Handle,
-        hand: (u8, bool),
+        click: ClickAt,
         item: &str,
-    ) -> Result<bool, PluginFault> {
+    ) -> Result<Option<Held>, PluginFault> {
         self.claim_call(|copy| {
-            let (face, off_hand) = hand;
+            let ClickAt {
+                face,
+                cursor: [x, y, z],
+                off_hand,
+            } = click;
+            let player = player.into();
             let params =
-                |world| -> Use<'_> { (world, seed, at, player.into(), face, off_hand, item) };
-            copy.with_level::<_, Taken>(level, BEHAVIOURS, BlockHook::Use.export(), params)
-                .map(|(r,)| r)
+                |world| -> Use<'_> { (world, seed, at, player, face, (x, y, z), off_hand, item) };
+            copy.with_level::<_, Cost>(level, BEHAVIOURS, BlockHook::Use.export(), params)
+                .map(|(r,)| r.map(|cost| cost.map(Held::from)))
         })
     }
 
@@ -199,9 +213,11 @@ impl Cell {
     ) -> Result<u32, PluginFault> {
         self.claim_call(|copy| {
             let (at, face, off_hand) = (used.at, used.face, used.off_hand);
+            let [x, y, z] = used.cursor;
             let player = used.player.into();
             let item = used.item.as_str();
-            let params = |world| -> Use<'_> { (world, seed, at, player, face, off_hand, item) };
+            let params =
+                |world| -> Use<'_> { (world, seed, at, player, face, (x, y, z), off_hand, item) };
             copy.with_level::<_, HeldTicks>(level, BEHAVIOURS, BlockHook::HeldUse.export(), params)
                 .map(|(r,)| r)
         })

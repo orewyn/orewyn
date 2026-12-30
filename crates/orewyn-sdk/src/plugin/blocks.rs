@@ -177,7 +177,9 @@ pub trait BlockHandlers: StationHandlers + StrikeHandlers {
         false
     }
 
-    /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
+    /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return what the click
+    /// costs the held item to take the use, `ItemCost::Keep` for nothing, or `None` to let
+    /// the click go on as for any block.
     #[cfg(orewyn_blocks)]
     fn use_block(
         &mut self,
@@ -186,8 +188,8 @@ pub trait BlockHandlers: StationHandlers + StrikeHandlers {
         _at: crate::BlockPos,
         _used: crate::blocks::BlockUse,
         _item: &str,
-    ) -> bool {
-        false
+    ) -> Option<crate::blocks::ItemCost> {
+        None
     }
 
     /// A dispenser that faces the claimed block at `at` gives out `item`
@@ -202,7 +204,7 @@ pub trait BlockHandlers: StationHandlers + StrikeHandlers {
         _at: crate::BlockPos,
         _facing: u8,
         _item: &str,
-    ) -> Option<crate::blocks::DispenseCost> {
+    ) -> Option<crate::blocks::ItemCost> {
         None
     }
 

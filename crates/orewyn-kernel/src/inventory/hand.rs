@@ -169,9 +169,9 @@ impl State {
         .cloned()
     }
 
-    /// Turns one item of a hotbar slot into one of another, such as a bucket into a filled
-    /// one. A name that no item has leaves the slot as it is.
-    pub(crate) fn replace_one(&mut self, player: EntityId, hotbar: u8, item: &str) {
+    /// Turns one item of what a hand holds into one of another, such as a bucket into a
+    /// filled one. A name that no item has leaves the slot as it is.
+    pub(crate) fn replace_one(&mut self, player: EntityId, hand: Hand, hotbar: u8, item: &str) {
         let Some(stack) = self
             .inventories
             .data
@@ -184,11 +184,11 @@ impl State {
         };
         self.made_flow(&stack, crate::kernel::item_flow::Cause::Crafted);
         let inventory = self.inventory(player);
-        let slot = inventory.own.get_mut(HOTBAR + usize::from(hotbar));
+        let slot = inventory.own.get_mut(hand_slot(hand, hotbar));
         match slot {
             Some(slot) if slot.as_ref().is_some_and(|s| s.count == 1) => *slot = Some(stack),
             Some(_) => {
-                inventory.use_one(hotbar);
+                let _ = inventory.use_one_of(hand, hotbar);
                 self.store_or_drop(player, stack);
             }
             None => {}

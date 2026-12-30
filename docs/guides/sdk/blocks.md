@@ -84,7 +84,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `shape` | `#[orewyn::shape_changed]` | |
 | `placing` | `#[orewyn::placed]` | `old: BlockState` |
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |
-| `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
+| `use` | `#[orewyn::use_block]`, returns `Option<ItemCost>`: the cost takes the use ([using a block](#using-a-block)) | `used: BlockUse, item: &str` |
 | `held-use` | `#[orewyn::hold_use]`, `#[orewyn::held_use]` and `#[orewyn::held_use_ended]` ([held use](#hold-an-item-on-a-block)) | |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `bone-meal` | `#[orewyn::bone_meal]`, returns `true` to take the bone meal | |
@@ -94,7 +94,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
-| `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
+| `dispense` | `#[orewyn::dispensed]`, returns `Option<ItemCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
 | `projectile-hit` | `#[orewyn::struck]`, returns `StrikeOutcome` ([projectiles](#projectiles)) | `strike: &Strike` |
 | `build` | `#[orewyn::built]`, returns `true` to take the head ([mobs of blocks](#build-a-mob-from-blocks)) | `head: BlockState, player: Option<PlayerHandle>` |
 
@@ -118,7 +118,7 @@ Set blocks and play effects with `level`. Return what only the core can do:
 
 A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin in place of the core ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
 
-`used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
+`used` is an `orewyn::blocks::BlockUse`: `player`, `face`, `cursor` (where on the block, from 0 to 1 on each axis) and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot and what it held. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
 
@@ -132,6 +132,22 @@ fn extend_sound(ctx: &mut Ctx, level: &Level<'_>, at: BlockPos) -> Result<(), Er
     let sound = Sound::new("block.piston.extend").category(SoundCategory::Block);
     let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
     ctx.play_sound_at(level.world(), &sound, centre)
+}
+```
+
+## Using a block
+
+`#[orewyn::use_block]` returns `None` to let the click go on as for any block, or what the click costs the held item to take it ([ADR-3421](../../adr/ADR-3421-a-claimed-use-answers-with-its-cost.md)). The costs are those of [`ItemCost`](#dispensers); `ItemCost::Keep` takes the click for free.
+
+The server takes the cost from the hand that clicked, so your plugin does not write the inventory. Creative mode costs nothing, and Unbreaking and `orewyn:player/damage-item` apply to `Damage`. A use with a cost counts the item as used and raises the advancement triggers of an item used on a block. A use with `Keep` or an empty hand raises those of a block used without an item.
+
+```rust
+use orewyn::blocks::{BlockUse, ItemCost};
+
+/// An empty bucket fills from the upper half of a claimed block.
+fn fill(used: BlockUse, item: &str) -> Option<ItemCost> {
+    let fills = item == "minecraft:bucket" && used.cursor[1] > 0.5;
+    fills.then(|| ItemCost::Becomes("minecraft:water_bucket".into()))
 }
 ```
 
@@ -517,7 +533,7 @@ A block with the claim `dispense` says what a dispenser that faces it does with 
 
 `facing` is the way the dispenser faces: down, up, north, south, west or east. The dispenser is one block from `at` the other way. Return `None` to let the dispenser do what it does for any block. Return a cost when you used the item:
 
-| `DispenseCost` | What the dispenser loses |
+| `ItemCost` | What is lost |
 |---|---|
 | `Keep` | Nothing |
 | `UseOne` | One item |
@@ -527,16 +543,16 @@ A block with the claim `dispense` says what a dispenser that faces it does with 
 Players hear the click of the dispenser and see its smoke. Do not write the slots of the dispenser in this hook: the cost says what changes. A failed call or a paused plugin counts as `None`.
 
 ```rust
-use orewyn::blocks::{DispenseCost, Level};
+use orewyn::blocks::{ItemCost, Level};
 use orewyn::prelude::*;
 
 /// Shears carve a claimed pumpkin.
-fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) -> Option<DispenseCost> {
+fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) -> Option<ItemCost> {
     if item != "minecraft:shears" {
         return None;
     }
     level.set(at, carved).ok()?;
-    Some(DispenseCost::Damage(1))
+    Some(ItemCost::Damage(1))
 }
 ```
 
