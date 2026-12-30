@@ -401,6 +401,17 @@ The block registry is the first table in that file. Release builds of 22d8a27 wi
 | Instructions up to the start of the plugin host | 3.74 G | 3.05 G |
 | Time until the instance listens (median of nine starts) | 569 ms | 505 ms |
 
+The advancement files are the second table, kept as compact JSON text. Release builds of 7b53319 without and with it, the same start on another 4-core x86-64 cloud machine, both with the block registry in the file. A second start opens no advancement file (1,919 before).
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the advancements (`advancements::load`) | 321 M | 264 M |
+| Of that, taking the files and tags (`advancements::source`) | 170 M | 113 M |
+| Instructions up to the start of the plugin host | 2.80 G | 2.75 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 408 to 424 ms | 386 to 404 ms |
+
+Of the 113 M that are left, 56 M read the section, nearly all of it the SHA-256 in software, because valgrind hides the SHA instructions of the processor. 51 M resolve the tags, as before.
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
@@ -450,6 +461,7 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | A lit overworld chunk with ground in eight sections | | 25 KB | 28 KB |
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.4 MB, the files as text | 2.7 MB |
+| Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
 | Plugin packages after the start, for each byte of them | 1 byte | 0 bytes: a reload reads them again | 0.05 bytes |
 
 The instance holds each manifest once for the plugin, its copies, its jobs and the reload watcher. Before, each of them had a manifest of its own. A start with `test:status` (233 KB of package, three small manifests) kept 3.93 MB, and keeps 3.67 MB.

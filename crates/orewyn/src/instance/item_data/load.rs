@@ -53,26 +53,26 @@ pub(super) fn recipes(
     };
     let mut built = Built::default();
     // In the order of the IDs, so that two recipes of one pattern always give the same one.
-    let kept = content.recipes.iter().filter(|(id, document)| {
-        let turned_on = || {
-            let kind = Kind::of(&document.json);
-            kind.is_some_and(|k| changes.kinds.contains(&k))
-        };
-        (vanilla || document.pack || turned_on())
-            && !changes.removed.contains(*id)
-            && !changes.added.contains_key(*id)
-    });
-    for (id, document) in kept {
+    for (id, document) in &content.recipes {
+        let shadowed = changes.removed.contains(id) || changes.added.contains_key(id);
+        let given = vanilla || document.pack;
+        if shadowed || !given && changes.kinds.is_empty() {
+            continue;
+        }
+        let json = document.json().with_context(|| id.clone())?;
+        if !given && !Kind::of(&json).is_some_and(|k| changes.kinds.contains(&k)) {
+            continue;
+        }
         // A recipe of a pack is read into nothing first, so that a broken one leaves no part.
         let checked = if document.pack {
-            super::edits::check::bounds(&document.json)
-                .and_then(|()| reader.add(&mut Built::default(), id, &document.json, false))
+            super::edits::check::bounds(&json)
+                .and_then(|()| reader.add(&mut Built::default(), id, &json, false))
         } else {
             Ok(())
         };
         match checked {
             Ok(()) => reader
-                .add(&mut built, id, &document.json, false)
+                .add(&mut built, id, &json, false)
                 .with_context(|| id.clone())?,
             Err(why) => tracing::warn!(
                 minecraft.recipe.id = %id,

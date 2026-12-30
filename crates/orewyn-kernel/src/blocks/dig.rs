@@ -37,6 +37,9 @@ impl State {
             return Ok(());
         }
         let creative = self.may_build(player, dig.block)?;
+        if self.holds_debug_stick(player) {
+            return self.dig_with_debug_stick(player, dig, creative);
+        }
         let traits = self.breakable(player, dig.block)?;
         if creative {
             // The client of a creative player only starts.
