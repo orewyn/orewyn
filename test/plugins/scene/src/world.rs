@@ -1,0 +1,67 @@
+//! The settings of a world, each with its value as `/gamerule`, `/time set`, `/weather`,
+//! `/difficulty`, `/worldborder` and `/forceload add` write them.
+
+use core::str::FromStr;
+
+use orewyn::display::Weather;
+use orewyn::prelude::*;
+use orewyn::world_settings::Difficulty;
+
+pub(crate) fn set(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    setting: &str,
+    value: &str,
+) -> Result<(), Error> {
+    let mut words = value.split_whitespace();
+    match setting {
+        "gamerule" => {
+            let rule = next::<&str>(&mut words)?;
+            ctx.set_game_rule(world, rule, next::<&str>(&mut words)?)
+        }
+        "time" => ctx.set_world_time(world, number(&mut words)?),
+        // 0 lasts as long as vanilla draws.
+        "weather" => ctx.set_world_weather(world, weather(value)?, 0),
+        "difficulty" => {
+            let difficulty = Difficulty::parse(value).ok_or_else(|| bad(value))?;
+            ctx.set_difficulty(world, difficulty)
+        }
+        // The centre `x z` and the width.
+        "border" => {
+            let centre = [number(&mut words)?, 0.0, number(&mut words)?];
+            ctx.set_border_center(world, centre)?;
+            ctx.set_border_size(world, number(&mut words)?, 0)
+        }
+        // The block `x z` whose chunk is forced.
+        _ => {
+            let [x, z]: [i32; 2] = [number(&mut words)?, number(&mut words)?];
+            ctx.add_forced_chunk(
+                world,
+                ChunkPos {
+                    x: x >> 4,
+                    z: z >> 4,
+                },
+            )
+        }
+    }
+}
+
+fn weather(name: &str) -> Result<Weather, Error> {
+    [Weather::Clear, Weather::Rain, Weather::Thunder]
+        .into_iter()
+        .find(|w| w.name() == name)
+        .ok_or_else(|| bad(name))
+}
+
+fn bad(text: &str) -> Error {
+    Error::new(alloc::format!("`{text}` is no value of this setting"))
+}
+
+fn next<'a, T: From<&'a str>>(words: &mut impl Iterator<Item = &'a str>) -> Result<T, Error> {
+    words.next().map(T::from).ok_or_else(|| bad(""))
+}
+
+fn number<'a, T: FromStr>(words: &mut impl Iterator<Item = &'a str>) -> Result<T, Error> {
+    let word: &str = next(words)?;
+    word.parse().map_err(|_| bad(word))
+}

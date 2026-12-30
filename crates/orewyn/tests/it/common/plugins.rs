@@ -127,14 +127,7 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
     std::fs::create_dir_all(&dir).unwrap();
     let mut requested = Vec::new();
     for (i, (krate, manifests)) in packages.iter().enumerate() {
-        for m in *manifests {
-            let m = orewyn::plugin::Manifest::parse(m).expect("test manifest is valid");
-            let perms = m.permissions.request.iter().cloned().collect();
-            requested.push((m.id.to_string(), perms));
-        }
-        let text = manifests.join("\n---\n");
-        let bytes = orewyn::plugin::wasm_with_manifests(&built(krate), &text);
-        std::fs::write(dir.join(format!("{i}-{krate}.wasm")), bytes).unwrap();
+        requested.extend(write_package(&dir, i, krate, manifests));
     }
     Dir::from_parts(dir, requested)
 }
@@ -148,6 +141,26 @@ pub use super::packages::{package_of, packages_of, status_package};
 pub use super::plugin_config::{
     HANG_DEADLINE, HANG_TRAP, HARD_DEADLINE, config, config_text, load, parsed, patient,
 };
+
+/// Writes the package `<number>-<krate>.wasm` into `dir`, and gives what each of its manifests
+/// requests.
+pub(super) fn write_package(
+    dir: &Path,
+    number: usize,
+    krate: &str,
+    manifests: &[String],
+) -> Vec<(String, Vec<String>)> {
+    let mut requested = Vec::new();
+    for m in manifests {
+        let m = orewyn::plugin::Manifest::parse(m).expect("test manifest is valid");
+        let perms = m.permissions.request.iter().cloned().collect();
+        requested.push((m.id.to_string(), perms));
+    }
+    let text = manifests.join("\n---\n");
+    let bytes = orewyn::plugin::wasm_with_manifests(&built(krate), &text);
+    std::fs::write(dir.join(format!("{number}-{krate}.wasm")), bytes).unwrap();
+    requested
+}
 
 /// Starts an instance with the plugins of `dir`.
 pub async fn start(dir: &Dir, extra: &str) -> Instance {

@@ -1,23 +1,49 @@
 //! What a test arranges before it looks: the commands of `test/plugins/scene`, which makes
 //! each change on public calls. A test uses these and no built-in command.
+//!
+//! `who` is a player's name or a selector. A scene is in the default world; [`In`] sets it in
+//! another one.
 
 use orewyn::instance::Instance;
 
 use super::building::providers;
 use super::clock::count_ticks;
-use super::plugins::{Dir, config, manifest, stage};
+use super::plugins::{Dir, config, manifest, stage, write_package};
 
 const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
-    \"host:blocks/write\", \"host:display/write\", \
-    \"host:inventory/write\", \
-    \"host:log/write\", \"host:worlds/read\"]";
+    \"host:blocks/write\", \"host:display/write\", \"host:entities/any\", \
+    \"host:entities/write\", \"host:inventory/write\", \"host:log/write\", \
+    \"host:players/change\", \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \
+    \"host:registry/read\", \"host:worlds/manage\", \"host:worlds/read\"]";
+
+const ID: &str = "test:scene";
+
+/// Where a scene is set: an [`Instance`], for its default world, or [`In`].
+pub trait Stage {
+    /// Runs `/scene <verb> <world> <rest>`.
+    fn arrange(&self, verb: &str, rest: &str);
+}
+
+impl Stage for Instance {
+    fn arrange(&self, verb: &str, rest: &str) {
+        In(self, "orewyn:world").arrange(verb, rest);
+    }
+}
+
+/// The world of this name on an instance.
+pub struct In<'a>(pub &'a Instance, pub &'a str);
+
+impl Stage for In<'_> {
+    fn arrange(&self, verb: &str, rest: &str) {
+        let Self(instance, world) = self;
+        instance.command(&format!("scene {verb} {world} {rest}"));
+    }
+}
 
 /// An instance with the scene plugin, on a world whose ground is `ground`, as
 /// `building::start` takes them.
 pub async fn start(extra: &str, ground: &str) -> Instance {
-    // Each test is a process of its own: the cache spares it compiling the plugin.
-    let cache = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("scene-cache");
-    let dir = dir().cache(&cache);
+    let dir = cached(stage(&[("orewyn_test_scene", &[text()])]));
     let config = config(&dir, extra);
     // The task, and with it the directory, lasts as long as the test's runtime.
     tokio::spawn(async move {
@@ -35,17 +61,126 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
     .expect("instance starts")
 }
 
-fn dir() -> Dir {
-    let text = manifest("test:scene", PERMISSIONS);
-    stage(&[("orewyn_test_scene", &[text])])
+/// Puts the scene plugin beside the plugins of `dir`.
+pub fn add(mut dir: Dir) -> Dir {
+    let requested = write_package(&dir.path, 0, "orewyn_test_scene", &[text()]);
+    dir.requested.extend(requested);
+    cached(dir)
 }
 
-/// Sets a block, by a name with all of its properties or none.
-pub fn block(instance: &Instance, [x, y, z]: [i32; 3], state: &str) {
-    instance.command(&format!("scene block {x} {y} {z} {state}"));
+fn text() -> String {
+    manifest(ID, PERMISSIONS)
 }
 
-/// Gives a player `count` of an item.
-pub fn give(instance: &Instance, player: &str, item: &str, count: u8) {
-    instance.command(&format!("scene give {player} {count} {item}"));
+/// Each test is a process of its own: the cache spares it compiling the plugin.
+fn cached(dir: Dir) -> Dir {
+    if dir.cache.is_some() {
+        return dir;
+    }
+    dir.cache(&std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("scene-cache"))
+}
+
+/// Sets a block, such as `chest[facing=east]{Items:[]}`: as `/setblock` writes it. As there,
+/// the chunk must be loaded.
+pub fn block(stage: &impl Stage, [x, y, z]: [i32; 3], state: &str) {
+    stage.arrange("block", &format!("{x} {y} {z} {state}"));
+}
+
+/// Fills the box between two corners with a block, as [`block`] writes it. `replace <name>`
+/// after it changes only the blocks of that name, as the last tick left them.
+pub fn fill(stage: &impl Stage, [a, b, c]: [i32; 3], [x, y, z]: [i32; 3], state: &str) {
+    stage.arrange("fill", &format!("{a} {b} {c} {x} {y} {z} {state}"));
+}
+
+/// Summons a mob or a lightning bolt, with `data` as SNBT or with none when it is empty.
+pub fn summon(stage: &impl Stage, kind: &str, [x, y, z]: [f64; 3], data: &str) {
+    stage.arrange("summon", &format!("{kind} {x} {y} {z} {data}"));
+}
+
+/// Moves `who` to a position, looking to yaw 0 and pitch 0.
+pub fn teleport(stage: &impl Stage, who: &str, [x, y, z]: [f64; 3]) {
+    stage.arrange("teleport", &format!("{who} {x} {y} {z}"));
+}
+
+/// Moves `who` to where the entity `whom` is.
+pub fn meet(stage: &impl Stage, who: &str, whom: &str) {
+    stage.arrange("meet", &format!("{who} {whom}"));
+}
+
+/// Sets a game rule.
+pub fn gamerule(stage: &impl Stage, rule: &str, value: impl std::fmt::Display) {
+    stage.arrange("set", &format!("gamerule {rule} {value}"));
+}
+
+/// Sets the time in ticks: 0 is sunrise, 6000 noon, 13000 night.
+pub fn time(stage: &impl Stage, ticks: u64) {
+    stage.arrange("set", &format!("time {ticks}"));
+}
+
+/// Sets `clear`, `rain` or `thunder`.
+pub fn weather(stage: &impl Stage, weather: &str) {
+    stage.arrange("set", &format!("weather {weather}"));
+}
+
+/// Sets `peaceful`, `easy`, `normal` or `hard`.
+pub fn difficulty(stage: &impl Stage, difficulty: &str) {
+    stage.arrange("set", &format!("difficulty {difficulty}"));
+}
+
+/// Puts the world border around `x`, `z`, at this width.
+pub fn border(stage: &impl Stage, [x, z]: [f64; 2], width: f64) {
+    stage.arrange("set", &format!("border {x} {z} {width}"));
+}
+
+/// Forces the chunk of the block at `x`, `z` to stay loaded.
+pub fn forceload(stage: &impl Stage, [x, z]: [i32; 2]) {
+    stage.arrange("set", &format!("forceload {x} {z}"));
+}
+
+/// Gives `who` `count` of an item, such as `stick[damage=1]`: as `/give` writes it.
+pub fn give(instance: &Instance, who: &str, item: &str, count: u8) {
+    instance.command(&format!("scene give {who} {count} {item}"));
+}
+
+/// Empties the inventory of `who`.
+pub fn clear(instance: &Instance, who: &str) {
+    instance.command(&format!("scene clear {who}"));
+}
+
+/// Sets `survival`, `creative`, `adventure` or `spectator`.
+pub fn gamemode(instance: &Instance, who: &str, mode: &str) {
+    instance.command(&format!("scene gamemode {who} {mode}"));
+}
+
+/// Adds experience points to `who`, or with `levels` whole levels.
+pub fn experience(instance: &Instance, who: &str, amount: i32, levels: bool) {
+    let unit = if levels { "levels" } else { "points" };
+    instance.command(&format!("scene experience {who} {amount} {unit}"));
+}
+
+/// Sends `who` a chat message.
+pub fn tell(instance: &Instance, who: &str, message: &str) {
+    instance.command(&format!("scene tell {who} {message}"));
+}
+
+/// Gives `who` an effect for `seconds`, or for ever with -1.
+pub fn effect(instance: &Instance, who: &str, effect: &str, seconds: i32, amplifier: u8) {
+    instance.command(&format!(
+        "scene effect {who} {effect} {seconds} {amplifier} true"
+    ));
+}
+
+/// Takes one effect from `who`, or with an empty name every one.
+pub fn cure(instance: &Instance, who: &str, effect: &str) {
+    instance.command(&format!("scene cure {who} {effect}"));
+}
+
+/// Gives `who` a tag.
+pub fn tag(instance: &Instance, who: &str, tag: &str) {
+    instance.command(&format!("scene tag {who} {tag}"));
+}
+
+/// Kills `who`.
+pub fn kill(instance: &Instance, who: &str) {
+    instance.command(&format!("scene kill {who}"));
 }
