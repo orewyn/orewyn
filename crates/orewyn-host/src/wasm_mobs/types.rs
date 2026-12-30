@@ -33,8 +33,8 @@ impl NativeMobs for WasmMobs {
     }
 
     fn health(&self, kind: &str, tamed: bool) -> Option<f32> {
-        let (wild, owned) = self.kind(kind)?.health?;
-        Some(if tamed { owned } else { wild })
+        let health = self.kind(kind)?.health?;
+        Some(if tamed { health.tamed } else { health.wild })
     }
 
     fn bite(&self, kind: &str) -> Option<f32> {

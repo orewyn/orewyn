@@ -37,10 +37,10 @@ impl Goal<Body> for Home {
         let Some(home) = body.hive.home else {
             return;
         };
-        let [x, y, z] = home.door.map(f64::from);
+        let [x, y, z] = <[i32; 3]>::from(home.door).map(f64::from);
         let door = [x + 0.5, y + 0.2, z + 0.5];
         if body.distance_sq(door) <= ENTER * ENTER {
-            body.hive.enter = Some(home.hive);
+            body.hive.enter = Some(home.hive.into());
             body.hive.home = None;
         } else if body.distance_sq(door) <= CLOSE * CLOSE {
             body.wanted = Some(Wanted::Straight(door, 1.0));

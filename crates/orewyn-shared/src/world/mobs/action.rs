@@ -8,6 +8,7 @@ use super::{
     MobGesture, MobLooks, MobTarget, ThrowBack,
 };
 use crate::world::physics::Drive;
+use crate::world::{BlockPos, Rotation, Vec3};
 
 /// How a mob moves and looks until its next tick.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,7 +20,7 @@ pub struct MobAction {
     /// Where the body faces, in degrees.
     pub yaw: f32,
     /// The yaw and pitch of the head, in degrees.
-    pub head: [f32; 2],
+    pub head: Rotation,
     /// The inputs that move it.
     pub drive: Drive,
     /// The mob that it has a baby with now: a peer, or one of [`MobSenses::near`].
@@ -35,13 +36,13 @@ pub struct MobAction {
     /// It hops now, with this jump strength.
     pub hop: Option<f32>,
     /// Where it jumps to at once, instead of walking there.
-    pub teleport: Option<[f64; 3]>,
+    pub teleport: Option<Vec3>,
     /// Whom it goes for from now on. Only a plugin's mind sets it.
     pub target: MobTarget,
     /// How it attacks now.
     pub attack: Option<MobAttack>,
     /// The hive that it goes into now.
-    pub enter: Option<[i32; 3]>,
+    pub enter: Option<BlockPos>,
     /// It gathered nectar now.
     pub gathered: bool,
     /// The step of eating grass that it takes in this tick.
@@ -72,7 +73,7 @@ pub struct MobAction {
     /// Only a plugin's mind sets it, as the two below.
     pub take: Option<u128>,
     /// It throws what its main hand holds towards this point. It does so before it takes.
-    pub throw_item: Option<[f64; 3]>,
+    pub throw_item: Option<Vec3>,
     /// It uses up one of what its main hand holds, as when it eats it. It does so after it
     /// throws and before it takes. What using the item does, such as healing, is the mind's
     /// to do. Only a plugin's mind sets it.
@@ -128,7 +129,7 @@ impl MobAction {
     pub fn facing(yaw: f32) -> Self {
         Self {
             yaw,
-            head: [yaw, 0.0],
+            head: [yaw, 0.0].into(),
             drive: Drive::default(),
             mate: None,
             baby: None,

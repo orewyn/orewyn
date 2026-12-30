@@ -13,13 +13,16 @@ pub struct Ironclad {
 
 impl MobMind for Ironclad {
     fn tick(&mut self, senses: MobSenses<'_>, _: &mut dyn MobWorld) -> MobAction {
-        let held = senses.players.iter().find_map(|p| match p.held[0].as_deref()? {
-            "minecraft:stick" => Some(MobGesture::Attack),
-            "minecraft:poppy" => Some(MobGesture::OfferFlower),
-            "minecraft:feather" => Some(MobGesture::TakeBackFlower),
-            "minecraft:bone" => Some(MobGesture::Roar),
-            _ => None,
-        });
+        let held = senses
+            .players
+            .iter()
+            .find_map(|p| match p.held[0].as_deref()? {
+                "minecraft:stick" => Some(MobGesture::Attack),
+                "minecraft:poppy" => Some(MobGesture::OfferFlower),
+                "minecraft:feather" => Some(MobGesture::TakeBackFlower),
+                "minecraft:bone" => Some(MobGesture::Roar),
+                _ => None,
+            });
         let gesture = held.filter(|_| held != self.held);
         self.held = held;
         MobAction {

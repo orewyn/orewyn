@@ -127,7 +127,7 @@ impl Body {
     pub(super) fn see(&mut self, feet: [f64; 3], players: &[MobPlayer]) {
         self.feet = feet;
         self.players.clear();
-        let near = players.iter().filter(|p| seen(feet, p.feet));
+        let near = players.iter().filter(|p| seen(feet, p.feet.into()));
         self.players.extend(near.cloned());
     }
 
@@ -157,18 +157,18 @@ impl Body {
     ) -> Option<&MobPlayer> {
         self.players
             .iter()
-            .filter(|p| self.distance_sq(p.feet) <= range * range && wanted(p))
+            .filter(|p| self.distance_sq(p.feet.into()) <= range * range && wanted(p))
             .min_by(|a, b| {
-                self.distance_sq(a.feet)
-                    .total_cmp(&self.distance_sq(b.feet))
+                self.distance_sq(a.feet.into())
+                    .total_cmp(&self.distance_sq(b.feet.into()))
             })
     }
 
     /// The nearest peer that `wanted` accepts.
     pub(super) fn nearest_peer(&self, wanted: impl Fn(&MobPeer) -> bool) -> Option<&MobPeer> {
         self.peers.iter().filter(|p| wanted(p)).min_by(|a, b| {
-            self.distance_sq(a.feet)
-                .total_cmp(&self.distance_sq(b.feet))
+            self.distance_sq(a.feet.into())
+                .total_cmp(&self.distance_sq(b.feet.into()))
         })
     }
 

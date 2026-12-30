@@ -30,7 +30,7 @@ request = ["host:mobs/ground"]
 
 ## The three functions
 
-- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, whether it can be leashed, its [rules](#rules-of-the-body), and the [items](#items-and-clicks) that it wants and answers. A type that you leave out stands still and has no rules.
+- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health (a `MobHealth` of a wild and a tamed one), food, whether it can be leashed, its [rules](#rules-of-the-body), and the [items](#items-and-clicks) that it wants and answers. A type that you leave out stands still and has no rules.
 - `spawns(world)` is asked once at load too. Answer `orewyn::mob_provider::spawns` of the [spawn lists](#spawn-lists).
 - `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does.
 
@@ -286,10 +286,13 @@ Your mind decides when the mob gives in:
 A drive alone does not reach the speed of vanilla's bat. Steer its velocity instead, leave `flight` at `None` so that gravity pulls it as in vanilla, and play 1025 when it takes off:
 
 ```rust,ignore
-let [x, y, z] = senses.velocity;
+use orewyn::chunks::Vec3;
+
+let Vec3 { x, y, z } = senses.velocity;
 let y = y * 0.6;
 // East and up: each axis closes a tenth of the gap to its speed.
-action.jet = Some(Jet::Push([x + (0.5 - x) * 0.1, y + (0.7 - y) * 0.1, z - z * 0.1]));
+let push = Vec3::new(x + (0.5 - x) * 0.1, y + (0.7 - y) * 0.1, z - z * 0.1);
+action.jet = Some(Jet::Push(push));
 action.drive = Drive { ahead: 0.5, ..Drive::default() };
 action.level_event = took_off.then_some(1025);
 ```

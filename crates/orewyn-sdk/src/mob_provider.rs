@@ -40,6 +40,7 @@ use orewyn_shared::world::db::encode;
 use orewyn_shared::world::mobs::{MobMind, MobType, SpawnList};
 #[cfg(orewyn_worlds)]
 use orewyn_shared::world::{
+    BlockPos,
     db::decode,
     mobs::{MobAnswer, MobBatch, MobWorld},
     paths::{FoundPath, PathQuery},
@@ -66,7 +67,7 @@ struct Ground(crate::world::host::types::handles::WorldHandle);
 
 #[cfg(orewyn_worlds)]
 impl Ground {
-    fn is(&self, [x, y, z]: [i32; 3], bit: u8) -> bool {
+    fn is(&self, BlockPos { x, y, z }: BlockPos, bit: u8) -> bool {
         crate::world::host::mobs::ground::block(self.0, x, y, z).is_ok_and(|b| b & (1 << bit) != 0)
     }
 }
@@ -78,19 +79,19 @@ impl MobWorld for Ground {
         decode(&found)
     }
 
-    fn solid(&self, block: [i32; 3]) -> bool {
+    fn solid(&self, block: BlockPos) -> bool {
         self.is(block, 0)
     }
 
-    fn water(&self, block: [i32; 3]) -> bool {
+    fn water(&self, block: BlockPos) -> bool {
         self.is(block, 1)
     }
 
-    fn wooden_door(&self, block: [i32; 3]) -> bool {
+    fn wooden_door(&self, block: BlockPos) -> bool {
         self.is(block, 2)
     }
 
-    fn grazeable(&self, block: [i32; 3]) -> bool {
+    fn grazeable(&self, block: BlockPos) -> bool {
         self.is(block, 3)
     }
 }

@@ -15,8 +15,8 @@ impl MobMind for Dolphin {
             let item = Some(item);
             senses.players.iter().any(|p| p.held[0].as_deref() == item)
         };
-        let [x, y, z] = senses.feet;
-        let wet = world.water([floor(x), floor(y), floor(z)]);
+        let [x, y, z] = senses.feet.into();
+        let wet = world.water([floor(x), floor(y), floor(z)].into());
         let pace = if wet && held("minecraft:compass") {
             0.7
         } else {
@@ -34,7 +34,7 @@ impl MobMind for Dolphin {
         let leaps = wet && held("minecraft:feather");
         MobAction {
             drive,
-            jet: leaps.then_some(Jet::Push([0.0, 0.7, 0.0])),
+            jet: leaps.then_some(Jet::Push([0.0, 0.7, 0.0].into())),
             ..MobAction::facing(0.0)
         }
     }

@@ -7,7 +7,7 @@ use super::{ANIMAL, Floor, Mind, MobMind, alone};
 fn peer(id: u128, x: f64, baby: bool, in_love: bool) -> MobPeer {
     MobPeer {
         id,
-        feet: [x, 63.0, 0.5],
+        feet: [x, 63.0, 0.5].into(),
         baby,
         in_love,
     }

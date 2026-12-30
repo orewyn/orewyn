@@ -50,9 +50,9 @@ pub(super) struct Curling {
 fn near(senses: &MobSenses<'_>, them: [f64; 3]) -> bool {
     let [width, height, _] = senses.size.map(f64::from);
     let side = REACH + f64::midpoint(width, THEIRS[0]);
-    let rise = them[1] - senses.feet[1];
-    (them[0] - senses.feet[0]).abs() < side
-        && (them[2] - senses.feet[2]).abs() < side
+    let rise = them[1] - senses.feet.y;
+    (them[0] - senses.feet.x).abs() < side
+        && (them[2] - senses.feet.z).abs() < side
         && rise < height + HEIGHT
         && rise > -(THEIRS[1] + HEIGHT)
 }
@@ -65,8 +65,8 @@ impl Curling {
 
     fn feels_danger(senses: &MobSenses<'_>) -> bool {
         senses.attacked
-            || (senses.players.iter()).any(|p| p.frightening && near(senses, p.feet))
-            || senses.undead.iter().any(|&at| near(senses, at))
+            || (senses.players.iter()).any(|p| p.frightening && near(senses, p.feet.into()))
+            || senses.undead.iter().any(|&at| near(senses, at.into()))
     }
 
     /// One tick. `calm` is false for one that cannot stay rolled up: in water, on a lead or
@@ -119,7 +119,8 @@ impl Mind {
     /// Moves the shell of one that rolls up.
     pub(super) fn curl(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) -> Option<Curl> {
         let panics = senses.hurt && !senses.attacked;
-        let calm = !panics && senses.leash.is_none() && !world.water(block_of(senses.feet));
+        let calm =
+            !panics && senses.leash.is_none() && !world.water(block_of(senses.feet.into()).into());
         self.curling
             .as_mut()?
             .tick(senses, calm, &mut self.body.random)

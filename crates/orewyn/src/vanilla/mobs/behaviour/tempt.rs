@@ -61,11 +61,13 @@ impl Goal<Body> for Tempt {
             return;
         };
         let (feet, eye_y) = (player.feet, player.eye_y);
-        body.look = Some([feet[0], eye_y, feet[2]]);
-        body.wanted = Some(if body.distance_sq(feet) < STOP_DISTANCE * STOP_DISTANCE {
-            Wanted::Stay
-        } else {
-            Wanted::Follow(feet, self.speed)
-        });
+        body.look = Some([feet.x, eye_y, feet.z]);
+        body.wanted = Some(
+            if body.distance_sq(feet.into()) < STOP_DISTANCE * STOP_DISTANCE {
+                Wanted::Stay
+            } else {
+                Wanted::Follow(feet.into(), self.speed)
+            },
+        );
     }
 }

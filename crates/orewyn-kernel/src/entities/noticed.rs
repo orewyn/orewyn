@@ -1,5 +1,6 @@
 //! The players that the minds of the vanilla mobs notice.
 
+use orewyn_shared::world::Vec3;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::mobs::MobPlayer;
@@ -28,7 +29,7 @@ impl State {
             let held = |hand| self.in_hand(entity, hand).map(|(_, item)| item);
             players.push(MobPlayer {
                 id: uuid.as_u128(),
-                feet: at.block(),
+                feet: at.block().into(),
                 eye_y: at.y + 1.62,
                 held: [held(Hand::Main), held(Hand::Off)],
                 frightening: self.frightens(entity),
@@ -44,7 +45,7 @@ impl State {
         &self,
         ids: &[EntityId],
         players: &[MobPlayer],
-    ) -> BTreeMap<EntityId, [f64; 3]> {
+    ) -> BTreeMap<EntityId, Vec3> {
         ids.iter()
             .filter_map(|&id| {
                 let owner = u128::from_be_bytes(self.entities.all.get(&id)?.tame?.owner);
@@ -55,11 +56,11 @@ impl State {
     }
 
     /// The feet of the player who hurt each mob, while it remembers them.
-    pub(super) fn threats(&self, ids: &[EntityId]) -> BTreeMap<EntityId, [f64; 3]> {
+    pub(super) fn threats(&self, ids: &[EntityId]) -> BTreeMap<EntityId, Vec3> {
         ids.iter()
             .filter_map(|&id| {
                 let by = self.entities.all.get(&id)?.wounds.hurt_by()?;
-                Some((id, self.activity.positions.get(&by)?.block()))
+                Some((id, self.activity.positions.get(&by)?.block().into()))
             })
             .collect()
     }

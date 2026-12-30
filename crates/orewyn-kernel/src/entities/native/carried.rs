@@ -70,12 +70,12 @@ impl Around {
         if wanted.is_empty() {
             return Vec::new();
         }
-        let from = (self.loose).partition_point(|i| i.feet[0] < feet[0] - ITEMS_RANGE);
+        let from = (self.loose).partition_point(|i| i.feet.x < feet[0] - ITEMS_RANGE);
         let along = self.loose.iter().skip(from);
-        let along = along.take_while(|i| i.feet[0] <= feet[0] + ITEMS_RANGE);
+        let along = along.take_while(|i| i.feet.x <= feet[0] + ITEMS_RANGE);
         let along = along.filter(|i| wanted.contains(&i.item));
         nearest(
-            along.map(|i| (i.feet, i.id, i)),
+            along.map(|i| (i.feet.into(), i.id, i)),
             feet,
             ITEMS_RANGE,
             MOB_ITEMS,
@@ -109,13 +109,13 @@ impl State {
                 let stack = loose.item().filter(|s| wanted.contains(&s.kind.name))?;
                 Some(MobItem {
                     id: e.uuid.as_u128(),
-                    feet: e.position,
+                    feet: e.position.into(),
                     item: stack.kind.name.clone(),
                     count: stack.count,
                 })
             })
             .collect();
-        loose.sort_by(|a, b| a.feet[0].total_cmp(&b.feet[0]));
+        loose.sort_by(|a, b| a.feet.x.total_cmp(&b.feet.x));
         loose
     }
 

@@ -10,7 +10,10 @@ pub struct Dragon;
 impl MobMind for Dragon {
     fn tick(&mut self, senses: MobSenses<'_>, _: &mut dyn MobWorld) -> MobAction {
         let feather = Some("minecraft:feather");
-        let flies = senses.players.iter().any(|p| p.held[0].as_deref() == feather);
+        let flies = senses
+            .players
+            .iter()
+            .any(|p| p.held[0].as_deref() == feather);
         let mut action = MobAction::facing(senses.yaw);
         action.drive = Drive::HOVER;
         if flies {
