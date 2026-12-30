@@ -37,7 +37,7 @@ async fn a_creative_player_breaks_a_block_while_another_watches_and_gets_chat() 
     ann.say("broke it").await.unwrap();
     let got = seen_until_ack(&mut ann, 1).await;
     assert!(got.contains(&Seen::BlockAck(1)), "{got:?}");
-    let got = seen_until(&mut bob, |got| said(got, "broke it")).await;
+    let got = seen_until(&mut bob, |_, got| said(got, "broke it")).await;
     assert!(said(&got, "broke it"), "{got:?}");
     passes(&mut bob, [2, 62, 0], "air").await;
     assert_blocks(&bob, &[([2, 62, 0], state("air"))]);
@@ -47,7 +47,7 @@ async fn a_creative_player_breaks_a_block_while_another_watches_and_gets_chat() 
     let adventure = |o: &Other| matches!(o, Other::Listed { mode: Some(2), .. });
     let got = others_until(&mut bob, |got| got.iter().any(adventure)).await;
     assert!(got.iter().any(adventure), "{got:?}");
-    seen_until(&mut ann, |got| got.contains(&Seen::GameMode(2))).await;
+    seen_until(&mut ann, |_, got| got.contains(&Seen::GameMode(2))).await;
     dig(
         &mut ann,
         PlayerActionKind::StartDestroyBlock,

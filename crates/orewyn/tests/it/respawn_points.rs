@@ -66,7 +66,7 @@ async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge
         got.iter()
             .any(|s| matches!(s, Seen::Screen(s) if s.total(glowstone) == 2))
     };
-    seen_until(&mut bob, given).await;
+    seen_until(&mut bob, |_, got| given(got)).await;
     passes(&mut bob, HEAD, "respawn_anchor").await;
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     bob.use_item_on(HEAD, BlockFace::Up, 2).await.unwrap();
@@ -75,7 +75,7 @@ async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge
     let set = |got: &[Seen]| {
         said(got, "block.minecraft.set_spawn") && heard(got, "charge") && heard(got, "set_spawn")
     };
-    let got = seen_until(&mut bob, set).await;
+    let got = seen_until(&mut bob, |_, got| set(got)).await;
     assert!(said(&got, "block.minecraft.set_spawn"), "{got:?}");
     let charges = |n: u8| state_of(&format!("respawn_anchor[charges={n}]"));
     passes(&mut bob, HEAD, "respawn_anchor[charges=2]").await;
@@ -191,7 +191,7 @@ async fn a_player_who_left_dead_is_told_at_its_join_that_its_bed_is_gone() {
     let (mut bob, _) = join(&instance, "Bob").await;
     let told =
         |got: &[Seen]| said(got, "block.minecraft.spawn.not_valid") && respawned(got).is_some();
-    let got = seen_until(&mut bob, told).await;
+    let got = seen_until(&mut bob, |_, got| told(got)).await;
     assert!(said(&got, "block.minecraft.spawn.not_valid"), "{got:?}");
     assert_eq!(respawned(&got), Some((8.5, 63.0, 0.5)), "{got:?}");
     instance.shutdown().await;
@@ -211,7 +211,7 @@ async fn a_player_who_left_dead_spends_a_charge_of_its_anchor_at_its_join() {
     let _ann = dies_and_leaves(&instance, "respawn_anchor[charges=2]").await;
 
     let (mut bob, _) = join(&instance, "Bob").await;
-    let got = seen_until(&mut bob, |got| heard(got, "deplete")).await;
+    let got = seen_until(&mut bob, |_, got| heard(got, "deplete")).await;
     assert!(heard(&got, "deplete"), "{got:?}");
     passes(&mut bob, HEAD, "respawn_anchor[charges=1]").await;
     let charges = state_of("respawn_anchor[charges=1]");

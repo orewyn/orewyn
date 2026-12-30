@@ -65,14 +65,6 @@ pub async fn until<T>(
     got
 }
 
-/// What the client sees until `done` holds for all of it, which it must within [`PATIENCE`].
-pub async fn seen_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
-    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
-    let got = until(client, read, &done).await;
-    assert!(done(&got), "{got:?} {:#?}", logs::lines());
-    got
-}
-
 /// What the fight shows the client until `done` holds for all of it.
 pub async fn fought_until(
     client: &mut TestClient,
@@ -171,7 +163,7 @@ fn shown(s: &Seen) -> bool {
 
 /// Waits until the client sees `want`, and then a while: it must see nothing else.
 pub async fn hears_only(client: &mut TestClient, want: &Seen) {
-    let mut got = seen_until(client, |got| got.contains(want)).await;
+    let mut got = seen_until(client, |_, got| got.contains(want)).await;
     got.retain(shown);
     assert_eq!(got, std::slice::from_ref(want));
     nothing_for(client, 800, |_| true).await;
@@ -182,7 +174,7 @@ pub async fn hears_only(client: &mut TestClient, want: &Seen) {
 pub async fn round_trip(client: &mut TestClient, name: &str) -> Vec<Seen> {
     client.say("here").await.unwrap();
     let line = message(&format!("<{name}> here"));
-    seen_until(client, |got| got.contains(&line)).await
+    seen_until(client, |_, got| got.contains(&line)).await
 }
 
 pub fn message(text: &str) -> Seen {

@@ -219,7 +219,7 @@ async fn position_rotation_and_game_mode_survive_a_restart() {
     let (instance, _dir) = start("", &world("")).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let restored = |got: &[Seen]| got.contains(&Seen::GameMode(1)) && got.iter().any(teleport);
-    let got = seen_until(&mut ann, restored).await;
+    let got = seen_until(&mut ann, |_, got| restored(got)).await;
     assert!(got.contains(&Seen::GameMode(1)), "{got:?}");
     assert_eq!(
         setbacks(&mut ann, &got).await,

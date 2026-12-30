@@ -56,7 +56,7 @@ async fn a_world_with_a_game_mode_gives_it_to_the_player() {
     // A test package with no plugin that does anything.
     let instance = common::plugins::start(&only(""), WORLDS).await;
     let (mut ann, joined) = join(&instance, "Ann").await;
-    let got = seen_until(&mut ann, |got| got.contains(&Seen::GameMode(2))).await;
+    let got = seen_until(&mut ann, |_, got| got.contains(&Seen::GameMode(2))).await;
     assert!(got.contains(&Seen::GameMode(2)), "{joined:?} {got:?}");
     instance.shutdown().await;
 }

@@ -60,7 +60,7 @@ pub const SLEEPING: u8 = 2;
 /// Bob sets his spawn point with what is at [`HEAD`], and is told so.
 pub async fn sets_spawn(bob: &mut TestClient) {
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
-    seen_until(bob, |got| said(got, "block.minecraft.set_spawn")).await;
+    seen_until(bob, |_, got| said(got, "block.minecraft.set_spawn")).await;
 }
 
 /// Ann joins with a sword. She joins before Bob, so that her client is told of him.
@@ -130,5 +130,5 @@ pub async fn die_and_respawn(
     assert!(died(&fight), "{fight:?}");
     bob.respawn().await.unwrap();
     let respawned = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Respawn { .. }));
-    seen_until(bob, |got| respawned(got) && shown(got)).await
+    seen_until(bob, |_, got| respawned(got) && shown(got)).await
 }

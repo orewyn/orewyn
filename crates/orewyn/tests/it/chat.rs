@@ -143,7 +143,7 @@ async fn a_player_who_floods_completions_is_disconnected() {
     }
     ann.say("typed").await.unwrap();
     let typed = message("<Ann> typed");
-    seen_until(&mut ann, |got| got.contains(&typed)).await;
+    seen_until(&mut ann, |_, got| got.contains(&typed)).await;
     for _ in 0..600 {
         // The instance may close the connection before the last request.
         let _ = ann.complete("/msg A").await;

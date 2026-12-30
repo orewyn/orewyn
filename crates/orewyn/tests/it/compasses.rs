@@ -43,7 +43,7 @@ async fn a_lodestone_binds_one_compass_until_it_is_gone() {
         |s: &Seen| matches!(s, Seen::Screen(s) if s.window == 0 && s.at(FIRST + 1) == second);
     let all =
         |got: &[Seen]| got.iter().any(locked) && got.iter().any(earned) && got.iter().any(split);
-    let got = seen_until(&mut bob.client, all).await;
+    let got = seen_until(&mut bob.client, |_, got| all(got)).await;
     assert!(got.iter().any(locked), "{got:?}");
     assert!(got.iter().any(earned), "{got:?}");
     let screen = got.iter().rev().find_map(|s| match s {

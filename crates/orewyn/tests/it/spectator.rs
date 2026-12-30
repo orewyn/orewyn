@@ -70,7 +70,7 @@ async fn views(
     done: impl Fn(&[Seen]) -> bool,
     wrong: impl Fn(&Seen) -> bool,
 ) -> Vec<Seen> {
-    let got = seen_until(client, |got| cameras(got).contains(&id) && done(got)).await;
+    let got = seen_until(client, |_, got| cameras(got).contains(&id) && done(got)).await;
     assert_eq!(cameras(&got), [id], "{got:?}");
     nothing_for(client, 600, wrong).await;
     got
@@ -80,7 +80,7 @@ async fn views(
 async fn answered(client: &mut TestClient, command: &str, answer: &str) -> Vec<Seen> {
     client.command(command).await.unwrap();
     let answer = message(answer);
-    seen_until(client, |got| got.contains(&answer)).await
+    seen_until(client, |_, got| got.contains(&answer)).await
 }
 
 pub(crate) fn cameras(of: &[Seen]) -> Vec<i32> {
@@ -145,7 +145,7 @@ async fn a_far_click_and_a_player_who_is_no_spectator_change_nothing() {
     let near = stand(&instance, 2, 2.5);
     let near = shown(&mut ann, near).await;
     instance.command("gamemode adventure Ann");
-    seen_until(&mut ann, |got| got.contains(&Seen::GameMode(2))).await;
+    seen_until(&mut ann, |_, got| got.contains(&Seen::GameMode(2))).await;
     ann.spectate(near).await.unwrap();
     ann.teleport_to_entity(Uuid::from_u128(1)).await.unwrap();
     let got = answered(&mut ann, "spectate Ann", "Cannot spectate yourself").await;
@@ -172,7 +172,7 @@ async fn to_another_world(instance: &Instance, ann: &mut TestClient) {
     let marker = stand(instance, 10, 201.5);
     shown(ann, marker).await;
     ann.command(&format!("spectate {away}")).await.unwrap();
-    let got = seen_until(ann, |got| !cameras(got).is_empty()).await;
+    let got = seen_until(ann, |_, got| !cameras(got).is_empty()).await;
     assert!(
         got.iter().any(|s| matches!(s, Seen::Respawn { .. })),
         "{got:?}"
@@ -195,10 +195,10 @@ async fn the_menu_goes_to_a_player_and_spectate_views_from_another_world() {
     let (mut bob, bobs) = join(&instance, "Bob").await;
     instance.command("tp Bob 200 70 4");
     let bob_at = (200.5, 70.0, 4.5);
-    seen_until(&mut bob, |got| teleports(got).contains(&bob_at)).await;
+    seen_until(&mut bob, |_, got| teleports(got).contains(&bob_at)).await;
 
     ann.teleport_to_entity(offline_uuid("Bob")).await.unwrap();
-    let got = seen_until(&mut ann, |got| !teleports(got).is_empty()).await;
+    let got = seen_until(&mut ann, |_, got| !teleports(got).is_empty()).await;
     assert_eq!(teleports(&got), [bob_at], "{got:?}");
     let teleport = |s: &Seen| matches!(s, Seen::Teleport { .. });
     nothing_for(&mut ann, 600, teleport).await;
@@ -235,12 +235,12 @@ async fn the_menu_goes_to_a_player_and_spectate_views_from_another_world() {
     answered(&mut ann, "spectate", "No longer spectating").await;
     ann.teleport_to_entity(offline_uuid("Bob")).await.unwrap();
     let back = |s: &Seen| matches!(s, Seen::Respawn { .. });
-    seen_until(&mut ann, |got| got.iter().any(back)).await;
+    seen_until(&mut ann, |_, got| got.iter().any(back)).await;
 
     // Leaving spectator mode gives the view back too.
     ann.command("spectate Bob").await.unwrap();
     let viewed = Seen::Camera(bobs.entity_id);
-    seen_until(&mut ann, |got| got.contains(&viewed)).await;
+    seen_until(&mut ann, |_, got| got.contains(&viewed)).await;
     instance.command("gamemode survival Ann");
     views(&mut ann, joined.entity_id, |_| true, camera).await;
     instance.shutdown().await;

@@ -47,7 +47,7 @@ async fn a_hardcore_death_leaves_a_spectator_also_after_a_restart() {
     let mut ann = killer(&instance).await;
     let (mut bob, hardcore) = back(&instance).await;
     assert!(hardcore);
-    let got = seen_until(&mut bob, left_spectator).await;
+    let got = seen_until(&mut bob, |_, got| left_spectator(got)).await;
     assert!(left_spectator(&got), "Bob plays survival: {got:?}");
     drop(bob);
     // Ann's client forgets the first Bob before the second one comes.

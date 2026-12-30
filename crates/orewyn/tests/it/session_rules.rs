@@ -41,7 +41,7 @@ fn names(status: &Value) -> Vec<&str> {
 async fn sent_away(client: &mut TestClient) {
     let why = "multiplayer.disconnect.not_whitelisted";
     let gone = Seen::Disconnected(why.to_owned());
-    let got = seen_until(client, |got| got.contains(&gone)).await;
+    let got = seen_until(client, |_, got| got.contains(&gone)).await;
     assert!(got.contains(&gone), "{got:?}");
 }
 

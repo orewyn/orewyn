@@ -41,9 +41,9 @@ async fn fight_in(config: &str, rules: &[&str]) -> Fight {
     instance.command("give Ann netherite_sword");
     instance.command("give Bob diamond 5");
     let armed = |got: &[Seen]| held(got, "netherite_sword") == Some(1);
-    seen_until(&mut ann, armed).await;
+    seen_until(&mut ann, |_, got| armed(got)).await;
     let rich = |got: &[Seen]| carried(got) == Some(5);
-    seen_until(&mut bob, rich).await;
+    seen_until(&mut bob, |_, got| rich(got)).await;
     Fight {
         instance,
         ann,
@@ -131,12 +131,12 @@ async fn a_slain_player_drops_its_things_and_respawns_at_the_spawn_point() {
         .command("execute as @a[name=Bob] run give Ann emerald");
     // The emerald comes after what the gold would.
     let emerald = |got: &[Seen]| held(got, "emerald") == Some(1);
-    let got = seen_until(&mut f.ann, emerald).await;
+    let got = seen_until(&mut f.ann, |_, got| emerald(got)).await;
     assert_eq!(held(&got, "emerald"), Some(1), "{got:?}");
     assert_eq!(held(&got, "gold_ingot"), Some(0), "{got:?}");
 
     f.bob.respawn().await.unwrap();
-    let got = seen_until(&mut f.bob, back_with_inventory).await;
+    let got = seen_until(&mut f.bob, |_, got| back_with_inventory(got)).await;
     assert_eq!(respawned(&got), Some((0.5, 63.0, 0.5)), "{got:?}");
     assert_eq!(carried(&got), Some(0), "{got:?}");
 
@@ -186,7 +186,7 @@ async fn keep_inventory_immediate_respawn_and_silent_deaths_follow_the_rules() {
 
     f.bob.respawn().await.unwrap();
     let held_again = |got: &[Seen]| back_with_inventory(got) && got.contains(&Seen::HeldSlot(0));
-    let got = seen_until(&mut f.bob, held_again).await;
+    let got = seen_until(&mut f.bob, |_, got| held_again(got)).await;
     assert_eq!(respawned(&got), Some((0.5, 63.0, 0.5)), "{got:?}");
     assert_eq!(carried(&got), Some(5), "{got:?}");
     assert!(got.contains(&Seen::HeldSlot(0)), "{got:?}");
@@ -243,7 +243,7 @@ async fn a_death_with_a_full_crafting_grid_drops_no_result() {
     f.bob = bob.client;
     f.kill(died).await;
     let log = |got: &[Seen]| got.iter().any(|s| lies(s, "oak_log"));
-    let got = seen_until(&mut f.ann, log).await;
+    let got = seen_until(&mut f.ann, |_, got| log(got)).await;
     assert!(!got.iter().any(|s| lies(s, "oak_planks")), "{got:?}");
     nothing_for(&mut f.ann, 500, |s| lies(s, "oak_planks")).await;
     f.instance.shutdown().await;
