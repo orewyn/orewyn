@@ -1,13 +1,9 @@
 //! A written book gets its selectors and scores filled in when it is first opened.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, InteractionHand};
 
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, start, state_of, world};
 use crate::common::inventory::{Player, some};
 use crate::common::lists::Lists;
 use crate::give_components::components;
@@ -36,7 +32,10 @@ async fn give(instance: &Instance, player: &mut Player, pages: &str) {
     let components = format!(r#"{{"minecraft:written_book_content":{content}}}"#);
     let book = format!(r#"Slot:0b,id:"minecraft:written_book",count:1,components:{components}"#);
     instance.command(&format!("setblock -1 63 1 chest{{Items:[{{{book}}}]}}"));
-    player.wait(600).await;
+    let [x, y, z] = CHEST;
+    player
+        .until(|p| p.client.block_at(x, y, z) != state_of("air"))
+        .await;
     player.use_on(CHEST).await;
     player.until(|p| p.open.is_some()).await;
     // The first hotbar slot comes after the 27 of the chest and the 27 above it.
@@ -54,17 +53,12 @@ async fn give(instance: &Instance, player: &mut Player, pages: &str) {
 /// Uses the held book and returns the pages of the book that opens.
 async fn read(player: &mut Player) -> Vec<String> {
     let hand = InteractionHand::MainHand;
+    player.heard.written.clear();
     player.client.use_item(hand, (0.0, 0.0), 99).await.unwrap();
-    let seen = player.client.seen_in(Duration::from_millis(1000)).await;
-    let mut book = None;
-    for event in seen.unwrap() {
-        match event {
-            Seen::Screen(own) if own.window == 0 => player.own = own,
-            Seen::WrittenBook(pages) => book = Some(pages),
-            _ => {}
-        }
-    }
-    book.unwrap()
+    player.until(|p| !p.heard.written.is_empty()).await;
+    // What the first read changes in the book comes with it.
+    player.synced().await;
+    player.heard.written.pop().unwrap()
 }
 
 fn content(player: &Player) -> String {
@@ -144,7 +138,8 @@ async fn a_lectern_fills_in_the_book_for_whoever_puts_it_there() {
     let mut bob = Player::new(joined(&instance, "Bob").await);
     give(&instance, &mut ann, r#"{selector:"@s"}"#).await;
     instance.command("setblock 1 63 1 lectern");
-    ann.wait(600).await;
+    ann.until(|a| a.client.block_at(1, 63, 1) != state_of("air"))
+        .await;
     ann.use_on(LECTERN).await;
     ann.until(|a| a.own.at(36).is_none()).await;
     bob.use_on(LECTERN).await;
@@ -174,7 +169,8 @@ async fn the_first_read_fills_in_nbt_parts() {
     instance.command(&format!(
         r#"setblock 2 63 2 chest{{CustomName:{{text:"Loot",color:"red"}},Items:{items}}}"#
     ));
-    ann.wait(600).await;
+    ann.until(|a| a.client.block_at(2, 63, 2) != state_of("air"))
+        .await;
 
     let pages = read(&mut ann).await;
     assert_eq!(
@@ -202,7 +198,8 @@ async fn a_lectern_that_gets_its_book_from_block_data_fills_it_in() {
     instance.command(&format!(
         "setblock 1 63 1 lectern[has_book=true]{{Book:{book}}}"
     ));
-    ann.wait(600).await;
+    ann.until(|a| a.client.block_at(1, 63, 1) != state_of("air"))
+        .await;
     ann.use_on(LECTERN).await;
     ann.until(|a| a.open.is_some()).await;
     let shown = format!("{:?}", ann.screen().components);
