@@ -57,7 +57,7 @@ impl State {
             (shot.owner, shot.thrower, shot.left_owner) = (Some(player), thrower, false);
             shot.wait.passed.clear();
             e.rotation = facing(velocity);
-            (e.velocity, e.pushed) = (velocity, true);
+            (e.velocity, e.pushed, e.needs_sync) = (velocity, true, true);
         }
         let sound = "entity.player.attack.nodamage";
         self.sound_near(&world, at.block(), sound, SoundCategory::Player, (1.0, 1.0));

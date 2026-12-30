@@ -112,7 +112,7 @@ impl WorldChunks {
         let (Some(chunk), Some(registry)) = (self.full(pos), self.registry_arc()) else {
             return;
         };
-        for (at, entity) in &chunk.block_entities {
+        for (at, entity) in &*chunk.block_entities {
             if let Some(moving) = nbt::decode(&registry, &entity.nbt) {
                 self.live.pistons.keep([at.x, at.y, at.z], moving);
             }

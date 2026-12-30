@@ -105,8 +105,8 @@ impl Job {
     }
 
     fn make(&self, engines: &Engines) -> Result<Made, String> {
-        // ponytail: a step copies its chunk. Upgrade path: move the chunk out of the map when no
-        // other job of the tick reads it.
+        // The clone shares every part with the chunk of the world, which readers may hold: the
+        // step copies only the parts that it writes.
         let mut chunk = (*self.center).clone();
         let near = refs(&self.nbrs);
         let ctx = &engines.ctx;
@@ -135,7 +135,8 @@ impl Job {
                     (Action::Finish(_), _) => default_light(chunk.dimension),
                     (_, Some(l)) => l.light(ctx, &chunk, &near)?,
                     _ => return Err(missing()),
-                };
+                }
+                .into();
                 chunk
                     .light
                     .check(chunk.sections.len())

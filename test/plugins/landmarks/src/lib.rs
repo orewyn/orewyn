@@ -126,7 +126,7 @@ impl Landmarks {
             chunk.set_block(pos.x, pos.y, pos.z, chest);
             let data = entry("id", Tag::String("minecraft:chest".into()));
             let nbt = nbt::write_unnamed(&data);
-            chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
+            chunk.block_entities.make_mut().insert(pos, BlockEntity { pos, nbt });
             let stand = standing("minecraft:armor_stand", 8.5, 10.5);
             chunk.add_entity(stand).map_err(|e| e.to_string())?;
         }

@@ -54,7 +54,10 @@ impl WorldGenerator for WithChest {
                 .with("LootTableSeed", Nbt::Long(SEED))
                 .encode(&mut nbt);
             let pos = BlockPos { x, y, z };
-            chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
+            chunk
+                .block_entities
+                .make_mut()
+                .insert(pos, BlockEntity { pos, nbt });
         }
         Ok(chunk)
     }
