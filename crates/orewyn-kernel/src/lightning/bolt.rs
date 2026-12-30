@@ -75,7 +75,7 @@ impl State {
         let chunks = &*editor.chunks;
         let reactions: Vec<Reaction> = chunks
             .block_providers()
-            .map(|b| b.lightning(chunks, pos, part, &mut bolt.random))
+            .map(|b| b.lightning(&chunks.near(), pos, part, &mut bolt.random))
             .collect();
         if matches!(part, Part::Fire(_)) {
             let lit: usize = reactions.iter().map(|r| r.changes.len()).sum();

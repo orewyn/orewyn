@@ -1,8 +1,5 @@
 //! `shoot` and `projectile-hit`.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other};
@@ -11,9 +8,10 @@ use super::{instance_with, player, told};
 use crate::bows::shoot;
 use crate::common;
 use common::building::item;
+use common::fights::fought_for_ticks;
 use common::inventory::Player;
 use common::plugins;
-use common::worlds::entity_kind;
+use common::worlds::{entity_kind, fought_until, no_others_for, others_until};
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -24,10 +22,13 @@ async fn pair(id: &str, held: &str, away: f64) -> (Instance, Player, Player, plu
     let mut ann = player(&instance, "Ann", 0.5).await;
     let bob = player(&instance, "Bob", 0.5 + away).await;
     instance.command(&format!("give Ann {held}"));
+    let (name, count) = held.split_once(' ').unwrap_or((held, "1"));
+    let count: i32 = count.parse().unwrap();
+    ann.until(|a| a.own.total(item(name)) == count).await;
     if held == "bow" {
         instance.command("give Ann arrow 1");
+        ann.until(|a| a.own.total(item("arrow")) == 1).await;
     }
-    ann.wait(600).await;
     (instance, ann, bob, dir)
 }
 
@@ -46,10 +47,9 @@ fn of_kind<'a>(seen: &'a [Other], kind: &str) -> impl Iterator<Item = i32> + 'a 
     })
 }
 
-/// Whether Bob was knocked back within a second. A knockback lifts; the snowball, whose
-/// velocity he is told too, falls.
-async fn pushed(bob: &mut Player) -> bool {
-    let got = bob.client.fought_in(Duration::from_secs(1)).await.unwrap();
+/// Whether Bob was knocked back. A knockback lifts; the snowball, whose velocity he is told
+/// too, falls.
+fn pushed(got: &[Fought]) -> bool {
     got.iter()
         .any(|f| matches!(f, Fought::Velocity { velocity, .. } if velocity.1 > 0.2))
 }
@@ -58,7 +58,8 @@ async fn pushed(bob: &mut Player) -> bool {
 async fn a_throw_and_its_hit_are_heard() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-see", "snowball 2", 1.5).await;
     throw(&mut ann).await;
-    assert!(pushed(&mut bob).await);
+    let got = fought_until(&mut bob.client, pushed).await;
+    assert!(pushed(&got), "{got:?}");
     told(&mut ann, &["hit entity"]).await;
     instance.shutdown().await;
 }
@@ -75,8 +76,9 @@ async fn a_bow_is_heard_with_its_speed() {
 async fn a_stopped_shot_keeps_the_arrow() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-stop", "bow", 6.0).await;
     shoot(&mut ann.client, (EAST, -2.0), 1300).await;
-    let got = bob.client.others_in(Duration::from_secs(1)).await.unwrap();
-    assert_eq!(of_kind(&got, "arrow").count(), 0, "{got:?}");
+    ann.synced().await;
+    let shot = |o: &Other| of_kind(std::slice::from_ref(o), "arrow").next().is_some();
+    no_others_for(&mut bob.client, 1000, shot).await;
     // The inventory is shown again when it changes.
     instance.command("give Ann stone");
     ann.until(|a| a.own.total(item("stone")) == 1).await;
@@ -88,8 +90,13 @@ async fn a_stopped_shot_keeps_the_arrow() {
 async fn a_plugin_slows_a_shot() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-change", "bow", 6.0).await;
     shoot(&mut ann.client, (EAST, -2.0), 1300).await;
-    let got = bob.client.others_in(Duration::from_secs(2)).await.unwrap();
-    let arrow = of_kind(&got, "arrow").next().unwrap();
+    let shot = |got: &[Other]| of_kind(got, "arrow").next();
+    let mut got = others_until(&mut bob.client, |got| shot(got).is_some()).await;
+    let arrow = shot(&got).unwrap();
+    // Two seconds of flight, in ticks: a busy machine takes longer for them.
+    let stats = instance.kernel_stats();
+    let end = stats.ticks() + 40;
+    got.extend(others_until(&mut bob.client, |_| stats.ticks() >= end).await);
     let far = got.iter().any(
         |o| matches!(o, Other::Moved { id, position, .. } if *id == arrow && position.0 > 3.0),
     );
@@ -101,6 +108,9 @@ async fn a_plugin_slows_a_shot() {
 async fn a_stopped_hit_passes_a_player_by() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-keep", "snowball 2", 1.5).await;
     throw(&mut ann).await;
-    assert!(!pushed(&mut bob).await);
+    ann.synced().await;
+    // Longer than the snowball takes to reach him.
+    let got = fought_for_ticks(&instance, &mut bob.client, 20).await;
+    assert!(!pushed(&got), "{got:?}");
     instance.shutdown().await;
 }

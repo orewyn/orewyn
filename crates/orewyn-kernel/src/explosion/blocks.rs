@@ -134,7 +134,7 @@ impl State {
                 .providers
                 .blocks
                 .iter()
-                .find_map(|b| b.explosion_fire(chunks, pos));
+                .find_map(|b| b.explosion_fire(&chunks.near(), pos));
             let (Some(fire), Some(was)) = (lit, chunks.state(pos)) else {
                 continue;
             };

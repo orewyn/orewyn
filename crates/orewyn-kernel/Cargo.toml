@@ -44,5 +44,9 @@ tracing-subscriber = { workspace = true }
 name = "states"
 harness = false
 
+[[bench]]
+name = "reads"
+harness = false
+
 [lints]
 workspace = true

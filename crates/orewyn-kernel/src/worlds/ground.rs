@@ -22,6 +22,9 @@ const FOOD: u8 = 1 << 3;
 thread_local! {
     /// The buffers of the path searches of this thread.
     static SCRATCH: RefCell<Scratch> = RefCell::default();
+    /// The world of the last block question of this thread: a mind asks for blocks of every
+    /// mob in every tick, so its ID is written over the last one instead of copied.
+    static ASKED: RefCell<String> = RefCell::default();
 }
 
 impl Worlds {
@@ -50,36 +53,38 @@ impl Worlds {
     ///
     /// A handle of no world.
     pub fn ground_block(&self, world: Handle, [x, y, z]: [i32; 3]) -> Result<u8, String> {
-        let world = self.known(world)?;
-        let pos = BlockPos { x, y, z };
-        let block = self
-            .with_path_world(&world, None, |blocks| blocks.block(pos))
-            .ok_or("this instance has no path data: run `cargo xtask extract-data`")?;
-        let door = block.kind == PathType::DoorWoodClosed;
-        let bits = [(block.solid, SOLID), (block.water, WATER), (door, DOOR)];
-        let mut all = bits.iter().filter(|(on, _)| *on).fold(0, |a, (_, b)| a | b);
-        if self.grazeable(&world, [x, y, z]) {
-            all |= FOOD;
-        }
-        Ok(all)
+        ASKED.with_borrow_mut(|id| {
+            self.known_into(world, id)?;
+            let pos = BlockPos { x, y, z };
+            let block = self
+                .with_path_world(id, None, |blocks| blocks.block(pos))
+                .ok_or("this instance has no path data: run `cargo xtask extract-data`")?;
+            let door = block.kind == PathType::DoorWoodClosed;
+            let bits = [(block.solid, SOLID), (block.water, WATER), (door, DOOR)];
+            let mut all = bits.iter().filter(|(on, _)| *on).fold(0, |a, (_, b)| a | b);
+            if self.grazeable(id, [x, y, z]) {
+                all |= FOOD;
+            }
+            Ok(all)
+        })
     }
 
     /// Whether a mob with its feet in the block finds grass to eat.
     fn grazeable(&self, world: &str, [x, y, z]: [i32; 3]) -> bool {
+        let Ok(registry) = self.registry_or_err() else {
+            return false;
+        };
         let name = |y| {
             let chunks = self.chunks.read().ok()?;
             let state = Published::of(&chunks, world).block(x, y, z)?;
-            self.state_name(state).ok()
+            registry.block_name(state)
         };
-        // A state name may end in its properties.
-        let id = |n: &str| n.split('[').next().unwrap_or_default().to_owned();
-        let edible = |n: String| {
+        let edible = |block| {
             self.facts().is_some_and(|f| {
-                f.tagged("block", "minecraft:edible_for_sheep", &id(&n))
+                f.tagged("block", "minecraft:edible_for_sheep", block)
                     .unwrap_or_default()
             })
         };
-        name(y).is_some_and(edible)
-            || name(y - 1).is_some_and(|n| id(&n) == "minecraft:grass_block")
+        name(y).is_some_and(edible) || name(y - 1) == Some("minecraft:grass_block")
     }
 }

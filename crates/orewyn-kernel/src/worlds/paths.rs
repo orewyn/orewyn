@@ -46,6 +46,25 @@ struct Ground<'a> {
     height: Dimension,
 }
 
+impl<'a> Ground<'a> {
+    fn of(
+        chunks: &'a super::blocks::Snapshot,
+        world: &'a str,
+        states: &'a PathStates,
+        physics: Option<&'a dyn Physics>,
+    ) -> Self {
+        // `values().next()` would allocate the iterator, at every block question of a mind.
+        let first = chunks.get(world).and_then(|w| w.get_min());
+        Self {
+            chunks,
+            world,
+            states,
+            physics,
+            height: first.map_or(Dimension::OVERWORLD, |(_, c)| c.dimension),
+        }
+    }
+}
+
 impl PathWorld for Ground<'_> {
     fn min_y(&self) -> i32 {
         self.height.min_y
@@ -166,10 +185,10 @@ impl Worlds {
         physics: Option<&dyn Physics>,
         search: impl FnOnce(&dyn PathWorld) -> T,
     ) -> Option<T> {
-        let found = self.with_path_worlds(&[(world, physics)], |worlds| {
-            worlds.first().map(|&w| search(w))
-        });
-        found.flatten()
+        // No list of one world: a plugin's mind asks for a block of every mob in every tick.
+        let states = self.paths.lock().ok()?.states.clone()?;
+        let chunks = self.chunks.read().ok()?;
+        Some(search(&Ground::of(&chunks, world, &states, physics)))
     }
 
     /// As [`Worlds::with_path_world`] over several worlds at once, in the order given. The
@@ -183,16 +202,7 @@ impl Worlds {
         let chunks = self.chunks.read().ok()?;
         let grounds: Vec<Ground<'_>> = worlds
             .iter()
-            .map(|&(world, physics)| Ground {
-                chunks: &chunks,
-                world,
-                states: &states,
-                physics,
-                height: chunks
-                    .get(world)
-                    .and_then(|w| w.values().next())
-                    .map_or(Dimension::OVERWORLD, |c| c.dimension),
-            })
+            .map(|&(world, physics)| Ground::of(&chunks, world, &states, physics))
             .collect();
         let grounds: Vec<&dyn PathWorld> =
             grounds.iter().map(|g| -> &dyn PathWorld { g }).collect();

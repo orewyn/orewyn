@@ -532,7 +532,23 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
 - The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
-- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)). Their provider is [found by the state number](#finding-who-answers-for-a-block).
+- The hooks around a change read its neighbours [without a search for each read](#block-reads). Their provider is [found by the state number](#finding-who-answers-for-a-block).
+
+### Block reads
+
+A block hook reads through a view that keeps the chunk and the chunk section of its last read (`WorldChunks::near`). The place of a value in a packed section is a multiplication and no division. `cargo bench -p orewyn-kernel --bench reads` reads the 3 x 3 x 3 blocks around a position in a loaded world, from the world and through that view. Measured on 4 cores of a 2.1 GHz Xeon; "before" is the world at `8ca0407`.
+
+| For each read | Before | From the world | Through the view of a hook |
+|---|---|---|---|
+| Block state | 18 ns | 14 to 16 ns | 7.5 ns |
+| Light | 22 ns | 17 to 19 ns | 9 to 14 ns |
+| Biome | 20 ns | 18 ns | 7 to 9 ns |
+
+About 1.5 ns of each figure is the loop of the benchmark. The view has not reached 5 ns for each read: what is left is the virtual call, the check of the section and the look through its palette.
+
+`cargo bench -p orewyn --bench block_edit` also places 16 water sources, lets them flow for 60 ticks, takes them away for 60 ticks, and prints the mean tick. Median of five runs of each build, the two taking turns: 1.01 ms before and 0.81 ms after, of which an idle tick is about 0.14 ms. The time of a changed block did not change beyond the noise.
+
+The hooks of live blocks, such as redstone, write while they read, so they still search the chunk map for each read.
 
 ### Entities that plugins read
 
@@ -601,6 +617,7 @@ CPU for each tick, whole instance:
 - A player's simulated area costs about 3 ms a tick, so one core holds about 16 areas in a 50 ms tick if nothing else runs.
 - A cow costs about 7 µs a tick.
 - A cow whose mind is in a plugin, through `orewyn:mobs/api`, costs about 14 µs a tick at 800 cows, against 10 µs built in, in a later run of both on the same kind of machine ([ADR-1771](../adr/ADR-1771-the-built-in-mobs-do-not-cross-the-contract.md)).
+- A cow whose mind is in a plugin allocates 11.6 times a tick, against 10.9 built in, at 800 cows with no client that sees them ([ADR-3181](../adr/ADR-3181-a-mob-s-block-question-allocates-nothing.md)). The step `native_mobs` takes 7.1 ms against 2.5 ms, on 4 cores, one run: `cargo bench -p orewyn --features metrics,testclient --bench mobs`.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
@@ -730,9 +747,9 @@ The demand passes what 4 cores make between 4 and 8 players who all fly: the pac
 
 | Load | Before | After |
 |---|---|---|
-| 16 water sources | 144 allocations, 9,233 bytes | 16 allocations, 2,211 bytes |
-| 256 clocks | 3.26 allocations, 303 bytes | 0.42 allocations, 149 bytes |
-| 1,024 clocks | 3.17 allocations, 289 bytes | 0.34 allocations, 135 bytes |
+| 16 water sources | 144 allocations, 9,233 bytes | 17 allocations, 2,309 bytes |
+| 256 clocks | 3.26 allocations, 303 bytes | 0.51 allocations, 152 bytes |
+| 1,024 clocks | 3.17 allocations, 289 bytes | 0.43 allocations, 138 bytes |
 
 The water flood also gained from a path search that keeps its cells as bits, not as lists.
 

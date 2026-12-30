@@ -17,10 +17,8 @@ pub use wire::{WireView, direct_from_words, from_wire};
 
 use crate::world::bits::{BitStorage, unpack};
 
-/// What a container holds now.
-///
-/// A palette has no lookup table beside it. It has at most 256 entries. To look through it costs
-/// less than the table did in every loaded chunk section
+/// What a container holds now. A palette has no lookup table beside it. It has at most 256
+/// entries. To look through it costs less than the table did in every loaded chunk section
 /// ([ADR-0186](../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Repr {
@@ -99,6 +97,8 @@ impl PalettedContainer {
 
     /// The value at `index`, or 0 outside the container.
     #[must_use]
+    #[expect(clippy::inline_always, reason = "every block read goes through here")]
+    #[inline(always)]
     pub fn get(&self, index: usize) -> u32 {
         if index >= self.len() {
             return 0;

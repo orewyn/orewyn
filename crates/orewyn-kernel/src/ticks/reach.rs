@@ -49,7 +49,7 @@ impl Reactor<'_> {
                 let top = [x, top, z];
                 let reactions: Vec<_> = chunks
                     .block_providers()
-                    .map(|b| b.weather_tick(chunks, top, &mut source))
+                    .map(|b| b.weather_tick(&chunks.near(), top, &mut source))
                     .collect();
                 for reaction in reactions {
                     self.react(reaction);
@@ -73,7 +73,7 @@ impl Reactor<'_> {
         }
         let reaction = chunks
             .behaviour(state)
-            .map(|b| b.random_tick(chunks, pos, state, source));
+            .map(|b| b.random_tick(&chunks.near(), pos, state, source));
         self.react(reaction.unwrap_or_default());
     }
 }

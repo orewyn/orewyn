@@ -40,6 +40,7 @@ pub(crate) struct Stand {
 #[derive(Clone, Copy)]
 pub(crate) struct Cost {
     pub(crate) median: Duration,
+    pub(crate) mean: Duration,
     pub(crate) allocations: f64,
     pub(crate) bytes: f64,
 }
@@ -104,6 +105,7 @@ impl Stand {
         times.sort_unstable();
         Cost {
             median: times[times.len() / 2],
+            mean: times.iter().sum::<Duration>() / ticks,
             allocations: allocations as f64,
             bytes: bytes as f64,
         }

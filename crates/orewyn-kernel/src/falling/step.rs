@@ -171,7 +171,7 @@ impl Editor<'_> {
                 state: fall.state,
                 event: None,
             },
-            |b| b.land(&*self.chunks, &fall, &mut random),
+            |b| b.land(&self.chunks.near(), &fall, &mut random),
         );
         let gone = faller.time > LIFE
             || (faller.time > OUTSIDE_LIFE && !self.chunks.inside_height(fall.pos[1]));
